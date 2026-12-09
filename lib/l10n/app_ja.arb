@@ -5520,6 +5520,8 @@
   "communityRankingLayoutPeriodBookmarks": "期間内ブックマーク",
   "communityWorkMetadataTitle": "作品タイトル",
   "communityWorkMetadataDescription": "作品の概要欄",
+  "communityWorkDescriptionReadMore": "さらに読む",
+  "communityWorkDescriptionShowLess": "閉じる",
   "communityWorkMetadataDescriptionHint": "作品の説明や制作について（任意）",
   "communityWorkMetadataEdit": "タイトル・概要欄を編集",
   "communityWorkMetadataSaved": "タイトルと概要欄を保存しました",

@@ -9999,6 +9999,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get communityWorkMetadataDescription => '작품 설명';
 
   @override
+  String get communityWorkDescriptionReadMore => '더 보기';
+
+  @override
+  String get communityWorkDescriptionShowLess => '접기';
+
+  @override
   String get communityWorkMetadataDescriptionHint => '작품과 제작 과정에 대한 설명 (선택)';
 
   @override

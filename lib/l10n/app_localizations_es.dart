@@ -10625,6 +10625,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get communityWorkMetadataDescription => 'Descripción';
 
   @override
+  String get communityWorkDescriptionReadMore => 'Leer más';
+
+  @override
+  String get communityWorkDescriptionShowLess => 'Mostrar menos';
+
+  @override
   String get communityWorkMetadataDescriptionHint =>
       'Acerca de la obra (opcional)';
 

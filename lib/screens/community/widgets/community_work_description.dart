@@ -5,9 +5,24 @@ import '../../../l10n/community_work_metadata_labels.dart';
 import '../../../services/community_service.dart';
 
 /// Reads one non-indexed NIARIM detail row when the work detail is opened.
+///
+/// The description is shown without a heading, YouTube-style: when it runs
+/// past [_collapsedMaxLines] lines it starts folded, and the full text
+/// (with [footer] at its very end) appears only after tapping the
+/// read-more button. [footer] carries the production credits, which sit
+/// at the bottom of the description instead of in their own row.
 class CommunityWorkDescription extends StatefulWidget {
-  const CommunityWorkDescription({super.key, required this.workId});
+  const CommunityWorkDescription({
+    super.key,
+    required this.workId,
+    this.footer,
+  });
   final String workId;
+
+  /// Shown at the end of the description. With a long description it is
+  /// revealed together with the full text; with a short or empty one it
+  /// is shown right away.
+  final Widget? footer;
 
   /// Test seam: sample works have no backend to read a description from,
   /// so captures inject one here (same pattern as
@@ -20,8 +35,12 @@ class CommunityWorkDescription extends StatefulWidget {
 }
 
 class _CommunityWorkDescriptionState extends State<CommunityWorkDescription> {
+  /// Lines kept visible while the description is folded.
+  static const _collapsedMaxLines = 3;
+
   String? _description;
   bool _failed = false;
+  bool _expanded = false;
 
   @override
   void initState() {
@@ -35,6 +54,7 @@ class _CommunityWorkDescriptionState extends State<CommunityWorkDescription> {
     if (oldWidget.workId != widget.workId) {
       _description = null;
       _failed = false;
+      _expanded = false;
       _load();
     }
   }
@@ -73,32 +93,78 @@ class _CommunityWorkDescriptionState extends State<CommunityWorkDescription> {
   @override
   Widget build(BuildContext context) {
     final labels = CommunityWorkMetadataLabels.of(context);
-    if (_description == null) return const SizedBox.shrink();
-    if (_failed) {
-      return TextButton(
-        onPressed: () {
-          setState(() {
-            _description = null;
-            _failed = false;
-          });
-          _load();
-        },
-        child: Text(labels.loadFailed),
-      );
+    final footer = widget.footer;
+    if (_description == null) {
+      // Still loading: keep the credits in place so they do not pop in
+      // late; the description itself is inserted above them.
+      return footer ?? const SizedBox.shrink();
     }
-    if (_description!.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Column(
+    if (_failed) {
+      return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            labels.description,
-            style: Theme.of(context).textTheme.titleSmall,
+          TextButton(
+            onPressed: () {
+              setState(() {
+                _description = null;
+                _failed = false;
+              });
+              _load();
+            },
+            child: Text(labels.loadFailed),
           ),
-          const SizedBox(height: 5),
-          SelectableText(_description!),
+          ?footer,
         ],
+      );
+    }
+    if (_description!.isEmpty) return footer ?? const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final style = DefaultTextStyle.of(context).style;
+          final painter = TextPainter(
+            text: TextSpan(text: _description!, style: style),
+            textDirection: Directionality.of(context),
+            maxLines: _collapsedMaxLines,
+          )..layout(maxWidth: constraints.maxWidth);
+          final foldable = painter.didExceedMaxLines;
+          final showFull = !foldable || _expanded;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (showFull)
+                SelectableText(_description!)
+              else
+                Text(
+                  _description!,
+                  maxLines: _collapsedMaxLines,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              if (showFull && footer != null) footer,
+              if (foldable)
+                TextButton.icon(
+                  onPressed: () => setState(() => _expanded = !_expanded),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    minimumSize: const Size(0, 36),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  icon: Icon(
+                    _expanded
+                        ? Icons.keyboard_arrow_up
+                        : Icons.keyboard_arrow_down,
+                    size: 18,
+                  ),
+                  label: Text(
+                    _expanded
+                        ? labels.descriptionShowLess
+                        : labels.descriptionReadMore,
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }

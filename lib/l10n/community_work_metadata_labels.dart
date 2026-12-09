@@ -14,6 +14,8 @@ class CommunityWorkMetadataLabels {
 
   String get title => _l10n.communityWorkMetadataTitle;
   String get description => _l10n.communityWorkMetadataDescription;
+  String get descriptionReadMore => _l10n.communityWorkDescriptionReadMore;
+  String get descriptionShowLess => _l10n.communityWorkDescriptionShowLess;
   String get descriptionHint => _l10n.communityWorkMetadataDescriptionHint;
   String get edit => _l10n.communityWorkMetadataEdit;
   String get saved => _l10n.communityWorkMetadataSaved;

@@ -3831,6 +3831,8 @@
   "communityRankingLayoutPeriodBookmarks": "本期收藏",
   "communityWorkMetadataTitle": "作品标题",
   "communityWorkMetadataDescription": "作品简介",
+  "communityWorkDescriptionReadMore": "展开",
+  "communityWorkDescriptionShowLess": "收起",
   "communityWorkMetadataDescriptionHint": "关于作品（选填）",
   "communityWorkMetadataEdit": "编辑标题和简介",
   "communityWorkMetadataSaved": "标题和简介已保存",

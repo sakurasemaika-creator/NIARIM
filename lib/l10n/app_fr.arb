@@ -3831,6 +3831,8 @@
   "communityRankingLayoutPeriodBookmarks": "Favoris de la période",
   "communityWorkMetadataTitle": "Titre de l’œuvre",
   "communityWorkMetadataDescription": "Description",
+  "communityWorkDescriptionReadMore": "Lire la suite",
+  "communityWorkDescriptionShowLess": "Réduire",
   "communityWorkMetadataDescriptionHint": "À propos de l’œuvre (facultatif)",
   "communityWorkMetadataEdit": "Modifier le titre et la description",
   "communityWorkMetadataSaved": "Titre et description enregistrés",

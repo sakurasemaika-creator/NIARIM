@@ -9816,6 +9816,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityWorkMetadataDescription => '作品简介';
 
   @override
+  String get communityWorkDescriptionReadMore => '展开';
+
+  @override
+  String get communityWorkDescriptionShowLess => '收起';
+
+  @override
   String get communityWorkMetadataDescriptionHint => '关于作品（选填）';
 
   @override
@@ -22349,6 +22355,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get communityWorkMetadataDescription => '作品簡介';
+
+  @override
+  String get communityWorkDescriptionReadMore => '展開';
+
+  @override
+  String get communityWorkDescriptionShowLess => '收起';
 
   @override
   String get communityWorkMetadataDescriptionHint => '關於作品（選填）';

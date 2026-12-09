@@ -17658,6 +17658,18 @@ abstract class AppLocalizations {
   /// **'作品の概要欄'**
   String get communityWorkMetadataDescription;
 
+  /// No description provided for @communityWorkDescriptionReadMore.
+  ///
+  /// In ja, this message translates to:
+  /// **'さらに読む'**
+  String get communityWorkDescriptionReadMore;
+
+  /// No description provided for @communityWorkDescriptionShowLess.
+  ///
+  /// In ja, this message translates to:
+  /// **'閉じる'**
+  String get communityWorkDescriptionShowLess;
+
   /// No description provided for @communityWorkMetadataDescriptionHint.
   ///
   /// In ja, this message translates to:

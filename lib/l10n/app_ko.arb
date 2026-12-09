@@ -3831,6 +3831,8 @@
   "communityRankingLayoutPeriodBookmarks": "기간 내 북마크",
   "communityWorkMetadataTitle": "작품 제목",
   "communityWorkMetadataDescription": "작품 설명",
+  "communityWorkDescriptionReadMore": "더 보기",
+  "communityWorkDescriptionShowLess": "접기",
   "communityWorkMetadataDescriptionHint": "작품과 제작 과정에 대한 설명 (선택)",
   "communityWorkMetadataEdit": "제목과 설명 수정",
   "communityWorkMetadataSaved": "제목과 설명을 저장했습니다",

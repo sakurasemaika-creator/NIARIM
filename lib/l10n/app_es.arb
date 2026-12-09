@@ -3831,6 +3831,8 @@
   "communityRankingLayoutPeriodBookmarks": "Marcadores del período",
   "communityWorkMetadataTitle": "Título de la obra",
   "communityWorkMetadataDescription": "Descripción",
+  "communityWorkDescriptionReadMore": "Leer más",
+  "communityWorkDescriptionShowLess": "Mostrar menos",
   "communityWorkMetadataDescriptionHint": "Acerca de la obra (opcional)",
   "communityWorkMetadataEdit": "Editar título y descripción",
   "communityWorkMetadataSaved": "Título y descripción guardados",

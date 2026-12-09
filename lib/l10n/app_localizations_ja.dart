@@ -9942,6 +9942,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get communityWorkMetadataDescription => '作品の概要欄';
 
   @override
+  String get communityWorkDescriptionReadMore => 'さらに読む';
+
+  @override
+  String get communityWorkDescriptionShowLess => '閉じる';
+
+  @override
   String get communityWorkMetadataDescriptionHint => '作品の説明や制作について（任意）';
 
   @override

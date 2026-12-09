@@ -3831,6 +3831,8 @@
   "communityRankingLayoutPeriodBookmarks": "本期收藏",
   "communityWorkMetadataTitle": "作品標題",
   "communityWorkMetadataDescription": "作品簡介",
+  "communityWorkDescriptionReadMore": "展開",
+  "communityWorkDescriptionShowLess": "收起",
   "communityWorkMetadataDescriptionHint": "關於作品（選填）",
   "communityWorkMetadataEdit": "編輯標題與簡介",
   "communityWorkMetadataSaved": "標題與簡介已儲存",

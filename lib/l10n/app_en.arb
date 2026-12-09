@@ -3876,6 +3876,8 @@
   "communityRankingLayoutPeriodBookmarks": "Bookmarks this period",
   "communityWorkMetadataTitle": "Work title",
   "communityWorkMetadataDescription": "Work description",
+  "communityWorkDescriptionReadMore": "Read more",
+  "communityWorkDescriptionShowLess": "Show less",
   "communityWorkMetadataDescriptionHint": "About the work (optional)",
   "communityWorkMetadataEdit": "Edit title and description",
   "communityWorkMetadataSaved": "Title and description saved",

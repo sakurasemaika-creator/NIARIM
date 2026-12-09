@@ -41,7 +41,6 @@ import '../../config/accent_text_theme.dart';
 import 'package:intl/intl.dart';
 
 import '../../widgets/fit_or_hide_title.dart';
-import '../../widgets/button_row_or_stack.dart';
 import '../../widgets/first_that_fits.dart';
 import '../../widgets/typing_dialog_inset.dart';
 import 'widgets/community_work_counts.dart';
@@ -1151,13 +1150,15 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
         ).add_Hm().format(work.postedAt.toLocal()),
       ),
     );
-    final metadataSection = <Widget>[
-      if (_hasProjectMetadata(work) ||
-          work.containsGenerativeAiImageOrVideo) ...[
-        const SizedBox(height: 12),
-        _ProjectMetadataCard(work: work),
-      ],
-    ];
+    // 制作クレジット（コマ数・fps・大きさ・制作時間）は独立した行に
+    // せず、概要欄の一番下につける。
+    final descriptionFooter =
+        (_hasProjectMetadata(work) || work.containsGenerativeAiImageOrVideo)
+        ? Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: _ProjectMetadataCard(work: work),
+          )
+        : null;
     final ownerSettings = <Widget>[
       // 自分の作品の2つの設定は、別々の色の箱にせず1枚の面に並べる。
       if (isAuthorSelf) ...[
@@ -1214,62 +1215,47 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
       isMadeForKids: work.youtubeMadeForKids,
       onOpenYouTube: () => _openYoutubeIfAvailable(work.id),
     );
-    // アプリ内の操作（ブックマーク・リポスト）を横並びにし、外部へ
-    // 移動する「YouTubeで見る」はその下に置く。ボタンの機能の
-    // 方向性が分かりやすくなる。大きな画面でもスマホでも同じ並び。
-    // 名前の幅のまま1行に入らなければ1つずつの行に分ける（狭い幅・
-    // 大きな文字で名前が押しつぶされないように）。行の幅いっぱいでも
-    // 名前が1行に入らなければアイコン（名前は吹き出しと読み上げ）。
+    // アプリ内の操作（ブックマーク・リポスト）は同じサイズで横並びに
+    // し、外部へ移動する「YouTubeで見る」はその下に置く。2つ並べて
+    // 隙間が入る幅（下のボタンの半分より少し小さい）になるよう、
+    // 行を等分する。大きな画面でもスマホでも同じ並び。
     final actionButtons = <Widget>[
       if (!readOnlyBlocked) ...[
-        ButtonRowOrStack(
+        Row(
           children: [
-            FirstThatFits(
-              children: [
-                OutlinedButton.icon(
-                  onPressed: toggleBookmark,
-                  icon: Icon(bookmarkIcon),
-                  label: Text(bookmarkLabel),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: toggleBookmark,
+                icon: Icon(bookmarkIcon),
+                label: Text(
+                  bookmarkLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                IconButton.outlined(
-                  onPressed: toggleBookmark,
-                  tooltip: bookmarkLabel,
-                  icon: Icon(bookmarkIcon),
-                ),
-              ],
+              ),
             ),
-            FirstThatFits(
-              children: [
-                OutlinedButton.icon(
-                  style: isReposted
-                      ? OutlinedButton.styleFrom(
-                          foregroundColor: repostAccent,
-                          side: BorderSide(color: repostAccent!),
-                        )
-                      : null,
-                  onPressed: () => _reportFailedEdit(
-                    communityService,
-                    communityService.toggleRepost(work.id),
-                  ),
-                  icon: const Icon(Icons.repeat),
-                  label: Text(
-                    isReposted
-                        ? l10n.communityRepostedButton
-                        : l10n.communityRepostButton,
-                  ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                style: isReposted
+                    ? OutlinedButton.styleFrom(
+                        foregroundColor: repostAccent,
+                        side: BorderSide(color: repostAccent!),
+                      )
+                    : null,
+                onPressed: () => _reportFailedEdit(
+                  communityService,
+                  communityService.toggleRepost(work.id),
                 ),
-                IconButton.outlined(
-                  color: repostAccent,
-                  onPressed: () => _reportFailedEdit(
-                    communityService,
-                    communityService.toggleRepost(work.id),
-                  ),
-                  tooltip: isReposted
+                icon: const Icon(Icons.repeat),
+                label: Text(
+                  isReposted
                       ? l10n.communityRepostedButton
                       : l10n.communityRepostButton,
-                  icon: const Icon(Icons.repeat),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-              ],
+              ),
             ),
           ],
         ),
@@ -1382,11 +1368,11 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
         CommunityWorkDescription(
           key: ValueKey('communityWorkDescription-${work.id}'),
           workId: work.id,
+          footer: descriptionFooter,
         ),
         tagsWrap,
         const SizedBox(height: 14),
         ...actionButtons,
-        ...metadataSection,
       ] else ...[
         ...sampleBadge,
         ...playerSection,
@@ -1399,12 +1385,12 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
         CommunityWorkDescription(
           key: ValueKey('communityWorkDescription-${work.id}'),
           workId: work.id,
+          footer: descriptionFooter,
         ),
         const SizedBox(height: 8),
         authorRow,
         const SizedBox(height: 14),
         counts,
-        ...metadataSection,
       ],
     ];
     final secondaryChildren = _twoColumn
