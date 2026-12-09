@@ -98,7 +98,7 @@ jobs:
         if: always() && steps.export_formatter_patch.outputs.changed == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: irodori-format-patch-\${{ github.sha }}
+          name: irodori-format-patch-${{ github.sha }}
           path: artifacts/irodori-format/format.patch
           if-no-files-found: error
           retention-days: 3
