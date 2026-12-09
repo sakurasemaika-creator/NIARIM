@@ -12690,7 +12690,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String irodoriProfileCreated(String size) {
-    return "音声プロフィールを端末内に作成しました（\$size MB）。";
+    return "音声プロフィールを端末内に作成しました（$size MB）。";
   }
 
   @override
@@ -12706,7 +12706,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String irodoriProfileExported(String size) {
-    return "音声プロフィールを書き出しました（\$size MB）。ファイルは端末内で作成され、NIARIMのサーバーには送信されません。";
+    return "音声プロフィールを書き出しました（$size MB）。ファイルは端末内で作成され、NIARIMのサーバーには送信されません。";
   }
 
   @override
