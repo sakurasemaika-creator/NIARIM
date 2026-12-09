@@ -420,6 +420,12 @@ class MainActivity : FlutterActivity() {
                     }
                 }
                 "cancel" -> {
+                    pendingIrodoriRecordingStart?.second?.error(
+                        "RECORDING_CANCELLED",
+                        "The microphone recording request was cancelled.",
+                        null,
+                    )
+                    pendingIrodoriRecordingStart = null
                     irodoriReferenceRecorder.cancel()
                     result.success(null)
                 }
