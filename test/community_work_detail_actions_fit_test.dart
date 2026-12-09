@@ -69,7 +69,7 @@ void main() {
           for (final scale in const [1.0, 2.0]) {
             final where =
                 '${locale.toLanguageTag()} ${size.width.round()}px ×$scale'
-                '${bookmarked ? ' ブックマーク済み' : ''}';
+                '${bookmarked ? ' ブックマーク済' : ''}';
             tester.view.physicalSize = size;
             tester.view.devicePixelRatio = 1;
             await tester.pumpWidget(const SizedBox());

@@ -13290,13 +13290,13 @@ abstract class AppLocalizations {
   /// No description provided for @communityWorkDetailBookmarkRemove.
   ///
   /// In ja, this message translates to:
-  /// **'ブックマーク済み'**
+  /// **'ブックマーク済'**
   String get communityWorkDetailBookmarkRemove;
 
   /// No description provided for @communityWorkDetailBookmarkRemoveShort.
   ///
   /// In ja, this message translates to:
-  /// **'ブクマ済み'**
+  /// **'ブクマ済'**
   String get communityWorkDetailBookmarkRemoveShort;
 
   /// No description provided for @communityWorkDetailReportButton.
@@ -13500,13 +13500,13 @@ abstract class AppLocalizations {
   /// No description provided for @communityRepostedButton.
   ///
   /// In ja, this message translates to:
-  /// **'リポスト済み'**
+  /// **'リポスト済'**
   String get communityRepostedButton;
 
   /// No description provided for @communityRepostedButtonShort.
   ///
   /// In ja, this message translates to:
-  /// **'リポスト済み'**
+  /// **'リポスト済'**
   String get communityRepostedButtonShort;
 
   /// No description provided for @communityRepostedByBadge.

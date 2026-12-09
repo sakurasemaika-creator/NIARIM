@@ -4066,8 +4066,8 @@
   "communityWorkDetailViewOnYoutubeShort": "YouTube",
   "communityWorkDetailBookmarkAdd": "ブックマーク",
   "communityWorkDetailBookmarkAddShort": "ブクマ",
-  "communityWorkDetailBookmarkRemove": "ブックマーク済み",
-  "communityWorkDetailBookmarkRemoveShort": "ブクマ済み",
+  "communityWorkDetailBookmarkRemove": "ブックマーク済",
+  "communityWorkDetailBookmarkRemoveShort": "ブクマ済",
   "communityWorkDetailReportButton": "通報",
   "communityWorkDetailBlockButton": "ブロック",
   "communityVisibilityCardTitle": "作品広場での公開状態",
@@ -4122,8 +4122,8 @@
   "communityCountsFetching": "取得中",
   "communityRepostButton": "リポスト",
   "communityRepostButtonShort": "リポスト",
-  "communityRepostedButton": "リポスト済み",
-  "communityRepostedButtonShort": "リポスト済み",
+  "communityRepostedButton": "リポスト済",
+  "communityRepostedButtonShort": "リポスト済",
   "communityRepostedByBadge": "{name}さんがリポスト",
   "@communityRepostedByBadge": {
     "placeholders": {

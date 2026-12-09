@@ -2183,10 +2183,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull, reason: 'リポスト操作で例外');
     expect(communityService.isRepostedBySelf(work.id), isTrue);
-    expect(find.widgetWithText(OutlinedButton, 'リポスト済み'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'リポスト済'), findsOneWidget);
 
     // もう一度タップして取り消せることも確認する。
-    await tester.tap(find.widgetWithText(OutlinedButton, 'リポスト済み'));
+    await tester.tap(find.widgetWithText(OutlinedButton, 'リポスト済'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull, reason: 'リポスト取り消しで例外');
     expect(communityService.isRepostedBySelf(work.id), isFalse);

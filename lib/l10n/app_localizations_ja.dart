@@ -7387,10 +7387,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get communityWorkDetailBookmarkAddShort => 'ブクマ';
 
   @override
-  String get communityWorkDetailBookmarkRemove => 'ブックマーク済み';
+  String get communityWorkDetailBookmarkRemove => 'ブックマーク済';
 
   @override
-  String get communityWorkDetailBookmarkRemoveShort => 'ブクマ済み';
+  String get communityWorkDetailBookmarkRemoveShort => 'ブクマ済';
 
   @override
   String get communityWorkDetailReportButton => '通報';
@@ -7505,10 +7505,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get communityRepostButtonShort => 'リポスト';
 
   @override
-  String get communityRepostedButton => 'リポスト済み';
+  String get communityRepostedButton => 'リポスト済';
 
   @override
-  String get communityRepostedButtonShort => 'リポスト済み';
+  String get communityRepostedButtonShort => 'リポスト済';
 
   @override
   String communityRepostedByBadge(String name) {
