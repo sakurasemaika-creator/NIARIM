@@ -1,6 +1,6 @@
 # NIARIM Google Play Data safety inventory (preparation worksheet)
 
-Reviewed against the repository privacy policy and current Android/Flutter integrations: 2026-12-08 (login-session persistence added the same day; see the session rows below).
+Reviewed against the repository privacy policy and current Android/Flutter integrations: 2026-12-09 (login-session persistence added the same day; see the session rows below).
 
 **Do not paste this worksheet as a completed Data safety declaration.** Google defines collection to include information sent off-device by app libraries/SDKs, even when it goes directly to a third party. Sharing has its own definition and exceptions. The developer must make the final declarations in Play Console and keep them consistent with actual runtime behavior and SDK versions.
 
@@ -223,3 +223,29 @@ The in-app privacy policy's Article 3 was also checked directly in all seven Flu
 The latest signed AAB from run 48057495951 was downloaded and checksum-verified. Bundletool 1.18.3 validated the AAB and dumped its actual base-module manifest; that embedded manifest passed scripts/verify_google_play_merged_manifest.py and a separate package/version check. It reports package com.niarim.niarim, versionName 1.0.0, versionCode 6, minSdk 24 and targetSdk 36. It retains AD_ID and AdServices permissions, sets FCM auto-init and Firebase Analytics collection to false, has no coarse/fine location permission or BROWSABLE deep-link, and passes the reviewed exported-component allowlist plus backup/cleartext checks. This closes the earlier gap between the Gradle intermediate merged manifest and the manifest actually embedded in the AAB.
 
 The AAB is signed with the configured NIARIM upload key (CI fingerprint comparison and local jarsigner verification passed). AAB SHA-256: ddb845ee68c4613fd6d1d7b8b0e3a883ddd1bb3b4b2a6e0d5482ddb7b0198aaf. This verifies the upload-key candidate, not the Play App Signing certificate or live runtime traffic.
+
+## Latest source-head dependency and merged-manifest confirmation (2026-12-09)
+
+To remove the earlier 2026-12-08 inventory checkpoint as the only evidence, the compliance workflow re-resolved Flutter dependencies, Android releaseRuntimeClasspath, and the release merged manifest against dev_branch commit 7f653aea9a6b564eeaa58c8143d9ecd9f2918e8b. Both jobs in [GitHub Actions run 48199430249](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48199430249) completed successfully. Artifact: niarim-release-sdk-inventory-48199430249.
+
+The refreshed releaseRuntimeClasspath confirms the same native versions recorded above:
+
+| Android runtime component | Latest resolved version |
+|---|---:|
+| Google Mobile Ads | com.google.android.gms:play-services-ads 24.9.0 (Ads API 24.9.0; Ads Identifier 18.0.0; App Set 16.0.1) |
+| Firebase Cloud Messaging | com.google.firebase:firebase-messaging 25.1.3 |
+| Firebase Installations | com.google.firebase:firebase-installations 19.1.2 |
+| Firebase Common | com.google.firebase:firebase-common 22.2.1 |
+| Google Play Billing | com.android.billingclient:billing 8.0.0 |
+| Google Sign-In | com.google.android.gms:play-services-auth 21.6.0 |
+| Google Ads measurement | play-services-measurement-sdk-api / play-services-measurement-base 20.1.2 |
+
+The same dependency report contains play-services-location 19.0.0 transitively under the Mobile Ads/Billing dependency graph. Its presence is not evidence that NIARIM requests or collects precise location. No firebase-analytics, firebase-crashlytics or firebase-perf artifact is present in the resolved release runtime graph.
+
+The current merged release manifest passed scripts/verify_google_play_merged_manifest.py and confirms package com.niarim.niarim, minSdk 24, targetSdk 36, AD_ID and Android AdServices ID / attribution / topics permissions, FCM auto-init disabled by default, Firebase Analytics collection disabled, no ACCESS_COARSE_LOCATION or ACCESS_FINE_LOCATION permission, allowBackup=false, and usesCleartextTraffic=false. The merged-manifest guard also passed its reviewed exported-component allowlist.
+
+Interpretation for the Play Console: do not state that Advertising ID is disabled or absent. Reconcile the AD_ID declaration and the Mobile Ads SDK's automatically collected/shared categories with the live Data safety form. UMP consent is not, by itself, proof that every SDK collection stops. The manifest permission is evidence of the release configuration, not proof that every possible data flow occurs in every session.
+
+The signed AAB 1.0.0 (7) was built from app-source commit 686c30347645a11df6dac21cc145deb8afac30a5. Comparing that commit with the current source checkpoint shows the intervening changes are confined to readiness JSON and documentation; this 2026-12-09 inventory run independently reconfirmed that the resolved release dependency graph and merged manifest remain consistent. No new signed AAB was created by this documentation/inventory update.
+
+This latest CI confirmation does not complete the Play Console Data safety form, prove runtime network behavior, or replace signed-device tests. The form must be completed and saved in Play Console using the current provider disclosures and actual app/backend flows.
