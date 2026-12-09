@@ -12633,6 +12633,33 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get irodoriModelDownloadNotice => "음성 모델은 앱 설치 파일에 포함되지 않습니다. 처음으로 읽어주기를 생성하거나 음성 프로필을 만들 때 선택한 품질의 모델만 다운로드합니다. 표준은 약 0.95GB, 고화질은 약 1.25GB입니다. 모델은 기기에 저장되며 이후 오프라인으로 사용할 수 있습니다. 사용하지 않는 품질의 모델은 다운로드하지 않습니다.";
 
+
+  String get irodoriTutorialTitle => "녹음 튜토리얼";
+
+  String get irodoriTutorialBody => "1. 조용한 방에서 휴대전화를 입에서 약 15~20cm 떨어뜨려 잡으세요. 2. 평소 목소리와 말하는 속도로 대본을 읽으세요. 3. 실수하면 녹음을 멈추고 처음부터 다시 녹음하거나 해당 부분만 따로 녹음하세요. 녹음은 기기에서 처리되며 외부로 업로드되지 않습니다.";
+
+  String get irodoriQualityGuide => "기준: 30초(약 8~10문장)는 간단한 샘플, 60초(약 15~20문장)를 권장하며, 90~120초(약 25~35문장)는 더 다양한 발화가 필요할 때 좋습니다. 길다고 반드시 품질이 좋아지는 것은 아닙니다. 잡음이 적고 마이크 거리가 일정하며 자연스럽게 말하는 것이 중요합니다. 총 120초 이내.";
+
+  String get irodoriScriptTitle => "읽기 대본(일본어)";
+
+  String get irodoriReadingScript => "こんにちは。今日は、いつもの自分の声で、ゆっくり文章を読んでいます。声の高さや大きさを無理に変えず、自然な速さで話します。朝、窓を開けると、やわらかな風が部屋に入ってきました。机の上には、青いノートと小さな鉛筆があります。昨日の出来事を思い出しながら、気づいたことを一つずつ書き留めます。雨の日には、屋根や窓に当たる音が聞こえます。晴れた日には、遠くの鳥の声や、風に揺れる木の葉が見えます。どちらの日にも、それぞれ違った心地よさがあります。新しいことを始めるときは、少し不安になることもあります。それでも、一歩ずつ進めば、昨日できなかったことが今日できるようになります。急がず、焦らず、自分のペースを大切にします。あいうえお、かきくけこ、さしすせそ、たちつてと、なにぬねの。はひふへほ、まみむめも、やゆよ、らりるれろ、わをん。数字は一、二、三、十、二十五、百、千。時刻は午前九時三十分、午後六時十五分。最後まで聞いてくださって、ありがとうございます。これで録音を終わります。";
+
+  String get irodoriCopyScript => "대본 복사";
+
+  String get irodoriRecordStart => "녹음 시작";
+
+  String get irodoriRecordStop => "녹음 중지";
+
+  String get irodoriRecordingActive => "녹음 중…";
+
+  String get irodoriRecordingAdded => "녹음을 추가했습니다.";
+
+  String get irodoriImportWav => "기존 WAV 파일 가져오기";
+
+
+  @override
+  String get irodoriScriptCopied => "대본을 복사했습니다.";
+
   @override
   String irodoriModelDownloadProgress(int percent) {
     return '음성 모델 다운로드 중… $percent%';

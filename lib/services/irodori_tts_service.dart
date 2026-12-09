@@ -292,6 +292,28 @@ class IrodoriTtsService {
     await directory.create(recursive: true);
     return directory;
   }
+  /// Creates an output path inside Android's app-private Irodori directory.
+  Future<File> newVoiceReferenceRecordingFile() async {
+    final directory = await _directory();
+    return File(
+      '${directory.path}/voice_capture_${DateTime.now().microsecondsSinceEpoch}.wav',
+    );
+  }
+
+  Future<void> startVoiceReferenceRecording(File output) async {
+    await _channel.invokeMethod<void>(
+      'startReferenceRecording',
+      {'outputPath': output.path},
+    );
+  }
+
+  Future<File> stopVoiceReferenceRecording() async {
+    final path = await _channel.invokeMethod<String>('stopReferenceRecording');
+    if (path == null || path.isEmpty) {
+      throw StateError('The voice recording was not saved.');
+    }
+    return File(path);
+  }
   Future<File> modelFileFor(IrodoriTtsQuality quality) async =>
       File('${(await _directory()).path}/${_specFor(quality).fileName}');
   Future<File> get modelFile async => modelFileFor(IrodoriTtsQuality.standard);

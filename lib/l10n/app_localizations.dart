@@ -21801,6 +21801,18 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'選択した品質の音声モデルを初回に約1.20GBダウンロードします。標準版と高品質版は別々に保存され、ダウンロード後はオフラインで生成できます。'**
   String get irodoriModelDownloadNotice;
+  String get irodoriTutorialTitle;
+  String get irodoriTutorialBody;
+  String get irodoriQualityGuide;
+  String get irodoriScriptTitle;
+  String get irodoriReadingScript;
+  String get irodoriCopyScript;
+  String get irodoriRecordStart;
+  String get irodoriRecordStop;
+  String get irodoriRecordingActive;
+  String get irodoriRecordingAdded;
+  String get irodoriImportWav;
+  String get irodoriScriptCopied;
 
   /// No description provided for @irodoriModelDownloadProgress.
   ///

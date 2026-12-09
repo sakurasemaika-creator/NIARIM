@@ -12564,6 +12564,33 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get irodoriModelDownloadNotice => "音声モデルはアプリ本体には含まれません。読み上げ、または自分の声の登録を初めて行うときに、選択した品質のモデルだけをダウンロードします。標準版は約0.95 GB、高品質版は約1.25 GBです。端末内に保存され、次回からはオフラインで利用できます。使わない品質のモデルはダウンロードされません。";
 
+
+  String get irodoriTutorialTitle => "録音チュートリアル";
+
+  String get irodoriTutorialBody => "① 静かな部屋で、スマートフォンを口から15〜20cmほど離します。② 台本を普段の声・普段の速さで読みます。③ 途中で言い間違えたら止めて、最初から録り直すか、その部分だけ別に録音してください。録音は端末内だけで処理され、外部へ送信されません。";
+
+  String get irodoriQualityGuide => "目安：30秒（約8〜10文）はお試し向け、60秒（約15〜20文）がおすすめ、90〜120秒（約25〜35文）は声の変化や音の種類を広く含めたい場合に。長いほど必ず高品質になるわけではありません。雑音の少なさ、一定のマイク距離、自然な話し方が重要です。上限は合計120秒です。";
+
+  String get irodoriScriptTitle => "読み上げ台本（日本語）";
+
+  String get irodoriReadingScript => "こんにちは。今日は、いつもの自分の声で、ゆっくり文章を読んでいます。声の高さや大きさを無理に変えず、自然な速さで話します。朝、窓を開けると、やわらかな風が部屋に入ってきました。机の上には、青いノートと小さな鉛筆があります。昨日の出来事を思い出しながら、気づいたことを一つずつ書き留めます。雨の日には、屋根や窓に当たる音が聞こえます。晴れた日には、遠くの鳥の声や、風に揺れる木の葉が見えます。どちらの日にも、それぞれ違った心地よさがあります。新しいことを始めるときは、少し不安になることもあります。それでも、一歩ずつ進めば、昨日できなかったことが今日できるようになります。急がず、焦らず、自分のペースを大切にします。あいうえお、かきくけこ、さしすせそ、たちつてと、なにぬねの。はひふへほ、まみむめも、やゆよ、らりるれろ、わをん。数字は一、二、三、十、二十五、百、千。時刻は午前九時三十分、午後六時十五分。最後まで聞いてくださって、ありがとうございます。これで録音を終わります。";
+
+  String get irodoriCopyScript => "台本をコピー";
+
+  String get irodoriRecordStart => "録音を開始";
+
+  String get irodoriRecordStop => "録音を停止";
+
+  String get irodoriRecordingActive => "録音中…";
+
+  String get irodoriRecordingAdded => "録音を追加しました。";
+
+  String get irodoriImportWav => "既存のWAVを読み込む";
+
+
+  @override
+  String get irodoriScriptCopied => "台本をコピーしました。";
+
   @override
   String irodoriModelDownloadProgress(int percent) {
     return '音声モデルをダウンロード中… $percent%';

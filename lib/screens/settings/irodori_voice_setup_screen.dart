@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../services/irodori_tts_service.dart';
@@ -52,7 +54,7 @@ class IrodoriVoiceSetupScreen extends StatefulWidget {
       _IrodoriVoiceSetupScreenState();
 }
 
-class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
+class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> with WidgetsBindingObserver {
   static const _maxReferences = 32;
   final _service = IrodoriTtsService.instance;
   List<File> _references = const [];
@@ -67,11 +69,22 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
   int _totalBytes = 0;
   String? _message;
   bool _messageIsError = false;
+  bool _recording = false;
+  int _recordingSeconds = 0;
+  Timer? _recordingTimer;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _refreshStatus();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed && _recording) {
+      _stopRecording();
+    }
   }
 
   Future<void> _refreshStatus() async {
@@ -102,7 +115,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
   }
 
   Future<void> _pickReferences() async {
-    if (_busy) return;
+    if (_busy || _recording) return;
     final l10n = AppLocalizations.of(context)!;
     try {
       final result = await FilePicker.platform.pickFiles(
@@ -112,49 +125,111 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
         withData: false,
       );
       if (!mounted || result == null) return;
-
-      if (result.files.length > _maxReferences) {
-        setState(() {
-          _message = l10n.irodoriTooManyReferences(_maxReferences);
-          _messageIsError = true;
-        });
+      if (_references.length + result.files.length > _maxReferences) {
+        setState(() { _message = l10n.irodoriTooManyReferences(_maxReferences); _messageIsError = true; });
         return;
       }
-
-      final files = <File>[];
+      final files = <File>[..._references];
       for (final selected in result.files) {
         final path = selected.path;
-        if (path == null || path.isEmpty) {
-          throw StateError('選択したWAVファイルの実パスを取得できませんでした。');
-        }
+        if (path == null || path.isEmpty) throw StateError('Could not access the selected WAV file.');
         final file = File(path);
-        if (!await file.exists() || await file.length() <= 44) {
-          throw FormatException('読み込めないWAVファイルです: ${selected.name}');
-        }
+        if (!await file.exists() || await file.length() <= 44) throw FormatException('Invalid WAV file: ${selected.name}');
         files.add(file);
       }
-      final totalDuration = await IrodoriTtsService.validateReferenceWavs(
-        files,
-      );
-
+      final totalDuration = await IrodoriTtsService.validateReferenceWavs(files);
       if (!mounted) return;
       setState(() {
         _references = files;
         _referenceDuration = totalDuration;
-        _message = files.isEmpty
-            ? l10n.irodoriNoReferenceSelected
-            : l10n.irodoriReferencesSelected(files.length);
+        _message = l10n.irodoriReferencesSelected(files.length);
         _messageIsError = false;
       });
     } catch (error) {
       if (!mounted) return;
+      setState(() { _message = l10n.irodoriPickFailed('$error'); _messageIsError = true; });
+    }
+  }
+
+  Future<void> _startRecording() async {
+    final l10n = AppLocalizations.of(context)!;
+    if (_busy || _recording || !_supported || _references.length >= _maxReferences) return;
+    if (_referenceDuration.inSeconds >= 120) {
       setState(() {
-        _message = l10n.irodoriPickFailed('$error');
+        _message = l10n.irodoriQualityGuide;
+        _messageIsError = true;
+      });
+      return;
+    }
+    try {
+      final output = await _service.newVoiceReferenceRecordingFile();
+      await _service.startVoiceReferenceRecording(output);
+      if (!mounted) {
+        final abandoned = await _service.stopVoiceReferenceRecording();
+        if (await abandoned.exists()) await abandoned.delete();
+        return;
+      }
+      setState(() { _recording = true; _recordingSeconds = 0; });
+      _recordingTimer?.cancel();
+      _recordingTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted || !_recording) return;
+        final remainingSeconds = 120 - _referenceDuration.inSeconds;
+        if (_recordingSeconds >= (remainingSeconds - 1).clamp(2, 119)) {
+          _stopRecording();
+        } else {
+          setState(() => _recordingSeconds++);
+        }
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() { _message = l10n.irodoriCreateFailed('$error'); _messageIsError = true; });
+    }
+  }
+
+  Future<void> _stopRecording() async {
+    if (!_recording) return;
+    _recordingTimer?.cancel();
+    _recordingTimer = null;
+    final l10n = AppLocalizations.of(context)!;
+    File? recordedFile;
+    try {
+      final file = await _service.stopVoiceReferenceRecording();
+      recordedFile = file;
+      final next = [..._references, file];
+      if (next.length > _maxReferences) {
+        throw StateError('Too many reference recordings.');
+      }
+      final duration = await IrodoriTtsService.validateReferenceWavs(next);
+      if (!mounted) return;
+      setState(() {
+        _recording = false;
+        _references = next;
+        _referenceDuration = duration;
+        _message = l10n.irodoriRecordingAdded;
+        _messageIsError = false;
+      });
+    } catch (error) {
+      final file = recordedFile;
+      if (file != null &&
+          file.path.contains('/niarim_tts/voice_capture_') &&
+          await file.exists()) {
+        await file.delete();
+      }
+      if (!mounted) return;
+      setState(() {
+        _recording = false;
+        _message = l10n.irodoriCreateFailed('$error');
         _messageIsError = true;
       });
     }
   }
 
+  Future<void> _copyReadingScript() async {
+    final l10n = AppLocalizations.of(context)!;
+    await Clipboard.setData(ClipboardData(text: l10n.irodoriReadingScript));
+    if (!mounted) return;
+    setState(() { _message = l10n.irodoriScriptCopied; _messageIsError = false; });
+  }
   Future<void> _removeReference(File file) async {
     final remaining = _references
         .where((item) => item.path != file.path)
@@ -163,6 +238,9 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
         ? Duration.zero
         : await IrodoriTtsService.validateReferenceWavs(remaining);
     if (!mounted) return;
+    if (file.path.contains('/niarim_tts/voice_capture_') && await file.exists()) {
+      await file.delete();
+    }
     setState(() {
       _references = remaining;
       _referenceDuration = duration;
@@ -175,7 +253,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
       );
 
   Future<void> _createProfile() async {
-    if (_busy || !_supported || _references.isEmpty) return;
+    if (_busy || _recording || !_supported || _references.isEmpty) return;
     final l10n = AppLocalizations.of(context)!;
     // Voice-profile extraction needs the selected model too. Ask for explicit
     // consent before creating a voice and disclose the large download only if
@@ -359,6 +437,8 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _recordingTimer?.cancel();
     _voiceNameController.dispose();
     super.dispose();
   }
@@ -366,11 +446,13 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Scaffold(
+    return PopScope(
+      canPop: !_busy && !_recording,
+      child: Scaffold(
       appBar: AppBar(
         title: FitOrHideTitle(l10n.irodoriSetupTitle),
         leading: BackButton(
-          onPressed: _busy ? null : () => Navigator.maybePop(context),
+          onPressed: _busy || _recording ? null : () => Navigator.maybePop(context),
         ),
       ),
       body: ListView(
@@ -384,9 +466,51 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
                 children: [
                   Text(l10n.irodoriIntroOwnerOnly),
                   const SizedBox(height: 8),
-                  Text(l10n.irodoriIntroWavSpec),
-                  const SizedBox(height: 8),
                   Text(l10n.irodoriIntroPrivacy),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          MenuCard(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.irodoriTutorialTitle, style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  Text(l10n.irodoriTutorialBody),
+                  const SizedBox(height: 8),
+                  Text(l10n.irodoriQualityGuide),
+                  const Divider(height: 24),
+                  Text(l10n.irodoriScriptTitle, style: Theme.of(context).textTheme.titleSmall),
+                  const SizedBox(height: 8),
+                  SelectableText(l10n.irodoriReadingScript),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: _copyReadingScript,
+                      icon: const Icon(Icons.copy_outlined),
+                      label: Text(l10n.irodoriCopyScript),
+                    ),
+                  ),
+                  if (_recording) ...[
+                    Text(l10n.irodoriRecordingActive),
+                    Text(l10n.irodoriDurationSeconds(_recordingSeconds.toString())),
+                    const LinearProgressIndicator(),
+                    const SizedBox(height: 8),
+                    FilledButton.icon(
+                      onPressed: _stopRecording,
+                      icon: const Icon(Icons.stop_circle_outlined),
+                      label: Text(l10n.irodoriRecordStop),
+                    ),
+                  ] else
+                    FilledButton.icon(
+                      onPressed: _busy || !_supported || _references.length >= _maxReferences ? null : _startRecording,
+                      icon: const Icon(Icons.mic_none),
+                      label: Text(l10n.irodoriRecordStart),
+                    ),
                 ],
               ),
             ),
@@ -468,9 +592,9 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
-            onPressed: _busy || !_supported ? null : _pickReferences,
+            onPressed: _busy || _recording || !_supported ? null : _pickReferences,
             icon: const Icon(Icons.audio_file_outlined),
-            label: Text(l10n.irodoriPickReferencesButton),
+            label: Text(l10n.irodoriImportWav),
           ),
           const SizedBox(height: 8),
           if (_references.isNotEmpty) ...[
@@ -506,7 +630,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
           ],
           const SizedBox(height: 12),
           FilledButton.icon(
-            onPressed: _busy || !_supported || _references.isEmpty
+            onPressed: _busy || _recording || !_supported || _references.isEmpty
                 ? null
                 : _createProfile,
             icon: _busy
@@ -545,6 +669,7 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
             child: Text(l10n.irodoriRefreshStatus),
           ),
         ],
+      ),
       ),
     );
   }

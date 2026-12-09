@@ -12403,6 +12403,33 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get irodoriModelDownloadNotice => "语音模型不包含在应用安装包中。只有首次生成朗读音频或创建语音配置文件时，才会下载所选画质的模型。标准版约 0.95 GB，高画质版约 1.25 GB。模型保存在设备中，之后可离线使用。不使用的画质不会下载。";
 
+
+  String get irodoriTutorialTitle => "录音教程";
+
+  String get irodoriTutorialBody => "1. 找一个安静的房间，将手机放在距离嘴巴约 15–20 厘米的位置。2. 用平时的音色和语速朗读文本。3. 如果读错，请停止并重新录制，或单独录制该段。录音仅在本机处理，不会上传。";
+
+  String get irodoriQualityGuide => "参考：30 秒（约 8–10 句）适合快速试用；推荐 60 秒（约 15–20 句）；90–120 秒（约 25–35 句）可包含更多变化。时间越长不代表质量一定越好。清晰无噪音、麦克风距离稳定、自然说话更重要。总时长上限为 120 秒。";
+
+  String get irodoriScriptTitle => "朗读文本（日语）";
+
+  String get irodoriReadingScript => "こんにちは。今日は、いつもの自分の声で、ゆっくり文章を読んでいます。声の高さや大きさを無理に変えず、自然な速さで話します。朝、窓を開けると、やわらかな風が部屋に入ってきました。机の上には、青いノートと小さな鉛筆があります。昨日の出来事を思い出しながら、気づいたことを一つずつ書き留めます。雨の日には、屋根や窓に当たる音が聞こえます。晴れた日には、遠くの鳥の声や、風に揺れる木の葉が見えます。どちらの日にも、それぞれ違った心地よさがあります。新しいことを始めるときは、少し不安になることもあります。それでも、一歩ずつ進めば、昨日できなかったことが今日できるようになります。急がず、焦らず、自分のペースを大切にします。あいうえお、かきくけこ、さしすせそ、たちつてと、なにぬねの。はひふへほ、まみむめも、やゆよ、らりるれろ、わをん。数字は一、二、三、十、二十五、百、千。時刻は午前九時三十分、午後六時十五分。最後まで聞いてくださって、ありがとうございます。これで録音を終わります。";
+
+  String get irodoriCopyScript => "复制文本";
+
+  String get irodoriRecordStart => "开始录音";
+
+  String get irodoriRecordStop => "停止录音";
+
+  String get irodoriRecordingActive => "正在录音…";
+
+  String get irodoriRecordingAdded => "已添加录音。";
+
+  String get irodoriImportWav => "导入已有 WAV 文件";
+
+
+  @override
+  String get irodoriScriptCopied => "已复制文本。";
+
   @override
   String irodoriModelDownloadProgress(int percent) {
     return '正在下载语音模型… $percent%';

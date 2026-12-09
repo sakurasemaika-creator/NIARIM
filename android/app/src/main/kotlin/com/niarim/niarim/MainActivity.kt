@@ -6,6 +6,9 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.MediaRecorder
 import android.os.Build
 import java.io.File
 import java.io.FileOutputStream
@@ -51,6 +54,13 @@ class MainActivity : FlutterActivity() {
     private val irodoriProfileExportRequestCode = 0x4952
     private var pendingIrodoriProfileExportResult: MethodChannel.Result? = null
     private var pendingIrodoriProfileExportSource: File? = null
+    private val irodoriRecordPermissionRequestCode = 0x4953
+    private var pendingIrodoriRecordingStart: Pair<File, MethodChannel.Result>? = null
+    @Volatile private var stopIrodoriRecording = false
+    private var irodoriAudioRecord: AudioRecord? = null
+    private var irodoriRecordingThread: Thread? = null
+    private var irodoriRecordingRawFile: File? = null
+    private var irodoriRecordingOutputFile: File? = null
 
     /**
      * Model-specific RAM guard. v5-Small has a larger working set than the
@@ -75,6 +85,101 @@ class MainActivity : FlutterActivity() {
         pendingWidgetRoute = CommunityNotices.tappedRoute(this, intent)
     }
 
+    private fun startIrodoriReferenceRecording(output: File, result: MethodChannel.Result) {
+        try {
+            if (irodoriAudioRecord != null) {
+                result.error("IRODORI_RECORDING_BUSY", "A voice recording is already running", null)
+                return
+            }
+            val sampleRate = 24000
+            val minBuffer = AudioRecord.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+            if (minBuffer <= 0) throw IllegalStateException("Microphone recording is not supported")
+            val recorder = AudioRecord(MediaRecorder.AudioSource.MIC, sampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuffer * 2, 8192))
+            if (recorder.state != AudioRecord.STATE_INITIALIZED) { recorder.release(); throw IllegalStateException("Could not initialize the microphone") }
+            output.parentFile?.mkdirs()
+            val raw = File(output.parentFile, output.name + ".pcm.tmp")
+            if (raw.exists() && !raw.delete()) { recorder.release(); throw java.io.IOException("Could not prepare the recording file") }
+            stopIrodoriRecording = false
+            irodoriAudioRecord = recorder
+            irodoriRecordingRawFile = raw
+            irodoriRecordingOutputFile = output
+            recorder.startRecording()
+            irodoriRecordingThread = thread(name = "irodori-reference-recording") {
+                try {
+                    raw.outputStream().buffered().use { stream ->
+                        val buffer = ByteArray(maxOf(minBuffer, 8192))
+                        var totalBytes = 0L
+                        val maximumBytes = sampleRate.toLong() * 2L * 120L
+                        while (!stopIrodoriRecording && totalBytes < maximumBytes) {
+                            val count = recorder.read(buffer, 0, buffer.size)
+                            if (count > 0) {
+                                val allowed = minOf(count.toLong(), maximumBytes - totalBytes).toInt()
+                                stream.write(buffer, 0, allowed)
+                                totalBytes += allowed
+                            } else if (count < 0) throw java.io.IOException("Microphone read failed: $count")
+                        }
+                    }
+                } catch (_: Throwable) { stopIrodoriRecording = true }
+            }
+            result.success(true)
+        } catch (error: Throwable) {
+            irodoriAudioRecord?.release()
+            irodoriAudioRecord = null
+            irodoriRecordingThread = null
+            irodoriRecordingRawFile?.delete()
+            irodoriRecordingRawFile = null
+            irodoriRecordingOutputFile = null
+            result.error("IRODORI_RECORDING_START_FAILED", error.message, null)
+        }
+    }
+
+    private fun writeIrodoriWavHeader(output: FileOutputStream, dataBytes: Int) {
+        fun ascii(value: String) = output.write(value.toByteArray(Charsets.US_ASCII))
+        fun int32(value: Int) { output.write(value and 255); output.write((value shr 8) and 255); output.write((value shr 16) and 255); output.write((value shr 24) and 255) }
+        fun int16(value: Int) { output.write(value and 255); output.write((value shr 8) and 255) }
+        ascii("RIFF"); int32(dataBytes + 36); ascii("WAVE"); ascii("fmt "); int32(16)
+        int16(1); int16(1); int32(24000); int32(48000); int16(2); int16(16); ascii("data"); int32(dataBytes)
+    }
+
+    private fun stopIrodoriReferenceRecording(result: MethodChannel.Result) {
+        val recorder = irodoriAudioRecord
+        val worker = irodoriRecordingThread
+        val raw = irodoriRecordingRawFile
+        val output = irodoriRecordingOutputFile
+        if (recorder == null || raw == null || output == null) { result.error("IRODORI_NOT_RECORDING", "No voice recording is running", null); return }
+        stopIrodoriRecording = true
+        thread(name = "irodori-reference-finalize") {
+            try {
+                worker?.join()
+                try { recorder.stop() } catch (_: Exception) {}
+                recorder.release()
+                if (!raw.isFile || raw.length() < 24000L * 2L * 3L) throw IllegalArgumentException("Please record at least 3 seconds of speech.")
+                val dataBytes = raw.length().coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                if (dataBytes <= 0 || dataBytes.toLong() != raw.length()) throw java.io.IOException("The recording is too large")
+                FileOutputStream(output).use { wav ->
+                    writeIrodoriWavHeader(wav, dataBytes)
+                    raw.inputStream().buffered().use { input -> input.copyTo(wav) }
+                }
+                raw.delete()
+                mainHandler.post { result.success(output.absolutePath) }
+            } catch (error: Throwable) {
+                raw.delete(); output.delete()
+                mainHandler.post { result.error("IRODORI_RECORDING_STOP_FAILED", error.message, null) }
+            } finally {
+                irodoriAudioRecord = null; irodoriRecordingThread = null; irodoriRecordingRawFile = null; irodoriRecordingOutputFile = null
+            }
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != irodoriRecordPermissionRequestCode) return
+        val pending = pendingIrodoriRecordingStart
+        pendingIrodoriRecordingStart = null
+        if (pending == null) return
+        if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) startIrodoriReferenceRecording(pending.first, pending.second)
+        else pending.second.error("IRODORI_MICROPHONE_PERMISSION_DENIED", "Microphone permission is required to record a voice sample.", null)
+    }
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != irodoriProfileExportRequestCode) return
@@ -517,6 +622,16 @@ class MainActivity : FlutterActivity() {
                             mainHandler.post { result.error("IRODORI_NATIVE_UNAVAILABLE", error.message, null) }
                         }
                     }
+                    "startReferenceRecording" -> {
+                        val output = privateTtsFile(call.argument<String>("outputPath"))
+                        if (output == null || output.extension.lowercase() != "wav") { result.error("INVALID_ARGS", "A private WAV output path is required", null); return@setMethodCallHandler }
+                        if (irodoriAudioRecord != null || pendingIrodoriRecordingStart != null) { result.error("IRODORI_RECORDING_BUSY", "A voice recording is already running", null); return@setMethodCallHandler }
+                        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                            pendingIrodoriRecordingStart = output to result
+                            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), irodoriRecordPermissionRequestCode)
+                        } else startIrodoriReferenceRecording(output, result)
+                    }
+                    "stopReferenceRecording" -> stopIrodoriReferenceRecording(result)
                     "prepareVoiceProfile" -> {
                         if (!isIrodoriMemoryReady()) {
                             result.error(
@@ -524,12 +639,6 @@ class MainActivity : FlutterActivity() {
                                 "Voice profile creation requires sufficient available memory.",
                                 null,
                             )
-                            return@setMethodCallHandler
-                        }
-                        val appIsDebuggable =
-                            (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
-                        if (!appIsDebuggable) {
-                            result.error("DEBUG_ONLY", "Voice provisioning is disabled in release builds", null)
                             return@setMethodCallHandler
                         }
                         val model = privateTtsFile(call.argument<String>("modelPath"))
@@ -897,6 +1006,12 @@ class MainActivity : FlutterActivity() {
         textToSpeech?.stop()
         textToSpeech?.shutdown()
         textToSpeech = null
+        stopIrodoriRecording = true
+        try { irodoriAudioRecord?.stop() } catch (_: Exception) {}
+        irodoriAudioRecord?.release()
+        irodoriAudioRecord = null
+        irodoriRecordingRawFile?.delete()
+        irodoriRecordingOutputFile?.delete()
         thread(name = "irodori-model-release") {
             try { IrodoriTtsNative.nativeUnloadModel() } catch (_: Throwable) {
                 // The native library is loaded lazily; no-op when Irodori was never used.

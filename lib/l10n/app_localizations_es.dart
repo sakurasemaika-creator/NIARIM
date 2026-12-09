@@ -13674,6 +13674,33 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get irodoriModelDownloadNotice => "Los modelos de voz no se incluyen en la instalación de la aplicación. El modelo se descarga solo la primera vez que generas una lectura en voz alta o creas un perfil de voz, y únicamente para la calidad elegida. Estándar ocupa unos 0,95 GB y Alta calidad unos 1,25 GB. Se guarda en el dispositivo y después funciona sin conexión. La otra calidad no se descarga si no la utilizas.";
 
+
+  String get irodoriTutorialTitle => "Tutorial de grabación";
+
+  String get irodoriTutorialBody => "1. Busca una habitación silenciosa y coloca el teléfono a unos 15–20 cm de la boca. 2. Lee el texto con tu voz y ritmo habituales. 3. Si te equivocas, detén la grabación y vuelve a empezar, o graba ese fragmento por separado. El audio se procesa en el dispositivo y no se sube.";
+
+  String get irodoriQualityGuide => "Guía: 30 segundos (unas 8–10 frases) sirven como muestra rápida; se recomiendan 60 segundos (unas 15–20 frases); 90–120 segundos (unas 25–35 frases) permiten incluir más variedad. Más duración no garantiza más calidad. Lo más importante es un audio limpio, una distancia estable y una voz natural. Máximo total: 120 segundos.";
+
+  String get irodoriScriptTitle => "Texto para leer (japonés)";
+
+  String get irodoriReadingScript => "こんにちは。今日は、いつもの自分の声で、ゆっくり文章を読んでいます。声の高さや大きさを無理に変えず、自然な速さで話します。朝、窓を開けると、やわらかな風が部屋に入ってきました。机の上には、青いノートと小さな鉛筆があります。昨日の出来事を思い出しながら、気づいたことを一つずつ書き留めます。雨の日には、屋根や窓に当たる音が聞こえます。晴れた日には、遠くの鳥の声や、風に揺れる木の葉が見えます。どちらの日にも、それぞれ違った心地よさがあります。新しいことを始めるときは、少し不安になることもあります。それでも、一歩ずつ進めば、昨日できなかったことが今日できるようになります。急がず、焦らず、自分のペースを大切にします。あいうえお、かきくけこ、さしすせそ、たちつてと、なにぬねの。はひふへほ、まみむめも、やゆよ、らりるれろ、わをん。数字は一、二、三、十、二十五、百、千。時刻は午前九時三十分、午後六時十五分。最後まで聞いてくださって、ありがとうございます。これで録音を終わります。";
+
+  String get irodoriCopyScript => "Copiar texto";
+
+  String get irodoriRecordStart => "Empezar a grabar";
+
+  String get irodoriRecordStop => "Detener grabación";
+
+  String get irodoriRecordingActive => "Grabando…";
+
+  String get irodoriRecordingAdded => "Grabación añadida.";
+
+  String get irodoriImportWav => "Importar archivos WAV existentes";
+
+
+  @override
+  String get irodoriScriptCopied => "Texto copiado.";
+
   @override
   String irodoriModelDownloadProgress(int percent) {
     return 'Descargando el modelo de voz… $percent%';
