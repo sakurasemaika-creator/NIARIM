@@ -280,4 +280,17 @@ The app and backend source use the same two subscription product IDs: niarim_pre
 
 **Still not ready to submit.** The source-side store copy, localized asset-file coverage, public legal URLs, account-deletion page and child-safety page have all been inspected. The seven manual attestations in .app-review-readiness.json remain todo. Remaining work requires the Play Console and/or signed release-device: Data safety and Advertising ID declarations; account type, app access/reviewer credentials, target audience, content rating, ads and child-safety declarations; subscription products/base plans and reviewer purchase access; final screenshot-vs-AAB confirmation and video URL registration; real account-deletion completion test; permission/UMP/IAP restore tests; Play upload, App Signing confirmation and pre-launch report.
 
-The signed build 1.0.0 (7) used app-source commit 686c30347645a11df6dac21cc145deb8afac30a5. Comparing that source commit with the latest branch checkpoint shows no intervening production app/backend code or Android build-configuration changes. The only non-documentation file change is test/community_shorts_panels_test.dart, a test-only adjustment; it does not alter the packaged app. Readiness records and documentation also changed. No replacement AAB was created by these documentation and inventory updates.
+## Release AAB freshness correction — 2026-12-09
+
+The signed AAB 1.0.0 (7) in run 48185380129 remains technically valid for source commit `686c30347645a11df6dac21cc145deb8afac30a5`, but it is **not the current application-source candidate**. Subsequent commits changed production app code, including:
+
+- `lib/screens/community/community_work_detail_screen.dart`: community work detail layout and action behavior.
+- `lib/screens/community/widgets/community_shorts_viewer.dart`: PC portrait / beside-player detail panel, tag display, and related viewer layout.
+- `lib/screens/community/widgets/community_work_description.dart`: description display/test seam.
+- `lib/screens/community/widgets/community_youtube_comments_section.dart`: comment display adjustment.
+- `lib/screens/rewards/login_bonus_sign_in_banner.dart`: testable sign-in banner state.
+- Related tests and capture cases were updated in `test/community_detail_metadata_test.dart`, `test/community_shorts_panels_test.dart`, `test/community_work_time_date_l10n_test.dart`, `test/visual/creation_moments_capture_test.dart`, and `test/visual/plaza_tabs_capture_test.dart`.
+
+The full eight-shard Flutter readiness run [48230830850](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48230830850) is running against app-source checkpoint `d55f60b4f2d270d6cdc0613bc00feeb09657a9e1`. The only app-source change after that checkpoint is the canonical formatter's removal of one trailing blank line from `community_shorts_viewer.dart` in commit `f49b305f7597d049a0451e8ee1e883102ad94a54`; the latest subsequent commits are documentation / CI workflow changes. The formatter check passed on `f49b305`, and the latest static analyzer passed.
+
+**Do not submit AAB build 7 as the final release.** After every shard in the eight-part Flutter suite passes, create a new signed release APK/AAB from the then-current `dev_branch` HEAD, verify the APK/AAB signatures, upload-certificate fingerprint, bundletool structure and embedded manifest, and then compare the store screenshots and reviewer instructions against that exact build. The seven manual Play attestations remain open; this correction does not change any of them.
