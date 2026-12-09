@@ -63,7 +63,9 @@ void main() {
           if (call.method == 'getApplicationDocumentsDirectory') {
             return documents.path;
           }
-          throw MissingPluginException('Unexpected path-provider call: ${call.method}');
+          throw MissingPluginException(
+            'Unexpected path-provider call: ${call.method}',
+          );
         });
   });
 
@@ -95,7 +97,10 @@ void main() {
       expect(asset.duration, const Duration(seconds: 1));
       final storedPath = await materialService.pathOf(projectId, asset.id);
       expect(storedPath, isNotNull);
-      expect(await File(storedPath!).readAsBytes(), await sourceWav.readAsBytes());
+      expect(
+        await File(storedPath!).readAsBytes(),
+        await sourceWav.readAsBytes(),
+      );
 
       // Recreate MaterialService to simulate an app/project reopen. Its
       // manifest must restore the stable material ID and playable file path.
@@ -105,7 +110,10 @@ void main() {
       addTearDown(reopenedMaterials.dispose);
       final reopenedPath = await reopenedMaterials.pathOf(projectId, asset.id);
       expect(reopenedPath, isNotNull);
-      expect(await File(reopenedPath!).readAsBytes(), await sourceWav.readAsBytes());
+      expect(
+        await File(reopenedPath!).readAsBytes(),
+        await sourceWav.readAsBytes(),
+      );
 
       final project = Project(
         id: projectId,

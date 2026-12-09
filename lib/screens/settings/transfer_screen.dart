@@ -134,12 +134,18 @@ class _TransferScreenState extends State<TransferScreen> {
         const SizedBox(height: 8),
         Text(
           switch (Localizations.localeOf(context).languageCode) {
-            'ja' => '音声読み上げのボイスモデル・元音源は、この引き継ぎファイルには含まれません。設定の「音声読み上げ」から、ボイスモデル（.niavoice）を個別に共有・読み込みしてください。元音源はボイスモデルとは別に保存できます。',
-            'es' => 'Los modelos de voz y sus audios originales no se incluyen en este archivo de transferencia. Compártelos o impórtalos por separado como .niavoice desde Ajustes > Lectura en voz alta. El audio original se guarda por separado del modelo.',
-            'fr' => 'Les modèles vocaux et leurs fichiers audio originaux ne sont pas inclus dans ce fichier de transfert. Partagez-les ou importez-les séparément au format .niavoice depuis Paramètres > Lecture vocale. Les originaux peuvent être enregistrés séparément du modèle.',
-            'ko' => '음성 읽기 모델과 원본 오디오는 이 전송 파일에 포함되지 않습니다. 설정 > 음성 읽기에서 .niavoice 파일로 별도 공유하거나 가져오세요. 원본 오디오는 모델과 별도로 저장할 수 있습니다.',
-            'zh' => '此迁移文件不包含语音朗读模型及其原始音频。请在设置 > 语音朗读中单独分享或导入 .niavoice 文件。原始音频可与模型分开保存。',
-            _ => 'Voice narration models and original audio are not included in this transfer file. Share or import .niavoice files separately from Settings > Voice narration. Original audio can be saved separately from the model.',
+            'ja' =>
+              '音声読み上げのボイスモデル・元音源は、この引き継ぎファイルには含まれません。設定の「音声読み上げ」から、ボイスモデル（.niavoice）を個別に共有・読み込みしてください。元音源はボイスモデルとは別に保存できます。',
+            'es' =>
+              'Los modelos de voz y sus audios originales no se incluyen en este archivo de transferencia. Compártelos o impórtalos por separado como .niavoice desde Ajustes > Lectura en voz alta. El audio original se guarda por separado del modelo.',
+            'fr' =>
+              'Les modèles vocaux et leurs fichiers audio originaux ne sont pas inclus dans ce fichier de transfert. Partagez-les ou importez-les séparément au format .niavoice depuis Paramètres > Lecture vocale. Les originaux peuvent être enregistrés séparément du modèle.',
+            'ko' =>
+              '음성 읽기 모델과 원본 오디오는 이 전송 파일에 포함되지 않습니다. 설정 > 음성 읽기에서 .niavoice 파일로 별도 공유하거나 가져오세요. 원본 오디오는 모델과 별도로 저장할 수 있습니다.',
+            'zh' =>
+              '此迁移文件不包含语音朗读模型及其原始音频。请在设置 > 语音朗读中单独分享或导入 .niavoice 文件。原始音频可与模型分开保存。',
+            _ =>
+              'Voice narration models and original audio are not included in this transfer file. Share or import .niavoice files separately from Settings > Voice narration. Original audio can be saved separately from the model.',
           },
           style: TextStyle(
             fontSize: 13,

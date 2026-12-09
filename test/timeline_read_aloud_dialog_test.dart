@@ -258,8 +258,9 @@ void main() {
     (tester) async {
       final voiceDirectory = Directory('${temp.path}/voices')
         ..createSync(recursive: true);
-      File('${voiceDirectory.path}/voice_imported.voice.gguf')
-          .writeAsStringSync('GGUFtest-profile');
+      File(
+        '${voiceDirectory.path}/voice_imported.voice.gguf',
+      ).writeAsStringSync('GGUFtest-profile');
       File('${temp.path}/voice_profiles.json').writeAsStringSync(
         '{"selectedId":"imported","profiles":[{"id":"imported","name":"Imported voice","fileName":"voice_imported.voice.gguf","createdAt":"2026-12-09T00:00:00.000Z"}]}',
       );
@@ -273,10 +274,7 @@ void main() {
       final dialog = find.byType(AlertDialog);
 
       expect(
-        find.descendant(
-          of: dialog,
-          matching: find.text('Imported voice'),
-        ),
+        find.descendant(of: dialog, matching: find.text('Imported voice')),
         findsOneWidget,
       );
       expect(find.byKey(const Key('timelineReadAloudVoice')), findsNothing);
@@ -296,9 +294,10 @@ void main() {
         ),
         findsOneWidget,
       );
-      final qualityDropdown = tester.widget<
-        DropdownButtonFormField<IrodoriTtsQuality>
-      >(find.byKey(const Key('timelineReadAloudQuality')));
+      final qualityDropdown = tester
+          .widget<DropdownButtonFormField<IrodoriTtsQuality>>(
+            find.byKey(const Key('timelineReadAloudQuality')),
+          );
       expect(qualityDropdown.initialValue, IrodoriTtsQuality.highQuality);
       // Irodori exposes speaking speed but not pitch; start-frame remains.
       expect(

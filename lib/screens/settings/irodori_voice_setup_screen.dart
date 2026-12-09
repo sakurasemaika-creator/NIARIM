@@ -198,7 +198,9 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
             requireMinimumDuration: false,
           );
     if (file.existsSync() && file.parent.path.contains('voice_references')) {
-      try { await file.delete(); } catch (_) {}
+      try {
+        await file.delete();
+      } catch (_) {}
     }
     if (!mounted) return;
     setState(() {
@@ -222,84 +224,96 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
     required String zh,
   }) {
     switch (Localizations.localeOf(context).languageCode) {
-      case 'ja': return ja;
-      case 'es': return es;
-      case 'fr': return fr;
-      case 'ko': return ko;
-      case 'zh': return zh;
-      default: return en;
+      case 'ja':
+        return ja;
+      case 'es':
+        return es;
+      case 'fr':
+        return fr;
+      case 'ko':
+        return ko;
+      case 'zh':
+        return zh;
+      default:
+        return en;
     }
   }
 
   String _readingScript(BuildContext context) => _localized(
-        context,
-        ja: 'こんにちは。今日は、いつも使っている自分の声で、自然にお話しします。'
-            '朝は窓を開けて、外の空気をゆっくり吸い込みました。'
-            '机の上には本とノートがあり、これから今日の予定を書きます。'
-            '急がず、言葉の一つひとつをはっきりと発音します。'
-            '短い文のあとには少し間を置き、長い文も落ち着いて読みます。'
-            '声の大きさや話す速さを、できるだけ普段どおりに保ちます。'
-            'うれしいことがあったときは、少し明るい声になります。'
-            '考えごとをするときは、静かで穏やかな話し方になります。'
-            '数字は一、二、三、四、五と順番に数えます。'
-            '今日は晴れていますが、夕方には雨が降るかもしれません。'
-            'それでは、最後まで自然な調子で読み終えます。ありがとうございます。',
-        en: 'Hello. Today I am speaking in my usual, natural voice. '
-            'This morning I opened the window and took a slow breath of fresh air. '
-            'There is a book and a notebook on my desk, and I am writing down my plans. '
-            'I will pronounce each word clearly without rushing. '
-            'I will pause briefly after short sentences and read longer ones calmly. '
-            'I will keep my volume and speaking speed close to the way I normally talk. '
-            'When something makes me happy, my voice becomes a little brighter. '
-            'When I am thinking, my voice becomes quieter and more relaxed. '
-            'Now I will count from one to five. '
-            'The sky is clear today, although it may rain this evening. '
-            'I will finish reading in a natural tone. Thank you.',
-        es: 'Hola. Hoy hablo con mi voz habitual y de forma natural. '
-            'Esta mañana abrí la ventana y respiré despacio el aire fresco. '
-            'Hay un libro y un cuaderno sobre mi escritorio, y estoy anotando mis planes. '
-            'Pronunciaré cada palabra con claridad y sin apresurarme. '
-            'Haré una pequeña pausa después de las frases cortas y leeré con calma las largas. '
-            'Mantendré el volumen y la velocidad que uso normalmente. '
-            'Cuando algo me alegra, mi voz suena un poco más animada. '
-            'Cuando pienso, hablo de manera más tranquila. '
-            'Ahora contaré del uno al cinco. '
-            'Hoy el cielo está despejado, aunque quizá llueva esta tarde. '
-            'Terminaré la lectura con naturalidad. Gracias.',
-        fr: 'Bonjour. Aujourd’hui, je parle avec ma voix habituelle et naturelle. '
-            'Ce matin, j’ai ouvert la fenêtre et respiré lentement l’air frais. '
-            'Un livre et un carnet sont posés sur mon bureau, et je note mes projets. '
-            'Je prononcerai chaque mot clairement, sans me presser. '
-            'Je ferai une courte pause après les phrases brèves et lirai les longues avec calme. '
-            'Je garderai le volume et le rythme que j’utilise habituellement. '
-            'Quand quelque chose me réjouit, ma voix devient un peu plus vive. '
-            'Quand je réfléchis, je parle plus doucement. '
-            'Je vais maintenant compter de un à cinq. '
-            'Le ciel est dégagé aujourd’hui, mais il pourrait pleuvoir ce soir. '
-            'Je terminerai cette lecture naturellement. Merci.',
-        ko: '안녕하세요. 오늘은 평소처럼 자연스러운 목소리로 이야기하겠습니다. '
-            '아침에 창문을 열고 신선한 공기를 천천히 들이마셨습니다. '
-            '책상 위에는 책과 노트가 있고, 오늘 할 일을 적고 있습니다. '
-            '서두르지 않고 한 단어씩 또렷하게 발음하겠습니다. '
-            '짧은 문장 뒤에는 잠시 쉬고 긴 문장도 차분하게 읽겠습니다. '
-            '목소리 크기와 말하는 속도는 평소와 비슷하게 유지하겠습니다. '
-            '기쁜 일이 있으면 목소리가 조금 밝아집니다. '
-            '생각할 때는 조금 더 조용하고 차분하게 말합니다. '
-            '이제 하나부터 다섯까지 세어 보겠습니다. '
-            '오늘은 맑지만 저녁에는 비가 올 수도 있습니다. '
-            '마지막까지 자연스럽게 읽겠습니다. 감사합니다.',
-        zh: '你好。今天我会用平时自然的声音说话。'
-            '早上我打开窗户，慢慢呼吸新鲜空气。'
-            '桌上放着一本书和一个笔记本，我正在写下今天的计划。'
-            '我会不急不慢，把每个词都说清楚。'
-            '短句之后稍作停顿，长句也会平静地读完。'
-            '我会尽量保持平常说话的音量和速度。'
-            '遇到开心的事情时，我的声音会稍微明亮一些。'
-            '思考的时候，我会说得更轻柔、更平静。'
-            '现在我从一数到五。'
-            '今天天气晴朗，不过傍晚可能会下雨。'
-            '最后，我会用自然的语气读完。谢谢。',
-      );
+    context,
+    ja:
+        'こんにちは。今日は、いつも使っている自分の声で、自然にお話しします。'
+        '朝は窓を開けて、外の空気をゆっくり吸い込みました。'
+        '机の上には本とノートがあり、これから今日の予定を書きます。'
+        '急がず、言葉の一つひとつをはっきりと発音します。'
+        '短い文のあとには少し間を置き、長い文も落ち着いて読みます。'
+        '声の大きさや話す速さを、できるだけ普段どおりに保ちます。'
+        'うれしいことがあったときは、少し明るい声になります。'
+        '考えごとをするときは、静かで穏やかな話し方になります。'
+        '数字は一、二、三、四、五と順番に数えます。'
+        '今日は晴れていますが、夕方には雨が降るかもしれません。'
+        'それでは、最後まで自然な調子で読み終えます。ありがとうございます。',
+    en:
+        'Hello. Today I am speaking in my usual, natural voice. '
+        'This morning I opened the window and took a slow breath of fresh air. '
+        'There is a book and a notebook on my desk, and I am writing down my plans. '
+        'I will pronounce each word clearly without rushing. '
+        'I will pause briefly after short sentences and read longer ones calmly. '
+        'I will keep my volume and speaking speed close to the way I normally talk. '
+        'When something makes me happy, my voice becomes a little brighter. '
+        'When I am thinking, my voice becomes quieter and more relaxed. '
+        'Now I will count from one to five. '
+        'The sky is clear today, although it may rain this evening. '
+        'I will finish reading in a natural tone. Thank you.',
+    es:
+        'Hola. Hoy hablo con mi voz habitual y de forma natural. '
+        'Esta mañana abrí la ventana y respiré despacio el aire fresco. '
+        'Hay un libro y un cuaderno sobre mi escritorio, y estoy anotando mis planes. '
+        'Pronunciaré cada palabra con claridad y sin apresurarme. '
+        'Haré una pequeña pausa después de las frases cortas y leeré con calma las largas. '
+        'Mantendré el volumen y la velocidad que uso normalmente. '
+        'Cuando algo me alegra, mi voz suena un poco más animada. '
+        'Cuando pienso, hablo de manera más tranquila. '
+        'Ahora contaré del uno al cinco. '
+        'Hoy el cielo está despejado, aunque quizá llueva esta tarde. '
+        'Terminaré la lectura con naturalidad. Gracias.',
+    fr:
+        'Bonjour. Aujourd’hui, je parle avec ma voix habituelle et naturelle. '
+        'Ce matin, j’ai ouvert la fenêtre et respiré lentement l’air frais. '
+        'Un livre et un carnet sont posés sur mon bureau, et je note mes projets. '
+        'Je prononcerai chaque mot clairement, sans me presser. '
+        'Je ferai une courte pause après les phrases brèves et lirai les longues avec calme. '
+        'Je garderai le volume et le rythme que j’utilise habituellement. '
+        'Quand quelque chose me réjouit, ma voix devient un peu plus vive. '
+        'Quand je réfléchis, je parle plus doucement. '
+        'Je vais maintenant compter de un à cinq. '
+        'Le ciel est dégagé aujourd’hui, mais il pourrait pleuvoir ce soir. '
+        'Je terminerai cette lecture naturellement. Merci.',
+    ko:
+        '안녕하세요. 오늘은 평소처럼 자연스러운 목소리로 이야기하겠습니다. '
+        '아침에 창문을 열고 신선한 공기를 천천히 들이마셨습니다. '
+        '책상 위에는 책과 노트가 있고, 오늘 할 일을 적고 있습니다. '
+        '서두르지 않고 한 단어씩 또렷하게 발음하겠습니다. '
+        '짧은 문장 뒤에는 잠시 쉬고 긴 문장도 차분하게 읽겠습니다. '
+        '목소리 크기와 말하는 속도는 평소와 비슷하게 유지하겠습니다. '
+        '기쁜 일이 있으면 목소리가 조금 밝아집니다. '
+        '생각할 때는 조금 더 조용하고 차분하게 말합니다. '
+        '이제 하나부터 다섯까지 세어 보겠습니다. '
+        '오늘은 맑지만 저녁에는 비가 올 수도 있습니다. '
+        '마지막까지 자연스럽게 읽겠습니다. 감사합니다.',
+    zh:
+        '你好。今天我会用平时自然的声音说话。'
+        '早上我打开窗户，慢慢呼吸新鲜空气。'
+        '桌上放着一本书和一个笔记本，我正在写下今天的计划。'
+        '我会不急不慢，把每个词都说清楚。'
+        '短句之后稍作停顿，长句也会平静地读完。'
+        '我会尽量保持平常说话的音量和速度。'
+        '遇到开心的事情时，我的声音会稍微明亮一些。'
+        '思考的时候，我会说得更轻柔、更平静。'
+        '现在我从一数到五。'
+        '今天天气晴朗，不过傍晚可能会下雨。'
+        '最后，我会用自然的语气读完。谢谢。',
+  );
 
   Future<void> _copyReadingScript() async {
     await Clipboard.setData(ClipboardData(text: _readingScript(context)));
@@ -416,7 +430,9 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
         requireMinimumDuration: false,
       );
       if (!mounted) {
-        try { await recording.delete(); } catch (_) {}
+        try {
+          await recording.delete();
+        } catch (_) {}
         return;
       }
       setState(() {
@@ -425,21 +441,22 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
         _message = _localized(
           context,
           ja: '録音を追加しました。合計5秒以上、約30秒を目安にしてください。',
-          en:
-              'Recording added. Use at least 5 seconds; about 30 seconds is recommended.',
-          es:
-              'Grabación añadida. Usa al menos 5 segundos; se recomiendan unos 30.',
-          fr:
-              'Enregistrement ajouté. Prévoyez au moins 5 secondes ; environ 30 sont recommandées.',
+          en: 'Recording added. Use at least 5 seconds; about 30 seconds is recommended.',
+          es: 'Grabación añadida. Usa al menos 5 segundos; se recomiendan unos 30.',
+          fr: 'Enregistrement ajouté. Prévoyez au moins 5 secondes ; environ 30 sont recommandées.',
           ko: '녹음이 추가되었습니다. 최소 5초, 약 30초를 권장합니다.',
           zh: '已添加录音。至少需要5秒，建议约30秒。',
         );
         _messageIsError = false;
       });
     } catch (error) {
-      try { await _service.cancelReferenceRecording(); } catch (_) {}
+      try {
+        await _service.cancelReferenceRecording();
+      } catch (_) {}
       if (recording != null && await recording.exists()) {
-        try { await recording.delete(); } catch (_) {}
+        try {
+          await recording.delete();
+        } catch (_) {}
       }
       if (!mounted) return;
       setState(() {
@@ -535,51 +552,59 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
         key: const Key('irodoriProfileCompletedDialog'),
-        title: Text(_localized(
-          context,
-          ja: 'ボイスモデルが完成しました',
-          en: 'Voice model created',
-          es: 'Modelo de voz creado',
-          fr: 'Modèle vocal créé',
-          ko: '음성 모델이 완성되었습니다',
-          zh: '声音模型已完成',
-        )),
-        content: Text(_localized(
-          context,
-          ja: '元の録音音声も端末内に保持しています。今すぐ別ファイルとして保存しますか？後から設定画面の「元音源をダウンロード」からも保存できます。',
-          en: 'The original recordings are retained on this device. Would you like to save a separate copy now? You can also do this later with “Download original audio”.',
-          es: 'Las grabaciones originales se conservan en este dispositivo. ¿Quieres guardar una copia ahora? También puedes hacerlo más tarde con «Descargar audio original».',
-          fr: 'Les enregistrements originaux sont conservés sur cet appareil. Voulez-vous en enregistrer une copie maintenant ? Vous pourrez aussi le faire plus tard avec « Télécharger les fichiers audio originaux ».',
-          ko: '원본 녹음은 이 기기에 보관됩니다. 지금 별도 파일로 저장할까요? 나중에 “원본 오디오 다운로드”에서도 저장할 수 있습니다.',
-          zh: '原始录音会保留在本设备中。现在要另存一份吗？之后也可以使用“下载原始音频”按钮保存。',
-        )),
+        title: Text(
+          _localized(
+            context,
+            ja: 'ボイスモデルが完成しました',
+            en: 'Voice model created',
+            es: 'Modelo de voz creado',
+            fr: 'Modèle vocal créé',
+            ko: '음성 모델이 완성되었습니다',
+            zh: '声音模型已完成',
+          ),
+        ),
+        content: Text(
+          _localized(
+            context,
+            ja: '元の録音音声も端末内に保持しています。今すぐ別ファイルとして保存しますか？後から設定画面の「元音源をダウンロード」からも保存できます。',
+            en: 'The original recordings are retained on this device. Would you like to save a separate copy now? You can also do this later with “Download original audio”.',
+            es: 'Las grabaciones originales se conservan en este dispositivo. ¿Quieres guardar una copia ahora? También puedes hacerlo más tarde con «Descargar audio original».',
+            fr: 'Les enregistrements originaux sont conservés sur cet appareil. Voulez-vous en enregistrer une copie maintenant ? Vous pourrez aussi le faire plus tard avec « Télécharger les fichiers audio originaux ».',
+            ko: '원본 녹음은 이 기기에 보관됩니다. 지금 별도 파일로 저장할까요? 나중에 “원본 오디오 다운로드”에서도 저장할 수 있습니다.',
+            zh: '原始录音会保留在本设备中。现在要另存一份吗？之后也可以使用“下载原始音频”按钮保存。',
+          ),
+        ),
         actions: [
           TextButton(
             key: const Key('irodoriSourceAudioLaterButton'),
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(_localized(
-              context,
-              ja: '後で保存',
-              en: 'Save later',
-              es: 'Guardar más tarde',
-              fr: 'Plus tard',
-              ko: '나중에 저장',
-              zh: '稍后保存',
-            )),
+            child: Text(
+              _localized(
+                context,
+                ja: '後で保存',
+                en: 'Save later',
+                es: 'Guardar más tarde',
+                fr: 'Plus tard',
+                ko: '나중에 저장',
+                zh: '稍后保存',
+              ),
+            ),
           ),
           FilledButton.icon(
             key: const Key('irodoriSourceAudioSaveNowButton'),
             onPressed: () => Navigator.pop(dialogContext, true),
             icon: const Icon(Icons.download_outlined),
-            label: Text(_localized(
-              context,
-              ja: '元音源を保存',
-              en: 'Save original audio',
-              es: 'Guardar audio original',
-              fr: 'Enregistrer les originaux',
-              ko: '원본 오디오 저장',
-              zh: '保存原始音频',
-            )),
+            label: Text(
+              _localized(
+                context,
+                ja: '元音源を保存',
+                en: 'Save original audio',
+                es: 'Guardar audio original',
+                fr: 'Enregistrer les originaux',
+                ko: '원본 오디오 저장',
+                zh: '保存原始音频',
+              ),
+            ),
           ),
         ],
       ),
@@ -589,7 +614,9 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
 
   Future<void> _exportSourceAudio() async {
     final profileId = _selectedProfileId;
-    if (_busy || _recording || !_selectedProfileHasSourceAudio ||
+    if (_busy ||
+        _recording ||
+        !_selectedProfileHasSourceAudio ||
         profileId == null) {
       return;
     }
@@ -631,7 +658,9 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
       });
     } finally {
       if (archive != null) {
-        try { await archive.parent.delete(recursive: true); } catch (_) {}
+        try {
+          await archive.parent.delete(recursive: true);
+        } catch (_) {}
       }
       if (mounted) setState(() => _busy = false);
     }
@@ -676,7 +705,9 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
       });
     } finally {
       if (bundle != null) {
-        try { await bundle!.parent.delete(recursive: true); } catch (_) {}
+        try {
+          await bundle!.parent.delete(recursive: true);
+        } catch (_) {}
       }
       if (mounted && _busy) setState(() => _busy = false);
     }
@@ -700,7 +731,9 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
         _messageIsError = false;
       });
       final imported = await _service.importVoiceProfileBundle(File(path));
-      final importedHasSources = await _service.hasVoiceSourceAudio(imported.id);
+      final importedHasSources = await _service.hasVoiceSourceAudio(
+        imported.id,
+      );
       if (!mounted) return;
       setState(() {
         _profileReady = true;
@@ -902,15 +935,17 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
                 key: const Key('irodoriSourceAudioExportButton'),
                 onPressed: _busy ? null : _exportSourceAudio,
                 icon: const Icon(Icons.audio_file_outlined),
-                label: Text(_localized(
-                  context,
-                  ja: '元音源をダウンロード',
-                  en: 'Download original audio',
-                  es: 'Descargar audio original',
-                  fr: 'Télécharger les fichiers audio originaux',
-                  ko: '원본 오디오 다운로드',
-                  zh: '下载原始音频',
-                )),
+                label: Text(
+                  _localized(
+                    context,
+                    ja: '元音源をダウンロード',
+                    en: 'Download original audio',
+                    es: 'Descargar audio original',
+                    fr: 'Télécharger les fichiers audio originaux',
+                    ko: '원본 오디오 다운로드',
+                    zh: '下载原始音频',
+                  ),
+                ),
               ),
             ],
             const SizedBox(height: 8),
@@ -942,33 +977,36 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
           const SizedBox(height: 8),
           OutlinedButton.icon(
             key: const Key('irodoriRecordReferenceButton'),
-            onPressed: _busy ||
-                !_supported ||
-                (!_recording && _references.length >= _maxReferences)
+            onPressed:
+                _busy ||
+                    !_supported ||
+                    (!_recording && _references.length >= _maxReferences)
                 ? null
                 : (_recording ? _stopRecording : _startRecording),
             icon: Icon(
               _recording ? Icons.stop_circle_outlined : Icons.mic_none,
             ),
-            label: Text(_recording
-                ? _localized(
-                    context,
-                    ja: '録音を停止',
-                    en: 'Stop recording',
-                    es: 'Detener grabación',
-                    fr: 'Arrêter l’enregistrement',
-                    ko: '녹음 중지',
-                    zh: '停止录音',
-                  )
-                : _localized(
-                    context,
-                    ja: 'マイクで録音する',
-                    en: 'Record with microphone',
-                    es: 'Grabar con el micrófono',
-                    fr: 'Enregistrer au microphone',
-                    ko: '마이크로 녹음',
-                    zh: '使用麦克风录音',
-                  )),
+            label: Text(
+              _recording
+                  ? _localized(
+                      context,
+                      ja: '録音を停止',
+                      en: 'Stop recording',
+                      es: 'Detener grabación',
+                      fr: 'Arrêter l’enregistrement',
+                      ko: '녹음 중지',
+                      zh: '停止录音',
+                    )
+                  : _localized(
+                      context,
+                      ja: 'マイクで録音する',
+                      en: 'Record with microphone',
+                      es: 'Grabar con el micrófono',
+                      fr: 'Enregistrer au microphone',
+                      ko: '마이크로 녹음',
+                      zh: '使用麦克风录音',
+                    ),
+            ),
           ),
           if (_recording) ...[
             const SizedBox(height: 8),
@@ -1014,17 +1052,17 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
             onChanged: _busy || _recording
                 ? null
                 : (value) => setState(() => _speakerConsent = value == true),
-            title: Text(_localized(
-              context,
-              ja: '自分の声、または話者本人から明示的な許可を得た音声です。',
-              en:
-                  'This is my voice or I have the speaker’s explicit permission.',
-              es: 'Es mi voz o tengo el permiso explícito del hablante.',
-              fr:
-                  'Il s’agit de ma voix ou j’ai l’autorisation explicite du locuteur.',
-              ko: '본인의 목소리이거나 화자의 명시적인 허가를 받았습니다.',
-              zh: '这是我自己的声音，或我已获得说话者的明确授权。',
-            )),
+            title: Text(
+              _localized(
+                context,
+                ja: '自分の声、または話者本人から明示的な許可を得た音声です。',
+                en: 'This is my voice or I have the speaker’s explicit permission.',
+                es: 'Es mi voz o tengo el permiso explícito del hablante.',
+                fr: 'Il s’agit de ma voix ou j’ai l’autorisation explicite du locuteur.',
+                ko: '본인의 목소리이거나 화자의 명시적인 허가를 받았습니다.',
+                zh: '这是我自己的声音，或我已获得说话者的明确授权。',
+              ),
+            ),
             controlAffinity: ListTileControlAffinity.leading,
           ),
           const SizedBox(height: 8),
@@ -1061,13 +1099,16 @@ class _IrodoriVoiceSetupScreenState extends State<IrodoriVoiceSetupScreen> {
           ],
           const SizedBox(height: 12),
           FilledButton.icon(
-            onPressed: _busy ||
+            onPressed:
+                _busy ||
                     _recording ||
                     !_supported ||
                     _references.isEmpty ||
-                    _referenceDuration < const Duration(
-                      seconds: IrodoriTtsService.minReferenceDurationSeconds,
-                    ) ||
+                    _referenceDuration <
+                        const Duration(
+                          seconds:
+                              IrodoriTtsService.minReferenceDurationSeconds,
+                        ) ||
                     _nameController.text.trim().isEmpty ||
                     !_speakerConsent
                 ? null

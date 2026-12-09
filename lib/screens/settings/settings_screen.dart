@@ -364,7 +364,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: l10n.irodoriSetupTitle,
         group: _SettingsGroup.general,
         subtitle: l10n.irodoriProfileTitle,
-        keywords: 'Irodori TTS 音声 profile WAV voice recording microphone import share',
+        keywords:
+            'Irodori TTS 音声 profile WAV voice recording microphone import share',
         onTap: () => context.push('/settings/irodori-voice'),
       ),
     ];

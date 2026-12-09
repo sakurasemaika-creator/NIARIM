@@ -5509,9 +5509,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                 );
                                 if (accepted != true) {
                                   if (dialogContext.mounted) {
-                                    setDialogState(
-                                      () => generating = false,
-                                    );
+                                    setDialogState(() => generating = false);
                                   }
                                   return;
                                 }

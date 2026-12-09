@@ -12,7 +12,8 @@ Future<void> main(List<String> arguments) async {
     exitCode = 64;
     return;
   }
-  if (!File('pubspec.yaml').existsSync() || !Directory('android').existsSync()) {
+  if (!File('pubspec.yaml').existsSync() ||
+      !Directory('android').existsSync()) {
     stderr.writeln('Run this command from the NIARIM repository root.');
     exitCode = 64;
     return;
@@ -47,8 +48,12 @@ Future<void> main(List<String> arguments) async {
     return;
   }
   final digest = await sha256.bind(destination.openRead()).first;
-  stdout.writeln('Installed private Irodori voice profile: ${destination.path}');
+  stdout.writeln(
+    'Installed private Irodori voice profile: ${destination.path}',
+  );
   stdout.writeln('Bytes: ${await destination.length()}');
   stdout.writeln('SHA-256: $digest');
-  stdout.writeln('The file is ignored by Git and bundled only into local release builds.');
+  stdout.writeln(
+    'The file is ignored by Git and bundled only into local release builds.',
+  );
 }
