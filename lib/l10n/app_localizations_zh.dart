@@ -12436,7 +12436,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get irodoriDevOnlyNotice => '此屏幕仅在开发者版本中可用。';
 
   @override
-  String get irodoriSetupTitle => 'Irodori 语音设置（开发者用）';
+  String get irodoriSetupTitle => "Irodori 声音配置";
 
   @override
   String get irodoriIntroOwnerOnly =>
@@ -12460,10 +12460,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get irodoriDeviceUnsupported => '此设备无法创建 Irodori 配置文件。';
 
   @override
-  String get irodoriProfileTitle => '固定语音配置文件';
+  String get irodoriProfileTitle => "声音配置";
 
   @override
-  String get irodoriProfileReady => '已创建。可用于时间线朗读。';
+  String get irodoriProfileReady => "已创建并保存在此设备，可用于朗读。";
 
   @override
   String get irodoriProfileNotReady => '未创建';
@@ -12490,7 +12490,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get irodoriCreateButton => '创建固定语音配置文件';
+  String get irodoriCreateButton => "创建声音配置";
 
   @override
   String get irodoriCreatingButton => '正在创建配置文件…';
