@@ -970,7 +970,8 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
 
     // 部品を先に作り、単一カラム（スマホ・埋め込み）と2カラム
     // （大きな画面）で並べ替える。2カラムではタイトル・投稿日時と
-    // 統計・概要欄をプレーヤーの上に置き、タグだけ動画の下に置く。
+    // 統計だけをプレーヤーの上に置き、見本データ表示・概要欄・タグは
+    // 動画の下に置いて、再生窓を上に詰める。
     // 右カラムは作者カードとコメント（bilibili・ニコニコ・Twitch式）
     // で、右カラムをおすすめ欄にするYouTube式にはしない。
     final titleText = Text(
@@ -987,16 +988,18 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
         ),
       ),
     );
+    final sampleBadge = <Widget>[
+      if (!widget.embedded && !communityService.isBackendConnected)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(
+            l10n.communitySampleBadge,
+            style: Theme.of(context).textTheme.labelLarge,
+          ),
+        ),
+    ];
     final playerSection = <Widget>[
       if (!widget.embedded) ...[
-        if (!communityService.isBackendConnected)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              l10n.communitySampleBadge,
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
-          ),
         if (_playbackStatus == CommunityPlaybackStatus.available)
           work.youtubeAgeRestricted
               ? _ageRestrictedWatchButton(work, previewHeight)
@@ -1357,15 +1360,10 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
         titleText,
         const SizedBox(height: 6),
         counts,
-        const SizedBox(height: 10),
-        CommunityWorkDescription(
-          key: ValueKey('communityWorkDescription-${work.id}'),
-          workId: work.id,
-        ),
         const SizedBox(height: 14),
         ...playerSection,
         // つまみはプレーヤーの下。タイトルは上にあるので、つまみの
-        // 下は余白だけにし、ドラッグ範囲がタグに被らないようにする。
+        // 下は余白だけにし、ドラッグ範囲が下の情報に被らないようにする。
         _withResizeHandle(
           l10n: l10n,
           previewHeight: previewHeight,
@@ -1373,11 +1371,17 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
           title: const SizedBox(height: 8),
           dragAreaHeight: 32,
         ),
+        ...sampleBadge,
+        CommunityWorkDescription(
+          key: ValueKey('communityWorkDescription-${work.id}'),
+          workId: work.id,
+        ),
         tagsWrap,
         const SizedBox(height: 14),
         ...actionButtons,
         ...metadataSection,
       ] else ...[
+        ...sampleBadge,
         ...playerSection,
         _withResizeHandle(
           l10n: l10n,
