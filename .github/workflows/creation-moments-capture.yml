@@ -1,10 +1,13 @@
 name: Creation Moments Capture
 
-# 紹介PV用の作成パート6モーメントのキャプチャ（7言語×9枚＝63枚、720×1520。
-# 「動かす」は再生中の4状態の連番 play-0〜play-3）。同じ場面をPCレイアウト
-# （2560×1600、-pc接尾辞）でも撮り、合計126枚。
+# 紹介PV用の作成パートのキャプチャ（720×1520。「動かす」は再生中の
+# 4状態の連番 play-0〜play-3）。同じ場面をPCレイアウト
+# （2560×1600、-pc接尾辞）でも撮る。
 # 2026-12-09追加：ストア紹介画像用に、スマホのみ onion（オニオン
-# スキン）と save（セーブツリー）を言語ごとに足し、合計140枚。
+# スキン）と save（セーブツリー）を言語ごとに足した。
+# 2026-12-10追加：プロジェクト詳細画面の書き出しボタンが映る
+# project-detail をスマホ・PC両方で言語ごとに足し、合計154枚
+# （スマホ84枚＋PC70枚）。
 # を、実際のFlutterのキャンバス／タイムライン／書き出し画面から撮る（手動実行のみ。入力なし）。
 on:
   workflow_dispatch:
@@ -42,7 +45,7 @@ jobs:
         if: always()
         run: |
           test -s build/creation-moments-capture/manifest.txt
-          test "$(ls build/creation-moments-capture/*.png | wc -l)" -eq 140
+          test "$(ls build/creation-moments-capture/*.png | wc -l)" -eq 154
 
       - name: Upload the creation moment captures
         if: always()

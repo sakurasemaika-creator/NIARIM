@@ -11,14 +11,18 @@
 // 風車と丘の昼の風景とは題材を分け、夜の列車が石橋を渡る風景にする。
 // 線画と色付きで2作品作り、コマごとに列車の位置を変えて4コマにする。
 //
-// 出力は build/creation-moments-capture/<lang>-<moment>.png（720×1520、
-// 63枚）と manifest.txt。lang は ja/en/ko/zh-Hans/zh-Hant/fr/es、
+// 出力は build/creation-moments-capture/<lang>-<moment>.png（720×1520）と
+// manifest.txt。lang は ja/en/ko/zh-Hans/zh-Hant/fr/es、
 // 2026-12-08 追加（所有者の指示）：PVの左側にPC版UIも載せるため、同じ
 // 場面をPCレイアウト（1280×800 logical at 2x、2560×1600、
-// force_pc_mode=1）でも撮り、<lang>-<moment>-pc.png として足す（計126枚）。
+// force_pc_mode=1）でも撮り、<lang>-<moment>-pc.png として足す。
 // 「動かす」の再生連番 play-0〜play-3 もPC版で撮る（再生操作はスマホと
 // 同じ実装のため手順は共通）。
-// moment は line/color/frames/play-0〜play-3/timeline/export。
+// moment は line/color/frames/play-0〜play-3/timeline/project-detail/export。
+// project-detail は2026-12-10追加のプロジェクト詳細画面の書き出しボタン
+// （「編集開始」の下、Key projectDetailExportButton）を映す場面で、
+// PV差し替え用にスマホ・PC両方で撮る。
+// スマホのみの onion/save を合わせて計154枚（スマホ84枚＋PC70枚）。
 // play は静止画1枚ではなく、再生ボタンを押した後の再生中の画面を
 // 1コマ進むごとに撮った4枚の連番（所有者の指摘、2026-12-08）。
 // 作品は4fps・4コマ・1秒ループなので、再生中の画面はこの4状態の
@@ -42,6 +46,7 @@ import 'package:niarim/screens/canvas/widgets/frame_strip_widget.dart';
 import 'package:niarim/screens/canvas/widgets/onion_skin_panel.dart';
 import 'package:niarim/screens/canvas/widgets/toolbar_widget.dart';
 import 'package:niarim/screens/export/export_screen.dart';
+import 'package:niarim/screens/project/project_detail_screen.dart';
 import 'package:niarim/screens/save_tree/save_tree_screen.dart';
 import 'package:niarim/screens/timeline/timeline_screen.dart';
 import 'package:niarim/services/project_service.dart';
@@ -549,11 +554,16 @@ void main() {
       'Creation moment captures for the v8 introduction video\n'
       'Screen: 720x1520 PNG (360x760 logical at 2x), phone layout\n'
       'Plus PC layout: 2560x1600 PNG (1280x800 logical at 2x, '
-      'force_pc_mode=1), files suffixed -pc; 126 PNGs total\n'
-      'Moments: line/color/frames/play-0..play-3/timeline/export\n'
+      'force_pc_mode=1), files suffixed -pc\n'
+      'Moments: line/color/frames/play-0..play-3/timeline/'
+      'project-detail/export\n'
+      'project-detail: project detail screen with the export button '
+      '(Key projectDetailExportButton, below the start-edit button) '
+      'visible on screen; phone and PC\n'
       'Plus store-screenshot scenes (phone only): onion (canvas with '
       'onion skin on, previous/next frames ghosted) and save (save '
-      'tree with branching history); 140 PNGs total\n'
+      'tree with branching history); 154 PNGs total '
+      '(84 phone + 70 PC)\n'
       'Play sequence: playing states at 4fps, one image per work frame '
       '(frame count 1/4..4/4), loop of 1 second\n'
       'Languages: ja/en/ko/zh-Hans/zh-Hant/fr/es\n'
@@ -950,6 +960,57 @@ void main() {
           reason: '${language.slug} timeline shows the loop button',
         );
         await capture(boundary, language.slug, 'timeline', pc: pc);
+
+        // project-detail（書き出し入口）：色付きプロジェクトの詳細画面。
+        // 「編集開始」の下に2026-12-10追加された書き出しボタン
+        // （projectDetailExportButton）が画面内に見える状態で撮る。
+        // PV差し替え用にスマホ・PC両方で撮る。
+        appRouter.go('/project/$colorId');
+        await settle();
+        expect(
+          find.byType(ProjectDetailScreen),
+          findsOneWidget,
+          reason: '${language.slug} project-detail shows the detail screen',
+        );
+        final detailExportButton = find.byKey(
+          const Key('projectDetailExportButton'),
+        );
+        expect(
+          detailExportButton,
+          findsOneWidget,
+          reason: '${language.slug} project-detail shows the export button',
+        );
+        expect(
+          find.descendant(
+            of: detailExportButton,
+            matching: find.text(l10n.timelineExportMenuItem),
+          ),
+          findsOneWidget,
+          reason: '${language.slug} project-detail export button is labelled',
+        );
+        // ボタンが画面外なら見える所まで送る。最初から見えているときは
+        // 送らない（プレビューと「編集開始」が画面内に残る構図を保つ）。
+        final logicalHeight =
+            tester.view.physicalSize.height / tester.view.devicePixelRatio;
+        var detailExportRect = tester.getRect(detailExportButton);
+        if (detailExportRect.top < 0 ||
+            detailExportRect.bottom > logicalHeight) {
+          await tester.ensureVisible(detailExportButton);
+          await settle();
+          detailExportRect = tester.getRect(detailExportButton);
+        }
+        expect(
+          detailExportRect.top,
+          greaterThanOrEqualTo(0),
+          reason: '${language.slug} project-detail export button top visible',
+        );
+        expect(
+          detailExportRect.bottom,
+          lessThanOrEqualTo(logicalHeight),
+          reason:
+              '${language.slug} project-detail export button bottom visible',
+        );
+        await capture(boundary, language.slug, 'project-detail', pc: pc);
 
         // export（MP4・GIFで書き出し）：書き出し画面。プリセット・形式
         // 4種・書き出しボタンが見える状態。タイムラインと同じ色付きの
