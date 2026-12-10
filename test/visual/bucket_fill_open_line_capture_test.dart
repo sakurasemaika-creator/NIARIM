@@ -278,7 +278,7 @@ void main() {
       );
       for (final y in [150, 165, 180, 190, 195, 200, 205, 210, 220]) {
         debugPrint(
-          'BUCKET_FACE_ALPHA:${y}:${_alphaAt(filledPixels, 150, y)}',
+          'BUCKET_FACE_ALPHA:$y:${_alphaAt(filledPixels, 150, y)}',
         );
       }
       expect(
