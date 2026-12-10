@@ -77,7 +77,6 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
   String _speakerUncondMode = 'mask';
   bool _fixedSeconds = false;
   bool _keepTail = false;
-  String? _validationError;
 
   bool get _japanese =>
       Localizations.localeOf(context).languageCode == 'ja';
@@ -191,6 +190,9 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
       if (seed == null || seed < 0 || seed > 9007199254740991) return false;
     }
 
+    final tailWindow = _integer(_tailWindow);
+    if (tailWindow == null || tailWindow < 1) return false;
+
     final numericFields = [
       (_tailWindow, 1.0, null),
       (_tailStd, 0.0, 1.0),
@@ -233,6 +235,12 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
     ]) {
       final value = _number(controller);
       if (value == null || value < 0 || value > 1) return false;
+    }
+
+    final truncationText = _truncation.text.trim();
+    if (truncationText.isNotEmpty) {
+      final truncation = _number(_truncation);
+      if (truncation == null || truncation <= 0) return false;
     }
 
     if (_hasRescaleK != _hasRescaleSigma) return false;
@@ -441,6 +449,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
     required double? min,
     double? max,
     bool integer = false,
+    bool minExclusive = false,
     String unit = '',
     bool optional = false,
   }) {
@@ -449,9 +458,9 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
     final valid = optional && blank ||
         parsed != null &&
             (!integer || parsed == parsed.roundToDouble()) &&
-            (min == null || (min == 0 ? parsed >= 0 : parsed >= min)) &&
+            (min == null ||
+                (minExclusive ? parsed > min : parsed >= min)) &&
             (max == null || parsed <= max);
-    final shown = parsed == null ? '' : _format(parsed, integer: integer);
     final canDecrease = parsed != null && (min == null || parsed - step >= min);
     final canIncrease = parsed != null && (max == null || parsed + step <= max);
 
@@ -961,6 +970,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
                 ),
                 step: 0.1,
                 min: 0,
+                minExclusive: true,
                 unit: '×',
               ),
             _numberSetting(
@@ -1100,6 +1110,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
               ),
               step: 0.1,
               min: 0,
+              minExclusive: true,
               optional: true,
             ),
             _numberSetting(
@@ -1111,6 +1122,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
               ),
               step: 0.1,
               min: 0,
+              minExclusive: true,
               optional: true,
             ),
             if (_hasRescaleK != _hasRescaleSigma)
