@@ -286,7 +286,8 @@ void main() {
             scenario.mouthInteriorY!,
           ),
           255,
-          reason: 'the open smile curve must not leave a white pocket inside the face',
+          reason:
+              'the open smile curve must not leave a white pocket inside the face',
         );
       }
       if (scenario.eyeInteriorX != null && scenario.eyeInteriorY != null) {
