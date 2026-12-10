@@ -680,29 +680,102 @@ class MainActivity : FlutterActivity() {
                     "synthesizeToFile" -> {
                         val text = call.argument<String>("text")?.trim()
                         val output = privateTtsFile(call.argument<String>("outputPath"))
-                        val speed = call.argument<Double>("speed") ?: 1.0
-                        val steps = call.argument<Int>("steps") ?: 4
+                        val originalAudioPath = call.argument<String>("originalAudioPath").orEmpty()
+                        val originalAudio = if (originalAudioPath.isBlank()) {
+                            null
+                        } else {
+                            privateTtsFile(originalAudioPath)
+                        }
+                        val options = call.argument<Map<String, Any?>>("options").orEmpty()
                         if (text.isNullOrBlank() || text.length > 3500 || output == null ||
-                            !speed.isFinite() || speed !in 0.25..4.0 || steps !in 1..40
+                            options.isEmpty() || options.size > 64 ||
+                            (originalAudioPath.isNotBlank() &&
+                                (originalAudio == null || !originalAudio.isFile || originalAudio.length() <= 44L))
                         ) {
-                            result.error("INVALID_ARGS", "Text, private output path, speed or steps are invalid", null)
+                            result.error(
+                                "INVALID_ARGS",
+                                "Text, private output, typed Irodori options and optional private continuation WAV are required",
+                                null,
+                            )
                             return@setMethodCallHandler
                         }
+
+                        val optionNames = ArrayList<String>(options.size)
+                        val optionTypes = ArrayList<Int>(options.size)
+                        val optionValues = ArrayList<String>(options.size)
+                        var invalidOption: String? = null
+                        for ((name, value) in options) {
+                            if (name.isBlank() || name.length > 80 ||
+                                !name.matches(Regex("[a-z_]+"))
+                            ) {
+                                invalidOption = name
+                                break
+                            }
+                            val type = when (value) {
+                                is String -> 0
+                                is Boolean -> 3
+                                is Byte, is Short, is Int, is Long -> 1
+                                is Float, is Double -> 2
+                                else -> -1
+                            }
+                            if (type < 0) {
+                                invalidOption = name
+                                break
+                            }
+                            val encoded = when (value) {
+                                is Boolean -> if (value) "true" else "false"
+                                else -> value.toString()
+                            }
+                            if (encoded.length > 4096) {
+                                invalidOption = name
+                                break
+                            }
+                            optionNames.add(name)
+                            optionTypes.add(type)
+                            optionValues.add(encoded)
+                        }
+                        val originalText = options["original_text"] as? String
+                        if (invalidOption != null ||
+                            ((originalAudio != null) != !originalText.isNullOrBlank())
+                        ) {
+                            result.error(
+                                "INVALID_ARGS",
+                                invalidOption?.let { "Unsupported value type or length for Irodori option: $it" }
+                                    ?: "original_audio and its exact original_text transcript must be supplied together",
+                                null,
+                            )
+                            return@setMethodCallHandler
+                        }
+
                         thread(name = "irodori-synthesize") {
                             try {
                                 output.parentFile?.mkdirs()
                                 output.delete()
-                                val error = IrodoriTtsNative.nativeSynthesizeToFile(text, output.absolutePath, speed, steps)
+                                val error = IrodoriTtsNative.nativeSynthesizeToFile(
+                                    text,
+                                    output.absolutePath,
+                                    originalAudio?.absolutePath.orEmpty(),
+                                    optionNames.toTypedArray(),
+                                    optionTypes.toIntArray(),
+                                    optionValues.toTypedArray(),
+                                )
                                 mainHandler.post {
-                                    if (error.isEmpty() && output.isFile && output.length() > 44L) result.success(output.absolutePath)
-                                    else {
+                                    if (error.isEmpty() && output.isFile && output.length() > 44L) {
+                                        result.success(output.absolutePath)
+                                    } else {
                                         output.delete()
-                                        result.error("IRODORI_SYNTHESIS_FAILED", error.ifEmpty { "No WAV audio was created" }, null)
+                                        result.error(
+                                            "IRODORI_SYNTHESIS_FAILED",
+                                            error.ifEmpty { "No WAV audio was created" },
+                                            null,
+                                        )
                                     }
                                 }
                             } catch (error: Throwable) {
                                 output.delete()
-                                mainHandler.post { result.error("IRODORI_SYNTHESIS_FAILED", error.message, null) }
+                                mainHandler.post {
+                                    result.error("IRODORI_SYNTHESIS_FAILED", error.message, null)
+                                }
                             }
                         }
                     }
