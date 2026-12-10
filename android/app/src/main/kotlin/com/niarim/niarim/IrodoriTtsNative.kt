@@ -6,6 +6,13 @@ internal object IrodoriTtsNative {
     external fun nativeRuntimeInfo(): String
     external fun nativeLoadModel(modelPath: String, voicePath: String, threads: Int): String
     external fun nativeCreateVoiceProfile(modelPath: String, referenceWavPaths: Array<String>, voicePath: String, threads: Int): String
-    external fun nativeSynthesizeToFile(text: String, outputPath: String, speed: Double, steps: Int): String
+    external fun nativeSynthesizeToFile(
+        text: String,
+        outputPath: String,
+        originalAudioPath: String,
+        optionNames: Array<String>,
+        optionTypes: IntArray,
+        optionValues: Array<String>,
+    ): String
     external fun nativeUnloadModel()
 }
