@@ -1846,7 +1846,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpRankingPeriodDesc =>
-      'Les classements sont basés sur le nombre de nouveaux favoris ajoutés pendant chaque période. Le classement quotidien va de 00 h 00 à 24 h 00 (heure du Japon), l\'hebdomadaire du lundi 00 h 00 au dimanche 24 h 00, le mensuel du 1er à 00 h 00 au dernier jour du mois à 24 h 00, et l\'annuel du 1er janvier à 00 h 00 au 31 décembre à 24 h 00. Les classements évoluent en temps réel à chaque nouveau favori et sont figés à la fin de chaque période. Les missions sont jugées sur ces classements finaux. Le total cumule tous les favoris reçus, et les reposts ne sont comptés qu\'en total.';
+      'Les classements sont basés sur le nombre de nouveaux favoris ajoutés pendant chaque période. Le classement quotidien va de 00 h 00 à 24 h 00 (heure du Japon), l’hebdomadaire du lundi 00 h 00 au dimanche 24 h 00, le mensuel du 1er à 00 h 00 au dernier jour du mois à 24 h 00, et l’annuel du 1er janvier à 00 h 00 au 31 décembre à 24 h 00. Les classements évoluent en temps réel à chaque nouveau favori et sont figés à la fin de chaque période. Les missions sont jugées sur ces classements finaux. Le total cumule tous les favoris reçus, et les reposts ne sont comptés qu’en total.';
 
   @override
   String get helpWatermarkEntryTitle => 'Filigrane';
