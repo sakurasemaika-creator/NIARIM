@@ -333,7 +333,11 @@ void main() {
 }
 
 Future<Uint8List> _decodeRgba(File file) async {
-  final codec = await ui.instantiateImageCodec(file.readAsBytesSync());
+  final codec = await ui.instantiateImageCodec(
+    file.readAsBytesSync(),
+    targetWidth: _width,
+    targetHeight: _height,
+  );
   try {
     final frame = await codec.getNextFrame();
     try {
