@@ -482,11 +482,11 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
           tilePadding: EdgeInsets.zero,
           title: Text(_t('CFG・演技指示の強さ', 'CFG & guidance strength'), style: theme.textTheme.titleSmall),
           children: [
-            _slider(key: 'cfg_scale_text', label: 'cfg_scale_text', min: 0, max: 10, divisions: 100),
-            _slider(key: 'cfg_scale_speaker', label: 'cfg_scale_speaker', min: 0, max: 10, divisions: 100),
-            _slider(key: 'cfg_scale_instructions', label: 'cfg_scale_instructions', min: 0, max: 10, divisions: 100),
-            _slider(key: 'cfg_scale_tag', label: 'cfg_scale_tag', min: 0, max: 10, divisions: 100),
-            _slider(key: 'cfg_scale_voice_caption', label: 'cfg_scale_voice_caption', min: 0, max: 10, divisions: 100),
+            _slider(key: 'cfg_scale_text', label: 'cfg_scale_text', min: 0, max: 100, divisions: 1000),
+            _slider(key: 'cfg_scale_speaker', label: 'cfg_scale_speaker', min: 0, max: 100, divisions: 1000),
+            _slider(key: 'cfg_scale_instructions', label: 'cfg_scale_instructions', min: 0, max: 100, divisions: 1000),
+            _slider(key: 'cfg_scale_tag', label: 'cfg_scale_tag', min: 0, max: 100, divisions: 1000),
+            _slider(key: 'cfg_scale_voice_caption', label: 'cfg_scale_voice_caption', min: 0, max: 100, divisions: 1000),
             _choice(
               label: 'cfg_guidance_mode',
               key: 'cfg_guidance_mode',
@@ -494,7 +494,6 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
               choices: const ['independent', 'alternating'],
               labels: const {
                 'independent': 'independent',
-                'joint': 'joint',
                 'alternating': 'alternating',
               },
             ),
@@ -518,7 +517,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
               choices: const ['mask', 'noise'],
               labels: const {'mask': 'mask', 'noise': 'noise'},
             ),
-            _slider(key: 'sway_coeff', label: 'sway_coeff', min: -2, max: 2, divisions: 80),
+            _slider(key: 'sway_coeff', label: 'sway_coeff', min: -10, max: 10, divisions: 200),
             _textField(
               label: 'truncation_factor (optional)',
               controller: _truncation,
@@ -537,7 +536,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
               hint: _t('rescale_kと両方入力', 'Set together with rescale_k'),
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
             ),
-            _slider(key: 'speaker_kv_scale', label: 'speaker_kv_scale', min: 0.1, max: 3, divisions: 58),
+            _slider(key: 'speaker_kv_scale', label: 'speaker_kv_scale', min: 0.01, max: 10, divisions: 999),
             _slider(key: 'speaker_kv_min_t', label: 'speaker_kv_min_t', min: 0, max: 1, divisions: 100),
             _slider(
               key: 'speaker_kv_max_layers',
