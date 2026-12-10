@@ -286,9 +286,17 @@ void main() {
     await tester.ensureVisible(start);
     await tester.tap(start);
     final failed = find.textContaining(l10n.exportFailedError('').trim());
-    for (var i = 0; i < 40 && failed.evaluate().isEmpty; i++) {
+    // A failure also pops up a dialog (owner's request, 2026-12-10):
+    // close it first; the inline message stays behind it.
+    final dialogTitle = find.text(l10n.exportFailedTitle);
+    for (var i = 0; i < 40 && dialogTitle.evaluate().isEmpty; i++) {
       await pumpRealAsync(tester, const Duration(milliseconds: 250));
     }
+    expect(dialogTitle, findsOneWidget);
+    expect(find.text(l10n.communityRetry), findsOneWidget);
+    await tester.tap(find.text(l10n.commonClose));
+    await tester.pumpAndSettle();
+    expect(dialogTitle, findsNothing);
     expect(failed, findsOneWidget);
     final gif = find.text(l10n.exportFormatGif);
     await tester.ensureVisible(gif);

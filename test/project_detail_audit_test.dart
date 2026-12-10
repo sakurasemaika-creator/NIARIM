@@ -906,6 +906,41 @@ void main() {
     },
   );
 
+  // タイムラインを開かなくても詳細から直接書き出せる（所有者の依頼、
+  // 2026-12-10）。「編集開始」の下の見えるボタンと、三点メニューの
+  // 先頭の項目の両方から行ける。
+  testWidgets('export is reachable from the detail screen', (tester) async {
+    final s = await open(tester);
+    final l10n = lookupAppLocalizations(const Locale('ja'));
+    final button = find.byKey(const Key('projectDetailExportButton'));
+    expect(button, findsOneWidget);
+    expect(
+      find.descendant(
+        of: button,
+        matching: find.text(l10n.timelineExportMenuItem),
+      ),
+      findsOneWidget,
+    );
+    final edit = find.text(l10n.projectDetailStartEditButton);
+    expect(
+      tester.getRect(button).top,
+      greaterThanOrEqualTo(tester.getRect(edit).bottom),
+    );
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await settle(tester);
+    final items = find.byWidgetPredicate((w) => w is PopupMenuItem<String>);
+    expect(items, findsWidgets);
+    final first = tester.widget<PopupMenuItem<String>>(items.first);
+    expect(first.value, 'export');
+    await tester.tap(items.first);
+    await settleIo(tester);
+    expect(
+      appRouter.routerDelegate.currentConfiguration.uri.toString(),
+      '/export/${s.id}',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   // 同梱フォントは読み込むとこのファイルの残りのテストにも効くので、
   // このテストは最後に置く。
   testWidgets('with the app fonts, no quick action word is broken', (

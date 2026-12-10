@@ -311,6 +311,9 @@ void main() {
     var at = await rightClick(tester, apple);
     final items = popupAt(tester, at);
     expect(items, contains(text.projectListOpenAction));
+    // 「開く」の次に「書き出し」。タイムラインを開かなくても一覧から
+    // 直接書き出せる（所有者の依頼、2026-12-10）。
+    expect(items[1], text.timelineExportMenuItem);
     expect(items, contains(text.commonRename));
     // ︙と同じ処理が動く（お気に入りへ追加）。
     await tester.tap(find.text(text.colorPickerFavoriteAdd).last);
