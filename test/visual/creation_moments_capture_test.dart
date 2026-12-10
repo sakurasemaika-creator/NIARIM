@@ -22,7 +22,10 @@
 // project-detail は2026-12-10追加のプロジェクト詳細画面の書き出しボタン
 // （「編集開始」の下、Key projectDetailExportButton）を映す場面で、
 // PV差し替え用にスマホ・PC両方で撮る。
-// スマホのみの onion/save を合わせて計154枚（スマホ84枚＋PC70枚）。
+// onion はスマホ・PC両方、save はスマホのみで計161枚（スマホ84枚＋PC77枚）。
+// onion は2026-12-10にPC版も追加（PVの「重ねて」場面でPC・スマホとも
+// オニオンスキンONの状態を見せるため。3コマ目を現在地にし、前2コマと
+// 次1コマが透ける）。
 // play は静止画1枚ではなく、再生ボタンを押した後の再生中の画面を
 // 1コマ進むごとに撮った4枚の連番（所有者の指摘、2026-12-08）。
 // 作品は4fps・4コマ・1秒ループなので、再生中の画面はこの4状態の
@@ -560,10 +563,10 @@ void main() {
       'project-detail: project detail screen with the export button '
       '(Key projectDetailExportButton, below the start-edit button) '
       'visible on screen; phone and PC\n'
-      'Plus store-screenshot scenes (phone only): onion (canvas with '
-      'onion skin on, previous/next frames ghosted) and save (save '
-      'tree with branching history); 154 PNGs total '
-      '(84 phone + 70 PC)\n'
+      'Plus onion (canvas with onion skin on at frame 3, previous 2 and '
+      'next 1 frames ghosted; phone and PC) and save (save tree with '
+      'branching history; phone only); 161 PNGs total '
+      '(84 phone + 77 PC)\n'
       'Play sequence: playing states at 4fps, one image per work frame '
       '(frame count 1/4..4/4), loop of 1 second\n'
       'Languages: ja/en/ko/zh-Hans/zh-Hant/fr/es\n'
@@ -832,11 +835,13 @@ void main() {
         );
         await capture(boundary, language.slug, 'frames', pc: pc);
 
-        // onion（ストア紹介画像用）：オニオンスキンを入れて、前後のコマが
-        // 透けて見えるキャンバスを撮る（スマホのみ）。真ん中のコマを選んで
-        // 前後どちらも見える状態にし、設定メニューからオニオンスキンの
-        // パネルを開いて入切を入れ、パネルを閉じてから撮る。
-        if (!pc) {
+        // onion：オニオンスキンを入れて、前後のコマが透けて見える
+        // キャンバスを撮る（スマホ・PC両方。PVの「重ねて」場面用に
+        // 2026-12-10にPC版も追加）。3コマ目（frameStripCell2）を
+        // 現在地にすると、前2コマと次1コマが透ける。設定メニューから
+        // オニオンスキンのパネルを開いて入切を入れ、パネルを閉じて
+        // から撮る。
+        {
           await tester.tap(find.byKey(const ValueKey('frameStripCell2')));
           await settle();
           await tester.tap(find.byIcon(Icons.settings).first);
@@ -873,13 +878,46 @@ void main() {
             isTrue,
             reason: '${language.slug} onion skin is on',
           );
-          await tester.tap(
-            find.descendant(
-              of: find.byType(OnionSkinPanel),
-              matching: find.byIcon(Icons.close),
-            ),
+          if (pc) {
+            // PCのドック表示には×が無い。設定メニューからもう一度
+            // オニオンスキンを選んでパネルを閉じる（入切は保たれる）。
+            await tester.tap(find.byIcon(Icons.settings).first);
+            await settle();
+            // パネルの題にも同じ文字があるため、メニュー項目
+            // （ListTile）の中の文字に限る。
+            final onionItemAgain = find.descendant(
+              of: find.byType(ListTile),
+              matching: find.text(l10n.onionSkinTitle),
+            );
+            await tester.scrollUntilVisible(
+              onionItemAgain,
+              200,
+              scrollable: find
+                  .ancestor(
+                    of: onionItemAgain,
+                    matching: find.byType(Scrollable),
+                  )
+                  .first,
+            );
+            await tester.tap(onionItemAgain);
+            await settle();
+          } else {
+            await tester.tap(
+              find.descendant(
+                of: find.byType(OnionSkinPanel),
+                matching: find.byIcon(Icons.close),
+              ),
+            );
+            await settle();
+          }
+          expect(
+            tester
+                .widget<CanvasArea>(find.byType(CanvasArea))
+                .onionSkinSettings
+                .enabled,
+            isTrue,
+            reason: '${language.slug} onion skin stays on after panel close',
           );
-          await settle();
           expect(
             find.byType(OnionSkinPanel),
             findsNothing,

@@ -5,9 +5,10 @@ name: Creation Moments Capture
 # （2560×1600、-pc接尾辞）でも撮る。
 # 2026-12-09追加：ストア紹介画像用に、スマホのみ onion（オニオン
 # スキン）と save（セーブツリー）を言語ごとに足した。
+# 2026-12-10追加：PVの「重ねて」場面用に onion のPC版も足し、
+# 合計161枚（スマホ84枚＋PC77枚）。
 # 2026-12-10追加：プロジェクト詳細画面の書き出しボタンが映る
-# project-detail をスマホ・PC両方で言語ごとに足し、合計154枚
-# （スマホ84枚＋PC70枚）。
+# project-detail をスマホ・PC両方で言語ごとに足し、合計154枚。
 # を、実際のFlutterのキャンバス／タイムライン／書き出し画面から撮る（手動実行のみ。入力なし）。
 on:
   workflow_dispatch:
@@ -45,7 +46,7 @@ jobs:
         if: always()
         run: |
           test -s build/creation-moments-capture/manifest.txt
-          test "$(ls build/creation-moments-capture/*.png | wc -l)" -eq 154
+          test "$(ls build/creation-moments-capture/*.png | wc -l)" -eq 161
 
       - name: Upload the creation moment captures
         if: always()
