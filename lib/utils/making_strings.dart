@@ -58,5 +58,4 @@ abstract final class MakingStrings {
 
   static String frameCounter(BuildContext context, int current, int total) =>
       _l(context).makingFrameCounter(current, total);
-
 }

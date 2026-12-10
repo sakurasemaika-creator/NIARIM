@@ -12107,15 +12107,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get makingRecordProjectHint =>
       '默认关闭。开启后，每次绘制、撤销或重做时只记录变化的部分。会占用设备存储空间。';
 
-
-
-
-
-
-
-
-
-
   @override
   String get makingStartFrame => '开始帧';
 
@@ -12198,7 +12189,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get makingSkipToLast => '跳到最后一个快照';
-
 
   @override
   String get opalGiftPresentBox => '礼物箱';
@@ -12384,8 +12374,6 @@ class AppLocalizationsZh extends AppLocalizations {
     return '兑换码：$code';
   }
 
-
-
   @override
   String get filterSelectionTargetNote =>
       '目标是选区本身。仅显示能改变其形状的滤镜。只改变颜色或绘制到新图层的滤镜对选区不起作用，因此已隐藏。';
@@ -12398,21 +12386,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get privacyPolicyOnlineLink => '打开在线隐私政策';
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -24521,15 +24494,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get makingRecordProjectHint =>
       '預設關閉。開啟後，每次繪製、復原或取消復原時只記錄變化的部分。會佔用裝置儲存空間。';
 
-
-
-
-
-
-
-
-
-
   @override
   String get makingStartFrame => '開始影格';
 
@@ -24612,7 +24576,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get makingSkipToLast => '跳到最後一個快照';
-
 
   @override
   String get opalGiftPresentBox => '禮物箱';
@@ -24798,8 +24761,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
     return '兌換碼：$code';
   }
 
-
-
   @override
   String get filterSelectionTargetNote =>
       '目標是選取範圍本身。僅顯示能改變其形狀的濾鏡。只改變顏色或繪製到新圖層的濾鏡對選取範圍不起作用，因此已隱藏。';
@@ -24812,19 +24773,4 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get privacyPolicyOnlineLink => '開啟線上私隱政策';
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 }

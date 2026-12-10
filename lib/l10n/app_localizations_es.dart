@@ -13343,15 +13343,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get makingRecordProjectHint =>
       'Desactivado por defecto. Al activarlo, se guardan solo las partes que cambian cada vez que dibujas, deshaces o rehaces. Usa el almacenamiento del dispositivo.';
 
-
-
-
-
-
-
-
-
-
   @override
   String get makingStartFrame => 'Fotograma inicial';
 
@@ -13438,7 +13429,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get makingSkipToLast => 'Ir a la última captura';
-
 
   @override
   String get opalGiftPresentBox => 'Buzón de regalos';
@@ -13652,8 +13642,6 @@ class AppLocalizationsEs extends AppLocalizations {
     return 'Cupón: $code';
   }
 
-
-
   @override
   String get filterSelectionTargetNote =>
       'El objetivo es la propia selección. Solo se muestran los filtros que le cambian la forma. Los que solo cambian los colores o dibujan en una capa nueva no afectan a una selección, así que están ocultos.';
@@ -13669,19 +13657,4 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get privacyPolicyOnlineLink =>
       'Abrir la política de privacidad en línea';
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 }

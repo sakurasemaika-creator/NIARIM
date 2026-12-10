@@ -13156,15 +13156,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get makingRecordProjectHint =>
       'Off by default. When on, only the parts that changed are recorded each time you draw, undo or redo. Uses device storage.';
 
-
-
-
-
-
-
-
-
-
   @override
   String get makingStartFrame => 'Start frame';
 
@@ -13251,7 +13242,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get makingSkipToLast => 'Skip to last snapshot';
-
 
   @override
   String get opalGiftPresentBox => 'Present box';
@@ -13466,8 +13456,6 @@ class AppLocalizationsEn extends AppLocalizations {
     return 'Coupon: $code';
   }
 
-
-
   @override
   String get filterSelectionTargetNote =>
       'The selection itself is the target. Only filters that reshape it are shown. Filters that only change colours, or draw onto a new layer, do nothing to a selection, so they are hidden.';
@@ -13481,19 +13469,4 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyPolicyOnlineLink => 'Open the online privacy policy';
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 }

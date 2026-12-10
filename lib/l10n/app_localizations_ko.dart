@@ -12327,15 +12327,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get makingRecordProjectHint =>
       '기본값은 꺼짐입니다. 켜면 그리기·실행 취소·다시 실행할 때마다 바뀐 부분만 기록합니다. 기기 저장 공간을 사용합니다.';
 
-
-
-
-
-
-
-
-
-
   @override
   String get makingStartFrame => '시작 프레임';
 
@@ -12421,7 +12412,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get makingSkipToLast => '마지막 기록으로 이동';
-
 
   @override
   String get opalGiftPresentBox => '선물함';
@@ -12612,8 +12602,6 @@ class AppLocalizationsKo extends AppLocalizations {
     return '쿠폰: $code';
   }
 
-
-
   @override
   String get filterSelectionTargetNote =>
       '선택 범위 자체가 대상입니다. 모양을 바꾸는 필터만 표시됩니다. 색만 바꾸거나 새 레이어에 그리는 필터는 선택 범위에 아무 효과가 없어서 표시하지 않습니다.';
@@ -12627,19 +12615,4 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get privacyPolicyOnlineLink => '온라인 개인정보 처리방침 열기';
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 }

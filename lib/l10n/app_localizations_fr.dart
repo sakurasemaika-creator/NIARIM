@@ -13401,15 +13401,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get makingRecordProjectHint =>
       'Désactivé par défaut. Une fois activé, seules les parties modifiées sont enregistrées à chaque trait, annulation ou rétablissement. Utilise le stockage de l’appareil.';
 
-
-
-
-
-
-
-
-
-
   @override
   String get makingStartFrame => 'Image de début';
 
@@ -13497,7 +13488,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get makingSkipToLast => 'Aller au dernier instantané';
-
 
   @override
   String get opalGiftPresentBox => 'Boîte à cadeaux';
@@ -13714,8 +13704,6 @@ class AppLocalizationsFr extends AppLocalizations {
     return 'Code promo : $code';
   }
 
-
-
   @override
   String get filterSelectionTargetNote =>
       'C’est la sélection elle-même qui est ciblée. Seuls les filtres qui en changent la forme sont affichés. Ceux qui ne changent que les couleurs, ou qui dessinent sur un nouveau calque, n’ont aucun effet sur une sélection : ils sont donc masqués.';
@@ -13731,19 +13719,4 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get privacyPolicyOnlineLink =>
       'Ouvrir la politique de confidentialité en ligne';
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 }

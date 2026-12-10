@@ -21298,42 +21298,6 @@ abstract class AppLocalizations {
   /// **'OFFが初期設定です。ONにすると、描く・取り消す・やり直すたびに、変わった所だけを記録します。端末の容量を使います。'**
   String get makingRecordProjectHint;
 
-  /// メイキング・読み上げ：読み上げ
-  ///
-  /// In ja, this message translates to:
-
-  /// メイキング・読み上げ：読み上げるテキスト
-  ///
-  /// In ja, this message translates to:
-
-  /// メイキング・読み上げ：音声
-  ///
-  /// In ja, this message translates to:
-
-  /// メイキング・読み上げ：読み上げ速度
-  ///
-  /// In ja, this message translates to:
-
-  /// メイキング・読み上げ：音程
-  ///
-  /// In ja, this message translates to:
-
-  /// メイキング・読み上げ：音声は端末にインストールされた音声エンジンで生成されます。商用利用・配信に使う場
-  ///
-  /// In ja, this message translates to:
-
-  /// メイキング・読み上げ：音声の追加・管理
-  ///
-  /// In ja, this message translates to:
-
-  /// メイキング・読み上げ：利用できるオフライン音声がありません。Androidのテキスト読み上げ設定で音声
-  ///
-  /// In ja, this message translates to:
-
-  /// メイキング・読み上げ：生成して追加
-  ///
-  /// In ja, this message translates to:
-
   /// メイキング・読み上げ：開始フレーム
   ///
   /// In ja, this message translates to:
@@ -21483,10 +21447,6 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'最後の記録へ'**
   String get makingSkipToLast;
-
-  /// メイキング・読み上げ：音声を生成できませんでした。選択した音声データを確認してください。
-  ///
-  /// In ja, this message translates to:
 
   /// オパール・特典：運営からのプレゼントの一覧（画面名・ボタンの名前）
   ///
@@ -21782,6 +21742,10 @@ abstract class AppLocalizations {
   /// **'クーポン：{code}'**
   String opalEarnedCoupon(String code);
 
+  /// No description provided for @filterSelectionTargetNote.
+  ///
+  /// In ja, this message translates to:
+  /// **'選択範囲そのものが対象です。形を変えるフィルターだけが使えます。色だけを変えるものや、新しいレイヤーへ描くものは、選択範囲には効かないため表示していません。'**
   String get filterSelectionTargetNote;
 
   /// No description provided for @filterNotForSelection.
@@ -21801,7 +21765,6 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'オンライン版のプライバシーポリシーを開く'**
   String get privacyPolicyOnlineLink;
-
 }
 
 class _AppLocalizationsDelegate

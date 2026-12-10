@@ -12260,15 +12260,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get makingRecordProjectHint =>
       'OFFが初期設定です。ONにすると、描く・取り消す・やり直すたびに、変わった所だけを記録します。端末の容量を使います。';
 
-
-
-
-
-
-
-
-
-
   @override
   String get makingStartFrame => '開始フレーム';
 
@@ -12354,7 +12345,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get makingSkipToLast => '最後の記録へ';
-
 
   @override
   String get opalGiftPresentBox => 'プレゼントボックス';
@@ -12543,8 +12533,6 @@ class AppLocalizationsJa extends AppLocalizations {
     return 'クーポン：$code';
   }
 
-
-
   @override
   String get filterSelectionTargetNote =>
       '選択範囲そのものが対象です。形を変えるフィルターだけが使えます。色だけを変えるものや、新しいレイヤーへ描くものは、選択範囲には効かないため表示していません。';
@@ -12558,19 +12546,4 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get privacyPolicyOnlineLink => 'オンライン版のプライバシーポリシーを開く';
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 }
