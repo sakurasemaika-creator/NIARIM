@@ -571,6 +571,29 @@ class MainActivity : FlutterActivity() {
                             mainHandler.post { result.error("IRODORI_NATIVE_UNAVAILABLE", error.message, null) }
                         }
                     }
+                    "modelInfo" -> {
+                        val model = privateTtsFile(call.argument<String>("modelPath"))
+                        if (model == null || !model.isFile) {
+                            result.error("IRODORI_MODEL_MISSING", "A downloaded private Irodori model is required for metadata.", null)
+                            return@setMethodCallHandler
+                        }
+                        thread(name = "irodori-model-info") {
+                            try {
+                                val info = IrodoriTtsNative.nativeModelInfo(model.absolutePath)
+                                mainHandler.post {
+                                    if (info.trimStart().startsWith("{")) {
+                                        result.success(info)
+                                    } else {
+                                        result.error("IRODORI_MODEL_INFO_FAILED", info, null)
+                                    }
+                                }
+                            } catch (error: Throwable) {
+                                mainHandler.post {
+                                    result.error("IRODORI_MODEL_INFO_FAILED", error.message, null)
+                                }
+                            }
+                        }
+                    }
                     "prepareVoiceProfile" -> {
                         if (!isIrodoriMemoryReady()) {
                             result.error(
