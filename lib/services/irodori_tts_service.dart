@@ -1231,6 +1231,11 @@ class IrodoriTtsService {
 
     // Honor an explicit step override from the v5 options panel.
     final optionSteps = options['steps'];
+    if (steps == null &&
+        optionSteps is num &&
+        optionSteps != optionSteps.toInt()) {
+      throw ArgumentError.value(optionSteps, 'steps', 'Must be a whole number.');
+    }
     final inferenceSteps = steps ??
         (optionSteps is num ? optionSteps.toInt() : _specFor(quality).steps);
     if (inferenceSteps < 1 || inferenceSteps > 1000) {
@@ -1286,6 +1291,7 @@ class IrodoriTtsService {
         'steps': inferenceSteps,
         ...options,
       };
+      requestOptions['steps'] = inferenceSteps;
       if (originalAudio != null) {
         // v5 continuation takes the speaker and delivery from the supplied
         // recording, so a separate voice caption/reference must not compete.
