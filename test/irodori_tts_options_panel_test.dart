@@ -42,7 +42,7 @@ void main() {
     expect(latest!.parameters['voice'], 'niarim_fixed_voice');
     expect(latest!.parameters['language'], 'ja');
     expect(latest!.parameters['steps'], 40);
-    expect(latest!.parameters['speed'], isNull);
+    expect(latest!.parameters['speed'], 1.0);
     expect(latest!.parameters['cfg_guidance_mode'], 'independent');
     expect(latest!.parameters.containsKey('voice_caption'), isFalse);
     expect(latest!.parameters.containsKey('cfg_scale_voice_caption'), isFalse);
