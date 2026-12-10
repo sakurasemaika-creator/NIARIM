@@ -380,7 +380,7 @@ class IrodoriTtsService {
   Future<Map<String, Object?>?> modelInfoFor(IrodoriTtsQuality quality) async {
     try {
       final file = await modelFileFor(quality);
-      if (!await file.isFile()) return null;
+      if (!await FileSystemEntity.isFile(file.path)) return null;
       final raw = await _channel.invokeMethod<String>('modelInfo', {
         'modelPath': file.path,
       });
