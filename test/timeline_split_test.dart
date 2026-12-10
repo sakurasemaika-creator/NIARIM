@@ -261,8 +261,9 @@ void main() {
     // ── One Undo puts everything back.
     await tester.tap(find.byIcon(Icons.undo).first);
     await pumpRealAsync(tester, const Duration(milliseconds: 400));
-    expect(ps.audioClipsOf(projectId, sceneId), hasLength(2));
-    expect(ps.audioClipsOf(projectId, sceneId).first.lengthFrames, 10);
+    expect(ps.audioClipsOf(projectId, sceneId), hasLength(1));
+    expect(ps.audioClipsOf(projectId, sceneId).single.id, 'a');
+    expect(ps.audioClipsOf(projectId, sceneId).single.lengthFrames, 10);
     expect(layersNamed('video'), hasLength(1));
     expect(layersNamed('video').single.rangeEnd, 10);
     expect(layersNamed('image'), hasLength(1));
