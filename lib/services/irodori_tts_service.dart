@@ -1247,8 +1247,15 @@ class IrodoriTtsService {
         'An exact original_text transcript is required with original audio.',
       );
     }
-    if (originalAudio == null && originalText is String && originalText.isNotEmpty) {
+    if (originalAudio == null &&
+        originalText is String &&
+        originalText.trim().isNotEmpty) {
       throw ArgumentError('original_audio is required with original_text.');
+    }
+    if (originalAudio != null && quality != IrodoriTtsQuality.highQuality) {
+      throw UnsupportedError(
+        'Audio continuation is available only with Irodori-TTS v5.',
+      );
     }
     if (originalAudio != null &&
         (!await originalAudio.exists() ||
@@ -1265,18 +1272,27 @@ class IrodoriTtsService {
     try {
       if (originalAudio != null) {
         privateOriginalAudio = File(
-          '${directory.path}/continuation_${DateTime.now().microsecondsSinceEpoch}.wav',
+          '${directory.path}/continuation_'
+          '${DateTime.now().microsecondsSinceEpoch}.wav',
         );
         await originalAudio.copy(privateOriginalAudio.path);
       }
 
       final requestOptions = <String, Object?>{
-        'voice': 'niarim_fixed_voice',
+        'voice': originalAudio == null ? 'niarim_fixed_voice' : 'none',
         'language': 'ja',
         'speed': speed.clamp(0.25, 4.0),
         'steps': inferenceSteps,
         ...options,
       };
+      if (originalAudio != null) {
+        // v5 continuation takes the speaker and delivery from the supplied
+        // recording, so a separate voice caption/reference must not compete.
+        requestOptions['voice'] = 'none';
+        requestOptions.remove('voice_caption');
+        requestOptions.remove('cfg_scale_voice_caption');
+        requestOptions.remove('cfg_min_t_voice_caption');
+      }
       final path = await _channel.invokeMethod<String>('synthesizeToFile', {
         'text': trimmed,
         'outputPath': output.path,
