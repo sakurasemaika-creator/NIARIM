@@ -3244,6 +3244,38 @@ class AppLocalizationsZh extends AppLocalizations {
   String get exportGifEncoding => '正在编码 GIF…';
 
   @override
+  String get exportStageFrames => '正在绘制帧…';
+
+  @override
+  String get exportStageMixingAudio => '正在混合音频…';
+
+  @override
+  String get exportStageEncodingVideo => '正在编码视频…';
+
+  @override
+  String get exportGifSizeWarningTitle => 'GIF 文件会很大';
+
+  @override
+  String exportGifSizeWarning(String size) {
+    return 'GIF 文件容易变得很大，按当前设置预计约为 $size。减小尺寸或 FPS 可以让它更小。';
+  }
+
+  @override
+  String get exportNoFrames => '没有可导出的帧。请先添加帧。';
+
+  @override
+  String get exportPostToPlaza => '发布到广场';
+
+  @override
+  String get projectSaveFailedNotice => '作品未能保存。请检查设备剩余空间。';
+
+  @override
+  String get projectSaveFailedNoSpace => '剩余空间不足，作品未能保存。请删除不需要的文件以腾出空间。';
+
+  @override
+  String get canvasEditMenuExportSubtitle => '导出为 MP4、GIF 等';
+
+  @override
   String get exportCancelledSnackbar => '已取消导出';
 
   @override
@@ -15630,6 +15662,38 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get exportGifEncoding => '正在編碼 GIF…';
+
+  @override
+  String get exportStageFrames => '正在繪製影格…';
+
+  @override
+  String get exportStageMixingAudio => '正在混合音訊…';
+
+  @override
+  String get exportStageEncodingVideo => '正在編碼影片…';
+
+  @override
+  String get exportGifSizeWarningTitle => 'GIF 檔案會很大';
+
+  @override
+  String exportGifSizeWarning(String size) {
+    return 'GIF 檔案容易變得很大，依目前設定預計約為 $size。縮小尺寸或 FPS 可以讓它更小。';
+  }
+
+  @override
+  String get exportNoFrames => '沒有可匯出的影格。請先新增影格。';
+
+  @override
+  String get exportPostToPlaza => '發佈到廣場';
+
+  @override
+  String get projectSaveFailedNotice => '作品未能儲存。請檢查裝置剩餘空間。';
+
+  @override
+  String get projectSaveFailedNoSpace => '剩餘空間不足，作品未能儲存。請刪除不需要的檔案以騰出空間。';
+
+  @override
+  String get canvasEditMenuExportSubtitle => '匯出為 MP4、GIF 等';
 
   @override
   String get exportCancelledSnackbar => '已取消匯出';

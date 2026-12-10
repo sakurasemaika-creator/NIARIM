@@ -3276,6 +3276,39 @@ class AppLocalizationsJa extends AppLocalizations {
   String get exportGifEncoding => 'GIFを生成しています';
 
   @override
+  String get exportStageFrames => 'コマを描いています';
+
+  @override
+  String get exportStageMixingAudio => '音声を合わせています';
+
+  @override
+  String get exportStageEncodingVideo => '動画を生成しています';
+
+  @override
+  String get exportGifSizeWarningTitle => 'GIFの容量が大きくなります';
+
+  @override
+  String exportGifSizeWarning(String size) {
+    return 'GIFは容量が大きくなりやすく、この設定では約$sizeになる見込みです。大きさやFPSを下げると小さくなります。';
+  }
+
+  @override
+  String get exportNoFrames => '書き出すコマがありません。コマを追加してから書き出してください。';
+
+  @override
+  String get exportPostToPlaza => '広場に投稿する';
+
+  @override
+  String get projectSaveFailedNotice => '作品を保存できませんでした。端末の空き容量を確認してください。';
+
+  @override
+  String get projectSaveFailedNoSpace =>
+      '空き容量が足りず、作品を保存できませんでした。不要なファイルを削除して空き容量を増やしてください。';
+
+  @override
+  String get canvasEditMenuExportSubtitle => 'MP4・GIFなどで書き出す';
+
+  @override
   String get exportCancelledSnackbar => '書き出しをキャンセルしました';
 
   @override

@@ -1262,7 +1262,19 @@ class _CanvasScreenState extends State<CanvasScreen> {
           // 項目は「表示」「編集」「自動化と入力」の3つにまとめ、見出しを
           // 付ける（以前は12項目を1列に並べていて、探す所が分からなかった）。
           // 表示の中はよく使う順（オニオンスキン・資料ウィンドウが先）。
-          _editMenuGroupLabel(ctx, l10n.canvasEditMenuGroupView, first: true),
+          // 書き出しへはキャンバスからも行ける（以前はタイムライン・作品の
+          // 詳細・一覧からだけだった）。
+          ListTile(
+            key: const ValueKey('canvasEditMenuExport'),
+            leading: const Icon(Icons.file_download_outlined),
+            title: wordsText(context, l10n.exportScreenTitle),
+            subtitle: wordsText(context, l10n.canvasEditMenuExportSubtitle),
+            onTap: () {
+              Navigator.pop(ctx);
+              context.push('/export/${widget.projectId}');
+            },
+          ),
+          _editMenuGroupLabel(ctx, l10n.canvasEditMenuGroupView, first: false),
           ListTile(
             leading: const Icon(Icons.layers_outlined),
             title: wordsText(context, l10n.onionSkinTitle),

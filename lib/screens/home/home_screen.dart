@@ -67,6 +67,9 @@ import 'widgets/home_drawer.dart';
 import '../rewards/login_bonus_sign_in_banner.dart';
 import '../rewards/login_bonus_sign_in_prompt.dart';
 import '../community/google_account_connect.dart';
+import '../community/community_post_screen.dart';
+import '../community/widgets/community_post_video_sheet.dart'
+    show isCommunityPostVideo;
 import 'widgets/chip_focus_ring.dart';
 import 'widgets/exported_work_card.dart';
 import 'widgets/exported_work_thumbnail_dialog.dart';
@@ -8989,6 +8992,15 @@ class _WorkListItemState extends State<_WorkListItem> {
           onRename: _sharing ? null : () => _rename(context),
           onCopy: widget.onCopy,
           onShare: _sharing ? null : _share,
+          // 作品一覧から直接広場へ投稿できる（動画は選ばれた状態で開く）。
+          onPost: _sharing || !isCommunityPostVideo(file)
+              ? null
+              : () => Navigator.of(context).push<String>(
+                  adMockMaterialPageRoute<String>(
+                    builder: (_) =>
+                        CommunityPostScreen(initialVideoPath: file.path),
+                  ),
+                ),
           onDelete: _sharing ? null : () => _confirmDelete(context),
           shareBusy: _sharing,
           shareError: _shareError == null

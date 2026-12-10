@@ -167,9 +167,18 @@ class _PostFailure implements Exception {
 /// アカウントを永続保持し、NIARIM登録失敗・画面終了・アプリ終了後も動画を
 /// 再アップロードせずPOST /worksだけを再試行する。
 class CommunityPostScreen extends StatefulWidget {
-  const CommunityPostScreen({super.key, this.createUploader});
+  const CommunityPostScreen({
+    super.key,
+    this.createUploader,
+    this.initialVideoPath,
+  });
 
   final YoutubeUploadService Function()? createUploader;
+
+  /// 書き出し完了・作品一覧から来たときの、最初から選ばれている動画
+  /// （作品一覧に書き出したファイル）。続きから投稿する保留があるときは
+  /// そちらを優先し、これは使わない。
+  final String? initialVideoPath;
 
   @override
   State<CommunityPostScreen> createState() => _CommunityPostScreenState();
@@ -389,6 +398,14 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       }
     } finally {
       if (mounted) setState(() => _restoringPending = false);
+    }
+    final initial = widget.initialVideoPath;
+    if (mounted &&
+        initial != null &&
+        initial.isNotEmpty &&
+        _youtubeVideoId == null &&
+        _videoFile == null) {
+      await _useVideo(initial, File(initial).uri.pathSegments.last);
     }
   }
 

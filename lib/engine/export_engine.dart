@@ -39,6 +39,34 @@ import '../utils/app_error_reporter.dart';
 typedef ExportProgressCallback =
     void Function(int currentFrame, int totalFrames);
 
+/// 書き出しの段階。コマを描く段階の後は進捗が99%で止まって見えるので
+/// （最終工程は進み具合を数えられない）、画面は段階の文を出して
+/// 「止まっていない」ことを示す。
+enum ExportStage {
+  /// コマを1枚ずつ描いている。
+  frames,
+
+  /// 音声を合わせている（音があるときだけ）。
+  mixingAudio,
+
+  /// 最終工程（動画・GIFの生成）。
+  encoding,
+}
+
+typedef ExportStageCallback = void Function(ExportStage stage);
+
+/// GIFの容量の推定（バイト）。手描きアニメのGIFは1コマ・1画素あたり
+/// おおむね0.2バイト前後になることが多く、正確な値は絵によるので
+/// 「約」の警告にだけ使う。
+int estimatedGifBytes({
+  required int width,
+  required int height,
+  required int frames,
+}) => (width * height * frames * 0.2).round();
+
+/// この推定を超えたら、書き出す前に容量の警告を出す。
+const int gifSizeWarningBytes = 10 * 1024 * 1024;
+
 /// 書き出し中のキャンセル要求を伝えるためのトークン（誤タップ対応の
 /// キャンセルボタン）。フレーム生成ループの各反復で
 /// チェックされ、キャンセルされていれば[ExportCancelledException]を
@@ -518,9 +546,11 @@ class ExportEngine {
     ExportWindow? window,
     int? sourceFps,
     ExportProgressCallback? onProgress,
+    ExportStageCallback? onStage,
     ExportCancelToken? cancelToken,
     VideoMaterialSnapshot? videoMaterials,
   }) async {
+    onStage?.call(ExportStage.frames);
     return _withVideoFrames(
       materials: videoMaterials,
       framesPerSecond: sourceFps,
@@ -1000,9 +1030,11 @@ class ExportEngine {
     bool appendEndCard = false,
     ExportAudioPlan audio = ExportAudioPlan.empty,
     ExportProgressCallback? onProgress,
+    ExportStageCallback? onStage,
     ExportCancelToken? cancelToken,
     VideoMaterialSnapshot? videoMaterials,
   }) async {
+    onStage?.call(ExportStage.frames);
     return _withVideoFrames(
       materials: videoMaterials,
       framesPerSecond: sourceFps ?? fps,
@@ -1090,12 +1122,14 @@ class ExportEngine {
             }
           }
 
+          if (!audio.isEmpty) onStage?.call(ExportStage.mixingAudio);
           final sound = await _mixSound(
             audio,
             framePaths.length / fps,
             framesDir,
             cancelToken,
           );
+          onStage?.call(ExportStage.encoding);
           final exportsDir = await ExportEngine.exportsDir();
           final outputPath = _freshOutputPath(exportsDir, projectName, 'mp4');
           partialOutput = outputPath;
@@ -1144,9 +1178,11 @@ class ExportEngine {
     required int backgroundColor,
     bool cornerLogo = false,
     ExportProgressCallback? onProgress,
+    ExportStageCallback? onStage,
     ExportCancelToken? cancelToken,
     VideoMaterialSnapshot? videoMaterials,
   }) async {
+    onStage?.call(ExportStage.frames);
     return _withVideoFrames(
       materials: videoMaterials,
       framesPerSecond: sourceFps ?? fps,
@@ -1266,6 +1302,7 @@ class ExportEngine {
                     chooseLogoCorner((corner) => watermarkOverlap[corner]!),
                   ),
                 );
+          onStage?.call(ExportStage.encoding);
           final gifBytes = await compute(_encodeGifFrames, (
             path: input.path,
             width: width,
@@ -1382,9 +1419,11 @@ class ExportEngine {
     bool appendEndCard = false,
     ExportAudioPlan audio = ExportAudioPlan.empty,
     ExportProgressCallback? onProgress,
+    ExportStageCallback? onStage,
     ExportCancelToken? cancelToken,
     VideoMaterialSnapshot? videoMaterials,
   }) async {
+    onStage?.call(ExportStage.frames);
     return _withVideoFrames(
       materials: videoMaterials,
       framesPerSecond: sourceFps ?? fps,
@@ -1476,12 +1515,14 @@ class ExportEngine {
           final exportsDir = await ExportEngine.exportsDir();
           final outputPath = _freshOutputPath(exportsDir, projectName, 'webm');
           partialOutput = outputPath;
+          if (!audio.isEmpty) onStage?.call(ExportStage.mixingAudio);
           final sound = await _mixSound(
             audio,
             globalIndex / fps,
             framesDir,
             cancelToken,
           );
+          onStage?.call(ExportStage.encoding);
           await _encodeWithSound(
             video: [
               '-framerate',
@@ -1492,6 +1533,10 @@ class ExportEngine {
             codecs: [
               '-c:v',
               'libvpx-vp9',
+              '-deadline',
+              'realtime',
+              '-cpu-used',
+              '8',
               '-pix_fmt',
               'yuva420p',
               // With no bitrate, libvpx-vp9 keeps a constant quality of 32
@@ -1549,9 +1594,11 @@ class ExportEngine {
     bool appendEndCard = false,
     ExportAudioPlan audio = ExportAudioPlan.empty,
     ExportProgressCallback? onProgress,
+    ExportStageCallback? onStage,
     ExportCancelToken? cancelToken,
     VideoMaterialSnapshot? videoMaterials,
   }) async {
+    onStage?.call(ExportStage.frames);
     return _withVideoFrames(
       materials: videoMaterials,
       framesPerSecond: sourceFps ?? fps,
@@ -1645,12 +1692,14 @@ class ExportEngine {
           partialOutput = outputPath;
           // mjpegはアルファ非対応のため、透過を破棄してbackgroundColorで合成済みの
           // RGBを不透明のyuvj420pへ変換する（yuva420p等は指定しない）。
+          if (!audio.isEmpty) onStage?.call(ExportStage.mixingAudio);
           final sound = await _mixSound(
             audio,
             globalIndex / fps,
             framesDir,
             cancelToken,
           );
+          onStage?.call(ExportStage.encoding);
           await _encodeWithSound(
             video: [
               '-framerate',

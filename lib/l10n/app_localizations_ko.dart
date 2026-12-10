@@ -3293,6 +3293,39 @@ class AppLocalizationsKo extends AppLocalizations {
   String get exportGifEncoding => 'GIF 변환 중…';
 
   @override
+  String get exportStageFrames => '프레임 그리는 중…';
+
+  @override
+  String get exportStageMixingAudio => '오디오 합치는 중…';
+
+  @override
+  String get exportStageEncodingVideo => '동영상 변환 중…';
+
+  @override
+  String get exportGifSizeWarningTitle => 'GIF 용량이 커집니다';
+
+  @override
+  String exportGifSizeWarning(String size) {
+    return 'GIF는 용량이 커지기 쉬워, 이 설정에서는 약 $size가 될 것으로 보입니다. 크기나 FPS를 낮추면 작아집니다.';
+  }
+
+  @override
+  String get exportNoFrames => '내보낼 프레임이 없습니다. 프레임을 추가한 뒤 내보내 주세요.';
+
+  @override
+  String get exportPostToPlaza => '광장에 게시하기';
+
+  @override
+  String get projectSaveFailedNotice => '작품을 저장하지 못했습니다. 기기의 빈 공간을 확인해 주세요.';
+
+  @override
+  String get projectSaveFailedNoSpace =>
+      '빈 공간이 부족해 작품을 저장하지 못했습니다. 필요 없는 파일을 삭제해 공간을 확보해 주세요.';
+
+  @override
+  String get canvasEditMenuExportSubtitle => 'MP4, GIF 등으로 내보내기';
+
+  @override
   String get exportCancelledSnackbar => '내보내기를 취소했습니다';
 
   @override

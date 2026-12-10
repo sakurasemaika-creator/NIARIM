@@ -243,6 +243,10 @@ class NiatraSerializer {
     // 作品の書き出し・メイキング動画の書き出しで最後に選んだ形式。
     'export_format',
     'making_export_format',
+    'export_preset',
+    'export_custom_fps',
+    'export_size_share_permille',
+    'export_quality',
     'undo_limit',
     'trash_auto_delete',
     'is_left_handed',

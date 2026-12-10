@@ -473,6 +473,10 @@ abstract final class MakingExport {
         args.addAll([
           '-c:v',
           'libvpx-vp9',
+          '-deadline',
+          'realtime',
+          '-cpu-used',
+          '8',
           '-pix_fmt',
           'yuv420p',
           '-b:v',

@@ -5955,6 +5955,66 @@ abstract class AppLocalizations {
   /// **'GIFを生成しています'**
   String get exportGifEncoding;
 
+  /// No description provided for @exportStageFrames.
+  ///
+  /// In ja, this message translates to:
+  /// **'コマを描いています'**
+  String get exportStageFrames;
+
+  /// No description provided for @exportStageMixingAudio.
+  ///
+  /// In ja, this message translates to:
+  /// **'音声を合わせています'**
+  String get exportStageMixingAudio;
+
+  /// No description provided for @exportStageEncodingVideo.
+  ///
+  /// In ja, this message translates to:
+  /// **'動画を生成しています'**
+  String get exportStageEncodingVideo;
+
+  /// No description provided for @exportGifSizeWarningTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'GIFの容量が大きくなります'**
+  String get exportGifSizeWarningTitle;
+
+  /// GIFの推定容量が大きいときの事前の警告
+  ///
+  /// In ja, this message translates to:
+  /// **'GIFは容量が大きくなりやすく、この設定では約{size}になる見込みです。大きさやFPSを下げると小さくなります。'**
+  String exportGifSizeWarning(String size);
+
+  /// No description provided for @exportNoFrames.
+  ///
+  /// In ja, this message translates to:
+  /// **'書き出すコマがありません。コマを追加してから書き出してください。'**
+  String get exportNoFrames;
+
+  /// No description provided for @exportPostToPlaza.
+  ///
+  /// In ja, this message translates to:
+  /// **'広場に投稿する'**
+  String get exportPostToPlaza;
+
+  /// No description provided for @projectSaveFailedNotice.
+  ///
+  /// In ja, this message translates to:
+  /// **'作品を保存できませんでした。端末の空き容量を確認してください。'**
+  String get projectSaveFailedNotice;
+
+  /// No description provided for @projectSaveFailedNoSpace.
+  ///
+  /// In ja, this message translates to:
+  /// **'空き容量が足りず、作品を保存できませんでした。不要なファイルを削除して空き容量を増やしてください。'**
+  String get projectSaveFailedNoSpace;
+
+  /// No description provided for @canvasEditMenuExportSubtitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'MP4・GIFなどで書き出す'**
+  String get canvasEditMenuExportSubtitle;
+
   /// No description provided for @exportCancelledSnackbar.
   ///
   /// In ja, this message translates to:

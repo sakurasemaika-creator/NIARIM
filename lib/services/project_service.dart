@@ -42,6 +42,7 @@ import '../utils/duplicate_name.dart';
 import '../utils/tolerant_preferences.dart';
 import '../utils/folder_persistence.dart';
 import '../utils/project_trash_guard.dart';
+import '../utils/save_failure.dart';
 import 'autosave_service.dart';
 import 'storage_info_service.dart';
 
@@ -5716,6 +5717,15 @@ class ProjectService extends ChangeNotifier {
     super.dispose();
   }
 
+  SaveFailure? _lastSaveFailure;
+  int _saveFailureSerial = 0;
+
+  /// 背景の保存（編集・画面移動に伴う作品ファイルの書き込み）の直近の失敗。
+  /// 以前は握り潰していたので、容量不足で保存できていないことに気づけ
+  /// なかった。画面全体の知らせがこれを見て利用者へ出す。手動保存の失敗は
+  /// 呼び出し側が知らせるので、ここには入れない（二重に出さない）。
+  SaveFailure? get lastSaveFailure => _lastSaveFailure;
+
   /// Read the current model when the queued save starts. A background save
   /// requested during a folder move must not overwrite its acknowledged result.
   void _saveAsync(
@@ -5730,7 +5740,11 @@ class ProjectService extends ChangeNotifier {
         keepUpdatedAt: keepUpdatedAt,
         keepUpdatedAtIfUnchanged: keepUpdatedAtIfUnchanged,
       ),
-    ).catchError((Object _, StackTrace _) {});
+    ).catchError((Object error, StackTrace stackTrace) {
+      AppErrorReporter.record(error, stackTrace);
+      _lastSaveFailure = SaveFailure(error, ++_saveFailureSerial);
+      if (!_folderDisposed) notifyListeners();
+    });
   }
 
   /// ホームのプロジェクトのタブで開いていたフォルダ（アプリを閉じるまで覚える。

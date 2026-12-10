@@ -3473,6 +3473,41 @@ class AppLocalizationsEs extends AppLocalizations {
   String get exportGifEncoding => 'Codificando GIF…';
 
   @override
+  String get exportStageFrames => 'Dibujando fotogramas…';
+
+  @override
+  String get exportStageMixingAudio => 'Mezclando el audio…';
+
+  @override
+  String get exportStageEncodingVideo => 'Codificando el vídeo…';
+
+  @override
+  String get exportGifSizeWarningTitle => 'Este GIF ocupará mucho';
+
+  @override
+  String exportGifSizeWarning(String size) {
+    return 'Los GIF ocupan mucho; con estos ajustes este ocupará unos $size. Un tamaño o una velocidad menores lo reducen.';
+  }
+
+  @override
+  String get exportNoFrames =>
+      'No hay fotogramas para exportar. Añade uno primero.';
+
+  @override
+  String get exportPostToPlaza => 'Publicar en la plaza';
+
+  @override
+  String get projectSaveFailedNotice =>
+      'No se pudo guardar tu obra. Comprueba el espacio libre del dispositivo.';
+
+  @override
+  String get projectSaveFailedNoSpace =>
+      'No hay espacio libre suficiente para guardar tu obra. Elimina archivos que ya no necesites.';
+
+  @override
+  String get canvasEditMenuExportSubtitle => 'Exportar como MP4, GIF y más';
+
+  @override
   String get exportCancelledSnackbar => 'Exportación cancelada';
 
   @override

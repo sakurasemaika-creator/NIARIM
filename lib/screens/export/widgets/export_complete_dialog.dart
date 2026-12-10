@@ -19,6 +19,10 @@ enum ExportDestination {
 
   /// Back to the Work Plaza post screen with this video.
   post,
+
+  /// Open the Work Plaza post screen with this video already chosen
+  /// (the normal export route, not opened from the post screen).
+  postToPlaza,
 }
 
 class ExportCompleteDialog extends StatefulWidget {
@@ -187,6 +191,24 @@ class _ExportCompleteDialogState extends State<ExportCompleteDialog> {
               label: Text(l10n.commonShare),
             ),
           ),
+          // 通常の書き出しからも、そのまま広場へ投稿できる（以前は作品一覧
+          // か広場の投稿画面から選び直す必要があった）。GIF・静止画は
+          // YouTubeに上げられないので出さない。
+          if (!widget.forPost &&
+              const {
+                'mp4',
+                'webm',
+                'avi',
+              }.contains(widget.file.path.split('.').last.toLowerCase())) ...[
+            const SizedBox(height: 8),
+            FilledButton.tonalIcon(
+              key: const ValueKey('exportCompletePostToPlaza'),
+              onPressed: () =>
+                  Navigator.pop(context, ExportDestination.postToPlaza),
+              icon: const Icon(Icons.send_outlined),
+              label: Text(l10n.exportPostToPlaza, textAlign: TextAlign.center),
+            ),
+          ],
           if (_error case final error?) ...[
             const SizedBox(height: 8),
             ExportShareNotice(

@@ -146,7 +146,7 @@ class MainActivity : FlutterActivity() {
                                         bitsPerPixel,
                                     )
                                 mainHandler.post { result.success(audioIncluded) }
-                            } catch (e: Exception) {
+                            } catch (e: Throwable) {
                                 mainHandler.post { result.error("ENCODE_FAILED", e.message, null) }
                             }
                         }

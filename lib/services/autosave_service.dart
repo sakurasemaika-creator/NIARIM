@@ -9,6 +9,8 @@ import '../engine/niapro_serializer.dart';
 import '../engine/tile_manager.dart';
 import '../engine/undo_manager.dart';
 import 'project_service.dart';
+import '../utils/app_error_reporter.dart';
+import '../utils/save_failure.dart';
 import '../utils/tolerant_preferences.dart';
 
 /// 自動保存（作業の再開・クラッシュやファイル破損からの復旧用）。
@@ -41,6 +43,14 @@ class AutosaveService extends ChangeNotifier {
   UndoManager? _undoManager;
   String? _currentProjectId;
   List<AutosaveSlot> get slots => List.unmodifiable(_slots);
+
+  SaveFailure? _lastSaveFailure;
+  int _saveFailureSerial = 0;
+
+  /// 自動保存の直近の失敗。以前は「補助機能」として無言で無視していたが、
+  /// 容量不足では作品ファイルの保存も同じく失敗しうるので、画面全体の
+  /// 知らせが利用者へ出す。
+  SaveFailure? get lastSaveFailure => _lastSaveFailure;
 
   /// Most recently written first, even if the device clock moved backwards.
   Iterable<AutosaveSlot> slotsForProject(String projectId) =>
@@ -226,8 +236,11 @@ class AutosaveService extends ChangeNotifier {
               : null,
         );
       }
-    } catch (_) {
-      return; // 保存失敗はサイレントに無視（自動保存は補助機能のため）
+    } catch (error, stackTrace) {
+      AppErrorReporter.record(error, stackTrace);
+      _lastSaveFailure = SaveFailure(error, ++_saveFailureSerial);
+      if (!_disposed) notifyListeners();
+      return;
     }
     _nextSlotIndex++;
     _slots.removeWhere((s) => s.slotIndex == slotIndex);

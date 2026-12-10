@@ -27,6 +27,7 @@ class ExportedWorkCard extends StatelessWidget {
     required this.onMove,
     this.onRename,
     this.onCopy,
+    this.onPost,
     required this.onShare,
     required this.onDelete,
     this.onChangeThumbnail,
@@ -54,6 +55,9 @@ class ExportedWorkCard extends StatelessWidget {
   /// Renames the exported file (null: not offered).
   final VoidCallback? onRename;
   final VoidCallback? onCopy;
+
+  /// Post this video to the Work Plaza (null: not a postable video).
+  final VoidCallback? onPost;
   final VoidCallback? onChangeThumbnail;
   final String? thumbnailPath;
   final String? originalMediaPath;
@@ -204,6 +208,8 @@ class ExportedWorkCard extends StatelessWidget {
               onRename?.call();
             case 'share':
               onShare?.call();
+            case 'post':
+              onPost?.call();
             case 'thumbnail':
               onChangeThumbnail?.call();
             case 'delete':
@@ -226,6 +232,8 @@ class ExportedWorkCard extends StatelessWidget {
               enabled: onShare != null && !shareBusy,
               child: Text(shareLabel),
             ),
+            if (onPost != null)
+              PopupMenuItem(value: 'post', child: Text(l10n.exportPostToPlaza)),
             if (onChangeThumbnail != null)
               PopupMenuItem(
                 value: 'thumbnail',

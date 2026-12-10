@@ -35,6 +35,9 @@ import '../../utils/clock_duration_label.dart';
 import '../../utils/file_failure_reason.dart';
 import '../../widgets/icon_notice.dart';
 import '../../utils/scene_label.dart';
+import '../../utils/file_size_label.dart';
+import '../../widgets/ad_banner_mock_widget.dart' show adMockMaterialPageRoute;
+import '../community/community_post_screen.dart';
 import '../../widgets/keep_together_text.dart';
 export '../../models/export_preset.dart';
 
@@ -73,6 +76,10 @@ class _ExportScreenState extends State<ExportScreen> {
   // ため、その段階でのキャンセルは処理完了後に出力ファイルを破棄する形で
   // 反映される）。
   ExportCancelToken? _cancelToken;
+
+  /// 書き出しの段階（コマ→音声→最終生成）。最終工程は進捗が99%で
+  /// 止まって見えるので、段階の文で進んでいることを示す。
+  ExportStage _stage = ExportStage.frames;
   // 「カスタム」選択時のみ編集可能なFPS（「カスタム」タップで
   // アコーディオン展開して詳細設定を表示する）
   int _customFps = 30;
@@ -140,6 +147,25 @@ class _ExportScreenState extends State<ExportScreen> {
     if (widget.forPost && _format == ExportFormat.gif) {
       _format = ExportFormat.mp4;
     }
+    // プリセット・カスタムFPS・大きさ・画質も最後に選んだもので始める。
+    final settings = context.read<SettingsService?>();
+    _preset =
+        ExportPreset.values.asNameMap()[settings?.exportPreset] ??
+        ExportPreset.standard;
+    final customFps = settings?.exportCustomFps;
+    if (customFps != null) {
+      _customFps = customFps.clamp(_minCustomFps, _maxCustomFps);
+    }
+    final sizeShare = settings?.exportSizeShare;
+    if (sizeShare != null) {
+      // 選べる割合のうち一番近いもの（保存の丸めで少しずれる）。
+      _sizeShare = _sizeShares.reduce(
+        (a, b) => (a - sizeShare).abs() <= (b - sizeShare).abs() ? a : b,
+      );
+    }
+    _quality =
+        ExportQuality.values.asNameMap()[settings?.exportQuality] ??
+        ExportQuality.standard;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(context.read<PremiumService>().refreshBenefits());
     });
@@ -160,6 +186,16 @@ class _ExportScreenState extends State<ExportScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final premium = context.watch<PremiumService>();
+    // 書き出すコマが無ければ開始できない（画面側で止める。以前は開始して
+    // から失敗した）。
+    final scenes = context.watch<ProjectService>().scenesOf(widget.projectId);
+    final hasFrames =
+        ExportTiming(
+          sourceFps: 1,
+          outputFps: 1,
+          window: _windowFor(scenes),
+        ).framesIn(scenes) >
+        0;
     return Scaffold(
       appBar: AppBar(
         title: FitOrHideTitle(l10n.exportScreenTitle),
@@ -172,7 +208,10 @@ class _ExportScreenState extends State<ExportScreen> {
         bottomPadding: 24,
         child: FilledButton.icon(
           onPressed:
-              _isExporting || _startingExport || premium.isCheckingBenefits
+              _isExporting ||
+                  _startingExport ||
+                  premium.isCheckingBenefits ||
+                  !hasFrames
               ? null
               : _startExport,
           icon: const Icon(Icons.file_download),
@@ -221,6 +260,14 @@ class _ExportScreenState extends State<ExportScreen> {
       MaterialLocalizations.of(context),
       wholeSeconds,
     );
+    // GIFの容量の推定（大きいときは書き出す前に警告する）。
+    final gifEstimate = project == null || _format != ExportFormat.gif
+        ? 0
+        : estimatedGifBytes(
+            width: _sizeAt(project, _sizeShare).width,
+            height: _sizeAt(project, _sizeShare).height,
+            frames: outputFrames,
+          );
     final officialMark = _officialMarkDue(
       premium,
       project?.hideEndCard,
@@ -270,7 +317,12 @@ class _ExportScreenState extends State<ExportScreen> {
       ),
       ExportPresetSelector(
         value: _preset,
-        onChanged: (value) => _changeSettings(() => _preset = value),
+        onChanged: (value) {
+          _changeSettings(() => _preset = value);
+          unawaited(
+            context.read<SettingsService?>()?.setExportPreset(value.name),
+          );
+        },
       ),
       // 「カスタム」選択時のみ詳細設定を展開表示する（初心者はプリセットを
       // 選ぶだけで書き出しが完了する。詳細設定は「カスタム」タップ時のみ表示）。
@@ -312,6 +364,11 @@ class _ExportScreenState extends State<ExportScreen> {
                             valueText: '$_customFps',
                             onChanged: (v) =>
                                 _changeSettings(() => _customFps = v.round()),
+                            onChangeEnd: (v) => unawaited(
+                              context
+                                  .read<SettingsService?>()
+                                  ?.setExportCustomFps(v.round()),
+                            ),
                           ),
                         ],
                       ),
@@ -486,7 +543,14 @@ class _ExportScreenState extends State<ExportScreen> {
                         ),
                     ],
                     _sizeShare,
-                    (share) => _sizeShare = share,
+                    (share) {
+                      _sizeShare = share;
+                      unawaited(
+                        context.read<SettingsService?>()?.setExportSizeShare(
+                          share,
+                        ),
+                      );
+                    },
                   ),
                 // A GIF has no quality setting (its colours are its own).
                 if (_format != ExportFormat.gif) ...[
@@ -510,7 +574,14 @@ class _ExportScreenState extends State<ExportScreen> {
                       ),
                     ],
                     _quality,
-                    (quality) => _quality = quality,
+                    (quality) {
+                      _quality = quality;
+                      unawaited(
+                        context.read<SettingsService?>()?.setExportQuality(
+                          quality.name,
+                        ),
+                      );
+                    },
                   ),
                 ],
               ],
@@ -525,7 +596,11 @@ class _ExportScreenState extends State<ExportScreen> {
           alignment: AlignmentDirectional.centerStart,
           child: TextButton.icon(
             key: const ValueKey('exportFrameSequence'),
-            onPressed: _isExporting || _startingExport || project == null
+            onPressed:
+                _isExporting ||
+                    _startingExport ||
+                    project == null ||
+                    outputFrames <= 0
                 ? null
                 : () => _exportFrameSequence(project),
             icon: const Icon(Icons.burst_mode_outlined),
@@ -562,6 +637,16 @@ class _ExportScreenState extends State<ExportScreen> {
               key: const ValueKey('exportOutputSummary'),
             ),
             wordsText(context, l10n.exportKeepsPlaybackTime),
+            if (outputFrames <= 0)
+              IconNotice.caution(
+                l10n.exportNoFrames,
+                key: const ValueKey('exportNoFrames'),
+              ),
+            if (gifEstimate >= gifSizeWarningBytes)
+              IconNotice.caution(
+                l10n.exportGifSizeWarning(fileSizeLabel(l10n, gifEstimate)),
+                key: const ValueKey('exportGifSizeWarning'),
+              ),
             // The output frame rate is not applied silently: the preview
             // plays at the work's own rate, or at this one when asked.
             if (project != null && project.fps != _fps) ...[
@@ -577,10 +662,21 @@ class _ExportScreenState extends State<ExportScreen> {
                     key: const ValueKey('exportUseWorkFps'),
                     onPressed: _isExporting
                         ? null
-                        : () => _changeSettings(() {
-                            _preset = ExportPreset.custom;
-                            _customFps = project.fps;
-                          }),
+                        : () {
+                            _changeSettings(() {
+                              _preset = ExportPreset.custom;
+                              _customFps = project.fps;
+                            });
+                            final settings = context.read<SettingsService?>();
+                            unawaited(
+                              settings?.setExportPreset(
+                                ExportPreset.custom.name,
+                              ),
+                            );
+                            unawaited(
+                              settings?.setExportCustomFps(project.fps),
+                            );
+                          },
                     child: wordsText(
                       context,
                       l10n.exportUseWorkFps(project.fps),
@@ -758,7 +854,57 @@ class _ExportScreenState extends State<ExportScreen> {
     }
     final scenes = projectService.scenesOf(widget.projectId);
     final window = _windowFor(scenes);
+    // 書き出すコマが無ければ画面側で止める（ボタンも無効だが、念のため）。
+    if (ExportTiming(
+          sourceFps: project.fps,
+          outputFps: _fps,
+          window: window,
+        ).outputFrames(scenes) <=
+        0) {
+      setState(() => _error = l10n.exportNoFrames);
+      _revealError();
+      return;
+    }
     final size = _sizeAt(project, _sizeShare);
+    // GIFの推定容量が大きいときは、書き出す前に確かめる。
+    if (_format == ExportFormat.gif) {
+      final estimate = estimatedGifBytes(
+        width: size.width,
+        height: size.height,
+        frames: ExportTiming(
+          sourceFps: project.fps,
+          outputFps: _fps,
+          window: window,
+        ).outputFrames(scenes),
+      );
+      if (estimate >= gifSizeWarningBytes) {
+        setState(() => _startingExport = true);
+        final proceed = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            scrollable: true,
+            title: Text(l10n.exportGifSizeWarningTitle),
+            content: Text(
+              l10n.exportGifSizeWarning(fileSizeLabel(l10n, estimate)),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(l10n.commonCancel),
+              ),
+              FilledButton(
+                key: const ValueKey('exportGifSizeContinue'),
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(l10n.exportContinueButton),
+              ),
+            ],
+          ),
+        );
+        if (!mounted) return;
+        setState(() => _startingExport = false);
+        if (proceed != true) return;
+      }
+    }
     final quality = _quality;
     final needsLongExport =
         ExportTiming(
@@ -793,6 +939,7 @@ class _ExportScreenState extends State<ExportScreen> {
       _isExporting = true;
       _error = null;
       _progress = 0;
+      _stage = ExportStage.frames;
     });
     _showProgressDialog();
 
@@ -810,6 +957,12 @@ class _ExportScreenState extends State<ExportScreen> {
       void onProgress(int current, int total) {
         if (!mounted) return;
         _progress = current / total;
+        _refreshProgressDialog?.call();
+      }
+
+      void onStage(ExportStage stage) {
+        if (!mounted) return;
+        _stage = stage;
         _refreshProgressDialog?.call();
       }
 
@@ -857,6 +1010,7 @@ class _ExportScreenState extends State<ExportScreen> {
             quality: quality,
             audio: audio,
             onProgress: onProgress,
+            onStage: onStage,
             cancelToken: cancelToken,
             videoMaterials: videoMaterials,
           );
@@ -876,6 +1030,7 @@ class _ExportScreenState extends State<ExportScreen> {
             backgroundColor: project.backgroundColor,
             cornerLogo: officialMark,
             onProgress: onProgress,
+            onStage: onStage,
             cancelToken: cancelToken,
             videoMaterials: videoMaterials,
           );
@@ -897,6 +1052,7 @@ class _ExportScreenState extends State<ExportScreen> {
             quality: quality,
             audio: audio,
             onProgress: onProgress,
+            onStage: onStage,
             cancelToken: cancelToken,
             videoMaterials: videoMaterials,
           );
@@ -918,6 +1074,7 @@ class _ExportScreenState extends State<ExportScreen> {
             quality: quality,
             audio: audio,
             onProgress: onProgress,
+            onStage: onStage,
             cancelToken: cancelToken,
             videoMaterials: videoMaterials,
           );
@@ -982,6 +1139,16 @@ class _ExportScreenState extends State<ExportScreen> {
     final materials = context.read<MaterialService>();
     final scenes = projectService.scenesOf(widget.projectId);
     final window = _windowFor(scenes);
+    if (ExportTiming(
+          sourceFps: project.fps,
+          outputFps: project.fps,
+          window: window,
+        ).framesIn(scenes) <=
+        0) {
+      setState(() => _error = l10n.exportNoFrames);
+      _revealError();
+      return;
+    }
     final size = _sizeAt(project, _sizeShare);
     final cancelToken = ExportCancelToken();
     _cancelToken = cancelToken;
@@ -1085,11 +1252,19 @@ class _ExportScreenState extends State<ExportScreen> {
             child: ProgressDialog(
               title: l10n.exportInProgressTitle,
               progress: _progress,
+              // 段階を文で出す（最終工程は99%で止まって見えるため、
+              // 音声合わせ・生成のどちらで待っているか分かるように）。
               subtitle: _exportingSequence
                   ? 'PNG'
-                  : _format == ExportFormat.gif && _progress >= 1
-                  ? l10n.exportGifEncoding
-                  : _format.name.toUpperCase(),
+                  : switch (_stage) {
+                      ExportStage.frames =>
+                        '${_format.name.toUpperCase()} · ${l10n.exportStageFrames}',
+                      ExportStage.mixingAudio => l10n.exportStageMixingAudio,
+                      ExportStage.encoding =>
+                        _format == ExportFormat.gif
+                            ? l10n.exportGifEncoding
+                            : l10n.exportStageEncodingVideo,
+                    },
               onCancel: () {
                 _cancelToken?.cancel();
                 _refreshProgressDialog?.call();
@@ -1203,6 +1378,13 @@ class _ExportScreenState extends State<ExportScreen> {
         // The post screen pushed this screen on the navigator: hand it the
         // finished video.
         Navigator.of(context).pop<String>(outputPath);
+      case ExportDestination.postToPlaza:
+        // 通常の書き出しから、そのまま投稿画面へ（動画は選ばれた状態）。
+        await Navigator.of(context).push<String>(
+          adMockMaterialPageRoute<String>(
+            builder: (_) => CommunityPostScreen(initialVideoPath: outputPath),
+          ),
+        );
       case ExportDestination.works:
         context.go('/home?tab=works');
       case ExportDestination.projects:

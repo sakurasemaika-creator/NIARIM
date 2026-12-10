@@ -321,6 +321,58 @@ class SettingsService extends ChangeNotifier {
   String? _exportFormat;
   String? _makingExportFormat;
 
+  // 書き出しの設定（プリセット・カスタムFPS・大きさ・画質）も最後に選んだ
+  // ものを覚える（以前は開くたびに標準・等倍へ戻った）。名前・数で持ち、
+  // 読めない値は画面の既定にする。大きさは等倍に対する割合（1・2/3・1/2）を
+  // 千分率の整数で持つ。
+  String? _exportPreset;
+  int? _exportCustomFps;
+  int? _exportSizeSharePermille;
+  String? _exportQuality;
+
+  /// 最後に選んだ書き出しプリセットの名前（ExportPresetのname）。
+  String? get exportPreset => _exportPreset;
+
+  /// 「カスタム」で最後に選んだFPS。
+  int? get exportCustomFps => _exportCustomFps;
+
+  /// 最後に選んだ書き出しの大きさ（等倍に対する割合）。
+  double? get exportSizeShare => _exportSizeSharePermille == null
+      ? null
+      : _exportSizeSharePermille! / 1000;
+
+  /// 最後に選んだ画質の名前（ExportQualityのname）。
+  String? get exportQuality => _exportQuality;
+
+  Future<void> setExportPreset(String name) async {
+    if (_exportPreset == name) return;
+    _exportPreset = name;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('export_preset', name);
+  }
+
+  Future<void> setExportCustomFps(int fps) async {
+    if (_exportCustomFps == fps) return;
+    _exportCustomFps = fps;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('export_custom_fps', fps);
+  }
+
+  Future<void> setExportSizeShare(double share) async {
+    final permille = (share * 1000).round();
+    if (_exportSizeSharePermille == permille) return;
+    _exportSizeSharePermille = permille;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('export_size_share_permille', permille);
+  }
+
+  Future<void> setExportQuality(String name) async {
+    if (_exportQuality == name) return;
+    _exportQuality = name;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('export_quality', name);
+  }
+
   /// 作品の書き出しで最後に選んだ形式の名前（選んだことが無ければnull）。
   String? get exportFormat => _exportFormat;
 
@@ -1099,6 +1151,10 @@ class SettingsService extends ChangeNotifier {
     _defaultFps = prefs.readInt('default_fps') ?? 12;
     _exportFormat = prefs.readString('export_format');
     _makingExportFormat = prefs.readString('making_export_format');
+    _exportPreset = prefs.readString('export_preset');
+    _exportCustomFps = prefs.readInt('export_custom_fps');
+    _exportSizeSharePermille = prefs.readInt('export_size_share_permille');
+    _exportQuality = prefs.readString('export_quality');
     _pushNotificationsEnabled =
         prefs.readBool('push_notifications_enabled') ?? true;
     _disabledPushCategories

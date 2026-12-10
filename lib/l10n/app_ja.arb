@@ -1546,6 +1546,24 @@
   },
   "exportInProgressTitle": "書き出し中",
   "exportGifEncoding": "GIFを生成しています",
+  "exportStageFrames": "コマを描いています",
+  "exportStageMixingAudio": "音声を合わせています",
+  "exportStageEncodingVideo": "動画を生成しています",
+  "exportGifSizeWarningTitle": "GIFの容量が大きくなります",
+  "exportGifSizeWarning": "GIFは容量が大きくなりやすく、この設定では約{size}になる見込みです。大きさやFPSを下げると小さくなります。",
+  "@exportGifSizeWarning": {
+    "description": "GIFの推定容量が大きいときの事前の警告",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "exportNoFrames": "書き出すコマがありません。コマを追加してから書き出してください。",
+  "exportPostToPlaza": "広場に投稿する",
+  "projectSaveFailedNotice": "作品を保存できませんでした。端末の空き容量を確認してください。",
+  "projectSaveFailedNoSpace": "空き容量が足りず、作品を保存できませんでした。不要なファイルを削除して空き容量を増やしてください。",
+  "canvasEditMenuExportSubtitle": "MP4・GIFなどで書き出す",
   "exportCancelledSnackbar": "書き出しをキャンセルしました",
   "exportCancelHint": "最終処理中のため、完了後にキャンセルを反映します",
   "exportOutdatedAutofillTitle": "自動塗りが最新ではありません",

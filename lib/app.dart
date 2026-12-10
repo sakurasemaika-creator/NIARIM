@@ -26,6 +26,7 @@ import 'utils/app_locale.dart';
 import 'widgets/app_scroll_behavior.dart';
 import 'widgets/app_chip_theme.dart';
 import 'widgets/app_toast_messenger.dart';
+import 'widgets/save_failure_notice.dart';
 import 'widgets/ad_banner_mock_widget.dart';
 
 class _AdPlacementNotifier extends ChangeNotifier {
@@ -274,14 +275,17 @@ class _NiarimAppState extends State<NiarimApp> with WidgetsBindingObserver {
                 // 受けたときに使うキーもここへ渡す。
                 child: AppToastMessenger(
                   key: PushNotificationService.scaffoldMessengerKey,
-                  child: Stack(
-                    children: [
-                      child!,
-                      CommunityFloatingPreview(
-                        obscured:
-                            adModalVisibilityObserver.isModalVisible.value,
-                      ),
-                    ],
+                  // 背景の保存の失敗は、どの画面にいてもここで知らせる。
+                  child: SaveFailureNotice(
+                    child: Stack(
+                      children: [
+                        child!,
+                        CommunityFloatingPreview(
+                          obscured:
+                              adModalVisibilityObserver.isModalVisible.value,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               );
