@@ -58,9 +58,21 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
 
   String _t(String ja, String en) => _japanese ? ja : en;
 
+  bool get _hasInstructions => _instructions.text.trim().isNotEmpty;
+
+  bool get _hasVoiceCaption =>
+      _voice == 'none' &&
+      _originalAudio == null &&
+      _voiceCaption.text.trim().isNotEmpty;
+
+  bool get _hasInlineTags => RegExp(
+    r'\\[[^\\]]+\\]|<(?:whisper|emphasis|soft|fast|slow|stress|forceful)>',
+  ).hasMatch(widget.speechTextController.text);
+
   @override
   void initState() {
     super.initState();
+    widget.speechTextController.addListener(_onSpeechTextChanged);
     _values = <String, Object?>{
       'steps': 40,
       'duration_scale': 1.0,
@@ -91,7 +103,20 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
   }
 
   @override
+  void didUpdateWidget(covariant IrodoriTtsOptionsPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.speechTextController != widget.speechTextController) {
+      oldWidget.speechTextController.removeListener(_onSpeechTextChanged);
+      widget.speechTextController.addListener(_onSpeechTextChanged);
+      _emit();
+    }
+  }
+
+  void _onSpeechTextChanged() => _emit();
+
+  @override
   void dispose() {
+    widget.speechTextController.removeListener(_onSpeechTextChanged);
     _instructions.dispose();
     _voiceCaption.dispose();
     _seed.dispose();
@@ -111,30 +136,51 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
     };
 
     final instruction = _instructions.text.trim();
-    if (instruction.isNotEmpty) options['instructions'] = instruction;
+    if (instruction.isNotEmpty) {
+      options['instructions'] = instruction;
+    } else {
+      options.remove('cfg_scale_instructions');
+      options.remove('cfg_min_t_instructions');
+    }
 
     if (_originalAudio != null) {
       // v5 continues the speaker and delivery from the supplied recording.
       options['voice'] = 'none';
     }
-    if (_voice == 'none' && _originalAudio == null) {
-      final caption = _voiceCaption.text.trim();
-      if (caption.isNotEmpty) options['voice_caption'] = caption;
+    final caption = _voiceCaption.text.trim();
+    if (_hasVoiceCaption) {
+      options['voice_caption'] = caption;
     } else {
+      options.remove('voice_caption');
       options.remove('cfg_scale_voice_caption');
       options.remove('cfg_min_t_voice_caption');
+    }
+
+    if (_hasInlineTags) {
+      options['cfg_scale_tag'] = _values['cfg_scale_tag'];
+    } else {
+      options.remove('cfg_scale_tag');
+      options.remove('cfg_min_t_tag');
     }
 
     final cfgMaxT = (_values['cfg_max_t'] as num).toDouble();
     options['cfg_min_t'] =
         (_values['cfg_min_t'] as num).toDouble().clamp(0.0, cfgMaxT);
-    options['cfg_min_t_instructions'] =
-        (_values['cfg_min_t_instructions'] as num).toDouble().clamp(0.0, cfgMaxT);
-    options['cfg_min_t_tag'] =
-        (_values['cfg_min_t_tag'] as num).toDouble().clamp(0.0, cfgMaxT);
-    if (options.containsKey('cfg_min_t_voice_caption')) {
+    if (_hasInstructions) {
+      options['cfg_min_t_instructions'] =
+          (_values['cfg_min_t_instructions'] as num)
+              .toDouble()
+              .clamp(0.0, cfgMaxT);
+    }
+    if (_hasInlineTags) {
+      options['cfg_min_t_tag'] =
+          (_values['cfg_min_t_tag'] as num).toDouble().clamp(0.0, cfgMaxT);
+    }
+    if (_hasVoiceCaption) {
       options['cfg_min_t_voice_caption'] =
-          (_values['cfg_min_t_voice_caption'] as num).toDouble().clamp(0.0, cfgMaxT);
+          (_values['cfg_min_t_voice_caption'] as num)
+              .toDouble()
+              .clamp(0.0, cfgMaxT);
     }
 
     final seed = int.tryParse(_seed.text.trim());
