@@ -262,7 +262,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
           for (final item in choices)
             DropdownMenuItem(value: item, child: Text(labels[item] ?? item)),
         ],
-        onChanged: widget.enabled
+        onChanged: widget.enabled && !(key == 'voice' && _originalAudio != null)
             ? (next) {
                 if (next != null) {
                   if (key == 'voice') {
@@ -300,6 +300,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
       text: next,
       selection: TextSelection.collapsed(offset: cursor),
     );
+    _emit();
   }
 
   Future<void> _pickOriginalAudio() async {
@@ -311,7 +312,11 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
       );
       final path = result?.files.single.path;
       if (path == null || path.isEmpty) return;
-      setState(() => _originalAudio = File(path));
+      setState(() {
+        _originalAudio = File(path);
+        _voice = 'none';
+        _voiceCaption.clear();
+      });
       _emit();
     } catch (_) {
       // The file picker reports platform errors through the caller's normal
@@ -350,7 +355,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
                 'none': _t('モデルに声を選ばせる', 'Let the model choose a voice'),
               },
             ),
-            if (_voice == 'none')
+            if (_voice == 'none' && _originalAudio == null)
               _textField(
                 label: _t('声質の説明（voice_caption）', 'Voice description (voice_caption)'),
                 controller: _voiceCaption,
