@@ -5506,7 +5506,9 @@ class _CanvasScreenState extends State<CanvasScreen> {
         ),
         PcToolButton(
           key: const ValueKey('pcCanvasResetRotation'),
-          icon: Icons.screen_rotation_alt_outlined,
+          // 文字ではなくアイコンで示し、意味はツールチップで伝える。
+          // リセットは他の画面と同じ restart_alt にそろえる。
+          icon: Icons.restart_alt,
           tooltip: l10n.canvasViewResetRotation,
           onPressed: () => _requestCanvasView(CanvasViewAction.resetRotation),
         ),

@@ -381,6 +381,42 @@ void main() {
           reason: 'control is below the screen',
         );
       }
+      // 回転・拡大縮小・全体表示・リセットは文字ではなくアイコンで示し、
+      // 意味はツールチップで伝える（拡大率の%表示だけは数値のまま）。
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(CanvasScreen)),
+      )!;
+      for (final (key, icon, tooltip) in [
+        (rotateLeft, Icons.rotate_left, l10n.canvasViewRotateLeft),
+        (rotateRight, Icons.rotate_right, l10n.canvasViewRotateRight),
+        (zoomOut, Icons.remove, l10n.canvasViewZoomOut),
+        (zoomIn, Icons.add, l10n.canvasViewZoomIn),
+        (fitView, Icons.fit_screen_outlined, l10n.pcViewFit),
+        (resetRotation, Icons.restart_alt, l10n.canvasViewResetRotation),
+      ]) {
+        expect(
+          find.descendant(of: find.byKey(key), matching: find.byIcon(icon)),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byKey(key),
+            matching: find.bySubtype<Text>(),
+          ),
+          findsNothing,
+        );
+        expect(
+          tester
+              .widget<IconButton>(
+                find.descendant(
+                  of: find.byKey(key),
+                  matching: find.byType(IconButton),
+                ),
+              )
+              .tooltip,
+          tooltip,
+        );
+      }
       String zoomLabel() => tester
           .widget<Text>(
             find.descendant(
@@ -408,9 +444,6 @@ void main() {
       expect(zoomPercent(), closeTo(initialZoom, 1));
       await tester.tap(find.byKey(viewMore));
       await settleIo(tester, 2);
-      final l10n = AppLocalizations.of(
-        tester.element(find.byType(CanvasScreen)),
-      )!;
       expect(find.text(l10n.canvasViewActualPixels), findsOneWidget);
       expect(find.text(l10n.canvasViewRotateLeft), findsNothing);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
