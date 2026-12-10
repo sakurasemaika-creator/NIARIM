@@ -128,18 +128,6 @@ class _TransferScreenState extends State<TransferScreen> {
         color: Theme.of(context).colorScheme.onSurfaceVariant,
       ),
     );
-    // 音声モデルの注意は「全選択・全解除」の段の下に置く。説明と一緒に
-    // 段の文にしていた頃は、文字2倍で注意が長く折り返し、段が画面の
-    // 下の方へ押し下げられて、浮かぶ知らせ（読み込みの失敗等）の下に
-    // 入って押せなかった。
-    final voiceModelNote = Text(
-      l10n.transferVoiceModelNote,
-      style: TextStyle(
-        fontSize: 13,
-        height: 1.45,
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
-      ),
-    );
     final selection = FirstThatFits(
       children: [
         Wrap(
@@ -314,8 +302,6 @@ class _TransferScreenState extends State<TransferScreen> {
                         selection,
                         const SizedBox(height: 8),
                         instruction,
-                        const SizedBox(height: 8),
-                        voiceModelNote,
                       ],
                     ),
                   ),
@@ -344,11 +330,6 @@ class _TransferScreenState extends State<TransferScreen> {
                     text: instruction,
                     action: selection,
                   ),
-                ),
-                const SizedBox(height: 8),
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 16, end: 4),
-                  child: voiceModelNote,
                 ),
                 const SizedBox(height: 8),
                 ...dataSections,

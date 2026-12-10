@@ -693,10 +693,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Select the items to transfer to another device.';
 
   @override
-  String get transferVoiceModelNote =>
-      'Voice narration models and original audio are not included in this transfer file. Share or import .niavoice files separately from Settings > Voice narration. Original audio can be saved separately from the model.';
-
-  @override
   String get transferItemSettings => 'Settings';
 
   @override

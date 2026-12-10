@@ -667,10 +667,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get transferInstructionHint => '他の端末へ引き継ぐ項目を選択してください。';
 
   @override
-  String get transferVoiceModelNote =>
-      '音声読み上げのボイスモデル・元音源は、この引き継ぎファイルには含まれません。設定の「音声読み上げ」から、ボイスモデル（.niavoice）を個別に共有・読み込みしてください。元音源はボイスモデルとは別に保存できます。';
-
-  @override
   String get transferItemSettings => '設定';
 
   @override

@@ -708,10 +708,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Sélectionnez les éléments à transférer vers un autre appareil.';
 
   @override
-  String get transferVoiceModelNote =>
-      'Les modèles vocaux et leurs fichiers audio originaux ne sont pas inclus dans ce fichier de transfert. Partagez-les ou importez-les séparément au format .niavoice depuis Paramètres > Lecture vocale. Les originaux peuvent être enregistrés séparément du modèle.';
-
-  @override
   String get transferItemSettings => 'Réglages';
 
   @override

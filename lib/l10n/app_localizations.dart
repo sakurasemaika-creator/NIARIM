@@ -1319,12 +1319,6 @@ abstract class AppLocalizations {
   /// **'他の端末へ引き継ぐ項目を選択してください。'**
   String get transferInstructionHint;
 
-  /// No description provided for @transferVoiceModelNote.
-  ///
-  /// In ja, this message translates to:
-  /// **'音声読み上げのボイスモデル・元音源は、この引き継ぎファイルには含まれません。設定の「音声読み上げ」から、ボイスモデル（.niavoice）を個別に共有・読み込みしてください。元音源はボイスモデルとは別に保存できます。'**
-  String get transferVoiceModelNote;
-
   /// No description provided for @transferItemSettings.
   ///
   /// In ja, this message translates to:

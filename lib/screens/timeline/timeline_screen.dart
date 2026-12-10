@@ -10806,7 +10806,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
   }
 
   /// 再生ヘッド位置で、そこをまたいでいる全トラックのクリップを分割する。
-  /// 音声・読み上げ音声・動画・画像・テキストを同じ操作で扱い、
+  /// 音声・動画・画像・テキストを同じ操作で扱い、
   /// 素材内の再生位置（sourceTrim/sourceStartFrame）と外側のフェードを保つ。
   /// The inclusive source end of the left half of [clip] (a video) split
   /// after [leftLength] frames.

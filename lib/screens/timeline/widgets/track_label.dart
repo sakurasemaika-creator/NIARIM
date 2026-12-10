@@ -9,10 +9,9 @@ import '../../../widgets/action_beside_or_below.dart';
 /// タイムラインの行の名前の欄（左端の印＋名前）の寸法と幅の決め方。
 ///
 /// 欄の幅はいつもの94dpから始め、この言語の決まった行の名前（フレーム・
-/// カメラ・読み上げ・素材の種類・エンドマーク・演出フィルターの種類）が
+/// カメラ・素材の種類・エンドマーク・演出フィルターの種類）が
 /// どれも語の途中で折れず、2行までに入るところまで広げる。以前は94dpの
-/// 1行に「…」で切っていて、英語の読み上げの行が「Text to s…」、
-/// スペイン語が「Texto a v…」、フランス語が「Synthès…」になっていた。
+/// 1行に「…」で切っていて、長い名前の行が語の途中で切れていた。
 abstract final class TrackLabelMetrics {
   static const double baseWidth = 94;
   static const double fontSize = 11;

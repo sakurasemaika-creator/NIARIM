@@ -310,7 +310,7 @@ jobs:
           mkdir -p artifacts/save-safety
           flutter pub get --enforce-lockfile
       # Check committed source formatting before applying a pending, uncommitted audit candidate.
-      - name: Legacy global format audit (non-Irodori files have a dedicated gate)
+      - name: Legacy global format audit
         continue-on-error: true
         shell: bash
         run: |
