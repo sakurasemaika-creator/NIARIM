@@ -60,9 +60,18 @@ jobs:
       - name: Resolve Flutter dependencies
         run: flutter pub get --enforce-lockfile
 
-      - name: Show Irodori service formatter diff
+      - name: Show Irodori Dart formatter diffs
         run: |
-          diff -u lib/services/irodori_tts_service.dart <(dart format --output=show lib/services/irodori_tts_service.dart) || true
+          for file in \
+            lib/services/irodori_tts_service.dart \
+            lib/screens/timeline/widgets/irodori_tts_options_panel.dart \
+            test/irodori_audio_project_roundtrip_test.dart \
+            test/irodori_tts_options_panel_test.dart \
+            test/irodori_tts_service_test.dart \
+            test/timeline_read_aloud_dialog_test.dart \
+            tool/prepare_irodori_release_profile.dart; do
+            diff -u "$file" <(dart format --output=show "$file") || true
+          done
 
       - name: Check Irodori-only Dart formatting
         run: |
