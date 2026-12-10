@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cerrno>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
@@ -464,7 +465,17 @@ jstring synthesize(
         return toJava(env, "unsupported: audio continuation is only available in Irodori-TTS v5");
     }
 
-    const double speed = 1.0;
+    double speed = 1.0;
+    for (const auto& option : options) {
+        if (option.name == "speed" && option.type == SPEECH_TYPE_FLOAT) {
+            char* end = nullptr;
+            const double parsed = std::strtod(option.value.c_str(), &end);
+            if (end != option.value.c_str() && *end == '\\0' && std::isfinite(parsed)) {
+                speed = parsed;
+            }
+            break;
+        }
+    }
     const std::vector<std::string> chunks = splitJapaneseText(text, useV5, speed);
     if (chunks.empty()) return toJava(env, "invalid_argument: no speech text remains after splitting");
 
