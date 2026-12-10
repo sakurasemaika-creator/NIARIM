@@ -76,6 +76,26 @@ jstring runtimeInfo(JNIEnv* env, jobject) {
         " / C API " + std::to_string(speech_api_version_major()) + "." +
         std::to_string(speech_api_version_minor()) + " / devices " + std::to_string(speech_device_count()));
 }
+jstring modelInfo(JNIEnv* env, jobject, jstring modelArg) {
+    const std::string modelPath = fromJava(env, modelArg);
+    if (modelPath.empty()) {
+        return toJava(env, "invalid_argument: model path is required");
+    }
+    speech_model_info* info = nullptr;
+    const speech_status status = speech_model_info_open(modelPath.c_str(), &info);
+    if (status != SPEECH_OK || !info) {
+        const std::string error = errorText(status);
+        speech_model_info_free(info);
+        return toJava(env, error);
+    }
+    const char* json = speech_model_info_json(info);
+    const std::string result = json ? json : "";
+    speech_model_info_free(info);
+    if (result.empty()) {
+        return toJava(env, "model_info_unavailable");
+    }
+    return toJava(env, result);
+}
 jstring loadModel(JNIEnv* env, jobject, jstring modelArg, jstring voiceArg, jint threads) {
     const std::string modelPath = fromJava(env, modelArg), voicePath = fromJava(env, voiceArg);
     if (modelPath.empty() || voicePath.empty() || threads < 1 || threads > 16)
@@ -561,6 +581,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
     if (!klass) { env->ExceptionClear(); return JNI_ERR; }
     const JNINativeMethod methods[] = {
         {const_cast<char*>("nativeRuntimeInfo"), const_cast<char*>("()Ljava/lang/String;"), reinterpret_cast<void*>(runtimeInfo)},
+        {const_cast<char*>("nativeModelInfo"), const_cast<char*>("(Ljava/lang/String;)Ljava/lang/String;"), reinterpret_cast<void*>(modelInfo)},
         {const_cast<char*>("nativeLoadModel"), const_cast<char*>("(Ljava/lang/String;Ljava/lang/String;I)Ljava/lang/String;"), reinterpret_cast<void*>(loadModel)},
         {const_cast<char*>("nativeCreateVoiceProfile"), const_cast<char*>("(Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;I)Ljava/lang/String;"), reinterpret_cast<void*>(makeVoice)},
         {const_cast<char*>("nativeSynthesizeToFile"), const_cast<char*>("(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;[I[Ljava/lang/String;)Ljava/lang/String;"), reinterpret_cast<void*>(synthesize)},
