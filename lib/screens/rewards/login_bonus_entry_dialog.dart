@@ -27,7 +27,7 @@ Future<void> showLoginBonusEntryDialog(
   var status = visit;
   if (visit['newlyVisited'] != true) {
     // A backend that does not report the bonus state with the visit yet:
-    // read it, so the screen still appears after the mission popup.
+    // read it, so the screen still appears before the mission popup.
     try {
       status = await api.myLoginBonus();
     } catch (_) {

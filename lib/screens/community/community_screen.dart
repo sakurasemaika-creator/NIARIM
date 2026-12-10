@@ -182,19 +182,20 @@ class _CommunityScreenState extends State<CommunityScreen>
         if (mounted &&
             (ModalRoute.of(context)?.isCurrent ?? false) &&
             context.read<GoogleAuthService?>()?.account?.id == ownerId) {
-          // Missions achieved by this visit first, then a new day's login
-          // bonus (claiming shows the earned amount and the double-reward
-          // ad), so the bonus screen always follows the mission popup.
-          await showServerMissionCompletions(context, visit);
+          // A new day's login bonus first (claiming shows the earned
+          // amount and the double-reward ad), then missions achieved by
+          // this visit, so the bonus screen always precedes the mission
+          // popup.
+          await showLoginBonusEntryDialog(
+            context,
+            owner: ownerId,
+            api: api,
+            visit: visit,
+          );
           if (mounted &&
               (ModalRoute.of(context)?.isCurrent ?? false) &&
               context.read<GoogleAuthService?>()?.account?.id == ownerId) {
-            await showLoginBonusEntryDialog(
-              context,
-              owner: ownerId,
-              api: api,
-              visit: visit,
-            );
+            await showServerMissionCompletions(context, visit);
           }
         }
       } catch (error) {

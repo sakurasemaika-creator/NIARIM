@@ -1,7 +1,10 @@
 // Entering the Works Plaza on a new Japan day offers today's login bonus
-// there: claim -> "Opals earned" dialog with the double-reward ad button.
+// there, before any mission-completion popup from the same visit:
+// claim -> "Opals earned" dialog with the double-reward ad button.
 // A duplicate visit, an already-claimed day, or payouts switched off show
 // nothing (the bonus stays claimable on the rewards page).
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -100,5 +103,15 @@ void main() {
   testWidgets('payouts off shows nothing', (tester) async {
     await pump(tester, {...visit, 'rewardEnabled': false});
     expect(find.byKey(const Key('loginBonusEntryDialog')), findsNothing);
+  });
+
+  test('login bonus is shown before mission completions on plaza entry', () {
+    final source = File(
+      'lib/screens/community/community_screen.dart',
+    ).readAsStringSync();
+    final bonus = source.indexOf('await showLoginBonusEntryDialog(');
+    final mission = source.indexOf('await showServerMissionCompletions(');
+    expect(bonus, greaterThanOrEqualTo(0));
+    expect(mission, greaterThan(bonus));
   });
 }
