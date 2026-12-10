@@ -2399,7 +2399,26 @@ class _CanvasScreenState extends State<CanvasScreen> {
                                   availableWidth: dockRowConstraints.maxWidth,
                                   availableHeight: dockRowConstraints.maxHeight,
                                 ),
-                                child: _dockedPanelStack(right: false),
+                                child: Column(
+                                  children: [
+                                    Expanded(
+                                      child: _dockedPanelStack(right: false),
+                                    ),
+                                    // PCでは太さ・透明度はフレーム一覧の上ではなく
+                                    // 左ドックの下部に出す。
+                                    if (_usesBrushSize(_currentTool) &&
+                                        !focusControlsActive &&
+                                        _desktopDockColumnWidth(
+                                              right: false,
+                                              availableWidth:
+                                                  dockRowConstraints.maxWidth,
+                                              availableHeight:
+                                                  dockRowConstraints.maxHeight,
+                                            ) >
+                                            52)
+                                      _brushSizeSlider(docked: true),
+                                  ],
+                                ),
                               ),
                               if (_desktopDockColumnWidth(
                                     right: false,
@@ -2724,51 +2743,14 @@ class _CanvasScreenState extends State<CanvasScreen> {
                     ),
                     // Keep the drawing viewport stable when a tool hides the
                     // brush row or temporarily folds the lower rails.
-                    if (!immersiveAdjusting)
+                    if (!immersiveAdjusting &&
+                        (!isDesktop || !leftDockHasPanels))
                       Visibility(
                         visible: _usesBrushSize(_currentTool),
                         maintainSize: !focusControlsActive,
                         maintainAnimation: true,
                         maintainState: true,
-                        child: BrushSizeSlider(
-                          brushSize: _toolBrushSize ?? _brushSize,
-                          opacity: _toolBrushOpacity ?? _brushOpacity,
-                          // 変えた太さ・不透明度は、操作の終わりにブラシ
-                          // ごとの覚えとして保存する。
-                          onChangeEnd: () => context
-                              .read<BrushService>()
-                              .commitRememberedValues(),
-                          onSizeChanged: (v) {
-                            _setBrushSize(v, remember: true);
-                            _recordCanvasAutomation(
-                              'canvas.brushSize',
-                              'Brush size',
-                              args: {'value': v},
-                            );
-                          },
-                          onOpacityChanged: (v) {
-                            _setBrushOpacity(v, remember: true);
-                            _recordCanvasAutomation(
-                              'canvas.brushOpacity',
-                              'Brush opacity',
-                              args: {'value': v},
-                            );
-                          },
-                          // 指先・ぼかし・モザイクでは不透明度の代わりに度合い。
-                          strength: _toolStrength,
-                          // 初めて選んだツールだけ自動で開き、開いたら既読にする。
-                          autoExpand: _autoExpandStrengthSlider,
-                          autoExpandKey: _currentTool.name,
-                          onAutoExpanded: _markStrengthSliderSeen,
-                          onStrengthChanged: (v) {
-                            _setToolStrength(v, remember: true);
-                            _recordCanvasAutomation(
-                              'canvas.toolStrength',
-                              'Tool strength',
-                              args: {'value': v},
-                            );
-                          },
-                        ),
+                        child: _brushSizeSlider(docked: false),
                       ),
                     // ツールバーの段。開閉の矢印は段の右端に置く（太さ・
                     // 不透明度の行の「詳細」の矢印と同じ列。所有者の依頼、
@@ -3703,6 +3685,41 @@ class _CanvasScreenState extends State<CanvasScreen> {
     }),
     // 定規ボタン（キャンバス上部バーからツールバー内へ移設）。
     onRulerTap: _toggleRuler,
+  );
+
+  Widget _brushSizeSlider({required bool docked}) => BrushSizeSlider(
+    brushSize: _toolBrushSize ?? _brushSize,
+    opacity: _toolBrushOpacity ?? _brushOpacity,
+    initiallyExpanded: docked,
+    onChangeEnd: () => context.read<BrushService>().commitRememberedValues(),
+    onSizeChanged: (v) {
+      _setBrushSize(v, remember: true);
+      _recordCanvasAutomation(
+        'canvas.brushSize',
+        'Brush size',
+        args: {'value': v},
+      );
+    },
+    onOpacityChanged: (v) {
+      _setBrushOpacity(v, remember: true);
+      _recordCanvasAutomation(
+        'canvas.brushOpacity',
+        'Brush opacity',
+        args: {'value': v},
+      );
+    },
+    strength: _toolStrength,
+    autoExpand: _autoExpandStrengthSlider,
+    autoExpandKey: _currentTool.name,
+    onAutoExpanded: _markStrengthSliderSeen,
+    onStrengthChanged: (v) {
+      _setToolStrength(v, remember: true);
+      _recordCanvasAutomation(
+        'canvas.toolStrength',
+        'Tool strength',
+        args: {'value': v},
+      );
+    },
   );
 
   Widget _buildRightDockColumn() => _dockedPanelStack(right: true);
@@ -5382,6 +5399,18 @@ class _CanvasScreenState extends State<CanvasScreen> {
         ),
         const PcCommandDivider(),
         PcToolButton(
+          key: const ValueKey('pcCanvasRotateLeft'),
+          icon: Icons.rotate_left,
+          tooltip: l10n.canvasViewRotateLeft,
+          onPressed: () => _requestCanvasView(CanvasViewAction.rotateLeft),
+        ),
+        PcToolButton(
+          key: const ValueKey('pcCanvasRotateRight'),
+          icon: Icons.rotate_right,
+          tooltip: l10n.canvasViewRotateRight,
+          onPressed: () => _requestCanvasView(CanvasViewAction.rotateRight),
+        ),
+        PcToolButton(
           key: const ValueKey('pcCanvasZoomOut'),
           icon: Icons.remove,
           tooltip: l10n.canvasViewZoomOut,
@@ -5435,6 +5464,12 @@ class _CanvasScreenState extends State<CanvasScreen> {
           tooltip: l10n.pcViewFit,
           onPressed: () => _requestCanvasView(CanvasViewAction.fit),
         ),
+        PcToolButton(
+          key: const ValueKey('pcCanvasResetRotation'),
+          icon: Icons.screen_rotation_alt_outlined,
+          tooltip: l10n.canvasViewResetRotation,
+          onPressed: () => _requestCanvasView(CanvasViewAction.resetRotation),
+        ),
         PopupMenuButton<CanvasViewAction>(
           key: const ValueKey('pcCanvasViewMoreActions'),
           tooltip: l10n.canvasViewActions,
@@ -5444,9 +5479,6 @@ class _CanvasScreenState extends State<CanvasScreen> {
           itemBuilder: (_) => [
             for (final item in [
               (CanvasViewAction.actualPixels, l10n.canvasViewActualPixels),
-              (CanvasViewAction.rotateLeft, l10n.canvasViewRotateLeft),
-              (CanvasViewAction.rotateRight, l10n.canvasViewRotateRight),
-              (CanvasViewAction.resetRotation, l10n.canvasViewResetRotation),
             ])
               PopupMenuItem(value: item.$1, child: Text(item.$2)),
           ],

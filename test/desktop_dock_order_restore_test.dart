@@ -31,7 +31,6 @@ void main() {
     expect(again.rightDockOrder, [
       CanvasDockPanel.canvasPreview,
       CanvasDockPanel.penSubTool,
-      CanvasDockPanel.colorPicker,
     ]);
     expect(again.toolOptionDockOrder, contains(CanvasDockPanel.reference));
     expect(again.toolOptionDockOrder, isNot(contains(CanvasDockPanel.brush)));

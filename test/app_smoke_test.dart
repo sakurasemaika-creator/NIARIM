@@ -1259,7 +1259,7 @@ void main() {
     await tester.runAsync(() => settingsService.setForcePcMode(true));
     await tester.pump(const Duration(milliseconds: 200));
     expect(tester.takeException(), isNull, reason: 'PCモード強制切替で例外');
-    expect(settingsService.desktopToolPanelWidth, 280.0, reason: '既定幅の前提');
+    expect(settingsService.desktopToolPanelWidth, 240.0, reason: '既定幅の前提');
 
     final routerContext1 = tester.element(find.byType(Scaffold).first);
     GoRouter.of(routerContext1).push('/new-project');

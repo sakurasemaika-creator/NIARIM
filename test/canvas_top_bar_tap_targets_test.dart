@@ -343,9 +343,21 @@ void main() {
       const zoomIn = Key('pcCanvasZoomIn');
       const fitView = Key('pcCanvasFitView');
       const viewMore = Key('pcCanvasViewMoreActions');
+      const rotateLeft = Key('pcCanvasRotateLeft');
+      const rotateRight = Key('pcCanvasRotateRight');
+      const resetRotation = Key('pcCanvasResetRotation');
       expect(find.byKey(flipH), findsOneWidget);
       expect(find.byKey(const Key('pcCanvasViewFlipVertical')), findsNothing);
-      for (final key in [zoomOut, zoomReadout, zoomIn, fitView, viewMore]) {
+      for (final key in [
+        rotateLeft,
+        rotateRight,
+        zoomOut,
+        zoomReadout,
+        zoomIn,
+        fitView,
+        resetRotation,
+        viewMore,
+      ]) {
         expect(find.byKey(key), findsOneWidget);
         final rect = tester.getRect(find.byKey(key));
         expect(
@@ -390,7 +402,7 @@ void main() {
       await settleIo(tester, 3);
       expect(zoomPercent(), closeTo(initialZoom, 1));
 
-      // Fit is one click; actual pixels and rotation remain in the overflow.
+      // Fit and rotation are one click; actual pixels remain in the overflow.
       await tester.tap(find.byKey(fitView));
       await settleIo(tester, 3);
       expect(zoomPercent(), closeTo(initialZoom, 1));
@@ -400,7 +412,7 @@ void main() {
         tester.element(find.byType(CanvasScreen)),
       )!;
       expect(find.text(l10n.canvasViewActualPixels), findsOneWidget);
-      expect(find.text(l10n.canvasViewRotateLeft), findsOneWidget);
+      expect(find.text(l10n.canvasViewRotateLeft), findsNothing);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pump();
       CanvasArea area() => tester.widget<CanvasArea>(find.byType(CanvasArea));

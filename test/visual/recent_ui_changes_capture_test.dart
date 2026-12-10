@@ -723,8 +723,8 @@ void main() {
     expect(width, findsOneWidget);
     await tester.drag(width, const Offset(40, 0));
     await _shot(tester, root, '52_mirror_canvas_left_hand_resize_left');
-    expect(settings.desktopToolPanelWidth, greaterThan(280));
-    expect(settings.desktopPanelWidth, 280);
+    expect(settings.desktopToolPanelWidth, greaterThan(240));
+    expect(settings.desktopPanelWidth, 240);
 
     // Physical right -> physical left: persist to the shared physical left.
     await settings.setDesktopDockCollapsed(CanvasDockPanel.penSubTool, true);
@@ -840,7 +840,7 @@ void main() {
     final grip = find.byKey(const ValueKey('pcPreviewToolColumnResize'));
     await tester.drag(grip, const Offset(40, 0));
     await _shot(tester, root, '62_mirror_preview_left_column_resized');
-    expect(settings.desktopToolPanelWidth, greaterThan(280));
+    expect(settings.desktopToolPanelWidth, greaterThan(240));
 
     // Empty physical right by moving any remaining right windows left.
     for (final panel in List<CanvasDockPanel>.of(settings.rightDockOrder)) {

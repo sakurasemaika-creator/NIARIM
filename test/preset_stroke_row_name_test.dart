@@ -84,8 +84,12 @@ int _lines(RenderParagraph p) {
 }
 
 void main() {
-  Widget rowBody(Widget child) =>
-      Material(child: SizedBox(width: 280, height: 160, child: child));
+  Widget rowBody(Widget child) => Material(
+    child: Align(
+      alignment: Alignment.topLeft,
+      child: SizedBox(width: 280, child: child),
+    ),
+  );
 
   testWidgets(
     'PC dock stroke samples are compact while phone samples stay larger',
@@ -115,7 +119,12 @@ void main() {
         tester
             .widget<StrokeSamplePreview>(find.byType(StrokeSamplePreview))
             .height,
-        20,
+        18,
+      );
+      // PCドックでは名前・見本・操作が1行で、1項目34px程度。
+      expect(
+        tester.getRect(find.byType(PresetStrokeRow)).height,
+        lessThanOrEqualTo(36),
       );
       await tester.pumpWidget(row(docked: false));
       expect(

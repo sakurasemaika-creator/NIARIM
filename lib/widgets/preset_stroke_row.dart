@@ -121,6 +121,67 @@ class PresetStrokeRow extends StatelessWidget {
     // 幅だけ狭く、文字2倍の320pxで「Calligraphi / e」と語の途中で折れた。
     // 名前のいちばん広い語が横に入らない行だけ、操作を名前の下へ回す。
     final rowActions = trailing;
+    if (docked) {
+      // PCドックでは名前・線の見本・操作を1行に収め、1項目34px程度にする
+      // （以前は名前の行＋見本の行で68〜74px）。スマホは従来の2段のまま。
+      final compactStyle = style.copyWith(
+        fontSize: 11,
+        color: selected
+            ? (ListTileTheme.of(context).selectedColor ??
+                  Theme.of(context).colorScheme.primary)
+            : null,
+      );
+      return Material(
+        color: selected
+            ? (ListTileTheme.of(context).selectedTileColor ??
+                  Theme.of(context).colorScheme.primaryContainer)
+            : Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          onLongPress: onLongPress,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 34),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(6, 2, 2, 2),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 72,
+                    child: Semantics(
+                      label: semanticsLabel,
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: compactStyle,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: StrokeSamplePreview(
+                      brush: brush,
+                      tone: tone,
+                      stamp: stamp,
+                      color: color,
+                      height: 18,
+                    ),
+                  ),
+                  if (rowActions != null)
+                    SizedBox(
+                      height: 30,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: rowActions,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return ListTile(
       dense: true,
       contentPadding: EdgeInsetsDirectional.fromSTEB(

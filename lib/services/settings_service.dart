@@ -1,4 +1,5 @@
 import 'community_notice.dart';
+
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' show Locale, PlatformDispatcher;
@@ -131,6 +132,7 @@ class SettingsService extends ChangeNotifier {
   Set<CanvasDockPanel> _defaultDockedPanels = {
     CanvasDockPanel.penSubTool,
     CanvasDockPanel.colorPicker,
+    CanvasDockPanel.canvasPreview,
     CanvasDockPanel.layer,
   };
 
@@ -517,7 +519,7 @@ class SettingsService extends ChangeNotifier {
   }
 
   // Physical left column width, independent of handedness after editing.
-  double _desktopToolPanelWidth = 280.0;
+  double _desktopToolPanelWidth = 240.0;
 
   double get desktopToolPanelWidth =>
       desktopDockDefaultMirrored ? _desktopPanelWidth : _desktopToolPanelWidth;
@@ -534,6 +536,7 @@ class SettingsService extends ChangeNotifier {
   // saved physical left-side order, regardless of panel type or handedness.
   static const List<CanvasDockPanel> _defaultToolOptionDockOrder = [
     CanvasDockPanel.penSubTool,
+    CanvasDockPanel.colorPicker,
     CanvasDockPanel.onionSkin,
     CanvasDockPanel.ruler,
     CanvasDockPanel.filter,
@@ -568,7 +571,6 @@ class SettingsService extends ChangeNotifier {
   // right-side order.
   static const List<CanvasDockPanel> _defaultRightDockOrder = [
     CanvasDockPanel.canvasPreview,
-    CanvasDockPanel.colorPicker,
     CanvasDockPanel.layer,
     CanvasDockPanel.reference,
   ];
@@ -610,13 +612,14 @@ class SettingsService extends ChangeNotifier {
     _desktopDockLayoutCustomized = false;
     _toolOptionDockOrder = List.of(_defaultToolOptionDockOrder);
     _rightDockOrder = List.of(_defaultRightDockOrder);
-    _desktopToolPanelWidth = 280.0;
+    _desktopToolPanelWidth = 240.0;
     _desktopPanelWidth = 280.0;
     _desktopPanelHeights.clear();
     _collapsedDesktopDocks.clear();
     _defaultDockedPanels = {
       CanvasDockPanel.penSubTool,
       CanvasDockPanel.colorPicker,
+      CanvasDockPanel.canvasPreview,
       CanvasDockPanel.layer,
     };
     _desktopDockAutoCollapseEnabled = true;
@@ -630,7 +633,7 @@ class SettingsService extends ChangeNotifier {
       'right_dock_order',
       _rightDockOrder.map((p) => p.name).toList(),
     );
-    await prefs.setDouble('desktop_tool_panel_width', 280.0);
+    await prefs.setDouble('desktop_tool_panel_width', 240.0);
     await prefs.setDouble('desktop_panel_width', 280.0);
     await prefs.setString('desktop_dock_heights', '{}');
     await prefs.setStringList('desktop_collapsed_docks', []);
@@ -1218,7 +1221,7 @@ class SettingsService extends ChangeNotifier {
       }
     }
     _desktopToolPanelWidth =
-        prefs.readDouble('desktop_tool_panel_width') ?? 280.0;
+        prefs.readDouble('desktop_tool_panel_width') ?? 240.0;
     final toolOptionDockOrderNames = prefs.readStringList(
       'tool_option_dock_order',
     );

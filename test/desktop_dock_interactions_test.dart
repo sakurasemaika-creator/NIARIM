@@ -189,13 +189,15 @@ void main() {
       reopened.rightDockOrder.contains(CanvasDockPanel.penSubTool),
       isTrue,
     );
-    expect(reopened.desktopPanelWidth, 280);
+    // 左利きの既定では左右が反転する（ブラシ側240・反対側280）。
+    expect(reopened.desktopPanelWidth, 240);
     expect(reopened.desktopToolPanelWidth, 280);
     expect(reopened.desktopDockHeight(CanvasDockPanel.layer), 260);
     expect(reopened.isDesktopDockCollapsed(CanvasDockPanel.layer), isFalse);
     expect(reopened.defaultDockedPanels, {
       CanvasDockPanel.penSubTool,
       CanvasDockPanel.colorPicker,
+      CanvasDockPanel.canvasPreview,
       CanvasDockPanel.layer,
     });
     await reopened.setLeftHanded(false);
@@ -240,7 +242,7 @@ void main() {
         360,
       );
       expect(settings.desktopPanelWidth, 280);
-      await settings.setDesktopDockWidth(CanvasDockPanel.colorPicker, 340);
+      await settings.setDesktopDockWidth(CanvasDockPanel.layer, 340);
       expect(settings.desktopPanelWidth, 340);
       expect(
         settings.desktopDockWidth(CanvasDockPanel.layer, right: true),
@@ -402,7 +404,7 @@ void main() {
       const Offset(40, 0),
     );
     await tester.pumpAndSettle();
-    expect(settings.desktopToolPanelWidth, greaterThan(280));
+    expect(settings.desktopToolPanelWidth, greaterThan(240));
     expect(settings.desktopPanelWidth, 280);
 
     // A resized column is already customized: handedness only moves the
@@ -707,8 +709,8 @@ void main() {
       const Offset(40, 0),
     );
     await tester.pumpAndSettle();
-    expect(settings.desktopToolPanelWidth, greaterThan(280));
-    expect(settings.desktopPanelWidth, 280);
+    expect(settings.desktopToolPanelWidth, greaterThan(240));
+    expect(settings.desktopPanelWidth, 240);
 
     // Physical right -> physical left must update the SAVED physical left list.
     final dragIcon = find.byKey(

@@ -41,6 +41,9 @@ class BrushSizeSlider extends StatefulWidget {
   /// 2回目以降は false のまま、折りたたみで出す。
   final bool autoExpand;
 
+  /// PCドック下部では最初から開いて出す。
+  final bool initiallyExpanded;
+
   /// [autoExpand] の対象（ツール名など）。対象が変わって [autoExpand]
   /// が true のままなら、その対象を初めて選んだものとしてもう一度
   /// 自動で開く。対象が変わっても [autoExpand] が false なら開かない。
@@ -62,6 +65,7 @@ class BrushSizeSlider extends StatefulWidget {
     this.strength,
     this.onStrengthChanged,
     this.autoExpand = false,
+    this.initiallyExpanded = false,
     this.autoExpandKey,
     this.onAutoExpanded,
   });
@@ -75,7 +79,7 @@ class BrushSizeSlider extends StatefulWidget {
 }
 
 class _BrushSizeSliderState extends State<BrushSizeSlider> {
-  bool _expanded = false;
+  late bool _expanded = widget.initiallyExpanded;
 
   @override
   void initState() {
