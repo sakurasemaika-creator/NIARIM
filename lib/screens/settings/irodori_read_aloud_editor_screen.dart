@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -329,7 +330,7 @@ class _IrodoriReadAloudEditorScreenState
       itemBuilder: (context) => [
         PopupMenuItem(
           value: 'rename',
-          child: Text(l10n.irodoriRenameCharacter),
+          child: Text(labels.renameCharacter),
         ),
         PopupMenuItem(
           value: 'delete',
