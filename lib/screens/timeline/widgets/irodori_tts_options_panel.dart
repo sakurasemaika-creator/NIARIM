@@ -251,6 +251,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: DropdownButtonFormField<String>(
+        key: ValueKey('irodoriChoice_$key'),
         initialValue: value,
         isExpanded: true,
         decoration: InputDecoration(
