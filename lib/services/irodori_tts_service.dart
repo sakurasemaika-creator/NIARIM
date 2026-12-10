@@ -374,6 +374,30 @@ class IrodoriTtsService {
   Future<File> modelFileFor(IrodoriTtsQuality quality) async =>
       File('${(await _directory()).path}/${_specFor(quality).fileName}');
   Future<File> get modelFile async => modelFileFor(IrodoriTtsQuality.standard);
+
+  /// Reads the selected GGUF's public model/options metadata without loading
+  /// its weights. This is lightweight and exposes exact model-specific bounds.
+  Future<Map<String, Object?>?> modelInfoFor(
+    IrodoriTtsQuality quality,
+  ) async {
+    try {
+      final file = await modelFileFor(quality);
+      if (!await file.isFile()) return null;
+      final raw = await _channel.invokeMethod<String>('modelInfo', {
+        'modelPath': file.path,
+      });
+      if (raw == null || raw.isEmpty) return null;
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) {
+        return Map<String, Object?>.from(decoded);
+      }
+      if (decoded is Map) return decoded.cast<String, Object?>();
+    } catch (_) {
+      // The model may not have been downloaded yet; the panel has safe v5
+      // defaults and the native API remains the final range validator.
+    }
+    return null;
+  }
   Future<Directory> _pendingReferenceDirectory() async {
     final directory = Directory(
       '${(await _directory()).path}/voice_references/pending',
