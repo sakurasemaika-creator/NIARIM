@@ -58,6 +58,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
     super.initState();
     _values = <String, Object?>{
       'steps': 40,
+      'duration_scale': 1.0,
       'keep_tail': false,
       'tail_window_size': 20,
       'tail_std_threshold': 0.05,
@@ -122,7 +123,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
       options['seconds'] = seconds;
       options.remove('duration_scale');
     } else {
-      options['duration_scale'] = 1.0;
+      options['duration_scale'] = _values['duration_scale'] as double;
     }
 
     final truncation = double.tryParse(_truncation.text.trim());
@@ -166,7 +167,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
     bool integer = false,
     String suffix = '',
   }) {
-    final value = (_values[key] as num).toDouble().clamp(min, max);
+    final value = (_values[key] as num).toDouble().clamp(min, max).toDouble();
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
       child: Column(
@@ -244,7 +245,14 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
         ],
         onChanged: widget.enabled
             ? (next) {
-                if (next != null) _set(key, next);
+                if (next != null) {
+                  if (key == 'voice') {
+                    setState(() => _voice = next);
+                    _emit();
+                  } else {
+                    _set(key, next);
+                  }
+                }
               }
             : null,
       ),
@@ -392,6 +400,14 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
               controller: _seconds,
               hint: '0.5–60',
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            ),
+            _slider(
+              key: 'duration_scale',
+              label: 'duration_scale',
+              min: 0.25,
+              max: 4,
+              divisions: 75,
+              suffix: '×',
             ),
             _textField(
               label: _t('Seed（空欄なら毎回ランダム）', 'Seed (blank = random)'),
