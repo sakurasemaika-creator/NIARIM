@@ -33,6 +33,12 @@ class _CaptureCase {
     required this.fillY,
     required this.outsideX,
     required this.outsideY,
+    this.rasterLineArtPath,
+    this.mouthInteriorX,
+    this.mouthInteriorY,
+    this.eyeInteriorX,
+    this.eyeInteriorY,
+    this.fillColor,
   });
 
   final String id;
@@ -41,6 +47,12 @@ class _CaptureCase {
   final int fillY;
   final int outsideX;
   final int outsideY;
+  final String? rasterLineArtPath;
+  final int? mouthInteriorX;
+  final int? mouthInteriorY;
+  final int? eyeInteriorX;
+  final int? eyeInteriorY;
+  final Color? fillColor;
 }
 
 List<_CaptureCase> _cases() => [
@@ -84,6 +96,20 @@ List<_CaptureCase> _cases() => [
     outsideX: 10,
     outsideY: 290,
   ),
+  _CaptureCase(
+    id: '05-user-smiley-face',
+    strokes: const [],
+    fillX: 150,
+    fillY: 150,
+    outsideX: 10,
+    outsideY: 150,
+    rasterLineArtPath: 'test/fixtures/bucket-fill-smiley-lineart.png',
+    mouthInteriorX: 150,
+    mouthInteriorY: 195,
+    eyeInteriorX: 100,
+    eyeInteriorY: 138,
+    fillColor: const Color(0xFF3488CB),
+  ),
 ];
 
 void main() {
@@ -107,7 +133,7 @@ void main() {
       projects.setUndoManager(undo);
       final brushes = BrushService();
       await tester.runAsync(brushes.init);
-      brushes.setCurrentColor(_fillColor);
+      brushes.setCurrentColor(scenario.fillColor ?? _fillColor);
 
       final project = (await tester.runAsync(
         () => projects.createProject(
@@ -142,9 +168,13 @@ void main() {
         0,
         fillLayer.id,
       );
-      final linePixels = Uint8List(_width * _height * 4);
-      for (final stroke in scenario.strokes) {
-        drawStroke(linePixels, _width, _height, stroke, 5);
+      final linePixels = scenario.rasterLineArtPath == null
+          ? Uint8List(_width * _height * 4)
+          : await _decodeRgba(File(scenario.rasterLineArtPath!));
+      if (scenario.rasterLineArtPath == null) {
+        for (final stroke in scenario.strokes) {
+          drawStroke(linePixels, _width, _height, stroke, 5);
+        }
       }
       tileManager.replaceLayerPixels(lineKey, linePixels);
       // Refresh the production layer image and notify CanvasArea before the
@@ -248,6 +278,20 @@ void main() {
         0,
         reason: 'the fill must remain inside the completed boundary',
       );
+      if (scenario.mouthInteriorX != null && scenario.mouthInteriorY != null) {
+        expect(
+          _alphaAt(filledPixels, scenario.mouthInteriorX!, scenario.mouthInteriorY!),
+          255,
+          reason: 'the open smile curve must not leave a white pocket inside the face',
+        );
+      }
+      if (scenario.eyeInteriorX != null && scenario.eyeInteriorY != null) {
+        expect(
+          _alphaAt(filledPixels, scenario.eyeInteriorX!, scenario.eyeInteriorY!),
+          0,
+          reason: 'closed eye line art must remain a separate unfilled region',
+        );
+      }
       final linePixelsAfter = _readLayer(tileManager, lineKey);
       expect(
         _sameBytes(originalLinePixels, linePixelsAfter),
@@ -274,6 +318,21 @@ void main() {
       debugPrint('BUCKET_FILL_CAPTURE_PASS:${scenario.id}');
       await tester.pumpWidget(const SizedBox());
     }, timeout: const Timeout(Duration(minutes: 3)));
+  }
+}
+
+Future<Uint8List> _decodeRgba(File file) async {
+  final codec = await ui.instantiateImageCodec(file.readAsBytesSync());
+  try {
+    final frame = await codec.getNextFrame();
+    try {
+      final data = await frame.image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      return Uint8List.fromList(data!.buffer.asUint8List());
+    } finally {
+      frame.image.dispose();
+    }
+  } finally {
+    codec.dispose();
   }
 }
 
