@@ -98,7 +98,9 @@ void main() {
       final service = context.read<HomeWidgetService>();
 
       Future<void> waitFor(bool Function() ready) async {
-        for (var attempt = 0; attempt < 50 && !ready(); attempt++) {
+        // CIの遅い実行環境ではサムネイル生成に時間がかかるため、
+        // 待ち上限を十分に取る（条件が満たされればすぐ抜ける）。
+        for (var attempt = 0; attempt < 400 && !ready(); attempt++) {
           await pumpRealAsync(tester, const Duration(milliseconds: 25));
         }
         expect(ready(), isTrue);

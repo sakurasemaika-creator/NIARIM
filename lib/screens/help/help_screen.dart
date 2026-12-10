@@ -524,6 +524,12 @@ class _HelpScreenState extends State<HelpScreen>
       description: l10n.helpCommunityDesc,
       category: l10n.helpCategoryCommunity,
     ),
+    _HelpEntry(
+      topicKey: 'ランキングの集計期間',
+      title: l10n.helpRankingPeriodTitle,
+      description: l10n.helpRankingPeriodDesc,
+      category: l10n.helpCategoryCommunity,
+    ),
 
     // ── プレミアム ──────────────────────────────────────────
     _HelpEntry(

@@ -485,7 +485,147 @@ class BucketFillEngine {
         if (joins[p] != 0) merged[p] = 1;
       }
     }
-    return all;
+    if (all == null) return null;
+    return _dropPocketJoins(
+      all,
+      canvasData,
+      width,
+      height,
+      startY * width + startX,
+      tolerance,
+      tr,
+      tg,
+      tb,
+      ta,
+    );
+  }
+
+  /// 押した所を囲む線ではなく、囲まれた絵の中の開いた線（顔の中の口の
+  /// 弧など）を閉じてしまうつなぎを外す。そのつなぎがあると、弧とつなぎに
+  /// 挟まれた小さな白い部分だけ塗り残る。つなぎを1つ外しても塗りが
+  /// キャンバスの端へ漏れず、増える範囲が元の塗り範囲の1割以下なら、
+  /// そのつなぎは囲いのためではなく小さな窪みを作っているだけなので外す。
+  /// 囲いのつなぎを外すと端まで漏れるか、大きく広がるので残る。
+  Uint8List? _dropPocketJoins(
+    Uint8List joins,
+    Uint8List canvasData,
+    int width,
+    int height,
+    int start,
+    double tolerance,
+    int tr,
+    int tg,
+    int tb,
+    int ta,
+  ) {
+    final n = width * height;
+    final passable = Uint8List(n);
+    for (var p = 0; p < n; p++) {
+      final i = p * 4;
+      if (_colorMatch(
+        canvasData[i],
+        canvasData[i + 1],
+        canvasData[i + 2],
+        canvasData[i + 3],
+        tr,
+        tg,
+        tb,
+        ta,
+        tolerance,
+      )) {
+        passable[p] = 1;
+      }
+    }
+    if (passable[start] == 0 || joins[start] != 0) return joins;
+
+    // つなぎの塊ごとに番号を付ける（8近傍）。
+    final component = Int32List(n)..fillRange(0, n, -1);
+    final components = <List<int>>[];
+    for (var p = 0; p < n; p++) {
+      if (joins[p] == 0 || component[p] >= 0) continue;
+      final id = components.length;
+      final pixels = <int>[];
+      final stack = <int>[p];
+      component[p] = id;
+      while (stack.isNotEmpty) {
+        final q = stack.removeLast();
+        pixels.add(q);
+        final x = q % width, y = q ~/ width;
+        for (var dy = -1; dy <= 1; dy++) {
+          for (var dx = -1; dx <= 1; dx++) {
+            final nx = x + dx, ny = y + dy;
+            if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
+            final r = ny * width + nx;
+            if (joins[r] == 0 || component[r] >= 0) continue;
+            component[r] = id;
+            stack.add(r);
+          }
+        }
+      }
+      components.add(pixels);
+    }
+    if (components.isEmpty) return joins;
+
+    ({Uint8List seen, int count, bool touchesEdge}) flood(int exclude) {
+      final seen = Uint8List(n);
+      var count = 0;
+      var touchesEdge = false;
+      final stack = <int>[start];
+      seen[start] = 1;
+      while (stack.isNotEmpty) {
+        final q = stack.removeLast();
+        count++;
+        final x = q % width, y = q ~/ width;
+        if (x == 0 || y == 0 || x == width - 1 || y == height - 1) {
+          touchesEdge = true;
+        }
+        void add(int r) {
+          if (seen[r] != 0 || passable[r] == 0) return;
+          if (joins[r] != 0 && component[r] != exclude) return;
+          seen[r] = 1;
+          stack.add(r);
+        }
+
+        if (x > 0) add(q - 1);
+        if (x < width - 1) add(q + 1);
+        if (y > 0) add(q - width);
+        if (y < height - 1) add(q + width);
+      }
+      return (seen: seen, count: count, touchesEdge: touchesEdge);
+    }
+
+    final base = flood(-1);
+    // 押した所が囲まれていない（端まで届く）ときは、どのつなぎも
+    // 外の塗りを中へ漏らさないために必要なので全部残す。
+    if (base.touchesEdge) return joins;
+
+    var dropped = false;
+    for (var id = 0; id < components.length; id++) {
+      // 元の塗り範囲に接していないつなぎは判定に影響しない。
+      var adjacent = false;
+      for (final q in components[id]) {
+        final x = q % width, y = q ~/ width;
+        if ((x > 0 && base.seen[q - 1] != 0) ||
+            (x < width - 1 && base.seen[q + 1] != 0) ||
+            (y > 0 && base.seen[q - width] != 0) ||
+            (y < height - 1 && base.seen[q + width] != 0)) {
+          adjacent = true;
+          break;
+        }
+      }
+      if (!adjacent) continue;
+      final without = flood(id);
+      if (without.touchesEdge) continue;
+      final grown = without.count - base.count - components[id].length;
+      if (grown <= math.max(64, base.count ~/ 10)) {
+        for (final q in components[id]) {
+          joins[q] = 0;
+        }
+        dropped = true;
+      }
+    }
+    if (!dropped) return joins;
+    return joins.any((v) => v != 0) ? joins : null;
   }
 
   /// [matched]（本来の塗り領域）の境界から外側へ[expandPx]分だけ塗り色を
