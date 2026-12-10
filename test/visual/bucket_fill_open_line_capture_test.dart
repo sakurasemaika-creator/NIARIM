@@ -170,7 +170,9 @@ void main() {
       );
       final linePixels = scenario.rasterLineArtPath == null
           ? Uint8List(_width * _height * 4)
-          : await _decodeRgba(File(scenario.rasterLineArtPath!));
+          : (await tester.runAsync(
+              () => _decodeRgba(File(scenario.rasterLineArtPath!)),
+            ))!;
       if (scenario.rasterLineArtPath == null) {
         for (final stroke in scenario.strokes) {
           drawStroke(linePixels, _width, _height, stroke, 5);
