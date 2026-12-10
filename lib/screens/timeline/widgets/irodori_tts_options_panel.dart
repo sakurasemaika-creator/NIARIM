@@ -108,9 +108,28 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
     final instruction = _instructions.text.trim();
     if (instruction.isNotEmpty) options['instructions'] = instruction;
 
-    if (_voice == 'none') {
+    if (_originalAudio != null) {
+      // v5 continues the speaker and delivery from the supplied recording.
+      options['voice'] = 'none';
+    }
+    if (_voice == 'none' && _originalAudio == null) {
       final caption = _voiceCaption.text.trim();
       if (caption.isNotEmpty) options['voice_caption'] = caption;
+    } else {
+      options.remove('cfg_scale_voice_caption');
+      options.remove('cfg_min_t_voice_caption');
+    }
+
+    final cfgMaxT = (_values['cfg_max_t'] as num).toDouble();
+    options['cfg_min_t'] =
+        (_values['cfg_min_t'] as num).toDouble().clamp(0.0, cfgMaxT);
+    options['cfg_min_t_instructions'] =
+        (_values['cfg_min_t_instructions'] as num).toDouble().clamp(0.0, cfgMaxT);
+    options['cfg_min_t_tag'] =
+        (_values['cfg_min_t_tag'] as num).toDouble().clamp(0.0, cfgMaxT);
+    if (options.containsKey('cfg_min_t_voice_caption')) {
+      options['cfg_min_t_voice_caption'] =
+          (_values['cfg_min_t_voice_caption'] as num).toDouble().clamp(0.0, cfgMaxT);
     }
 
     final seed = int.tryParse(_seed.text.trim());
@@ -264,10 +283,10 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
     final text = controller.text;
     final selection = controller.selection;
     final start = selection.isValid
-        ? selection.start.clamp(0, text.length)
+        ? selection.start.clamp(0, text.length).toInt()
         : text.length;
     final end = selection.isValid
-        ? selection.end.clamp(start, text.length)
+        ? selection.end.clamp(start, text.length).toInt()
         : text.length;
     final selected = text.substring(start, end);
     final opening = '<$tag>';
@@ -460,7 +479,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
               label: 'cfg_guidance_mode',
               key: 'cfg_guidance_mode',
               value: _values['cfg_guidance_mode'] as String,
-              choices: const ['independent', 'joint', 'alternating'],
+              choices: const ['independent', 'alternating'],
               labels: const {
                 'independent': 'independent',
                 'joint': 'joint',
