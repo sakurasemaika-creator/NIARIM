@@ -12,7 +12,7 @@ import 'package:niarim/models/scene.dart';
 
 /// Spec 26 7.4: the preview and the export play the same sound. For every
 /// frame of every clip, over 0.1x–100x, pitch changes, fades, fractions of
-/// a frame, several tracks at once, read-aloud, and a video's sound (with
+/// a frame, several audio tracks at once, and a video's sound (with
 /// its speed, at 1x, and held where its picture holds its last frame), what
 /// the preview plays ([previewAudioClipAt], [previewVideoSoundAt]) is the
 /// part of the file, speed, pitch and gain the export plan reads for that
@@ -115,11 +115,11 @@ void main() {
   }
 
   test('audio clips: every speed, pitch change, fade and start, several '
-      'tracks and read-aloud at once', () async {
+      'three audio tracks at once', () async {
     var checked = 0;
     for (final rate in rates) {
       for (final pitch in [0.0, 7.0, pitchMatchingSpeed(rate)]) {
-        // Two tracks and a read-aloud clip playing together, with and
+        // Three audio clips playing together, with and
         // without fades and fractions of a frame.
         final clips = [
           AudioClip(
@@ -147,8 +147,8 @@ void main() {
             volume: 0.5,
           ),
           AudioClip(
-            id: 'speech',
-            label: 'speech',
+            id: 'voice-recording',
+            label: 'voice recording',
             materialId: 's',
             startFrame: 20,
             lengthFrames: 9,

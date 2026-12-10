@@ -45,7 +45,6 @@
 //
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
@@ -74,7 +73,6 @@ import 'package:niarim/screens/timeline/timeline_screen.dart';
 import 'package:niarim/services/autofill_preset_service.dart';
 import 'package:niarim/services/brush_service.dart';
 import 'package:niarim/services/filter_service.dart';
-import 'package:niarim/services/material_service.dart';
 import 'package:niarim/services/premium_service.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:niarim/services/tone_service.dart';

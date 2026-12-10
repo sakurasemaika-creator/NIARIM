@@ -9,9 +9,8 @@
 //   saves    A branching save tree and the save slots (CAP_STAGE_DIR holds
 //            one 512×512 picture per stage of the drawing; CAP_SAVES and
 //            CAP_SLOTS name the saves, see below).
-//   speech   The PC timeline of a work with a read-aloud clip (a real speech
-//            WAV, CAP_WAV, its waveform drawn by the app through the system
-//            ffmpeg) and timestamps (CAP_MARKERS="frame:name,…").
+//   audio    The PC timeline of a work with an imported WAV audio clip
+//            (CAP_AUDIO) and timestamps (CAP_MARKERS="frame:name,…").
 //
 // Run with, for example:
 //   CAP_MODE=themes CAP_LANG=fr CAP_ART=art512.png \
@@ -359,12 +358,12 @@ void main() {
       return;
     }
 
-    // speech: a read-aloud clip and timestamps on the timeline.
+    // audio: import a WAV and place it on the ordinary audio track.
     final materials = ctx.read<MaterialService>();
     final asset = (await tester.runAsync(
       () => materials.addMaterial(
         projectId: project.id,
-        sourcePath: env['CAP_WAV']!,
+        sourcePath: env['CAP_AUDIO']!,
         type: ma.MaterialType.audio,
       ),
     ))!;
@@ -372,8 +371,8 @@ void main() {
       project.id,
       scene.id,
       AudioClip(
-        id: 'speech_web',
-        label: env['CAP_LINE']!,
+        id: 'audio_web',
+        label: env['CAP_LABEL']!,
         materialId: asset.id,
         startFrame: int.parse(env['CAP_START'] ?? '2'),
         lengthFrames: int.parse(env['CAP_LEN']!),
@@ -406,7 +405,7 @@ void main() {
         await settleReal(tester, rounds: 6);
       }
     }
-    await capture('speech-timeline');
+    await capture('audio-timeline');
     debugDisableShadows = shadows;
   }, timeout: const Timeout(Duration(minutes: 10)));
 }
