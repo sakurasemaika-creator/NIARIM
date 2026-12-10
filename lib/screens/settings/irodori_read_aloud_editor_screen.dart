@@ -395,22 +395,39 @@ class _IrodoriReadAloudEditorScreenState
                           child: Text(labels.characterEmpty),
                         )
                       else
-                        for (final profile in _profiles)
-                          RadioListTile<String>(
-                            key: ValueKey('irodoriCharacter_${profile.id}'),
-                            value: profile.id,
-                            groupValue: _selectedProfileId,
-                            onChanged: _busy
-                                ? null
-                                : (_) => _selectCharacter(profile),
-                            title: Text(profile.name),
-                            subtitle: Text(
-                              profile.id == _selectedProfileId
-                                  ? labels.characterActive
-                                  : labels.characterInactive,
-                            ),
-                            secondary: _characterActions(profile),
+                        // 選択状態と変更通知はRadioGroupがまとめて持つ
+                        // （groupValue/onChangedはFlutter 3.32で非推奨）。
+                        RadioGroup<String>(
+                          groupValue: _selectedProfileId,
+                          onChanged: (id) {
+                            if (_busy || id == null) return;
+                            for (final profile in _profiles) {
+                              if (profile.id == id) {
+                                _selectCharacter(profile);
+                                break;
+                              }
+                            }
+                          },
+                          child: Column(
+                            children: [
+                              for (final profile in _profiles)
+                                RadioListTile<String>(
+                                  key: ValueKey(
+                                    'irodoriCharacter_${profile.id}',
+                                  ),
+                                  value: profile.id,
+                                  enabled: !_busy,
+                                  title: Text(profile.name),
+                                  subtitle: Text(
+                                    profile.id == _selectedProfileId
+                                        ? labels.characterActive
+                                        : labels.characterInactive,
+                                  ),
+                                  secondary: _characterActions(profile),
+                                ),
+                            ],
                           ),
+                        ),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                         child: Align(
