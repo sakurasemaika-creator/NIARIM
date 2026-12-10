@@ -73,9 +73,7 @@ class _IrodoriReadAloudEditorScreenState
       setState(() {
         _profiles = profiles;
         _selectedProfileId = selected?.id;
-        _draftOptions = options;
-        _latestOptions = null;
-        _dirty = false;
+        if (!_dirty) _draftOptions = options;
         _error = null;
         _loading = false;
       });
