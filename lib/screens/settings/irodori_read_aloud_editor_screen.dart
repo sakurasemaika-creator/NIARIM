@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../l10n/irodori_read_aloud_labels.dart';
 import '../../services/irodori_tts_service.dart';
 import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/menu_card.dart';
@@ -87,10 +88,12 @@ class _IrodoriReadAloudEditorScreenState
   }
 
   void _onOptionsChanged(IrodoriTtsSynthesisOptions value) {
+    final previous = _latestOptions?.parameters;
+    final changed = previous != null && !mapEquals(previous, value.parameters);
     setState(() {
       _latestOptions = value;
       _draftOptions = value.parameters;
-      _dirty = true;
+      if (changed) _dirty = true;
     });
   }
 
@@ -126,7 +129,7 @@ class _IrodoriReadAloudEditorScreenState
     final name = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.irodoriRenameCharacter),
+        title: Text(labels.renameCharacter),
         content: TextField(
           controller: controller,
           autofocus: true,
@@ -162,11 +165,12 @@ class _IrodoriReadAloudEditorScreenState
 
   Future<void> _deleteCharacter(IrodoriVoiceProfile profile) async {
     final l10n = AppLocalizations.of(context)!;
+    final labels = IrodoriReadAloudLabels.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.irodoriDeleteCharacter),
-        content: Text(l10n.irodoriDeleteCharacterBody(profile.name)),
+        title: Text(labels.deleteCharacter),
+        content: Text(labels.deleteCharacterBody(profile.name)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -233,8 +237,8 @@ class _IrodoriReadAloudEditorScreenState
         final accepted = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
-            title: Text(l10n.irodoriReadAloudEditorTitle),
-            content: Text(l10n.irodoriPreviewDownloadNotice),
+            title: Text(labels.editorTitle),
+            content: Text(labels.previewDownloadNotice),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext, false),
@@ -242,7 +246,7 @@ class _IrodoriReadAloudEditorScreenState
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(dialogContext, true),
-                child: Text(l10n.commonContinue),
+                child: Text(labels.continueLabel),
               ),
             ],
           ),
@@ -311,9 +315,9 @@ class _IrodoriReadAloudEditorScreenState
   }
 
   Widget _characterActions(IrodoriVoiceProfile profile) {
-    final l10n = AppLocalizations.of(context)!;
+    final labels = IrodoriReadAloudLabels.of(context);
     return PopupMenuButton<String>(
-      tooltip: l10n.commonMore,
+      tooltip: labels.moreActions,
       enabled: !_busy,
       onSelected: (value) {
         if (value == 'rename') {
@@ -329,7 +333,7 @@ class _IrodoriReadAloudEditorScreenState
         ),
         PopupMenuItem(
           value: 'delete',
-          child: Text(l10n.irodoriDeleteCharacter),
+          child: Text(labels.deleteCharacter),
         ),
       ],
     );
@@ -338,6 +342,7 @@ class _IrodoriReadAloudEditorScreenState
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final labels = IrodoriReadAloudLabels.of(context);
     final theme = Theme.of(context);
     final hasCharacter = _selectedProfileId != null &&
         _profiles.any((profile) => profile.id == _selectedProfileId);
@@ -348,7 +353,7 @@ class _IrodoriReadAloudEditorScreenState
 
     return Scaffold(
       appBar: AppBar(
-        title: FitOrHideTitle(l10n.irodoriReadAloudEditorTitle),
+        title: FitOrHideTitle(labels.editorTitle),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -358,7 +363,7 @@ class _IrodoriReadAloudEditorScreenState
                 MenuCard(
                   child: Padding(
                     padding: const EdgeInsets.all(16),
-                    child: Text(l10n.irodoriReadAloudEditorIntro),
+                    child: Text(labels.editorIntro),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -366,7 +371,7 @@ class _IrodoriReadAloudEditorScreenState
                   children: [
                     Expanded(
                       child: Text(
-                        l10n.irodoriCharactersTitle,
+                        labels.charactersTitle,
                         style: theme.textTheme.titleMedium,
                       ),
                     ),
@@ -383,7 +388,7 @@ class _IrodoriReadAloudEditorScreenState
                       if (_profiles.isEmpty)
                         Padding(
                           padding: const EdgeInsets.all(16),
-                          child: Text(l10n.irodoriCharacterEmpty),
+                          child: Text(labels.characterEmpty),
                         )
                       else
                         for (final profile in _profiles)
@@ -397,8 +402,8 @@ class _IrodoriReadAloudEditorScreenState
                             title: Text(profile.name),
                             subtitle: Text(
                               profile.id == _selectedProfileId
-                                  ? l10n.irodoriCharacterActive
-                                  : l10n.irodoriCharacterInactive,
+                                  ? labels.characterActive
+                                  : labels.characterInactive,
                             ),
                             secondary: _characterActions(profile),
                           ),
@@ -414,7 +419,7 @@ class _IrodoriReadAloudEditorScreenState
                                 ? null
                                 : _addCharacter,
                             icon: const Icon(Icons.person_add_alt_1_outlined),
-                            label: Text(l10n.irodoriAddCharacter),
+                            label: Text(labels.addCharacter),
                           ),
                         ),
                       ),
@@ -423,7 +428,7 @@ class _IrodoriReadAloudEditorScreenState
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  l10n.irodoriSpeechOptionsTitle,
+                  labels.speechOptionsTitle,
                   style: theme.textTheme.titleMedium,
                 ),
                 const SizedBox(height: 8),
@@ -442,7 +447,7 @@ class _IrodoriReadAloudEditorScreenState
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          l10n.irodoriPreviewTitle,
+                          labels.previewTitle,
                           style: theme.textTheme.titleSmall,
                         ),
                         const SizedBox(height: 8),
@@ -454,8 +459,8 @@ class _IrodoriReadAloudEditorScreenState
                           maxLines: 4,
                           onChanged: (_) => setState(() {}),
                           decoration: InputDecoration(
-                            labelText: l10n.irodoriPreviewTextLabel,
-                            hintText: l10n.irodoriPreviewTextHint,
+                            labelText: labels.previewTextLabel,
+                            hintText: labels.previewTextHint,
                             border: const OutlineInputBorder(),
                           ),
                         ),
@@ -476,15 +481,15 @@ class _IrodoriReadAloudEditorScreenState
                                     : const Icon(Icons.play_arrow),
                                 label: Text(
                                   _busy
-                                      ? l10n.irodoriPreviewPreparing
-                                      : l10n.irodoriPreviewButton,
+                                      ? labels.previewPreparing
+                                      : labels.previewButton,
                                 ),
                               ),
                             ),
                             if (_previewing) ...[
                               const SizedBox(width: 8),
                               IconButton(
-                                tooltip: l10n.irodoriPreviewStopButton,
+                                tooltip: labels.previewStopButton,
                                 onPressed: _stopPreview,
                                 icon: const Icon(Icons.stop_circle_outlined),
                               ),
@@ -502,7 +507,7 @@ class _IrodoriReadAloudEditorScreenState
                         if (!hasCharacter) ...[
                           const SizedBox(height: 8),
                           Text(
-                            l10n.irodoriPreviewRequiresCharacter,
+                            labels.previewRequiresCharacter,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.error,
                             ),
@@ -541,8 +546,8 @@ class _IrodoriReadAloudEditorScreenState
                       : const Icon(Icons.save_outlined),
                   label: Text(
                     _saving
-                        ? l10n.commonSaving
-                        : l10n.irodoriSaveSpeechOptions,
+                        ? labels.saving
+                        : labels.saveSpeechOptions,
                   ),
                 ),
               ],
