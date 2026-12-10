@@ -66,7 +66,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
       _voiceCaption.text.trim().isNotEmpty;
 
   bool get _hasInlineTags => RegExp(
-    r'\\[[^\\]]+\\]|<(?:whisper|emphasis|soft|fast|slow|stress|forceful)>',
+    r'\[[^\]]+\]|<(?:whisper|emphasis|soft|fast|slow|stress|forceful)>',
   ).hasMatch(widget.speechTextController.text);
 
   @override
@@ -517,8 +517,8 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
               key: 'tail_mean_threshold',
               label: 'tail_mean_threshold',
               min: 0,
-              max: 0.5,
-              divisions: 50,
+              max: 1,
+              divisions: 100,
             ),
           ],
         ),
@@ -528,11 +528,68 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
           tilePadding: EdgeInsets.zero,
           title: Text(_t('CFG・演技指示の強さ', 'CFG & guidance strength'), style: theme.textTheme.titleSmall),
           children: [
-            _slider(key: 'cfg_scale_text', label: 'cfg_scale_text', min: 0, max: 100, divisions: 1000),
-            _slider(key: 'cfg_scale_speaker', label: 'cfg_scale_speaker', min: 0, max: 100, divisions: 1000),
-            _slider(key: 'cfg_scale_instructions', label: 'cfg_scale_instructions', min: 0, max: 100, divisions: 1000),
-            _slider(key: 'cfg_scale_tag', label: 'cfg_scale_tag', min: 0, max: 100, divisions: 1000),
-            _slider(key: 'cfg_scale_voice_caption', label: 'cfg_scale_voice_caption', min: 0, max: 100, divisions: 1000),
+            _slider(
+              key: 'cfg_scale_text',
+              label: 'cfg_scale_text',
+              min: 0,
+              max: 100,
+              divisions: 1000,
+            ),
+            _slider(
+              key: 'cfg_scale_speaker',
+              label: 'cfg_scale_speaker',
+              min: 0,
+              max: 100,
+              divisions: 1000,
+            ),
+            if (_hasInstructions) ...[
+              _slider(
+                key: 'cfg_scale_instructions',
+                label: 'cfg_scale_instructions',
+                min: 0,
+                max: 100,
+                divisions: 1000,
+              ),
+              _slider(
+                key: 'cfg_min_t_instructions',
+                label: 'cfg_min_t_instructions',
+                min: 0,
+                max: 1,
+                divisions: 100,
+              ),
+            ],
+            if (_hasInlineTags) ...[
+              _slider(
+                key: 'cfg_scale_tag',
+                label: 'cfg_scale_tag',
+                min: 0,
+                max: 100,
+                divisions: 1000,
+              ),
+              _slider(
+                key: 'cfg_min_t_tag',
+                label: 'cfg_min_t_tag',
+                min: 0,
+                max: 1,
+                divisions: 100,
+              ),
+            ],
+            if (_hasVoiceCaption) ...[
+              _slider(
+                key: 'cfg_scale_voice_caption',
+                label: 'cfg_scale_voice_caption',
+                min: 0,
+                max: 100,
+                divisions: 1000,
+              ),
+              _slider(
+                key: 'cfg_min_t_voice_caption',
+                label: 'cfg_min_t_voice_caption',
+                min: 0,
+                max: 1,
+                divisions: 100,
+              ),
+            ],
             _choice(
               label: 'cfg_guidance_mode',
               key: 'cfg_guidance_mode',
@@ -545,9 +602,6 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
             ),
             _slider(key: 'cfg_min_t', label: 'cfg_min_t', min: 0, max: 1, divisions: 100),
             _slider(key: 'cfg_max_t', label: 'cfg_max_t', min: 0, max: 1, divisions: 100),
-            _slider(key: 'cfg_min_t_instructions', label: 'cfg_min_t_instructions', min: 0, max: 1, divisions: 100),
-            _slider(key: 'cfg_min_t_tag', label: 'cfg_min_t_tag', min: 0, max: 1, divisions: 100),
-            _slider(key: 'cfg_min_t_voice_caption', label: 'cfg_min_t_voice_caption', min: 0, max: 1, divisions: 100),
           ],
         ),
         const Divider(height: 1),
