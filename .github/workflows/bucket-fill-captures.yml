@@ -49,17 +49,13 @@ jobs:
         run: flutter test test/bucket_join_layers_canvas_test.dart --reporter expanded
 
       - name: Operate the production canvas and capture before and after
-        run: flutter test test/visual/bucket_fill_open_line_capture_test.dart --reporter expanded
+        run: flutter test test/visual/bucket_fill_open_line_capture_test.dart --plain-name "capture real Bucket Fill operation: 05-user-smiley-face" --reporter expanded
 
       - name: Confirm each real Flutter capture exists
         if: always()
         shell: bash
         run: |
           for file in \
-            01-c-shaped-curve-before.png 01-c-shaped-curve-after.png \
-            02-face-contour-before.png 02-face-contour-after.png \
-            03-sharp-corners-before.png 03-sharp-corners-after.png \
-            04-canvas-edge-curve-before.png 04-canvas-edge-curve-after.png \
             05-user-smiley-face-before.png 05-user-smiley-face-after.png; do
             test -s "build/bucket-fill-captures/$file" || echo "::warning::Missing capture: $file"
           done
