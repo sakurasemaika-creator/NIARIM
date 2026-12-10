@@ -280,14 +280,22 @@ void main() {
       );
       if (scenario.mouthInteriorX != null && scenario.mouthInteriorY != null) {
         expect(
-          _alphaAt(filledPixels, scenario.mouthInteriorX!, scenario.mouthInteriorY!),
+          _alphaAt(
+            filledPixels,
+            scenario.mouthInteriorX!,
+            scenario.mouthInteriorY!,
+          ),
           255,
           reason: 'the open smile curve must not leave a white pocket inside the face',
         );
       }
       if (scenario.eyeInteriorX != null && scenario.eyeInteriorY != null) {
         expect(
-          _alphaAt(filledPixels, scenario.eyeInteriorX!, scenario.eyeInteriorY!),
+          _alphaAt(
+            filledPixels,
+            scenario.eyeInteriorX!,
+            scenario.eyeInteriorY!,
+          ),
           0,
           reason: 'closed eye line art must remain a separate unfilled region',
         );
@@ -326,7 +334,9 @@ Future<Uint8List> _decodeRgba(File file) async {
   try {
     final frame = await codec.getNextFrame();
     try {
-      final data = await frame.image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      final data = await frame.image.toByteData(
+        format: ui.ImageByteFormat.rawRgba,
+      );
       return Uint8List.fromList(data!.buffer.asUint8List());
     } finally {
       frame.image.dispose();
