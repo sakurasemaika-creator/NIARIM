@@ -15,6 +15,11 @@ class IrodoriTtsSynthesisOptions {
 
   final Map<String, Object?> parameters;
   final File? originalAudio;
+
+  bool get canSynthesize =>
+      originalAudio == null ||
+      (parameters['original_text'] is String &&
+          (parameters['original_text'] as String).trim().isNotEmpty);
 }
 
 /// Full Irodori-TTS v5 request controls for the timeline read-aloud dialog.
@@ -582,6 +587,22 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
               ),
             ),
             if (_originalAudio != null) ...[
+              if (_originalText.text.trim().isEmpty)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      _t(
+                        '続きの生成には、WAV内で話している内容の文字起こしが必要です。',
+                        'A transcript matching the selected WAV is required to continue the speech.',
+                      ),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.error,
+                      ),
+                    ),
+                  ),
+                ),
               Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: Text(
