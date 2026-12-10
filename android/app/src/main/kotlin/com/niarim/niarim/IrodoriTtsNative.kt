@@ -4,6 +4,7 @@ package com.niarim.niarim
 internal object IrodoriTtsNative {
     init { System.loadLibrary("niarim_irodori") }
     external fun nativeRuntimeInfo(): String
+    external fun nativeModelInfo(modelPath: String): String
     external fun nativeLoadModel(modelPath: String, voicePath: String, threads: Int): String
     external fun nativeCreateVoiceProfile(modelPath: String, referenceWavPaths: Array<String>, voicePath: String, threads: Int): String
     external fun nativeSynthesizeToFile(
