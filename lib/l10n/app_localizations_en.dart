@@ -13525,4 +13525,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String paletteColorSemantics(String hex) {
     return 'Color $hex. Tap to select, long-press to remove';
   }
+
+  @override
+  String get communityPlazaMenuTooltip => 'Menu';
+
+  @override
+  String get communityPlazaMenuSwitchAccount => 'Switch account';
+
+  @override
+  String get communityPlazaMenuAddAccount => 'Add account';
+
+  @override
+  String get communityPlazaMenuInUse => 'In use';
+
+  @override
+  String get communityPlazaMenuFreePlan => 'Free plan';
+
+  @override
+  String get communityPlazaMenuPremiumPlan => 'Premium';
+
+  @override
+  String communityPlazaMenuTapToSwitch(String plan) {
+    return '$plan · Tap to switch';
+  }
+
+  @override
+  String get communityPlazaMenuSwitchNote =>
+      'Switching also changes your posts and opals to that account\'s.';
+
+  @override
+  String communityPlazaMenuBalance(int amount) {
+    return 'Balance $amount';
+  }
+
+  @override
+  String get communityPlazaMenuPremiumCheck => 'Check contract status';
+
+  @override
+  String get communityPlazaMenuMuteSettingsSub => 'Words, tags and users';
 }

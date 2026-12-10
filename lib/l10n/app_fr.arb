@@ -4565,5 +4565,30 @@
   "unsavedChangesBody": "Si vous revenez maintenant, votre saisie sera abandonnée sans être enregistrée. Revenir ?",
   "unsavedChangesDiscard": "Abandonner et revenir",
   "paletteColorRemoved": "La couleur a été retirée de la palette",
-  "paletteColorSemantics": "Couleur {hex}. Touchez pour choisir, appui long pour retirer"
+  "paletteColorSemantics": "Couleur {hex}. Touchez pour choisir, appui long pour retirer",
+  "communityPlazaMenuTooltip": "Menu",
+  "communityPlazaMenuSwitchAccount": "Changer de compte",
+  "communityPlazaMenuAddAccount": "Ajouter un compte",
+  "communityPlazaMenuInUse": "En cours d'utilisation",
+  "communityPlazaMenuFreePlan": "Formule gratuite",
+  "communityPlazaMenuPremiumPlan": "Premium",
+  "communityPlazaMenuTapToSwitch": "{plan} · Touchez pour changer",
+  "@communityPlazaMenuTapToSwitch": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "communityPlazaMenuSwitchNote": "En changeant, vos publications et opales deviennent celles de ce compte.",
+  "communityPlazaMenuBalance": "Solde {amount}",
+  "@communityPlazaMenuBalance": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "communityPlazaMenuPremiumCheck": "Vérifier l'état du contrat",
+  "communityPlazaMenuMuteSettingsSub": "Mots, tags et utilisateurs"
 }

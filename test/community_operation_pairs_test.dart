@@ -1157,7 +1157,16 @@ void main() {
       await tapF(c, items.first);
     }),
     _Op('myWorks', (c) async {
-      await tapF(c, find.byKey(const Key('communityMyWorksButton')), rounds: 8);
+      await tapF(
+        c,
+        find.byKey(const Key('communityPlazaMenuButton')),
+        rounds: 8,
+      );
+      await tapF(
+        c,
+        find.byKey(const Key('communityPlazaMenuMyWorks')),
+        rounds: 8,
+      );
       await backToPlaza(c);
     }),
     _Op('notifications', (c) async {
@@ -1322,7 +1331,16 @@ void main() {
       await settle(c, 8);
     }),
     _Op('ownSide', (c) async {
-      await tapF(c, find.byKey(const Key('communityMyWorksButton')), rounds: 8);
+      await tapF(
+        c,
+        find.byKey(const Key('communityPlazaMenuButton')),
+        rounds: 8,
+      );
+      await tapF(
+        c,
+        find.byKey(const Key('communityPlazaMenuMyWorks')),
+        rounds: 8,
+      );
       final settings = find.byWidgetPredicate(
         (w) =>
             w.key is ValueKey<String> &&

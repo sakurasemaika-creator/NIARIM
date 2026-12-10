@@ -8228,5 +8228,30 @@
         "type": "String"
       }
     }
-  }
+  },
+  "communityPlazaMenuTooltip": "メニュー",
+  "communityPlazaMenuSwitchAccount": "アカウントを切り替え",
+  "communityPlazaMenuAddAccount": "アカウント追加",
+  "communityPlazaMenuInUse": "使用中",
+  "communityPlazaMenuFreePlan": "無料プラン",
+  "communityPlazaMenuPremiumPlan": "プレミアム",
+  "communityPlazaMenuTapToSwitch": "{plan}・タップで切り替え",
+  "@communityPlazaMenuTapToSwitch": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "communityPlazaMenuSwitchNote": "切り替えると、投稿やオパールもそのアカウントのものに変わります",
+  "communityPlazaMenuBalance": "残高 {amount}",
+  "@communityPlazaMenuBalance": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "communityPlazaMenuPremiumCheck": "契約状態を確認",
+  "communityPlazaMenuMuteSettingsSub": "ワード・タグ・ユーザー"
 }

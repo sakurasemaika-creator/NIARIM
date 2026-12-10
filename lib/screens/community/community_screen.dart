@@ -32,7 +32,7 @@ import '../../l10n/community_ranking_layout_labels.dart';
 import 'widgets/community_ranking_work_list.dart';
 import '../../widgets/labeled_slider.dart';
 import '../../widgets/ad_banner_mock_widget.dart';
-import '../../widgets/help_button.dart';
+import 'widgets/community_plaza_menu.dart';
 import '../../widgets/mission_completion_dialog.dart';
 import '../rewards/login_bonus_entry_dialog.dart';
 import '../rewards/login_bonus_sign_in_banner.dart';
@@ -2000,7 +2000,15 @@ class _CommunityScreenState extends State<CommunityScreen>
             onPressed: () =>
                 _showContentFilters(communityService, muteOnly: true),
           ),
-          const HelpButton(topic: '作品広場'),
+          // ヘルプはハンバーガーメニューの中（ヘッダーはベル／目／
+          // ハンバーガーの3つに保つ）。自分の投稿も右下ボタンではなく
+          // メニューの中（作品を見ているだけの誤タップ防止）。
+          CommunityPlazaMenuButton(
+            onMyWorks: _openMyWorks,
+            onMuteSettings: () =>
+                _showContentFilters(communityService, muteOnly: true),
+            onBlockedUsers: () => manageCommunityBlocks(context),
+          ),
         ],
         bottom: PreferredSize(
           preferredSize: Size.fromHeight(
@@ -2118,22 +2126,6 @@ class _CommunityScreenState extends State<CommunityScreen>
                       onPressed: _scrollCurrentTabToTop,
                       child: const Icon(Icons.arrow_upward),
                     ),
-            ),
-            FloatingActionButton(
-              key: const Key('communityMyWorksButton'),
-              heroTag: 'community-my-works',
-              backgroundColor: scheme.primary,
-              foregroundColor: scheme.onPrimary,
-              shape: const CircleBorder(side: BorderSide.none),
-              elevation: 0,
-              focusElevation: 0,
-              hoverElevation: 0,
-              highlightElevation: 0,
-              mini: MediaQuery.sizeOf(context).height < 400,
-              materialTapTargetSize: MaterialTapTargetSize.padded,
-              tooltip: l10n.communityMyWorksTitle,
-              onPressed: _openMyWorks,
-              child: const Icon(Icons.video_library_outlined),
             ),
           ],
         ),

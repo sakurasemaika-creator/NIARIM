@@ -4565,5 +4565,30 @@
   "unsavedChangesBody": "现在返回的话，输入的内容将不会保存并会被丢弃。要返回吗？",
   "unsavedChangesDiscard": "丢弃并返回",
   "paletteColorRemoved": "已从调色板中删除该颜色",
-  "paletteColorSemantics": "颜色 {hex}。点按选择，长按删除"
+  "paletteColorSemantics": "颜色 {hex}。点按选择，长按删除",
+  "communityPlazaMenuTooltip": "菜单",
+  "communityPlazaMenuSwitchAccount": "切换账号",
+  "communityPlazaMenuAddAccount": "添加账号",
+  "communityPlazaMenuInUse": "使用中",
+  "communityPlazaMenuFreePlan": "免费方案",
+  "communityPlazaMenuPremiumPlan": "高级版",
+  "communityPlazaMenuTapToSwitch": "{plan} · 点击切换",
+  "@communityPlazaMenuTapToSwitch": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "communityPlazaMenuSwitchNote": "切换后，投稿和蛋白石也会变为该账号的。",
+  "communityPlazaMenuBalance": "余额 {amount}",
+  "@communityPlazaMenuBalance": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "communityPlazaMenuPremiumCheck": "查看合约状态",
+  "communityPlazaMenuMuteSettingsSub": "词语、标签和用户"
 }

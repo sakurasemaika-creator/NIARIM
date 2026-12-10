@@ -12668,4 +12668,41 @@ class AppLocalizationsKo extends AppLocalizations {
   String paletteColorSemantics(String hex) {
     return '색상 $hex. 탭하면 선택, 길게 누르면 삭제';
   }
+
+  @override
+  String get communityPlazaMenuTooltip => '메뉴';
+
+  @override
+  String get communityPlazaMenuSwitchAccount => '계정 전환';
+
+  @override
+  String get communityPlazaMenuAddAccount => '계정 추가';
+
+  @override
+  String get communityPlazaMenuInUse => '사용 중';
+
+  @override
+  String get communityPlazaMenuFreePlan => '무료 플랜';
+
+  @override
+  String get communityPlazaMenuPremiumPlan => '프리미엄';
+
+  @override
+  String communityPlazaMenuTapToSwitch(String plan) {
+    return '$plan · 탭하여 전환';
+  }
+
+  @override
+  String get communityPlazaMenuSwitchNote => '전환하면 게시물과 오팔도 해당 계정의 것으로 바뀝니다.';
+
+  @override
+  String communityPlazaMenuBalance(int amount) {
+    return '잔액 $amount';
+  }
+
+  @override
+  String get communityPlazaMenuPremiumCheck => '계약 상태 확인';
+
+  @override
+  String get communityPlazaMenuMuteSettingsSub => '단어·태그·사용자';
 }

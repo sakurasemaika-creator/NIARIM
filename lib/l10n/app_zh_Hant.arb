@@ -4565,5 +4565,30 @@
   "unsavedChangesBody": "現在返回的話，輸入的內容將不會儲存並會被捨棄。要返回嗎？",
   "unsavedChangesDiscard": "捨棄並返回",
   "paletteColorRemoved": "已從色票中刪除該顏色",
-  "paletteColorSemantics": "顏色 {hex}。點按選擇，長按刪除"
+  "paletteColorSemantics": "顏色 {hex}。點按選擇，長按刪除",
+  "communityPlazaMenuTooltip": "選單",
+  "communityPlazaMenuSwitchAccount": "切換帳號",
+  "communityPlazaMenuAddAccount": "新增帳號",
+  "communityPlazaMenuInUse": "使用中",
+  "communityPlazaMenuFreePlan": "免費方案",
+  "communityPlazaMenuPremiumPlan": "進階版",
+  "communityPlazaMenuTapToSwitch": "{plan} · 點按切換",
+  "@communityPlazaMenuTapToSwitch": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "communityPlazaMenuSwitchNote": "切換後，投稿和蛋白石也會變為該帳號的。",
+  "communityPlazaMenuBalance": "餘額 {amount}",
+  "@communityPlazaMenuBalance": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "communityPlazaMenuPremiumCheck": "查看合約狀態",
+  "communityPlazaMenuMuteSettingsSub": "詞語、標籤和使用者"
 }

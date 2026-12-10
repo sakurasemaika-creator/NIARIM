@@ -12599,4 +12599,41 @@ class AppLocalizationsJa extends AppLocalizations {
   String paletteColorSemantics(String hex) {
     return '色 $hex。タップで選択、長押しで削除';
   }
+
+  @override
+  String get communityPlazaMenuTooltip => 'メニュー';
+
+  @override
+  String get communityPlazaMenuSwitchAccount => 'アカウントを切り替え';
+
+  @override
+  String get communityPlazaMenuAddAccount => 'アカウント追加';
+
+  @override
+  String get communityPlazaMenuInUse => '使用中';
+
+  @override
+  String get communityPlazaMenuFreePlan => '無料プラン';
+
+  @override
+  String get communityPlazaMenuPremiumPlan => 'プレミアム';
+
+  @override
+  String communityPlazaMenuTapToSwitch(String plan) {
+    return '$plan・タップで切り替え';
+  }
+
+  @override
+  String get communityPlazaMenuSwitchNote => '切り替えると、投稿やオパールもそのアカウントのものに変わります';
+
+  @override
+  String communityPlazaMenuBalance(int amount) {
+    return '残高 $amount';
+  }
+
+  @override
+  String get communityPlazaMenuPremiumCheck => '契約状態を確認';
+
+  @override
+  String get communityPlazaMenuMuteSettingsSub => 'ワード・タグ・ユーザー';
 }

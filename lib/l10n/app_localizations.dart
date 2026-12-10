@@ -21861,6 +21861,72 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'色 {hex}。タップで選択、長押しで削除'**
   String paletteColorSemantics(String hex);
+
+  /// No description provided for @communityPlazaMenuTooltip.
+  ///
+  /// In ja, this message translates to:
+  /// **'メニュー'**
+  String get communityPlazaMenuTooltip;
+
+  /// No description provided for @communityPlazaMenuSwitchAccount.
+  ///
+  /// In ja, this message translates to:
+  /// **'アカウントを切り替え'**
+  String get communityPlazaMenuSwitchAccount;
+
+  /// No description provided for @communityPlazaMenuAddAccount.
+  ///
+  /// In ja, this message translates to:
+  /// **'アカウント追加'**
+  String get communityPlazaMenuAddAccount;
+
+  /// No description provided for @communityPlazaMenuInUse.
+  ///
+  /// In ja, this message translates to:
+  /// **'使用中'**
+  String get communityPlazaMenuInUse;
+
+  /// No description provided for @communityPlazaMenuFreePlan.
+  ///
+  /// In ja, this message translates to:
+  /// **'無料プラン'**
+  String get communityPlazaMenuFreePlan;
+
+  /// No description provided for @communityPlazaMenuPremiumPlan.
+  ///
+  /// In ja, this message translates to:
+  /// **'プレミアム'**
+  String get communityPlazaMenuPremiumPlan;
+
+  /// No description provided for @communityPlazaMenuTapToSwitch.
+  ///
+  /// In ja, this message translates to:
+  /// **'{plan}・タップで切り替え'**
+  String communityPlazaMenuTapToSwitch(String plan);
+
+  /// No description provided for @communityPlazaMenuSwitchNote.
+  ///
+  /// In ja, this message translates to:
+  /// **'切り替えると、投稿やオパールもそのアカウントのものに変わります'**
+  String get communityPlazaMenuSwitchNote;
+
+  /// No description provided for @communityPlazaMenuBalance.
+  ///
+  /// In ja, this message translates to:
+  /// **'残高 {amount}'**
+  String communityPlazaMenuBalance(int amount);
+
+  /// No description provided for @communityPlazaMenuPremiumCheck.
+  ///
+  /// In ja, this message translates to:
+  /// **'契約状態を確認'**
+  String get communityPlazaMenuPremiumCheck;
+
+  /// No description provided for @communityPlazaMenuMuteSettingsSub.
+  ///
+  /// In ja, this message translates to:
+  /// **'ワード・タグ・ユーザー'**
+  String get communityPlazaMenuMuteSettingsSub;
 }
 
 class _AppLocalizationsDelegate

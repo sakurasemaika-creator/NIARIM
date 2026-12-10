@@ -143,7 +143,9 @@ void main() {
     // Cancel screenshot edits; the underlying service remains untouched.
     await tester.tap(find.text(l10n.commonCancel));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('communityMyWorksButton')));
+    await tester.tap(find.byKey(const Key('communityPlazaMenuButton')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('communityPlazaMenuMyWorks')));
     await tester.pumpAndSettle();
     expect(find.byType(CommunityMyWorksScreen), findsOneWidget);
     expect(find.byKey(const Key('communityMyWorksPostButton')), findsOneWidget);

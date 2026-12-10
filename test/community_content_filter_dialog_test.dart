@@ -809,7 +809,7 @@ void main() {
     await tapVisible(tester, find.text(l10n.commonCancel));
     expect(tester.takeException(), isNull);
   });
-  testWidgets('My Works FAB is icon-only, borderless and long-press labeled', (
+  testWidgets('plaza hamburger menu holds my works and account pages', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -817,36 +817,23 @@ void main() {
     await tester.pumpWidget(host(service));
     await tester.pump();
 
-    final button = find.byKey(const Key('communityMyWorksButton'));
-    final fab = tester.widget<FloatingActionButton>(button);
-    final theme = Theme.of(tester.element(button));
-    expect(fab.child, isA<Icon>());
-    expect((fab.child! as Icon).icon, Icons.video_library_outlined);
-    expect(fab.tooltip, l10nOf(tester).communityMyWorksTitle);
-    // Visual values may come from the global FAB theme rather than being
-    // repeated explicitly on each button.
-    final fabTheme = theme.floatingActionButtonTheme;
-    expect(
-      fab.backgroundColor ?? fabTheme.backgroundColor,
-      theme.colorScheme.primary,
-    );
-    expect(
-      fab.foregroundColor ?? fabTheme.foregroundColor,
-      theme.colorScheme.onPrimary,
-    );
-    final shape = fab.shape ?? fabTheme.shape;
-    expect(shape, isA<CircleBorder>());
-    expect((shape! as CircleBorder).side, BorderSide.none);
-    expect(fab.elevation ?? fabTheme.elevation, 0);
-    expect(fab.focusElevation ?? fabTheme.focusElevation, 0);
-    expect(fab.hoverElevation ?? fabTheme.hoverElevation, 0);
-    expect(fab.highlightElevation ?? fabTheme.highlightElevation, 0);
-    final size = tester.getSize(button);
-    expect(size.width, size.height);
-
-    await tester.longPress(button);
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text(l10nOf(tester).communityMyWorksTitle), findsOneWidget);
+    // 右下の投稿ボタンは無い（誤タップ防止）。ヘルプもヘッダーに無い。
+    expect(find.byKey(const Key('communityMyWorksButton')), findsNothing);
+    expect(find.byIcon(Icons.help_outline), findsNothing);
+    await tester.tap(find.byKey(const Key('communityPlazaMenuButton')));
+    await tester.pumpAndSettle();
+    for (final key in [
+      'communityPlazaMenuAccount',
+      'communityPlazaMenuMyWorks',
+      'communityPlazaMenuRewards',
+      'communityPlazaMenuPremium',
+      'communityPlazaMenuMembership',
+      'communityPlazaMenuMuteSettings',
+      'communityPlazaMenuBlockedUsers',
+      'communityPlazaMenuHelp',
+    ]) {
+      expect(find.byKey(Key(key)), findsOneWidget, reason: key);
+    }
     expect(tester.takeException(), isNull);
   });
 }

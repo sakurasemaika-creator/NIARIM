@@ -4565,5 +4565,30 @@
   "unsavedChangesBody": "Si vuelves ahora, lo que escribiste se descartará sin guardarse. ¿Quieres volver?",
   "unsavedChangesDiscard": "Descartar y volver",
   "paletteColorRemoved": "Se eliminó el color de la paleta",
-  "paletteColorSemantics": "Color {hex}. Toca para seleccionar, mantén pulsado para eliminar"
+  "paletteColorSemantics": "Color {hex}. Toca para seleccionar, mantén pulsado para eliminar",
+  "communityPlazaMenuTooltip": "Menú",
+  "communityPlazaMenuSwitchAccount": "Cambiar de cuenta",
+  "communityPlazaMenuAddAccount": "Añadir cuenta",
+  "communityPlazaMenuInUse": "En uso",
+  "communityPlazaMenuFreePlan": "Plan gratuito",
+  "communityPlazaMenuPremiumPlan": "Premium",
+  "communityPlazaMenuTapToSwitch": "{plan} · Toca para cambiar",
+  "@communityPlazaMenuTapToSwitch": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "communityPlazaMenuSwitchNote": "Al cambiar, tus publicaciones y ópalos también pasan a ser los de esa cuenta.",
+  "communityPlazaMenuBalance": "Saldo {amount}",
+  "@communityPlazaMenuBalance": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "communityPlazaMenuPremiumCheck": "Consultar el estado del contrato",
+  "communityPlazaMenuMuteSettingsSub": "Palabras, etiquetas y usuarios"
 }

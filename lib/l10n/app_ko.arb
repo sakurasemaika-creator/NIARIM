@@ -4565,5 +4565,30 @@
   "unsavedChangesBody": "지금 돌아가면 입력한 내용이 저장되지 않고 사라집니다. 돌아갈까요?",
   "unsavedChangesDiscard": "버리고 돌아가기",
   "paletteColorRemoved": "팔레트에서 색상을 삭제했습니다",
-  "paletteColorSemantics": "색상 {hex}. 탭하면 선택, 길게 누르면 삭제"
+  "paletteColorSemantics": "색상 {hex}. 탭하면 선택, 길게 누르면 삭제",
+  "communityPlazaMenuTooltip": "메뉴",
+  "communityPlazaMenuSwitchAccount": "계정 전환",
+  "communityPlazaMenuAddAccount": "계정 추가",
+  "communityPlazaMenuInUse": "사용 중",
+  "communityPlazaMenuFreePlan": "무료 플랜",
+  "communityPlazaMenuPremiumPlan": "프리미엄",
+  "communityPlazaMenuTapToSwitch": "{plan} · 탭하여 전환",
+  "@communityPlazaMenuTapToSwitch": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "communityPlazaMenuSwitchNote": "전환하면 게시물과 오팔도 해당 계정의 것으로 바뀝니다.",
+  "communityPlazaMenuBalance": "잔액 {amount}",
+  "@communityPlazaMenuBalance": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "communityPlazaMenuPremiumCheck": "계약 상태 확인",
+  "communityPlazaMenuMuteSettingsSub": "단어·태그·사용자"
 }

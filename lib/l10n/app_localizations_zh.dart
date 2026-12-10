@@ -12438,6 +12438,43 @@ class AppLocalizationsZh extends AppLocalizations {
   String paletteColorSemantics(String hex) {
     return '颜色 $hex。点按选择，长按删除';
   }
+
+  @override
+  String get communityPlazaMenuTooltip => '菜单';
+
+  @override
+  String get communityPlazaMenuSwitchAccount => '切换账号';
+
+  @override
+  String get communityPlazaMenuAddAccount => '添加账号';
+
+  @override
+  String get communityPlazaMenuInUse => '使用中';
+
+  @override
+  String get communityPlazaMenuFreePlan => '免费方案';
+
+  @override
+  String get communityPlazaMenuPremiumPlan => '高级版';
+
+  @override
+  String communityPlazaMenuTapToSwitch(String plan) {
+    return '$plan · 点击切换';
+  }
+
+  @override
+  String get communityPlazaMenuSwitchNote => '切换后，投稿和蛋白石也会变为该账号的。';
+
+  @override
+  String communityPlazaMenuBalance(int amount) {
+    return '余额 $amount';
+  }
+
+  @override
+  String get communityPlazaMenuPremiumCheck => '查看合约状态';
+
+  @override
+  String get communityPlazaMenuMuteSettingsSub => '词语、标签和用户';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -24877,4 +24914,41 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String paletteColorSemantics(String hex) {
     return '顏色 $hex。點按選擇，長按刪除';
   }
+
+  @override
+  String get communityPlazaMenuTooltip => '選單';
+
+  @override
+  String get communityPlazaMenuSwitchAccount => '切換帳號';
+
+  @override
+  String get communityPlazaMenuAddAccount => '新增帳號';
+
+  @override
+  String get communityPlazaMenuInUse => '使用中';
+
+  @override
+  String get communityPlazaMenuFreePlan => '免費方案';
+
+  @override
+  String get communityPlazaMenuPremiumPlan => '進階版';
+
+  @override
+  String communityPlazaMenuTapToSwitch(String plan) {
+    return '$plan · 點按切換';
+  }
+
+  @override
+  String get communityPlazaMenuSwitchNote => '切換後，投稿和蛋白石也會變為該帳號的。';
+
+  @override
+  String communityPlazaMenuBalance(int amount) {
+    return '餘額 $amount';
+  }
+
+  @override
+  String get communityPlazaMenuPremiumCheck => '查看合約狀態';
+
+  @override
+  String get communityPlazaMenuMuteSettingsSub => '詞語、標籤和使用者';
 }

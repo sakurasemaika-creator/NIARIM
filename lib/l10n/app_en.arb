@@ -4617,5 +4617,30 @@
   "unsavedChangesBody": "If you go back now, what you entered will be discarded without being saved. Go back?",
   "unsavedChangesDiscard": "Discard and go back",
   "paletteColorRemoved": "Removed the color from the palette",
-  "paletteColorSemantics": "Color {hex}. Tap to select, long-press to remove"
+  "paletteColorSemantics": "Color {hex}. Tap to select, long-press to remove",
+  "communityPlazaMenuTooltip": "Menu",
+  "communityPlazaMenuSwitchAccount": "Switch account",
+  "communityPlazaMenuAddAccount": "Add account",
+  "communityPlazaMenuInUse": "In use",
+  "communityPlazaMenuFreePlan": "Free plan",
+  "communityPlazaMenuPremiumPlan": "Premium",
+  "communityPlazaMenuTapToSwitch": "{plan} · Tap to switch",
+  "@communityPlazaMenuTapToSwitch": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "communityPlazaMenuSwitchNote": "Switching also changes your posts and opals to that account's.",
+  "communityPlazaMenuBalance": "Balance {amount}",
+  "@communityPlazaMenuBalance": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "communityPlazaMenuPremiumCheck": "Check contract status",
+  "communityPlazaMenuMuteSettingsSub": "Words, tags and users"
 }

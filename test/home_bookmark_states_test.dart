@@ -146,9 +146,9 @@ void main() {
             reason: 'delay=$delay',
           );
           expect(
-            find.byKey(const Key('communityMyWorksButton')),
+            find.byKey(const Key('communityPlazaMenuButton')),
             findsOneWidget,
-            reason: 'The post button stays on bookmarks; delay=$delay',
+            reason: 'The plaza menu stays on bookmarks; delay=$delay',
           );
           expect(
             find.byKey(const Key('communityBackToSplashButton')),
