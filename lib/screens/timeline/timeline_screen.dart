@@ -5476,7 +5476,11 @@ class _TimelineScreenState extends State<TimelineScreen> {
                 ),
                 FilledButton.icon(
                   key: const Key('timelineReadAloudGenerateButton'),
-                  onPressed: generating || textController.text.trim().isEmpty
+                  onPressed:
+                      generating ||
+                          textController.text.trim().isEmpty ||
+                          (useIrodori &&
+                              irodoriSynthesisOptions?.canSynthesize == false)
                       ? null
                       : () async {
                           final sceneId = _selectedSceneId;
