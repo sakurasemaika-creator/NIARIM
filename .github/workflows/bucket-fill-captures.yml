@@ -49,7 +49,7 @@ jobs:
         run: flutter test test/bucket_join_layers_canvas_test.dart --reporter expanded
 
       - name: Operate the production canvas and capture before and after
-        run: flutter test test/visual/bucket_fill_open_line_capture_test.dart --plain-name "capture real Bucket Fill operation: 05-user-smiley-face" --reporter expanded
+        run: 'flutter test test/visual/bucket_fill_open_line_capture_test.dart --plain-name "capture real Bucket Fill operation: 05-user-smiley-face" --reporter expanded'
 
       - name: Confirm each real Flutter capture exists
         if: always()
