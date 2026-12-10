@@ -193,6 +193,15 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
     final tailWindow = _integer(_tailWindow);
     if (tailWindow == null || tailWindow < 1) return false;
 
+    final truncationText = _truncation.text.trim();
+    if (truncationText.isNotEmpty) {
+      final truncation = _number(_truncation);
+      if (truncation == null || truncation <= 0) return false;
+    }
+
+    final speakerKvScale = _number(_speakerKvScale);
+    if (speakerKvScale == null || speakerKvScale <= 0) return false;
+
     final numericFields = [
       (_tailWindow, 1.0, null),
       (_tailStd, 0.0, 1.0),
@@ -235,12 +244,6 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
     ]) {
       final value = _number(controller);
       if (value == null || value < 0 || value > 1) return false;
-    }
-
-    final truncationText = _truncation.text.trim();
-    if (truncationText.isNotEmpty) {
-      final truncation = _number(_truncation);
-      if (truncation == null || truncation <= 0) return false;
     }
 
     if (_hasRescaleK != _hasRescaleSigma) return false;
@@ -451,6 +454,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
     bool integer = false,
     bool minExclusive = false,
     String unit = '',
+    bool enabled = true,
     bool optional = false,
   }) {
     final parsed = _number(controller);
@@ -461,13 +465,17 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
             (min == null ||
                 (minExclusive ? parsed > min : parsed >= min)) &&
             (max == null || parsed <= max);
-    final canDecrease = parsed != null && (min == null || parsed - step >= min);
+    final canDecrease = parsed != null &&
+        (min == null ||
+            (minExclusive ? parsed - step > min : parsed - step >= min));
     final canIncrease = parsed != null && (max == null || parsed + step <= max);
 
     void changeBy(double amount) {
       final base = parsed ?? min ?? 0;
       var next = base + amount;
-      if (min != null && next < min) next = min;
+      if (min != null && (minExclusive ? next <= min : next < min)) {
+        next = minExclusive ? min + step : min;
+      }
       if (max != null && next > max) next = max;
       if (integer) next = next.roundToDouble();
       controller.text = _format(next, integer: integer);
@@ -486,7 +494,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
             children: [
               IconButton(
                 tooltip: _t('小さくする', 'Decrease'),
-                onPressed: widget.enabled && canDecrease
+                onPressed: widget.enabled && enabled && canDecrease
                     ? () => changeBy(-step)
                     : null,
                 icon: const Icon(Icons.remove_circle_outline),
@@ -496,7 +504,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
                 width: 112,
                 child: TextField(
                   controller: controller,
-                  enabled: widget.enabled,
+                  enabled: widget.enabled && enabled,
                   textAlign: TextAlign.center,
                   keyboardType: TextInputType.numberWithOptions(
                     decimal: !integer,
@@ -513,7 +521,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
               ),
               IconButton(
                 tooltip: _t('大きくする', 'Increase'),
-                onPressed: widget.enabled && canIncrease
+                onPressed: widget.enabled && enabled && canIncrease
                     ? () => changeBy(step)
                     : null,
                 icon: const Icon(Icons.add_circle_outline),
@@ -1005,7 +1013,14 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
               ),
               value: _keepTail,
               onChanged: (value) {
-                setState(() => _keepTail = value);
+                setState(() {
+                  _keepTail = value;
+                  if (value) {
+                    _tailWindow.text = '20';
+                    _tailStd.text = '0.05';
+                    _tailMean.text = '0.1';
+                  }
+                });
                 _emit();
               },
             ),
@@ -1019,6 +1034,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
               step: 1,
               min: 1,
               integer: true,
+              enabled: !_keepTail,
             ),
             _numberSetting(
               title: _t('波形のばらつきの基準', 'Waveform variation threshold'),
@@ -1030,6 +1046,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
               step: 0.01,
               min: 0,
               max: 1,
+              enabled: !_keepTail,
             ),
             _numberSetting(
               title: _t('平均音量の基準', 'Average amplitude threshold'),
@@ -1041,6 +1058,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
               step: 0.01,
               min: 0,
               max: 1,
+              enabled: !_keepTail,
             ),
           ],
         ),
@@ -1099,6 +1117,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
               ),
               step: 0.1,
               min: 0,
+              minExclusive: true,
               optional: true,
             ),
             _numberSetting(
@@ -1142,6 +1161,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
               ),
               step: 0.1,
               min: 0,
+              minExclusive: true,
               unit: '×',
             ),
             _numberSetting(
