@@ -353,7 +353,6 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
       text: next,
       selection: TextSelection.collapsed(offset: cursor),
     );
-    _emit();
   }
 
   Future<void> _pickOriginalAudio() async {
