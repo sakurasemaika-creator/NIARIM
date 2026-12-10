@@ -46,17 +46,21 @@ class CommunityWorkCounts extends StatelessWidget {
       children: [
         Icon(icon, size: fontSize + 2, color: color),
         const SizedBox(width: 3),
-        Stack(
-          children: [
-            for (final words in [
-              l10n.communityCountsFetching,
-              formatCompactCount(999999, language),
-            ])
-              Text(
-                words,
-                style: TextStyle(fontSize: fontSize, color: color),
-              ),
-          ],
+        Flexible(
+          child: Stack(
+            children: [
+              for (final words in [
+                l10n.communityCountsFetching,
+                formatCompactCount(999999, language),
+              ])
+                Text(
+                  words,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: fontSize, color: color),
+                ),
+            ],
+          ),
         ),
       ],
     );
@@ -76,9 +80,13 @@ class CommunityWorkCounts extends StatelessWidget {
             children: [
               Icon(icon, size: fontSize + 2, color: color),
               const SizedBox(width: 3),
-              Text(
-                short,
-                style: TextStyle(fontSize: fontSize, color: color),
+              Flexible(
+                child: Text(
+                  short,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: fontSize, color: color),
+                ),
               ),
             ],
           ),
@@ -101,9 +109,13 @@ class CommunityWorkCounts extends StatelessWidget {
             children: [
               Icon(icon, size: fontSize + 2, color: color),
               const SizedBox(width: 3),
-              Text(
-                l10n.communityCountsFetching,
-                style: TextStyle(fontSize: fontSize, color: color),
+              Flexible(
+                child: Text(
+                  l10n.communityCountsFetching,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: fontSize, color: color),
+                ),
               ),
             ],
           ),

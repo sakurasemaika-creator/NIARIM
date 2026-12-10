@@ -156,6 +156,40 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pumpAndSettle();
 
+    // Period and metric are single choices in joined segmented controls
+    // (like the orientation switch): no check marks, only the chosen
+    // segment is coloured. Periods run shortest first, and the initial
+    // selection is still all-time bookmarks.
+    expect(find.byIcon(Icons.check), findsNothing);
+    final periodSwitch = tester.widget<SegmentedButton>(
+      find.byKey(const Key('communityRankingPeriodSwitch')),
+    );
+    expect(periodSwitch.showSelectedIcon, isFalse);
+    expect(periodSwitch.segments.map((segment) => segment.value.toString()), [
+      '_RankingPeriod.daily',
+      '_RankingPeriod.weekly',
+      '_RankingPeriod.monthly',
+      '_RankingPeriod.yearly',
+      '_RankingPeriod.allTime',
+    ]);
+    expect(periodSwitch.selected.single.toString(), '_RankingPeriod.allTime');
+    final metricSwitch = tester.widget<SegmentedButton>(
+      find.byKey(const Key('communityRankingMetricSwitch')),
+    );
+    expect(metricSwitch.showSelectedIcon, isFalse);
+    expect(metricSwitch.selected.single.toString(), '_RankingSort.bookmarks');
+    // Shortest period is leftmost.
+    expect(
+      tester
+          .getTopLeft(find.byKey(const Key('communityRankingPeriod_daily')))
+          .dx,
+      lessThan(
+        tester
+            .getTopLeft(find.byKey(const Key('communityRankingPeriod_allTime')))
+            .dx,
+      ),
+    );
+
     // Ranking metric selectors now live beside the period chips. The
     // popup menu is reserved for posted-date ordering.
     await tester.tap(find.byKey(const Key('communityRankingRepostsPill')));

@@ -172,8 +172,9 @@ void main() {
       await tester.tapAt(tester.getRect(favorite).topLeft - const Offset(3, 3));
       await tester.pumpAndSettle();
       expect(actions, ['favorite']);
-      // The hit area extends past the drawn 40px circle, as it does inline.
-      await tester.tapAt(tester.getRect(menu).centerRight + const Offset(4, 0));
+      // The hit area extends past the drawn 40px circle, as it does inline:
+      // 48px target, 4px of it on this side, so 3px out is still inside.
+      await tester.tapAt(tester.getRect(menu).centerRight + const Offset(3, 0));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Ouvrir'));
       await tester.pumpAndSettle();

@@ -2191,63 +2191,133 @@ class _CommunityScreenState extends State<CommunityScreen>
                         children: [
                           Padding(
                             padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                            child: Wrap(
-                              spacing: 8,
-                              runSpacing: 6,
-                              crossAxisAlignment: WrapCrossAlignment.center,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                for (final period in _RankingPeriod.values)
-                                  ChoiceChip(
-                                    key: Key(
-                                      'communityRankingPeriod_${period.name}',
+                                // Single choices, in the same joined
+                                // segmented shape as the orientation switch:
+                                // no check marks, only the chosen segment is
+                                // coloured. Periods run shortest first.
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 640,
+                                  ),
+                                  child: SegmentedButton<_RankingPeriod>(
+                                    key: const Key(
+                                      'communityRankingPeriodSwitch',
                                     ),
-                                    label: Text(_periodLabel(l10n, period)),
-                                    selected: _period == period,
-                                    onSelected:
-                                        (_sort == _RankingSort.reposts &&
-                                            period != _RankingPeriod.allTime)
-                                        ? null
-                                        : (_) {
-                                            if (_period == period) return;
-                                            setState(() {
-                                              _period = period;
-                                              _resetPage(1);
-                                            });
-                                            _fetchRanking();
-                                          },
+                                    showSelectedIcon: false,
+                                    expandedInsets: EdgeInsets.zero,
+                                    style: const ButtonStyle(
+                                      visualDensity: VisualDensity.standard,
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.padded,
+                                      padding: WidgetStatePropertyAll(
+                                        EdgeInsets.symmetric(horizontal: 4),
+                                      ),
+                                    ),
+                                    segments: [
+                                      for (final period in const [
+                                        _RankingPeriod.daily,
+                                        _RankingPeriod.weekly,
+                                        _RankingPeriod.monthly,
+                                        _RankingPeriod.yearly,
+                                        _RankingPeriod.allTime,
+                                      ])
+                                        ButtonSegment(
+                                          value: period,
+                                          enabled:
+                                              _sort != _RankingSort.reposts ||
+                                              period == _RankingPeriod.allTime,
+                                          label: Text(
+                                            _periodLabel(l10n, period),
+                                            key: Key(
+                                              'communityRankingPeriod_${period.name}',
+                                            ),
+                                            maxLines: 1,
+                                            softWrap: false,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                    ],
+                                    selected: {_period},
+                                    onSelectionChanged: (selection) {
+                                      final period = selection.first;
+                                      if (_period == period) return;
+                                      setState(() {
+                                        _period = period;
+                                        _resetPage(1);
+                                      });
+                                      _fetchRanking();
+                                    },
                                   ),
-                                ChoiceChip(
-                                  key: const Key(
-                                    'communityRankingBookmarksPill',
-                                  ),
-                                  label: Text(
-                                    l10n.communityRankingSortBookmarks,
-                                  ),
-                                  selected: _sort == _RankingSort.bookmarks,
-                                  onSelected: (_) {
-                                    if (_sort == _RankingSort.bookmarks) return;
-                                    setState(() {
-                                      _sort = _RankingSort.bookmarks;
-                                      _sortAscending = false;
-                                      _resetPage(1);
-                                    });
-                                    unawaited(_fetchRanking());
-                                  },
                                 ),
-                                ChoiceChip(
-                                  key: const Key('communityRankingRepostsPill'),
-                                  label: Text(l10n.communityRepostCount),
-                                  selected: _sort == _RankingSort.reposts,
-                                  onSelected: (_) {
-                                    if (_sort == _RankingSort.reposts) return;
-                                    setState(() {
-                                      _sort = _RankingSort.reposts;
-                                      _period = _RankingPeriod.allTime;
-                                      _sortAscending = false;
-                                      _resetPage(1);
-                                    });
-                                    unawaited(_fetchRanking());
-                                  },
+                                const SizedBox(height: 8),
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 420,
+                                  ),
+                                  child: SegmentedButton<_RankingSort>(
+                                    key: const Key(
+                                      'communityRankingMetricSwitch',
+                                    ),
+                                    showSelectedIcon: false,
+                                    emptySelectionAllowed: true,
+                                    expandedInsets: EdgeInsets.zero,
+                                    style: const ButtonStyle(
+                                      visualDensity: VisualDensity.standard,
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.padded,
+                                      padding: WidgetStatePropertyAll(
+                                        EdgeInsets.symmetric(horizontal: 4),
+                                      ),
+                                    ),
+                                    segments: [
+                                      ButtonSegment(
+                                        value: _RankingSort.bookmarks,
+                                        label: Text(
+                                          l10n.communityRankingSortBookmarks,
+                                          key: const Key(
+                                            'communityRankingBookmarksPill',
+                                          ),
+                                          maxLines: 1,
+                                          softWrap: false,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      ButtonSegment(
+                                        value: _RankingSort.reposts,
+                                        label: Text(
+                                          l10n.communityRepostCount,
+                                          key: const Key(
+                                            'communityRankingRepostsPill',
+                                          ),
+                                          maxLines: 1,
+                                          softWrap: false,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                    selected: {
+                                      if (_sort == _RankingSort.bookmarks ||
+                                          _sort == _RankingSort.reposts)
+                                        _sort,
+                                    },
+                                    onSelectionChanged: (selection) {
+                                      if (selection.isEmpty) return;
+                                      final sort = selection.first;
+                                      if (_sort == sort) return;
+                                      setState(() {
+                                        _sort = sort;
+                                        if (sort == _RankingSort.reposts) {
+                                          _period = _RankingPeriod.allTime;
+                                        }
+                                        _sortAscending = false;
+                                        _resetPage(1);
+                                      });
+                                      unawaited(_fetchRanking());
+                                    },
+                                  ),
                                 ),
                               ],
                             ),
