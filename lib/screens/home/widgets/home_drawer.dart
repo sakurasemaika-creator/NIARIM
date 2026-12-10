@@ -10,6 +10,7 @@ import '../../../services/community_service.dart';
 import '../../../services/google_auth_service.dart';
 import '../../../services/api/community_api.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../l10n/irodori_read_aloud_labels.dart';
 import '../../../l10n/reward_navigation_labels.dart';
 import '../../../l10n/creator_mission_labels.dart';
 import '../../help/guide_hub_screen.dart';
@@ -175,6 +176,32 @@ class _HomeDrawerState extends State<HomeDrawer> {
                   ),
                 ],
               ),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              key: const Key('homeAutofillPresetsMenuItem'),
+              leading: drawerIcon(Icons.auto_awesome_outlined),
+              title: Text(
+                l10n.homeDrawerAutofillPreset,
+                style: localizedHeadingStyle(context, const TextStyle()),
+              ),
+              onTap: () {
+                Navigator.pop(context);
+                context.push('/autofill-presets');
+              },
+            ),
+            const Divider(height: 1),
+            ListTile(
+              key: const Key('homeReadAloudEditorMenuItem'),
+              leading: drawerIcon(Icons.record_voice_over_outlined),
+              title: Text(
+                IrodoriReadAloudLabels.of(context).drawerMenuTitle,
+                style: localizedHeadingStyle(context, const TextStyle()),
+              ),
+              onTap: () {
+                Navigator.pop(context);
+                context.push('/read-aloud-editor');
+              },
             ),
             const Divider(height: 1),
             const SizedBox(height: 4),
