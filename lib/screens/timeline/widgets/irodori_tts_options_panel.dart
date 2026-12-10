@@ -256,6 +256,14 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
     final minT = _number(_cfgMin);
     final maxT = _number(_cfgMax);
     if (minT == null || maxT == null || minT > maxT) return false;
+    for (final controller in [
+      if (_hasInstructions) _cfgInstructionsMin,
+      if (_hasVoiceCaption) _cfgVoiceCaptionMin,
+      if (_hasInlineTags) _cfgTagMin,
+    ]) {
+      final value = _number(controller);
+      if (value == null || value > maxT) return false;
+    }
 
     final layers = _integer(_speakerKvLayers);
     if (layers == null || layers < 0 || layers > 12) return false;
@@ -350,6 +358,20 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
   }
 
   void _refresh() {
+    final maxT = _number(_cfgMax);
+    if (maxT != null && maxT >= 0 && maxT <= 1) {
+      for (final controller in [
+        _cfgMin,
+        if (_hasInstructions) _cfgInstructionsMin,
+        if (_hasVoiceCaption) _cfgVoiceCaptionMin,
+        if (_hasInlineTags) _cfgTagMin,
+      ]) {
+        final value = _number(controller);
+        if (value != null && value > maxT) {
+          controller.text = maxT.toStringAsFixed(2);
+        }
+      }
+    }
     if (mounted) setState(() {});
     _emit();
   }
@@ -445,6 +467,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
   }
 
   Widget _numberSetting({
+    String? id,
     required String title,
     required TextEditingController controller,
     required String description,
@@ -503,6 +526,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
               SizedBox(
                 width: 112,
                 child: TextField(
+                  key: id == null ? null : ValueKey('irodoriNumber_$id'),
                   controller: controller,
                   enabled: widget.enabled && enabled,
                   textAlign: TextAlign.center,
@@ -592,6 +616,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
   }
 
   Widget _choice({
+    String? id,
     required String title,
     required String description,
     required String value,
@@ -608,6 +633,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
           _description(description),
           const SizedBox(height: 6),
           DropdownButtonFormField<String>(
+            key: id == null ? null : ValueKey('irodoriChoice_$id'),
             initialValue: value,
             isExpanded: true,
             decoration: const InputDecoration(
@@ -689,6 +715,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
           min: 0,
         ),
         _choice(
+          id: 'cfg_guidance_mode',
           title: _t('指示の反映方法', 'How guidance is applied'),
           description: _t(
             '複数の指示をどの順番で生成に反映するかを選びます。「独立」は各指示を別々に反映し、「順番に」は指示を一つずつ交互に反映します。',
@@ -706,6 +733,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
           },
         ),
         _numberSetting(
+          id: 'cfg_min_t',
           title: _t('指示全体の適用開始', 'Overall guidance start'),
           controller: _cfgMin,
           description: _t(
@@ -717,6 +745,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
           max: 1,
         ),
         _numberSetting(
+          id: 'cfg_max_t',
           title: _t('指示全体の適用終了', 'Overall guidance end'),
           controller: _cfgMax,
           description: _t(
@@ -831,6 +860,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
           expanded: true,
           children: [
             _choice(
+              id: 'voice',
               title: _t('使う声', 'Voice source'),
               description: _t(
                 '「登録した声」はNIARIMに登録した参照音声を使います。「モデルに選ばせる」は、下の声質説明から声を作ります。',
@@ -923,6 +953,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
           expanded: true,
           children: [
             _numberSetting(
+              id: 'steps',
               title: _t('推論ステップ数', 'Generation steps'),
               controller: _steps,
               description: _t(
@@ -1082,6 +1113,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
           ),
           children: [
             _choice(
+              id: 'speaker_uncond_mode',
               title: _t('声の情報を使わない部分の処理', 'How the unguided voice is handled'),
               description: _t(
                 '参照音声の情報を反映しない側の計算方法です。「情報を隠す」は標準の方法、「ノイズに置き換える」は声の情報をノイズに置き換えて計算します。',
