@@ -32,11 +32,13 @@ class IrodoriTtsOptionsPanel extends StatefulWidget {
     required this.speechTextController,
     required this.onChanged,
     this.enabled = true,
+    this.initialOptions = const <String, Object?>{},
   });
 
   final TextEditingController speechTextController;
   final ValueChanged<IrodoriTtsSynthesisOptions> onChanged;
   final bool enabled;
+  final Map<String, Object?> initialOptions;
 
   @override
   State<IrodoriTtsOptionsPanel> createState() => _IrodoriTtsOptionsPanelState();
@@ -46,6 +48,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
   final _instructions = TextEditingController();
   final _voiceCaption = TextEditingController();
   final _seed = TextEditingController();
+  final _speed = TextEditingController(text: '1.0');
   final _steps = TextEditingController(text: '40');
   final _seconds = TextEditingController();
   final _durationScale = TextEditingController(text: '1.0');
@@ -103,10 +106,62 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
   @override
   void initState() {
     super.initState();
+    _restoreInitialOptions();
     widget.speechTextController.addListener(_onSpeechTextChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _emit();
     });
+  }
+
+  void _restoreInitialOptions() {
+    final options = widget.initialOptions;
+
+    void restoreText(TextEditingController controller, String key) {
+      final value = options[key];
+      if (value is num || value is String) {
+        controller.text = value.toString();
+      }
+    }
+
+    restoreText(_instructions, 'instructions');
+    restoreText(_voiceCaption, 'voice_caption');
+    restoreText(_seed, 'seed');
+    restoreText(_speed, 'speed');
+    restoreText(_steps, 'steps');
+    restoreText(_seconds, 'seconds');
+    restoreText(_durationScale, 'duration_scale');
+    restoreText(_tailWindow, 'tail_window_size');
+    restoreText(_tailStd, 'tail_std_threshold');
+    restoreText(_tailMean, 'tail_mean_threshold');
+    restoreText(_cfgText, 'cfg_scale_text');
+    restoreText(_cfgSpeaker, 'cfg_scale_speaker');
+    restoreText(_cfgInstructions, 'cfg_scale_instructions');
+    restoreText(_cfgVoiceCaption, 'cfg_scale_voice_caption');
+    restoreText(_cfgTag, 'cfg_scale_tag');
+    restoreText(_cfgMin, 'cfg_min_t');
+    restoreText(_cfgMax, 'cfg_max_t');
+    restoreText(_cfgInstructionsMin, 'cfg_min_t_instructions');
+    restoreText(_cfgVoiceCaptionMin, 'cfg_min_t_voice_caption');
+    restoreText(_cfgTagMin, 'cfg_min_t_tag');
+    restoreText(_sway, 'sway_coeff');
+    restoreText(_truncation, 'truncation_factor');
+    restoreText(_rescaleK, 'rescale_k');
+    restoreText(_rescaleSigma, 'rescale_sigma');
+    restoreText(_speakerKvScale, 'speaker_kv_scale');
+    restoreText(_speakerKvMin, 'speaker_kv_min_t');
+    restoreText(_speakerKvLayers, 'speaker_kv_max_layers');
+
+    _voice = options['voice'] is String
+        ? options['voice']! as String
+        : 'niarim_fixed_voice';
+    _guidanceMode = options['cfg_guidance_mode'] is String
+        ? options['cfg_guidance_mode']! as String
+        : 'independent';
+    _speakerUncondMode = options['speaker_uncond_mode'] is String
+        ? options['speaker_uncond_mode']! as String
+        : 'mask';
+    _fixedSeconds = options['seconds'] is num;
+    _keepTail = options['keep_tail'] == true;
   }
 
   @override
@@ -131,6 +186,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
       _instructions,
       _voiceCaption,
       _seed,
+      _speed,
       _steps,
       _seconds,
       _durationScale,
@@ -173,6 +229,9 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
   }
 
   bool get _validInputs {
+    final speed = _number(_speed);
+    if (speed == null || speed < 0.25 || speed > 4.0) return false;
+
     final steps = _integer(_steps);
     if (steps == null || steps < 1 || steps > 2147483647) return false;
 
@@ -284,6 +343,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
       // Irodori-TTS currently supports Japanese only. speech.cpp checks this
       // value but the model itself performs Japanese synthesis.
       'language': 'ja',
+      'speed': _number(_speed) ?? 1.0,
       'steps': _integer(_steps) ?? 40,
       'keep_tail': _keepTail,
       'tail_window_size': _integer(_tailWindow) ?? 20,
@@ -579,6 +639,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
 
   String? _defaultFor(String title) {
     final defaults = <String, String>{
+      _t('話す速さ', 'Speaking speed'): '1.0',
       _t('推論ステップ数', 'Generation steps'): '40',
       _t('発話の長さの倍率', 'Speech length multiplier'): '1.0',
       _t('末尾の無音を調べる幅', 'Silence detection window'): '20',
@@ -957,6 +1018,19 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
           ),
           expanded: true,
           children: [
+            _numberSetting(
+              id: 'speed',
+              title: _t('話す速さ', 'Speaking speed'),
+              controller: _speed,
+              description: _t(
+                '読み上げる速さです。0.25〜4.0の範囲で調整でき、1.0が標準です。大きくすると速く、小さくするとゆっくり話します。',
+                'Controls how quickly the model speaks. The supported range is 0.25–4.0; 1.0 is normal. Higher values speak faster and lower values speak more slowly.',
+              ),
+              step: 0.05,
+              min: 0.25,
+              max: 4,
+              unit: '×',
+            ),
             _numberSetting(
               id: 'steps',
               title: _t('推論ステップ数', 'Generation steps'),
