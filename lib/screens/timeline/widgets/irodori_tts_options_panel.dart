@@ -366,6 +366,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
       if (path == null || path.isEmpty) return;
       setState(() {
         _originalAudio = File(path);
+        _originalText.clear();
         _voice = 'none';
         _voiceCaption.clear();
       });
