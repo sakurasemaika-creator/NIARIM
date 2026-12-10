@@ -178,6 +178,59 @@ void main() {
             if (stages.where((stage) => stage >= 0).toSet().length > 1) {
               problems.add('$where: 段階が混ざっている $stages');
             }
+            // 並びはブックマーク・リポスト・「YouTubeでみる」の順
+            // （所有者の指定、2026-12-10）。単一カラムではブックマークと
+            // リポストが同じ幅で横並びになり（真ん中に8pxの余白）、
+            // 「YouTubeでみる」はその下。大きな画面では左カラムに
+            // この順で縦に積まれる。
+            Rect buttonRect(String label, Type buttonType) => tester.getRect(
+              find.ancestor(
+                of: find.byTooltip(label).first,
+                matching: find.byType(buttonType),
+              ),
+            );
+            final bookmarkRect = buttonRect(
+              bookmarked
+                  ? l.communityWorkDetailBookmarkRemove
+                  : l.communityWorkDetailBookmarkAdd,
+              OutlinedButton,
+            );
+            final repostRect = buttonRect(
+              l.communityRepostButton,
+              OutlinedButton,
+            );
+            final youtubeRect = buttonRect(
+              l.communityWorkDetailViewOnYoutube,
+              FilledButton,
+            );
+            if (size.width >= 1024) {
+              if (!(bookmarkRect.bottom <= repostRect.top + 0.01 &&
+                  repostRect.bottom <= youtubeRect.top + 0.01)) {
+                problems.add(
+                  '$where: 縦並びの順がブックマーク→リポスト→YouTubeでない '
+                  '($bookmarkRect / $repostRect / $youtubeRect)',
+                );
+              }
+            } else {
+              if ((bookmarkRect.width - repostRect.width).abs() > 0.01) {
+                problems.add(
+                  '$where: ブックマークとリポストの幅が均等でない '
+                  '(${bookmarkRect.width} / ${repostRect.width})',
+                );
+              }
+              if ((repostRect.left - bookmarkRect.right - 8).abs() > 0.01) {
+                problems.add(
+                  '$where: ブックマークとリポストの間の余白が8pxでない '
+                  '(${repostRect.left - bookmarkRect.right})',
+                );
+              }
+              if (youtubeRect.top < bookmarkRect.bottom - 0.01) {
+                problems.add(
+                  '$where: 「YouTubeでみる」がブックマーク・リポストの'
+                  '下にない ($bookmarkRect / $youtubeRect)',
+                );
+              }
+            }
           }
         }
       }

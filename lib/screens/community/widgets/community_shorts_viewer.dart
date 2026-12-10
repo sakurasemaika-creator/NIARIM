@@ -1453,7 +1453,7 @@ class _ShortsPositionAndClose extends StatelessWidget {
   }
 }
 
-/// その他（⋯）：作品の詳細・YouTubeで見る、自分の作品でなければ通報・作者の
+/// その他（⋯）：作品の詳細・YouTubeでみる、自分の作品でなければ通報・作者の
 /// ミュート・ブロック（作品の詳細の画面と同じ操作）。
 class _ShortsMoreMenu extends StatelessWidget {
   const _ShortsMoreMenu({required this.work, required this.own});
