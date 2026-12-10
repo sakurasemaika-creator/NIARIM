@@ -10,10 +10,10 @@ const double _maxStrokeWidth = 32;
 
 /// How much of the square on the gap a stroke must wrap round for its two
 /// ends to be joined to each other: the area the stroke and the gap enclose,
-/// over the gap's length squared. A semicircle encloses 0.39, a C 1.4, an
-/// arc of 140° about 0.25; a straight stroke, a shallow arc (a mouth) and an
-/// S enclose (next to) nothing and are left open.
-const double _minWrap = 0.25;
+/// over the gap's length squared. A 150° U-shaped smile encloses about 0.28,
+/// while a semicircle encloses 0.39 and a C 1.4. This leaves deep smiles open
+/// without preventing the face contour and semicircular shapes from closing.
+const double _minWrap = 0.35;
 
 /// The most a stroke is turned as it is carried on past its end: a C whose
 /// gap is up to 120° wide closes round, along its circle; the ends of a half

@@ -351,6 +351,17 @@ void main() {
         ),
         isNull,
       );
+      // The user's smile is a deeper U than the original 120° fixture.
+      // Its 150° arc must remain open so the face fill reaches the bowl.
+      expect(
+        openStrokeJoins(
+          _lines(_layer([arcPoints(100, 100, 38, 15, 165)])),
+          _w,
+          _h,
+        ),
+        isNull,
+        reason: 'a deep U-shaped smile must not be closed by a fill join',
+      );
       final s = [
         ...arcPoints(100, 70, 30, -90, 90),
         ...arcPoints(100, 130, 30, 270, 90),
