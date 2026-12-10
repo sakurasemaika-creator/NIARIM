@@ -87,6 +87,9 @@ object HardwareVideoEncoder {
                 )
                 setInteger(MediaFormat.KEY_FRAME_RATE, fps)
                 setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, I_FRAME_INTERVAL)
+                // Image入力でも1コマ分の大きさを申告する。申告が無いと入力バッファが
+                // 小さく確保され、コマを受け付けない端末がある。
+                setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, encWidth * encHeight * 3 / 2)
             }
 
         val codec = MediaCodec.createEncoderByType(MIME_TYPE)
@@ -127,7 +130,17 @@ object HardwareVideoEncoder {
                             writeBitmapToYuvImage(bitmap, image, encWidth, encHeight)
                             bitmap.recycle()
                             val pts = nextFrameToSubmit.toLong() * frameDurationUs
-                            codec.queueInputBuffer(inputIndex, 0, 0, pts, 0)
+                            // Image入力でも大きさは0にしない。0だと空のコマとして
+                            // 扱われ、出力も終わりの印も返らない端末がある（実機で
+                            // 1コマでも書き出しが100%の先へ進まなかった）。CTSの
+                            // VideoEncoderDecoderTestと同じく1コマ分の大きさを渡す。
+                            codec.queueInputBuffer(
+                                inputIndex,
+                                0,
+                                encWidth * encHeight * 3 / 2,
+                                pts,
+                                0,
+                            )
                             nextFrameToSubmit++
                             lastProgressMs = System.currentTimeMillis()
                         } else {
