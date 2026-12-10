@@ -1222,11 +1222,16 @@ class IrodoriTtsService {
     double speed = 1.0,
     IrodoriTtsQuality quality = IrodoriTtsQuality.standard,
     int? steps,
+    Map<String, Object?> options = const {},
+    File? originalAudio,
   }) async {
     final trimmed = text.trim();
     if (trimmed.isEmpty) throw ArgumentError.value(text, 'text');
     if (trimmed.length > 3500) throw ArgumentError('Text is too long.');
-    final inferenceSteps = steps ?? _specFor(quality).steps;
+
+    final optionSteps = options['steps'];
+    final inferenceSteps = steps ??
+        (optionSteps is num ? optionSteps.toInt() : _specFor(quality).steps);
     if (inferenceSteps < 1 || inferenceSteps > 40) {
       throw ArgumentError.value(
         inferenceSteps,
@@ -1234,22 +1239,61 @@ class IrodoriTtsService {
         'Must be between 1 and 40.',
       );
     }
+
+    final originalText = options['original_text'];
+    if (originalAudio != null &&
+        (originalText is! String || originalText.trim().isEmpty)) {
+      throw ArgumentError(
+        'An exact original_text transcript is required with original audio.',
+      );
+    }
+    if (originalAudio == null && originalText is String && originalText.isNotEmpty) {
+      throw ArgumentError('original_audio is required with original_text.');
+    }
+    if (originalAudio != null &&
+        (!await originalAudio.exists() ||
+            !originalAudio.path.toLowerCase().endsWith('.wav'))) {
+      throw ArgumentError.value(originalAudio.path, 'originalAudio');
+    }
+
     await load(quality: quality);
     final directory = await _directory();
     final output = File(
       '${directory.path}/speech_${DateTime.now().microsecondsSinceEpoch}.wav',
     );
-    final path = await _channel.invokeMethod<String>('synthesizeToFile', {
-      'text': trimmed,
-      'outputPath': output.path,
-      'speed': speed.clamp(0.25, 4.0),
-      'steps': inferenceSteps,
-    });
-    final file = File(path ?? output.path);
-    if (!await file.exists() || await file.length() <= 44) {
-      throw StateError('Irodori-TTS did not create a valid WAV file.');
+    File? privateOriginalAudio;
+    try {
+      if (originalAudio != null) {
+        privateOriginalAudio = File(
+          '${directory.path}/continuation_${DateTime.now().microsecondsSinceEpoch}.wav',
+        );
+        await originalAudio.copy(privateOriginalAudio.path);
+      }
+
+      final requestOptions = <String, Object?>{
+        'voice': 'niarim_fixed_voice',
+        'language': 'ja',
+        'speed': speed.clamp(0.25, 4.0),
+        'steps': inferenceSteps,
+        ...options,
+      };
+      final path = await _channel.invokeMethod<String>('synthesizeToFile', {
+        'text': trimmed,
+        'outputPath': output.path,
+        'options': requestOptions,
+        if (privateOriginalAudio != null)
+          'originalAudioPath': privateOriginalAudio.path,
+      });
+      final file = File(path ?? output.path);
+      if (!await file.exists() || await file.length() <= 44) {
+        throw StateError('Irodori-TTS did not create a valid WAV file.');
+      }
+      return file;
+    } finally {
+      if (privateOriginalAudio != null && await privateOriginalAudio.exists()) {
+        await privateOriginalAudio.delete();
+      }
     }
-    return file;
   }
 
   /// Export the generated private profile through Android's document picker.
