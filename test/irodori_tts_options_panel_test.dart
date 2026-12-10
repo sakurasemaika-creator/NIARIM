@@ -62,7 +62,7 @@ void main() {
       text: 'こんにちは',
       selection: const TextSelection(baseOffset: 0, extentOffset: 5),
     );
-    final whisper = find.widgetWithText(ActionChip, 'whisper');
+    final whisper = find.widgetWithText(ActionChip, 'ささやく');
     await tester.ensureVisible(whisper);
     await tester.tap(whisper);
     await tester.pump();
@@ -108,7 +108,7 @@ void main() {
     final caption = find.byWidgetPredicate(
       (widget) =>
           widget is TextField &&
-          widget.decoration?.labelText?.contains('voice_caption') == true,
+          widget.decoration?.labelText?.contains('声の特徴を文章で指定') == true,
     );
     expect(caption, findsOneWidget);
     await tester.ensureVisible(caption);
@@ -158,10 +158,10 @@ void main() {
     await tester.tap(section);
     await tester.pumpAndSettle();
 
-    final maxTime = tester.widget<Slider>(
-      find.byKey(const Key('irodoriSlider_cfg_max_t')),
+    await tester.enterText(
+      find.byKey(const Key('irodoriNumber_cfg_max_t')),
+      '0.6',
     );
-    maxTime.onChanged!(0.6);
     await tester.pump();
 
     expect(latest!.parameters['cfg_max_t'], 0.6);
