@@ -470,7 +470,7 @@ jstring synthesize(
         if (option.name == "speed" && option.type == SPEECH_TYPE_FLOAT) {
             char* end = nullptr;
             const double parsed = std::strtod(option.value.c_str(), &end);
-            if (end != option.value.c_str() && *end == '\\0' && std::isfinite(parsed)) {
+            if (end != option.value.c_str() && *end == '\0' && std::isfinite(parsed)) {
                 speed = parsed;
             }
             break;
