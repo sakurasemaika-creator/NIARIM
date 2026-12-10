@@ -1229,6 +1229,7 @@ class IrodoriTtsService {
     if (trimmed.isEmpty) throw ArgumentError.value(text, 'text');
     if (trimmed.length > 3500) throw ArgumentError('Text is too long.');
 
+    // Honor an explicit step override from the v5 options panel.
     final optionSteps = options['steps'];
     final inferenceSteps = steps ??
         (optionSteps is num ? optionSteps.toInt() : _specFor(quality).steps);
