@@ -398,6 +398,7 @@ class IrodoriTtsService {
   }
 
   static const Set<String> _savedSynthesisOptionNames = {
+    'voice',
     'speed',
     'steps',
     'seconds',
