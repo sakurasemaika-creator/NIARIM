@@ -60,6 +60,10 @@ jobs:
       - name: Resolve Flutter dependencies
         run: flutter pub get --enforce-lockfile
 
+      - name: Show Irodori service formatter diff
+        run: |
+          diff -u lib/services/irodori_tts_service.dart <(dart format --output=show lib/services/irodori_tts_service.dart) || true
+
       - name: Check Irodori-only Dart formatting
         run: |
           dart format --output=none --set-exit-if-changed \
