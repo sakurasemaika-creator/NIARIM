@@ -248,6 +248,19 @@ class ProjectService extends ChangeNotifier {
 
   final AutosaveService? _autosaves;
   final Map<String, DateTime> _recoveredFromAutosave = {};
+
+  /// 作品ごとの最終保存時刻。保存は描いている間にも走り、画面全体の
+  /// 通知はしない決まりなので、「最終保存 HH:MM」の表示だけがこれを
+  /// 聞いて追随する。
+  final Map<String, ValueNotifier<DateTime?>> _lastSavedNotifiers = {};
+
+  ValueListenable<DateTime?> lastSavedListenable(String projectId) =>
+      _lastSavedNotifiers.putIfAbsent(
+        projectId,
+        () => ValueNotifier<DateTime?>(
+          _projects.where((p) => p.id == projectId).firstOrNull?.updatedAt,
+        ),
+      );
   final Set<String> _needsArchiveRewrite = {};
 
   /// Report the recovery once when the user first opens the restored work.
@@ -5823,6 +5836,7 @@ class ProjectService extends ChangeNotifier {
         sizeBytes: size,
         updatedAt: keep ? null : updatedAt,
       );
+      _lastSavedNotifiers[projectId]?.value = _projects[i].updatedAt;
     }
   }
 

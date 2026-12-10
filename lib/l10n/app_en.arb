@@ -4612,5 +4612,10 @@
   "filterSelectionTargetNote": "The selection itself is the target. Only filters that reshape it are shown. Filters that only change colours, or draw onto a new layer, do nothing to a selection, so they are hidden.",
   "filterNotForSelection": "This filter cannot be used on the selection itself. Choose a filter that reshapes it, such as a blur, a warp, or pixel art.",
   "layerPanelMenuSelectionFromLayer": "Make selection from layer",
-  "privacyPolicyOnlineLink": "Open the online privacy policy"
+  "privacyPolicyOnlineLink": "Open the online privacy policy",
+  "unsavedChangesTitle": "You have unsaved changes",
+  "unsavedChangesBody": "If you go back now, what you entered will be discarded without being saved. Go back?",
+  "unsavedChangesDiscard": "Discard and go back",
+  "paletteColorRemoved": "Removed the color from the palette",
+  "paletteColorSemantics": "Color {hex}. Tap to select, long-press to remove"
 }

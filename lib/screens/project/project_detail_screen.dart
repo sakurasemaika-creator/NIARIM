@@ -37,6 +37,7 @@ import '../../widgets/project_not_found_view.dart';
 import '../../widgets/project_autosave_notice.dart';
 import '../../widgets/responsive.dart';
 import '../../widgets/help_button.dart';
+import '../../widgets/fallback_back_button.dart';
 import '../../widgets/menu_action_label.dart';
 import '../../widgets/project_duplicated_snack_bar.dart';
 import '../../widgets/project_trash_dialog.dart';
@@ -386,6 +387,8 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
 
     return _lastPage = Scaffold(
       appBar: AppBar(
+        // 履歴が無いとき（直接開いたとき）はホームへ戻れるようにする。
+        leading: const FallbackBackButton(fallbackPath: '/home'),
         // 長い作品名は「…」で切れるので、押すと全部の名前を出す。
         title: DataTitle(project.name),
         actions: [

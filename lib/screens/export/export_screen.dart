@@ -24,6 +24,7 @@ import '../../widgets/labeled_slider.dart';
 import '../../widgets/progress_dialog.dart';
 import '../../widgets/responsive.dart';
 import '../../widgets/help_button.dart';
+import '../../widgets/fallback_back_button.dart';
 import '../../config/accent_text_theme.dart';
 import '../../config/font_fallback.dart';
 import '../home/widgets/exported_work_thumbnail_dialog.dart';
@@ -198,6 +199,8 @@ class _ExportScreenState extends State<ExportScreen> {
         0;
     return Scaffold(
       appBar: AppBar(
+        // 履歴が無いとき（直接開いたとき）はホームへ戻れるようにする。
+        leading: const FallbackBackButton(fallbackPath: '/home'),
         title: FitOrHideTitle(l10n.exportScreenTitle),
         actions: const [HelpButton(topic: '動画書き出し（MP4）')],
       ),

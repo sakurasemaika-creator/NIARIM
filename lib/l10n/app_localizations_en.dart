@@ -13507,4 +13507,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyPolicyOnlineLink => 'Open the online privacy policy';
+
+  @override
+  String get unsavedChangesTitle => 'You have unsaved changes';
+
+  @override
+  String get unsavedChangesBody =>
+      'If you go back now, what you entered will be discarded without being saved. Go back?';
+
+  @override
+  String get unsavedChangesDiscard => 'Discard and go back';
+
+  @override
+  String get paletteColorRemoved => 'Removed the color from the palette';
+
+  @override
+  String paletteColorSemantics(String hex) {
+    return 'Color $hex. Tap to select, long-press to remove';
+  }
 }

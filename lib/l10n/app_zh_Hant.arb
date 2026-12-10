@@ -4560,5 +4560,10 @@
   "filterSelectionTargetNote": "目標是選取範圍本身。僅顯示能改變其形狀的濾鏡。只改變顏色或繪製到新圖層的濾鏡對選取範圍不起作用，因此已隱藏。",
   "filterNotForSelection": "此濾鏡不能用於選取範圍本身。請選擇能改變其形狀的濾鏡，例如模糊、變形或像素畫。",
   "layerPanelMenuSelectionFromLayer": "從圖層建立選區",
-  "privacyPolicyOnlineLink": "開啟線上私隱政策"
+  "privacyPolicyOnlineLink": "開啟線上私隱政策",
+  "unsavedChangesTitle": "有未儲存的變更",
+  "unsavedChangesBody": "現在返回的話，輸入的內容將不會儲存並會被捨棄。要返回嗎？",
+  "unsavedChangesDiscard": "捨棄並返回",
+  "paletteColorRemoved": "已從色票中刪除該顏色",
+  "paletteColorSemantics": "顏色 {hex}。點按選擇，長按刪除"
 }

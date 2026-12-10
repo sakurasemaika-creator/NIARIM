@@ -13757,4 +13757,23 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get privacyPolicyOnlineLink =>
       'Ouvrir la politique de confidentialité en ligne';
+
+  @override
+  String get unsavedChangesTitle =>
+      'Vous avez des modifications non enregistrées';
+
+  @override
+  String get unsavedChangesBody =>
+      'Si vous revenez maintenant, votre saisie sera abandonnée sans être enregistrée. Revenir ?';
+
+  @override
+  String get unsavedChangesDiscard => 'Abandonner et revenir';
+
+  @override
+  String get paletteColorRemoved => 'La couleur a été retirée de la palette';
+
+  @override
+  String paletteColorSemantics(String hex) {
+    return 'Couleur $hex. Touchez pour choisir, appui long pour retirer';
+  }
 }

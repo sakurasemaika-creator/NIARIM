@@ -4560,5 +4560,10 @@
   "filterSelectionTargetNote": "El objetivo es la propia selección. Solo se muestran los filtros que le cambian la forma. Los que solo cambian los colores o dibujan en una capa nueva no afectan a una selección, así que están ocultos.",
   "filterNotForSelection": "Este filtro no se puede usar en la propia selección. Elige un filtro que le cambie la forma, como un desenfoque, una deformación o el arte de píxeles.",
   "layerPanelMenuSelectionFromLayer": "Crear selección desde la capa",
-  "privacyPolicyOnlineLink": "Abrir la política de privacidad en línea"
+  "privacyPolicyOnlineLink": "Abrir la política de privacidad en línea",
+  "unsavedChangesTitle": "Tienes cambios sin guardar",
+  "unsavedChangesBody": "Si vuelves ahora, lo que escribiste se descartará sin guardarse. ¿Quieres volver?",
+  "unsavedChangesDiscard": "Descartar y volver",
+  "paletteColorRemoved": "Se eliminó el color de la paleta",
+  "paletteColorSemantics": "Color {hex}. Toca para seleccionar, mantén pulsado para eliminar"
 }

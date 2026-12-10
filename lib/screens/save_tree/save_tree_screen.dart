@@ -19,6 +19,7 @@ import '../../models/save_node.dart';
 import '../../widgets/action_beside_or_below.dart';
 import '../../widgets/responsive.dart';
 import '../../widgets/help_button.dart';
+import '../../widgets/fallback_back_button.dart';
 import '../../widgets/projects_load_failure_notice.dart';
 import '../../widgets/confirm_delete.dart';
 import '../../widgets/ad_banner_mock_widget.dart';
@@ -160,6 +161,8 @@ class _SaveTreeScreenState extends State<SaveTreeScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        // 履歴が無いとき（直接開いたとき）はホームへ戻れるようにする。
+        leading: const FallbackBackButton(fallbackPath: '/home'),
         title: SaveScreenTitle(
           _showAutosaves
               ? l10n.helpAutoSaveTitle

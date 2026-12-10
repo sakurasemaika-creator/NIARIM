@@ -28,6 +28,7 @@ import '../../config/accent_text_theme.dart';
 import '../../config/signal_colors.dart';
 import '../../utils/immersive_mode.dart';
 import '../../widgets/project_autosave_notice.dart';
+import '../../widgets/last_saved_label.dart';
 import '../../utils/app_error_reporter.dart';
 import '../../utils/file_failure_reason.dart';
 import '../../widgets/keyframe_preview.dart';
@@ -2252,6 +2253,17 @@ class _TimelineScreenState extends State<TimelineScreen> {
                       outerConstraints.maxHeight >= 520) {
                     return _buildPcTimelineWorkspace(l10n);
                   }
+                  // 横向きで高さが足りない画面（760×360・568×320等）は
+                  // 左右に分ける。縦に積むと固定の行（シークバーから
+                  // フレーム一覧まで）だけで高さを使い切り、プレビューが
+                  // 数十pxに潰れる・消えるため。
+                  if (outerConstraints.maxWidth > outerConstraints.maxHeight &&
+                      outerConstraints.maxHeight < 520) {
+                    return _buildLandscapeTimelineWorkspace(
+                      l10n,
+                      outerConstraints,
+                    );
+                  }
                   return Column(
                     children: [
                       _buildTopBar(),
@@ -2326,6 +2338,57 @@ class _TimelineScreenState extends State<TimelineScreen> {
       ),
     );
     return _withSystemBack(context, screen);
+  }
+
+  /// 横向きで高さが足りない画面の並び：左にプレビューと再生の操作、
+  /// 右にツールバー・シーンチップ・フレーム一覧・トラック。
+  Widget _buildLandscapeTimelineWorkspace(
+    AppLocalizations l10n,
+    BoxConstraints outer,
+  ) {
+    final previewWidth = (outer.maxWidth * 0.45).clamp(240.0, 420.0);
+    return Column(
+      children: [
+        _buildTopBar(),
+        Expanded(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                width: previewWidth,
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: _buildPreviewBand(
+                        aspect: _previewAspect(context.watch<ProjectService>()),
+                        inFullscreen: false,
+                      ),
+                    ),
+                    _buildSeekBar(),
+                    _buildPlaybackControls(),
+                  ],
+                ),
+              ),
+              const VerticalDivider(width: 1),
+              Expanded(
+                child: Column(
+                  children: [
+                    _buildToolbar(),
+                    _buildSceneTabs(),
+                    if (_isEditPanelOpen)
+                      Expanded(child: _buildEditPanel())
+                    else ...[
+                      ..._buildTimelineTrackHeader(l10n),
+                      Expanded(child: _buildTimelineTrackRows(l10n)),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 
   List<Widget> _buildTimelineTracks(AppLocalizations l10n) => [
@@ -4092,9 +4155,21 @@ class _TimelineScreenState extends State<TimelineScreen> {
         softWrap: false,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: FitOrHideTitle(
-            projectName,
-            key: const Key('timelineTopBarTitle'),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              FitOrHideTitle(
+                projectName,
+                key: const Key('timelineTopBarTitle'),
+              ),
+              // 最終保存の時刻を作品名の下に小さく出す。
+              LastSavedLabel(
+                savedAt: context.read<ProjectService>().lastSavedListenable(
+                  widget.projectId,
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -5429,7 +5504,16 @@ class _TimelineScreenState extends State<TimelineScreen> {
     // 帯の高さは、シーンの名前（11px）が文字の大きさの設定で大きくなった分
     // だけ広げる（36pxに固定していて、文字2倍でチップの上下が切れた）。
     final grown = MediaQuery.textScalerOf(context).scale(11) - 11;
-    final tabsHeight = 36 + math.max(0.0, grown) * 1.6;
+    // 警告マークの押せる所（40px）が入る高さにする（マークが無い
+    // ときは今までどおり36px）。
+    final hasOutdatedScene = scenes.any(
+      (scene) => projectService.sceneHasOutdatedAutofillLayers(
+        widget.projectId,
+        scene.id,
+      ),
+    );
+    final tabsHeight =
+        (hasOutdatedScene ? 48.0 : 36.0) + math.max(0.0, grown) * 1.6;
     return SizedBox(
       height: _isSceneCursorActive ? tabsHeight + 56 : tabsHeight,
       child: Stack(
@@ -5587,17 +5671,30 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                             widget.projectId,
                                             scene.id,
                                           ))
-                                        GestureDetector(
+                                        Semantics(
+                                          button: true,
+                                          label: AppLocalizations.of(
+                                            context,
+                                          )!.layerPanelAutofillMarkTooltip,
                                           onTap: () =>
                                               _showAutofillUpdateHelp(context),
-                                          child: Padding(
-                                            padding: EdgeInsets.only(left: 4),
-                                            child: Icon(
-                                              Icons.error,
-                                              color: ThemeService
-                                                  .activeColorScheme
-                                                  .tertiary,
-                                              size: 12,
+                                          child: GestureDetector(
+                                            behavior: HitTestBehavior.opaque,
+                                            onTap: () =>
+                                                _showAutofillUpdateHelp(
+                                                  context,
+                                                ),
+                                            // 見た目は12pxのまま、押せる所は40px。
+                                            child: SizedBox(
+                                              width: 40,
+                                              height: 40,
+                                              child: Icon(
+                                                Icons.error,
+                                                color: ThemeService
+                                                    .activeColorScheme
+                                                    .tertiary,
+                                                size: 12,
+                                              ),
                                             ),
                                           ),
                                         ),
@@ -6478,17 +6575,38 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                               Positioned(
                                                 left: 1,
                                                 top: 1,
-                                                child: GestureDetector(
+                                                child: Semantics(
+                                                  button: true,
+                                                  label: AppLocalizations.of(
+                                                    context,
+                                                  )!.layerPanelAutofillMarkTooltip,
                                                   onTap: () =>
                                                       _showAutofillUpdateHelp(
                                                         context,
                                                       ),
-                                                  child: Icon(
-                                                    Icons.error,
-                                                    color: ThemeService
-                                                        .activeColorScheme
-                                                        .tertiary,
-                                                    size: 10,
+                                                  child: GestureDetector(
+                                                    behavior:
+                                                        HitTestBehavior.opaque,
+                                                    onTap: () =>
+                                                        _showAutofillUpdateHelp(
+                                                          context,
+                                                        ),
+                                                    // 見た目は10pxのまま、押せる所は40px。
+                                                    child: SizedBox(
+                                                      width: 40,
+                                                      height: 40,
+                                                      child: Align(
+                                                        alignment:
+                                                            Alignment.topLeft,
+                                                        child: Icon(
+                                                          Icons.error,
+                                                          color: ThemeService
+                                                              .activeColorScheme
+                                                              .tertiary,
+                                                          size: 10,
+                                                        ),
+                                                      ),
+                                                    ),
                                                   ),
                                                 ),
                                               ),

@@ -24,6 +24,7 @@ import '../../widgets/grouped_sheet.dart';
 import '../../widgets/icon_notice.dart';
 import '../../widgets/keep_together_text.dart' show wordsText;
 import '../../widgets/responsive.dart';
+import '../../widgets/unsaved_changes_guard.dart';
 import 'community_error_text.dart';
 import 'widgets/community_thumbnail_placeholder.dart';
 
@@ -101,6 +102,7 @@ class _CommunityWorkYoutubeSettingsScreenState
   String? _token;
   bool _loading = true;
   bool _saving = false;
+  bool _discardPromptOpen = false;
   _Problem? _loadProblem;
 
   /// Why the last save did not happen, shown above the save button.
@@ -460,52 +462,70 @@ class _CommunityWorkYoutubeSettingsScreenState
     navigator.pop(CommunityYoutubeSettingsSaved(work));
   }
 
+  /// 未保存の変更があるまま戻ろうとしたら、破棄してよいか聞く。
+  Future<void> _confirmDiscardAndPop() async {
+    if (_discardPromptOpen || _saving) return;
+    _discardPromptOpen = true;
+    try {
+      final discard = await showUnsavedChangesDiscardDialog(context);
+      if (discard && mounted) Navigator.of(context).pop();
+    } finally {
+      _discardPromptOpen = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final settings = _settings;
-    return Scaffold(
-      appBar: AppBar(
-        title: FitOrHideTitle(l10n.communityWorkYoutubeSettingsTitle),
-      ),
-      // Why a save did not happen is shown right above the button that was
-      // pressed (at the end of the form it was out of sight).
-      bottomNavigationBar: settings == null
-          ? null
-          : BottomActionBar(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (_saveProblem case final problem?) ...[
-                    IconNotice.caution(
-                      problem,
-                      key: const Key('communityYoutubeSettingsSaveProblem'),
-                      keep: _saveProblemKeep,
-                      liveRegion: true,
+    return PopScope(
+      canPop: !_saving && !_changed,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_saving && _changed) _confirmDiscardAndPop();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: FitOrHideTitle(l10n.communityWorkYoutubeSettingsTitle),
+        ),
+        // Why a save did not happen is shown right above the button that was
+        // pressed (at the end of the form it was out of sight).
+        bottomNavigationBar: settings == null
+            ? null
+            : BottomActionBar(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_saveProblem case final problem?) ...[
+                      IconNotice.caution(
+                        problem,
+                        key: const Key('communityYoutubeSettingsSaveProblem'),
+                        keep: _saveProblemKeep,
+                        liveRegion: true,
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    FilledButton(
+                      key: const Key('communityYoutubeSettingsSave'),
+                      onPressed: _saving || !_changed ? null : _save,
+                      child: _saving
+                          ? const SizedBox.square(
+                              dimension: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text(l10n.commonSave),
                     ),
-                    const SizedBox(height: 8),
                   ],
-                  FilledButton(
-                    key: const Key('communityYoutubeSettingsSave'),
-                    onPressed: _saving || !_changed ? null : _save,
-                    child: _saving
-                        ? const SizedBox.square(
-                            dimension: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(l10n.commonSave),
-                  ),
-                ],
+                ),
               ),
-            ),
-      body: desktopCentered(
-        context,
-        _loading
-            ? const Center(child: CircularProgressIndicator())
-            : settings == null
-            ? _buildLoadProblem(context, l10n)
-            : _buildForm(context, l10n, settings),
+        body: desktopCentered(
+          context,
+          _loading
+              ? const Center(child: CircularProgressIndicator())
+              : settings == null
+              ? _buildLoadProblem(context, l10n)
+              : _buildForm(context, l10n, settings),
+        ),
       ),
     );
   }

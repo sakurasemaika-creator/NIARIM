@@ -537,6 +537,32 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
   /// パレットセクション（「ユーザーが任意の色を登録できる」
   /// 「パレットの作成・名前変更・削除が可能」「複数パレットを切替えて使用」
   /// 「色の追加・削除・ドラッグで並び替えが可能」「お気に入り登録に対応」）。
+  /// 色見本の長押し削除。誤って消しても戻せるよう、取り消し付きの
+  /// 知らせを出す（以前は即削除で復元できなかった）。
+  void _removePaletteColor(
+    BuildContext context,
+    AppLocalizations l10n,
+    PaletteService paletteService,
+    String paletteId,
+    int index,
+    int argb,
+  ) {
+    paletteService.removeColorFromPalette(paletteId, index);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(l10n.paletteColorRemoved),
+        action: SnackBarAction(
+          label: l10n.commonUndo,
+          onPressed: () =>
+              paletteService.insertColorIntoPalette(paletteId, index, argb),
+        ),
+      ),
+    );
+  }
+
   Widget _paletteSection(
     BuildContext context,
     AppLocalizations l10n,
@@ -621,22 +647,55 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
           )
         else
           Wrap(
-            spacing: docked ? 6 : 8,
-            runSpacing: docked ? 6 : 8,
+            // 見た目の丸は28〜30pxのまま、押せる所は44px取る
+            // （以前は丸そのものが当たりで、長押し削除が隣の色へ
+            // 誤爆した）。隙間は当たり同士が重ならない分だけ空ける。
+            spacing: 2,
+            runSpacing: 2,
             children: [
               for (int i = 0; i < active.colors.length; i++)
-                GestureDetector(
+                Semantics(
+                  button: true,
+                  label: l10n.paletteColorSemantics(
+                    '#${(active.colors[i] & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}',
+                  ),
                   onTap: () => _applyColor(Color(active.colors[i])),
-                  onLongPress: () =>
-                      paletteService.removeColorFromPalette(active.id, i),
-                  child: Container(
-                    width: docked ? 30 : 28,
-                    height: docked ? 30 : 28,
-                    decoration: BoxDecoration(
-                      color: Color(active.colors[i]),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Theme.of(context).colorScheme.outlineVariant,
+                  onLongPress: () => _removePaletteColor(
+                    context,
+                    l10n,
+                    paletteService,
+                    active.id,
+                    i,
+                    active.colors[i],
+                  ),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _applyColor(Color(active.colors[i])),
+                    onLongPress: () => _removePaletteColor(
+                      context,
+                      l10n,
+                      paletteService,
+                      active.id,
+                      i,
+                      active.colors[i],
+                    ),
+                    child: SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: Center(
+                        child: Container(
+                          width: docked ? 30 : 28,
+                          height: docked ? 30 : 28,
+                          decoration: BoxDecoration(
+                            color: Color(active.colors[i]),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.outlineVariant,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),

@@ -39,10 +39,14 @@ class CommunityOrientationSwitch extends StatelessWidget {
     required this.onChanged,
     this.keyPrefix = 'communityOrientation',
     this.padding = const EdgeInsets.symmetric(horizontal: 12),
+    this.compact = false,
   });
 
   /// 上下の空きを含めた高さ（見える切り替えは40px。上下の4pxずつも押せる所）。
   static const double height = 48;
+
+  /// 横向きで高さが足りない画面用の高さ。
+  static const double compactHeight = 40;
 
   final CommunityOrientation value;
 
@@ -54,11 +58,14 @@ class CommunityOrientationSwitch extends StatelessWidget {
 
   final EdgeInsetsGeometry padding;
 
+  /// 横向きで高さが足りない画面では帯を薄くする。
+  final bool compact;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return SizedBox(
-      height: height,
+      height: compact ? compactHeight : height,
       child: Padding(
         padding: padding,
         child: Center(
@@ -70,8 +77,10 @@ class CommunityOrientationSwitch extends StatelessWidget {
               expandedInsets: EdgeInsets.zero,
               // 見える形は40pxのまま、押せる所は上下の空きまで含めて48px
               // （shrinkWrapでは40pxしか押せなかった）。
-              style: const ButtonStyle(
-                visualDensity: VisualDensity.standard,
+              style: ButtonStyle(
+                visualDensity: compact
+                    ? VisualDensity.compact
+                    : VisualDensity.standard,
                 tapTargetSize: MaterialTapTargetSize.padded,
               ),
               segments: [

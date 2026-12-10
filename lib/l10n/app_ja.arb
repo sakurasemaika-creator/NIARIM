@@ -8216,5 +8216,17 @@
   "filterSelectionTargetNote": "選択範囲そのものが対象です。形を変えるフィルターだけが使えます。色だけを変えるものや、新しいレイヤーへ描くものは、選択範囲には効かないため表示していません。",
   "filterNotForSelection": "このフィルターは選択範囲そのものには使えません。形を変えるフィルター（ぼかし・ゆがみ・ドット絵など）を選んでください。",
   "layerPanelMenuSelectionFromLayer": "選択範囲にする",
-  "privacyPolicyOnlineLink": "オンライン版のプライバシーポリシーを開く"
+  "privacyPolicyOnlineLink": "オンライン版のプライバシーポリシーを開く",
+  "unsavedChangesTitle": "保存していない変更があります",
+  "unsavedChangesBody": "このまま戻ると、入力した内容は保存されずに消えます。戻りますか？",
+  "unsavedChangesDiscard": "破棄して戻る",
+  "paletteColorRemoved": "パレットから色を削除しました",
+  "paletteColorSemantics": "色 {hex}。タップで選択、長押しで削除",
+  "@paletteColorSemantics": {
+    "placeholders": {
+      "hex": {
+        "type": "String"
+      }
+    }
+  }
 }

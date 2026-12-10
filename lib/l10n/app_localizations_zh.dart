@@ -12421,6 +12421,23 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get privacyPolicyOnlineLink => '打开在线隐私政策';
+
+  @override
+  String get unsavedChangesTitle => '有未保存的更改';
+
+  @override
+  String get unsavedChangesBody => '现在返回的话，输入的内容将不会保存并会被丢弃。要返回吗？';
+
+  @override
+  String get unsavedChangesDiscard => '丢弃并返回';
+
+  @override
+  String get paletteColorRemoved => '已从调色板中删除该颜色';
+
+  @override
+  String paletteColorSemantics(String hex) {
+    return '颜色 $hex。点按选择，长按删除';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -24843,4 +24860,21 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get privacyPolicyOnlineLink => '開啟線上私隱政策';
+
+  @override
+  String get unsavedChangesTitle => '有未儲存的變更';
+
+  @override
+  String get unsavedChangesBody => '現在返回的話，輸入的內容將不會儲存並會被捨棄。要返回嗎？';
+
+  @override
+  String get unsavedChangesDiscard => '捨棄並返回';
+
+  @override
+  String get paletteColorRemoved => '已從色票中刪除該顏色';
+
+  @override
+  String paletteColorSemantics(String hex) {
+    return '顏色 $hex。點按選擇，長按刪除';
+  }
 }

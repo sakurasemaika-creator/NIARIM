@@ -137,6 +137,20 @@ void main() {
     });
   }
 
+  // 横向きで高さが足りない画面では左右に分け、プレビューが潰れない
+  // （760×360で約64×36px、568×320では消えていた）。
+  for (final screen in [const Size(760, 360), const Size(568, 320)]) {
+    testWidgets('the timeline preview stays large in short landscape '
+        '(${screen.width.toInt()}x${screen.height.toInt()})', (tester) async {
+      await openTimeline(tester, screen: screen);
+      final area = tester.getSize(find.byKey(const Key('timelinePreviewArea')));
+      expect(area.height, greaterThan(110), reason: 'preview height');
+      expect(area.width, greaterThan(200), reason: 'preview width');
+      expect(find.byKey(const Key('timelineExportButton')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   // 作品広場の作品の詳細（画面名「作品詳細」）の再生欄のつまみ。
   for (final screen in [const Size(390, 844), const Size(844, 390)]) {
     testWidgets('the community work preview follows a finger '
@@ -176,7 +190,9 @@ void main() {
       if (screen.height > screen.width) {
         expect(handleTop(), closeTo(start + 80, 0.5), reason: 'dragged down');
       } else {
-        expect(handleTop(), greaterThan(start + 30), reason: 'dragged down');
+        // 横向きの初期高さは上部バーの下ほぼいっぱい（最大）なので、
+        // 下へはもう伸びない。
+        expect(handleTop(), closeTo(start, 0.5), reason: 'already largest');
       }
       // The grip's bar stays on the screen at the largest height.
       expect(
@@ -185,8 +201,14 @@ void main() {
         lessThanOrEqualTo(screen.height),
       );
       // Up to YouTube's 200px: the 20px from the default height all count.
+      // 横向きは初期高さが最大（390px画面で254px）なので、200pxまで
+      // 54px縮む。
       await fingerDrag(tester, handle, -120);
-      expect(handleTop(), closeTo(start - 20, 0.5), reason: 'dragged up');
+      expect(
+        handleTop(),
+        closeTo(screen.height > screen.width ? start - 20 : start - 54, 0.5),
+        reason: 'dragged up',
+      );
       expect(tester.takeException(), isNull);
     });
   }

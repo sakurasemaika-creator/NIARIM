@@ -1106,17 +1106,29 @@ class _LayerPanelState extends State<LayerPanel> {
                                   FirstUseTooltip(
                                     tooltipKey: 'autofill_mark',
                                     message: l10n.layerPanelAutofillMarkTooltip,
-                                    child: GestureDetector(
+                                    child: Semantics(
+                                      button: true,
+                                      label: l10n.layerPanelAutofillMarkTooltip,
                                       onTap: () =>
                                           _showAutofillDialog(context, layer),
-                                      onLongPress: () =>
-                                          _showAutofillUpdateHelp(context),
-                                      child: Icon(
-                                        Icons.error,
-                                        color: ThemeService
-                                            .activeColorScheme
-                                            .tertiary,
-                                        size: 14,
+                                      child: GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
+                                        onTap: () =>
+                                            _showAutofillDialog(context, layer),
+                                        onLongPress: () =>
+                                            _showAutofillUpdateHelp(context),
+                                        // 見た目は14pxのまま、押せる所は40px。
+                                        child: SizedBox(
+                                          width: 40,
+                                          height: 40,
+                                          child: Icon(
+                                            Icons.error,
+                                            color: ThemeService
+                                                .activeColorScheme
+                                                .tertiary,
+                                            size: 14,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),

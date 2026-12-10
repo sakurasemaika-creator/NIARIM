@@ -277,6 +277,21 @@ class PaletteService extends ChangeNotifier {
     await _persistPalettes();
     notifyListeners();
   }
+
+  /// 削除の取り消し用に、元の位置へ色を戻す。
+  Future<void> insertColorIntoPalette(
+    String paletteId,
+    int index,
+    int argb,
+  ) async {
+    final idx = _palettes.indexWhere((p) => p.id == paletteId);
+    if (idx < 0) return;
+    final colors = List<int>.from(_palettes[idx].colors);
+    colors.insert(index.clamp(0, colors.length), argb);
+    _palettes[idx] = _palettes[idx].copyWith(colors: colors);
+    await _persistPalettes();
+    notifyListeners();
+  }
 }
 
 /// 引き継ぎ（.niatra）でパレットを合わせる決まり（カラーピッカーと

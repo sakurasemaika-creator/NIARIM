@@ -14,6 +14,7 @@ import 'package:provider/provider.dart';
 
 import '../../widgets/layer_locked_notice.dart';
 import '../../widgets/project_autosave_notice.dart';
+import '../../widgets/last_saved_label.dart';
 import '../../services/save_tree_service.dart';
 import '../../services/first_use_tooltip_service.dart';
 import '../save_tree/widgets/save_thumbnail_capture.dart';
@@ -1856,6 +1857,22 @@ class _CanvasScreenState extends State<CanvasScreen> {
               AppLocalizations.of(context)!.windowHeightRecommendation,
             ),
             duration: const Duration(seconds: 5),
+            // 下端に張り付くとフレームストリップを覆うので、その上へ
+            // 浮かせる。
+            behavior: SnackBarBehavior.floating,
+            margin: EdgeInsets.fromLTRB(
+              // 広い画面でも横いっぱいに伸ばさず、中央に560pxまで。
+              ((MediaQuery.sizeOf(context).width - 560) / 2).clamp(
+                16.0,
+                double.infinity,
+              ),
+              0,
+              ((MediaQuery.sizeOf(context).width - 560) / 2).clamp(
+                16.0,
+                double.infinity,
+              ),
+              FrameStripWidget.desktopHeight + 16,
+            ),
           ),
         );
       });
@@ -5395,6 +5412,17 @@ class _CanvasScreenState extends State<CanvasScreen> {
           tooltip: l10n.commonRedo,
           onPressed: canRedo ? () => _applyArtworkHistory(redo: true) : null,
         ),
+        Padding(
+          padding: const EdgeInsets.only(left: 8),
+          child: Center(
+            child: LastSavedLabel(
+              savedAt: context.read<ProjectService>().lastSavedListenable(
+                widget.projectId,
+              ),
+              color: PcWorkspaceColors.of(context).onChrome,
+            ),
+          ),
+        ),
       ],
       trailing: [
         // 表示だけの左右反転（スマホの上部バーと同じ切り替え）。上下の反転は
@@ -5676,7 +5704,19 @@ class _CanvasScreenState extends State<CanvasScreen> {
             children: [
               items[0],
               items[1],
-              const Spacer(),
+              // 空いていた真ん中に最終保存の時刻を小さく出す
+              // （狭い画面では出さない）。
+              Expanded(
+                child: width >= 400
+                    ? Center(
+                        child: LastSavedLabel(
+                          savedAt: context
+                              .read<ProjectService>()
+                              .lastSavedListenable(widget.projectId),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
               items[2],
               items[3],
               items[4],

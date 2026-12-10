@@ -1419,12 +1419,16 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
         // ReorderableListViewを使う（フィルタ中はインデックスが元リストとずれるため）
         : _partSearchQuery.isNotEmpty
         ? ListView.builder(
-            padding: const EdgeInsets.only(bottom: 80),
+            padding: EdgeInsets.only(
+              bottom: 80 + MediaQuery.paddingOf(context).bottom,
+            ),
             itemCount: filteredParts.length,
             itemBuilder: (context, index) => _partTile(filteredParts[index]),
           )
         : ReorderableListView.builder(
-            padding: const EdgeInsets.only(bottom: 80),
+            padding: EdgeInsets.only(
+              bottom: 80 + MediaQuery.paddingOf(context).bottom,
+            ),
             // ドラッグハンドルを行末に明示アイコンとして置くため、
             // 既定のドラッグハンドル（行全体の長押しで開始・ハンドル
             // アイコンなし）は無効化する。他の並べ替え可能な一覧

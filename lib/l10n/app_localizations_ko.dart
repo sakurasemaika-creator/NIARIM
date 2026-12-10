@@ -12651,4 +12651,21 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get privacyPolicyOnlineLink => '온라인 개인정보 처리방침 열기';
+
+  @override
+  String get unsavedChangesTitle => '저장하지 않은 변경 사항이 있습니다';
+
+  @override
+  String get unsavedChangesBody => '지금 돌아가면 입력한 내용이 저장되지 않고 사라집니다. 돌아갈까요?';
+
+  @override
+  String get unsavedChangesDiscard => '버리고 돌아가기';
+
+  @override
+  String get paletteColorRemoved => '팔레트에서 색상을 삭제했습니다';
+
+  @override
+  String paletteColorSemantics(String hex) {
+    return '색상 $hex. 탭하면 선택, 길게 누르면 삭제';
+  }
 }

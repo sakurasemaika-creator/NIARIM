@@ -263,8 +263,10 @@ void main() {
     expect(narrowPreview.top, closeTo(narrowRight.top, 2));
     expect(narrowLeft.bottom, lessThanOrEqualTo(narrowFrames.top + 1));
     expect(narrowRight.bottom, lessThanOrEqualTo(narrowFrames.top + 1));
-    expect(narrowColor.width, closeTo(narrowLayers.width, 1));
-    expect(narrowPreview.width, closeTo(narrowColor.width, 1));
+    // カラーは左ドック既定（ブラシと同じ列）、ナビゲーターとレイヤーは
+    // 右ドック既定なので、同じ列同士の幅がそろう。
+    expect(narrowColor.width, closeTo(narrowBrush.width, 1));
+    expect(narrowPreview.width, closeTo(narrowLayers.width, 1));
 
     tester.view.physicalSize = const Size(1500, 900);
     await _settle(tester);
@@ -488,6 +490,11 @@ void main() {
       CanvasDockPanel.penSubTool,
       toRight: true,
     );
+    // カラーも左ドック既定なので、左を空にするには一緒に右へ移す。
+    await settings.moveDesktopDockPanel(
+      CanvasDockPanel.colorPicker,
+      toRight: true,
+    );
     await _shot(tester, root, '31_canvas_left_empty');
     expect(find.byKey(const ValueKey('desktopLeftDockScroll')), findsNothing);
     final toLeft = await tester.startGesture(
@@ -585,6 +592,11 @@ void main() {
     await _shot(tester, root, '39_preview_before_move');
     await settings.moveDesktopDockPanel(
       CanvasDockPanel.penSubTool,
+      toRight: true,
+    );
+    // カラーも左ドック既定なので、左を空にするには一緒に右へ移す。
+    await settings.moveDesktopDockPanel(
+      CanvasDockPanel.colorPicker,
       toRight: true,
     );
     await _shot(tester, root, '40_preview_left_empty');
@@ -730,7 +742,9 @@ void main() {
     await settings.setDesktopDockCollapsed(CanvasDockPanel.penSubTool, true);
     await _settle(tester);
     final source = find.byKey(const ValueKey('dockCollapsedDrag-penSubTool'));
-    final target = find.byKey(const ValueKey('dockTarget-colorPicker'));
+    // 左手モードではカラーは物理右側（ブラシと同じ側）なので、
+    // 物理左側のナビゲーターへドラッグする。
+    final target = find.byKey(const ValueKey('dockTarget-canvasPreview'));
     await tester.drag(
       source,
       tester.getCenter(target) - tester.getCenter(source),

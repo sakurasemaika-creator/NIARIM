@@ -4560,5 +4560,10 @@
   "filterSelectionTargetNote": "C’est la sélection elle-même qui est ciblée. Seuls les filtres qui en changent la forme sont affichés. Ceux qui ne changent que les couleurs, ou qui dessinent sur un nouveau calque, n’ont aucun effet sur une sélection : ils sont donc masqués.",
   "filterNotForSelection": "Ce filtre ne peut pas s’appliquer à la sélection elle-même. Choisissez un filtre qui en change la forme, comme un flou, une déformation ou le pixel art.",
   "layerPanelMenuSelectionFromLayer": "Créer une sélection depuis le calque",
-  "privacyPolicyOnlineLink": "Ouvrir la politique de confidentialité en ligne"
+  "privacyPolicyOnlineLink": "Ouvrir la politique de confidentialité en ligne",
+  "unsavedChangesTitle": "Vous avez des modifications non enregistrées",
+  "unsavedChangesBody": "Si vous revenez maintenant, votre saisie sera abandonnée sans être enregistrée. Revenir ?",
+  "unsavedChangesDiscard": "Abandonner et revenir",
+  "paletteColorRemoved": "La couleur a été retirée de la palette",
+  "paletteColorSemantics": "Couleur {hex}. Touchez pour choisir, appui long pour retirer"
 }

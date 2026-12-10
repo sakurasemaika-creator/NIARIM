@@ -45,6 +45,7 @@ import '../../widgets/first_that_fits.dart';
 import '../../widgets/typing_dialog_inset.dart';
 import 'widgets/community_work_counts.dart';
 import '../../widgets/drag_handle_bar.dart';
+import '../../widgets/fallback_back_button.dart';
 
 /// 作品詳細画面（別ルート、`/community/work/:id`）。
 /// 横画面フローティングプレビューの「詳細へ」と縦画面の詳細情報アイコンは
@@ -750,7 +751,31 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
   /// 従来どおり動画が欄の幅いっぱいに収まる高さ（画面高55%まで）。
   double _defaultPreviewHeightFor(CommunityWork work) {
     final screen = MediaQuery.sizeOf(context);
-    if (screen.width < 1024) return _defaultPreviewHeight;
+    if (screen.width < 1024) {
+      // 横向き・タブレットでは220px固定だと動画が小さく、左右に大きな
+      // 空きが残った。欄の幅いっぱいになる高さを基本にし、横向きでは
+      // 上部バーの下ほぼいっぱいまで、タブレット縦では画面高の55%まで。
+      if (screen.width > screen.height) {
+        final fillsWidth =
+            _contentWidth() / CommunityPreviewService.aspectOf(work);
+        // 見本の注記とつまみが画面に残る分を引く。
+        final room =
+            screen.height -
+            MediaQuery.paddingOf(context).vertical -
+            kToolbarHeight -
+            80;
+        return math.max(_defaultPreviewHeight, math.min(fillsWidth, room));
+      }
+      if (screen.width >= 600) {
+        final fillsWidth =
+            _contentWidth() / CommunityPreviewService.aspectOf(work);
+        return math.max(
+          _defaultPreviewHeight,
+          math.min(fillsWidth, screen.height * 0.55),
+        );
+      }
+      return _defaultPreviewHeight;
+    }
     if (_threeColumn) {
       return math.min(_contentWidth() * 9 / 16, screen.height * 0.65);
     }
@@ -777,7 +802,10 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
       math.min(fillsWidth, shown),
     );
     // 3カラムでは初期の16:9の高さまで必ず伸ばせるようにする。
-    if (!_threeColumn) return base;
+    if (!_threeColumn) {
+      // 横向き・タブレットの初期高さ（幅いっぱい）まで必ず伸ばせる。
+      return math.max(base, _defaultPreviewHeightFor(work));
+    }
     return math.max(
       base,
       math.min(_contentWidth() * 9 / 16, screen.height * 0.65),
@@ -854,14 +882,9 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final hasPreviousRoute = ModalRoute.of(context)?.canPop ?? false;
-    final router = GoRouter.maybeOf(context);
     AppBar detailAppBar() => AppBar(
-      leading: hasPreviousRoute
-          ? const BackButton()
-          : router == null
-          ? null
-          : BackButton(onPressed: () => router.go('/community')),
+      // 履歴が無いときは作品広場へ戻れるようにする。
+      leading: const FallbackBackButton(fallbackPath: '/community'),
       title: FitOrHideTitle(l10n.communityWorkDetailTitle),
     );
 

@@ -348,7 +348,9 @@ class _CommunityScreenState extends State<CommunityScreen>
     // Room below the buttons so they scroll clear of the floating buttons
     // (「↑」 and 自分の投稿) instead of sitting between them.
     return Padding(
-      padding: const EdgeInsets.only(bottom: 80),
+      padding: EdgeInsets.only(
+        bottom: 80 + MediaQuery.paddingOf(context).bottom,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -1427,7 +1429,13 @@ class _CommunityScreenState extends State<CommunityScreen>
     final bookmarkedIds = communityService.bookmarkedIds;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final width = MediaQuery.sizeOf(context).width;
+    final screenSize = MediaQuery.sizeOf(context);
+    final width = screenSize.width;
+    // 横向きで高さが足りない画面では、ヘッダーが画面の半分近くを
+    // 占めていたので、帯を薄くし見本の注記は題の下に出さない
+    // （作品カード側の注記は残る）。
+    final shortLandscape =
+        screenSize.width > screenSize.height && screenSize.height < 500;
     final scaler = MediaQuery.textScalerOf(context);
     final direction = Directionality.of(context);
     final horizontalInsets = MediaQuery.paddingOf(context).horizontal;
@@ -1486,7 +1494,8 @@ class _CommunityScreenState extends State<CommunityScreen>
       titleStyle,
       maxWidth: titleWidth,
     ).height;
-    final showSampleNotice = !communityService.isBackendConnected;
+    final showSampleNotice =
+        !communityService.isBackendConnected && !shortLandscape;
     final sampleStyle = theme.textTheme.labelMedium!.copyWith(
       color: foreground,
       inherit: false,
@@ -1925,7 +1934,7 @@ class _CommunityScreenState extends State<CommunityScreen>
       );
     }
 
-    const tabHeight = 48.0;
+    final tabHeight = shortLandscape ? 40.0 : 48.0;
     const indicatorWeight = 3.0;
     return Scaffold(
       appBar: AppBar(
@@ -1950,7 +1959,7 @@ class _CommunityScreenState extends State<CommunityScreen>
         actionsIconTheme: IconThemeData(color: foreground),
         titleSpacing: titleGap,
         leadingWidth: leadingWidth,
-        toolbarHeight: titleBelowActions
+        toolbarHeight: titleBelowActions || shortLandscape
             ? 48
             : (titleHeight + sampleHeight + 16)
                   .clamp(kToolbarHeight, double.infinity)
@@ -1982,7 +1991,9 @@ class _CommunityScreenState extends State<CommunityScreen>
           preferredSize: Size.fromHeight(
             tabHeight +
                 indicatorWeight +
-                CommunityOrientationSwitch.height +
+                (shortLandscape
+                    ? CommunityOrientationSwitch.compactHeight
+                    : CommunityOrientationSwitch.height) +
                 (titleBelowActions ? titleHeight + sampleHeight + 12 : 0),
           ),
           child: Column(
@@ -2061,6 +2072,7 @@ class _CommunityScreenState extends State<CommunityScreen>
                 child: CommunityOrientationSwitch(
                   value: communityService.plazaOrientation,
                   onChanged: _setSide,
+                  compact: shortLandscape,
                 ),
               ),
             ],

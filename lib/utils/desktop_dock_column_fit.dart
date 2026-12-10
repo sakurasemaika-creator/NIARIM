@@ -157,8 +157,9 @@ class DesktopDockColumnFit {
   /// The column used less recently folds ([leftLastUsed]/[rightLastUsed] are
   /// the latest use of any of its windows). On a tie (nothing used yet) the
   /// tool options column folds — the left one, or the right one when
-  /// [tieFoldsRight] (left-handed mode mirrors the columns) — so the colour
-  /// and layer column stays in view.
+  /// [tieFoldsRight] (left-handed mode mirrors the columns) — so the
+  /// navigator and layer column stays in view. (The colour picker now
+  /// defaults to the tool options column, with the brushes.)
   static bool? columnToFoldForWidth({
     required double availableWidth,
     required double leftDesired,

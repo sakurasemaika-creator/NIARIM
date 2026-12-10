@@ -12582,4 +12582,21 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get privacyPolicyOnlineLink => 'オンライン版のプライバシーポリシーを開く';
+
+  @override
+  String get unsavedChangesTitle => '保存していない変更があります';
+
+  @override
+  String get unsavedChangesBody => 'このまま戻ると、入力した内容は保存されずに消えます。戻りますか？';
+
+  @override
+  String get unsavedChangesDiscard => '破棄して戻る';
+
+  @override
+  String get paletteColorRemoved => 'パレットから色を削除しました';
+
+  @override
+  String paletteColorSemantics(String hex) {
+    return '色 $hex。タップで選択、長押しで削除';
+  }
 }

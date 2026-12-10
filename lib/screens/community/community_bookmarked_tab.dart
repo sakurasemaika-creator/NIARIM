@@ -453,7 +453,9 @@ class _CommunityBookmarkedTabState extends State<CommunityBookmarkedTab> {
                       (otherSideSaved && (!morePages || works.isEmpty)))
                     // Clear of the plaza's floating buttons at the end.
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 80),
+                      padding: EdgeInsets.only(
+                        bottom: 80 + MediaQuery.paddingOf(context).bottom,
+                      ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [

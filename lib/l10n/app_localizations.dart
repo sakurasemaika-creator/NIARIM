@@ -21831,6 +21831,36 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'オンライン版のプライバシーポリシーを開く'**
   String get privacyPolicyOnlineLink;
+
+  /// No description provided for @unsavedChangesTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'保存していない変更があります'**
+  String get unsavedChangesTitle;
+
+  /// No description provided for @unsavedChangesBody.
+  ///
+  /// In ja, this message translates to:
+  /// **'このまま戻ると、入力した内容は保存されずに消えます。戻りますか？'**
+  String get unsavedChangesBody;
+
+  /// No description provided for @unsavedChangesDiscard.
+  ///
+  /// In ja, this message translates to:
+  /// **'破棄して戻る'**
+  String get unsavedChangesDiscard;
+
+  /// No description provided for @paletteColorRemoved.
+  ///
+  /// In ja, this message translates to:
+  /// **'パレットから色を削除しました'**
+  String get paletteColorRemoved;
+
+  /// No description provided for @paletteColorSemantics.
+  ///
+  /// In ja, this message translates to:
+  /// **'色 {hex}。タップで選択、長押しで削除'**
+  String paletteColorSemantics(String hex);
 }
 
 class _AppLocalizationsDelegate
