@@ -174,7 +174,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
 
   bool get _validInputs {
     final steps = _integer(_steps);
-    if (steps == null || steps < 1) return false;
+    if (steps == null || steps < 1 || steps > 2147483647) return false;
 
     if (_fixedSeconds) {
       final seconds = _number(_seconds);
@@ -193,6 +193,12 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
     final tailWindow = _integer(_tailWindow);
     if (tailWindow == null || tailWindow < 1) return false;
 
+    final tailStd = _number(_tailStd);
+    final tailMean = _number(_tailMean);
+    if (tailStd == null || tailStd <= 0 || tailMean == null || tailMean <= 0) {
+      return false;
+    }
+
     final truncationText = _truncation.text.trim();
     if (truncationText.isNotEmpty) {
       final truncation = _number(_truncation);
@@ -204,8 +210,6 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
 
     final numericFields = [
       (_tailWindow, 1.0, null),
-      (_tailStd, 0.0, 1.0),
-      (_tailMean, 0.0, 1.0),
       (_cfgText, 0.0, null),
       (_cfgSpeaker, 0.0, null),
       (_cfgMin, 0.0, 1.0),
@@ -479,6 +483,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
     String unit = '',
     bool enabled = true,
     bool optional = false,
+    bool showDefault = true,
   }) {
     final parsed = _number(controller);
     final blank = controller.text.trim().isEmpty;
@@ -552,7 +557,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
                 visualDensity: VisualDensity.compact,
               ),
               const Spacer(),
-              if (!optional)
+              if (!optional && showDefault && _defaultFor(title) != null)
                 TextButton(
                   onPressed: widget.enabled
                       ? () {
@@ -1076,7 +1081,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
               ),
               step: 0.01,
               min: 0,
-              max: 1,
+              minExclusive: true,
               enabled: !_keepTail,
             ),
             _numberSetting(
@@ -1088,7 +1093,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
               ),
               step: 0.01,
               min: 0,
-              max: 1,
+              minExclusive: true,
               enabled: !_keepTail,
             ),
           ],
