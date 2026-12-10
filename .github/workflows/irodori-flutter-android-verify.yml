@@ -17,6 +17,9 @@ on:
       - "lib/screens/settings/irodori_read_aloud_editor_screen.dart"
       - "lib/screens/home/widgets/home_drawer.dart"
       - "lib/l10n/irodori_read_aloud_labels.dart"
+      - "lib/screens/settings/irodori_read_aloud_editor_screen.dart"
+      - "lib/screens/home/widgets/home_drawer.dart"
+      - "lib/l10n/irodori_read_aloud_labels.dart"
       - "assets/licenses/IRODORI_TTS_LICENSES.txt"
       - "test/irodori_tts_service_test.dart"
       - "test/irodori_tts_options_panel_test.dart"
@@ -77,6 +80,8 @@ jobs:
             lib/l10n/irodori_read_aloud_labels.dart \
             test/irodori_audio_project_roundtrip_test.dart \
             test/irodori_tts_options_panel_test.dart \
+            test/irodori_read_aloud_editor_screen_test.dart \
+            test/home_drawer_read_aloud_navigation_test.dart \
             test/irodori_tts_service_test.dart \
             test/irodori_read_aloud_editor_screen_test.dart \
             test/home_drawer_read_aloud_navigation_test.dart \
@@ -89,7 +94,12 @@ jobs:
         run: |
           dart format --output=none --set-exit-if-changed \
             lib/services/irodori_tts_service.dart \
+            lib/screens/timeline/timeline_screen.dart \
             lib/screens/timeline/widgets/irodori_tts_options_panel.dart \
+            lib/screens/settings/irodori_read_aloud_editor_screen.dart \
+            lib/screens/home/widgets/home_drawer.dart \
+            lib/router.dart \
+            lib/l10n/irodori_read_aloud_labels.dart \
             test/irodori_audio_project_roundtrip_test.dart \
             test/irodori_tts_options_panel_test.dart \
             test/irodori_tts_service_test.dart \
@@ -106,11 +116,16 @@ jobs:
           lib/screens/settings/irodori_read_aloud_editor_screen.dart
           lib/screens/home/widgets/home_drawer.dart
           lib/l10n/irodori_read_aloud_labels.dart
+          lib/screens/settings/irodori_read_aloud_editor_screen.dart
+          lib/screens/home/widgets/home_drawer.dart
+          lib/l10n/irodori_read_aloud_labels.dart
           lib/screens/settings/settings_screen.dart
           lib/router.dart
           tool/prepare_irodori_release_profile.dart
           test/irodori_tts_service_test.dart
           test/irodori_tts_options_panel_test.dart
+          test/irodori_read_aloud_editor_screen_test.dart
+          test/home_drawer_read_aloud_navigation_test.dart
           test/timeline_read_aloud_dialog_test.dart
           test/irodori_audio_project_roundtrip_test.dart
           test/irodori_voice_setup_screen_test.dart
@@ -123,6 +138,12 @@ jobs:
 
       - name: Run Irodori v5 options panel tests
         run: flutter test --no-pub test/irodori_tts_options_panel_test.dart
+
+      - name: Run read-aloud editor localization tests
+        run: flutter test --no-pub test/irodori_read_aloud_editor_screen_test.dart
+
+      - name: Run read-aloud drawer navigation tests
+        run: flutter test --no-pub test/home_drawer_read_aloud_navigation_test.dart
 
       - name: Run timeline read-aloud regression tests
         run: flutter test --no-pub test/timeline_read_aloud_dialog_test.dart
