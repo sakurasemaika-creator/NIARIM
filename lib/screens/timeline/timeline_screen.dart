@@ -5164,6 +5164,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
         ? await irodori.selectedVoiceProfile()
         : null;
 
+    final savedIrodoriOptions = useIrodori
+        ? await irodori.loadSavedSynthesisOptions()
+        : const <String, Object?>{};
+
     List<AndroidTtsVoice> voices = const [];
     if (!useIrodori) {
       try {
@@ -5335,21 +5339,23 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                   },
                           ),
                         ),
-                      const SizedBox(height: 8),
-                      LabeledSlider(
-                        label: MakingStrings.rate(context),
-                        value: speechRate,
-                        min: useIrodori ? 0.25 : 0.5,
-                        max: useIrodori ? 4.0 : 2.0,
-                        divisions: useIrodori ? 75 : 15,
-                        step: useIrodori ? 0.05 : 0.1,
-                        isInt: false,
-                        valueText: '${speechRate.toStringAsFixed(2)}×',
-                        onChanged: generating
-                            ? null
-                            : (value) =>
-                                  setDialogState(() => speechRate = value),
-                      ),
+                      if (!useIrodori) ...[
+                        const SizedBox(height: 8),
+                        LabeledSlider(
+                          label: MakingStrings.rate(context),
+                          value: speechRate,
+                          min: 0.5,
+                          max: 2.0,
+                          divisions: 15,
+                          step: 0.1,
+                          isInt: false,
+                          valueText: '${speechRate.toStringAsFixed(2)}×',
+                          onChanged: generating
+                              ? null
+                              : (value) =>
+                                    setDialogState(() => speechRate = value),
+                        ),
+                      ],
                       if (useIrodori)
                         Padding(
                           padding: const EdgeInsets.only(top: 10),
@@ -5357,6 +5363,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                             key: const Key('irodoriOptionsPanel'),
                             speechTextController: textController,
                             enabled: !generating,
+                            initialOptions: savedIrodoriOptions,
                             onChanged: (value) => setDialogState(
                               () => irodoriSynthesisOptions = value,
                             ),
