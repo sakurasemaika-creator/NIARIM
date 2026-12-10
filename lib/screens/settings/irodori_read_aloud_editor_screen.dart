@@ -106,6 +106,7 @@ class _IrodoriReadAloudEditorScreenState
 
   Future<void> _selectCharacter(IrodoriVoiceProfile profile) async {
     if (_busy || profile.id == _selectedProfileId) return;
+    final labels = IrodoriReadAloudLabels.of(context);
     setState(() => _busy = true);
     try {
       await _service.selectVoiceProfile(profile.id);
@@ -115,7 +116,7 @@ class _IrodoriReadAloudEditorScreenState
         _error = null;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context)!.irodoriCharacterSelected)),
+        SnackBar(content: Text(labels.characterSelected)),
       );
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
@@ -126,6 +127,7 @@ class _IrodoriReadAloudEditorScreenState
 
   Future<void> _renameCharacter(IrodoriVoiceProfile profile) async {
     final l10n = AppLocalizations.of(context)!;
+    final labels = IrodoriReadAloudLabels.of(context);
     final controller = TextEditingController(text: profile.name);
     final name = await showDialog<String>(
       context: context,
