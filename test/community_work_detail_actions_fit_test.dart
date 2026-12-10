@@ -183,25 +183,29 @@ void main() {
             // リポストが同じ幅で横並びになり（真ん中に8pxの余白）、
             // 「YouTubeでみる」はその下。大きな画面では左カラムに
             // この順で縦に積まれる。
-            Rect buttonRect(String label, Type buttonType) => tester.getRect(
-              find.ancestor(
-                of: find.byTooltip(label).first,
-                matching: find.byType(buttonType),
-              ),
-            );
+            // 吹き出し（Tooltip）がボタンを包んでいる。ボタンは
+            // OutlinedButton.icon / FilledButton.icon の内部の派生型で
+            // 作られるため、型の完全一致（byType）では見つからない。
+            Rect buttonRect(String label, bool Function(Widget) isButton) =>
+                tester.getRect(
+                  find.descendant(
+                    of: find.byTooltip(label).first,
+                    matching: find.byWidgetPredicate(isButton),
+                  ),
+                );
             final bookmarkRect = buttonRect(
               bookmarked
                   ? l.communityWorkDetailBookmarkRemove
                   : l.communityWorkDetailBookmarkAdd,
-              OutlinedButton,
+              (w) => w is OutlinedButton,
             );
             final repostRect = buttonRect(
               l.communityRepostButton,
-              OutlinedButton,
+              (w) => w is OutlinedButton,
             );
             final youtubeRect = buttonRect(
               l.communityWorkDetailViewOnYoutube,
-              FilledButton,
+              (w) => w is FilledButton,
             );
             if (size.width >= 1024) {
               if (!(bookmarkRect.bottom <= repostRect.top + 0.01 &&

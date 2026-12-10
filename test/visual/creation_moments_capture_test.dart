@@ -52,6 +52,7 @@ import 'package:niarim/screens/export/export_screen.dart';
 import 'package:niarim/screens/project/project_detail_screen.dart';
 import 'package:niarim/screens/save_tree/save_tree_screen.dart';
 import 'package:niarim/screens/timeline/timeline_screen.dart';
+import 'package:niarim/services/performance_service.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:niarim/services/save_tree_service.dart';
 import 'package:niarim/widgets/playback_controls.dart';
@@ -700,6 +701,19 @@ void main() {
           'language': language.prefs,
           'force_pc_mode': pc ? 1 : 0,
           firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
+          // オニオンスキンの枚数は品質レベルで決まる（lowは前後1枚）。
+          // 保存値が無いと実行環境のCPUコア数で判定され、CIではlowに
+          // なって前1枚しか透けなかった（所有者の指摘、2026-12-10）。
+          // カスタムで前2枚・次1枚に固定し、他の値はlow相当のままにする。
+          'quality_level': 'custom',
+          'custom_saved': true,
+          'custom_tilt': false,
+          'custom_show_prev': true,
+          'custom_show_next': true,
+          'custom_onion_prev': 2,
+          'custom_onion_next': 1,
+          'custom_save_mode': 'slot',
+          'custom_slot_count': 5,
         });
         final boundary = GlobalKey();
         appRouter.go('/');
@@ -871,6 +885,15 @@ void main() {
           reason: '${language.slug} onion shows the canvas',
         );
         {
+          // 作品ごとのオニオンスキン設定は既定値（前後3枚）から始まり、
+          // 品質設定の同期は品質が変わったときだけ走る。保存値でカスタム
+          // 前2枚・次1枚にしていても、この作品を開いただけでは反映され
+          // ないため、設定値を入れ直して同期を起こす（実アプリの設定変更
+          // と同じ経路）。
+          tester.element(find.byType(CanvasArea)).read<PerformanceService>()
+            ..setCustomOnionSkinPrev(2)
+            ..setCustomOnionSkinNext(1);
+          await settle();
           await tester.tap(find.byKey(const ValueKey('frameStripCell2')));
           await settle();
           await tester.tap(find.byIcon(Icons.settings).first);
@@ -951,6 +974,31 @@ void main() {
             find.byType(OnionSkinPanel),
             findsNothing,
             reason: '${language.slug} onion panel closes before capture',
+          );
+          // 前2コマ・次1コマが透ける設定になっていることを、撮る前に
+          // 確かめる（品質判定で前1枚に戻ると所有者の指摘通りになる）。
+          final onionSettings = tester
+              .widget<CanvasArea>(find.byType(CanvasArea))
+              .onionSkinSettings;
+          expect(
+            onionSettings.prevFrames,
+            2,
+            reason: '${language.slug} onion shows previous 2 frames',
+          );
+          expect(
+            onionSettings.nextFrames,
+            1,
+            reason: '${language.slug} onion shows next 1 frame',
+          );
+          expect(
+            onionSettings.showPrev,
+            isTrue,
+            reason: '${language.slug} onion shows previous frames',
+          );
+          expect(
+            onionSettings.showNext,
+            isTrue,
+            reason: '${language.slug} onion shows next frames',
           );
           await capture(boundary, language.slug, 'onion', pc: pc);
         }

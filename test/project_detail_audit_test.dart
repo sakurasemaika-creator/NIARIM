@@ -14,6 +14,7 @@ import 'package:niarim/models/layer.dart';
 import 'package:niarim/models/layer_mask.dart';
 import 'package:niarim/models/scene_stack.dart';
 import 'package:niarim/router.dart';
+import 'package:niarim/screens/export/export_screen.dart';
 import 'package:niarim/screens/project/project_detail_screen.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:niarim/services/settings_service.dart';
@@ -926,17 +927,31 @@ void main() {
       tester.getRect(button).top,
       greaterThanOrEqualTo(tester.getRect(edit).bottom),
     );
+    // 見えるボタンからも行けること。
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await settleIo(tester);
+    // pushで開いた画面は currentConfiguration.uri には出ない
+    // （土台の /home のまま）ので、書き出し画面そのもので確かめる。
+    expect(
+      tester.widget<ExportScreen>(find.byType(ExportScreen)).projectId,
+      s.id,
+    );
+    appRouter.pop();
+    await settleIo(tester);
     await tester.tap(find.byIcon(Icons.more_vert));
     await settle(tester);
     final items = find.byWidgetPredicate((w) => w is PopupMenuItem<String>);
     expect(items, findsWidgets);
     final first = tester.widget<PopupMenuItem<String>>(items.first);
     expect(first.value, 'export');
-    await tester.tap(items.first);
+    await tester.tap(find.text(l10n.timelineExportMenuItem).last);
     await settleIo(tester);
+    // pushで開いた画面は currentConfiguration.uri には出ない
+    // （土台の /home のまま）ので、書き出し画面そのもので確かめる。
     expect(
-      appRouter.routerDelegate.currentConfiguration.uri.toString(),
-      '/export/${s.id}',
+      tester.widget<ExportScreen>(find.byType(ExportScreen)).projectId,
+      s.id,
     );
     expect(tester.takeException(), isNull);
   });
