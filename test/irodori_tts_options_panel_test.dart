@@ -56,6 +56,7 @@ void main() {
     await tester.enterText(instruction, '明るく元気に、少し早口で');
     await tester.pump();
     expect(latest!.parameters['instructions'], '明るく元気に、少し早口で');
+    expect(latest!.parameters.containsKey('cfg_scale_instructions'), isTrue);
 
     speechText.value = TextEditingValue(
       text: 'こんにちは',
@@ -66,6 +67,8 @@ void main() {
     await tester.tap(whisper);
     await tester.pump();
     expect(speechText.text, '<whisper>こんにちは</whisper>');
+    expect(latest!.parameters.containsKey('cfg_scale_tag'), isTrue);
+    expect(latest!.parameters.containsKey('cfg_min_t_tag'), isTrue);
   });
 
   testWidgets('voice captions only appear when voice is set to none', (
@@ -118,7 +121,7 @@ void main() {
   testWidgets('v5 CFG time ranges stay valid when maximum time is reduced', (
     tester,
   ) async {
-    final speechText = TextEditingController(text: 'テスト');
+    final speechText = TextEditingController(text: '<whisper>テスト</whisper>');
     IrodoriTtsSynthesisOptions? latest;
 
     await tester.pumpWidget(
@@ -140,6 +143,15 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+
+    final instruction = find.byWidgetPredicate(
+      (widget) =>
+          widget is TextField &&
+          widget.decoration?.labelText?.contains('話し方・演技') == true,
+    );
+    await tester.ensureVisible(instruction);
+    await tester.enterText(instruction, '穏やかに話す');
+    await tester.pump();
 
     final section = find.byKey(const Key('irodoriGuidanceOptions'));
     await tester.ensureVisible(section);
