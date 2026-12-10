@@ -515,4 +515,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(iconOf(tester, toggle), Icons.expand_more);
   });
+
+  testWidgets('short landscape phone folds the frame strip on entry, and '
+      'the arrow reopens it', (tester) async {
+    await openNewWork(tester, size: const Size(844, 390), firstCanvas: false);
+    const toggle = ValueKey('canvasFrameStripToggle');
+    // 高さ500px未満の横向きではフレーム一覧を自動で畳む（上向き矢印）。
+    expect(iconOf(tester, toggle), Icons.keyboard_arrow_up);
+    expect(find.byType(FrameStripWidget), findsNothing);
+    // ツールバーは開いたまま。
+    expect(
+      iconOf(tester, const ValueKey('canvasToolbarToggle')),
+      Icons.keyboard_arrow_down,
+    );
+    await tester.tap(find.byKey(toggle));
+    await settle(tester, 3);
+    expect(iconOf(tester, toggle), Icons.keyboard_arrow_down);
+    expect(find.byType(FrameStripWidget), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

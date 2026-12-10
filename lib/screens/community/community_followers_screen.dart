@@ -6,6 +6,7 @@ import '../../services/api/niarim_api_models.dart';
 import '../../services/community_service.dart';
 import '../../widgets/ad_banner_mock_widget.dart';
 import '../../widgets/fit_or_hide_title.dart';
+import '../../widgets/responsive.dart';
 import 'community_author_works_screen.dart';
 import 'community_error_text.dart';
 import 'widgets/community_top_edge_refresh.dart';
@@ -132,49 +133,52 @@ class _CommunityFollowersScreenState extends State<CommunityFollowersScreen> {
             : null,
         title: FitOrHideTitle(l10n.communityFollowersTitle),
       ),
-      body: !_isOwner(service)
-          ? Center(child: Text(l10n.communityErrorSignInRequired))
-          : CommunityTopEdgeRefresh(
-              controller: _scrollController,
-              enabled: service.isBackendConnected,
-              onRefresh: _load,
-              child: ListView.builder(
-                key: const Key('communityOwnFollowersList'),
+      body: desktopCentered(
+        context,
+        !_isOwner(service)
+            ? Center(child: Text(l10n.communityErrorSignInRequired))
+            : CommunityTopEdgeRefresh(
                 controller: _scrollController,
-                physics: const AlwaysScrollableScrollPhysics(),
-                itemCount:
-                    users.length +
-                    (_loading ||
-                            error != null ||
-                            cursor != null ||
-                            users.isEmpty
-                        ? 1
-                        : 0),
-                itemBuilder: (context, index) {
-                  if (index < users.length) {
-                    final user = users[index];
-                    return ListTile(
-                      leading: const CircleAvatar(
-                        child: Icon(Icons.person_outline),
-                      ),
-                      title: Text(user.displayName),
-                      onTap: () => Navigator.of(context).push(
-                        adMockMaterialPageRoute<void>(
-                          builder: (_) => CommunityAuthorWorksScreen(
-                            authorId: user.niarimUserId,
-                            authorName: user.displayName,
+                enabled: service.isBackendConnected,
+                onRefresh: _load,
+                child: ListView.builder(
+                  key: const Key('communityOwnFollowersList'),
+                  controller: _scrollController,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  itemCount:
+                      users.length +
+                      (_loading ||
+                              error != null ||
+                              cursor != null ||
+                              users.isEmpty
+                          ? 1
+                          : 0),
+                  itemBuilder: (context, index) {
+                    if (index < users.length) {
+                      final user = users[index];
+                      return ListTile(
+                        leading: const CircleAvatar(
+                          child: Icon(Icons.person_outline),
+                        ),
+                        title: Text(user.displayName),
+                        onTap: () => Navigator.of(context).push(
+                          adMockMaterialPageRoute<void>(
+                            builder: (_) => CommunityAuthorWorksScreen(
+                              authorId: user.niarimUserId,
+                              authorName: user.displayName,
+                            ),
                           ),
                         ),
-                      ),
+                      );
+                    }
+                    return Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Center(child: footer()),
                     );
-                  }
-                  return Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Center(child: footer()),
-                  );
-                },
+                  },
+                ),
               ),
-            ),
+      ),
     );
   }
 }

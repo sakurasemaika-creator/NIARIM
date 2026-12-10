@@ -1936,7 +1936,9 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
             child: Center(
               heightFactor: 1,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 720),
+                constraints: BoxConstraints(
+                  maxWidth: desktopCenteredMaxWidth(context),
+                ),
                 child: Padding(
                   padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 16, 10),
                   child: SizedBox(

@@ -549,9 +549,18 @@ class ProjectListWidget extends StatelessWidget {
     }
 
     if (viewMode.isDetail) {
-      return CollectionDetailSizeScope(
+      // 詳細（行）の一覧もグリッドと同じく、広い画面では1400pxまでに
+      // して中央に寄せる。
+      final detail = CollectionDetailSizeScope(
         size: viewMode.size,
         child: _detailList(context, l10n, sorted),
+      );
+      if (MediaQuery.sizeOf(context).width < 1400) return detail;
+      return Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1400),
+          child: detail,
+        ),
       );
     }
 

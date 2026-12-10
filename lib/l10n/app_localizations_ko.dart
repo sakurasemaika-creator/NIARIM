@@ -1396,10 +1396,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get workspacePcModeHint =>
-      '화면 폭이 넓은 환경에서는 패널이 고정 배치되는 전문가용 화면 구성으로 자동 전환됩니다. 수동으로 고정하려면 여기서 지정하세요. 폭이 600px 미만인 화면에서는 PC 모드로 고정해도 모바일 모드의 화면 구성이 사용됩니다.';
+      '가로 화면에서 마우스·펜·트랙패드가 연결되어 있으면 패널이 고정 배치되는 전문가용 화면 구성으로 자동 전환됩니다. 수동으로 고정하려면 여기서 지정하세요. 폭이 600px 미만인 화면에서는 PC 모드로 고정해도 모바일 모드의 화면 구성이 사용됩니다.';
 
   @override
-  String get workspacePcModeAuto => '자동(화면 폭으로 판단·권장)';
+  String get workspacePcModeAuto => '자동(가로 화면+마우스·펜·트랙패드 연결 시·권장)';
 
   @override
   String get workspacePcModeAlwaysPc => '항상 PC 모드';

@@ -1464,11 +1464,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get workspacePcModeHint =>
-      'Sur les écrans larges, l’application passe automatiquement à la disposition professionnelle avec les panneaux fixés en place. Réglez-le manuellement ici pour le forcer. Sur les écrans de moins de 600 px de large, la disposition du mode mobile est utilisée même si le mode PC est fixé.';
+      'En mode paysage avec une souris, un stylet ou un pavé tactile connecté, l’application passe automatiquement à la disposition professionnelle avec les panneaux fixés en place. Réglez-le manuellement ici pour le forcer. Sur les écrans de moins de 600 px de large, la disposition du mode mobile est utilisée même si le mode PC est fixé.';
 
   @override
   String get workspacePcModeAuto =>
-      'Automatique (selon la largeur de l’écran, recommandé)';
+      'Automatique (paysage avec souris/stylet/pavé tactile, recommandé)';
 
   @override
   String get workspacePcModeAlwaysPc => 'Toujours en mode PC';

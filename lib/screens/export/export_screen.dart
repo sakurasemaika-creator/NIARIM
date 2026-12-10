@@ -206,6 +206,8 @@ class _ExportScreenState extends State<ExportScreen> {
       ),
       body: _buildSettings(l10n, premium),
       bottomNavigationBar: BottomActionBar(
+        // 本文と同じ幅に揃える（幅900px以上は1040px）。
+        maxWidth: MediaQuery.sizeOf(context).width >= 900 ? 1040 : null,
         // 下端の余白は24px（以前は8pxで、1280×1000では「書き出し開始」
         // ボタンが画面の下端に接して見えた）。
         bottomPadding: 24,
@@ -739,6 +741,9 @@ class _ExportScreenState extends State<ExportScreen> {
           ),
         ),
     ];
+    // 幅900px以上のPCでは本文を1040pxまで広げて2カラムで一覧表示する
+    // （下部バーも同じ1040pxに揃える）。それより狭い画面は従来どおり。
+    final wideExport = MediaQuery.sizeOf(context).width >= 900;
     return desktopCentered(
       context,
       LayoutBuilder(
@@ -751,10 +756,12 @@ class _ExportScreenState extends State<ExportScreen> {
           // both controls in the full-width layout.
           final minColumnWidth =
               MediaQuery.textScalerOf(context).scale(14) * 8 + 24;
+          // 低い横画面（高さ380px未満）に加え、幅900px以上のPCでも
+          // 2カラムにして、開閉やスクロールなしに設定を一覧できるようにする。
           final sideBySide =
-              constraints.maxWidth >= 560 &&
               columnWidth >= minColumnWidth &&
-              constraints.maxHeight < 380;
+              ((constraints.maxWidth >= 560 && constraints.maxHeight < 380) ||
+                  constraints.maxWidth >= 900);
           return SingleChildScrollView(
             padding: padding,
             child: sideBySide
@@ -800,6 +807,7 @@ class _ExportScreenState extends State<ExportScreen> {
           );
         },
       ),
+      maxWidth: wideExport ? 1040 : null,
     );
   }
 

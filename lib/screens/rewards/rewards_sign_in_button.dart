@@ -14,9 +14,17 @@ import '../community/google_account_connect.dart';
 /// [filled]なら塗りのボタン（その画面でいちばんの操作のとき）、そうでなければ
 /// 枠のボタン（ほかに主な操作がある画面）。
 class RewardsSignInButton extends StatefulWidget {
-  const RewardsSignInButton({super.key, this.filled = true});
+  const RewardsSignInButton({
+    super.key,
+    this.filled = true,
+    this.compact = false,
+  });
 
   final bool filled;
+
+  /// 1行のバナーに収めるための低いボタン（見た目40px、当たり判定は
+  /// Materialの決まりで48px確保される）。
+  final bool compact;
 
   @override
   State<RewardsSignInButton> createState() => _RewardsSignInButtonState();
@@ -43,18 +51,27 @@ class _RewardsSignInButtonState extends State<RewardsSignInButton> {
       l10n.communitySignInPromptConnect,
       textAlign: TextAlign.center,
     );
+    final style = widget.compact
+        ? OutlinedButton.styleFrom(
+            minimumSize: const Size(0, 40),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            visualDensity: VisualDensity.compact,
+          )
+        : null;
     return widget.filled
         ? FilledButton.icon(
             key: const Key('rewardsSignInButton'),
             onPressed: onPressed,
             icon: icon,
             label: label,
+            style: style,
           )
         : OutlinedButton.icon(
             key: const Key('rewardsSignInButton'),
             onPressed: onPressed,
             icon: icon,
             label: label,
+            style: style,
           );
   }
 }

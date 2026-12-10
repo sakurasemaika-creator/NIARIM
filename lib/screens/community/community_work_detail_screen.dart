@@ -774,6 +774,16 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
           math.min(fillsWidth, screen.height * 0.55),
         );
       }
+      // 縦長の作品は、幅600px未満のスマホでも幅いっぱい・画面高55%上限で
+      // 初期表示する（220px固定では124×220pxにしかならなかった）。
+      if (CommunityPreviewService.aspectOf(work) < 1) {
+        final fillsWidth =
+            _contentWidth() / CommunityPreviewService.aspectOf(work);
+        return math.max(
+          _defaultPreviewHeight,
+          math.min(fillsWidth, screen.height * 0.55),
+        );
+      }
       return _defaultPreviewHeight;
     }
     if (_threeColumn) {
@@ -1258,6 +1268,8 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
     final commentsSection = CommunityYoutubeCommentsSection(
       key: ValueKey('communityYoutubeComments-${work.id}'),
       workId: work.id,
+      // 3カラムではコメント欄が常時見えるので、最初から開いて読み込む。
+      initiallyExpanded: _threeColumn,
       isMadeForKids: work.youtubeMadeForKids,
       onOpenYouTube: () => _openYoutubeIfAvailable(work.id),
     );
@@ -1525,6 +1537,8 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
         CommunityWorkDescription(
           key: ValueKey('communityWorkDescription-${work.id}'),
           workId: work.id,
+          // 3カラムでは概要欄も最初から全表示する。
+          initiallyExpanded: true,
         ),
       ] else ...[
         ...sampleBadge,

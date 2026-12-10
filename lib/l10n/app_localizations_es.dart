@@ -1470,11 +1470,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get workspacePcModeHint =>
-      'En pantallas anchas, la aplicación cambia automáticamente a la disposición profesional con los paneles fijos. Configúralo manualmente aquí si quieres forzarlo. En pantallas de menos de 600 px de ancho se usa la disposición del modo móvil aunque el modo PC esté fijado.';
+      'En horizontal con un ratón, lápiz o trackpad conectado, la aplicación cambia automáticamente a la disposición profesional con los paneles fijos. Configúralo manualmente aquí si quieres forzarlo. En pantallas de menos de 600 px de ancho se usa la disposición del modo móvil aunque el modo PC esté fijado.';
 
   @override
   String get workspacePcModeAuto =>
-      'Automático (según el ancho de pantalla, recomendado)';
+      'Automático (horizontal con ratón/lápiz/trackpad, recomendado)';
 
   @override
   String get workspacePcModeAlwaysPc => 'Siempre modo PC';

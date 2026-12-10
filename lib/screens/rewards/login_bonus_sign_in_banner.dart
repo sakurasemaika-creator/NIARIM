@@ -3,8 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../services/google_auth_service.dart';
-import '../../widgets/action_beside_or_below.dart';
-import '../../widgets/keep_together_text.dart';
 import '../../widgets/menu_surface.dart';
 import 'rewards_sign_in_button.dart';
 
@@ -53,18 +51,33 @@ class LoginBonusSignInBanner extends StatelessWidget {
       key: const Key('loginBonusSignInBanner'),
       width: double.infinity,
       color: sheet.surface,
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      // 文とボタンを1行に並べて約48pxに圧縮する（以前は文の下にボタンが
+      // 回り、ホーム・広場の一覧を約50px押し下げていた）。
+      padding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
       // 左右の安全な領域（切り欠き・3ボタンの帯）の下に文やボタンが出ない
       // よう、中身だけ内側へ置く（色は端まで塗る）。
       child: SafeArea(
         top: false,
         bottom: false,
-        child: ActionBesideOrBelow(
-          text: messageText(
-            l10n.loginBonusSignInPrompt,
-            style: TextStyle(color: sheet.onSurface),
-          ),
-          action: const RewardsSignInButton(filled: false),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                l10n.loginBonusSignInPrompt,
+                style: TextStyle(color: sheet.onSurface),
+                // 収まらない言語・大きな文字では2行まで許容し、あふれさせない。
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 8),
+            // ボタンは自分の幅で出し、文の方が折り返す。ただし大きな文字で
+            // ボタンだけで画面を超えないよう、幅の上限を付ける。
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: media.size.width * 0.62),
+              child: const RewardsSignInButton(filled: false, compact: true),
+            ),
+          ],
         ),
       ),
     );

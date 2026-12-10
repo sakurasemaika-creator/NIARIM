@@ -2598,13 +2598,13 @@ abstract class AppLocalizations {
   /// No description provided for @workspacePcModeHint.
   ///
   /// In ja, this message translates to:
-  /// **'画面幅の広い環境では、パネルを常時表示するプロ向けの画面構成に自動で切り替わります。手動で固定したい場合はここで指定してください。幅600px未満の画面では、PCモードに固定していてもスマホモードの画面構成になります。'**
+  /// **'横画面でマウス・ペン・トラックパッドが接続されているときは、パネルを常時表示するプロ向けの画面構成に自動で切り替わります。手動で固定したい場合はここで指定してください。幅600px未満の画面では、PCモードに固定していてもスマホモードの画面構成になります。'**
   String get workspacePcModeHint;
 
   /// No description provided for @workspacePcModeAuto.
   ///
   /// In ja, this message translates to:
-  /// **'自動（画面幅で判定・推奨）'**
+  /// **'自動（横画面＋マウス・ペン・トラックパッド接続時・推奨）'**
   String get workspacePcModeAuto;
 
   /// No description provided for @workspacePcModeAlwaysPc.

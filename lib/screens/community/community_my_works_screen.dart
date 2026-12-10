@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -839,10 +838,10 @@ class _CommunityMyWorksScreenState extends State<CommunityMyWorksScreen> {
         : usingBackendOwnerList
         ? sorted
         : sorted.take(_visibleOwnCount).toList();
-    // 一覧は真ん中の720pxの欄に並ぶので、既定の大きさもその幅で決める。
+    // 一覧は広場と同じく画面の幅いっぱいに並ぶので、既定の大きさも
+    // 画面の幅で決める。
     final viewSize =
-        _viewSize ??
-        defaultTileSizeFor(math.min(MediaQuery.sizeOf(context).width, 720));
+        _viewSize ?? defaultTileSizeFor(MediaQuery.sizeOf(context).width);
     return Scaffold(
       appBar: AppBar(
         // 選んでいる間の題は選んだ件数（画面名ではなく、ここにしか出ない
@@ -866,11 +865,11 @@ class _CommunityMyWorksScreenState extends State<CommunityMyWorksScreen> {
           ),
         ],
       ),
-      // 広い画面ではほかの設定・作品の詳細と同じ幅（720px）で真ん中に置く
-      // （以前は画面の幅いっぱいで、PCでは「投稿する」が1900pxの帯になった）。
-      body: desktopCentered(
-        context,
-        CommunityTopEdgeRefresh(
+      // 作品の一覧は広場と同じく画面の幅いっぱいに並べる。アカウントの
+      // カード等の見出し部分だけ、従来の幅（720/880px）で真ん中に置く
+      // （幅いっぱいだと「投稿する」が1900pxの帯になるため）。
+      body: SafeArea(
+        child: CommunityTopEdgeRefresh(
           key: const Key('communityMyWorksPullRefresh'),
           controller: _worksScrollController,
           enabled: usingBackendOwnerList,
@@ -885,258 +884,282 @@ class _CommunityMyWorksScreenState extends State<CommunityMyWorksScreen> {
               // At large text sizes the account controls can be taller than
               // the remaining viewport. Let them scroll with the work rows.
               SliverToBoxAdapter(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // アカウント・投稿・自分のページへの道を1枚の面にまとめる。
-                    // 主な操作の「投稿する」だけを塗りのボタンにし、ほかは
-                    // 面の中の行にする（以前は塗りのボタンの下に幅の違う枠の
-                    // ボタンが3つ積まれ、どれも同じ重さに見えた）。
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-                      child: GroupedSheet(
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Row(
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: desktopCenteredMaxWidth(context),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // アカウント・投稿・自分のページへの道を1枚の面にまとめる。
+                        // 主な操作の「投稿する」だけを塗りのボタンにし、ほかは
+                        // 面の中の行にする（以前は塗りのボタンの下に幅の違う枠の
+                        // ボタンが3つ積まれ、どれも同じ重さに見えた）。
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+                          child: GroupedSheet(
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
                                   children: [
-                                    CircleAvatar(
-                                      radius: 20,
-                                      backgroundColor:
-                                          scheme.surfaceContainerHighest,
-                                      child: Icon(
-                                        account == null
-                                            ? Icons.person_outline
-                                            : Icons.account_circle,
-                                        color: scheme.onSurfaceVariant,
-                                      ),
+                                    Row(
+                                      children: [
+                                        CircleAvatar(
+                                          radius: 20,
+                                          backgroundColor:
+                                              scheme.surfaceContainerHighest,
+                                          child: Icon(
+                                            account == null
+                                                ? Icons.person_outline
+                                                : Icons.account_circle,
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                accountLabel,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                              if (account != null &&
+                                                  account.email !=
+                                                      accountLabel) ...[
+                                                const SizedBox(height: 2),
+                                                Text(
+                                                  account.email,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    fontSize: 12,
+                                                    color:
+                                                        scheme.onSurfaceVariant,
+                                                  ),
+                                                ),
+                                              ],
+                                            ],
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
+                                    if (ownerId != null) ...[
+                                      const SizedBox(height: 8),
+                                      Wrap(
+                                        key: const Key(
+                                          'communityMyWorksSocialCounts',
+                                        ),
+                                        spacing: 16,
+                                        runSpacing: 4,
                                         children: [
                                           Text(
-                                            accountLabel,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                          if (account != null &&
-                                              account.email !=
-                                                  accountLabel) ...[
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              account.email,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                color: scheme.onSurfaceVariant,
+                                            l10n.communityAuthorFollowerCount(
+                                              communityService.followerCountOf(
+                                                ownerId,
                                               ),
                                             ),
-                                          ],
+                                          ),
+                                          Text(
+                                            l10n.communityAuthorFollowingCount(
+                                              communityService.followingCountOf(
+                                                ownerId,
+                                              ),
+                                            ),
+                                          ),
                                         ],
                                       ),
+                                    ],
+                                    const SizedBox(height: 16),
+                                    FilledButton.icon(
+                                      key: const Key(
+                                        'communityMyWorksPostButton',
+                                      ),
+                                      onPressed: _handlePostTap,
+                                      icon: const Icon(
+                                        Icons.video_call_outlined,
+                                      ),
+                                      label: Text(l10n.communityPostButton),
                                     ),
                                   ],
                                 ),
-                                if (ownerId != null) ...[
-                                  const SizedBox(height: 8),
-                                  Wrap(
-                                    key: const Key(
-                                      'communityMyWorksSocialCounts',
-                                    ),
-                                    spacing: 16,
-                                    runSpacing: 4,
-                                    children: [
-                                      Text(
-                                        l10n.communityAuthorFollowerCount(
-                                          communityService.followerCountOf(
-                                            ownerId,
-                                          ),
-                                        ),
-                                      ),
-                                      Text(
-                                        l10n.communityAuthorFollowingCount(
-                                          communityService.followingCountOf(
-                                            ownerId,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
+                              ),
+                              SheetRow(
+                                key: const Key(
+                                  'communityMyWorksViewAuthorPage',
+                                ),
+                                icon: Icons.collections_outlined,
+                                title: l10n.communityMyWorksViewAuthorPage,
+                                onTap: () => _openOwnAuthorPage(works),
+                              ),
+                              if (account != null &&
+                                  communityService.api != null)
+                                SheetRow(
+                                  key: const Key(
+                                    'communityMyWorksYoutubeChannelRefresh',
                                   ),
-                                ],
-                                const SizedBox(height: 16),
-                                FilledButton.icon(
-                                  key: const Key('communityMyWorksPostButton'),
-                                  onPressed: _handlePostTap,
-                                  icon: const Icon(Icons.video_call_outlined),
-                                  label: Text(l10n.communityPostButton),
+                                  leading: _refreshingYouTubeChannel
+                                      ? const SizedBox.square(
+                                          dimension: 18,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : const Icon(Icons.refresh_outlined),
+                                  title: CommunityChannelRefreshLabels.of(
+                                    context,
+                                  ).button,
+                                  showChevron: false,
+                                  onTap: _refreshingYouTubeChannel
+                                      ? null
+                                      : _refreshYoutubeChannel,
+                                ),
+                              SheetRow(
+                                key: const Key('communityMyWorksAccountButton'),
+                                leading: _switchingAccount
+                                    ? const SizedBox.square(
+                                        dimension: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : const Icon(
+                                        Icons.manage_accounts_outlined,
+                                      ),
+                                title: account == null
+                                    ? l10n.communityMyWorksAddAccount
+                                    : l10n.communityMyWorksSwitchAccount,
+                                onTap: _switchingAccount
+                                    ? null
+                                    : _switchOrAddGoogleAccount,
+                              ),
+                            ],
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                          child: Text(
+                            l10n.communityMyWorksManagementHeading,
+                            key: const Key('communityMyWorksManagementHeading'),
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(
+                                  fontFamily: headingFontFamilyFor(
+                                    Localizations.maybeLocaleOf(context),
+                                  ),
+                                  fontFamilyFallback: headingFontFallbackFor(
+                                    Localizations.maybeLocaleOf(context),
+                                  ),
+                                ),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  l10n.communityAuthorWorksCount(works.length),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                              if (_loadingWorks) ...[
+                                const SizedBox(width: 10),
+                                const SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                ),
+                              ],
+                              IconButton(
+                                key: const Key('communityMyWorksSelectAll'),
+                                onPressed: works.isEmpty || _bulkBusy
+                                    ? null
+                                    : () => _selectAll(works),
+                                tooltip: l10n.homeSelectionAllSelect,
+                                icon: const Icon(Icons.select_all),
+                              ),
+                              IconButton(
+                                key: const Key(
+                                  'communityMyWorksClearSelection',
+                                ),
+                                onPressed: _selectedIds.isEmpty || _bulkBusy
+                                    ? null
+                                    : _clearSelection,
+                                tooltip: l10n.homeSelectionAllDeselect,
+                                icon: const Icon(Icons.deselect),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: SortModeControl(
+                                  dateLabel: l10n.communityAuthorSortPosted,
+                                  sortByName: _sortByName,
+                                  sortAscending: _sortAscending,
+                                  onSortByNameChanged: (value) =>
+                                      _updateListControls(
+                                        byName: value,
+                                        ascending: value,
+                                      ),
+                                  onToggleDirection: () => _updateListControls(
+                                    ascending: !_sortAscending,
+                                  ),
+                                ),
+                              ),
+                              VideoTypeFilterButton(
+                                compact: true,
+                                value: _filter,
+                                onChanged: (value) =>
+                                    _updateListControls(filter: value),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (_worksError != null &&
+                            usingBackendOwnerList &&
+                            hasCurrentOwnerState)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 4,
+                            ),
+                            child: MaterialBanner(
+                              content: Text(
+                                l10n.communityMyWorksLoadFailed(
+                                  communityErrorText(l10n, _worksError!),
+                                ),
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: _reloadOwnerWorks,
+                                  child: Text(l10n.communityRetry),
                                 ),
                               ],
                             ),
                           ),
-                          SheetRow(
-                            key: const Key('communityMyWorksViewAuthorPage'),
-                            icon: Icons.collections_outlined,
-                            title: l10n.communityMyWorksViewAuthorPage,
-                            onTap: () => _openOwnAuthorPage(works),
-                          ),
-                          if (account != null && communityService.api != null)
-                            SheetRow(
-                              key: const Key(
-                                'communityMyWorksYoutubeChannelRefresh',
-                              ),
-                              leading: _refreshingYouTubeChannel
-                                  ? const SizedBox.square(
-                                      dimension: 18,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : const Icon(Icons.refresh_outlined),
-                              title: CommunityChannelRefreshLabels.of(
-                                context,
-                              ).button,
-                              showChevron: false,
-                              onTap: _refreshingYouTubeChannel
-                                  ? null
-                                  : _refreshYoutubeChannel,
-                            ),
-                          SheetRow(
-                            key: const Key('communityMyWorksAccountButton'),
-                            leading: _switchingAccount
-                                ? const SizedBox.square(
-                                    dimension: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : const Icon(Icons.manage_accounts_outlined),
-                            title: account == null
-                                ? l10n.communityMyWorksAddAccount
-                                : l10n.communityMyWorksSwitchAccount,
-                            onTap: _switchingAccount
-                                ? null
-                                : _switchOrAddGoogleAccount,
-                          ),
-                        ],
-                      ),
+                      ],
                     ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                      child: Text(
-                        l10n.communityMyWorksManagementHeading,
-                        key: const Key('communityMyWorksManagementHeading'),
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(
-                              fontFamily: headingFontFamilyFor(
-                                Localizations.maybeLocaleOf(context),
-                              ),
-                              fontFamilyFallback: headingFontFallbackFor(
-                                Localizations.maybeLocaleOf(context),
-                              ),
-                            ),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              l10n.communityAuthorWorksCount(works.length),
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                          if (_loadingWorks) ...[
-                            const SizedBox(width: 10),
-                            const SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                          ],
-                          IconButton(
-                            key: const Key('communityMyWorksSelectAll'),
-                            onPressed: works.isEmpty || _bulkBusy
-                                ? null
-                                : () => _selectAll(works),
-                            tooltip: l10n.homeSelectionAllSelect,
-                            icon: const Icon(Icons.select_all),
-                          ),
-                          IconButton(
-                            key: const Key('communityMyWorksClearSelection'),
-                            onPressed: _selectedIds.isEmpty || _bulkBusy
-                                ? null
-                                : _clearSelection,
-                            tooltip: l10n.homeSelectionAllDeselect,
-                            icon: const Icon(Icons.deselect),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: SortModeControl(
-                              dateLabel: l10n.communityAuthorSortPosted,
-                              sortByName: _sortByName,
-                              sortAscending: _sortAscending,
-                              onSortByNameChanged: (value) =>
-                                  _updateListControls(
-                                    byName: value,
-                                    ascending: value,
-                                  ),
-                              onToggleDirection: () => _updateListControls(
-                                ascending: !_sortAscending,
-                              ),
-                            ),
-                          ),
-                          VideoTypeFilterButton(
-                            compact: true,
-                            value: _filter,
-                            onChanged: (value) =>
-                                _updateListControls(filter: value),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (_worksError != null &&
-                        usingBackendOwnerList &&
-                        hasCurrentOwnerState)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 4,
-                        ),
-                        child: MaterialBanner(
-                          content: Text(
-                            l10n.communityMyWorksLoadFailed(
-                              communityErrorText(l10n, _worksError!),
-                            ),
-                          ),
-                          actions: [
-                            TextButton(
-                              onPressed: _reloadOwnerWorks,
-                              child: Text(l10n.communityRetry),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
+                  ),
                 ),
               ),
               if (works.isEmpty)

@@ -9,6 +9,7 @@ import 'community_edit_feedback.dart';
 import 'community_error_text.dart';
 import 'widgets/community_top_edge_refresh.dart';
 import '../../widgets/fit_or_hide_title.dart';
+import '../../widgets/responsive.dart';
 
 /// Private, owner-only directory of authors the current viewer follows.
 /// The public author page never offers a link to somebody else's follow list.
@@ -225,40 +226,43 @@ class _CommunityFollowingListScreenState
             : null,
         title: FitOrHideTitle(l10n.communityTabFavoriteAuthors),
       ),
-      body: CommunityTopEdgeRefresh(
-        key: const Key('communityOwnFollowingPullRefresh'),
-        controller: _scrollController,
-        enabled:
-            isSameAccount &&
-            (service.isBackendConnected || _recentlyUnfollowed.isNotEmpty),
-        onRefresh: _refresh,
-        child: ListView.builder(
-          key: const Key('communityOwnFollowingList'),
+      body: desktopCentered(
+        context,
+        CommunityTopEdgeRefresh(
+          key: const Key('communityOwnFollowingPullRefresh'),
           controller: _scrollController,
-          physics: const AlwaysScrollableScrollPhysics(),
-          itemCount: isEmpty ? 1 : rows.length + (end == null ? 0 : 1),
-          itemBuilder: (context, index) {
-            if (isEmpty) {
+          enabled:
+              isSameAccount &&
+              (service.isBackendConnected || _recentlyUnfollowed.isNotEmpty),
+          onRefresh: _refresh,
+          child: ListView.builder(
+            key: const Key('communityOwnFollowingList'),
+            controller: _scrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
+            itemCount: isEmpty ? 1 : rows.length + (end == null ? 0 : 1),
+            itemBuilder: (context, index) {
+              if (isEmpty) {
+                return Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Center(child: Text(l10n.communityFollowingListEmpty)),
+                );
+              }
+              if (index < rows.length) {
+                final row = rows[index];
+                return authorRow(
+                  row.id,
+                  row.following
+                      ? service.followedAuthorName(row.id)
+                      : _recentlyUnfollowed[row.id]!,
+                  following: row.following,
+                );
+              }
               return Padding(
-                padding: const EdgeInsets.all(32),
-                child: Center(child: Text(l10n.communityFollowingListEmpty)),
+                padding: const EdgeInsets.all(16),
+                child: Center(child: end),
               );
-            }
-            if (index < rows.length) {
-              final row = rows[index];
-              return authorRow(
-                row.id,
-                row.following
-                    ? service.followedAuthorName(row.id)
-                    : _recentlyUnfollowed[row.id]!,
-                following: row.following,
-              );
-            }
-            return Padding(
-              padding: const EdgeInsets.all(16),
-              child: Center(child: end),
-            );
-          },
+            },
+          ),
         ),
       ),
     );

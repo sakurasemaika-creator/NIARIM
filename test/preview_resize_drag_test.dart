@@ -113,13 +113,13 @@ void main() {
       expect(tester.getSize(handle).width, screen.width);
 
       final start = previewHeight(tester);
-      // Up: smaller at once. The saved default height (42% of the screen) is
-      // more than the room the preview gets; the drag used to start from
-      // that hidden height, so it did nothing until the finger had gone past
-      // the difference.
+      // Up: smaller at once. The default band now fits the picture height,
+      // so on a tall phone the saved minimum fraction (18% of the screen
+      // plus the portrait bonus) is only a little below the start; the
+      // drag still shrinks it immediately to that floor.
       await fingerDrag(tester, handle, -60);
       final smaller = previewHeight(tester);
-      expect(smaller, lessThan(start - 30), reason: 'dragged up');
+      expect(smaller, lessThan(start - 15), reason: 'dragged up');
       // Down again: back to where it was, and further while the tracks keep
       // a row (the default height already fills the default room, so a
       // drag down used to do nothing).
@@ -324,4 +324,61 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  // 縦画面の既定時はプレビュー帯を絵の高さ（幅いっぱいの16:9）で上限し、
+  // 余りをトラックへ渡す。つまみで決めた保存値は尊重する。
+  testWidgets('the phone timeline preview band fits the picture by '
+      'default, and a saved height wins', (tester) async {
+    await openTimeline(tester, screen: const Size(390, 844));
+    expect(previewHeight(tester), closeTo(390 * 9 / 16, 2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a saved timeline preview height is respected in portrait', (
+    tester,
+  ) async {
+    await openTimeline(
+      tester,
+      screen: const Size(390, 844),
+      previewFraction: 0.6,
+    );
+    expect(previewHeight(tester), greaterThan(390 * 9 / 16 + 40));
+    expect(tester.takeException(), isNull);
+  });
+
+  // 縦長の作品はスマホ縦画面でも幅いっぱい・画面高55%上限で初期表示する
+  // （220px固定では124x220pxだった）。
+  testWidgets('a portrait work starts large on a phone', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final community = CommunityService();
+    addTearDown(community.dispose);
+    final work = community.works.firstWhere((w) => w.isShort);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<CommunityService>.value(value: community),
+          ChangeNotifierProvider(create: (_) => SettingsService()),
+          ChangeNotifierProvider(create: (_) => GoogleAuthService()),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('ja'),
+          theme: ThemeService().themeDataFor(const Locale('ja')),
+          home: CommunityWorkDetailScreen(workId: work.id),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final handle = find.byKey(
+      const Key('communityWorkDetailPreviewResizeHandle'),
+    );
+    // つまみの位置 = 上部バー + 余白 + 再生欄の高さ。55%（464px）近い
+    // 高さで始まり、220px固定の頃（約292px）よりずっと下にある。
+    expect(tester.getRect(handle).top, greaterThan(420));
+    expect(tester.takeException(), isNull);
+  });
 }

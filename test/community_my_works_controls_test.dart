@@ -442,4 +442,45 @@ void main() {
     expect(find.byType(CommunityAuthorWorksScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('the work grid is full width on PC, the account card is not', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1600, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({});
+    final service = CommunityService();
+    final auth = GoogleAuthService();
+    await auth.init();
+    addTearDown(service.dispose);
+    addTearDown(auth.dispose);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: service),
+          ChangeNotifierProvider.value(value: auth),
+          ChangeNotifierProvider(create: (_) => CommunityPreviewService()),
+          ChangeNotifierProvider(create: (_) => SettingsService()),
+          ChangeNotifierProvider(create: (_) => PremiumService()),
+        ],
+        child: const MaterialApp(
+          locale: Locale('ja'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: CommunityMyWorksScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // 一覧（CustomScrollView）は画面の幅いっぱい。
+    expect(tester.getSize(find.byType(CustomScrollView)).width, 1600);
+    // アカウントカードの「投稿する」は従来の幅（880px以下）に収まる。
+    final post = tester.getRect(
+      find.byKey(const Key('communityMyWorksPostButton')),
+    );
+    expect(post.width, lessThanOrEqualTo(880));
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -1748,6 +1748,35 @@ class _CanvasScreenState extends State<CanvasScreen> {
   // ツールバーの折りたたみ状態（同上。スマホの小さな画面でも描画領域を
   // 最大限確保できるようにする）。
   bool _showToolbar = true;
+  // 直前に畳み状態を合わせた向き（true=横向き）。向きが変わるたび、
+  // その向きで保存した開閉状態へ合わせる（初回は開く。ただし高さ
+  // 500px未満の横向きスマホでは、保存が無ければフレーム一覧を自動で
+  // 畳んで描画領域を広げる。矢印で開けばその状態が保存され、次回も
+  // 維持される）。
+  bool? _barOrientationLandscape;
+
+  void _toggleToolbar() {
+    setState(() => _showToolbar = !_showToolbar);
+    if (!isWideScreen(context, listen: false)) {
+      final size = MediaQuery.sizeOf(context);
+      context.read<SettingsService>().setCanvasToolbarOpen(
+        landscape: size.width > size.height,
+        open: _showToolbar,
+      );
+    }
+  }
+
+  void _toggleFrameStrip() {
+    setState(() => _showFrameStrip = !_showFrameStrip);
+    if (!isWideScreen(context, listen: false)) {
+      final size = MediaQuery.sizeOf(context);
+      context.read<SettingsService>().setCanvasFrameStripOpen(
+        landscape: size.width > size.height,
+        open: _showFrameStrip,
+      );
+    }
+  }
+
   bool _workTrackingStarted = false;
   int? _workTrackingLease;
   bool _missingMaterialChecked = false;
@@ -1826,6 +1855,21 @@ class _CanvasScreenState extends State<CanvasScreen> {
     // 再度自動では開かない。いずれも独立して閉じられる
     // （_closeAllOverlayPanelsもPC/DeXモードではこれらを対象外にしている）。
     final wide = isWideScreen(context);
+    // フレーム一覧・ツールバーの畳み状態を向き別の保存値へ合わせる
+    // （入場時と回転時。PC表示では触らない）。
+    final barSize = MediaQuery.sizeOf(context);
+    final barLandscape = barSize.width > barSize.height;
+    if (_barOrientationLandscape != barLandscape) {
+      _barOrientationLandscape = barLandscape;
+      if (!wide) {
+        final settings = context.read<SettingsService>();
+        _showFrameStrip =
+            settings.canvasFrameStripOpen(landscape: barLandscape) ??
+            !(barLandscape && barSize.height < 500);
+        _showToolbar =
+            settings.canvasToolbarOpen(landscape: barLandscape) ?? true;
+      }
+    }
     if (!_autoOpenedDesktopPanels && wide) {
       _autoOpenedDesktopPanels = true;
       _applyDesktopDockVisibilityPreferences();
@@ -2806,8 +2850,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                           )!.canvasToolbarToggleTooltip,
                           open: _showToolbar,
                           height: ToolbarWidget.horizontalItemExtent,
-                          onToggle: () =>
-                              setState(() => _showToolbar = !_showToolbar),
+                          onToggle: _toggleToolbar,
                           buildBar: () => _buildToolbarWidget(vertical: false),
                         ),
                       ),
@@ -2833,9 +2876,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                           height: isDesktop
                               ? FrameStripWidget.desktopHeight
                               : FrameStripWidget.height,
-                          onToggle: () => setState(
-                            () => _showFrameStrip = !_showFrameStrip,
-                          ),
+                          onToggle: _toggleFrameStrip,
                           buildBar: () => FrameStripWidget(
                             currentFrame: _currentFrame,
                             projectId: widget.projectId,

@@ -25,6 +25,10 @@ bool isWideScreen(BuildContext context, {bool listen = true}) {
   if (size.width < kMinPcWorkspaceWidth) return false;
   final forced = settings.forcePcMode;
   if (forced != null) return forced;
+  // 自動判定では、高さ520px未満の低い横画面（横向きスマホ）をPC化しない。
+  // マウス等を検知した横向きスマホがPCの作業画面になり、ドックや欄で
+  // 描画・プレビューが潰れたため。手動でPC固定した場合は従来どおり許可する。
+  if (size.height < 520) return false;
   final isLandscape = size.width > size.height;
   return isLandscape && settings.hasNonTouchPointer;
 }
@@ -64,9 +68,14 @@ bool canShowPanTool(BuildContext context, {bool listen = true}) {
 /// SafeAreaで包む（Scaffoldはbody全体を自動ではセーフエリア化しないため、
 /// 画面下端のボタンがシステムナビゲーションバーと重なる場合がある）。
 /// この関数を使う画面はここで一括対応される。
+/// [desktopCentered] が使う本文の最大幅（1440px以上で880px、それより
+/// 狭い画面で720px）。下部バーなど、本文と幅を揃える部品も同じ計算を使う。
+double desktopCenteredMaxWidth(BuildContext context) =>
+    MediaQuery.sizeOf(context).width >= 1440 ? 880 : 720;
+
 Widget desktopCentered(BuildContext context, Widget child, {double? maxWidth}) {
   final width = MediaQuery.sizeOf(context).width;
-  final effectiveMaxWidth = maxWidth ?? (width >= 1440 ? 880 : 720);
+  final effectiveMaxWidth = maxWidth ?? desktopCenteredMaxWidth(context);
   if (width <= effectiveMaxWidth) {
     return SafeArea(child: child);
   }
@@ -90,7 +99,7 @@ Widget desktopCenteredFloatingAction(
   double? maxWidth,
 }) {
   final width = MediaQuery.sizeOf(context).width;
-  final effectiveMaxWidth = maxWidth ?? (width >= 1440 ? 880 : 720);
+  final effectiveMaxWidth = maxWidth ?? desktopCenteredMaxWidth(context);
   final availableWidth = width - MediaQuery.paddingOf(context).horizontal;
   final inset = ((availableWidth - effectiveMaxWidth) / 2).clamp(
     0.0,

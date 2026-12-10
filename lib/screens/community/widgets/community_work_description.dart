@@ -16,8 +16,13 @@ class CommunityWorkDescription extends StatefulWidget {
     super.key,
     required this.workId,
     this.footer,
+    this.initiallyExpanded = false,
   });
   final String workId;
+
+  /// 最初から全表示するか（作品詳細の3カラム表示）。単一カラムでは
+  /// 従来どおり折りたたんで出す。
+  final bool initiallyExpanded;
 
   /// Shown at the end of the description. With a long description it is
   /// revealed together with the full text; with a short or empty one it
@@ -40,7 +45,7 @@ class _CommunityWorkDescriptionState extends State<CommunityWorkDescription> {
 
   String? _description;
   bool _failed = false;
-  bool _expanded = false;
+  late bool _expanded = widget.initiallyExpanded;
 
   @override
   void initState() {
@@ -54,8 +59,11 @@ class _CommunityWorkDescriptionState extends State<CommunityWorkDescription> {
     if (oldWidget.workId != widget.workId) {
       _description = null;
       _failed = false;
-      _expanded = false;
+      _expanded = widget.initiallyExpanded;
       _load();
+    } else if (widget.initiallyExpanded && !oldWidget.initiallyExpanded) {
+      // 単一カラムから3カラムへ広がったら全表示にする。
+      _expanded = true;
     }
   }
 

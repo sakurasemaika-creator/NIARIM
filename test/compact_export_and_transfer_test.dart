@@ -152,4 +152,26 @@ void main() {
     expect(tester.widget<FilledButton>(export).onPressed, isNotNull);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('export is two columns at PC width, body capped at 1040', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      const Size(1280, 800),
+      const ExportScreen(projectId: 'missing'),
+    );
+    // プリセット（左カラム）と形式（右カラム）が同じ高さ帯に並ぶ。
+    final preset = tester.getRect(find.text(l10n.exportPresetSection));
+    final format = tester.getRect(find.text(l10n.exportFormatSection));
+    expect(format.left, greaterThan(preset.right));
+    expect((format.top - preset.top).abs(), lessThan(60));
+    // 下部バーの開始ボタンも本文と同じ1040px幅に収まる。
+    final start = tester.getRect(
+      find.widgetWithText(FilledButton, l10n.exportStartButton),
+    );
+    expect(start.width, lessThanOrEqualTo(1040));
+    expect(start.left, closeTo((1280 - 1040) / 2 + 16, 2));
+    expect(tester.takeException(), isNull);
+  });
 }

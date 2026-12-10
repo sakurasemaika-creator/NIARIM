@@ -2299,6 +2299,21 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                       .watch<SettingsService>()
                                       .timelinePreviewHeightChosen,
                               minTracksHeight: _materialTrackHeight,
+                              // 縦画面の既定時は、プレビュー帯を「絵の高さ
+                              // （幅いっぱい）＋つまみ」で上限し、余りを
+                              // トラックへ渡す。つまみで決めた保存値は尊重
+                              // する（userSizedのときは上限しない）。
+                              defaultPreviewCap:
+                                  outerConstraints.maxHeight >
+                                      outerConstraints.maxWidth
+                                  ? outerConstraints.maxWidth /
+                                            _previewAspect(
+                                              context.watch<ProjectService>(),
+                                            ) +
+                                        DragHandleBar.heightFor(
+                                          DragHandleBar.resizeGap,
+                                        )
+                                  : null,
                             ),
                             children: [
                               LayoutId(
@@ -2684,7 +2699,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
                     color: Theme.of(context).scaffoldBackgroundColor,
                     child: Column(
                       children: [
-                        if (_isSceneCursorActive || _isFrameCursorActive)
+                        if (_isSplitMode)
+                          _buildSplitToolbar(l10n)
+                        else if (_isSceneCursorActive || _isFrameCursorActive)
                           _buildTimelinePlacementToolbar(l10n)
                         else if (_timelineSelection case final selection?)
                           _buildSelectionToolbar(l10n, selection),
@@ -3200,6 +3217,28 @@ class _TimelineScreenState extends State<TimelineScreen> {
             onChrome: true,
           ),
         _addMaterialMenu(l10n, style: barStyle),
+        // 分割はスマホのツールバーと同じ並び（素材を追加の次）。PCでは
+        // 分割中、トラック欄の上部に分割ツールバーを出す。
+        PcToolButton(
+          key: const ValueKey('pcCommandSplit'),
+          icon: Icons.call_split,
+          tooltip: l10n.timelineSplitTooltip,
+          selected: _isSplitMode,
+          onPressed: () {
+            if (_isSplitMode) {
+              setState(() {
+                _isSplitMode = false;
+                _splitTargetIds.clear();
+              });
+              return;
+            }
+            if (_isPlaying) _togglePlay();
+            setState(() {
+              _isSplitMode = true;
+              _splitTargetIds.clear();
+            });
+          },
+        ),
         PcToolButton(
           icon: Icons.movie_filter,
           tooltip: l10n.timelineEffectFilterLabel,
@@ -15580,7 +15619,12 @@ class _PhoneTimelineLayout extends MultiChildLayoutDelegate {
     required this.previewBonus,
     this.userSized = false,
     this.minTracksHeight = 0,
+    this.defaultPreviewCap,
   });
+
+  /// 既定時（つまみで決めていないとき）のプレビュー帯の高さの上限
+  /// （絵の高さ＋つまみ）。nullなら上限なし。
+  final double? defaultPreviewCap;
 
   final double previewBonus;
 
@@ -15607,7 +15651,9 @@ class _PhoneTimelineLayout extends MultiChildLayoutDelegate {
     );
     final previewRoom = userSized
         ? math.max(defaultRoom, free - minTracksHeight)
-        : defaultRoom;
+        : (defaultPreviewCap == null
+              ? defaultRoom
+              : math.min(defaultRoom, defaultPreviewCap!));
     final preview = layoutChild(
       _PhoneTimelineSlot.preview,
       BoxConstraints(maxWidth: width, maxHeight: previewRoom),
@@ -15632,5 +15678,6 @@ class _PhoneTimelineLayout extends MultiChildLayoutDelegate {
   bool shouldRelayout(_PhoneTimelineLayout oldDelegate) =>
       oldDelegate.previewBonus != previewBonus ||
       oldDelegate.userSized != userSized ||
-      oldDelegate.minTracksHeight != minTracksHeight;
+      oldDelegate.minTracksHeight != minTracksHeight ||
+      oldDelegate.defaultPreviewCap != defaultPreviewCap;
 }

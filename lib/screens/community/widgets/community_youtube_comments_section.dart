@@ -50,6 +50,8 @@ class _CommunityYoutubeCommentsSectionState
 
   bool get _loading => _request != null;
 
+  final _expansionController = ExpansibleController();
+
   @override
   void initState() {
     super.initState();
@@ -63,6 +65,14 @@ class _CommunityYoutubeCommentsSectionState
   @override
   void didUpdateWidget(covariant CommunityYoutubeCommentsSection oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.initiallyExpanded && !oldWidget.initiallyExpanded) {
+      // 単一カラムから3カラムへ広がったら、開いて読み込む。
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _expansionController.expand();
+        if (!_loaded && !_loading) _load();
+      });
+    }
     if (oldWidget.workId != widget.workId) {
       _loaded = false;
       _request = null;
@@ -191,6 +201,7 @@ class _CommunityYoutubeCommentsSectionState
       children: [
         ExpansionTile(
           key: const Key('communityYoutubeCommentsExpansion'),
+          controller: _expansionController,
           initiallyExpanded: widget.initiallyExpanded,
           shape: const Border(),
           collapsedShape: const Border(),

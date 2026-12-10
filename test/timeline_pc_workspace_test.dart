@@ -407,4 +407,27 @@ void main() {
       );
     });
   }
+
+  testWidgets('the PC top bar has split, opening the split toolbar above '
+      'the tracks', (tester) async {
+    await openTimeline(tester, size: const Size(1440, 900));
+    final split = find.byKey(const ValueKey('pcCommandSplit'));
+    expect(split, findsOneWidget);
+    expect(find.byKey(const Key('timelineSplitBar')), findsNothing);
+    await tester.tap(split);
+    await settle(tester, 3);
+    final bar = find.byKey(const Key('timelineSplitBar'));
+    expect(bar, findsOneWidget);
+    // 分割ツールバーはトラック欄の上部に出る。
+    final tracks = tester.getRect(
+      find.byKey(const ValueKey('pcTimelineTracks')),
+    );
+    final barRect = tester.getRect(bar);
+    expect(barRect.top, greaterThanOrEqualTo(tracks.top));
+    expect(barRect.bottom, lessThan(tracks.bottom));
+    await tester.tap(find.byKey(const Key('timelineSplitCancelButton')));
+    await settle(tester, 3);
+    expect(find.byKey(const Key('timelineSplitBar')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

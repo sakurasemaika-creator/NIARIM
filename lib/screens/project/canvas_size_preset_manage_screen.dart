@@ -16,6 +16,7 @@ import '../../widgets/menu_action_label.dart';
 import 'widgets/canvas_size_fields.dart';
 import '../../widgets/empty_state_placeholder.dart';
 import '../../widgets/menu_card.dart';
+import '../../widgets/responsive.dart';
 
 /// 保存済みカスタムキャンバスサイズプリセットの一覧管理画面。
 /// ドラッグでの並べ替え・編集・複製・名前変更・削除ができる。
@@ -31,8 +32,9 @@ class CanvasSizePresetManageScreen extends StatelessWidget {
       appBar: AppBar(
         title: FitOrHideTitle(l10n.canvasSizePresetManageScreenTitle),
       ),
-      body: SafeArea(
-        child: presets.isEmpty
+      body: desktopCentered(
+        context,
+        presets.isEmpty
             // ほかの一覧と同じ空の表示（一覧の物の印・題・案内。差し色の
             // 丸い台を敷かない）。
             ? EmptyStatePlaceholder(

@@ -762,12 +762,66 @@ class SettingsService extends ChangeNotifier {
   void notifyPointerDeviceSeen(PointerDeviceKind kind) {
     final isNonTouch =
         kind == PointerDeviceKind.mouse ||
+        kind == PointerDeviceKind.trackpad ||
         kind == PointerDeviceKind.stylus ||
         kind == PointerDeviceKind.invertedStylus;
     if (isNonTouch && !_hasNonTouchPointer) {
       _hasNonTouchPointer = true;
       notifyListeners();
     }
+  }
+
+  // ─── キャンバスのフレーム一覧・ツールバーの開閉（向き別） ─────────────
+  // スマホ表示の段の畳み状態を縦向き・横向きで別々に覚える。nullは未設定
+  // （初回は開いた状態。ただし高さ500px未満の横向きスマホでは、入場時に
+  // フレーム一覧を自動で畳む。ユーザーが開閉したらその向きの値として
+  // 保存され、次回からそちらが優先される）。
+  bool? _canvasFrameStripOpenPortrait;
+  bool? _canvasFrameStripOpenLandscape;
+  bool? _canvasToolbarOpenPortrait;
+  bool? _canvasToolbarOpenLandscape;
+
+  bool? canvasFrameStripOpen({required bool landscape}) => landscape
+      ? _canvasFrameStripOpenLandscape
+      : _canvasFrameStripOpenPortrait;
+
+  bool? canvasToolbarOpen({required bool landscape}) =>
+      landscape ? _canvasToolbarOpenLandscape : _canvasToolbarOpenPortrait;
+
+  Future<void> setCanvasFrameStripOpen({
+    required bool landscape,
+    required bool open,
+  }) async {
+    if (landscape) {
+      _canvasFrameStripOpenLandscape = open;
+    } else {
+      _canvasFrameStripOpenPortrait = open;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(
+      landscape
+          ? 'canvas_frame_strip_open_landscape'
+          : 'canvas_frame_strip_open_portrait',
+      open,
+    );
+  }
+
+  Future<void> setCanvasToolbarOpen({
+    required bool landscape,
+    required bool open,
+  }) async {
+    if (landscape) {
+      _canvasToolbarOpenLandscape = open;
+    } else {
+      _canvasToolbarOpenPortrait = open;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(
+      landscape
+          ? 'canvas_toolbar_open_landscape'
+          : 'canvas_toolbar_open_portrait',
+      open,
+    );
   }
 
   // ─── 新規プロジェクト画面のカスタムキャンバスサイズプリセット ─────────
@@ -1239,6 +1293,16 @@ class SettingsService extends ChangeNotifier {
     _timelinePreviewHeightChosen = savedPreviewFraction != null;
     _timelineTrackHeightLevel =
         prefs.readInt('timeline_track_height_level') ?? 4;
+    _canvasFrameStripOpenPortrait = prefs.readBool(
+      'canvas_frame_strip_open_portrait',
+    );
+    _canvasFrameStripOpenLandscape = prefs.readBool(
+      'canvas_frame_strip_open_landscape',
+    );
+    _canvasToolbarOpenPortrait = prefs.readBool('canvas_toolbar_open_portrait');
+    _canvasToolbarOpenLandscape = prefs.readBool(
+      'canvas_toolbar_open_landscape',
+    );
     _desktopPanelWidth = prefs.readDouble('desktop_panel_width') ?? 280.0;
     // A pre-release saved order without the new flag is a user customization.
     // A newly installed app follows handedness only until its first edit.
