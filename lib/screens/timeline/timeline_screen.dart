@@ -135,6 +135,7 @@ import '../../widgets/custom_automation_draft_sheet.dart';
 import '../../widgets/typing_aware_shortcuts.dart';
 import '../../widgets/typing_dialog_inset.dart';
 import 'widgets/clip_speed_control.dart';
+import 'widgets/irodori_tts_options_panel.dart';
 import 'widgets/clip_time_range_control.dart';
 import 'widgets/pitch_control.dart';
 import 'widgets/keyframe_retime_dialog.dart';
@@ -5221,6 +5222,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
     var failed = false;
     var ttsQuality = IrodoriTtsQuality.highQuality;
     int? modelDownloadPercent;
+    IrodoriTtsSynthesisOptions? irodoriSynthesisOptions;
 
     // 打った文の欄は、閉じる動きが終わってからダイアログと一緒に破棄する
     // （showDialogが返った直後に破棄すると、閉じる途中の欄が破棄済みの
@@ -5337,10 +5339,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
                       LabeledSlider(
                         label: MakingStrings.rate(context),
                         value: speechRate,
-                        min: 0.5,
-                        max: 2.0,
-                        divisions: 15,
-                        step: 0.1,
+                        min: useIrodori ? 0.25 : 0.5,
+                        max: useIrodori ? 4.0 : 2.0,
+                        divisions: useIrodori ? 75 : 15,
+                        step: useIrodori ? 0.05 : 0.1,
                         isInt: false,
                         valueText: '${speechRate.toStringAsFixed(2)}×',
                         onChanged: generating
@@ -5348,6 +5350,18 @@ class _TimelineScreenState extends State<TimelineScreen> {
                             : (value) =>
                                   setDialogState(() => speechRate = value),
                       ),
+                      if (useIrodori)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: IrodoriTtsOptionsPanel(
+                            key: const Key('irodoriOptionsPanel'),
+                            speechTextController: textController,
+                            enabled: !generating,
+                            onChanged: (value) => setDialogState(
+                              () => irodoriSynthesisOptions = value,
+                            ),
+                          ),
+                        ),
                       if (!useIrodori)
                         LabeledSlider(
                           label: MakingStrings.pitch(context),
@@ -5543,6 +5557,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                 text: textController.text,
                                 speed: speechRate,
                                 quality: ttsQuality,
+                                options: irodoriSynthesisOptions?.parameters ??
+                                    const <String, Object?>{},
+                                originalAudio:
+                                    irodoriSynthesisOptions?.originalAudio,
                               );
                             } else {
                               final voice = voices.firstWhere(
