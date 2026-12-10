@@ -397,6 +397,95 @@ class IrodoriTtsService {
     return null;
   }
 
+  static const Set<String> _savedSynthesisOptionNames = {
+    'speed',
+    'steps',
+    'seconds',
+    'duration_scale',
+    'seed',
+    'keep_tail',
+    'tail_window_size',
+    'tail_std_threshold',
+    'tail_mean_threshold',
+    'instructions',
+    'voice_caption',
+    'cfg_scale_text',
+    'cfg_scale_speaker',
+    'cfg_guidance_mode',
+    'cfg_min_t',
+    'cfg_max_t',
+    'cfg_scale_instructions',
+    'cfg_min_t_instructions',
+    'cfg_scale_voice_caption',
+    'cfg_min_t_voice_caption',
+    'cfg_scale_tag',
+    'cfg_min_t_tag',
+    'speaker_uncond_mode',
+    'sway_coeff',
+    'truncation_factor',
+    'rescale_k',
+    'rescale_sigma',
+    'speaker_kv_scale',
+    'speaker_kv_min_t',
+    'speaker_kv_max_layers',
+  };
+
+  File _savedSynthesisOptionsFile(Directory root) =>
+      File('${root.path}/read_aloud_options.json');
+
+  /// The user's reusable, device-local Irodori synthesis settings.
+  /// Source WAVs, transcripts and selected voice profiles are deliberately
+  /// excluded: those belong to a single synthesis or to the voice manifest.
+  Future<Map<String, Object?>> loadSavedSynthesisOptions() async {
+    final file = _savedSynthesisOptionsFile(await _directory());
+    if (!await file.exists()) return const <String, Object?>{};
+    try {
+      final decoded = jsonDecode(await file.readAsString());
+      if (decoded is! Map) return const <String, Object?>{};
+      final result = <String, Object?>{};
+      for (final entry in decoded.entries) {
+        if (entry.key is! String ||
+            !_savedSynthesisOptionNames.contains(entry.key)) {
+          continue;
+        }
+        final value = entry.value;
+        if (value is num || value is String || value is bool) {
+          result[entry.key as String] = value;
+        }
+      }
+      return Map<String, Object?>.unmodifiable(result);
+    } catch (_) {
+      return const <String, Object?>{};
+    }
+  }
+
+  Future<void> saveSynthesisOptions(Map<String, Object?> options) async {
+    final root = await _directory();
+    final file = _savedSynthesisOptionsFile(root);
+    final temporary = File('${file.path}.tmp');
+    final backup = File('${file.path}.old');
+    final values = <String, Object?>{};
+    for (final entry in options.entries) {
+      if (!_savedSynthesisOptionNames.contains(entry.key)) continue;
+      final value = entry.value;
+      if (value is num || value is String || value is bool) {
+        values[entry.key] = value;
+      }
+    }
+    await temporary.writeAsString(jsonEncode(values), flush: true);
+    if (await backup.exists()) await backup.delete();
+    if (await file.exists()) await file.rename(backup.path);
+    try {
+      await temporary.rename(file.path);
+      if (await backup.exists()) await backup.delete();
+    } catch (_) {
+      if (!await file.exists() && await backup.exists()) {
+        await backup.rename(file.path);
+      }
+      rethrow;
+    }
+  }
+
   Future<Directory> _pendingReferenceDirectory() async {
     final directory = Directory(
       '${(await _directory()).path}/voice_references/pending',
