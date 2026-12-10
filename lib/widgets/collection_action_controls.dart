@@ -130,7 +130,7 @@ class CollectionActionRow extends StatelessWidget {
   });
 
   /// The drawn space between two circles.
-  static const double gap = 4;
+  static const double gap = 8;
 
   /// [CollectionActionFrame]s, directly or inside widgets that add no box of
   /// their own (a [StatelessWidget] that returns the frame). A box around a
@@ -317,14 +317,23 @@ class CollectionTileActions extends StatelessWidget {
           );
           if (width <= CollectionActionRow.gap) return const SizedBox.shrink();
           final preferredExtent = compact ? 32.0 : CollectionActionFrame.extent;
-          final extent = math.min(
+          var extent = math.min(
             preferredExtent,
-            width - CollectionActionRow.gap,
+            width - CollectionActionRow.gap / 2,
           );
           final spare = width - extent;
           final edge = count == 1
               ? spare / 2
               : spare - CollectionActionRow.gap / 2;
+          // 丸と隙間と端の余白が枠に収まらない狭いカードでは、丸を
+          // 少し小さくして収める（押せる所の重なりは作らない）。
+          final rowWidth =
+              count * extent + CollectionActionRow.gap * (count - 1);
+          final available = constraints.maxWidth - labelSpace;
+          final overflow = rowWidth + math.max(edge, 0) - available;
+          if (overflow > 0) {
+            extent -= overflow / count;
+          }
           final actions = CollectionActionRow(
             buttonExtent: extent,
             targetWidth: width,

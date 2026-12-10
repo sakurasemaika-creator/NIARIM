@@ -212,7 +212,9 @@ void main() {
     tester,
   ) async {
     await open(tester, trash: false, locale: const Locale('en'), scale: 1);
-    final field = find.byWidgetPredicate((w) => w is PopupMenuButton<bool>);
+    final field = find.byWidgetPredicate(
+      (w) => w.runtimeType == PopupMenuButton<Object>,
+    );
     final direction = find.widgetWithIcon(IconButton, Icons.arrow_downward);
     final undersized = <String>[];
     for (final (label, control) in [
@@ -381,7 +383,9 @@ void main() {
 
         Future<void> choose(String label) async {
           await tester.tap(
-            find.byWidgetPredicate((w) => w is PopupMenuButton<bool>),
+            find.byWidgetPredicate(
+              (w) => w.runtimeType == PopupMenuButton<Object>,
+            ),
           );
           await tester.pumpAndSettle();
           await tester.tap(find.text(label));
