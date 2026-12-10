@@ -202,6 +202,7 @@ class _IrodoriTtsOptionsPanelState extends State<IrodoriTtsOptionsPanel> {
             ],
           ),
           Slider(
+            key: ValueKey('irodoriSlider_$key'),
             value: value,
             min: min,
             max: max,
