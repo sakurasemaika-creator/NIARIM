@@ -34,6 +34,7 @@ import '../../widgets/labeled_slider.dart';
 import '../../widgets/ad_banner_mock_widget.dart';
 import '../../widgets/help_button.dart';
 import '../../widgets/mission_completion_dialog.dart';
+import '../rewards/login_bonus_entry_dialog.dart';
 import '../rewards/login_bonus_sign_in_banner.dart';
 import 'community_edit_feedback.dart';
 import 'community_bookmarked_tab.dart';
@@ -181,7 +182,20 @@ class _CommunityScreenState extends State<CommunityScreen>
         if (mounted &&
             (ModalRoute.of(context)?.isCurrent ?? false) &&
             context.read<GoogleAuthService?>()?.account?.id == ownerId) {
+          // Missions achieved by this visit first, then a new day's login
+          // bonus (claiming shows the earned amount and the double-reward
+          // ad), so the bonus screen always follows the mission popup.
           await showServerMissionCompletions(context, visit);
+          if (mounted &&
+              (ModalRoute.of(context)?.isCurrent ?? false) &&
+              context.read<GoogleAuthService?>()?.account?.id == ownerId) {
+            await showLoginBonusEntryDialog(
+              context,
+              owner: ownerId,
+              api: api,
+              visit: visit,
+            );
+          }
         }
       } catch (error) {
         debugPrint('Plaza cumulative visit recording unavailable: $error');

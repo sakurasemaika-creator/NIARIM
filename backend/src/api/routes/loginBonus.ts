@@ -93,7 +93,10 @@ export async function visitMyLoginBonus(event: APIGatewayProxyEventV2) {
       }
     }
     return ok({
-      ...state,day,visitedToday:true,
+      ...state,day,visitedToday:true,newlyVisited:true,
+      dailyClaimed:state.lastClaimedDay===day,
+      dailyCoins:DAILY_LOGIN_COINS,
+      rewardEnabled:loginBonusRewardEnabled(),
       newlyAchieved:[
         ...(milestoneCoins(state.totalDays) !== undefined
           ? [{id:"login_total_"+state.totalDays,kind:"login",
@@ -112,7 +115,10 @@ export async function visitMyLoginBonus(event: APIGatewayProxyEventV2) {
     } catch (error) {
       console.warn("Recurring mission duplicate visit update failed", error);
     }
-    return ok({...state,day,visitedToday:true});
+    return ok({...state,day,visitedToday:true,newlyVisited:false,
+      dailyClaimed:state.lastClaimedDay===day,
+      dailyCoins:DAILY_LOGIN_COINS,
+      rewardEnabled:loginBonusRewardEnabled()});
   }
 }
 

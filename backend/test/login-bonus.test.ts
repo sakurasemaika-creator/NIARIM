@@ -56,7 +56,8 @@ describe("cumulative login bonus and non-streak earning",()=>{
     lastVisitedDay:jstLoginDay(),
   }});
   const result=JSON.parse((await visitMyLoginBonus(req())).body??"{}");
-  expect(result).toMatchObject({totalDays:4,visitedToday:true});
+  expect(result).toMatchObject({totalDays:4,visitedToday:true,
+    newlyVisited:true,dailyClaimed:false,dailyCoins:10});
   const c=send.mock.calls[0][0] as UpdateCommand;
   expect(c).toBeInstanceOf(UpdateCommand);
   expect(c.input.Key?.pk).toBe("USER#Nowner");
@@ -76,7 +77,8 @@ describe("cumulative login bonus and non-streak earning",()=>{
     $metadata:{},message:"already visited",
   })).mockResolvedValueOnce({Item:state});
   const result=JSON.parse((await visitMyLoginBonus(req())).body??"{}");
-  expect(result).toMatchObject({totalDays:100,visitedToday:true});
+  expect(result).toMatchObject({totalDays:100,visitedToday:true,
+    newlyVisited:false});
   expect(send.mock.calls[1][0]).toBeInstanceOf(GetCommand);
  });
  it("shows only authenticated owner's claimed milestones",async()=>{
