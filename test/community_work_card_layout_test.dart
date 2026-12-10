@@ -289,8 +289,10 @@ void main() {
                 child: CommunityWorkCard(
                   work: work,
                   isBookmarked: false,
+                  isReposted: false,
                   onTap: () {},
                   onBookmarkToggle: () => marks++,
+                  onRepostToggle: () {},
                   onMuteToggle: () => hidden++,
                 ),
               ),
@@ -307,6 +309,20 @@ void main() {
       );
       expect(menu, findsOneWidget);
       expect(bookmark, findsOneWidget);
+      // ブックマークが出るときはリポストも横並びで出る。
+      final repost = find.byKey(
+        const ValueKey('community-repost-layout-sample'),
+      );
+      expect(repost, findsOneWidget);
+      expect(
+        tester.getRect(repost).left,
+        greaterThanOrEqualTo(tester.getRect(bookmark).right - 1),
+      );
+      expect(
+        (tester.getRect(repost).center.dy - tester.getRect(bookmark).center.dy)
+            .abs(),
+        lessThan(3),
+      );
       final thumbnail = tester.getRect(find.byType(AspectRatio));
       expect(tester.getRect(menu).top, greaterThanOrEqualTo(thumbnail.bottom));
       expect(
@@ -336,7 +352,15 @@ void main() {
       expect(tester.getSize(bookmark), const Size(40, 40));
       final card = tester.getRect(find.byType(Card));
       expect(card.right - tester.getRect(menu).right, lessThanOrEqualTo(10));
-      expect(tester.getRect(bookmark).center.dx, greaterThan(card.center.dx));
+      // ブックマーク・リポスト・メニューの3つが右寄せで横並びになる。
+      expect(
+        tester.getRect(bookmark).right,
+        lessThanOrEqualTo(tester.getRect(repost).left + 1),
+      );
+      expect(
+        tester.getRect(repost).right,
+        lessThanOrEqualTo(tester.getRect(menu).left + 1),
+      );
       expect(
         find.descendant(
           of: find.byType(AspectRatio),
@@ -385,8 +409,10 @@ void main() {
                 child: CommunityWorkCard(
                   work: work,
                   isBookmarked: false,
+                  isReposted: false,
                   onTap: () {},
                   onBookmarkToggle: () {},
+                  onRepostToggle: () {},
                   onMuteToggle: () {},
                 ),
               ),

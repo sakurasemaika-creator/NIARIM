@@ -9,6 +9,7 @@ import '../../../widgets/korean_words_text.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../l10n/community_plaza_labels.dart';
 import '../../../l10n/community_ranking_layout_labels.dart';
+import '../community_edit_feedback.dart';
 import 'community_work_counts.dart';
 import '../../../models/community_work.dart';
 import '../../../services/community_service.dart';
@@ -86,6 +87,7 @@ class CommunityRankingWorkList extends StatelessWidget {
               layout: layout,
               isSample: !service.isBackendConnected,
               isBookmarked: bookmarkedIds.contains(works[i].id),
+              isReposted: service.isRepostedBySelf(works[i].id),
               isMuted: veils[i].muted,
               isUnavailable: veils[i].unavailable,
               isBlocked: veils[i].blocked,
@@ -97,6 +99,11 @@ class CommunityRankingWorkList extends StatelessWidget {
                 () => onTapWork(works[i]),
               ),
               onBookmarkToggle: () => onToggleBookmark(works[i]),
+              onRepostToggle: () => reportFailedCommunityEdit(
+                context,
+                service,
+                service.toggleRepost(works[i].id),
+              ),
               onAuthorTap: () => onTapAuthor(works[i]),
               onVisibilityToggle: communityWorkVisibilityAction(
                 context,
@@ -324,8 +331,10 @@ class CommunityRankingWorkCard extends StatelessWidget {
     this.repostedByAuthorName,
     this.isSample = false,
     required this.isBookmarked,
+    required this.isReposted,
     required this.onTap,
     required this.onBookmarkToggle,
+    required this.onRepostToggle,
     required this.onAuthorTap,
     this.isMuted = false,
     this.isUnavailable = false,
@@ -348,8 +357,10 @@ class CommunityRankingWorkCard extends StatelessWidget {
   final bool reserveRepostLine;
   final String? repostedByAuthorName;
   final bool isBookmarked;
+  final bool isReposted;
   final VoidCallback onTap;
   final VoidCallback onBookmarkToggle;
+  final VoidCallback onRepostToggle;
   final VoidCallback? onAuthorTap;
   final VoidCallback? onVisibilityToggle;
   final bool isMuted;
@@ -459,6 +470,39 @@ class CommunityRankingWorkCard extends StatelessWidget {
         ),
         padding: EdgeInsets.zero,
         onPressed: onBookmarkToggle,
+      ),
+    );
+  }
+
+  // ブックマークが出るときは、リポストも必ず横並びで出す
+  // （所有者の指示、2026-12-10）。
+  Widget _repost(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    return CollectionActionFrame(
+      child: Semantics(
+        button: true,
+        label: isReposted
+            ? l10n.communityRepostedButton
+            : l10n.communityRepostButton,
+        toggled: isReposted,
+        child: IconButton(
+          key: ValueKey('community-repost-${work.id}'),
+          tooltip: isReposted
+              ? l10n.communityRepostedButton
+              : l10n.communityRepostButton,
+          icon: Icon(
+            Icons.repeat,
+            color: isReposted ? scheme.primary : scheme.onSurfaceVariant,
+          ),
+          iconSize: CollectionActionFrame.glyphSize,
+          constraints: const BoxConstraints.tightFor(
+            width: CollectionActionFrame.extent,
+            height: CollectionActionFrame.extent,
+          ),
+          padding: EdgeInsets.zero,
+          onPressed: onRepostToggle,
+        ),
       ),
     );
   }
@@ -669,7 +713,11 @@ class CommunityRankingWorkCard extends StatelessWidget {
               CollectionTileActions(
                 // The bookmark's place stays, so the menu is where it is on
                 // the other cards.
-                children: [const CollectionActionGap(), _menu(context)],
+                children: [
+                  const CollectionActionGap(),
+                  const CollectionActionGap(),
+                  _menu(context),
+                ],
               )
             else
               CollectionTileActions.selectionSpace,
@@ -716,10 +764,13 @@ class CommunityRankingWorkCard extends StatelessWidget {
           if (!blockedRevealed || onVisibilityToggle != null)
             CollectionTileActions(
               children: [
-                if (!blockedRevealed)
-                  _bookmark(context)
-                else
+                if (!blockedRevealed) ...[
+                  _bookmark(context),
+                  _repost(context),
+                ] else ...[
                   const CollectionActionGap(),
+                  const CollectionActionGap(),
+                ],
                 if (onVisibilityToggle != null) _menu(context),
               ],
             )
@@ -802,10 +853,13 @@ class CommunityRankingWorkCard extends StatelessWidget {
               ),
               CollectionActionRow(
                 children: [
-                  if (blockedRevealed)
-                    const CollectionActionGap()
-                  else
+                  if (blockedRevealed) ...[
+                    const CollectionActionGap(),
+                    const CollectionActionGap(),
+                  ] else ...[
                     _bookmark(context, large: true),
+                    _repost(context),
+                  ],
                 ],
               ),
             ],

@@ -63,8 +63,10 @@ void main() {
                       rank: 1,
                       layout: layout,
                       isBookmarked: false,
+                      isReposted: false,
                       onTap: () => workTaps++,
                       onBookmarkToggle: () => bookmarkTaps++,
+                      onRepostToggle: () {},
                       onAuthorTap: () {},
                       onVisibilityToggle: () => menuTaps++,
                     ),
@@ -91,6 +93,21 @@ void main() {
           final menu = find.byKey(const ValueKey('communityRankingMenu-rank'));
           expect(bookmark, findsOneWidget, reason: scope);
           expect(menu, findsOneWidget, reason: scope);
+          // ブックマークが出るときはリポストも横並びで出る。
+          final repost = find.byKey(const ValueKey('community-repost-rank'));
+          expect(repost, findsOneWidget, reason: scope);
+          expect(
+            tester.getRect(repost).left,
+            greaterThanOrEqualTo(tester.getRect(bookmark).right - 1),
+            reason: scope,
+          );
+          expect(
+            (tester.getRect(repost).center.dy -
+                    tester.getRect(bookmark).center.dy)
+                .abs(),
+            lessThan(3),
+            reason: scope,
+          );
           await tester.tap(bookmark);
           await tester.pump();
           expect(bookmarkTaps, 1, reason: scope);

@@ -146,7 +146,11 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
   bool _sortByName = false;
   bool _sortAscending = false;
 
-  bool get _needsCompleteList => _sortByName || _sortAscending;
+  /// 追加の並び替え基準（'bookmarks' / 'reposts'）。nullは名前／投稿日。
+  String? _sortExtra;
+
+  bool get _needsCompleteList =>
+      _sortByName || _sortAscending || _sortExtra != null;
 
   void _syncTabController() {
     final service = context.read<CommunityService>();
@@ -185,14 +189,34 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
     unawaited(context.read<CommunityService>().setPlazaOrientation(side));
   }
 
-  List<CommunityWork> _sortWorks(Iterable<CommunityWork> works) =>
-      sortCommunityWorks(works, byName: _sortByName, ascending: _sortAscending);
+  List<CommunityWork> _sortWorks(Iterable<CommunityWork> works) {
+    if (_sortExtra == null) {
+      return sortCommunityWorks(
+        works,
+        byName: _sortByName,
+        ascending: _sortAscending,
+      );
+    }
+    final direction = _sortAscending ? 1 : -1;
+    return [...works]..sort((a, b) {
+      final order = _sortExtra == 'reposts'
+          ? a.repostCount.compareTo(b.repostCount)
+          : a.bookmarkCount.compareTo(b.bookmarkCount);
+      return order == 0 ? a.id.compareTo(b.id) : direction * order;
+    });
+  }
 
-  void _updateSort({bool? byName, bool? ascending}) {
+  void _updateSort({bool? byName, bool? ascending, String? extra}) {
     setState(() {
-      if (byName != null && byName != _sortByName) {
-        _sortByName = byName;
-        _sortAscending = byName;
+      if (extra != null) {
+        _sortExtra = extra;
+        _sortAscending = false;
+      } else if (byName != null) {
+        _sortExtra = null;
+        if (byName != _sortByName) {
+          _sortByName = byName;
+          _sortAscending = byName;
+        }
       }
       if (ascending != null) _sortAscending = ascending;
       _visibleWorks = CommunityService.pageSize;
@@ -785,6 +809,15 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
                 onSortByNameChanged: (byName) => _updateSort(byName: byName),
                 onToggleDirection: () =>
                     _updateSort(ascending: !_sortAscending),
+                extraFields: [
+                  (
+                    value: 'bookmarks',
+                    label: l10n.communityRankingSortBookmarks,
+                  ),
+                  (value: 'reposts', label: l10n.communityRepostCount),
+                ],
+                selectedExtra: _sortExtra,
+                onExtraSelected: (value) => _updateSort(extra: value),
               ),
             ),
             Expanded(

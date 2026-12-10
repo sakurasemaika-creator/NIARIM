@@ -57,7 +57,7 @@ enum _RankingPeriod { allTime, yearly, monthly, weekly, daily }
 
 enum _RankingSort { posted, bookmarks, reposts }
 
-enum _PlazaSort { newest, name, bookmarks }
+enum _PlazaSort { newest, name, bookmarks, reposts }
 
 enum _PostDateFilter { all, today, thisWeek, thisMonth, thisYear, custom }
 
@@ -1194,7 +1194,8 @@ class _CommunityScreenState extends State<CommunityScreen>
   }
 
   List<CommunityWork> _sortPlazaWorks(List<CommunityWork> works) {
-    if (_plazaSort != _PlazaSort.bookmarks) {
+    if (_plazaSort != _PlazaSort.bookmarks &&
+        _plazaSort != _PlazaSort.reposts) {
       return sortCommunityWorks(
         works,
         byName: _plazaSort == _PlazaSort.name,
@@ -1203,7 +1204,9 @@ class _CommunityScreenState extends State<CommunityScreen>
     }
     return [...works]..sort((a, b) {
       final direction = _plazaSortAscending ? 1 : -1;
-      final order = a.bookmarkCount.compareTo(b.bookmarkCount);
+      final order = _plazaSort == _PlazaSort.reposts
+          ? a.repostCount.compareTo(b.repostCount)
+          : a.bookmarkCount.compareTo(b.bookmarkCount);
       return order == 0 ? a.id.compareTo(b.id) : direction * order;
     });
   }
@@ -1744,6 +1747,7 @@ class _CommunityScreenState extends State<CommunityScreen>
                       _plazaSort = switch (value) {
                         'name' => _PlazaSort.name,
                         'bookmarks' => _PlazaSort.bookmarks,
+                        'reposts' => _PlazaSort.reposts,
                         _ => _PlazaSort.newest,
                       };
                       _plazaSortAscending = _plazaSort == _PlazaSort.name;
@@ -1766,6 +1770,12 @@ class _CommunityScreenState extends State<CommunityScreen>
                           _plazaSortChosen &&
                           _plazaSort == _PlazaSort.bookmarks,
                       child: Text(l10n.communityRankingSortBookmarks),
+                    ),
+                    CheckedPopupMenuItem(
+                      value: 'reposts',
+                      checked:
+                          _plazaSortChosen && _plazaSort == _PlazaSort.reposts,
+                      child: Text(l10n.communityRepostCount),
                     ),
                     CheckedPopupMenuItem(
                       value: 'name',

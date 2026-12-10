@@ -6,6 +6,10 @@ import 'checked_menu_item.dart';
 
 enum _SortMenuAction { name, updated, direction }
 
+/// 追加の並び替え基準（例: ブックマーク数・リポスト数）。既存の
+/// 名前／日時の形のまま、選択肢だけを増やすためのもの。
+typedef SortExtraField = ({String value, String label});
+
 /// 「名前／更新日時」の並び替え基準プルダウンと、昇順・降順を切り替える
 /// 矢印ボタンを横に並べた共通コントロール。プロジェクト一覧・共有一覧・
 /// ゴミ箱一覧など、名前と更新日時で並び替えられる一覧画面すべてで
@@ -16,6 +20,9 @@ class SortModeControl extends StatelessWidget {
   final bool sortAscending;
   final ValueChanged<bool> onSortByNameChanged;
   final VoidCallback onToggleDirection;
+  final List<SortExtraField> extraFields;
+  final String? selectedExtra;
+  final ValueChanged<String>? onExtraSelected;
 
   const SortModeControl({
     super.key,
@@ -24,13 +31,21 @@ class SortModeControl extends StatelessWidget {
     required this.sortAscending,
     required this.onSortByNameChanged,
     required this.onToggleDirection,
+    this.extraFields = const [],
+    this.selectedExtra,
+    this.onExtraSelected,
   });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final dateFieldLabel = dateLabel ?? l10n.homeSortFieldUpdated;
-    final fieldLabel = sortByName ? l10n.homeSortFieldName : dateFieldLabel;
+    final extraLabel = extraFields
+        .where((field) => field.value == selectedExtra)
+        .map((field) => field.label)
+        .firstOrNull;
+    final fieldLabel =
+        extraLabel ?? (sortByName ? l10n.homeSortFieldName : dateFieldLabel);
     final fieldStyle = localizedHeadingStyle(
       context,
       const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
@@ -41,7 +56,7 @@ class SortModeControl extends StatelessWidget {
         // 極端に狭いタイトル枠では2つのボタンを並べられないため、
         // 並び順の切り替えも同じメニューから操作できるようにする。
         if (constraints.hasBoundedWidth && constraints.maxWidth < 96) {
-          return PopupMenuButton<_SortMenuAction>(
+          return PopupMenuButton<Object>(
             tooltip: fieldLabel,
             onSelected: (action) {
               switch (action) {
@@ -109,24 +124,37 @@ class SortModeControl extends StatelessWidget {
 
         // 今の基準にチェックを付け、ボタンを覆わないよう下に開く（以前は
         // ボタンの上に重なって開き、どちらを選んでいるかも出なかった）。
-        final fieldControl = PopupMenuButton<bool>(
+        final fieldControl = PopupMenuButton<Object>(
           tooltip: fieldLabel,
-          initialValue: sortByName,
+          initialValue: selectedExtra ?? sortByName,
           position: PopupMenuPosition.under,
-          onSelected: onSortByNameChanged,
+          onSelected: (value) {
+            if (value is bool) {
+              onSortByNameChanged(value);
+            } else if (value is String) {
+              onExtraSelected?.call(value);
+            }
+          },
           itemBuilder: (_) => [
             checkedMenuItem(
               context,
               value: true,
-              checked: sortByName,
+              checked: selectedExtra == null && sortByName,
               label: l10n.homeSortFieldName,
             ),
             checkedMenuItem(
               context,
               value: false,
-              checked: !sortByName,
+              checked: selectedExtra == null && !sortByName,
               label: dateFieldLabel,
             ),
+            for (final field in extraFields)
+              checkedMenuItem(
+                context,
+                value: field.value,
+                checked: selectedExtra == field.value,
+                label: field.label,
+              ),
           ],
           child: compact
               ? SizedBox(
@@ -134,7 +162,11 @@ class SortModeControl extends StatelessWidget {
                   height: 48,
                   child: Center(
                     child: Icon(
-                      sortByName ? Icons.sort_by_alpha : Icons.update,
+                      selectedExtra != null
+                          ? Icons.sort
+                          : sortByName
+                          ? Icons.sort_by_alpha
+                          : Icons.update,
                       size: 20,
                     ),
                   ),

@@ -13,6 +13,7 @@ import '../../../widgets/first_that_fits.dart';
 import '../../../widgets/keep_together_text.dart';
 import '../../../widgets/korean_words_text.dart';
 import '../../../widgets/menu_surface.dart';
+import '../community_edit_feedback.dart';
 import '../community_moderation.dart' show confirmCommunityBlock;
 
 import 'package:provider/provider.dart';
@@ -121,8 +122,10 @@ class CommunityUnavailableSlotText extends StatelessWidget {
 class CommunityWorkCard extends StatelessWidget {
   final CommunityWork work;
   final bool isBookmarked;
+  final bool isReposted;
   final VoidCallback onTap;
   final VoidCallback onBookmarkToggle;
+  final VoidCallback onRepostToggle;
   final VoidCallback? onAuthorTap;
   final int? rankNumber;
   final int? periodBookmarks;
@@ -144,8 +147,10 @@ class CommunityWorkCard extends StatelessWidget {
     super.key,
     required this.work,
     required this.isBookmarked,
+    required this.isReposted,
     required this.onTap,
     required this.onBookmarkToggle,
+    required this.onRepostToggle,
     this.onAuthorTap,
     this.rankNumber,
     this.periodBookmarks,
@@ -534,6 +539,39 @@ class CommunityWorkCard extends StatelessWidget {
                             // The bookmark's place stays, so the menu is
                             // where it is on the other cards.
                             const CollectionActionGap(),
+                          // ブックマークが出るときは、リポストも必ず
+                          // 横並びで出す（所有者の指示、2026-12-10）。
+                          if (!obscured && !blockedRevealed)
+                            CollectionActionFrame(
+                              child: Semantics(
+                                button: true,
+                                label: isReposted
+                                    ? l10n.communityRepostedButton
+                                    : l10n.communityRepostButton,
+                                toggled: isReposted,
+                                child: IconButton(
+                                  key: ValueKey('community-repost-${work.id}'),
+                                  tooltip: isReposted
+                                      ? l10n.communityRepostedButton
+                                      : l10n.communityRepostButton,
+                                  constraints: const BoxConstraints.tightFor(
+                                    width: CollectionActionFrame.extent,
+                                    height: CollectionActionFrame.extent,
+                                  ),
+                                  iconSize: CollectionActionFrame.glyphSize,
+                                  padding: EdgeInsets.zero,
+                                  onPressed: onRepostToggle,
+                                  icon: Icon(
+                                    Icons.repeat,
+                                    color: isReposted
+                                        ? Theme.of(context).colorScheme.primary
+                                        : detailColor,
+                                  ),
+                                ),
+                              ),
+                            )
+                          else
+                            const CollectionActionGap(),
                           if (onMuteToggle != null)
                             CollectionActionFrame(
                               child: PopupMenuButton<String>(
@@ -840,6 +878,7 @@ class CommunityWorkGrid extends StatelessWidget {
             reservePeriodBookmarks: periodRoom,
             reserveRepostLine: repostRoom,
             isBookmarked: bookmarkedIds.contains(work.id),
+            isReposted: service.isRepostedBySelf(work.id),
             isMuted: veil.muted,
             isUnavailable: veil.unavailable,
             isBlocked: veil.blocked,
@@ -852,6 +891,11 @@ class CommunityWorkGrid extends StatelessWidget {
               () => onTapWork(work),
             ),
             onBookmarkToggle: () => onToggleBookmark(work),
+            onRepostToggle: () => reportFailedCommunityEdit(
+              context,
+              service,
+              service.toggleRepost(work.id),
+            ),
             onAuthorTap: onTapAuthor == null ? null : () => onTapAuthor!(work),
             onVisibilityToggle: communityWorkVisibilityAction(
               context,
@@ -881,6 +925,7 @@ class CommunityWorkGrid extends StatelessWidget {
         return CommunityWorkCard(
           work: work,
           isBookmarked: bookmarkedIds.contains(work.id),
+          isReposted: service.isRepostedBySelf(work.id),
           onTap: communityWorkTapAction(
             context,
             service,
@@ -888,6 +933,11 @@ class CommunityWorkGrid extends StatelessWidget {
             () => onTapWork(work),
           ),
           onBookmarkToggle: () => onToggleBookmark(work),
+          onRepostToggle: () => reportFailedCommunityEdit(
+            context,
+            service,
+            service.toggleRepost(work.id),
+          ),
           onAuthorTap: onTapAuthor == null ? null : () => onTapAuthor!(work),
           compactActions: viewSize == CollectionViewSize.small,
           rankNumber: rankNumbers?[work.id],
