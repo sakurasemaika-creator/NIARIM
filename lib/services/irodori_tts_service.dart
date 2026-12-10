@@ -1238,11 +1238,11 @@ class IrodoriTtsService {
     }
     final inferenceSteps = steps ??
         (optionSteps is num ? optionSteps.toInt() : _specFor(quality).steps);
-    if (inferenceSteps < 1 || inferenceSteps > 1000) {
+    if (inferenceSteps < 1 || inferenceSteps > 2147483647) {
       throw ArgumentError.value(
         inferenceSteps,
         'steps',
-        'Must be between 1 and 1000.',
+        'Must be between 1 and 2147483647.',
       );
     }
 
