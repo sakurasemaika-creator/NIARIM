@@ -97,6 +97,49 @@ void main() {
     expect(IrodoriTtsService.highQualityModelSteps, 40);
   });
 
+  test('read-aloud settings persist locally without source recordings', () async {
+    const channel = MethodChannel('com.niarim.niarim/irodori_tts');
+    final directory = await Directory.systemTemp.createTemp(
+      'irodori_read_aloud_settings_',
+    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          if (call.method == 'getStorageDirectory') return directory.path;
+          return null;
+        });
+    try {
+      final service = IrodoriTtsService.instance;
+      await service.saveSynthesisOptions({
+        'voice': 'none',
+        'speed': 1.25,
+        'steps': 56,
+        'instructions': '穏やかに、ゆっくり話す',
+        'cfg_scale_text': 3.5,
+        'cfg_guidance_mode': 'alternating',
+        'original_text': '保存してはいけない元音声の文字起こし',
+        'unexpected_option': 'ignored',
+      });
+
+      expect(await service.loadSavedSynthesisOptions(), {
+        'voice': 'none',
+        'speed': 1.25,
+        'steps': 56,
+        'instructions': '穏やかに、ゆっくり話す',
+        'cfg_scale_text': 3.5,
+        'cfg_guidance_mode': 'alternating',
+      });
+      final stored = await File(
+        '${directory.path}/read_aloud_options.json',
+      ).readAsString();
+      expect(stored, isNot(contains('元音声')));
+      expect(stored, isNot(contains('unexpected_option')));
+    } finally {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+      await directory.delete(recursive: true);
+    }
+  });
+
   test(
     'v5 high-quality mode requires more free RAM than standard mode',
     () async {
