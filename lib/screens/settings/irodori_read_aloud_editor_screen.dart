@@ -204,7 +204,9 @@ class _IrodoriReadAloudEditorScreenState
       if (!mounted) return;
       setState(() => _dirty = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context)!.irodoriSettingsSaved)),
+        SnackBar(
+          content: Text(IrodoriReadAloudLabels.of(context).settingsSaved),
+        ),
       );
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
@@ -215,6 +217,7 @@ class _IrodoriReadAloudEditorScreenState
 
   Future<void> _preview() async {
     final l10n = AppLocalizations.of(context)!;
+    final labels = IrodoriReadAloudLabels.of(context);
     final latest = _latestOptions;
     if (_busy || _selectedProfileId == null) return;
     if (_previewText.text.trim().isEmpty ||
