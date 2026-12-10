@@ -17,8 +17,6 @@ import 'screens/project/making_screen.dart';
 import 'screens/canvas/canvas_screen.dart';
 import 'screens/timeline/timeline_screen.dart';
 import 'screens/settings/settings_screen.dart';
-import 'screens/settings/irodori_voice_setup_screen.dart';
-import 'screens/settings/irodori_read_aloud_editor_screen.dart';
 import 'screens/settings/gesture_settings_screen.dart';
 import 'screens/settings/shortcut_settings_screen.dart';
 import 'screens/settings/performance_settings_screen.dart';
@@ -182,16 +180,6 @@ final appRouter = GoRouter(
       path: '/settings',
       builder: (context, state) =>
           const AdMockPageFrame(child: SettingsScreen()),
-    ),
-    GoRoute(
-      path: '/settings/irodori-voice',
-      builder: (context, state) =>
-          const AdMockPageFrame(child: IrodoriVoiceSetupScreen()),
-    ),
-    GoRoute(
-      path: '/read-aloud-editor',
-      builder: (context, state) =>
-          const AdMockPageFrame(child: IrodoriReadAloudEditorScreen()),
     ),
     GoRoute(
       path: '/settings/gestures',

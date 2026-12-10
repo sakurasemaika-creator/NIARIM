@@ -1,3 +1,0 @@
-[submodule "android/third_party/speech.cpp"]
-	path = android/third_party/speech.cpp
-	url = https://github.com/nyosegawa/speech.cpp.git

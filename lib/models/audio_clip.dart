@@ -27,9 +27,6 @@ class AudioClip {
   // タイムライン行を追加/削除できる。
   final int trackRow;
 
-  /// True when this audio clip belongs to the dedicated speech track.
-  final bool isReadAloud;
-
   const AudioClip({
     required this.id,
     required this.label,
@@ -44,7 +41,6 @@ class AudioClip {
     this.playbackRate = 1.0,
     this.pitchSemitones = 0,
     this.trackRow = 0,
-    this.isReadAloud = false,
   });
 
   AudioClip copyWith({
@@ -61,7 +57,6 @@ class AudioClip {
     double? playbackRate,
     double? pitchSemitones,
     int? trackRow,
-    bool? isReadAloud,
   }) {
     return AudioClip(
       id: id ?? this.id,
@@ -79,7 +74,6 @@ class AudioClip {
       playbackRate: playbackRate ?? this.playbackRate,
       pitchSemitones: pitchSemitones ?? this.pitchSemitones,
       trackRow: trackRow ?? this.trackRow,
-      isReadAloud: isReadAloud ?? this.isReadAloud,
     );
   }
 }

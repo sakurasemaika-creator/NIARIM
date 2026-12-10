@@ -44,7 +44,7 @@ class PreviewSoundAt {
   double get playerRate => playsMadeSound ? 1 : rate;
 }
 
-/// An audio (or read-aloud) clip [elapsedFrames] into it, or null outside
+/// An audio clip [elapsedFrames] into it, or null outside
 /// it.
 PreviewSoundAt? previewAudioClipAt({
   required int elapsedFrames,

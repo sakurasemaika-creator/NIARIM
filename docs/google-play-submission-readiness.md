@@ -14,7 +14,7 @@ This checklist separates source-code evidence from actions that must be complete
 - [x] AdMob is integrated and the UMP consent flow gates AdMob initialization and ad requests.
 - [x] Google Play Billing is used for digital Premium purchases and the backend verifies purchases with Google Play.
 - [x] An account-deletion API route exists; the external deletion flow verifies Google identity and enqueues server-side erasure.
-- [x] Irodori-TTS voice profiles are created/imported locally per device; standard Play releases do not include a developer-owned or user-owned voice profile. Android system TTS remains the fallback until a local Irodori profile is available.
+- [x] Automatic text-to-speech and voice-generation features are not included. User-supplied audio files remain supported as ordinary local audio materials.
 
 ## User-generated content (UGC) policy cross-check (2026-12-08)
 
@@ -71,16 +71,6 @@ The reviewer walkthrough is drafted in [google-play-reviewer-notes-template.md](
 - [ ] If NIARIM is also distributed outside Google Play, check whether its package and signing key require separate registration for those distribution channels.
 
 Official guidance: https://developer.android.com/blog/posts/android-developer-verification-2027 and https://developer.android.com/developer-verification/guides/distributor-resources
-
-## Irodori TTS in the public release
-
-Irodori is an optional on-device TTS enhancement. The public release does **not** bundle the developer's private cloned voice profile. Without that profile (or on unsupported ABIs / devices below the runtime memory threshold), the app falls back to Android system TTS. This avoids distributing the owner's voice data inside a public APK/AAB.
-
-The Gradle release check accepts the profile as optional, but validates the file if it is deliberately supplied: it must be a non-empty GGUF file. The CI smoke workflow creates a temporary valid-header fixture only to verify the packaging path and removes it before the job ends; it is not a real voice model and is never uploaded or retained.
-
-Irodori voice creation is now a user-facing, device-local feature in Settings. Each user can record with the microphone or import supported WAV references, create a local profile, and export/import it as a `.niavoice` file. Reference audio, profiles and share files are not sent to NIARIM servers or databases. Public APK/AAB builds must not bundle a user's personal voice profile or source recordings; each device creates or imports its own profile.
-
-**Current signed AAB evidence (build 7; technical verification passed, manual release gates remain open).** GitHub Actions run [48185380129](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48185380129), on 2026-12-08 and source commit `686c30347645a11df6dac21cc145deb8afac30a5` (the `dev_branch` HEAD at verification), completed successfully. Flutter static analysis reported no issues; the release APK and AAB build steps passed; APK signature verification, AAB `jarsigner -verify`, upload-key certificate SHA-256 comparison, bundletool validation, and merged-release-manifest privacy/exported-component checks all passed. The downloaded AAB artifact was independently checked: ZIP integrity passed, its included SHA-256 file matched the AAB bytes (`7f648620fae35796722b3d323f1bedecb96dbb8810f41ba1bc7836e03f2b816c`), and `jarsigner` returned `jar verified`. The signer is `NIARIM Upload Key`; its SHA-256 is `11:D9:06:3D:97:47:C1:C2:67:E8:F7:AB:7D:C4:BB:67:1C:75:53:B5:3E:8B:28:E5:06:BB:E9:77:BC:56:E9:C5`, matching the CI comparison step. Bundle manifest: package `com.niarim.niarim`, version `1.0.0 (7)`, minSdk 24, targetSdk 36. AAB artifact: [run 48185380129](https://github.com/sakurasemaika-creator/NIARIM/actions/runs/48185380129), artifact `niarim-release-aab` (expires 2026-12-09 23:37:37 UTC). **This establishes a technically valid signed upload bundle, not full Play Console submission readiness or Play approval.** Do not mark the manual attestations complete: the dedicated reviewer account, release-device checks, Data safety answers, store listing, content rating/target audience, account-deletion test, IAP restore/reviewer reachability and other Play Console declarations remain open.
 
 ## Tests required on a Play test track
 

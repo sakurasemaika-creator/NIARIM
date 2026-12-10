@@ -35,19 +35,6 @@ android {
         minSdk = maxOf(flutter.minSdkVersion, 24)
         // Google Play submissions from 2026-08-31 require Android 16 / API 36 or higher.
         targetSdk = maxOf(flutter.targetSdkVersion, 36)
-        // Irodori inference is native on arm64-v8a. Other ABIs package a
-        // small JNI stub and keep the existing Android system-TTS fallback.
-        externalNativeBuild {
-            cmake {
-                cppFlags += "-std=c++17"
-                arguments += listOf("-DGGML_NATIVE=OFF", "-DGGML_OPENMP=OFF",
-                    "-DGGML_VULKAN=OFF", "-DGGML_OPENCL=OFF", "-DGGML_CUDA=OFF",
-                    "-DGGML_METAL=OFF", "-DGGML_WEBGPU=OFF")
-                // Gradle otherwise asks Ninja to build every CMake target,
-                // including host-only CLI and validation executables.
-                targets += listOf("niarim_irodori")
-            }
-        }
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
@@ -74,12 +61,6 @@ android {
         }
     }
 
-    externalNativeBuild {
-        cmake {
-            path = file("src/main/cpp/CMakeLists.txt")
-            version = "3.22.1"
-        }
-    }
     buildTypes {
         release {
             // Never ship a release signed with a temporary CI debug key.
@@ -139,25 +120,6 @@ val niarimReleaseRequested = gradle.startParameter.taskNames.any { task ->
     (simpleName.startsWith("assemble") ||
         simpleName.startsWith("bundle") ||
         simpleName.startsWith("package")) && simpleName.contains("release")
-}
-// Irodori is an optional on-device TTS enhancement. The application already
-// checks for the fixed voice profile before selecting this engine and falls
-// back to Android system TTS when it is absent or the ABI/memory is unsupported.
-// Do not block a Play release on the developer's private voice data: bundling
-// that GGUF makes the cloned voice extractable from every public APK/AAB.
-// When a profile is intentionally supplied for public distribution, validate it
-// strictly so a corrupt file can never be packaged as if it were usable.
-val niarimIrodoriVoiceProfile = file("src/main/assets/tts/niarim_fixed_voice.voice.gguf")
-if (niarimReleaseRequested && niarimIrodoriVoiceProfile.exists()) {
-    if (!niarimIrodoriVoiceProfile.isFile || niarimIrodoriVoiceProfile.length() <= 4L) {
-        throw org.gradle.api.GradleException("The supplied Irodori voice profile is not a non-empty file.")
-    }
-    val magic = niarimIrodoriVoiceProfile.inputStream().use { it.readNBytes(4) }
-    if (!magic.contentEquals(byteArrayOf(0x47, 0x47, 0x55, 0x46))) {
-        throw org.gradle.api.GradleException("The supplied Irodori voice profile is not a valid GGUF file.")
-    }
-} else if (niarimReleaseRequested) {
-    logger.lifecycle("No fixed Irodori profile supplied; Android system TTS fallback will be used.")
 }
 if (niarimReleaseRequested && android.signingConfigs.findByName("niarimUpload") == null) {
     throw org.gradle.api.GradleException(

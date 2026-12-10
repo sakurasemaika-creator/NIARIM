@@ -359,15 +359,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         keywords: 'アカウント 退会 削除 delete account',
         onTap: _openAccountDeletion,
       ),
-      (
-        icon: Icons.record_voice_over_outlined,
-        title: l10n.irodoriSetupTitle,
-        group: _SettingsGroup.general,
-        subtitle: l10n.irodoriProfileTitle,
-        keywords:
-            'Irodori TTS 音声 profile WAV voice recording microphone import share',
-        onTap: () => context.push('/settings/irodori-voice'),
-      ),
     ];
     // 法務行も検索の対象にする。検索時は下部の法務シートが隠れるため、
     // 「プライバシー」「利用規約」で探しても 0 件になっていた。

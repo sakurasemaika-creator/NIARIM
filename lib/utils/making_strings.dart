@@ -13,28 +13,6 @@ abstract final class MakingStrings {
   static String recordProjectHint(BuildContext context) =>
       _l(context).makingRecordProjectHint;
 
-  static String readAloud(BuildContext context) => _l(context).makingReadAloud;
-
-  static String speechText(BuildContext context) =>
-      _l(context).makingSpeechText;
-
-  static String voice(BuildContext context) => _l(context).makingVoice;
-
-  static String rate(BuildContext context) => _l(context).makingRate;
-
-  static String pitch(BuildContext context) => _l(context).makingPitch;
-
-  static String speechNotice(BuildContext context) =>
-      _l(context).makingSpeechNotice;
-
-  static String manageVoices(BuildContext context) =>
-      _l(context).makingManageVoices;
-
-  static String noVoices(BuildContext context) => _l(context).makingNoVoices;
-
-  static String generateAndAdd(BuildContext context) =>
-      _l(context).makingGenerateAndAdd;
-
   static String startFrame(BuildContext context) =>
       _l(context).makingStartFrame;
 
@@ -81,6 +59,4 @@ abstract final class MakingStrings {
   static String frameCounter(BuildContext context, int current, int total) =>
       _l(context).makingFrameCounter(current, total);
 
-  static String speechFailed(BuildContext context) =>
-      _l(context).makingSpeechFailed;
 }

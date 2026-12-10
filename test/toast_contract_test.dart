@@ -1623,10 +1623,6 @@ void main() {
           1,
           'ウィジェットの絵を選ぶ画面のコマ送り再生',
         ),
-        'lib/screens/settings/irodori_voice_setup_screen.dart': (
-          1,
-          '録音の経過秒数を1秒ごとに進め、上限に達したら止める',
-        ),
         'lib/screens/timeline/timeline_screen.dart': (2, '再生とドラッグ中の自動スクロール'),
         'lib/screens/timeline/widgets/material_edit_panel.dart': (
           1,

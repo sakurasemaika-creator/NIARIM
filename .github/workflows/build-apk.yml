@@ -5,7 +5,6 @@ run-name: NIARIM Android ${{ inputs.build-type || 'release' }} APK · ${{ github
 # A push caused by editing this workflow or android/app/build.gradle.kts uses
 # BUILD_TYPE=release (workflow_dispatch input absent) and validates the upload-key-signed AAB.
 # Push runs store files as Actions artifacts only; GitHub Release publication remains manual-dispatch only.
-# Irodori is optional in the public bundle; without the owner's private GGUF, Android system TTS remains the fallback.
 # Final automated verification build: rebuild the latest audited dev_branch and verify the signed APK/AAB.
 # 2026-12-08: rebuild the newer community/timeline/localization source checkpoint; keep it as a candidate until the full Flutter suite passes.
 # 2026-12-09: regenerate signed APK/AAB after the repository visibility change and latest-head integration fixes.
@@ -67,7 +66,6 @@ jobs:
         # タグの移動や依存改ざんの影響を避けるため、検証済みcommitへ固定。
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          submodules: recursive
           # 後続のサードパーティActionやビルド処理へ書き込み可能な
           # GITHUB_TOKENをgit資格情報として残さない。
           persist-credentials: false

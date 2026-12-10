@@ -2713,7 +2713,7 @@
   "privacyPolicyArt1Title": "Artículo 1 (Finalidad de esta Política)",
   "privacyPolicyArt1Body": "Esta política de privacidad (la «Política») describe el tratamiento de la información en la aplicación «NIARIM» (la «Aplicación»). En esta Política, el «desarrollador» es el proveedor de la Aplicación. Previa solicitud al punto de contacto del artículo 9, el desarrollador comunicará sin demora su nombre y su dirección. Para conocer las condiciones generales de uso de la Aplicación, consulte por separado la pantalla «Términos y licencias».",
   "privacyPolicyArt2Title": "Artículo 2 (Datos que la Aplicación no recopila)",
-  "privacyPolicyArt2Body": "La Aplicación no ofrece ninguna función para transmitir, recopilar o almacenar en los servidores del desarrollador las ilustraciones, animaciones y demás contenidos creados por el usuario (incluidos los datos de proyecto, las imágenes y vídeos exportados, etc.; en lo sucesivo, lo mismo). Estos datos se almacenan, en principio, únicamente en el dispositivo del usuario (la Aplicación no incorpora una función de sincronización en la nube). Dado que el desarrollador no dispone de ninguna función para almacenar estos contenidos por su cuenta, no existe el concepto de un plazo de conservación por parte del desarrollador. Los datos almacenados en su dispositivo pueden eliminarse en cualquier momento mediante las funciones de eliminación de la Aplicación y, si desinstala la Aplicación, también se eliminarán los datos almacenados en su dispositivo, incluidos proyectos, ajustes y fuentes añadidas (Incluso al publicar una obra en la Plaza de Obras, el archivo de vídeo en sí se envía a YouTube a través de la propia cuenta de Google del usuario y no se envía a los servidores del desarrollador. Lo que se gestiona en los servidores del desarrollador es la información necesaria para identificar y mostrar una obra publicada (ID del vídeo de YouTube, título, estadísticas, fecha y hora de publicación, etiquetas, etc.) y el NIARIM User ID. Para más información, véase el artículo 7 y el artículo 12 de los Términos de Servicio.)\n\n【Funciones de voz de Irodori-TTS】El audio grabado con el micrófono para crear modelos de voz, el audio de referencia importado, los modelos generados, los perfiles de voz y los archivos compartidos se procesan y almacenan en el dispositivo. No se envían ni guardan en los servidores o bases de datos de NIARIM. Los archivos compartidos se transfieren directamente a las aplicaciones elegidas por el usuario mediante la función de compartir del sistema operativo. El tratamiento por parte de las aplicaciones y servicios receptores se rige por sus propias políticas.",
+  "privacyPolicyArt2Body": "La Aplicación no ofrece ninguna función para transmitir, recopilar o almacenar en los servidores del desarrollador las ilustraciones, animaciones y demás contenidos creados por el usuario (incluidos los datos de proyecto, las imágenes y vídeos exportados, etc.; en lo sucesivo, lo mismo). Estos datos se almacenan, en principio, únicamente en el dispositivo del usuario (la Aplicación no incorpora una función de sincronización en la nube). Dado que el desarrollador no dispone de ninguna función para almacenar estos contenidos por su cuenta, no existe el concepto de un plazo de conservación por parte del desarrollador. Los datos almacenados en su dispositivo pueden eliminarse en cualquier momento mediante las funciones de eliminación de la Aplicación y, si desinstala la Aplicación, también se eliminarán los datos almacenados en su dispositivo, incluidos proyectos, ajustes y fuentes añadidas (Incluso al publicar una obra en la Plaza de Obras, el archivo de vídeo en sí se envía a YouTube a través de la propia cuenta de Google del usuario y no se envía a los servidores del desarrollador. Lo que se gestiona en los servidores del desarrollador es la información necesaria para identificar y mostrar una obra publicada (ID del vídeo de YouTube, título, estadísticas, fecha y hora de publicación, etiquetas, etc.) y el NIARIM User ID. Para más información, véase el artículo 7 y el artículo 12 de los Términos de Servicio.)",
   "privacyPolicyArt2AiTrainingClause": "El desarrollador no utiliza el contenido creado o publicado por los usuarios, los datos de proyectos ni otros datos de creación como datos de entrenamiento para modelos de IA generativa u otros modelos de aprendizaje automático.",
   "privacyPolicyArt3Title": "Artículo 3 (Información recopilada por servicios de terceros)",
   "privacyPolicyArt3Body": "La Aplicación incorpora los siguientes servicios de terceros, y cada proveedor de servicios puede recopilar información en la medida necesaria para prestar su respectivo servicio. El desarrollador de la Aplicación no ha implementado ninguna función para obtener o almacenar esta información por su cuenta (el tratamiento de la información recopilada por cada servicio se rige por la política de privacidad de ese proveedor).\n\n[Publicidad (Google AdMob)]\nEn la versión gratuita, los anuncios se distribuyen a través de Google AdMob. Con fines de distribución de anuncios, medición de eficacia y prevención de fraudes, Google o sus empresas afiliadas pueden recopilar y utilizar el identificador de publicidad y otra información del dispositivo. Para más detalles sobre la recopilación y el uso de esta información, consulte la Política de Privacidad de Google (https://policies.google.com/privacy). Puede restablecer su identificador de publicidad o desactivar los anuncios personalizados desde la configuración de su dispositivo (por ejemplo, «Privacidad» en la aplicación Ajustes de Android). Si reside en el Espacio Económico Europeo (EEE), el Reino Unido o Suiza, podrá elegir sus preferencias de consentimiento para la personalización de anuncios mediante un formulario de consentimiento que se muestra al iniciar la aplicación o en otros momentos, y podrá modificar esta elección en cualquier momento mediante el botón «Cambiar la configuración de consentimiento de anuncios» en la parte inferior de esta pantalla.\n\nEl SDK de Google Mobile Ads puede recopilar y compartir automáticamente su dirección IP (que puede utilizarse para estimar su ubicación aproximada), las interacciones con la aplicación (como aperturas, toques y visualizaciones de vídeos), información de diagnóstico (como registros de fallos, tiempo de inicio de la aplicación, frecuencia de bloqueos y consumo de energía) e identificadores del dispositivo o de la cuenta (como el Advertising ID y el App Set ID y, cuando corresponda, otros identificadores asociados a cuentas del dispositivo). Esta recopilación y este intercambio sirven para la publicidad, la medición, el análisis y la prevención de fraudes. La información se cifra durante la transmisión mediante TLS. La personalización de anuncios sigue las opciones que usted elija en el formulario de consentimiento descrito anteriormente.\n\nGoogle Mobile Ads SDK puede recopilar y compartir automáticamente su dirección IP (que puede utilizarse para estimar su ubicación aproximada), información sobre las interacciones con la aplicación (como aperturas de la aplicación, toques y reproducciones de vídeo), información de diagnóstico (como registros de fallos, tiempo de inicio de la aplicación, tasa de bloqueos y consumo de energía) e identificadores del dispositivo o de la cuenta (como el identificador de publicidad [Advertising ID] y App Set ID y, cuando corresponda, otros identificadores asociados a las cuentas del dispositivo). Esta recopilación y este intercambio se realizan para mostrar anuncios, medir resultados, realizar análisis y prevenir el fraude. La información se cifra en tránsito mediante TLS. La personalización de anuncios sigue las opciones que seleccione en el formulario de consentimiento descrito anteriormente.\n\n[Compras dentro de la aplicación (Google Play Billing)]\nLas compras de funciones premium se realizan a través del sistema de pago de Google Play. El desarrollador no obtiene ni conserva directamente información de pago como números de tarjeta de crédito. El tratamiento de la información relacionada con los pagos se rige por las normas de Google Play.\n\n[Inicio de sesión con una cuenta de Google (Google Sign-In)]\nUsted inicia sesión con una cuenta de Google solo cuando utiliza la Plaza de Obras, los ópalos o la verificación de compras premium. Al iniciar sesión, Google entrega a la Aplicación información de identidad que incluye el identificador de la cuenta, la dirección de correo electrónico y el nombre visible. Los servidores del desarrollador utilizan esta información únicamente para confirmar su identidad y para emitir y asociar su NIARIM User ID (artículo 7), y no guardan su nombre visible en sus servidores. Su dirección de correo electrónico se guarda únicamente para enviarle avisos de moderación (como el resultado de la revisión de un reporte, por ejemplo que una obra quede oculta o que la publicación se suspenda) en la aplicación y por correo electrónico, y se elimina junto con su cuenta. Para mantener su sesión iniciada, la Aplicación guarda el identificador, la dirección de correo electrónico y el nombre visible de la cuenta con la que inició sesión por última vez, junto con un token de sesión emitido por los servidores del desarrollador, en un almacenamiento seguro de su dispositivo, y restablece su estado de sesión al iniciar la Aplicación. Al cerrar sesión, la Aplicación borra esta información de su dispositivo y revoca la sesión en los servidores (véase el artículo 7).\n\n[YouTube (Servicios de la API de YouTube)]\nLa Plaza de Obras utiliza los Servicios de la API de YouTube. Cuando usted publica una obra, la Aplicación utiliza el permiso que usted concede en su cuenta de Google para subir el vídeo a su propio canal de YouTube y para obtener el nombre y el icono del canal. Cuando, después de publicar, cambia los ajustes de un vídeo (título, descripción, visibilidad, fecha y hora de publicación, declaraciones y miniatura) en «Gestionar obras», la Aplicación utiliza el permiso que usted concede para leer y cambiar los ajustes de ese vídeo. Tras el cambio, para reflejarlo en la Plaza de Obras, el servidor del desarrollador utiliza ese permiso para leer una vez el estado de visibilidad del vídeo (la información del permiso no se guarda). Los vídeos publicados se tratan conforme a los Términos de Servicio de YouTube (https://www.youtube.com/t/terms) y a la Política de Privacidad de Google (https://policies.google.com/privacy). Puede revocar en cualquier momento el acceso de la Aplicación en la página de configuración de seguridad de Google (https://security.google.com/settings/security/permissions).\n\n[Notificaciones push (Firebase Cloud Messaging)]\nLos SDK de Firebase Cloud Messaging (FCM) y Firebase Installations pueden recopilar automáticamente la versión de la aplicación, generar un ID de instalación de Firebase (FID) para cada instalación de la aplicación y enviar un agente de usuario de Firebase para proporcionar, mantener y mejorar los servicios de Firebase, independientemente de la configuración de notificaciones. El agente de usuario de Firebase puede incluir la versión del sistema operativo, el nombre, modelo, marca y factor de forma del dispositivo, la fuente de instalación de la aplicación y los nombres y versiones de los SDK de Firebase utilizados por la aplicación. El FID identifica una instalación de la aplicación; no identifica de forma exclusiva a una persona ni a un dispositivo físico. Google utiliza internamente el agente de usuario de Firebase para proporcionar, mantener y mejorar los servicios de Firebase y no lo vincula a un ID de usuario ni a un ID de dispositivo. Firebase cifra esta información durante la transmisión mediante HTTPS. Por separado, el token de notificaciones de FCM solo se genera y registra en los servidores del desarrollador después de iniciar sesión con una cuenta de Google y activar las notificaciones de la Plaza de Obras. Si desactiva las notificaciones mientras mantiene la sesión iniciada, la aplicación solicita al servidor que elimine el token. Si cierra sesión, la aplicación desactiva la inicialización automática de FCM y elimina el token del dispositivo. Cualquier registro del token que permanezca en el servidor después del cierre de sesión se elimina cuando FCM lo identifica como no válido o caduca automáticamente 180 días después de su último registro.\n\n[Servidores del desarrollador (Amazon Web Services)]\nLos servidores del desarrollador que se utilizan para la Plaza de Obras, los ópalos y la verificación de compras premium, así como para guardar las consultas (artículo 9, apartado 4), funcionan en la nube de Amazon Web Services, Inc. (región de Tokio, Japón).\n\n[Descarga de fuentes adicionales (GitHub)]\nLa comunicación con GitHub (GitHub, Inc.), distribuidor de los archivos de fuentes, solo se produce cuando usted elige descargar una fuente adicional desde «Gestión de fuentes» en la pantalla de ajustes. No se produce al iniciar la aplicación ni durante el uso normal. Solo se envía la información necesaria para la solicitud (como su dirección IP y qué archivo de fuente se solicita); no se envían datos de sus obras ni información que permita su identificación. El tratamiento de la información obtenida se rige por la Declaración de privacidad de GitHub (https://docs.github.com/site-policy/privacy-policies/github-privacy-statement).\n\n[Análisis de fallos / análisis de uso]\nLa Aplicación no incorpora actualmente ningún SDK con fines de análisis de fallos o de uso. Si en el futuro se introdujeran estos servicios, esta Política se actualizará y se anunciará dentro de la Aplicación.",
@@ -4472,15 +4472,6 @@
   "filterSettingsSaved": "Ajustes del filtro guardados",
   "makingRecordProject": "Grabar el proceso de este proyecto",
   "makingRecordProjectHint": "Desactivado por defecto. Al activarlo, se guardan solo las partes que cambian cada vez que dibujas, deshaces o rehaces. Usa el almacenamiento del dispositivo.",
-  "makingReadAloud": "Texto a voz",
-  "makingSpeechText": "Texto para leer",
-  "makingVoice": "Voz",
-  "makingRate": "Velocidad",
-  "makingPitch": "Tono",
-  "makingSpeechNotice": "La voz se genera con un motor instalado en este dispositivo. Comprueba las condiciones del motor y los datos de voz antes del uso comercial.",
-  "makingManageVoices": "Añadir o administrar voces",
-  "makingNoVoices": "No hay voces sin conexión. Instala datos de voz en los ajustes de Android.",
-  "makingGenerateAndAdd": "Generar y añadir",
   "makingStartFrame": "Fotograma inicial",
   "makingPlay": "Reproducir el proceso",
   "makingTitle": "Proceso",
@@ -4506,7 +4497,6 @@
   "makingStepBack": "Retroceder una captura",
   "makingStepForward": "Avanzar una captura",
   "makingSkipToLast": "Ir a la última captura",
-  "makingSpeechFailed": "No se pudo generar la voz. Comprueba los datos de voz.",
   "opalGiftPresentBox": "Buzón de regalos",
   "opalGiftUnclaimedCount": "{count, plural, one{{count} regalo por recibir} other{{count} regalos por recibir}}",
   "opalGiftPresentEmpty": "No hay regalos por recibir",
@@ -4556,198 +4546,8 @@
   "opalEarnedLoginDaily": "Premio diario de acceso",
   "opalEarnedPresent": "Regalo: {title}",
   "opalEarnedCoupon": "Cupón: {code}",
-  "irodoriVoicePresetLabel": "Voz de NIARIM (Irodori-TTS)",
-  "irodoriModelDownloadNotice": "La primera vez que uses cada calidad se descarga su propio modelo de voz de aproximadamente 1,20 GB. Estándar y Alta calidad se guardan por separado; después podrás generar sin conexión.",
-  "irodoriModelDownloadProgress": "Descargando el modelo de voz… {percent}%",
-  "@irodoriModelDownloadProgress": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
   "filterSelectionTargetNote": "El objetivo es la propia selección. Solo se muestran los filtros que le cambian la forma. Los que solo cambian los colores o dibujan en una capa nueva no afectan a una selección, así que están ocultos.",
   "filterNotForSelection": "Este filtro no se puede usar en la propia selección. Elige un filtro que le cambie la forma, como un desenfoque, una deformación o el arte de píxeles.",
   "layerPanelMenuSelectionFromLayer": "Crear selección desde la capa",
-  "privacyPolicyOnlineLink": "Abrir la política de privacidad en línea",
-  "irodoriProfileExportTitle": "Compartir perfil de voz",
-  "irodoriProfileExportBody": "El archivo compartido contiene un modelo de voz. Comparte solo tu propia voz o una voz cuyo hablante te haya dado permiso explícito. Los destinatarios pueden combinarlo con un modelo Irodori-TTS compatible para generar voz. Después de compartirlo, NIARIM no puede eliminar ni recuperar las copias guardadas por los destinatarios. No uses voces sin consentimiento para suplantar a alguien o engañar.",
-  "irodoriProfileExportConfirm": "Entiendo, compartir",
-  "irodoriSetupTitle": "Perfiles de voz de Irodori",
-  "irodoriIntroWavSpec": "Solo se admite WAV (RIFF/WAVE): PCM de 16/24/32 bits o float de 32 bits, 8–192 kHz, mono o estéreo. Duración total de 5 a 120 segundos, hasta 32 archivos (máximo 256 MB cada uno). Se recomiendan unos 30 segundos de voz clara de una sola persona. Se comprueban el formato, los encabezados y la duración antes de crear el modelo.",
-  "irodoriIntroPrivacy": "Las grabaciones, el audio original, los modelos y perfiles permanecen en este dispositivo. No se envían ni guardan en los servidores o bases de datos de NIARIM.",
-  "irodoriDeviceStatusTitle": "Compatibilidad del dispositivo",
-  "irodoriDeviceSupported": "Cumple los requisitos de ARM64 y memoria.",
-  "irodoriDeviceUnsupported": "Este dispositivo no puede crear perfiles de Irodori.",
-  "irodoriProfileTitle": "Perfiles de voz",
-  "irodoriProfileReady": "Creado y guardado en este dispositivo. Listo para narrar.",
-  "irodoriProfileNotReady": "Aún no creado",
-  "irodoriExportButton": "Compartir o guardar el perfil de voz",
-  "irodoriPickReferencesButton": "Importar archivo de audio (WAV)",
-  "irodoriSelectedSummary": "Seleccionados: {count}/{max} archivos · Total {duration} / {maxSeconds} s",
-  "@irodoriSelectedSummary": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "max": {
-        "type": "int"
-      },
-      "duration": {
-        "type": "String"
-      },
-      "maxSeconds": {
-        "type": "int"
-      }
-    }
-  },
-  "irodoriDurationSeconds": "{seconds} s",
-  "@irodoriDurationSeconds": {
-    "placeholders": {
-      "seconds": {
-        "type": "String"
-      }
-    }
-  },
-  "irodoriCreateButton": "Crear perfil de voz",
-  "irodoriCreatingButton": "Creando el perfil…",
-  "irodoriDownloadProgress": "Descargando el modelo de voz: {percent} %",
-  "@irodoriDownloadProgress": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
-  "irodoriTooManyReferences": "Puedes elegir hasta {max} archivos de audio de referencia a la vez.",
-  "@irodoriTooManyReferences": {
-    "placeholders": {
-      "max": {
-        "type": "int"
-      }
-    }
-  },
-  "irodoriNoReferenceSelected": "No hay ningún audio de referencia seleccionado.",
-  "irodoriReferencesSelected": "Se seleccionaron {count} archivos WAV.",
-  "@irodoriReferencesSelected": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "irodoriPickFailed": "No se pudieron elegir los archivos WAV: {error}",
-  "@irodoriPickFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "irodoriCheckingModel": "Comprobando el modelo de voz.",
-  "irodoriDownloadingModel": "Descargando el modelo de voz.",
-  "irodoriGeneratingProfile": "Generando el perfil de voz localmente en este dispositivo.",
-  "irodoriProfileCreated": "Perfil de voz creado en este dispositivo ({size} MB).",
-  "@irodoriProfileCreated": {
-    "placeholders": {
-      "size": {
-        "type": "String"
-      }
-    }
-  },
-  "irodoriCreateFailed": "No se pudo crear el perfil de voz: {error}",
-  "@irodoriCreateFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "irodoriExportCancelled": "Exportación cancelada.",
-  "irodoriProfileExported": "Perfil de voz exportado ({size} MB). El archivo se crea en este dispositivo y no se envía a los servidores de NIARIM.",
-  "@irodoriProfileExported": {
-    "placeholders": {
-      "size": {
-        "type": "String"
-      }
-    }
-  },
-  "irodoriExportFailed": "No se pudo exportar el perfil de voz: {error}",
-  "@irodoriExportFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "irodoriRefreshStatus": "Volver a comprobar el estado",
-  "irodoriReadingScript": "Hola. Hoy hablo con mi voz habitual y de forma natural. Esta mañana abrí la ventana y respiré despacio el aire fresco. Hay un libro y un cuaderno sobre mi escritorio, y estoy anotando mis planes. Pronunciaré cada palabra con claridad y sin apresurarme. Haré una pequeña pausa después de las frases cortas y leeré con calma las largas. Mantendré el volumen y la velocidad que uso normalmente. Cuando algo me alegra, mi voz suena un poco más animada. Cuando pienso, hablo de manera más tranquila. Ahora contaré del uno al cinco. Hoy el cielo está despejado, aunque quizá llueva esta tarde. Terminaré la lectura con naturalidad. Gracias.",
-  "irodoriReadingScriptCopied": "Se ha copiado el texto de lectura.",
-  "irodoriRequestingMicrophone": "Solicitando acceso al micrófono.",
-  "irodoriRecordingInProgress": "Grabando. Habla con naturalidad en un lugar tranquilo.",
-  "irodoriValidatingRecording": "Validando la grabación.",
-  "irodoriRecordingAdded": "Grabación añadida. Usa al menos 5 segundos; se recomiendan unos 30.",
-  "irodoriVoiceModelCreatedTitle": "Modelo de voz creado",
-  "irodoriVoiceModelCreatedBody": "Las grabaciones originales se conservan en este dispositivo. ¿Quieres guardar una copia ahora? También puedes hacerlo más tarde con «Descargar audio original».",
-  "irodoriSaveSourceAudioLater": "Guardar más tarde",
-  "irodoriSaveSourceAudioNow": "Guardar audio original",
-  "irodoriPreparingSourceAudio": "Preparando el audio original.",
-  "irodoriSourceAudioReady": "El audio original está listo para guardar o compartir.",
-  "irodoriIntro": "Crea un perfil de voz en este dispositivo grabando con el micrófono o importando un archivo compatible.",
-  "irodoriReadingScriptTitle": "Texto para grabar",
-  "irodoriReadingScriptGuidance": "Lee en un lugar silencioso, a unos 15–20 cm del micrófono, con tu voz y ritmo habituales. Evita la música y los efectos; es preferible una grabación continua de una sola persona. Puedes copiar el texto.",
-  "irodoriCopyReadingScriptButton": "Copiar texto",
-  "irodoriDownloadSourceAudioButton": "Descargar audio original",
-  "irodoriProfileNameLabel": "Nombre del perfil de voz",
-  "irodoriStopRecordingButton": "Detener grabación",
-  "irodoriRecordWithMicrophoneButton": "Grabar con el micrófono",
-  "irodoriRecordingProgress": "Grabando: {elapsed} / {limit} s",
-  "@irodoriRecordingProgress": {
-    "placeholders": {
-      "elapsed": {
-        "type": "int"
-      },
-      "limit": {
-        "type": "int"
-      }
-    }
-  },
-  "irodoriSpeakerConsentLabel": "Es mi voz o tengo el permiso explícito del hablante.",
-  "irodoriImportProfileButton": "Importar un perfil de voz",
-  "irodoriPreparingProfileExport": "Preparando el perfil de voz para compartir.",
-  "irodoriImportingProfile": "Importando el perfil de voz.",
-  "irodoriDefaultProfileName": "Mi voz",
-  "irodoriReferenceLimitReached": "El audio de referencia puede sumar hasta {maxSeconds} segundos. Elimina una grabación existente antes de añadir más.",
-  "@irodoriReferenceLimitReached": {
-    "placeholders": {
-      "maxSeconds": {
-        "type": "int"
-      }
-    }
-  },
-  "irodoriRecordingStartFailed": "No se pudo iniciar la grabación: {error}",
-  "@irodoriRecordingStartFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "irodoriRecordingAddFailed": "No se pudo añadir la grabación. Comprueba el formato y la duración: {error}",
-  "@irodoriRecordingAddFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "irodoriPickedWavNoPath": "No se pudo obtener la ruta del archivo WAV seleccionado.",
-  "irodoriPickedWavUnreadable": "Este archivo WAV no se puede leer: {name}",
-  "@irodoriPickedWavUnreadable": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  }
+  "privacyPolicyOnlineLink": "Abrir la política de privacidad en línea"
 }

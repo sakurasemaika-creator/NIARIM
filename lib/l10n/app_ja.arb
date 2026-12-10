@@ -3759,7 +3759,7 @@
   "privacyPolicyArt1Title": "第1条（本ポリシーの位置づけ）",
   "privacyPolicyArt1Body": "このプライバシーポリシー（以下「本ポリシー」といいます。）は、本アプリ「NIARIM」（以下「本アプリ」といいます。）における情報の取扱いについて定めるものです。本ポリシーにおいて「開発者」とは、本アプリの提供者をいいます。開発者の氏名または名称および住所は、第9条の窓口へご請求いただければ遅滞なくお知らせします。本アプリの利用条件全般については別途「利用規約・ライセンス」画面をご確認ください。",
   "privacyPolicyArt2Title": "第2条（本アプリが取得しないデータ）",
-  "privacyPolicyArt2Body": "本アプリは、ユーザーが作成したイラスト・アニメーション等のコンテンツ（プロジェクトデータ・書き出し画像・動画等を含みます。以下同じです。）を、開発者のサーバーへ送信・収集・保存する機能を提供していません。これらのデータは、原則としてユーザーの端末内にのみ保存されます。（クラウド同期機能は搭載していません。）開発者はこれらのコンテンツを自ら保存する機能を持たないため、開発者側での保存期間という概念自体がありません。端末内に保存されたデータは、本アプリの削除機能により随時削除できるほか、アプリをアンインストールした場合はプロジェクト・設定・追加したフォント等のデータも併せて削除されます。（作品広場へ投稿する場合でも、動画ファイル本体はユーザーのGoogleアカウントを通じてYouTubeへ送信され、開発者のサーバーへは送信されません。開発者のサーバーで管理するのは、投稿作品の識別・表示に必要な情報（YouTube動画ID、タイトル、統計情報、投稿日時、タグ等）およびNIARIM User IDです。詳しくは第7条および利用規約第12条をご覧ください。）\n\n【Irodori-TTSの音声機能】音声モデル作成のためにマイクで録音した音声、読み込んだ参照音声、生成した音声モデル、音声プロフィールおよび共有ファイルは、端末内で処理・保存されます。これらをNIARIMの開発者サーバーやDBへ送信・保存することはありません。共有ファイルはOSの共有機能を通じてユーザーが選んだアプリ等へ直接渡されます。受け取り先のアプリやサービスでの取扱いは、その提供者のポリシーに従います。",
+  "privacyPolicyArt2Body": "本アプリは、ユーザーが作成したイラスト・アニメーション等のコンテンツ（プロジェクトデータ・書き出し画像・動画等を含みます。以下同じです。）を、開発者のサーバーへ送信・収集・保存する機能を提供していません。これらのデータは、原則としてユーザーの端末内にのみ保存されます。（クラウド同期機能は搭載していません。）開発者はこれらのコンテンツを自ら保存する機能を持たないため、開発者側での保存期間という概念自体がありません。端末内に保存されたデータは、本アプリの削除機能により随時削除できるほか、アプリをアンインストールした場合はプロジェクト・設定・追加したフォント等のデータも併せて削除されます。（作品広場へ投稿する場合でも、動画ファイル本体はユーザーのGoogleアカウントを通じてYouTubeへ送信され、開発者のサーバーへは送信されません。開発者のサーバーで管理するのは、投稿作品の識別・表示に必要な情報（YouTube動画ID、タイトル、統計情報、投稿日時、タグ等）およびNIARIM User IDです。詳しくは第7条および利用規約第12条をご覧ください。）",
   "privacyPolicyArt2AiTrainingClause": "開発者は、ユーザーが作成または投稿したコンテンツ、プロジェクトデータその他の制作データを、生成AIモデルその他の機械学習モデルの学習データとして利用しません。",
   "@privacyPolicyArt2AiTrainingClause": {
     "description": "プライバシーポリシー第2条の追記（Web版の正本と同じ。生成AI・機械学習の学習データとして利用しない）"
@@ -7816,42 +7816,6 @@
   "@makingRecordProjectHint": {
     "description": "メイキング・読み上げ：OFFが初期設定です。ONにすると制作中のキャンバス画像を別保存領域へ記録します"
   },
-  "makingReadAloud": "読み上げ",
-  "@makingReadAloud": {
-    "description": "メイキング・読み上げ：読み上げ"
-  },
-  "makingSpeechText": "読み上げるテキスト",
-  "@makingSpeechText": {
-    "description": "メイキング・読み上げ：読み上げるテキスト"
-  },
-  "makingVoice": "音声",
-  "@makingVoice": {
-    "description": "メイキング・読み上げ：音声"
-  },
-  "makingRate": "読み上げ速度",
-  "@makingRate": {
-    "description": "メイキング・読み上げ：読み上げ速度"
-  },
-  "makingPitch": "音程",
-  "@makingPitch": {
-    "description": "メイキング・読み上げ：音程"
-  },
-  "makingSpeechNotice": "音声は端末にインストールされた音声エンジンで生成されます。商用利用・配信に使う場合は、選択した音声エンジンと音声データの提供元の利用条件を確認してください。",
-  "@makingSpeechNotice": {
-    "description": "メイキング・読み上げ：音声は端末にインストールされた音声エンジンで生成されます。商用利用・配信に使う場"
-  },
-  "makingManageVoices": "音声の追加・管理",
-  "@makingManageVoices": {
-    "description": "メイキング・読み上げ：音声の追加・管理"
-  },
-  "makingNoVoices": "利用できるオフライン音声がありません。Androidのテキスト読み上げ設定で音声データをインストールしてください。",
-  "@makingNoVoices": {
-    "description": "メイキング・読み上げ：利用できるオフライン音声がありません。Androidのテキスト読み上げ設定で音声"
-  },
-  "makingGenerateAndAdd": "生成して追加",
-  "@makingGenerateAndAdd": {
-    "description": "メイキング・読み上げ：生成して追加"
-  },
   "makingStartFrame": "開始フレーム",
   "@makingStartFrame": {
     "description": "メイキング・読み上げ：開始フレーム"
@@ -7974,10 +7938,6 @@
   "makingSkipToLast": "最後の記録へ",
   "@makingSkipToLast": {
     "description": "Tooltip of a making playback button that moves between recorded snapshots"
-  },
-  "makingSpeechFailed": "音声を生成できませんでした。選択した音声データを確認してください。",
-  "@makingSpeechFailed": {
-    "description": "メイキング・読み上げ：音声を生成できませんでした。選択した音声データを確認してください。"
   },
   "opalGiftPresentBox": "プレゼントボックス",
   "@opalGiftPresentBox": {
@@ -8234,198 +8194,8 @@
       }
     }
   },
-  "irodoriVoicePresetLabel": "NIARIMの声（Irodori-TTS）",
-  "irodoriModelDownloadNotice": "選択した品質の音声モデルを初回に約1.20GBダウンロードします。標準版と高品質版は別々に保存され、ダウンロード後はオフラインで生成できます。",
-  "irodoriModelDownloadProgress": "音声モデルをダウンロード中… {percent}%",
-  "@irodoriModelDownloadProgress": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
   "filterSelectionTargetNote": "選択範囲そのものが対象です。形を変えるフィルターだけが使えます。色だけを変えるものや、新しいレイヤーへ描くものは、選択範囲には効かないため表示していません。",
   "filterNotForSelection": "このフィルターは選択範囲そのものには使えません。形を変えるフィルター（ぼかし・ゆがみ・ドット絵など）を選んでください。",
   "layerPanelMenuSelectionFromLayer": "選択範囲にする",
-  "privacyPolicyOnlineLink": "オンライン版のプライバシーポリシーを開く",
-  "irodoriProfileExportTitle": "音声プロフィールを共有",
-  "irodoriProfileExportBody": "共有ファイルには音声モデルが含まれます。自分の声、または話者本人から明示的な許可を得た声だけを共有してください。ファイルを受け取った人は、対応するIrodori-TTSモデルと組み合わせて同じ声の読み上げを生成できます。共有後は、受け取った人が保存したコピーをNIARIMから削除・回収することはできません。本人の同意がないなりすましや、誤認を招く用途には使用しないでください。",
-  "irodoriProfileExportConfirm": "理解して共有する",
-  "irodoriSetupTitle": "Irodori音声プロフィール",
-  "irodoriIntroWavSpec": "読み込める形式はWAV（RIFF/WAVE）のみです。16/24/32-bit PCMまたは32-bit float、8〜192kHz、モノラル/ステレオに対応します。合計5〜120秒、最大32ファイル、1ファイル256MB以下です。約30秒の、同じ話者による雑音やBGMの少ない音声をおすすめします。形式・ヘッダー・再生時間を検証し、不適合なファイルではモデルを作成しません。",
-  "irodoriIntroPrivacy": "録音・元音声・生成モデル・プロフィールは端末内だけに保存します。NIARIMのサーバーやDBには送信・保存しません。",
-  "irodoriDeviceStatusTitle": "端末の対応状況",
-  "irodoriDeviceSupported": "ARM64・メモリ条件を満たしています。",
-  "irodoriDeviceUnsupported": "この端末ではIrodoriのプロファイル作成を利用できません。",
-  "irodoriProfileTitle": "音声プロフィール",
-  "irodoriProfileReady": "作成済み。端末内に保存され、読み上げで利用できます。",
-  "irodoriProfileNotReady": "未作成",
-  "irodoriExportButton": "音声プロフィールを共有・保存",
-  "irodoriPickReferencesButton": "音声ファイル（WAV）を読み込む",
-  "irodoriSelectedSummary": "選択中: {count}/{max} ファイル · 合計 {duration} / {maxSeconds}秒",
-  "@irodoriSelectedSummary": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "max": {
-        "type": "int"
-      },
-      "duration": {
-        "type": "String"
-      },
-      "maxSeconds": {
-        "type": "int"
-      }
-    }
-  },
-  "irodoriDurationSeconds": "{seconds}秒",
-  "@irodoriDurationSeconds": {
-    "placeholders": {
-      "seconds": {
-        "type": "String"
-      }
-    }
-  },
-  "irodoriCreateButton": "音声モデルを作成",
-  "irodoriCreatingButton": "プロファイルを作成中…",
-  "irodoriDownloadProgress": "音声モデルのダウンロード: {percent}%",
-  "@irodoriDownloadProgress": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
-  "irodoriTooManyReferences": "一度に選べる参照音声は最大{max}ファイルです。",
-  "@irodoriTooManyReferences": {
-    "placeholders": {
-      "max": {
-        "type": "int"
-      }
-    }
-  },
-  "irodoriNoReferenceSelected": "参照音声が選択されていません。",
-  "irodoriReferencesSelected": "{count}個のWAVを選択しました。",
-  "@irodoriReferencesSelected": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "irodoriPickFailed": "WAVを選択できませんでした: {error}",
-  "@irodoriPickFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "irodoriCheckingModel": "音声モデルを確認しています。",
-  "irodoriDownloadingModel": "音声モデルをダウンロードしています。",
-  "irodoriGeneratingProfile": "音声プロフィールを生成しています。端末内で処理中です。",
-  "irodoriProfileCreated": "音声プロフィールを端末内に作成しました（{size} MB）。",
-  "@irodoriProfileCreated": {
-    "placeholders": {
-      "size": {
-        "type": "String"
-      }
-    }
-  },
-  "irodoriCreateFailed": "音声プロファイルを作成できませんでした: {error}",
-  "@irodoriCreateFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "irodoriExportCancelled": "書き出しをキャンセルしました。",
-  "irodoriProfileExported": "音声プロフィールを書き出しました（{size} MB）。ファイルは端末内で作成され、NIARIMのサーバーには送信されません。",
-  "@irodoriProfileExported": {
-    "placeholders": {
-      "size": {
-        "type": "String"
-      }
-    }
-  },
-  "irodoriExportFailed": "音声プロファイルを書き出せませんでした: {error}",
-  "@irodoriExportFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "irodoriRefreshStatus": "状態を再確認",
-  "irodoriReadingScript": "こんにちは。今日は、いつも使っている自分の声で、自然にお話しします。朝は窓を開けて、外の空気をゆっくり吸い込みました。机の上には本とノートがあり、これから今日の予定を書きます。急がず、言葉の一つひとつをはっきりと発音します。短い文のあとには少し間を置き、長い文も落ち着いて読みます。声の大きさや話す速さを、できるだけ普段どおりに保ちます。うれしいことがあったときは、少し明るい声になります。考えごとをするときは、静かで穏やかな話し方になります。数字は一、二、三、四、五と順番に数えます。今日は晴れていますが、夕方には雨が降るかもしれません。それでは、最後まで自然な調子で読み終えます。ありがとうございます。",
-  "irodoriReadingScriptCopied": "読み上げ用の文章をコピーしました。",
-  "irodoriRequestingMicrophone": "マイクの使用許可を確認しています。",
-  "irodoriRecordingInProgress": "録音中です。静かな場所で、普段の声で自然に話してください。",
-  "irodoriValidatingRecording": "録音ファイルを検証しています。",
-  "irodoriRecordingAdded": "録音を追加しました。合計5秒以上、約30秒を目安にしてください。",
-  "irodoriVoiceModelCreatedTitle": "ボイスモデルが完成しました",
-  "irodoriVoiceModelCreatedBody": "元の録音音声も端末内に保持しています。今すぐ別ファイルとして保存しますか？後から設定画面の「元音源をダウンロード」からも保存できます。",
-  "irodoriSaveSourceAudioLater": "後で保存",
-  "irodoriSaveSourceAudioNow": "元音源を保存",
-  "irodoriPreparingSourceAudio": "元音源をまとめています。",
-  "irodoriSourceAudioReady": "元音源を共有・保存できます。",
-  "irodoriIntro": "端末内で音声を録音するか、対応する音声ファイルを読み込んで、自分の音声プロフィールを作成できます。",
-  "irodoriReadingScriptTitle": "録音用の読み上げ文章",
-  "irodoriReadingScriptGuidance": "静かな場所で、マイクから15〜20cmほど離れ、普段の声と速さで読んでください。BGMや効果音を入れず、できるだけ一人で続けて録音すると安定しやすくなります。下の文章はコピーして使えます。",
-  "irodoriCopyReadingScriptButton": "読み上げ文章をコピー",
-  "irodoriDownloadSourceAudioButton": "元音源をダウンロード",
-  "irodoriProfileNameLabel": "音声プロフィール名",
-  "irodoriStopRecordingButton": "録音を停止",
-  "irodoriRecordWithMicrophoneButton": "マイクで録音する",
-  "irodoriRecordingProgress": "録音中: {elapsed} / {limit} 秒",
-  "@irodoriRecordingProgress": {
-    "placeholders": {
-      "elapsed": {
-        "type": "int"
-      },
-      "limit": {
-        "type": "int"
-      }
-    }
-  },
-  "irodoriSpeakerConsentLabel": "自分の声、または話者本人から明示的な許可を得た音声です。",
-  "irodoriImportProfileButton": "音声プロフィールを読み込む",
-  "irodoriPreparingProfileExport": "共有する音声プロフィールを準備しています。",
-  "irodoriImportingProfile": "音声プロフィールを読み込んでいます。",
-  "irodoriDefaultProfileName": "わたしの声",
-  "irodoriReferenceLimitReached": "参照音声の合計は{maxSeconds}秒までです。既存の録音を削除してから追加してください。",
-  "@irodoriReferenceLimitReached": {
-    "placeholders": {
-      "maxSeconds": {
-        "type": "int"
-      }
-    }
-  },
-  "irodoriRecordingStartFailed": "録音を開始できませんでした: {error}",
-  "@irodoriRecordingStartFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "irodoriRecordingAddFailed": "録音を追加できませんでした。形式・長さを確認してください: {error}",
-  "@irodoriRecordingAddFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "irodoriPickedWavNoPath": "選択したWAVファイルの実パスを取得できませんでした。",
-  "irodoriPickedWavUnreadable": "読み込めないWAVファイルです: {name}",
-  "@irodoriPickedWavUnreadable": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  }
+  "privacyPolicyOnlineLink": "オンライン版のプライバシーポリシーを開く"
 }

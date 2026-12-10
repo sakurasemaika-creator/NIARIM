@@ -60,3 +60,7 @@ AIモデル、学習済み重み、データセット、音声Codec、画像Code
 この方針は、AI機能の企画、技術選定、実装、テスト、リリース判断に適用する。既存コードが存在すること、開発工数を既に投じたこと、機能が競合アプリに存在すること、リリース日程が近いことを理由に例外扱いしない。
 
 **誰かの意思や権利を尊重できない可能性が残るなら、その機能は実装しない。機能の多さより、安心して創作できることを優先する。**
+
+## Feature decision: automatic voice reading
+
+NIARIM does not include automatic text-to-speech, voice cloning, or voice-profile creation. Android's preinstalled TTS engines are not used as a fallback because the provenance and permissions of their training data have not been established to the product's standard. Ordinary user-imported audio remains supported as local media; imported audio is not repurposed for model training or external AI processing.

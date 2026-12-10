@@ -1,4 +1,4 @@
-// 紹介PV v8用のダイジェスト10機能を7言語で撮るキャプチャ取得テスト。
+// 紹介PV v8用のダイジェスト9機能を7言語で撮るキャプチャ取得テスト。
 //
 // 依頼：v7のダイジェストは10枚のカードの帯で、カードの画像はすべて
 // NIARIM-webのサイト用見本画像（`public/assets/images/engine/`のwebp）で、
@@ -13,8 +13,8 @@
 // ヘルパー `test/helpers/load_app_fonts.dart` を使う。
 //
 // 出力は `build/digest-features-capture/<lang>-<feature>.png`（720×1520、
-// 70枚）と `manifest.txt`。langはja/en/ko/zh-Hans/zh-Hant/fr/es。
-// featureはbrush/lineart/ink/mix/autofill/filters/tone/effect/dots/speech。
+// 63枚）と `manifest.txt`。langはja/en/ko/zh-Hans/zh-Hant/fr/es。
+// featureはbrush/lineart/ink/mix/autofill/filters/tone/effect/dots。
 // 画面は360×760 logical at 2x。カードの画像枠は560×430なので、動画の
 // 組み立て（フェーズ2）では撮った画面から絵の部分を切り抜いて使う。
 // そのため各機能の結果がキャンバスの絵の部分にはっきり写る撮り方にする。
@@ -37,24 +37,19 @@
 // - dots: ドット絵フィルター（Filter0018）を色数指定モードで適用し、
 //   8pxブロック（32×32ドット）になったキャンバス。
 // 2026-12-08 追加（所有者の指示）：PVの左側にPC版UIも載せるため、同じ
-// 10機能をPCレイアウト（1280×800 logical at 2x、2560×1600、
-// force_pc_mode=1）でも撮り、<lang>-<feature>-pc.png として足す（計140枚）。
+// 9機能をPCレイアウト（1280×800 logical at 2x、2560×1600、
+// force_pc_mode=1）でも撮り、<lang>-<feature>-pc.png として足す（計126枚）。
 // PCではペンサブツール・レイヤー等が最初からドックに開いているため、
 // 開く長押しは「開いていなければ」にし、ドックに×が無い閉じる操作は
 // 省く（パネルが見えたままのキャンバスがPC版の絵になる）。
 //
-// - speech: 読み上げクリップ（読み上げトラック）とタイムスタンプの
-//   マーカー2つがあるタイムライン。読み上げ音声の合成はAndroid/iOSの
-//   ネイティブTTSが要るためCIでは作れず、クリップの音は1秒の無音WAV
-//   （素材として登録したもの）で、トラック・クリップ・タイムスタンプの
-//   UIは実際のもの。
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart' hide MaterialType;
+import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,10 +60,8 @@ import 'package:niarim/engine/layer_compositor.dart';
 import 'package:niarim/engine/motion_effects_engine.dart' show FallingKind;
 import 'package:niarim/engine/tile_manager.dart';
 import 'package:niarim/l10n/app_localizations.dart';
-import 'package:niarim/models/audio_clip.dart';
 import 'package:niarim/models/brush.dart';
 import 'package:niarim/models/layer.dart' as model;
-import 'package:niarim/models/material_asset.dart';
 import 'package:niarim/models/pixel_color_mode.dart';
 import 'package:niarim/router.dart';
 import 'package:niarim/screens/canvas/widgets/brush_panel.dart';
@@ -108,48 +101,8 @@ const _languages = <({String slug, String prefs})>[
   (slug: 'es', prefs: 'es'),
 ];
 
-/// 読み上げクリップの文言（言語ごと）。タイムラインの読み上げトラックの
-/// クリップ名として出る。
-const _speechLines = <String, String>{
-  'ja': 'こんにちは',
-  'en': 'Hello',
-  'ko': '안녕하세요',
-  'zh-Hans': '你好',
-  'zh-Hant': '你好',
-  'fr': 'Bonjour',
-  'es': 'Hola',
-};
-
-/// タイムスタンプのマーカー1つ目（読み上げ開始、12コマ目）の文言。
-const _markerStart = <String, String>{
-  'ja': '読み上げ開始',
-  'en': 'Speech starts',
-  'ko': '읽기 시작',
-  'zh-Hans': '朗读开始',
-  'zh-Hant': '朗讀開始',
-  'fr': 'Début de la lecture',
-  'es': 'Inicio de la lectura',
-};
-
-/// タイムスタンプのマーカー2つ目（読み上げ終了、36コマ目）の文言。
-const _markerEnd = <String, String>{
-  'ja': '読み上げ終了',
-  'en': 'Speech ends',
-  'ko': '읽기 종료',
-  'zh-Hans': '朗读结束',
-  'zh-Hant': '朗讀結束',
-  'fr': 'Fin de la lecture',
-  'es': 'Fin de la lectura',
-};
-
 /// 出力先。ワークフローはここを成果物として上げる。
 const _captureOut = 'build/digest-features-capture';
-
-/// FFmpegKit の知らせの流れ（波形サムネイルが購読する）。widget test には
-/// ネイティブの実装が無い。
-const _ffmpegEventChannel = EventChannel(
-  'flutter.arthenica.com/ffmpeg_kit_event',
-);
 
 class _CapturePremiumService extends PremiumService {
   @override
@@ -187,7 +140,7 @@ void main() {
       'Screen: 720x1520 PNG (360x760 logical at 2x), phone layout\n'
       'Plus PC layout: 2560x1600 PNG (1280x800 logical at 2x, '
       'force_pc_mode=1), files suffixed -pc; 140 PNGs total\n'
-      'Features: brush/lineart/ink/mix/autofill/filters/tone/effect/dots/speech\n'
+      'Features: brush/lineart/ink/mix/autofill/filters/tone/effect/dots\n'
       'Languages: ja/en/ko/zh-Hans/zh-Hant/fr/es\n'
       'Language prefs values: ja/en/ko/zh/zh_Hant/fr/es\n',
     );
@@ -792,133 +745,6 @@ void main() {
     }
   }, timeout: const Timeout(Duration(minutes: 20)));
 
-  testWidgets('capture read-aloud in all seven languages', (tester) async {
-    final temp = _setupPathMock(tester);
-    addTearDown(() => _teardownPathMock(tester, temp));
-    // 読み上げクリップの波形サムネイルは FFmpegKit を呼ぶ。widget test には
-    // ネイティブの実装が無く、知らせの流れの購読が MissingPluginException
-    // になる（端末には実装がある）。購読だけを受けておく（波形は作れず、
-    // 音声クリップは色帯のまま）。
-    final messenger =
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    messenger.setMockStreamHandler(
-      _ffmpegEventChannel,
-      MockStreamHandler.inline(onListen: (_, _) {}),
-    );
-    addTearDown(
-      () => messenger.setMockStreamHandler(_ffmpegEventChannel, null),
-    );
-    await loadAppFonts(tester);
-    final out = Directory(_captureOut)..createSync(recursive: true);
-    for (final pc in const [false, true]) {
-      _setCaptureSize(tester, pc: pc);
-      for (final language in _languages) {
-        final h = await _pumpApp(tester, language, out, pc: pc);
-        await h.createProject(
-          'digest-speech-${language.slug}',
-          fixture: 'color',
-          fps: 24,
-          durationSeconds: 2,
-        );
-        final speechText = _speechLines[language.slug]!;
-        final markerStart = _markerStart[language.slug]!;
-        final markerEnd = _markerEnd[language.slug]!;
-        // タイムスタンプのマーカー2つ（12コマ目と36コマ目）。
-        h.ps.addTimelineMarker(
-          h.projectId,
-          h.sceneId,
-          12,
-          markerStart,
-          color: 0xFFE63A3A,
-        );
-        h.ps.addTimelineMarker(
-          h.projectId,
-          h.sceneId,
-          36,
-          markerEnd,
-          color: 0xFF3A5EE6,
-        );
-        expect(
-          h.ps.timelineMarkersOf(h.projectId, h.sceneId).length,
-          2,
-          reason: '${language.slug} two timestamp markers exist',
-        );
-        // 読み上げクリップ。音声の合成はネイティブTTSが要るためCIでは作れ
-        // ないので、1秒の無音WAVを素材として登録し、その素材を指す
-        // 読み上げクリップを置く。トラック・クリップ・タイムスタンプの
-        // 表示は実際のタイムラインのもの。
-        final wavFile = File('${temp.path}/speech-${language.slug}.wav')
-          ..writeAsBytesSync(_silentWav());
-        final materialService = h.context.read<MaterialService>();
-        final asset = (await tester.runAsync(
-          () => materialService.addMaterial(
-            projectId: h.projectId,
-            sourcePath: wavFile.path,
-            type: MaterialType.audio,
-          ),
-        ))!;
-        final savedPath = await tester.runAsync(
-          () => materialService.pathOf(h.projectId, asset.id),
-        );
-        expect(savedPath, isNotNull, reason: '${language.slug} wav is stored');
-        h.ps.addAudioClip(
-          h.projectId,
-          h.sceneId,
-          AudioClip(
-            id: 'audio_speech_${language.slug}',
-            label: speechText,
-            materialId: asset.id,
-            startFrame: 0,
-            lengthFrames: 24,
-            trackRow: 0,
-            isReadAloud: true,
-          ),
-        );
-        expect(
-          h.ps.audioClipsOf(h.projectId, h.sceneId).any((c) => c.isReadAloud),
-          isTrue,
-          reason: '${language.slug} read-aloud clip exists',
-        );
-        appRouter.go('/timeline/${h.projectId}');
-        await h.settle(8);
-        expect(
-          find.byType(TimelineScreen),
-          findsOneWidget,
-          reason: '${language.slug} timeline opens',
-        );
-        expect(
-          find.byKey(const ValueKey('timelineTimestampRow')),
-          findsOneWidget,
-          reason: '${language.slug} timestamp row is shown',
-        );
-        expect(
-          find.text(markerStart),
-          findsWidgets,
-          reason: '${language.slug} start marker is shown',
-        );
-        expect(
-          find.text(markerEnd),
-          findsWidgets,
-          reason: '${language.slug} end marker is shown',
-        );
-        final clipLabel = find.text(speechText);
-        if (clipLabel.evaluate().isNotEmpty) {
-          await tester.ensureVisible(clipLabel.first);
-          await h.settle(2);
-        }
-        expect(
-          clipLabel,
-          findsWidgets,
-          reason: '${language.slug} read-aloud clip is shown',
-        );
-        await h.capture('${language.slug}-speech.png');
-        expect(tester.takeException(), isNull);
-        debugPrint('DIGEST_CAPTURE ${language.slug}-speech done');
-        await h.finish();
-      }
-    }
-  }, timeout: const Timeout(Duration(minutes: 20)));
-
   testWidgets('all digest captures exist', (tester) async {
     final out = Directory(_captureOut);
     expect(out.existsSync(), isTrue, reason: 'capture output exists');
@@ -927,22 +753,22 @@ void main() {
         .whereType<File>()
         .where((f) => f.path.endsWith('.png'))
         .toList();
-    expect(pngs.length, 140, reason: '7 languages x 10 features x phone/PC');
+    expect(pngs.length, 126, reason: '7 languages x 9 features x phone/PC');
     final manifest = File('${out.path}/manifest.txt');
     expect(manifest.existsSync(), isTrue, reason: 'manifest exists');
     final lines = manifest.readAsLinesSync();
     expect(
       lines.where((l) => l.endsWith('720x1520')).length,
-      70,
-      reason: 'manifest lists 70 phone captures',
+      63,
+      reason: 'manifest lists 63 phone captures',
     );
     expect(
       lines.where((l) => l.endsWith('2560x1600')).length,
-      70,
-      reason: 'manifest lists 70 PC captures',
+      63,
+      reason: 'manifest lists 63 PC captures',
     );
     expect(tester.takeException(), isNull);
-    debugPrint('DIGEST_CAPTURE_PASS 140 captures');
+    debugPrint('DIGEST_CAPTURE_PASS 126 captures');
   }, timeout: const Timeout(Duration(minutes: 1)));
 }
 
@@ -958,37 +784,6 @@ int _changedPixels(Uint8List a, Uint8List b) {
     }
   }
   return count;
-}
-
-/// 1秒の無音WAV（8kHz・モノラル・16bit）。読み上げクリップの素材として
-/// 登録するためのもので、音は出ない。
-Uint8List _silentWav() {
-  const sampleRate = 8000;
-  const samples = sampleRate;
-  final bytes = BytesBuilder();
-  void text(String s) => bytes.add(s.codeUnits);
-  void u32(int v) => bytes.add([
-    v & 0xFF,
-    (v >> 8) & 0xFF,
-    (v >> 16) & 0xFF,
-    (v >> 24) & 0xFF,
-  ]);
-  void u16(int v) => bytes.add([v & 0xFF, (v >> 8) & 0xFF]);
-  text('RIFF');
-  u32(36 + samples * 2);
-  text('WAVE');
-  text('fmt ');
-  u32(16);
-  u16(1);
-  u16(1);
-  u32(sampleRate);
-  u32(sampleRate * 2);
-  u16(2);
-  u16(16);
-  text('data');
-  u32(samples * 2);
-  bytes.add(Uint8List(samples * 2));
-  return bytes.toBytes();
 }
 
 Directory _setupPathMock(WidgetTester tester) {

@@ -92,9 +92,6 @@ import '../../models/watermark_asset.dart';
 import '../../models/custom_automation.dart';
 import '../../services/autofill_preset_service.dart';
 import '../../services/material_service.dart';
-import '../../services/android_tts_service.dart';
-import '../../services/irodori_tts_service.dart';
-import '../../utils/making_strings.dart';
 import '../../utils/color_contrast.dart';
 import '../../services/premium_service.dart';
 import '../../services/custom_automation_service.dart';
@@ -135,7 +132,6 @@ import '../../widgets/custom_automation_draft_sheet.dart';
 import '../../widgets/typing_aware_shortcuts.dart';
 import '../../widgets/typing_dialog_inset.dart';
 import 'widgets/clip_speed_control.dart';
-import 'widgets/irodori_tts_options_panel.dart';
 import 'widgets/clip_time_range_control.dart';
 import 'widgets/pitch_control.dart';
 import 'widgets/keyframe_retime_dialog.dart';
@@ -155,7 +151,7 @@ enum _ClipTrackType { audio, video, image, text }
 
 enum _PcTimelineArea { bin, monitor, inspector, tracks }
 
-enum _TimelineToolbarAction { watermark, readAloud }
+enum _TimelineToolbarAction { watermark }
 
 enum _TimelineSelection { scenes, frames, clips }
 
@@ -206,7 +202,7 @@ class _TrackClip {
   int useStart; // 使用開始フレーム（素材内）
   int useEnd; // 使用終了フレーム（素材内）
   // The fraction of a source frame after useStart where it starts, and the
-  // playback speed (both for audio, read-aloud and video).
+  // playback speed (for audio and video).
   double sourceFraction;
   double playbackRate;
 
@@ -220,7 +216,6 @@ class _TrackClip {
   // 素材種別ごとに複数行のタイムライン行を追加できるようにするための、
   // このクリップが属する行番号（0始まり）。編集パネルから別の行へ移せる。
   int trackRow;
-  final bool isReadAloud;
 
   _TrackClip({
     required this.id,
@@ -242,7 +237,6 @@ class _TrackClip {
     this.pitchSemitones = 0,
     this.videoOpacity = 1.0,
     this.trackRow = 0,
-    this.isReadAloud = false,
   });
 
   /// The speed the clip's sound plays at.
@@ -421,7 +415,6 @@ List<String> timelineFixedTrackLabels(AppLocalizations l10n) => [
   l10n.timelineFrameTrackLabel,
   l10n.timelineCameraTrackLabel,
   l10n.timelineEndCardTrackLabel,
-  l10n.makingReadAloud,
   for (final kind in [
     l10n.timelineMaterialText,
     l10n.projectListMaterialImage,
@@ -535,10 +528,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
 
   // トラッククリップ
   final List<_TrackClip> _audioClips = [];
-  ScrollController? _readAloudScrollController;
-  ScrollController get _readAloudScrollCtrl =>
-      _readAloudScrollController ??= ScrollController()
-        ..addListener(() => _syncFrom(_readAloudScrollController!));
   final List<_TrackClip> _videoClips = [];
   final List<_TrackClip> _imageClips = [];
   final List<_TrackClip> _textClips = [];
@@ -1219,7 +1208,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
     _cameraScrollCtrl,
     _commonLayerScrollCtrl,
     _effectFilterScrollCtrl,
-    ?_readAloudScrollController,
     ..._rowScrollCtrls.values,
   ];
 
@@ -2424,10 +2412,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
                     type: TimelineRowKind.audio,
                     icon: Icons.audiotrack,
                     defaultLabel: l10n.projectListMaterialAudio,
-                    allClips: _audioClips.where((c) => !c.isReadAloud).toList(),
+                    allClips: _audioClips,
                     addColor: ThemeService.activeColorScheme.tertiary,
                   ),
-                  _buildReadAloudTrack(),
                   _buildCameraTrack(),
                   _buildEffectFilterTrack(),
                   _buildEndCardTrack(),
@@ -3442,7 +3429,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
         (other) =>
             !identical(other, clip) &&
             other.trackRow == clip.trackRow &&
-            other.isReadAloud == clip.isReadAloud &&
             other.startFrame < end &&
             other.startFrame + other.lengthFrames > start,
       );
@@ -3493,8 +3479,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
     return null;
   }
 
-  /// Changes an audio or read-aloud clip's speed (saved with the clip's
-  /// other settings when its sheet closes).
+  /// Changes an audio clip's speed (saved with the clip's other settings
+  /// when its sheet closes).
   String? _applyAudioSpeed(_TrackClip clip, double rate) {
     if (!isValidPlaybackRate(rate)) {
       return AppLocalizations.of(context)!.timelineClipSpeedInvalid;
@@ -4734,8 +4720,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
       onSelected: (action) {
         if (action is _ClipTrackType) {
           _addMaterialOfType(action);
-        } else if (action == _TimelineToolbarAction.readAloud) {
-          _showReadAloudDialog();
         } else if (action == _TimelineToolbarAction.watermark) {
           // Recheck at selection, including changes while the menu is open.
           if (context.read<PremiumService>().isFeatureAvailable(
@@ -4777,27 +4761,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
               ],
             ),
           ),
-        PopupMenuItem<Object>(
-          key: const Key('timelineReadAloudMenuItem'),
-          value: _TimelineToolbarAction.readAloud,
-          child: Row(
-            children: [
-              Icon(
-                Icons.record_voice_over_outlined,
-                size: 20,
-                color: PopupMenuTheme.of(context).iconColor,
-              ),
-              const SizedBox(width: 12),
-              Flexible(
-                child: Text(
-                  MakingStrings.readAloud(context),
-                  style: localizedHeadingStyle(context, const TextStyle()),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const PopupMenuDivider(),
         PopupMenuItem<Object>(
           key: const Key('timelineAddWatermarkMenuItem'),
           value: _TimelineToolbarAction.watermark,
@@ -5151,557 +5114,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
     }
   }
 
-  Future<void> _showReadAloudDialog() async {
-    final l10n = AppLocalizations.of(context)!;
-    final tts = AndroidTtsService.instance;
-    final irodori = IrodoriTtsService.instance;
-
-    // A fixed first-party voice profile enables Irodori on supported ABIs.
-    // Devices without that profile/backend continue to use installed offline
-    // Android voices, with the existing settings flow unchanged.
-    final useIrodori = await irodori.hasFixedVoiceProfile();
-    final selectedIrodoriVoice = useIrodori
-        ? await irodori.selectedVoiceProfile()
-        : null;
-
-    final savedIrodoriOptions = useIrodori
-        ? await irodori.loadSavedSynthesisOptions()
-        : const <String, Object?>{};
-
-    List<AndroidTtsVoice> voices = const [];
-    if (!useIrodori) {
-      try {
-        voices = await tts.offlineVoices();
-      } catch (error, stackTrace) {
-        AppErrorReporter.record(error, stackTrace);
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(MakingStrings.noVoices(context))),
-        );
-        return;
-      }
-      if (!mounted) return;
-      if (voices.isEmpty) {
-        showDialog<void>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: Text(MakingStrings.readAloud(context)),
-            content: Text(MakingStrings.noVoices(context)),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: Text(l10n.commonClose),
-              ),
-              FilledButton.tonal(
-                onPressed: () async {
-                  Navigator.pop(ctx);
-                  try {
-                    await tts.openVoiceSettings();
-                  } catch (error, stackTrace) {
-                    AppErrorReporter.record(error, stackTrace);
-                  }
-                },
-                child: Text(MakingStrings.manageVoices(context)),
-              ),
-            ],
-          ),
-        );
-        return;
-      }
-    }
-    if (!mounted) return;
-
-    final language = Localizations.localeOf(context).languageCode;
-    final preferred = voices
-        .where((voice) => voice.locale.startsWith(language))
-        .firstOrNull;
-    final textController = TextEditingController();
-    var selectedVoiceName = useIrodori ? '' : (preferred ?? voices.first).name;
-    var speechRate = 1.0;
-    var pitch = 1.0;
-    var startFrame = _currentFrame
-        .clamp(0, math.max(0, _totalFrames - 1))
-        .toInt();
-    var generating = false;
-    var failed = false;
-    var ttsQuality = IrodoriTtsQuality.highQuality;
-    int? modelDownloadPercent;
-    IrodoriTtsSynthesisOptions? irodoriSynthesisOptions;
-
-    // 打った文の欄は、閉じる動きが終わってからダイアログと一緒に破棄する
-    // （showDialogが返った直後に破棄すると、閉じる途中の欄が破棄済みの
-    // コントローラーを使う）。
-    await showDialog<void>(
-      context: context,
-      builder: (_) => DisposeOnUnmount(
-        controller: textController,
-        builder: (_) => StatefulBuilder(
-          builder: (dialogContext, setDialogState) => PopScope(
-            // 作っている間は閉じない（閉じた後に結果をダイアログへ書けない）。
-            canPop: !generating,
-            child: AlertDialog(
-              insetPadding: typingDialogInsetPadding(
-                dialogContext,
-                usual: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-              ),
-              title: Text(MakingStrings.readAloud(context)),
-              content: SizedBox(
-                width: 480,
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      TextField(
-                        key: const Key('timelineReadAloudTextField'),
-                        controller: textController,
-                        minLines: 4,
-                        maxLines: 8,
-                        maxLength: 3500,
-                        enabled: !generating,
-                        onChanged: (_) => setDialogState(() => failed = false),
-                        decoration: InputDecoration(
-                          labelText: MakingStrings.speechText(context),
-                          border: const OutlineInputBorder(),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      if (useIrodori)
-                        InputDecorator(
-                          decoration: InputDecoration(
-                            labelText: MakingStrings.voice(context),
-                            border: const OutlineInputBorder(),
-                          ),
-                          child: Text(
-                            selectedIrodoriVoice?.name ??
-                                l10n.irodoriVoicePresetLabel,
-                          ),
-                        )
-                      else
-                        MenuSurface(
-                          child: DropdownButtonFormField<String>(
-                            key: const Key('timelineReadAloudVoice'),
-                            initialValue: selectedVoiceName,
-                            isExpanded: true,
-                            decoration: InputDecoration(
-                              labelText: MakingStrings.voice(context),
-                              border: const OutlineInputBorder(),
-                            ),
-                            items: [
-                              for (final voice in voices)
-                                DropdownMenuItem(
-                                  value: voice.name,
-                                  child: Text(
-                                    voice.displayName,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                            ],
-                            onChanged: generating
-                                ? null
-                                : (value) {
-                                    if (value != null) {
-                                      setDialogState(
-                                        () => selectedVoiceName = value,
-                                      );
-                                    }
-                                  },
-                          ),
-                        ),
-                      if (useIrodori)
-                        MenuSurface(
-                          child: DropdownButtonFormField<IrodoriTtsQuality>(
-                            key: const Key('timelineReadAloudQuality'),
-                            initialValue: ttsQuality,
-                            isExpanded: true,
-                            decoration: InputDecoration(
-                              labelText: l10n.perfSettingsQualitySection,
-                              border: const OutlineInputBorder(),
-                            ),
-                            items: [
-                              // Re-enable Standard after the v5-Small-MF model
-                              // is publicly released and pinned for NIARIM.
-                              // DropdownMenuItem(
-                              //   value: IrodoriTtsQuality.standard,
-                              //   child: Text(l10n.exportPresetStandard),
-                              // ),
-                              DropdownMenuItem(
-                                value: IrodoriTtsQuality.highQuality,
-                                child: Text(l10n.exportPresetHighQuality),
-                              ),
-                            ],
-                            onChanged: generating
-                                ? null
-                                : (value) {
-                                    if (value != null) {
-                                      setDialogState(() => ttsQuality = value);
-                                    }
-                                  },
-                          ),
-                        ),
-                      if (!useIrodori) ...[
-                        const SizedBox(height: 8),
-                        LabeledSlider(
-                          label: MakingStrings.rate(context),
-                          value: speechRate,
-                          min: 0.5,
-                          max: 2.0,
-                          divisions: 15,
-                          step: 0.1,
-                          isInt: false,
-                          valueText: '${speechRate.toStringAsFixed(2)}×',
-                          onChanged: generating
-                              ? null
-                              : (value) =>
-                                    setDialogState(() => speechRate = value),
-                        ),
-                      ],
-                      if (useIrodori)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 10),
-                          child: IrodoriTtsOptionsPanel(
-                            key: const Key('irodoriOptionsPanel'),
-                            speechTextController: textController,
-                            enabled: !generating,
-                            initialOptions: savedIrodoriOptions,
-                            onChanged: (value) => setDialogState(
-                              () => irodoriSynthesisOptions = value,
-                            ),
-                          ),
-                        ),
-                      if (!useIrodori)
-                        LabeledSlider(
-                          label: MakingStrings.pitch(context),
-                          value: pitch,
-                          min: 0.5,
-                          max: 2.0,
-                          divisions: 15,
-                          step: 0.1,
-                          isInt: false,
-                          valueText: '${pitch.toStringAsFixed(2)}×',
-                          onChanged: generating
-                              ? null
-                              : (value) => setDialogState(() => pitch = value),
-                        ),
-                      // フレームは表示（F1〜）と同じ1始まりの目盛りで持つ。
-                      // 1フレームの作品でもスライダーが成り立つよう幅は2以上。
-                      LabeledSlider(
-                        label: MakingStrings.startFrame(context),
-                        value: (startFrame + 1).toDouble(),
-                        min: 1,
-                        max: math.max(2, _totalFrames).toDouble(),
-                        divisions: math.max(1, _totalFrames - 1),
-                        valueText: 'F${startFrame + 1}',
-                        onChanged: generating || _totalFrames <= 1
-                            ? null
-                            : (value) => setDialogState(
-                                () => startFrame = (value.round() - 1)
-                                    .clamp(0, _totalFrames - 1)
-                                    .toInt(),
-                              ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        MakingStrings.speechNotice(context),
-                        style: Theme.of(dialogContext).textTheme.bodySmall
-                            ?.copyWith(
-                              color: Theme.of(
-                                dialogContext,
-                              ).colorScheme.onSurfaceVariant,
-                            ),
-                      ),
-                      if (useIrodori)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Text(
-                            l10n.irodoriModelDownloadNotice,
-                            style: Theme.of(dialogContext).textTheme.bodySmall
-                                ?.copyWith(
-                                  color: Theme.of(
-                                    dialogContext,
-                                  ).colorScheme.onSurfaceVariant,
-                                ),
-                          ),
-                        ),
-                      if (modelDownloadPercent != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              LinearProgressIndicator(
-                                value: displayProgressValue(
-                                  modelDownloadPercent! / 100,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                l10n.irodoriModelDownloadProgress(
-                                  displayPercentValue(modelDownloadPercent!),
-                                ),
-                                style: Theme.of(
-                                  dialogContext,
-                                ).textTheme.bodySmall,
-                              ),
-                            ],
-                          ),
-                        ),
-                      // 知らせはダイアログの幕の下に隠れるので、失敗は
-                      // ダイアログの中に出す（打った文は残す）。
-                      if (failed)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: IconNotice.caution(
-                            MakingStrings.speechFailed(context),
-                            liveRegion: true,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              actions: [
-                if (!useIrodori)
-                  TextButton(
-                    onPressed: generating
-                        ? null
-                        : () async {
-                            Navigator.pop(dialogContext);
-                            try {
-                              await tts.openVoiceSettings();
-                            } catch (error, stackTrace) {
-                              AppErrorReporter.record(error, stackTrace);
-                            }
-                          },
-                    child: Text(MakingStrings.manageVoices(context)),
-                  ),
-                TextButton(
-                  onPressed: generating
-                      ? null
-                      : () => Navigator.pop(dialogContext),
-                  child: Text(l10n.commonCancel),
-                ),
-                FilledButton.icon(
-                  key: const Key('timelineReadAloudGenerateButton'),
-                  onPressed:
-                      generating ||
-                          textController.text.trim().isEmpty ||
-                          (useIrodori &&
-                              irodoriSynthesisOptions?.canSynthesize == false)
-                      ? null
-                      : () async {
-                          final sceneId = _selectedSceneId;
-                          if (sceneId == null) return;
-                          setDialogState(() {
-                            generating = true;
-                            failed = false;
-                          });
-                          File? generatedWav;
-                          try {
-                            late final File wav;
-                            if (useIrodori) {
-                              // The model is optional and is not bundled in the app.
-                              // Ask before the first large download for this quality.
-                              final modelDownloaded = await irodori
-                                  .isModelDownloaded(ttsQuality);
-                              if (!modelDownloaded) {
-                                if (!dialogContext.mounted) return;
-                                final accepted = await showDialog<bool>(
-                                  context: dialogContext,
-                                  builder: (downloadContext) => AlertDialog(
-                                    title: Text(l10n.irodoriSetupTitle),
-                                    content: SingleChildScrollView(
-                                      child: Text(
-                                        l10n.irodoriModelDownloadNotice,
-                                      ),
-                                    ),
-                                    actions: [
-                                      TextButton(
-                                        onPressed: () => Navigator.pop(
-                                          downloadContext,
-                                          false,
-                                        ),
-                                        child: Text(l10n.commonCancel),
-                                      ),
-                                      FilledButton(
-                                        onPressed: () => Navigator.pop(
-                                          downloadContext,
-                                          true,
-                                        ),
-                                        child: Text(
-                                          l10n.irodoriProfileExportConfirm,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                                if (accepted != true) {
-                                  if (dialogContext.mounted) {
-                                    setDialogState(() => generating = false);
-                                  }
-                                  return;
-                                }
-                              }
-                              var lastPercent = -1;
-                              await irodori.load(
-                                quality: ttsQuality,
-                                onDownloadProgress: (received, total) {
-                                  final percent = total <= 0
-                                      ? 0
-                                      : (received * 100 ~/ total).clamp(0, 100);
-                                  if (percent != lastPercent) {
-                                    lastPercent = percent;
-                                    if (dialogContext.mounted) {
-                                      setDialogState(
-                                        () => modelDownloadPercent = percent,
-                                      );
-                                    }
-                                  }
-                                },
-                              );
-                              if (dialogContext.mounted) {
-                                setDialogState(
-                                  () => modelDownloadPercent = null,
-                                );
-                              }
-                              wav = await irodori.synthesizeToFile(
-                                text: textController.text,
-                                speed: speechRate,
-                                quality: ttsQuality,
-                                options: irodoriSynthesisOptions?.parameters ??
-                                    const <String, Object?>{},
-                                originalAudio:
-                                    irodoriSynthesisOptions?.originalAudio,
-                              );
-                            } else {
-                              final voice = voices.firstWhere(
-                                (v) => v.name == selectedVoiceName,
-                              );
-                              wav = await tts.synthesizeToFile(
-                                text: textController.text,
-                                voice: voice,
-                                rate: speechRate,
-                                pitch: pitch,
-                              );
-                            }
-                            generatedWav = wav;
-                            if (!mounted) return;
-                            final materialService = context
-                                .read<MaterialService>();
-                            final asset = await materialService.addMaterial(
-                              projectId: widget.projectId,
-                              sourcePath: wav.path,
-                              type: MaterialType.audio,
-                            );
-                            final savedPath = await materialService.pathOf(
-                              widget.projectId,
-                              asset.id,
-                            );
-                            if (!mounted || savedPath == null) {
-                              throw StateError(
-                                'Generated audio could not be stored.',
-                              );
-                            }
-                            final project = context
-                                .read<ProjectService>()
-                                .projects
-                                .where((p) => p.id == widget.projectId)
-                                .firstOrNull;
-                            final durationMs =
-                                asset.duration?.inMilliseconds ?? 0;
-                            final maxLength = math
-                                .max(1, _totalFrames - startFrame)
-                                .toInt();
-                            final lengthFrames =
-                                durationMs > 0 && project != null
-                                ? (durationMs * project.fps / 1000)
-                                      .ceil()
-                                      .clamp(1, maxLength)
-                                      .toInt()
-                                : math.min(24, maxLength).toInt();
-                            final label = timelineTextName(
-                              textController.text,
-                              MakingStrings.readAloud(context),
-                            );
-                            final clip = await _createPersistedClip(
-                              sceneId: sceneId,
-                              label: label,
-                              startFrame: startFrame,
-                              lengthFrames: lengthFrames,
-                              color: ThemeService.activeColorScheme.tertiary,
-                              trackType: _ClipTrackType.audio,
-                              isReadAloud: true,
-                              filePath: savedPath,
-                              asset: asset,
-                            );
-                            if (!mounted) return;
-                            if (clip == null) {
-                              throw StateError(
-                                'The speech clip could not be added.',
-                              );
-                            }
-                            if (dialogContext.mounted) {
-                              Navigator.pop(dialogContext);
-                            }
-                            setState(() => _audioClips.add(clip));
-                          } catch (error, stackTrace) {
-                            AppErrorReporter.record(error, stackTrace);
-                            if (!mounted || !dialogContext.mounted) return;
-                            setDialogState(() {
-                              generating = false;
-                              failed = true;
-                              modelDownloadPercent = null;
-                            });
-                          } finally {
-                            final temporary = generatedWav;
-                            if (temporary != null) {
-                              try {
-                                if (await temporary.exists()) {
-                                  await temporary.delete();
-                                }
-                              } catch (cleanupError, cleanupStack) {
-                                AppErrorReporter.record(
-                                  cleanupError,
-                                  cleanupStack,
-                                );
-                              }
-                            }
-                          }
-                        },
-                  icon: generating
-                      ? const SizedBox.square(
-                          dimension: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.record_voice_over_outlined),
-                  label: Text(
-                    generating
-                        ? l10n.newProjectCreating
-                        : MakingStrings.generateAndAdd(context),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-
-    // Keep the large native TTS model resident while the read-aloud dialog is
-    // open so retries remain responsive, then release its memory when the
-    // user finishes or cancels this dialog.
-    if (useIrodori) {
-      try {
-        await irodori.unload();
-      } catch (error, stackTrace) {
-        AppErrorReporter.record(error, stackTrace);
-      }
-    }
-  }
-
-  /// 登録済みウォーターマーク一覧から選択して追加する（
-  /// ウォーターマークは専用トラックを持たず、画像素材と同じレイヤー機構
-  /// 〔LayerType.watermark〕を使ってタイムライン素材として追加する）。
   void _showWatermarkPicker() {
     if (!context.read<PremiumService>().isFeatureAvailable(
       PremiumFeature.watermark,
@@ -7714,22 +7126,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
             ),
           ),
       ],
-    );
-  }
-
-  Widget _buildReadAloudTrack() {
-    final clips = _audioClips.where((c) => c.isReadAloud).toList();
-    if (clips.isEmpty) return const SizedBox.shrink();
-    return _buildClipTrackRow(
-      type: TimelineRowKind.audio,
-      rowIndex: 0,
-      rowLabel: MakingStrings.readAloud(context),
-      icon: Icons.record_voice_over_outlined,
-      clips: clips,
-      scrollCtrl: _readAloudScrollCtrl,
-      addColor: ThemeService.activeColorScheme.tertiary,
-      showAddButton: false,
-      canRename: false,
     );
   }
 
@@ -10314,7 +9710,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
   /// [start] + [length].
   bool _rowTaken(_ClipTrackType type, int row, int start, int length) {
     final clips = switch (type) {
-      _ClipTrackType.audio => _audioClips.where((c) => !c.isReadAloud),
+      _ClipTrackType.audio => _audioClips,
       _ClipTrackType.video => _videoClips,
       _ClipTrackType.image => _imageClips,
       _ClipTrackType.text => _textClips,
@@ -10693,7 +10089,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
     required _ClipTrackType trackType,
     required String? filePath,
     required MaterialAsset asset,
-    bool isReadAloud = false,
   }) async {
     final projectService = context.read<ProjectService>();
     final home = _currentFrame;
@@ -10703,9 +10098,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
         widget.projectId,
         'Add audio clip',
         () {
-          final row = isReadAloud
-              ? 0
-              : _freeRowFor(trackType, startFrame, lengthFrames);
+          final row = _freeRowFor(trackType, startFrame, lengthFrames);
           final id = 'audio_${DateTime.now().microsecondsSinceEpoch}';
           projectService.addAudioClip(
             widget.projectId,
@@ -10717,7 +10110,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
               startFrame: startFrame,
               lengthFrames: lengthFrames,
               trackRow: row,
-              isReadAloud: isReadAloud,
             ),
           );
           return _TrackClip(
@@ -10731,7 +10123,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
             materialId: asset.id,
             useEnd: lengthFrames - 1,
             trackRow: row,
-            isReadAloud: isReadAloud,
           );
         },
         changesTiles: false,
@@ -10886,7 +10277,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
       // 使用中の列だけを表示する方針：追加専用の行（2行目以降）が
       // 空になったら自動で畳む（構造ごと削除して行番号を詰め直す）。1行目は
       // 常に存在する既定行なので畳まず、中身がなければ表示だけを省く。
-      if (clip.trackRow > 0 && !clip.isReadAloud) {
+      if (clip.trackRow > 0) {
         final remaining = switch (clip.trackType) {
           _ClipTrackType.audio => _audioClips,
           _ClipTrackType.video => _videoClips,
@@ -11025,7 +10416,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
               soundFollowsSpeed: clip.soundFollowsSpeed,
               pitchSemitones: clip.pitchSemitones,
               trackRow: targetRow,
-              isReadAloud: clip.isReadAloud,
             ),
           ),
         );
@@ -11165,7 +10555,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
     pitchSemitones: c.pitchSemitones,
     videoOpacity: c.videoOpacity,
     trackRow: c.trackRow,
-    isReadAloud: c.isReadAloud,
   );
 
   /// The selected clips kept for the clipboard, as they are now.
@@ -11279,8 +10668,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
       final start = targets[c.id]!;
       final end = start + c.lengthFrames;
       for (final other in existingOfType) {
-        if (other.trackRow != c.trackRow ||
-            other.isReadAloud != c.isReadAloud) {
+        if (other.trackRow != c.trackRow) {
           continue;
         }
         final oStart = other.startFrame;
@@ -11327,12 +10715,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
           for (final clip in copied.where(
             (c) => conflictingClipIds.contains(c.id),
           )) {
-            // Speech already has a dedicated row. Ordinary audio keeps its
-            // own row namespace even when both kinds are pasted together.
-            if (clip.isReadAloud) {
-              newRowForClipId[clip.id] = 0;
-              continue;
-            }
             final type = clip.trackType;
             final row = newRowsByType.putIfAbsent(type, () {
               final rowKind = _rowKindOf(type);
@@ -11349,7 +10731,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
         if (clipboard.sourceSceneId != sceneId) {
           final ps = context.read<ProjectService>();
           for (final c in copied) {
-            if (c.isReadAloud || newRowForClipId.containsKey(c.id)) continue;
+            if (newRowForClipId.containsKey(c.id)) continue;
             final kind = _rowKindOf(c.trackType);
             while (ps.rowNamesOf(widget.projectId, sceneId, kind).length <=
                 c.trackRow) {
@@ -11371,11 +10753,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
           }
           // 「後ろに配置」などで末尾を越えた分は、複製と同じくシーンの中へ
           // 収める。収めた位置が同じ行の既存クリップと重なる場合は、空き行へ
-          // 移す（読み上げは行0のまま、位置だけ収める）。
+          // 移す。
           final maxStart = (_totalFrames - c.lengthFrames).clamp(0, 1 << 30);
           final fitted = start.clamp(0, maxStart);
           if (fitted != start &&
-              !c.isReadAloud &&
               _rowTaken(
                 c.trackType,
                 overrideRow ?? c.trackRow,
@@ -11488,7 +10869,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
               playbackRate: clip.playbackRate,
               pitchSemitones: clip.pitchSemitones,
               trackRow: clip.trackRow,
-              isReadAloud: clip.isReadAloud,
             ),
           );
           projectService.addAudioClip(
@@ -11508,7 +10888,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
               playbackRate: clip.playbackRate,
               pitchSemitones: clip.pitchSemitones,
               trackRow: clip.trackRow,
-              isReadAloud: clip.isReadAloud,
             ),
           );
           processedClips.add(clip);
@@ -11532,7 +10911,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
               soundFollowsSpeed: clip.soundFollowsSpeed,
               pitchSemitones: clip.pitchSemitones,
               trackRow: clip.trackRow,
-              isReadAloud: clip.isReadAloud,
             ),
           );
           continue;
@@ -11712,7 +11090,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
           playbackRate: clip.playbackRate,
           pitchSemitones: clip.pitchSemitones,
           trackRow: clip.trackRow,
-          isReadAloud: clip.isReadAloud,
         ),
       );
     } else {
@@ -11836,7 +11213,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
           playbackRate: a.playbackRate,
           pitchSemitones: a.pitchSemitones,
           trackRow: a.trackRow,
-          isReadAloud: a.isReadAloud,
         ),
       );
     }

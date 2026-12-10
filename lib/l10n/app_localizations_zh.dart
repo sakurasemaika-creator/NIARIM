@@ -6616,7 +6616,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get privacyPolicyArt2Body =>
-      '本应用未提供将用户制作的插画、动画等内容（包括项目数据、导出的图片、视频等，以下同）发送、收集或保存至开发者服务器的功能。这些数据原则上仅保存在用户设备内（本应用未搭载云同步功能）。由于开发者自身不具备保存此类内容的功能，因此开发者一方不存在所谓的保存期限概念。设备内保存的数据可随时通过本应用的删除功能予以删除；卸载本应用后，保存在设备内的项目、设置、已添加字体等数据也将一并删除（即使向作品广场投稿，视频文件本身也是通过用户自己的Google账号发送至YouTube，不会发送至开发者的服务器。开发者服务器管理的，是用于识别和展示已发布作品的信息（YouTube 视频 ID、标题、统计信息、发布时间、标签等）以及 NIARIM User ID。详情请参见第7条及使用条款第12条。）\n\n【Irodori-TTS声音功能】为创建声音模型而通过麦克风录制的音频、导入的参考音频、生成的声音模型、声音配置及共享文件均在设备上处理和保存，不会发送或存储到NIARIM开发者服务器或数据库。共享文件通过操作系统的分享功能直接发送到用户选择的应用。接收应用和服务如何处理这些文件，取决于其各自的政策。';
+      '本应用未提供将用户制作的插画、动画等内容（包括项目数据、导出的图片、视频等，以下同）发送、收集或保存至开发者服务器的功能。这些数据原则上仅保存在用户设备内（本应用未搭载云同步功能）。由于开发者自身不具备保存此类内容的功能，因此开发者一方不存在所谓的保存期限概念。设备内保存的数据可随时通过本应用的删除功能予以删除；卸载本应用后，保存在设备内的项目、设置、已添加字体等数据也将一并删除（即使向作品广场投稿，视频文件本身也是通过用户自己的Google账号发送至YouTube，不会发送至开发者的服务器。开发者服务器管理的，是用于识别和展示已发布作品的信息（YouTube 视频 ID、标题、统计信息、发布时间、标签等）以及 NIARIM User ID。详情请参见第7条及使用条款第12条。）';
 
   @override
   String get privacyPolicyArt2AiTrainingClause =>
@@ -12107,32 +12107,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get makingRecordProjectHint =>
       '默认关闭。开启后，每次绘制、撤销或重做时只记录变化的部分。会占用设备存储空间。';
 
-  @override
-  String get makingReadAloud => '文字转语音';
 
-  @override
-  String get makingSpeechText => '要朗读的文字';
 
-  @override
-  String get makingVoice => '语音';
 
-  @override
-  String get makingRate => '语速';
 
-  @override
-  String get makingPitch => '音调';
 
-  @override
-  String get makingSpeechNotice => '语音由此设备上安装的引擎生成。商业使用前请确认引擎和语音数据的使用条款。';
 
-  @override
-  String get makingManageVoices => '添加或管理语音';
 
-  @override
-  String get makingNoVoices => '没有可用的离线语音。请在 Android 设置中安装语音数据。';
 
-  @override
-  String get makingGenerateAndAdd => '生成并添加';
 
   @override
   String get makingStartFrame => '开始帧';
@@ -12217,8 +12199,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get makingSkipToLast => '跳到最后一个快照';
 
-  @override
-  String get makingSpeechFailed => '无法生成语音。请检查所选语音数据。';
 
   @override
   String get opalGiftPresentBox => '礼物箱';
@@ -12404,12 +12384,7 @@ class AppLocalizationsZh extends AppLocalizations {
     return '兑换码：$code';
   }
 
-  @override
-  String get irodoriVoicePresetLabel => 'NIARIM 语音（Irodori-TTS）';
 
-  @override
-  String get irodoriModelDownloadNotice =>
-      '每种音质首次使用时都会单独下载约 1.20 GB 的语音模型。标准和高画质模型分别保存，下载后即可离线生成。';
 
   @override
   String irodoriModelDownloadProgress(int percent) {
@@ -12429,50 +12404,19 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get privacyPolicyOnlineLink => '打开在线隐私政策';
 
-  @override
-  String get irodoriProfileExportTitle => '分享声音配置';
 
-  @override
-  String get irodoriProfileExportBody =>
-      '共享文件包含声音模型。仅分享自己的声音，或已获得说话者明确授权的声音。接收者可将其与兼容的 Irodori-TTS 模型结合，生成相同声音的语音。分享后，NIARIM 无法删除或收回接收者保存的副本。请勿在未经同意的情况下用于冒充他人或误导他人。';
 
-  @override
-  String get irodoriProfileExportConfirm => '我已了解，继续分享';
 
-  @override
-  String get irodoriSetupTitle => 'Irodori 声音配置';
 
-  @override
-  String get irodoriIntroWavSpec =>
-      '仅支持WAV（RIFF/WAVE）：16/24/32位PCM或32位float、8–192kHz、单声道或立体声。最多32个文件，每个文件不超过256MB，总时长须为5–120秒。建议使用同一说话者约30秒的清晰语音。创建模型前会检查格式、文件头和时长。';
 
-  @override
-  String get irodoriIntroPrivacy =>
-      '录音、源音频、生成模型和配置文件仅保存在本设备上，不会发送或存储到NIARIM服务器或数据库。';
 
-  @override
-  String get irodoriDeviceStatusTitle => '设备支持情况';
 
-  @override
-  String get irodoriDeviceSupported => '满足 ARM64 和内存条件。';
 
-  @override
-  String get irodoriDeviceUnsupported => '此设备无法创建 Irodori 配置文件。';
 
-  @override
-  String get irodoriProfileTitle => '声音配置';
 
-  @override
-  String get irodoriProfileReady => '已创建并保存在此设备，可用于朗读。';
 
-  @override
-  String get irodoriProfileNotReady => '未创建';
 
-  @override
-  String get irodoriExportButton => '分享或保存声音配置';
 
-  @override
-  String get irodoriPickReferencesButton => '导入音频文件（WAV）';
 
   @override
   String irodoriSelectedSummary(
@@ -12489,11 +12433,7 @@ class AppLocalizationsZh extends AppLocalizations {
     return '$seconds秒';
   }
 
-  @override
-  String get irodoriCreateButton => '创建声音配置';
 
-  @override
-  String get irodoriCreatingButton => '正在创建配置文件…';
 
   @override
   String irodoriDownloadProgress(int percent) {
@@ -12505,8 +12445,6 @@ class AppLocalizationsZh extends AppLocalizations {
     return '一次最多可选择 $max 个参考音频文件。';
   }
 
-  @override
-  String get irodoriNoReferenceSelected => '未选择参考音频。';
 
   @override
   String irodoriReferencesSelected(int count) {
@@ -12518,14 +12456,8 @@ class AppLocalizationsZh extends AppLocalizations {
     return '无法选择 WAV：$error';
   }
 
-  @override
-  String get irodoriCheckingModel => '正在检查语音模型。';
 
-  @override
-  String get irodoriDownloadingModel => '正在下载语音模型。';
 
-  @override
-  String get irodoriGeneratingProfile => '正在此设备上本地生成声音配置。';
 
   @override
   String irodoriProfileCreated(String size) {
@@ -12537,8 +12469,6 @@ class AppLocalizationsZh extends AppLocalizations {
     return '无法创建语音配置文件：$error';
   }
 
-  @override
-  String get irodoriExportCancelled => '已取消导出。';
 
   @override
   String irodoriProfileExported(String size) {
@@ -12550,91 +12480,36 @@ class AppLocalizationsZh extends AppLocalizations {
     return '无法导出语音配置文件：$error';
   }
 
-  @override
-  String get irodoriRefreshStatus => '重新检查状态';
 
-  @override
-  String get irodoriReadingScript =>
-      '你好。今天我会用平时自然的声音说话。早上我打开窗户，慢慢呼吸新鲜空气。桌上放着一本书和一个笔记本，我正在写下今天的计划。我会不急不慢，把每个词都说清楚。短句之后稍作停顿，长句也会平静地读完。我会尽量保持平常说话的音量和速度。遇到开心的事情时，我的声音会稍微明亮一些。思考的时候，我会说得更轻柔、更平静。现在我从一数到五。今天天气晴朗，不过傍晚可能会下雨。最后，我会用自然的语气读完。谢谢。';
 
-  @override
-  String get irodoriReadingScriptCopied => '已复制朗读文本。';
 
-  @override
-  String get irodoriRequestingMicrophone => '正在请求麦克风权限。';
 
-  @override
-  String get irodoriRecordingInProgress => '正在录音。请在安静的环境中自然说话。';
 
-  @override
-  String get irodoriValidatingRecording => '正在检查录音文件。';
 
-  @override
-  String get irodoriRecordingAdded => '已添加录音。至少需要5秒，建议约30秒。';
 
-  @override
-  String get irodoriVoiceModelCreatedTitle => '声音模型已完成';
 
-  @override
-  String get irodoriVoiceModelCreatedBody =>
-      '原始录音会保留在本设备中。现在要另存一份吗？之后也可以使用“下载原始音频”按钮保存。';
 
-  @override
-  String get irodoriSaveSourceAudioLater => '稍后保存';
 
-  @override
-  String get irodoriSaveSourceAudioNow => '保存原始音频';
 
-  @override
-  String get irodoriPreparingSourceAudio => '正在准备原始音频。';
 
-  @override
-  String get irodoriSourceAudioReady => '原始音频已准备好，可保存或分享。';
 
-  @override
-  String get irodoriIntro => '可在此设备上通过麦克风录音或导入受支持的音频文件来创建声音配置。';
 
-  @override
-  String get irodoriReadingScriptTitle => '录音朗读文本';
 
-  @override
-  String get irodoriReadingScriptGuidance =>
-      '请在安静的环境中，距离麦克风约15–20厘米，以平时的声音和语速朗读。避免背景音乐和音效，最好由同一人连续录制。可以复制下面的文本。';
 
-  @override
-  String get irodoriCopyReadingScriptButton => '复制朗读文本';
 
-  @override
-  String get irodoriDownloadSourceAudioButton => '下载原始音频';
 
-  @override
-  String get irodoriProfileNameLabel => '声音配置名称';
 
-  @override
-  String get irodoriStopRecordingButton => '停止录音';
 
-  @override
-  String get irodoriRecordWithMicrophoneButton => '使用麦克风录音';
 
   @override
   String irodoriRecordingProgress(int elapsed, int limit) {
     return '录音中：$elapsed / $limit秒';
   }
 
-  @override
-  String get irodoriSpeakerConsentLabel => '这是我自己的声音，或我已获得说话者的明确授权。';
 
-  @override
-  String get irodoriImportProfileButton => '导入声音配置';
 
-  @override
-  String get irodoriPreparingProfileExport => '正在准备要分享的声音配置。';
 
-  @override
-  String get irodoriImportingProfile => '正在导入声音配置。';
 
-  @override
-  String get irodoriDefaultProfileName => '我的声音';
 
   @override
   String irodoriReferenceLimitReached(int maxSeconds) {
@@ -12651,8 +12526,6 @@ class AppLocalizationsZh extends AppLocalizations {
     return '无法添加录音。请检查格式和时长：$error';
   }
 
-  @override
-  String get irodoriPickedWavNoPath => '无法获取所选WAV文件的路径。';
 
   @override
   String irodoriPickedWavUnreadable(String name) {
@@ -24766,32 +24639,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get makingRecordProjectHint =>
       '預設關閉。開啟後，每次繪製、復原或取消復原時只記錄變化的部分。會佔用裝置儲存空間。';
 
-  @override
-  String get makingReadAloud => '文字轉語音';
 
-  @override
-  String get makingSpeechText => '要朗讀的文字';
 
-  @override
-  String get makingVoice => '語音';
 
-  @override
-  String get makingRate => '語速';
 
-  @override
-  String get makingPitch => '音調';
 
-  @override
-  String get makingSpeechNotice => '語音由此裝置上安裝的引擎產生。商業使用前請確認引擎與語音資料的使用條款。';
 
-  @override
-  String get makingManageVoices => '新增或管理語音';
 
-  @override
-  String get makingNoVoices => '沒有可用的離線語音。請在 Android 設定中安裝語音資料。';
 
-  @override
-  String get makingGenerateAndAdd => '產生並新增';
 
   @override
   String get makingStartFrame => '開始影格';
@@ -24876,8 +24731,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get makingSkipToLast => '跳到最後一個快照';
 
-  @override
-  String get makingSpeechFailed => '無法產生語音。請檢查所選語音資料。';
 
   @override
   String get opalGiftPresentBox => '禮物箱';
@@ -25063,12 +24916,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
     return '兌換碼：$code';
   }
 
-  @override
-  String get irodoriVoicePresetLabel => 'NIARIM 語音（Irodori-TTS）';
 
-  @override
-  String get irodoriModelDownloadNotice =>
-      '每種音質首次使用時都會各自下載約 1.20 GB 的語音模型。標準與高畫質模型分開保存，下載後即可離線產生。';
 
   @override
   String irodoriModelDownloadProgress(int percent) {
@@ -25088,50 +24936,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get privacyPolicyOnlineLink => '開啟線上私隱政策';
 
-  @override
-  String get irodoriProfileExportTitle => '分享語音設定檔';
 
-  @override
-  String get irodoriProfileExportBody =>
-      '共享檔案包含語音模型。僅分享自己的聲音，或已獲得說話者明確授權的聲音。接收者可將其與相容的 Irodori-TTS 模型結合，產生相同聲音的語音。分享後，NIARIM 無法刪除或收回接收者儲存的副本。請勿在未經同意的情況下用於冒充他人或誤導他人。';
 
-  @override
-  String get irodoriProfileExportConfirm => '我已了解，繼續分享';
 
-  @override
-  String get irodoriSetupTitle => 'Irodori 語音設定檔';
 
-  @override
-  String get irodoriIntroWavSpec =>
-      '僅支援WAV（RIFF/WAVE）：16/24/32位元PCM或32位元float、8–192kHz、單聲道或立體聲。最多32個檔案，每個檔案不超過256MB，總長度須為5–120秒。建議使用同一說話者約30秒的清晰語音。建立模型前會檢查格式、檔案標頭和長度。';
 
-  @override
-  String get irodoriIntroPrivacy =>
-      '錄音、來源音訊、產生的模型和設定檔僅保存在本裝置上，不會傳送或儲存到NIARIM伺服器或資料庫。';
 
-  @override
-  String get irodoriDeviceStatusTitle => '裝置支援情況';
 
-  @override
-  String get irodoriDeviceSupported => '符合 ARM64 和記憶體條件。';
 
-  @override
-  String get irodoriDeviceUnsupported => '此裝置無法建立 Irodori 設定檔。';
 
-  @override
-  String get irodoriProfileTitle => '語音設定檔';
 
-  @override
-  String get irodoriProfileReady => '已建立並保存在此裝置，可用於朗讀。';
 
-  @override
-  String get irodoriProfileNotReady => '未建立';
 
-  @override
-  String get irodoriExportButton => '分享或儲存語音設定檔';
 
-  @override
-  String get irodoriPickReferencesButton => '匯入音訊檔案（WAV）';
 
   @override
   String irodoriSelectedSummary(
@@ -25148,11 +24965,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
     return '$seconds秒';
   }
 
-  @override
-  String get irodoriCreateButton => '建立聲音模型';
 
-  @override
-  String get irodoriCreatingButton => '正在建立設定檔…';
 
   @override
   String irodoriDownloadProgress(int percent) {
@@ -25164,8 +24977,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
     return '一次最多可選擇 $max 個參考音訊檔案。';
   }
 
-  @override
-  String get irodoriNoReferenceSelected => '未選擇參考音訊。';
 
   @override
   String irodoriReferencesSelected(int count) {
@@ -25177,14 +24988,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
     return '無法選擇 WAV：$error';
   }
 
-  @override
-  String get irodoriCheckingModel => '正在檢查語音模型。';
 
-  @override
-  String get irodoriDownloadingModel => '正在下載語音模型。';
 
-  @override
-  String get irodoriGeneratingProfile => '正在此裝置上本機產生語音設定檔。';
 
   @override
   String irodoriProfileCreated(String size) {
@@ -25196,8 +25001,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
     return '無法建立語音設定檔：$error';
   }
 
-  @override
-  String get irodoriExportCancelled => '已取消匯出。';
 
   @override
   String irodoriProfileExported(String size) {
@@ -25209,91 +25012,36 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
     return '無法匯出語音設定檔：$error';
   }
 
-  @override
-  String get irodoriRefreshStatus => '重新檢查狀態';
 
-  @override
-  String get irodoriReadingScript =>
-      '你好。今天我會用平時自然的聲音說話。早上我打開窗戶，慢慢呼吸新鮮空氣。桌上放著一本書和一本筆記本，我正在寫下今天的計畫。我會不急不慢，把每個詞都說清楚。短句之後稍作停頓，長句也會平靜地讀完。我會盡量保持平常說話的音量和速度。遇到開心的事情時，我的聲音會稍微明亮一些。思考的時候，我會說得更輕柔、更平靜。現在我從一數到五。今天天氣晴朗，不過傍晚可能會下雨。最後，我會用自然的語氣讀完。謝謝。';
 
-  @override
-  String get irodoriReadingScriptCopied => '已複製朗讀文本。';
 
-  @override
-  String get irodoriRequestingMicrophone => '正在請求麥克風權限。';
 
-  @override
-  String get irodoriRecordingInProgress => '正在錄音。請在安靜的環境中自然說話。';
 
-  @override
-  String get irodoriValidatingRecording => '正在檢查錄音檔案。';
 
-  @override
-  String get irodoriRecordingAdded => '已新增錄音。至少需要5秒，建議約30秒。';
 
-  @override
-  String get irodoriVoiceModelCreatedTitle => '聲音模型已完成';
 
-  @override
-  String get irodoriVoiceModelCreatedBody =>
-      '原始錄音會保留在本裝置中。現在要另存一份嗎？之後也可以使用「下載原始音訊」按鈕儲存。';
 
-  @override
-  String get irodoriSaveSourceAudioLater => '稍後儲存';
 
-  @override
-  String get irodoriSaveSourceAudioNow => '儲存原始音訊';
 
-  @override
-  String get irodoriPreparingSourceAudio => '正在準備原始音訊。';
 
-  @override
-  String get irodoriSourceAudioReady => '原始音訊已準備好，可儲存或分享。';
 
-  @override
-  String get irodoriIntro => '可在此裝置上透過麥克風錄音或匯入受支援的音訊檔案來建立語音設定檔。';
 
-  @override
-  String get irodoriReadingScriptTitle => '錄音朗讀文本';
 
-  @override
-  String get irodoriReadingScriptGuidance =>
-      '請在安靜的環境中，距離麥克風約15–20公分，以平時的聲音和語速朗讀。避免背景音樂和音效，最好由同一人連續錄製。可以複製下面的文本。';
 
-  @override
-  String get irodoriCopyReadingScriptButton => '複製朗讀文本';
 
-  @override
-  String get irodoriDownloadSourceAudioButton => '下載原始音訊';
 
-  @override
-  String get irodoriProfileNameLabel => '語音設定檔名稱';
 
-  @override
-  String get irodoriStopRecordingButton => '停止錄音';
 
-  @override
-  String get irodoriRecordWithMicrophoneButton => '使用麥克風錄音';
 
   @override
   String irodoriRecordingProgress(int elapsed, int limit) {
     return '錄音中：$elapsed / $limit秒';
   }
 
-  @override
-  String get irodoriSpeakerConsentLabel => '這是我自己的聲音，或我已獲得說話者的明確授權。';
 
-  @override
-  String get irodoriImportProfileButton => '匯入語音設定檔';
 
-  @override
-  String get irodoriPreparingProfileExport => '正在準備要分享的語音設定檔。';
 
-  @override
-  String get irodoriImportingProfile => '正在匯入語音設定檔。';
 
-  @override
-  String get irodoriDefaultProfileName => '我的聲音';
 
   @override
   String irodoriReferenceLimitReached(int maxSeconds) {
@@ -25310,8 +25058,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
     return '無法新增錄音。請檢查格式和長度：$error';
   }
 
-  @override
-  String get irodoriPickedWavNoPath => '無法取得所選WAV檔案的路徑。';
 
   @override
   String irodoriPickedWavUnreadable(String name) {

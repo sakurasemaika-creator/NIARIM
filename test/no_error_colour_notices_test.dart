@@ -134,10 +134,7 @@ const _cautionAllowed = <String, int>{
   'lib/widgets/square_image_crop_dialog.dart': 1,
   // フォントの選択の中で、ダウンロード・読み込みができなかった（やり直せる）。
   'lib/widgets/text_font_picker.dart': 1,
-  // 音声プロファイルの作成・読み込みの失敗の知らせ（やり直せる）。
-  'lib/screens/settings/irodori_voice_setup_screen.dart': 1,
-  // 入れられなかった音・読み上げを作れない・キーフレームが重なる・未設定の
-  // パーツ。
+  // 音声素材の読み込み失敗・キーフレームが重なる・未設定のパーツ。
   'lib/screens/export/widgets/export_complete_dialog.dart': 1,
   'lib/screens/timeline/timeline_screen.dart': 3,
   'lib/screens/autofill/autofill_preset_screen.dart': 1,

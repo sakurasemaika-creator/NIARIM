@@ -87,17 +87,6 @@ void main() {
           playbackRate: 1.5,
         ),
       );
-      ps.addAudioClip(
-        project.id,
-        sceneId,
-        const AudioClip(
-          id: 'r',
-          label: 'R',
-          startFrame: 2,
-          lengthFrames: 6,
-          isReadAloud: true,
-        ),
-      );
       Layer add(LayerType type, String name, Layer Function(Layer) edit) {
         final layer = ps.addLayer(
           projectId: project.id,
@@ -187,7 +176,7 @@ void main() {
     // 1.5x clip had got to (2 + 4 × 1.5 = 8).
     final audio = ps.audioClipsOf(projectId, sceneId).toList()
       ..sort((a, b) => a.startFrame.compareTo(b.startFrame));
-    final music = audio.where((c) => !c.isReadAloud).toList();
+    final music = audio;
     expect(music, hasLength(2));
     expect(music[0].id, 'a');
     expect([music[0].startFrame, music[0].lengthFrames], [0, 4]);
@@ -197,17 +186,6 @@ void main() {
     expect(music[1].sourceStartFrame, 8);
     expect(music[1].sourceStartFraction, 0);
     expect([music[1].playbackRate, music[1].volume], [1.5, 0.8]);
-    final readAloud = audio.where((c) => c.isReadAloud).toList();
-    expect(
-      [
-        for (final c in readAloud) [c.startFrame, c.lengthFrames],
-      ],
-      [
-        [2, 2],
-        [4, 4],
-      ],
-    );
-
     // The exported sound plays the same source time at the same moments.
     final soundAfter = await soundPlan();
     final musicBefore = soundBefore.where((s) => s.playbackRate == 1.5).single;

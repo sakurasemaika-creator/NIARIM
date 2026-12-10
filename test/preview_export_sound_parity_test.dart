@@ -155,7 +155,6 @@ void main() {
             sourceStartFrame: 2,
             playbackRate: rate,
             pitchSemitones: -pitch,
-            isReadAloud: true,
             fadeOut: 2,
           ),
         ];

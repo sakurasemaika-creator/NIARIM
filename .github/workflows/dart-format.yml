@@ -1,0 +1,41 @@
+name: Dart format
+run-name: Dart format · ${{ github.ref_name }}
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev_branch]
+    paths:
+      - "**/*.dart"
+      - ".github/workflows/non-irodori-dart-format.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    if: github.ref == 'refs/heads/dev_branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.2"
+          channel: stable
+          cache: true
+      - name: Restore locked dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Check all Dart source, tests and tools
+        run: dart format --output=none --set-exit-if-changed lib test tool
+      - name: Export canonical formatter patch when the strict check fails
+        if: failure()
+        shell: bash
+        run: |
+          dart format lib test tool
+          git diff --binary -- lib test tool > /tmp/dart-format.patch
+          echo DART_FORMAT_PATCH_BEGIN
+          base64 /tmp/dart-format.patch
+          echo DART_FORMAT_PATCH_END

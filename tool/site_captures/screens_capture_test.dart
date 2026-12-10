@@ -377,7 +377,6 @@ void main() {
         materialId: asset.id,
         startFrame: int.parse(env['CAP_START'] ?? '2'),
         lengthFrames: int.parse(env['CAP_LEN']!),
-        isReadAloud: true,
       ),
     );
     for (final spec in env['CAP_MARKERS']!.split(',')) {

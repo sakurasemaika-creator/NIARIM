@@ -7115,7 +7115,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get privacyPolicyArt2Body =>
-      'La Aplicación no ofrece ninguna función para transmitir, recopilar o almacenar en los servidores del desarrollador las ilustraciones, animaciones y demás contenidos creados por el usuario (incluidos los datos de proyecto, las imágenes y vídeos exportados, etc.; en lo sucesivo, lo mismo). Estos datos se almacenan, en principio, únicamente en el dispositivo del usuario (la Aplicación no incorpora una función de sincronización en la nube). Dado que el desarrollador no dispone de ninguna función para almacenar estos contenidos por su cuenta, no existe el concepto de un plazo de conservación por parte del desarrollador. Los datos almacenados en su dispositivo pueden eliminarse en cualquier momento mediante las funciones de eliminación de la Aplicación y, si desinstala la Aplicación, también se eliminarán los datos almacenados en su dispositivo, incluidos proyectos, ajustes y fuentes añadidas (Incluso al publicar una obra en la Plaza de Obras, el archivo de vídeo en sí se envía a YouTube a través de la propia cuenta de Google del usuario y no se envía a los servidores del desarrollador. Lo que se gestiona en los servidores del desarrollador es la información necesaria para identificar y mostrar una obra publicada (ID del vídeo de YouTube, título, estadísticas, fecha y hora de publicación, etiquetas, etc.) y el NIARIM User ID. Para más información, véase el artículo 7 y el artículo 12 de los Términos de Servicio.)\n\n【Funciones de voz de Irodori-TTS】El audio grabado con el micrófono para crear modelos de voz, el audio de referencia importado, los modelos generados, los perfiles de voz y los archivos compartidos se procesan y almacenan en el dispositivo. No se envían ni guardan en los servidores o bases de datos de NIARIM. Los archivos compartidos se transfieren directamente a las aplicaciones elegidas por el usuario mediante la función de compartir del sistema operativo. El tratamiento por parte de las aplicaciones y servicios receptores se rige por sus propias políticas.';
+      'La Aplicación no ofrece ninguna función para transmitir, recopilar o almacenar en los servidores del desarrollador las ilustraciones, animaciones y demás contenidos creados por el usuario (incluidos los datos de proyecto, las imágenes y vídeos exportados, etc.; en lo sucesivo, lo mismo). Estos datos se almacenan, en principio, únicamente en el dispositivo del usuario (la Aplicación no incorpora una función de sincronización en la nube). Dado que el desarrollador no dispone de ninguna función para almacenar estos contenidos por su cuenta, no existe el concepto de un plazo de conservación por parte del desarrollador. Los datos almacenados en su dispositivo pueden eliminarse en cualquier momento mediante las funciones de eliminación de la Aplicación y, si desinstala la Aplicación, también se eliminarán los datos almacenados en su dispositivo, incluidos proyectos, ajustes y fuentes añadidas (Incluso al publicar una obra en la Plaza de Obras, el archivo de vídeo en sí se envía a YouTube a través de la propia cuenta de Google del usuario y no se envía a los servidores del desarrollador. Lo que se gestiona en los servidores del desarrollador es la información necesaria para identificar y mostrar una obra publicada (ID del vídeo de YouTube, título, estadísticas, fecha y hora de publicación, etiquetas, etc.) y el NIARIM User ID. Para más información, véase el artículo 7 y el artículo 12 de los Términos de Servicio.)';
 
   @override
   String get privacyPolicyArt2AiTrainingClause =>
@@ -13343,34 +13343,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get makingRecordProjectHint =>
       'Desactivado por defecto. Al activarlo, se guardan solo las partes que cambian cada vez que dibujas, deshaces o rehaces. Usa el almacenamiento del dispositivo.';
 
-  @override
-  String get makingReadAloud => 'Texto a voz';
 
-  @override
-  String get makingSpeechText => 'Texto para leer';
 
-  @override
-  String get makingVoice => 'Voz';
 
-  @override
-  String get makingRate => 'Velocidad';
 
-  @override
-  String get makingPitch => 'Tono';
 
-  @override
-  String get makingSpeechNotice =>
-      'La voz se genera con un motor instalado en este dispositivo. Comprueba las condiciones del motor y los datos de voz antes del uso comercial.';
 
-  @override
-  String get makingManageVoices => 'Añadir o administrar voces';
 
-  @override
-  String get makingNoVoices =>
-      'No hay voces sin conexión. Instala datos de voz en los ajustes de Android.';
 
-  @override
-  String get makingGenerateAndAdd => 'Generar y añadir';
 
   @override
   String get makingStartFrame => 'Fotograma inicial';
@@ -13459,9 +13439,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get makingSkipToLast => 'Ir a la última captura';
 
-  @override
-  String get makingSpeechFailed =>
-      'No se pudo generar la voz. Comprueba los datos de voz.';
 
   @override
   String get opalGiftPresentBox => 'Buzón de regalos';
@@ -13675,12 +13652,7 @@ class AppLocalizationsEs extends AppLocalizations {
     return 'Cupón: $code';
   }
 
-  @override
-  String get irodoriVoicePresetLabel => 'Voz de NIARIM (Irodori-TTS)';
 
-  @override
-  String get irodoriModelDownloadNotice =>
-      'La primera vez que uses cada calidad se descarga su propio modelo de voz de aproximadamente 1,20 GB. Estándar y Alta calidad se guardan por separado; después podrás generar sin conexión.';
 
   @override
   String irodoriModelDownloadProgress(int percent) {
@@ -13703,53 +13675,19 @@ class AppLocalizationsEs extends AppLocalizations {
   String get privacyPolicyOnlineLink =>
       'Abrir la política de privacidad en línea';
 
-  @override
-  String get irodoriProfileExportTitle => 'Compartir perfil de voz';
 
-  @override
-  String get irodoriProfileExportBody =>
-      'El archivo compartido contiene un modelo de voz. Comparte solo tu propia voz o una voz cuyo hablante te haya dado permiso explícito. Los destinatarios pueden combinarlo con un modelo Irodori-TTS compatible para generar voz. Después de compartirlo, NIARIM no puede eliminar ni recuperar las copias guardadas por los destinatarios. No uses voces sin consentimiento para suplantar a alguien o engañar.';
 
-  @override
-  String get irodoriProfileExportConfirm => 'Entiendo, compartir';
 
-  @override
-  String get irodoriSetupTitle => 'Perfiles de voz de Irodori';
 
-  @override
-  String get irodoriIntroWavSpec =>
-      'Solo se admite WAV (RIFF/WAVE): PCM de 16/24/32 bits o float de 32 bits, 8–192 kHz, mono o estéreo. Duración total de 5 a 120 segundos, hasta 32 archivos (máximo 256 MB cada uno). Se recomiendan unos 30 segundos de voz clara de una sola persona. Se comprueban el formato, los encabezados y la duración antes de crear el modelo.';
 
-  @override
-  String get irodoriIntroPrivacy =>
-      'Las grabaciones, el audio original, los modelos y perfiles permanecen en este dispositivo. No se envían ni guardan en los servidores o bases de datos de NIARIM.';
 
-  @override
-  String get irodoriDeviceStatusTitle => 'Compatibilidad del dispositivo';
 
-  @override
-  String get irodoriDeviceSupported =>
-      'Cumple los requisitos de ARM64 y memoria.';
 
-  @override
-  String get irodoriDeviceUnsupported =>
-      'Este dispositivo no puede crear perfiles de Irodori.';
 
-  @override
-  String get irodoriProfileTitle => 'Perfiles de voz';
 
-  @override
-  String get irodoriProfileReady =>
-      'Creado y guardado en este dispositivo. Listo para narrar.';
 
-  @override
-  String get irodoriProfileNotReady => 'Aún no creado';
 
-  @override
-  String get irodoriExportButton => 'Compartir o guardar el perfil de voz';
 
-  @override
-  String get irodoriPickReferencesButton => 'Importar archivo de audio (WAV)';
 
   @override
   String irodoriSelectedSummary(
@@ -13766,11 +13704,7 @@ class AppLocalizationsEs extends AppLocalizations {
     return '$seconds s';
   }
 
-  @override
-  String get irodoriCreateButton => 'Crear perfil de voz';
 
-  @override
-  String get irodoriCreatingButton => 'Creando el perfil…';
 
   @override
   String irodoriDownloadProgress(int percent) {
@@ -13782,9 +13716,6 @@ class AppLocalizationsEs extends AppLocalizations {
     return 'Puedes elegir hasta $max archivos de audio de referencia a la vez.';
   }
 
-  @override
-  String get irodoriNoReferenceSelected =>
-      'No hay ningún audio de referencia seleccionado.';
 
   @override
   String irodoriReferencesSelected(int count) {
@@ -13796,15 +13727,8 @@ class AppLocalizationsEs extends AppLocalizations {
     return 'No se pudieron elegir los archivos WAV: $error';
   }
 
-  @override
-  String get irodoriCheckingModel => 'Comprobando el modelo de voz.';
 
-  @override
-  String get irodoriDownloadingModel => 'Descargando el modelo de voz.';
 
-  @override
-  String get irodoriGeneratingProfile =>
-      'Generando el perfil de voz localmente en este dispositivo.';
 
   @override
   String irodoriProfileCreated(String size) {
@@ -13816,8 +13740,6 @@ class AppLocalizationsEs extends AppLocalizations {
     return 'No se pudo crear el perfil de voz: $error';
   }
 
-  @override
-  String get irodoriExportCancelled => 'Exportación cancelada.';
 
   @override
   String irodoriProfileExported(String size) {
@@ -13829,97 +13751,36 @@ class AppLocalizationsEs extends AppLocalizations {
     return 'No se pudo exportar el perfil de voz: $error';
   }
 
-  @override
-  String get irodoriRefreshStatus => 'Volver a comprobar el estado';
 
-  @override
-  String get irodoriReadingScript =>
-      'Hola. Hoy hablo con mi voz habitual y de forma natural. Esta mañana abrí la ventana y respiré despacio el aire fresco. Hay un libro y un cuaderno sobre mi escritorio, y estoy anotando mis planes. Pronunciaré cada palabra con claridad y sin apresurarme. Haré una pequeña pausa después de las frases cortas y leeré con calma las largas. Mantendré el volumen y la velocidad que uso normalmente. Cuando algo me alegra, mi voz suena un poco más animada. Cuando pienso, hablo de manera más tranquila. Ahora contaré del uno al cinco. Hoy el cielo está despejado, aunque quizá llueva esta tarde. Terminaré la lectura con naturalidad. Gracias.';
 
-  @override
-  String get irodoriReadingScriptCopied => 'Se ha copiado el texto de lectura.';
 
-  @override
-  String get irodoriRequestingMicrophone => 'Solicitando acceso al micrófono.';
 
-  @override
-  String get irodoriRecordingInProgress =>
-      'Grabando. Habla con naturalidad en un lugar tranquilo.';
 
-  @override
-  String get irodoriValidatingRecording => 'Validando la grabación.';
 
-  @override
-  String get irodoriRecordingAdded =>
-      'Grabación añadida. Usa al menos 5 segundos; se recomiendan unos 30.';
 
-  @override
-  String get irodoriVoiceModelCreatedTitle => 'Modelo de voz creado';
 
-  @override
-  String get irodoriVoiceModelCreatedBody =>
-      'Las grabaciones originales se conservan en este dispositivo. ¿Quieres guardar una copia ahora? También puedes hacerlo más tarde con «Descargar audio original».';
 
-  @override
-  String get irodoriSaveSourceAudioLater => 'Guardar más tarde';
 
-  @override
-  String get irodoriSaveSourceAudioNow => 'Guardar audio original';
 
-  @override
-  String get irodoriPreparingSourceAudio => 'Preparando el audio original.';
 
-  @override
-  String get irodoriSourceAudioReady =>
-      'El audio original está listo para guardar o compartir.';
 
-  @override
-  String get irodoriIntro =>
-      'Crea un perfil de voz en este dispositivo grabando con el micrófono o importando un archivo compatible.';
 
-  @override
-  String get irodoriReadingScriptTitle => 'Texto para grabar';
 
-  @override
-  String get irodoriReadingScriptGuidance =>
-      'Lee en un lugar silencioso, a unos 15–20 cm del micrófono, con tu voz y ritmo habituales. Evita la música y los efectos; es preferible una grabación continua de una sola persona. Puedes copiar el texto.';
 
-  @override
-  String get irodoriCopyReadingScriptButton => 'Copiar texto';
 
-  @override
-  String get irodoriDownloadSourceAudioButton => 'Descargar audio original';
 
-  @override
-  String get irodoriProfileNameLabel => 'Nombre del perfil de voz';
 
-  @override
-  String get irodoriStopRecordingButton => 'Detener grabación';
 
-  @override
-  String get irodoriRecordWithMicrophoneButton => 'Grabar con el micrófono';
 
   @override
   String irodoriRecordingProgress(int elapsed, int limit) {
     return 'Grabando: $elapsed / $limit s';
   }
 
-  @override
-  String get irodoriSpeakerConsentLabel =>
-      'Es mi voz o tengo el permiso explícito del hablante.';
 
-  @override
-  String get irodoriImportProfileButton => 'Importar un perfil de voz';
 
-  @override
-  String get irodoriPreparingProfileExport =>
-      'Preparando el perfil de voz para compartir.';
 
-  @override
-  String get irodoriImportingProfile => 'Importando el perfil de voz.';
 
-  @override
-  String get irodoriDefaultProfileName => 'Mi voz';
 
   @override
   String irodoriReferenceLimitReached(int maxSeconds) {
@@ -13936,9 +13797,6 @@ class AppLocalizationsEs extends AppLocalizations {
     return 'No se pudo añadir la grabación. Comprueba el formato y la duración: $error';
   }
 
-  @override
-  String get irodoriPickedWavNoPath =>
-      'No se pudo obtener la ruta del archivo WAV seleccionado.';
 
   @override
   String irodoriPickedWavUnreadable(String name) {

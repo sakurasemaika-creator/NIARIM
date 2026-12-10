@@ -106,38 +106,4 @@ void main() {
     },
   );
 
-  test(
-    'Irodori voice-data privacy disclosure is present in every supported locale',
-    () {
-      const expected = <String, String>{
-        'ja': 'NIARIMの開発者サーバーやDBへ送信・保存することはありません。',
-        'en':
-            'They are not sent to or stored on NIARIM developer servers or databases.',
-        'es':
-            'No se envían ni guardan en los servidores o bases de datos de NIARIM.',
-        'fr':
-            'Ils ne sont pas envoyés ni stockés sur les serveurs ou bases de données de NIARIM.',
-        'ko': 'NIARIM 개발자 서버나 데이터베이스로 전송하거나 저장하지 않습니다.',
-        'zh': '不会发送或存储到NIARIM开发者服务器或数据库。',
-        'zh_Hant': '這些資料不會傳送至 NIARIM 開發者伺服器或資料庫，也不會儲存於其中。',
-      };
-
-      for (final entry in expected.entries) {
-        final locale = entry.key == 'zh_Hant'
-            ? const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant')
-            : Locale(entry.key);
-        final policy = lookupAppLocalizations(locale).privacyPolicyArt2Body;
-        expect(
-          policy,
-          contains('Irodori-TTS'),
-          reason: 'Missing Irodori voice-data section for ${entry.key}',
-        );
-        expect(
-          policy,
-          contains(entry.value),
-          reason: 'Missing local-only storage disclosure for ${entry.key}',
-        );
-      }
-    },
-  );
 }

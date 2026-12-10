@@ -1919,7 +1919,6 @@ class NiaproSerializer {
             if (a.playbackRate != 1.0) 'playbackRate': a.playbackRate,
             if (a.pitchSemitones != 0) 'pitchSemitones': a.pitchSemitones,
             'trackRow': a.trackRow,
-            if (a.isReadAloud) 'isReadAloud': true,
           },
         )
         .toList(),
@@ -2196,7 +2195,6 @@ class NiaproSerializer {
           playbackRate: _playbackRate(m['playbackRate']),
           pitchSemitones: _pitchSemitones(m['pitchSemitones']),
           trackRow: m['trackRow'] as int? ?? 0,
-          isReadAloud: m['isReadAloud'] as bool? ?? false,
         );
       }).toList();
       final imageRowNames =
