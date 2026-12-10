@@ -270,6 +270,17 @@ void main() {
       expect(tester.takeException(), isNull);
 
       final filledPixels = _readLayer(tileManager, fillKey);
+      // Keep the real post-fill canvas even when a diagnostic assertion fails.
+      await _capture(
+        tester,
+        boundaryKey,
+        File('${output.path}/${scenario.id}-after.png'),
+      );
+      for (final y in [150, 165, 180, 190, 195, 200, 205, 210, 220]) {
+        debugPrint(
+          'BUCKET_FACE_ALPHA:${y}:${_alphaAt(filledPixels, 150, y)}',
+        );
+      }
       expect(
         _alphaAt(filledPixels, scenario.fillX, scenario.fillY),
         255,
@@ -311,11 +322,6 @@ void main() {
             'joining is a temporary fill boundary; line art must not be edited',
       );
 
-      await _capture(
-        tester,
-        boundaryKey,
-        File('${output.path}/${scenario.id}-after.png'),
-      );
       File('${output.path}/manifest.txt').writeAsStringSync(
         'Flutter production CanvasArea capture\n'
         'Case: ${scenario.id}\n'
