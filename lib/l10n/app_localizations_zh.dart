@@ -12387,11 +12387,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
 
   @override
-  String irodoriModelDownloadProgress(int percent) {
-    return '正在下载语音模型… $percent%';
-  }
-
-  @override
   String get filterSelectionTargetNote =>
       '目标是选区本身。仅显示能改变其形状的滤镜。只改变颜色或绘制到新图层的滤镜对选区不起作用，因此已隐藏。';
 
@@ -12418,119 +12413,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
 
 
-  @override
-  String irodoriSelectedSummary(
-    int count,
-    int max,
-    String duration,
-    int maxSeconds,
-  ) {
-    return '已选择：$count/$max 个文件 · 合计 $duration / $maxSeconds秒';
-  }
-
-  @override
-  String irodoriDurationSeconds(String seconds) {
-    return '$seconds秒';
-  }
-
-
-
-  @override
-  String irodoriDownloadProgress(int percent) {
-    return '正在下载语音模型：$percent%';
-  }
-
-  @override
-  String irodoriTooManyReferences(int max) {
-    return '一次最多可选择 $max 个参考音频文件。';
-  }
-
-
-  @override
-  String irodoriReferencesSelected(int count) {
-    return '已选择 $count 个 WAV。';
-  }
-
-  @override
-  String irodoriPickFailed(String error) {
-    return '无法选择 WAV：$error';
-  }
-
-
-
-
-  @override
-  String irodoriProfileCreated(String size) {
-    return '已在此设备上创建声音配置（$size MB）。';
-  }
-
-  @override
-  String irodoriCreateFailed(String error) {
-    return '无法创建语音配置文件：$error';
-  }
-
-
-  @override
-  String irodoriProfileExported(String size) {
-    return '声音配置已导出（$size MB）。文件在此设备上创建，不会发送到 NIARIM 服务器。';
-  }
-
-  @override
-  String irodoriExportFailed(String error) {
-    return '无法导出语音配置文件：$error';
-  }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  @override
-  String irodoriRecordingProgress(int elapsed, int limit) {
-    return '录音中：$elapsed / $limit秒';
-  }
-
-
-
-
-
-
-  @override
-  String irodoriReferenceLimitReached(int maxSeconds) {
-    return '参考音频总时长最多为$maxSeconds秒。请先删除现有录音再添加。';
-  }
-
-  @override
-  String irodoriRecordingStartFailed(String error) {
-    return '无法开始录音：$error';
-  }
-
-  @override
-  String irodoriRecordingAddFailed(String error) {
-    return '无法添加录音。请检查格式和时长：$error';
-  }
-
-
-  @override
-  String irodoriPickedWavUnreadable(String name) {
-    return '无法读取此WAV文件：$name';
-  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -19146,7 +19028,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get privacyPolicyArt2Body =>
-      '本應用程式未提供將使用者製作之插畫、動畫等內容（包括專案資料、匯出之圖片、影片等，以下同）傳送、蒐集或保存至開發者伺服器之功能。此等資料原則上僅保存於使用者裝置內（本應用程式未搭載雲端同步功能）。由於開發者本身不具備保存此類內容之功能，因此開發者端不存在所謂之保存期間概念。裝置內保存之資料，可隨時透過本應用程式之刪除功能予以刪除；解除安裝本應用程式後，保存於裝置內之專案、設定、已新增字型等資料亦將一併刪除（即使向作品廣場投稿，影片檔案本身亦是透過使用者自己的Google帳號傳送至YouTube，不會傳送至開發者之伺服器。開發者伺服器所管理者，是用以識別及顯示已發布作品之資訊（YouTube 影片 ID、標題、統計資訊、發布時間、標籤等）以及 NIARIM User ID。詳情請參見第7條及使用條款第12條。）\n\n【Irodori-TTS 語音功能】為建立語音模型而使用麥克風錄製的音訊、匯入的參考音訊、產生的語音模型、語音設定檔及共享檔案，均在裝置上處理與儲存。這些資料不會傳送至 NIARIM 開發者伺服器或資料庫，也不會儲存於其中。共享檔案會透過作業系統的分享功能，直接交給使用者選擇的應用程式。接收應用程式及服務如何處理這些檔案，依其各自的政策而定。';
+      '本應用程式未提供將使用者製作之插畫、動畫等內容（包括專案資料、匯出之圖片、影片等，以下同）傳送、蒐集或保存至開發者伺服器之功能。此等資料原則上僅保存於使用者裝置內（本應用程式未搭載雲端同步功能）。由於開發者本身不具備保存此類內容之功能，因此開發者端不存在所謂之保存期間概念。裝置內保存之資料，可隨時透過本應用程式之刪除功能予以刪除；解除安裝本應用程式後，保存於裝置內之專案、設定、已新增字型等資料亦將一併刪除（即使向作品廣場投稿，影片檔案本身亦是透過使用者自己的Google帳號傳送至YouTube，不會傳送至開發者之伺服器。開發者伺服器所管理者，是用以識別及顯示已發布作品之資訊（YouTube 影片 ID、標題、統計資訊、發布時間、標籤等）以及 NIARIM User ID。詳情請參見第7條及使用條款第12條。）';
 
   @override
   String get privacyPolicyArt2AiTrainingClause =>
@@ -24919,11 +24801,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
 
   @override
-  String irodoriModelDownloadProgress(int percent) {
-    return '正在下載語音模型… $percent%';
-  }
-
-  @override
   String get filterSelectionTargetNote =>
       '目標是選取範圍本身。僅顯示能改變其形狀的濾鏡。只改變顏色或繪製到新圖層的濾鏡對選取範圍不起作用，因此已隱藏。';
 
@@ -24950,117 +24827,4 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
 
 
-  @override
-  String irodoriSelectedSummary(
-    int count,
-    int max,
-    String duration,
-    int maxSeconds,
-  ) {
-    return '已選擇：$count/$max 個檔案 · 合計 $duration / $maxSeconds秒';
-  }
-
-  @override
-  String irodoriDurationSeconds(String seconds) {
-    return '$seconds秒';
-  }
-
-
-
-  @override
-  String irodoriDownloadProgress(int percent) {
-    return '正在下載語音模型：$percent%';
-  }
-
-  @override
-  String irodoriTooManyReferences(int max) {
-    return '一次最多可選擇 $max 個參考音訊檔案。';
-  }
-
-
-  @override
-  String irodoriReferencesSelected(int count) {
-    return '已選擇 $count 個 WAV。';
-  }
-
-  @override
-  String irodoriPickFailed(String error) {
-    return '無法選擇 WAV：$error';
-  }
-
-
-
-
-  @override
-  String irodoriProfileCreated(String size) {
-    return '已在此裝置上建立語音設定檔（$size MB）。';
-  }
-
-  @override
-  String irodoriCreateFailed(String error) {
-    return '無法建立語音設定檔：$error';
-  }
-
-
-  @override
-  String irodoriProfileExported(String size) {
-    return '語音設定檔已匯出（$size MB）。檔案在此裝置上建立，不會傳送到 NIARIM 伺服器。';
-  }
-
-  @override
-  String irodoriExportFailed(String error) {
-    return '無法匯出語音設定檔：$error';
-  }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  @override
-  String irodoriRecordingProgress(int elapsed, int limit) {
-    return '錄音中：$elapsed / $limit秒';
-  }
-
-
-
-
-
-
-  @override
-  String irodoriReferenceLimitReached(int maxSeconds) {
-    return '參考音訊總長度最多為$maxSeconds秒。請先刪除現有錄音再新增。';
-  }
-
-  @override
-  String irodoriRecordingStartFailed(String error) {
-    return '無法開始錄音：$error';
-  }
-
-  @override
-  String irodoriRecordingAddFailed(String error) {
-    return '無法新增錄音。請檢查格式和長度：$error';
-  }
-
-
-  @override
-  String irodoriPickedWavUnreadable(String name) {
-    return '無法讀取此WAV檔案：$name';
-  }
 }

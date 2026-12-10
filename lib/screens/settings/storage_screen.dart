@@ -885,8 +885,7 @@ class _StorageScreenState extends State<StorageScreen> {
       (StorageCategory.materials, l10n.storageCategoryMaterials),
       (StorageCategory.projectData, l10n.storageCategoryProjectData),
       (StorageCategory.exports, l10n.storageCategoryExports),
-      // 自作の素材に加え、音声モデルの分（サポート領域のniarim_tts）も
-      // この分類に数えるので、名前にも音声モデルを入れる。
+      // ユーザーが追加した素材をまとめて表示する。
       (StorageCategory.customAssets, l10n.storageCategoryCustomAssets),
       (StorageCategory.cache, l10n.storageCategoryCache),
       (StorageCategory.trash, l10n.storageCategoryTrash),

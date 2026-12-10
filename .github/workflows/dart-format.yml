@@ -7,7 +7,7 @@ on:
     branches: [dev_branch]
     paths:
       - "**/*.dart"
-      - ".github/workflows/non-irodori-dart-format.yml"
+      - ".github/workflows/dart-format.yml"
 
 permissions:
   contents: read

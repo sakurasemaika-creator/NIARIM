@@ -39,8 +39,8 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     messenger.setMockMethodCallHandler(channel, (call) async {
       if (call.method == 'getApplicationCacheDirectory') return cache.path;
-      // 集計は音声モデル（niarim_tts）のためにサポート領域も問い合わせる。
-      // 数えるのは書類の場所の問い合わせだけ（止まるのもそちら）。
+      // サポート領域・書類領域の検索が必要なケースを含め、問い合わせの
+      // タイムアウトと再試行を確認する。
       if (call.method == 'getApplicationSupportDirectory') {
         return support.path;
       }
