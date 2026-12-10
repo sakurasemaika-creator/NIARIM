@@ -3276,6 +3276,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get exportProjectNotFoundError => '프로젝트를 찾을 수 없습니다';
 
   @override
+  String get exportFailedTitle => '내보내지 못했습니다';
+
+  @override
   String exportFailedError(String error) {
     return '내보내기 실패: $error';
   }

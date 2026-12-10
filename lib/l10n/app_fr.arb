@@ -1049,6 +1049,7 @@
   "exportOutputWithEndCard": "Vidéo principale {duration} + marque de fin NIARIM (5 secondes)",
   "exportOutputWithCornerLogo": "Vidéo principale {duration} (logo NIARIM dans un coin)",
   "exportProjectNotFoundError": "Projet introuvable",
+  "exportFailedTitle": "Échec de l’exportation",
   "exportFailedError": "Échec de l’export : {error}",
   "exportInProgressTitle": "Export en cours",
   "exportGifEncoding": "Encodage du GIF…",

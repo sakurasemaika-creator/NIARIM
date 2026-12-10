@@ -3259,6 +3259,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get exportProjectNotFoundError => 'プロジェクトが見つかりません';
 
   @override
+  String get exportFailedTitle => '書き出しできませんでした';
+
+  @override
   String exportFailedError(String error) {
     return '書き出し失敗: $error';
   }

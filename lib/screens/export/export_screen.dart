@@ -753,6 +753,7 @@ class _ExportScreenState extends State<ExportScreen> {
     if (project == null) {
       setState(() => _error = l10n.exportProjectNotFoundError);
       _revealError();
+      await _showExportFailedDialog(reason: l10n.exportProjectNotFoundError);
       return;
     }
     final scenes = projectService.scenesOf(widget.projectId);
@@ -959,12 +960,14 @@ class _ExportScreenState extends State<ExportScreen> {
     } catch (e) {
       _closeProgressDialog();
       if (mounted) {
+        final reason = fileFailureReason(l10n, e);
         setState(() {
           _isExporting = false;
           _cancelToken = null;
-          _error = l10n.exportFailedError(fileFailureReason(l10n, e));
+          _error = l10n.exportFailedError(reason);
         });
         _revealError();
+        await _showExportFailedDialog(reason: reason, onRetry: _startExport);
       }
     }
   }
@@ -1048,13 +1051,18 @@ class _ExportScreenState extends State<ExportScreen> {
     } catch (e) {
       _closeProgressDialog();
       if (!mounted) return;
+      final reason = fileFailureReason(l10n, e);
       setState(() {
         _isExporting = false;
         _exportingSequence = false;
         _cancelToken = null;
-        _error = l10n.exportFailedError(fileFailureReason(l10n, e));
+        _error = l10n.exportFailedError(reason);
       });
       _revealError();
+      await _showExportFailedDialog(
+        reason: reason,
+        onRetry: () => _exportFrameSequence(project),
+      );
     }
   }
 
@@ -1103,6 +1111,36 @@ class _ExportScreenState extends State<ExportScreen> {
         }
       }),
     );
+  }
+
+  /// 書き出しに失敗したときのポップアップ。画面下部の注意表示だけでは
+  /// 気づきにくかった（所有者の依頼、2026-12-10）。閉じた後も画面内の
+  /// 注意表示は残す。
+  Future<void> _showExportFailedDialog({
+    required String reason,
+    Future<void> Function()? onRetry,
+  }) async {
+    final l10n = AppLocalizations.of(context)!;
+    final retry = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: Text(l10n.exportFailedTitle),
+        content: Text(reason),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l10n.commonClose),
+          ),
+          if (onRetry != null)
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l10n.communityRetry),
+            ),
+        ],
+      ),
+    );
+    if (retry == true && mounted) await onRetry?.call();
   }
 
   void _showCancelledSnackBar() {

@@ -1534,6 +1534,7 @@
     }
   },
   "exportProjectNotFoundError": "プロジェクトが見つかりません",
+  "exportFailedTitle": "書き出しできませんでした",
   "exportFailedError": "書き出し失敗: {error}",
   "@exportFailedError": {
     "placeholders": {

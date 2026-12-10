@@ -3456,6 +3456,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get exportProjectNotFoundError => 'No se encontró el proyecto';
 
   @override
+  String get exportFailedTitle => 'No se pudo exportar';
+
+  @override
   String exportFailedError(String error) {
     return 'Error al exportar: $error';
   }

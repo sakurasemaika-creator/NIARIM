@@ -3227,6 +3227,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get exportProjectNotFoundError => '未找到项目';
 
   @override
+  String get exportFailedTitle => '无法导出';
+
+  @override
   String exportFailedError(String error) {
     return '导出失败：$error';
   }
@@ -15879,6 +15882,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get exportProjectNotFoundError => '找不到專案';
+
+  @override
+  String get exportFailedTitle => '無法匯出';
 
   @override
   String exportFailedError(String error) {

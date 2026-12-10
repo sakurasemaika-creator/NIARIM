@@ -5925,6 +5925,12 @@ abstract class AppLocalizations {
   /// **'プロジェクトが見つかりません'**
   String get exportProjectNotFoundError;
 
+  /// No description provided for @exportFailedTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'書き出しできませんでした'**
+  String get exportFailedTitle;
+
   /// No description provided for @exportFailedError.
   ///
   /// In ja, this message translates to:

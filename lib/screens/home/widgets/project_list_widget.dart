@@ -1513,6 +1513,9 @@ class ProjectListWidget extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return [
       PopupMenuItem(value: 'open', child: Text(l10n.projectListOpenAction)),
+      // タイムラインを開かなくても一覧から直接書き出せるようにする
+      // （所有者の依頼、2026-12-10）。
+      PopupMenuItem(value: 'export', child: Text(l10n.timelineExportMenuItem)),
       PopupMenuItem(value: 'rename', child: Text(l10n.commonRename)),
       PopupMenuItem(
         value: 'thumbnail',
@@ -1667,6 +1670,8 @@ class ProjectListWidget extends StatelessWidget {
     switch (action) {
       case 'open':
         context.push('/canvas/${project.id}');
+      case 'export':
+        context.push('/export/${project.id}');
       case 'rename':
         _showRenameDialog(context, project);
       case 'thumbnail':

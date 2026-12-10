@@ -417,6 +417,8 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
             icon: const Icon(Icons.more_vert),
             onSelected: (action) async {
               switch (action) {
+                case 'export':
+                  context.push('/export/${widget.projectId}');
                 case 'rename':
                   _showRenameDialog(context, project.name);
                 case 'duplicate':
@@ -470,6 +472,12 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               }
             },
             itemBuilder: (_) => [
+              // タイムラインを開かなくても詳細から直接書き出せるようにする
+              // （所有者の依頼、2026-12-10）。
+              PopupMenuItem(
+                value: 'export',
+                child: Text(l10n.timelineExportMenuItem),
+              ),
               PopupMenuItem(value: 'rename', child: Text(l10n.commonRename)),
               PopupMenuItem(
                 value: 'duplicate',
@@ -541,6 +549,18 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 icon: const Icon(Icons.edit),
                 label: Text(l10n.projectDetailStartEditButton),
                 style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
+              ),
+              const SizedBox(height: 12),
+              // 書き出しの見える入口。以前はタイムラインからしか行けなかった
+              // （所有者の依頼、2026-12-10）。
+              OutlinedButton.icon(
+                key: const Key('projectDetailExportButton'),
+                onPressed: () => context.push('/export/${widget.projectId}'),
+                icon: const Icon(Icons.movie_outlined),
+                label: Text(l10n.timelineExportMenuItem),
+                style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(48),
                 ),
               ),

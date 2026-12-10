@@ -1049,6 +1049,7 @@
   "exportOutputWithEndCard": "正片 {duration}  +  NIARIM 片尾标记（5 秒）",
   "exportOutputWithCornerLogo": "正片 {duration}（角落带 NIARIM 标志）",
   "exportProjectNotFoundError": "未找到项目",
+  "exportFailedTitle": "无法导出",
   "exportFailedError": "导出失败：{error}",
   "exportInProgressTitle": "正在导出",
   "exportGifEncoding": "正在编码 GIF…",
