@@ -46,6 +46,7 @@ class IrodoriReadAloudLabels {
     'characterEmpty': 'No characters have been added yet. Create a voice by recording or importing WAV files.',
     'characterActive': 'Currently selected for read-aloud',
     'characterInactive': 'Tap to use this voice',
+    'characterSelected': 'Character voice selected.',
     'renameCharacter': 'Rename character',
     'deleteCharacter': 'Delete character',
     'deleteCharacterBody': 'Delete “{name}”? Its voice profile and any retained source recordings will also be removed from this device. This cannot be undone.',
@@ -75,6 +76,7 @@ class IrodoriReadAloudLabels {
     'characterEmpty': 'Todavía no hay personajes. Graba una voz o importa archivos WAV para crear uno.',
     'characterActive': 'Voz seleccionada para la lectura',
     'characterInactive': 'Toca para usar esta voz',
+    'characterSelected': 'Se seleccionó la voz del personaje.',
     'renameCharacter': 'Cambiar nombre del personaje',
     'deleteCharacter': 'Eliminar personaje',
     'deleteCharacterBody': '¿Eliminar «{name}»? También se borrarán de este dispositivo su perfil de voz y las grabaciones originales conservadas. Esta acción no se puede deshacer.',
@@ -104,6 +106,7 @@ class IrodoriReadAloudLabels {
     'characterEmpty': 'Aucun personnage pour le moment. Enregistrez une voix ou importez des fichiers WAV pour en créer un.',
     'characterActive': 'Voix actuellement utilisée',
     'characterInactive': 'Touchez pour utiliser cette voix',
+    'characterSelected': 'La voix du personnage a été sélectionnée.',
     'renameCharacter': 'Renommer le personnage',
     'deleteCharacter': 'Supprimer le personnage',
     'deleteCharacterBody': 'Supprimer « {name} » ? Son profil vocal et les enregistrements sources conservés seront également supprimés de cet appareil. Cette action est irréversible.',
@@ -133,6 +136,7 @@ class IrodoriReadAloudLabels {
     'characterEmpty': '등록된 캐릭터가 없습니다. 직접 녹음하거나 WAV 파일을 가져와 음성을 등록하세요.',
     'characterActive': '현재 읽기에 사용 중',
     'characterInactive': '탭하여 이 음성 사용',
+    'characterSelected': '캐릭터 음성을 선택했습니다.',
     'renameCharacter': '캐릭터 이름 변경',
     'deleteCharacter': '캐릭터 삭제',
     'deleteCharacterBody': '“{name}”을(를) 삭제할까요? 이 캐릭터의 음성 프로필과 보관된 원본 녹음도 이 기기에서 삭제됩니다. 이 작업은 되돌릴 수 없습니다.',
@@ -162,6 +166,7 @@ class IrodoriReadAloudLabels {
     'characterEmpty': '尚未添加角色。请录音或导入 WAV 文件来创建声音。',
     'characterActive': '当前朗读使用的声音',
     'characterInactive': '点按以使用此声音',
+    'characterSelected': '已选择角色声音。',
     'renameCharacter': '重命名角色',
     'deleteCharacter': '删除角色',
     'deleteCharacterBody': '确定删除“{name}”吗？此角色的声音配置及保留的原始录音也会从此设备中删除。此操作无法撤销。',
@@ -191,6 +196,7 @@ class IrodoriReadAloudLabels {
     'characterEmpty': '尚未新增角色。請錄音或匯入 WAV 檔案來建立聲音。',
     'characterActive': '目前朗讀使用的聲音',
     'characterInactive': '點按以使用此聲音',
+    'characterSelected': '已選取角色聲音。',
     'renameCharacter': '重新命名角色',
     'deleteCharacter': '刪除角色',
     'deleteCharacterBody': '確定要刪除「{name}」嗎？此角色的聲音設定檔及保留的原始錄音也會從此裝置刪除。這項操作無法復原。',
@@ -210,8 +216,6 @@ class IrodoriReadAloudLabels {
     'continue': '繼續',
     'saving': '正在儲存…',
   };
-
-  static const Map<String, String> _esDummy = {};
 
   factory IrodoriReadAloudLabels.of(BuildContext context) {
     final locale = Localizations.localeOf(context);
@@ -237,6 +241,7 @@ class IrodoriReadAloudLabels {
   String get characterEmpty => _values['characterEmpty']!;
   String get characterActive => _values['characterActive']!;
   String get characterInactive => _values['characterInactive']!;
+  String get characterSelected => _values['characterSelected']!;
   String get renameCharacter => _values['renameCharacter']!;
   String get deleteCharacter => _values['deleteCharacter']!;
   String deleteCharacterBody(String name) =>
