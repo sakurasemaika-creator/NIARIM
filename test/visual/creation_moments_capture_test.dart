@@ -77,6 +77,10 @@ const _languages = <({String slug, String prefs})>[
 /// 夜の列車が石橋を渡る風景を [size]×[size] のRGBAバイト列で描く。
 /// 線画（[colored]が偽）か色付きかを選べ、[frameIndex]ごとに列車の位置、
 /// 車輪の角度、煙と川面の波を少しずつ変えて4コマのアニメにする。
+/// [transparentFill]が真の線画では図形を白で塗らず透明にし、線だけを残す。
+/// オニオンスキンは現在のコマの下に前後のコマを描くため、現在のコマに
+/// 白塗りがあると、その部分のゴーストが隠れてしまう（2026-12-10所有者指摘:
+/// 列車の位置はコマごとに変わるのに、列車の前後の影が見えなかった）。
 ///
 /// PV冒頭の風車と丘の昼の風景とは、題材・構図・色合いをはっきり分ける。
 /// feature_operation_capture_test.dartの_fixtureと同じ作りで、描いた絵は
@@ -85,6 +89,7 @@ Future<Uint8List> _nightTrainPixels({
   required int size,
   required int frameIndex,
   required bool colored,
+  bool transparentFill = false,
 }) async {
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
@@ -104,7 +109,12 @@ Future<Uint8List> _nightTrainPixels({
     ..strokeWidth = 2
     ..strokeJoin = StrokeJoin.round
     ..strokeCap = StrokeCap.round;
-  Paint fill(Color color) => Paint()..color = colored ? color : paper;
+  Paint fill(Color color) => Paint()
+    ..color = colored
+        ? color
+        : transparentFill
+        ? const Color(0x00000000)
+        : paper;
   Paint stroke(Color color, double width) => Paint()
     ..color = colored ? color : ink
     ..style = PaintingStyle.stroke
@@ -607,6 +617,7 @@ void main() {
       ProjectService projects, {
       required String name,
       required bool colored,
+      bool transparentFill = false,
     }) async {
       final project = (await tester.runAsync(
         () => projects.createProject(
@@ -626,6 +637,7 @@ void main() {
             size: 720,
             frameIndex: frameIndex,
             colored: colored,
+            transparentFill: transparentFill,
           ),
         );
         final layerId = scene.frames[frameIndex].layers.first.id;
@@ -713,6 +725,15 @@ void main() {
           projects,
           name: 'night-train-color',
           colored: true,
+        );
+        // オニオンスキン専用。線画の白塗りが前後コマのゴーストを隠すため、
+        // 塗りを透明にした線だけの作品を別に用意する。line/frames場面は
+        // 白塗りのまま（隠れた線が見えると絵がうるさくなるため）。
+        final onionId = await createNightTrainProject(
+          projects,
+          name: 'night-train-onion',
+          colored: false,
+          transparentFill: true,
         );
         final l10n = l10nOf();
 
@@ -837,10 +858,18 @@ void main() {
 
         // onion：オニオンスキンを入れて、前後のコマが透けて見える
         // キャンバスを撮る（スマホ・PC両方。PVの「重ねて」場面用に
-        // 2026-12-10にPC版も追加）。3コマ目（frameStripCell2）を
-        // 現在地にすると、前2コマと次1コマが透ける。設定メニューから
-        // オニオンスキンのパネルを開いて入切を入れ、パネルを閉じて
-        // から撮る。
+        // 2026-12-10にPC版も追加）。塗りが透明な専用作品で撮ることで、
+        // 列車・木・橋など画面全体に前後の影が見える。3コマ目
+        // （frameStripCell2）を現在地にすると、前2コマと次1コマが透ける。
+        // 設定メニューからオニオンスキンのパネルを開いて入切を入れ、
+        // パネルを閉じてから撮る。
+        appRouter.go('/canvas/$onionId');
+        await settle();
+        expect(
+          find.byType(CanvasArea),
+          findsOneWidget,
+          reason: '${language.slug} onion shows the canvas',
+        );
         {
           await tester.tap(find.byKey(const ValueKey('frameStripCell2')));
           await settle();
