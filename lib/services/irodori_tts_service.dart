@@ -377,9 +377,7 @@ class IrodoriTtsService {
 
   /// Reads the selected GGUF's public model/options metadata without loading
   /// its weights. This is lightweight and exposes exact model-specific bounds.
-  Future<Map<String, Object?>?> modelInfoFor(
-    IrodoriTtsQuality quality,
-  ) async {
+  Future<Map<String, Object?>?> modelInfoFor(IrodoriTtsQuality quality) async {
     try {
       final file = await modelFileFor(quality);
       if (!await file.isFile()) return null;
@@ -398,6 +396,7 @@ class IrodoriTtsService {
     }
     return null;
   }
+
   Future<Directory> _pendingReferenceDirectory() async {
     final directory = Directory(
       '${(await _directory()).path}/voice_references/pending',
@@ -1258,9 +1257,14 @@ class IrodoriTtsService {
     if (steps == null &&
         optionSteps is num &&
         optionSteps != optionSteps.toInt()) {
-      throw ArgumentError.value(optionSteps, 'steps', 'Must be a whole number.');
+      throw ArgumentError.value(
+        optionSteps,
+        'steps',
+        'Must be a whole number.',
+      );
     }
-    final inferenceSteps = steps ??
+    final inferenceSteps =
+        steps ??
         (optionSteps is num ? optionSteps.toInt() : _specFor(quality).steps);
     if (inferenceSteps < 1 || inferenceSteps > 2147483647) {
       throw ArgumentError.value(
