@@ -88,24 +88,20 @@ void main() {
       expect(tester.getRect(start), initialPosition);
       expect(start.hitTestable(), findsOneWidget);
 
-      // A missing project exercises the failure popup and the inline error
-      // without starting an encode. The popup covers the inline error, so
-      // close it first and then check the error left on the screen.
-      await tester.tap(start);
-      await tester.pumpAndSettle();
-      expect(find.text(l10n.exportFailedTitle), findsOneWidget);
-      expect(find.text(l10n.exportProjectNotFoundError), findsWidgets);
-      await tester.tap(
-        find.descendant(
-          of: find.byType(AlertDialog),
-          matching: find.widgetWithText(TextButton, l10n.commonClose),
-        ),
-      );
+      // A missing project cannot start (like a work with no frames), and
+      // the reason on the screen says the project is missing, not that
+      // there are no frames. The start button stays in view, disabled.
+      expect(tester.widget<FilledButton>(start).onPressed, isNull);
+      expect(find.text(l10n.exportNoFrames), findsNothing);
+      final notFound = find.byKey(const ValueKey('exportProjectNotFound'));
+      await tester.ensureVisible(notFound);
       await tester.pumpAndSettle();
       expect(
         find.text(l10n.exportProjectNotFoundError).hitTestable(),
         findsOneWidget,
       );
+      expect(tester.getRect(start), initialPosition);
+      expect(start.hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

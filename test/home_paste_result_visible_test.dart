@@ -160,6 +160,7 @@ void main() {
         file.renameSync('${file.path}.aside');
         Directory(file.path).createSync();
         File('${file.path}/keep').writeAsStringSync('x');
+        await home.dismissNotice();
         await tester.tap(home.card('box'));
         await home.settleIo(3);
         await home.paste();

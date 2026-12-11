@@ -642,7 +642,16 @@ class _ExportScreenState extends State<ExportScreen> {
               key: const ValueKey('exportOutputSummary'),
             ),
             wordsText(context, l10n.exportKeepsPlaybackTime),
-            if (outputFrames <= 0)
+            // 作品が見つからないときも開始ボタンは無効になる（コマが無い
+            // 扱い）。理由は「コマがありません」ではなく、見つからない
+            // ことを出す（以前は開始を押したときのポップアップでしか
+            // 分からず、無効化でその経路に届かなくなっていた）。
+            if (project == null)
+              IconNotice.caution(
+                l10n.exportProjectNotFoundError,
+                key: const ValueKey('exportProjectNotFound'),
+              )
+            else if (outputFrames <= 0)
               IconNotice.caution(
                 l10n.exportNoFrames,
                 key: const ValueKey('exportNoFrames'),

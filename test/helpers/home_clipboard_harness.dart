@@ -265,6 +265,17 @@ class HomeClipboardHarness {
     await tester.pump(kDoubleTapTimeout);
   }
 
+  /// いま出ている知らせ（SnackBar）を閉じて、消えるまで待つ。知らせは
+  /// 一覧の上に重なるので、文字の大きい韓国語・中国語（行の高さが
+  /// 大きく、知らせが背高になる）では、フォルダのカードの名前の真ん中が
+  /// 知らせの下に入って押せなかった。カードを押す前に閉じる。
+  Future<void> dismissNotice() async {
+    ScaffoldMessenger.of(
+      tester.element(find.byType(HomeScreen)),
+    ).hideCurrentSnackBar();
+    await settle();
+  }
+
   Future<void> showTab(int index) async {
     await tester.tap(find.byKey(ValueKey('home_tab_$index')));
     await settleIo(3);
