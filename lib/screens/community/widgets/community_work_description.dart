@@ -8,14 +8,13 @@ import '../../../services/community_service.dart';
 ///
 /// The description is shown without a heading, YouTube-style: when it runs
 /// past [_collapsedMaxLines] lines it starts folded, and the full text
-/// (with [footer] at its very end) appears only after tapping the
-/// read-more button. [footer] carries the production credits, which sit
-/// at the bottom of the description instead of in their own row.
+/// appears only after tapping the read-more button. The production
+/// credits are not part of the description; the detail screen shows them
+/// in their own row above the tags, with the description below the tags.
 class CommunityWorkDescription extends StatefulWidget {
   const CommunityWorkDescription({
     super.key,
     required this.workId,
-    this.footer,
     this.initiallyExpanded = false,
   });
   final String workId;
@@ -23,11 +22,6 @@ class CommunityWorkDescription extends StatefulWidget {
   /// 最初から全表示するか（作品詳細の3カラム表示）。単一カラムでは
   /// 従来どおり折りたたんで出す。
   final bool initiallyExpanded;
-
-  /// Shown at the end of the description. With a long description it is
-  /// revealed together with the full text; with a short or empty one it
-  /// is shown right away.
-  final Widget? footer;
 
   /// Test seam: sample works have no backend to read a description from,
   /// so captures inject one here (same pattern as
@@ -101,11 +95,8 @@ class _CommunityWorkDescriptionState extends State<CommunityWorkDescription> {
   @override
   Widget build(BuildContext context) {
     final labels = CommunityWorkMetadataLabels.of(context);
-    final footer = widget.footer;
     if (_description == null) {
-      // Still loading: keep the credits in place so they do not pop in
-      // late; the description itself is inserted above them.
-      return footer ?? const SizedBox.shrink();
+      return const SizedBox.shrink();
     }
     if (_failed) {
       return Column(
@@ -121,11 +112,10 @@ class _CommunityWorkDescriptionState extends State<CommunityWorkDescription> {
             },
             child: Text(labels.loadFailed),
           ),
-          ?footer,
         ],
       );
     }
-    if (_description!.isEmpty) return footer ?? const SizedBox.shrink();
+    if (_description!.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: LayoutBuilder(
@@ -149,7 +139,6 @@ class _CommunityWorkDescriptionState extends State<CommunityWorkDescription> {
                   maxLines: _collapsedMaxLines,
                   overflow: TextOverflow.ellipsis,
                 ),
-              if (showFull && footer != null) footer,
               if (foldable)
                 TextButton.icon(
                   onPressed: () => setState(() => _expanded = !_expanded),

@@ -75,9 +75,11 @@ void main() {
     final workTime = find.text(
       formatProjectWorkTime(l10n, work.projectWorkSeconds),
     );
-    final aiLabel = find
-        .text(l10n.communityContainsGenerativeAiImageVideo)
-        .first;
+    // 制作情報のAI表示はキーで取る（自分の作品では設定スイッチ側にも
+    // 同じ文言が出て、そちらが先に来るため）。
+    final aiLabel = find.byKey(
+      const ValueKey('communityDetailAiImageVideoLabel'),
+    );
     expect(workTime, findsOneWidget);
     expect(
       tester.getTopLeft(aiLabel).dx,

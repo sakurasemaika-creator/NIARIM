@@ -1202,17 +1202,12 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
         ).add_Hm().format(work.postedAt.toLocal()),
       ),
     );
-    // 制作情報（コマ数・fps・大きさ・制作時間）。スマホと埋め込み表示は
-    // 概要欄の一番下につけ、大きな画面（3カラム）はタグの上に独立した
-    // 行として置く（概要欄が空・読み込み中・失敗時も表示される）。
+    // 制作情報（コマ数・fps・大きさ・制作時間）。どの画面でもタグの上に
+    // 独立した行として置く（概要欄が空・読み込み中・失敗時も表示される）。
+    // 概要欄は作者名・投稿情報・制作情報・タグより下に置く
+    // （2026-12-11、スマホの縦画面でも大きな画面と同じ並びにする）。
     final hasProjectMetadata =
         _hasProjectMetadata(work) || work.containsGenerativeAiImageOrVideo;
-    final descriptionFooter = hasProjectMetadata
-        ? Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: _ProjectMetadataCard(work: work),
-          )
-        : null;
     final ownerSettings = <Widget>[
       // 自分の作品の2つの設定は、別々の色の箱にせず1枚の面に並べる。
       if (isAuthorSelf) ...[
@@ -1549,11 +1544,8 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
           maxPreviewHeight: maxPreviewHeight,
           title: titleText,
         ),
-        CommunityWorkDescription(
-          key: ValueKey('communityWorkDescription-${work.id}'),
-          workId: work.id,
-          footer: descriptionFooter,
-        ),
+        // 概要欄はここには置かず、作者名・投稿情報・制作情報・タグの
+        // 下（secondaryChildren側）に置く。大きな画面の並びとそろえる。
         const SizedBox(height: 8),
         authorRow,
         const SizedBox(height: 14),
@@ -1574,8 +1566,17 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
         : <Widget>[
             ...ownerSettings,
             const SizedBox(height: 16),
+            if (hasProjectMetadata) ...[
+              _ProjectMetadataCard(work: work),
+              const SizedBox(height: 8),
+            ],
             tagsWrap,
-            const SizedBox(height: 16),
+            const SizedBox(height: 4),
+            CommunityWorkDescription(
+              key: ValueKey('communityWorkDescription-${work.id}'),
+              workId: work.id,
+            ),
+            const SizedBox(height: 8),
             commentsSection,
             const SizedBox(height: 20),
             ...actionButtons,
