@@ -697,6 +697,12 @@ class _CommunityMyWorksScreenState extends State<CommunityMyWorksScreen> {
           style: Theme.of(context).textTheme.labelSmall,
         ),
       ),
+      // 投稿日時は広場のどの一覧のタイルにも出す（自分の投稿も例外に
+      // しない。タイルの大きさ・詳細表示にかかわらず同じ1行）。
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: CommunityWorkPostedAt(work: work),
+      ),
       // A deleted or unavailable work has no counts, but keeps the room of
       // their line so its card has the size of the other cards (the cover
       // does not grow).
@@ -1205,8 +1211,12 @@ class _CommunityMyWorksScreenState extends State<CommunityMyWorksScreen> {
                           gridDelegate: collectionTileGridDelegate(
                             context,
                             viewSize.tileExtent,
+                            // 操作の帯に加え、投稿日時の1行分の高さも
+                            // 確保する（絵の欄がその分潰れない）。
                             actionBandHeight:
-                                CollectionActionFrame.targetExtent,
+                                CollectionActionFrame.targetExtent +
+                                MediaQuery.textScalerOf(context).scale(11) *
+                                    1.45,
                           ),
                           itemCount: works.length,
                           itemBuilder: (context, index) =>
