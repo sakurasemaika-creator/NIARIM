@@ -1561,10 +1561,14 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
       ...ownerSettings,
       ...reportRow,
     ];
+    // 単一カラム（スマホ・埋め込み）の並びは、制作情報・タグ・概要欄の
+    // 下にブックマーク／おすすめ／「YouTubeでみる」の3ボタン、その下に
+    // コメント、フラグ系2項目（自分の作品の公開状態・AI画像・AI動画
+    // 使用の設定。他人の作品では通報・ミュート・ブロック）はコメント
+    // よりさらに下の一番下に置く（2026-12-11）。
     final secondaryChildren = _threeColumn
         ? <Widget>[commentsSection]
         : <Widget>[
-            ...ownerSettings,
             const SizedBox(height: 16),
             if (hasProjectMetadata) ...[
               _ProjectMetadataCard(work: work),
@@ -1576,10 +1580,11 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
               key: ValueKey('communityWorkDescription-${work.id}'),
               workId: work.id,
             ),
-            const SizedBox(height: 8),
-            commentsSection,
             const SizedBox(height: 20),
             ...actionButtons,
+            const SizedBox(height: 20),
+            commentsSection,
+            ...ownerSettings,
             ...reportRow,
           ];
     final leftColumn = Column(
