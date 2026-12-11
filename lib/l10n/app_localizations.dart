@@ -2604,7 +2604,7 @@ abstract class AppLocalizations {
   /// No description provided for @workspacePcModeAuto.
   ///
   /// In ja, this message translates to:
-  /// **'自動（横画面＋マウス・ペン・トラックパッド接続時・推奨）'**
+  /// **'自動（横画面+マウス・ペン・トラックパッド接続時・推奨）'**
   String get workspacePcModeAuto;
 
   /// No description provided for @workspacePcModeAlwaysPc.
@@ -16113,7 +16113,7 @@ abstract class AppLocalizations {
   /// **'YouTubeへのアップロードに失敗しました。通信状態を確認して、もう一度お試しください。'**
   String get communityErrorYoutubeUpload;
 
-  /// No description provided for @communityErrorYoutubeThumbnail.
+  /// 作品広場：YouTubeへサムネイルを設定できなかった。登録自体は止めず、自動サムネイルで登録して後から知らせる
   ///
   /// In ja, this message translates to:
   /// **'YouTubeへサムネイルを設定できませんでした。別の画像を選ぶか、自動サムネイルを使ってください。'**
