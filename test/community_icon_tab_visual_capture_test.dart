@@ -134,6 +134,8 @@ void main() {
               reason: '$width dp shows compact icon-only tabs',
             );
           } else if (width >= 1024) {
+            // 1024dpではPC左レール＋横/縦画面切り替えをタブ行へ入れると
+            // タブ名が収まらないため、切り替えは下の帯へ戻し名前を出す。
             expect(
               tabLabel,
               findsOneWidget,

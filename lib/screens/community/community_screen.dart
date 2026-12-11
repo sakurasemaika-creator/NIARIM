@@ -1971,9 +1971,21 @@ class _CommunityScreenState extends State<CommunityScreen>
     final tabHeight = shortLandscape ? 40.0 : 48.0;
     const indicatorWeight = 3.0;
     // 広い画面（expanded幅）では横画面・縦画面の切り替えをタブの行の右へ
-    // 入れ、切り替え専用の帯1段を一覧へ返す。
+    // 入れ、切り替え専用の帯1段を一覧へ返す。ただし切り替え（300px）と
+    // PC左レール（97px）を引いた残りで5タブ全部に名前が収まらない幅
+    // （1024px級）では、タブ名を消すより切り替えを下の帯へ戻す。
+    const orientationSwitchWidth = 300.0;
+    const pcRailWidth = 97.0;
+    final tabWidthWithSwitch =
+        (width - (pc ? pcRailWidth : 0) - orientationSwitchWidth) /
+        labels.length;
+    final labelsFitWithSwitch = labels.every(
+      (label) =>
+          24 + 8 + measure(label, labelStyle).width + 16 <= tabWidthWithSwitch,
+    );
     final orientationInTabRow =
-        widthSizeClass(width) == WindowSizeClass.expanded;
+        widthSizeClass(width) == WindowSizeClass.expanded &&
+        labelsFitWithSwitch;
     return PcRailShell(
       current: PcDestination.community,
       child: Scaffold(
@@ -2174,7 +2186,7 @@ class _CommunityScreenState extends State<CommunityScreen>
                     ),
                     if (orientationInTabRow)
                       SizedBox(
-                        width: 300,
+                        width: orientationSwitchWidth,
                         child: CommunityOrientationSwitch(
                           value: communityService.plazaOrientation,
                           onChanged: _setSide,
