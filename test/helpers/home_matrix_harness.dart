@@ -340,6 +340,12 @@ class HomeMatrix {
   bool? _trashTopListed;
   bool? _trashFolderListed;
 
+  /// 作品一覧・共有（中身あり）の項目を確かめた結果。先頭のフォルダの
+  /// カードが画面いっぱいになる幅・文字の大きさ（1024px・文字2倍の大
+  /// 表示は1列）では、項目は下へ送るまで作られないので、[cell]で送って
+  /// 見た結果をここに残す（確かめていないときは null）。
+  bool? _seededItemListed;
+
   /// 続きのマトリクスの確かめ（[HomeMatrixChecks]）も行う。
   bool extended = false;
 
@@ -653,6 +659,9 @@ class HomeMatrix {
   /// タブ（と共有の2つの一覧）を切り替える。タブはタップで切り替え、
   /// 本文の送りが終わるまで何フレームか描く。
   Future<void> show(HomeView view) async {
+    // 前のセルで送って確かめた結果を持ち越さない（[cell]が開いた後に
+    // 確かめ直す）。
+    _seededItemListed = null;
     final tab = switch (view) {
       HomeView.projects => 0,
       HomeView.works => 1,
@@ -750,6 +759,13 @@ class HomeMatrix {
     } else {
       _trashTopListed = null;
       _trashFolderListed = null;
+      // 作品一覧・共有も、先頭のフォルダのカードが画面いっぱいになる
+      // ときは項目が下へ送るまで作られない（1024px・文字2倍）。
+      if (contents == HomeContents.seeded &&
+          view != HomeView.projects &&
+          view != HomeView.trash) {
+        await _checkSeededItemListed(view);
+      }
     }
     final observations = [..._observations(view), ..._titleCut()];
     final defects = _matchKnownDefects(view, observations);
@@ -790,6 +806,48 @@ class HomeMatrix {
     }
     if (position.pixels > 0) {
       position.jumpTo(0);
+      await frames(2);
+    }
+  }
+
+  /// [cell]の作品一覧・共有（中身あり）で、項目が出ているか確かめる。
+  /// 先頭のフォルダのカードが画面いっぱいになる幅・文字の大きさでは、
+  /// 項目は遅延して作る一覧の下にあり、下へ送るまで作られない。項目が
+  /// 出るまで送って見て、確かめたら先頭へ戻す（撮る画面は変わらない）。
+  Future<void> _checkSeededItemListed(HomeView view) async {
+    bool hasKey(String prefix) => find
+        .byWidgetPredicate((w) {
+          final key = w.key;
+          return key is ValueKey<String> && key.value.startsWith(prefix);
+        })
+        .evaluate()
+        .isNotEmpty;
+    bool listed() => switch (view) {
+      HomeView.works => find.byType(ExportedWorkCard).evaluate().isNotEmpty,
+      HomeView.sharedReceived => hasKey('receivedShareMenu_'),
+      HomeView.sharedOutgoing => hasKey('outgoingShareMenu_'),
+      _ => true,
+    };
+    _seededItemListed = listed();
+    if (_seededItemListed == true) return;
+    final scrollable = _contentScrollable();
+    if (scrollable == null) return;
+    final position = scrollable.position;
+    for (var i = 0; i < 40 && _seededItemListed != true; i++) {
+      if (position.pixels >= position.maxScrollExtent) break;
+      position.jumpTo(
+        math.min(position.pixels + 300, position.maxScrollExtent),
+      );
+      await frames(1);
+      _seededItemListed = listed();
+    }
+    if (position.pixels > 0) {
+      position.jumpTo(0);
+      await frames(2);
+      // 先頭のカードの絵（ファイルを読む）が描き直されるまで待つ。
+      for (var i = 0; i < 40 && !_imagesDrawn(); i++) {
+        await settleIo(1);
+      }
       await frames(2);
     }
   }
@@ -1540,14 +1598,20 @@ class HomeMatrix {
         ))
           'seeded projects not listed',
       ],
+      // 項目は [_checkSeededItemListed] で下へ送って確かめた結果を使う
+      // （先頭のフォルダのカードが画面いっぱいのときは、今の画面には
+      // まだ作られていないだけのことがある）。
       (HomeContents.seeded, HomeView.works) => [
-        if (!any(find.byType(ExportedWorkCard))) 'exported works not listed',
+        if (!(_seededItemListed ?? any(find.byType(ExportedWorkCard))))
+          'exported works not listed',
       ],
       (HomeContents.seeded, HomeView.sharedReceived) => [
-        if (!hasKey('receivedShareMenu_')) 'received shares not listed',
+        if (!(_seededItemListed ?? hasKey('receivedShareMenu_')))
+          'received shares not listed',
       ],
       (HomeContents.seeded, HomeView.sharedOutgoing) => [
-        if (!hasKey('outgoingShareMenu_')) 'created share files not listed',
+        if (!(_seededItemListed ?? hasKey('outgoingShareMenu_')))
+          'created share files not listed',
       ],
       // フォルダごと移したフォルダは、中身ごと1つのカードで出す（所有者の
       // 判断2・A006）。中の作品の名前はそのカードの中にだけ出る。

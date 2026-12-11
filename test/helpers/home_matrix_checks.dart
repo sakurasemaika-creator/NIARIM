@@ -637,11 +637,22 @@ extension HomeMatrixChecks on HomeMatrix {
         cycled = true;
         break;
       }
-      if (stops.isNotEmpty && identical(node, stops.first.node)) {
+      final stop = _FocusStop(
+        node,
+        context,
+        _focusRegion(context),
+        node.rect,
+        _focusName(context),
+      );
+      // 一覧は見える所の近くだけを作るので、1周して戻ってくる間に
+      // 先頭の行・見出しは捨てられて作り直され、フォーカスのノードも
+      // 別物になる（ゴミ箱・文字2倍）。ノードの同一性だけでなく、
+      // 名前と一覧の中の位置でも同じ止まり先と分かるようにする。
+      if (stops.isNotEmpty && stop.isSameStopAs(stops.first)) {
         cycled = true;
         break;
       }
-      if (stops.any((s) => identical(s.node, node))) {
+      if (stops.any(stop.isSameStopAs)) {
         problems.add(
           'focus: Tab #$i came back to ${_focusName(context)} '
           'before reaching the first stop again (stops: '
@@ -650,13 +661,6 @@ extension HomeMatrixChecks on HomeMatrix {
         cycled = true;
         break;
       }
-      final stop = _FocusStop(
-        node,
-        context,
-        _focusRegion(context),
-        node.rect,
-        _focusName(context),
-      );
       stops.add(stop);
       final found = _focusStopProblems(i, stop, screen, drawer: drawer);
       if (found.isNotEmpty && _evidence.isEmpty) {
@@ -1165,6 +1169,20 @@ class _FocusStop {
 
   /// 一覧の中の縦の位置（スクロールしても変わらない）。
   double? contentTop;
+
+  /// [other]と同じ止まり先か。作り直されたノードでも、名前・場所
+  /// （上部バー・一覧等）・横の位置と、一覧の中なら縦の位置
+  /// （[contentTop]）、一覧の外なら画面の縦の位置が同じなら同じ所。
+  bool isSameStopAs(_FocusStop other) {
+    if (identical(node, other.node)) return true;
+    if (name != other.name || region != other.region) return false;
+    if ((rect.left - other.rect.left).abs() >= 1) return false;
+    final top = contentTop;
+    final otherTop = other.contentTop;
+    if (top != null && otherTop != null) return (top - otherTop).abs() < 1;
+    if (top != null || otherTop != null) return false;
+    return (rect.top - other.rect.top).abs() < 1;
+  }
 }
 
 /// 直していない既知の不具合を、問題の文で見込む（続きのマトリクス）。
