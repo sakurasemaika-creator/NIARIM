@@ -204,6 +204,25 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('ranking list renders at PC width 1440 without unbounded flex', (
+    tester,
+  ) async {
+    final service = serviceWith(rankingWorks());
+    addTearDown(service.dispose);
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(host(service));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('communityTab1')));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(CommunityRankingWorkCard), findsWidgets);
+  });
+
   testWidgets('tied works share the place the server gives, on each side', (
     tester,
   ) async {

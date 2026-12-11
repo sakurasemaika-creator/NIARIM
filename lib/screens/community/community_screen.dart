@@ -1197,9 +1197,10 @@ class _CommunityScreenState extends State<CommunityScreen>
     final query = _searchQuery.trim().toLowerCase();
     if (!includeQuery || query.isEmpty) return typeFiltered;
     // Positive terms must all match; -term excludes; quoted phrases supported.
-    final terms = RegExp(
-      r'-?"[^"]+"|-?\S+',
-    ).allMatches(query).map((m) => m.group(0)!).toList();
+    final terms = RegExp(r'-?"[^"]+"|-?\S+')
+        .allMatches(query)
+        .map((m) => m.group(0)!)
+        .toList();
     bool matches(CommunityWork work, String raw) {
       final term = raw.replaceAll('"', '').replaceFirst(RegExp(r'^#'), '');
       if (term.isEmpty) return false;
@@ -2479,118 +2480,131 @@ class _CommunityScreenState extends State<CommunityScreen>
                                     ],
                                   ),
                                 ),
-                                Padding(
-                                  padding: EdgeInsets.fromLTRB(
-                                    pc ? 4 : 12,
-                                    pc ? 8 : 4,
-                                    12,
-                                    0,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      PopupMenuButton<_RankingSort>(
-                                        tooltip: l10n.communitySortLabel,
-                                        iconColor: paperMenuButtonInk(context),
-                                        icon: const Icon(Icons.more_horiz),
-                                        onSelected: (sort) {
-                                          if (sort == _sort) return;
-                                          setState(() {
-                                            _sort = sort;
-                                            if (sort == _RankingSort.reposts) {
-                                              _period = _RankingPeriod.allTime;
-                                            }
-                                            _sortAscending = false;
-                                            _resetPage(1);
-                                          });
-                                          unawaited(_fetchRanking());
-                                        },
-                                        itemBuilder: (_) => [
-                                          CheckedPopupMenuItem(
-                                            value: _RankingSort.posted,
-                                            checked:
-                                                _sort == _RankingSort.posted,
-                                            child: Text(
-                                              l10n.communityAuthorSortPosted,
-                                            ),
+                                Flexible(
+                                  flex: pc ? 1 : 0,
+                                  fit: pc ? FlexFit.tight : FlexFit.loose,
+                                  child: Padding(
+                                    padding: EdgeInsets.fromLTRB(
+                                      pc ? 4 : 12,
+                                      pc ? 8 : 4,
+                                      12,
+                                      0,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        PopupMenuButton<_RankingSort>(
+                                          tooltip: l10n.communitySortLabel,
+                                          iconColor: paperMenuButtonInk(
+                                            context,
                                           ),
-                                        ],
-                                      ),
-                                      const Spacer(),
-                                      IconButton(
-                                        icon: Icon(
-                                          _sortAscending
-                                              ? Icons.arrow_upward
-                                              : Icons.arrow_downward,
+                                          icon: const Icon(Icons.more_horiz),
+                                          onSelected: (sort) {
+                                            if (sort == _sort) return;
+                                            setState(() {
+                                              _sort = sort;
+                                              if (sort ==
+                                                  _RankingSort.reposts) {
+                                                _period =
+                                                    _RankingPeriod.allTime;
+                                              }
+                                              _sortAscending = false;
+                                              _resetPage(1);
+                                            });
+                                            unawaited(_fetchRanking());
+                                          },
+                                          itemBuilder: (_) => [
+                                            CheckedPopupMenuItem(
+                                              value: _RankingSort.posted,
+                                              checked:
+                                                  _sort == _RankingSort.posted,
+                                              child: Text(
+                                                l10n.communityAuthorSortPosted,
+                                              ),
+                                            ),
+                                          ],
                                         ),
-                                        tooltip: _sortAscending
-                                            ? l10n.communityRankingSortAscendingTooltip
-                                            : l10n.communityRankingSortDescendingTooltip,
-                                        onPressed: () {
-                                          setState(() {
-                                            _sortAscending = !_sortAscending;
-                                            _resetPage(1);
-                                          });
-                                          if (_sort != _RankingSort.posted) {
-                                            _fetchRanking();
-                                          }
-                                        },
-                                      ),
-                                      PopupMenuButton<CommunityRankingLayout>(
-                                        key: const Key(
-                                          'communityRankingLayoutButton',
+                                        const Spacer(),
+                                        IconButton(
+                                          icon: Icon(
+                                            _sortAscending
+                                                ? Icons.arrow_upward
+                                                : Icons.arrow_downward,
+                                          ),
+                                          tooltip: _sortAscending
+                                              ? l10n.communityRankingSortAscendingTooltip
+                                              : l10n.communityRankingSortDescendingTooltip,
+                                          onPressed: () {
+                                            setState(() {
+                                              _sortAscending = !_sortAscending;
+                                              _resetPage(1);
+                                            });
+                                            if (_sort != _RankingSort.posted) {
+                                              _fetchRanking();
+                                            }
+                                          },
                                         ),
-                                        iconColor: paperMenuButtonInk(context),
-                                        tooltip:
-                                            CommunityRankingLayoutLabels.of(
-                                              context,
-                                            ).title,
-                                        icon: Icon(
-                                          _rankingLayout ==
-                                                  CommunityRankingLayout
-                                                      .horizontal
-                                              ? Icons.view_agenda_outlined
-                                              : Icons.view_stream_outlined,
-                                        ),
-                                        onSelected: _setRankingLayout,
-                                        itemBuilder: (context) {
-                                          final words =
+                                        PopupMenuButton<CommunityRankingLayout>(
+                                          key: const Key(
+                                            'communityRankingLayoutButton',
+                                          ),
+                                          iconColor: paperMenuButtonInk(
+                                            context,
+                                          ),
+                                          tooltip:
                                               CommunityRankingLayoutLabels.of(
                                                 context,
-                                              );
-                                          return [
-                                            CheckedPopupMenuItem(
-                                              value: CommunityRankingLayout
-                                                  .horizontal,
-                                              checked:
-                                                  _rankingLayout ==
-                                                  CommunityRankingLayout
-                                                      .horizontal,
-                                              child: Text(words.horizontal),
-                                            ),
-                                            CheckedPopupMenuItem(
-                                              value: CommunityRankingLayout
-                                                  .largeThumbnail,
-                                              checked:
-                                                  _rankingLayout ==
-                                                  CommunityRankingLayout
-                                                      .largeThumbnail,
-                                              child: Text(words.largeThumbnail),
-                                            ),
-                                          ];
-                                        },
-                                      ),
-                                      if (_rankingLayout ==
-                                          CommunityRankingLayout.largeThumbnail)
-                                        pc
-                                            ? _tileSizeSegment(
-                                                l10n,
-                                                ranking: true,
-                                              )
-                                            : _tileSizeButton(
-                                                l10n,
-                                                ranking: true,
+                                              ).title,
+                                          icon: Icon(
+                                            _rankingLayout ==
+                                                    CommunityRankingLayout
+                                                        .horizontal
+                                                ? Icons.view_agenda_outlined
+                                                : Icons.view_stream_outlined,
+                                          ),
+                                          onSelected: _setRankingLayout,
+                                          itemBuilder: (context) {
+                                            final words =
+                                                CommunityRankingLayoutLabels.of(
+                                                  context,
+                                                );
+                                            return [
+                                              CheckedPopupMenuItem(
+                                                value: CommunityRankingLayout
+                                                    .horizontal,
+                                                checked:
+                                                    _rankingLayout ==
+                                                    CommunityRankingLayout
+                                                        .horizontal,
+                                                child: Text(words.horizontal),
                                               ),
-                                    ],
+                                              CheckedPopupMenuItem(
+                                                value: CommunityRankingLayout
+                                                    .largeThumbnail,
+                                                checked:
+                                                    _rankingLayout ==
+                                                    CommunityRankingLayout
+                                                        .largeThumbnail,
+                                                child: Text(
+                                                  words.largeThumbnail,
+                                                ),
+                                              ),
+                                            ];
+                                          },
+                                        ),
+                                        if (_rankingLayout ==
+                                            CommunityRankingLayout
+                                                .largeThumbnail)
+                                          pc
+                                              ? _tileSizeSegment(
+                                                  l10n,
+                                                  ranking: true,
+                                                )
+                                              : _tileSizeButton(
+                                                  l10n,
+                                                  ranking: true,
+                                                ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ],
