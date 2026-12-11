@@ -17,6 +17,8 @@ import 'package:niarim/services/settings_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/load_app_fonts.dart';
+
 /// The number on each ranked work is the server's place within its side of
 /// the plaza (ties share the better place), the place the ranking missions
 /// settle on. Counting the cards one by one gave tied works different
@@ -95,7 +97,10 @@ void main() {
     ),
   );
 
-  Widget host(CommunityService service) => MultiProvider(
+  Widget host(
+    CommunityService service, {
+    Locale locale = const Locale('ja'),
+  }) => MultiProvider(
     providers: [
       ChangeNotifierProvider<CommunityService>.value(value: service),
       ChangeNotifierProvider<SettingsService>(create: (_) => SettingsService()),
@@ -105,7 +110,7 @@ void main() {
       ),
     ],
     child: MaterialApp(
-      locale: const Locale('ja'),
+      locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: const CommunityScreen(),
@@ -221,6 +226,89 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.byType(CommunityRankingWorkCard), findsWidgets);
+  });
+
+  // 幅1024では左レール（96＋区切り1）の分だけ本文が927しかなく、
+  // 期間520＋指標300＋右の操作144＋余白で73はみ出していた。境界の
+  // 幅と、右に表示サイズのセグメントが増える大きなサムネイル表示でも
+  // 1行に収まることを確かめる。
+  testWidgets('ranking controls fit the body width at PC boundary widths', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    // 実フォントで測る（既定のテストフォントは全グリフが正方形で、
+    // 英語ラベルの幅が実機と大きく違う）。
+    await loadAppFonts(tester);
+    final cases = <(double, String, Locale)>[
+      for (final width in [900.0, 1024.0, 1096.0, 1097.0, 1280.0, 1440.0])
+        for (final layout in ['horizontal', 'largeThumbnail'])
+          (width, layout, const Locale('ja')),
+    ];
+    for (final (width, layout, locale) in cases) {
+      final service = serviceWith(rankingWorks());
+      addTearDown(service.dispose);
+      SharedPreferences.setMockInitialValues({
+        'community.rankingLayout.v1': layout,
+      });
+      tester.view.physicalSize = Size(width, 800);
+      await tester.pumpWidget(
+        KeyedSubtree(
+          key: ValueKey('$width-$layout-${locale.languageCode}'),
+          child: host(service, locale: locale),
+        ),
+      );
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('communityTab1')));
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+      final scope = '$width $layout ${locale.languageCode}';
+      expect(tester.takeException(), isNull, reason: scope);
+      for (final key in [
+        'communityRankingPeriodSwitch',
+        'communityRankingMetricSwitch',
+        'communityRankingLayoutButton',
+        if (layout == 'largeThumbnail' && width >= 1024)
+          'communityRankingTileSizeSegment',
+      ]) {
+        final rect = tester.getRect(find.byKey(Key(key)));
+        expect(rect.left, greaterThanOrEqualTo(0), reason: '$scope $key');
+        expect(
+          rect.right,
+          lessThanOrEqualTo(width + 0.5),
+          reason: '$scope $key',
+        );
+      }
+      if (width == 1024 && layout == 'horizontal') {
+        // 本文927に収まるよう、期間は元の520より縮んでいる。
+        expect(
+          tester
+              .getRect(find.byKey(const Key('communityRankingPeriodSwitch')))
+              .width,
+          lessThan(520),
+          reason: scope,
+        );
+      }
+      if (width == 1440 && layout == 'horizontal') {
+        // 余裕のある幅では元の大きさのまま。
+        expect(
+          tester
+              .getRect(find.byKey(const Key('communityRankingPeriodSwitch')))
+              .width,
+          closeTo(520, 0.5),
+          reason: scope,
+        );
+        expect(
+          tester
+              .getRect(find.byKey(const Key('communityRankingMetricSwitch')))
+              .width,
+          closeTo(300, 0.5),
+          reason: scope,
+        );
+      }
+    }
   });
 
   testWidgets('tied works share the place the server gives, on each side', (

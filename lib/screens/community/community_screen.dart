@@ -1197,10 +1197,9 @@ class _CommunityScreenState extends State<CommunityScreen>
     final query = _searchQuery.trim().toLowerCase();
     if (!includeQuery || query.isEmpty) return typeFiltered;
     // Positive terms must all match; -term excludes; quoted phrases supported.
-    final terms = RegExp(r'-?"[^"]+"|-?\S+')
-        .allMatches(query)
-        .map((m) => m.group(0)!)
-        .toList();
+    final terms = RegExp(
+      r'-?"[^"]+"|-?\S+',
+    ).allMatches(query).map((m) => m.group(0)!).toList();
     bool matches(CommunityWork work, String raw) {
       final term = raw.replaceAll('"', '').replaceFirst(RegExp(r'^#'), '');
       if (term.isEmpty) return false;
@@ -1986,17 +1985,6 @@ class _CommunityScreenState extends State<CommunityScreen>
     final orientationInTabRow =
         widthSizeClass(width) == WindowSizeClass.expanded &&
         labelsFitWithSwitch;
-    // ランキングの操作（期間520＋指標300＋並び替え等のボタン列）を1行に
-    // 並べるには、左レール込みで約1100px要る（大きなサムネイル表示では
-    // 表示サイズのセグメント分も要る）。足りないPC幅（1080px級）では
-    // ボタン列がはみ出すので、期間・指標の行とボタン列の2段にする。
-    final rankingHeaderOneRow =
-        pc &&
-        width >=
-            1100 +
-                (_rankingLayout == CommunityRankingLayout.largeThumbnail
-                    ? 240
-                    : 0);
     return PcRailShell(
       current: PcDestination.community,
       child: Scaffold(
@@ -2339,303 +2327,406 @@ class _CommunityScreenState extends State<CommunityScreen>
                           children: [
                             // PCでは期間・指標・並び替え等の操作を1行に並べる
                             // （3段に分かれて一覧の始まりが下がっていた）。
-                            // 1行に収まらないPC幅では2段（rankingHeaderOneRow）。
-                            Flex(
-                              direction: rankingHeaderOneRow
-                                  ? Axis.horizontal
-                                  : Axis.vertical,
-                              crossAxisAlignment: rankingHeaderOneRow
-                                  ? CrossAxisAlignment.center
-                                  : CrossAxisAlignment.stretch,
-                              children: [
-                                Padding(
-                                  padding: EdgeInsets.fromLTRB(
-                                    12,
-                                    8,
-                                    pc ? 0 : 12,
-                                    0,
-                                  ),
-                                  child: Flex(
-                                    direction: pc
-                                        ? Axis.horizontal
-                                        : Axis.vertical,
-                                    crossAxisAlignment: pc
-                                        ? CrossAxisAlignment.center
-                                        : CrossAxisAlignment.start,
-                                    children: [
-                                      // Single choices, in the same joined
-                                      // segmented shape as the orientation switch:
-                                      // no check marks, only the chosen segment is
-                                      // coloured. Periods run shortest first.
-                                      ConstrainedBox(
-                                        constraints: BoxConstraints(
-                                          maxWidth: pc ? 520 : 640,
+                            // 期間520＋指標300の固定上限のままだと、幅1024
+                            // では左レール（96＋区切り1）の分だけ本文が
+                            // 927しかなく、右の操作144と余白を合わせて
+                            // 1000必要で73はみ出していた。本文幅から右の
+                            // 操作と余白を引いた分へ期間と指標を縮めて
+                            // 1行に収める。大きなサムネイル表示では右に
+                            // 表示サイズのセグメントも増えるので、その分も引く。
+                            LayoutBuilder(
+                              builder: (context, constraints) {
+                                final textScale =
+                                    MediaQuery.textScalerOf(context).scale(14) /
+                                    14;
+                                // 表示サイズのセグメントは言語で幅が大きく
+                                // 変わる（大/中/小で168、Grande/Mediano/
+                                // Pequeñoで251）。固定値で引くとスペイン語
+                                // 等でまだはみ出したので、一番長いラベルを
+                                // 測って3つ分（左右余白16込み、最小56）を引く。
+                                final tileSegmentStyle =
+                                    theme.segmentedButtonTheme.style?.textStyle
+                                        ?.resolve(const {}) ??
+                                    theme.textTheme.labelLarge!;
+                                final tileSegmentReserve =
+                                    _rankingLayout ==
+                                        CommunityRankingLayout.largeThumbnail
+                                    ? 3 *
+                                              math.max(
+                                                56.0,
+                                                [
+                                                          l10n.homeViewModeLarge,
+                                                          l10n.homeViewModeMedium,
+                                                          l10n.homeViewModeSmall,
+                                                        ]
+                                                        .map(
+                                                          (label) => measure(
+                                                            label,
+                                                            tileSegmentStyle,
+                                                          ).width,
+                                                        )
+                                                        .reduce(math.max) +
+                                                    16,
+                                              ) +
+                                          2
+                                    : 0.0;
+                                final rightReserve = 144 + tileSegmentReserve;
+                                final segmentBudget = pc
+                                    ? math.max(
+                                        0.0,
+                                        constraints.maxWidth -
+                                            12 -
+                                            8 -
+                                            4 -
+                                            12 -
+                                            rightReserve,
+                                      )
+                                    : 820.0;
+                                // 指標は「ブックマーク数」「Recommendations」
+                                // 等が切れない幅（228）を下限として守り、
+                                // 残りを期間へ回す。比率だけで縮めると
+                                // 大きなサムネイル表示の1024幅で指標が
+                                // 202まで細り、ラベルが省略されていた。
+                                final metricMaxWidth = pc
+                                    ? math.min(
+                                        300.0,
+                                        math.max(
+                                          segmentBudget * 300 / 820,
+                                          math.min(
+                                            228 * textScale,
+                                            segmentBudget,
+                                          ),
                                         ),
-                                        child: SegmentedButton<_RankingPeriod>(
-                                          key: const Key(
-                                            'communityRankingPeriodSwitch',
-                                          ),
-                                          showSelectedIcon: false,
-                                          expandedInsets: EdgeInsets.zero,
-                                          style: const ButtonStyle(
-                                            visualDensity:
-                                                VisualDensity.standard,
-                                            tapTargetSize:
-                                                MaterialTapTargetSize.padded,
-                                            padding: WidgetStatePropertyAll(
-                                              EdgeInsets.symmetric(
-                                                horizontal: 4,
-                                              ),
+                                      )
+                                    : 420.0;
+                                final periodMaxWidth = pc
+                                    ? math.min(
+                                        520.0,
+                                        math.max(
+                                          0.0,
+                                          segmentBudget - metricMaxWidth,
+                                        ),
+                                      )
+                                    : 640.0;
+                                return Flex(
+                                  direction: pc
+                                      ? Axis.horizontal
+                                      : Axis.vertical,
+                                  crossAxisAlignment: pc
+                                      ? CrossAxisAlignment.center
+                                      : CrossAxisAlignment.stretch,
+                                  children: [
+                                    Padding(
+                                      padding: EdgeInsets.fromLTRB(
+                                        12,
+                                        8,
+                                        pc ? 0 : 12,
+                                        0,
+                                      ),
+                                      child: Flex(
+                                        direction: pc
+                                            ? Axis.horizontal
+                                            : Axis.vertical,
+                                        crossAxisAlignment: pc
+                                            ? CrossAxisAlignment.center
+                                            : CrossAxisAlignment.start,
+                                        children: [
+                                          // Single choices, in the same joined
+                                          // segmented shape as the orientation switch:
+                                          // no check marks, only the chosen segment is
+                                          // coloured. Periods run shortest first.
+                                          ConstrainedBox(
+                                            constraints: BoxConstraints(
+                                              maxWidth: periodMaxWidth,
                                             ),
-                                          ),
-                                          segments: [
-                                            for (final period in const [
-                                              _RankingPeriod.daily,
-                                              _RankingPeriod.weekly,
-                                              _RankingPeriod.monthly,
-                                              _RankingPeriod.yearly,
-                                              _RankingPeriod.allTime,
-                                            ])
-                                              ButtonSegment(
-                                                value: period,
-                                                enabled:
-                                                    _sort !=
-                                                        _RankingSort.reposts ||
-                                                    period ==
-                                                        _RankingPeriod.allTime,
-                                                label: Text(
-                                                  _periodLabel(l10n, period),
-                                                  key: Key(
-                                                    'communityRankingPeriod_${period.name}',
+                                            child: SegmentedButton<_RankingPeriod>(
+                                              key: const Key(
+                                                'communityRankingPeriodSwitch',
+                                              ),
+                                              showSelectedIcon: false,
+                                              expandedInsets: EdgeInsets.zero,
+                                              style: const ButtonStyle(
+                                                visualDensity:
+                                                    VisualDensity.standard,
+                                                tapTargetSize:
+                                                    MaterialTapTargetSize
+                                                        .padded,
+                                                padding: WidgetStatePropertyAll(
+                                                  EdgeInsets.symmetric(
+                                                    horizontal: 4,
                                                   ),
-                                                  maxLines: 1,
-                                                  softWrap: false,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
                                                 ),
                                               ),
-                                          ],
-                                          selected: {_period},
-                                          onSelectionChanged: (selection) {
-                                            final period = selection.first;
-                                            if (_period == period) return;
-                                            setState(() {
-                                              _period = period;
-                                              _resetPage(1);
-                                            });
-                                            _fetchRanking();
-                                          },
-                                        ),
-                                      ),
-                                      SizedBox(
-                                        width: pc ? 8 : 0,
-                                        height: pc ? 0 : 8,
-                                      ),
-                                      ConstrainedBox(
-                                        constraints: BoxConstraints(
-                                          maxWidth: pc ? 300 : 420,
-                                        ),
-                                        child: SegmentedButton<_RankingSort>(
-                                          key: const Key(
-                                            'communityRankingMetricSwitch',
-                                          ),
-                                          showSelectedIcon: false,
-                                          emptySelectionAllowed: true,
-                                          expandedInsets: EdgeInsets.zero,
-                                          style: const ButtonStyle(
-                                            visualDensity:
-                                                VisualDensity.standard,
-                                            tapTargetSize:
-                                                MaterialTapTargetSize.padded,
-                                            padding: WidgetStatePropertyAll(
-                                              EdgeInsets.symmetric(
-                                                horizontal: 4,
-                                              ),
+                                              segments: [
+                                                for (final period in const [
+                                                  _RankingPeriod.daily,
+                                                  _RankingPeriod.weekly,
+                                                  _RankingPeriod.monthly,
+                                                  _RankingPeriod.yearly,
+                                                  _RankingPeriod.allTime,
+                                                ])
+                                                  ButtonSegment(
+                                                    value: period,
+                                                    enabled:
+                                                        _sort !=
+                                                            _RankingSort
+                                                                .reposts ||
+                                                        period ==
+                                                            _RankingPeriod
+                                                                .allTime,
+                                                    label: Text(
+                                                      _periodLabel(
+                                                        l10n,
+                                                        period,
+                                                      ),
+                                                      key: Key(
+                                                        'communityRankingPeriod_${period.name}',
+                                                      ),
+                                                      maxLines: 1,
+                                                      softWrap: false,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                    ),
+                                                  ),
+                                              ],
+                                              selected: {_period},
+                                              onSelectionChanged: (selection) {
+                                                final period = selection.first;
+                                                if (_period == period) return;
+                                                setState(() {
+                                                  _period = period;
+                                                  _resetPage(1);
+                                                });
+                                                _fetchRanking();
+                                              },
                                             ),
                                           ),
-                                          segments: [
-                                            ButtonSegment(
-                                              value: _RankingSort.bookmarks,
-                                              label: Text(
-                                                l10n.communityRankingSortBookmarks,
-                                                key: const Key(
-                                                  'communityRankingBookmarksPill',
-                                                ),
-                                                maxLines: 1,
-                                                softWrap: false,
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
+                                          SizedBox(
+                                            width: pc ? 8 : 0,
+                                            height: pc ? 0 : 8,
+                                          ),
+                                          ConstrainedBox(
+                                            constraints: BoxConstraints(
+                                              maxWidth: metricMaxWidth,
                                             ),
-                                            ButtonSegment(
-                                              value: _RankingSort.reposts,
-                                              label: Text(
-                                                l10n.communityRepostCount,
-                                                key: const Key(
-                                                  'communityRankingRepostsPill',
-                                                ),
-                                                maxLines: 1,
-                                                softWrap: false,
-                                                overflow: TextOverflow.ellipsis,
+                                            child: SegmentedButton<_RankingSort>(
+                                              key: const Key(
+                                                'communityRankingMetricSwitch',
                                               ),
+                                              showSelectedIcon: false,
+                                              emptySelectionAllowed: true,
+                                              expandedInsets: EdgeInsets.zero,
+                                              style: const ButtonStyle(
+                                                visualDensity:
+                                                    VisualDensity.standard,
+                                                tapTargetSize:
+                                                    MaterialTapTargetSize
+                                                        .padded,
+                                                padding: WidgetStatePropertyAll(
+                                                  EdgeInsets.symmetric(
+                                                    horizontal: 4,
+                                                  ),
+                                                ),
+                                              ),
+                                              segments: [
+                                                ButtonSegment(
+                                                  value: _RankingSort.bookmarks,
+                                                  label: Text(
+                                                    l10n.communityRankingSortBookmarks,
+                                                    key: const Key(
+                                                      'communityRankingBookmarksPill',
+                                                    ),
+                                                    maxLines: 1,
+                                                    softWrap: false,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                  ),
+                                                ),
+                                                ButtonSegment(
+                                                  value: _RankingSort.reposts,
+                                                  label: Text(
+                                                    l10n.communityRepostCount,
+                                                    key: const Key(
+                                                      'communityRankingRepostsPill',
+                                                    ),
+                                                    maxLines: 1,
+                                                    softWrap: false,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                  ),
+                                                ),
+                                              ],
+                                              selected: {
+                                                if (_sort ==
+                                                        _RankingSort
+                                                            .bookmarks ||
+                                                    _sort ==
+                                                        _RankingSort.reposts)
+                                                  _sort,
+                                              },
+                                              onSelectionChanged: (selection) {
+                                                if (selection.isEmpty) return;
+                                                final sort = selection.first;
+                                                if (_sort == sort) return;
+                                                setState(() {
+                                                  _sort = sort;
+                                                  if (sort ==
+                                                      _RankingSort.reposts) {
+                                                    _period =
+                                                        _RankingPeriod.allTime;
+                                                  }
+                                                  _sortAscending = false;
+                                                  _resetPage(1);
+                                                });
+                                                unawaited(_fetchRanking());
+                                              },
                                             ),
-                                          ],
-                                          selected: {
-                                            if (_sort ==
-                                                    _RankingSort.bookmarks ||
-                                                _sort == _RankingSort.reposts)
-                                              _sort,
-                                          },
-                                          onSelectionChanged: (selection) {
-                                            if (selection.isEmpty) return;
-                                            final sort = selection.first;
-                                            if (_sort == sort) return;
-                                            setState(() {
-                                              _sort = sort;
-                                              if (sort ==
-                                                  _RankingSort.reposts) {
-                                                _period =
-                                                    _RankingPeriod.allTime;
-                                              }
-                                              _sortAscending = false;
-                                              _resetPage(1);
-                                            });
-                                            unawaited(_fetchRanking());
-                                          },
-                                        ),
+                                          ),
+                                        ],
                                       ),
-                                    ],
-                                  ),
-                                ),
-                                Flexible(
-                                  flex: rankingHeaderOneRow ? 1 : 0,
-                                  fit: rankingHeaderOneRow
-                                      ? FlexFit.tight
-                                      : FlexFit.loose,
-                                  child: Padding(
-                                    padding: EdgeInsets.fromLTRB(
-                                      pc ? 4 : 12,
-                                      pc ? 8 : 4,
-                                      12,
-                                      0,
                                     ),
-                                    child: Row(
-                                      children: [
-                                        PopupMenuButton<_RankingSort>(
-                                          tooltip: l10n.communitySortLabel,
-                                          iconColor: paperMenuButtonInk(
-                                            context,
-                                          ),
-                                          icon: const Icon(Icons.more_horiz),
-                                          onSelected: (sort) {
-                                            if (sort == _sort) return;
-                                            setState(() {
-                                              _sort = sort;
-                                              if (sort ==
-                                                  _RankingSort.reposts) {
-                                                _period =
-                                                    _RankingPeriod.allTime;
-                                              }
-                                              _sortAscending = false;
-                                              _resetPage(1);
-                                            });
-                                            unawaited(_fetchRanking());
-                                          },
-                                          itemBuilder: (_) => [
-                                            CheckedPopupMenuItem(
-                                              value: _RankingSort.posted,
-                                              checked:
-                                                  _sort == _RankingSort.posted,
-                                              child: Text(
-                                                l10n.communityAuthorSortPosted,
-                                              ),
-                                            ),
-                                          ],
+                                    Flexible(
+                                      flex: pc ? 1 : 0,
+                                      fit: pc ? FlexFit.tight : FlexFit.loose,
+                                      child: Padding(
+                                        padding: EdgeInsets.fromLTRB(
+                                          pc ? 4 : 12,
+                                          pc ? 8 : 4,
+                                          12,
+                                          0,
                                         ),
-                                        const Spacer(),
-                                        IconButton(
-                                          icon: Icon(
-                                            _sortAscending
-                                                ? Icons.arrow_upward
-                                                : Icons.arrow_downward,
-                                          ),
-                                          tooltip: _sortAscending
-                                              ? l10n.communityRankingSortAscendingTooltip
-                                              : l10n.communityRankingSortDescendingTooltip,
-                                          onPressed: () {
-                                            setState(() {
-                                              _sortAscending = !_sortAscending;
-                                              _resetPage(1);
-                                            });
-                                            if (_sort != _RankingSort.posted) {
-                                              _fetchRanking();
-                                            }
-                                          },
-                                        ),
-                                        PopupMenuButton<CommunityRankingLayout>(
-                                          key: const Key(
-                                            'communityRankingLayoutButton',
-                                          ),
-                                          iconColor: paperMenuButtonInk(
-                                            context,
-                                          ),
-                                          tooltip:
-                                              CommunityRankingLayoutLabels.of(
+                                        child: Row(
+                                          children: [
+                                            PopupMenuButton<_RankingSort>(
+                                              tooltip: l10n.communitySortLabel,
+                                              iconColor: paperMenuButtonInk(
                                                 context,
-                                              ).title,
-                                          icon: Icon(
-                                            _rankingLayout ==
-                                                    CommunityRankingLayout
-                                                        .horizontal
-                                                ? Icons.view_agenda_outlined
-                                                : Icons.view_stream_outlined,
-                                          ),
-                                          onSelected: _setRankingLayout,
-                                          itemBuilder: (context) {
-                                            final words =
-                                                CommunityRankingLayoutLabels.of(
-                                                  context,
-                                                );
-                                            return [
-                                              CheckedPopupMenuItem(
-                                                value: CommunityRankingLayout
-                                                    .horizontal,
-                                                checked:
-                                                    _rankingLayout ==
-                                                    CommunityRankingLayout
-                                                        .horizontal,
-                                                child: Text(words.horizontal),
                                               ),
-                                              CheckedPopupMenuItem(
-                                                value: CommunityRankingLayout
-                                                    .largeThumbnail,
-                                                checked:
-                                                    _rankingLayout ==
-                                                    CommunityRankingLayout
-                                                        .largeThumbnail,
-                                                child: Text(
-                                                  words.largeThumbnail,
+                                              icon: const Icon(
+                                                Icons.more_horiz,
+                                              ),
+                                              onSelected: (sort) {
+                                                if (sort == _sort) return;
+                                                setState(() {
+                                                  _sort = sort;
+                                                  if (sort ==
+                                                      _RankingSort.reposts) {
+                                                    _period =
+                                                        _RankingPeriod.allTime;
+                                                  }
+                                                  _sortAscending = false;
+                                                  _resetPage(1);
+                                                });
+                                                unawaited(_fetchRanking());
+                                              },
+                                              itemBuilder: (_) => [
+                                                CheckedPopupMenuItem(
+                                                  value: _RankingSort.posted,
+                                                  checked:
+                                                      _sort ==
+                                                      _RankingSort.posted,
+                                                  child: Text(
+                                                    l10n.communityAuthorSortPosted,
+                                                  ),
                                                 ),
+                                              ],
+                                            ),
+                                            const Spacer(),
+                                            IconButton(
+                                              icon: Icon(
+                                                _sortAscending
+                                                    ? Icons.arrow_upward
+                                                    : Icons.arrow_downward,
                                               ),
-                                            ];
-                                          },
+                                              tooltip: _sortAscending
+                                                  ? l10n.communityRankingSortAscendingTooltip
+                                                  : l10n.communityRankingSortDescendingTooltip,
+                                              onPressed: () {
+                                                setState(() {
+                                                  _sortAscending =
+                                                      !_sortAscending;
+                                                  _resetPage(1);
+                                                });
+                                                if (_sort !=
+                                                    _RankingSort.posted) {
+                                                  _fetchRanking();
+                                                }
+                                              },
+                                            ),
+                                            PopupMenuButton<
+                                              CommunityRankingLayout
+                                            >(
+                                              key: const Key(
+                                                'communityRankingLayoutButton',
+                                              ),
+                                              iconColor: paperMenuButtonInk(
+                                                context,
+                                              ),
+                                              tooltip:
+                                                  CommunityRankingLayoutLabels.of(
+                                                    context,
+                                                  ).title,
+                                              icon: Icon(
+                                                _rankingLayout ==
+                                                        CommunityRankingLayout
+                                                            .horizontal
+                                                    ? Icons.view_agenda_outlined
+                                                    : Icons
+                                                          .view_stream_outlined,
+                                              ),
+                                              onSelected: _setRankingLayout,
+                                              itemBuilder: (context) {
+                                                final words =
+                                                    CommunityRankingLayoutLabels.of(
+                                                      context,
+                                                    );
+                                                return [
+                                                  CheckedPopupMenuItem(
+                                                    value:
+                                                        CommunityRankingLayout
+                                                            .horizontal,
+                                                    checked:
+                                                        _rankingLayout ==
+                                                        CommunityRankingLayout
+                                                            .horizontal,
+                                                    child: Text(
+                                                      words.horizontal,
+                                                    ),
+                                                  ),
+                                                  CheckedPopupMenuItem(
+                                                    value:
+                                                        CommunityRankingLayout
+                                                            .largeThumbnail,
+                                                    checked:
+                                                        _rankingLayout ==
+                                                        CommunityRankingLayout
+                                                            .largeThumbnail,
+                                                    child: Text(
+                                                      words.largeThumbnail,
+                                                    ),
+                                                  ),
+                                                ];
+                                              },
+                                            ),
+                                            if (_rankingLayout ==
+                                                CommunityRankingLayout
+                                                    .largeThumbnail)
+                                              pc
+                                                  ? _tileSizeSegment(
+                                                      l10n,
+                                                      ranking: true,
+                                                    )
+                                                  : _tileSizeButton(
+                                                      l10n,
+                                                      ranking: true,
+                                                    ),
+                                          ],
                                         ),
-                                        if (_rankingLayout ==
-                                            CommunityRankingLayout
-                                                .largeThumbnail)
-                                          pc
-                                              ? _tileSizeSegment(
-                                                  l10n,
-                                                  ranking: true,
-                                                )
-                                              : _tileSizeButton(
-                                                  l10n,
-                                                  ranking: true,
-                                                ),
-                                      ],
+                                      ),
                                     ),
-                                  ),
-                                ),
-                              ],
+                                  ],
+                                );
+                              },
                             ),
                             Builder(
                               builder: (context) {
