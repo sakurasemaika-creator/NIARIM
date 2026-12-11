@@ -121,9 +121,8 @@ class _LoginBonusPanelState extends State<LoginBonusPanel> {
         return;
       }
       final t = LoginBonusLabels.of(context);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: messageText(t['failed'])));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: messageText(t['failed'])));
     } catch (error) {
       if (mounted && owner == _owner && identical(api, _api)) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -228,10 +227,25 @@ class _LoginBonusPanelState extends State<LoginBonusPanel> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             messageText(t['daily']),
-                            keepTogetherWords(
-                              l10n.loginBonusDailyCoins(amount),
-                              keep: [l10n.coinAmount(amount)],
-                              style: Theme.of(context).textTheme.bodySmall,
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.diamond_outlined,
+                                  size: 16,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: keepTogetherWords(
+                                    l10n.loginBonusDailyCoins(amount),
+                                    keep: [l10n.coinAmount(amount)],
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall,
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),

@@ -18225,7 +18225,7 @@ abstract class AppLocalizations {
   /// No description provided for @loginBonusDaily.
   ///
   /// In ja, this message translates to:
-  /// **'今日のログイン報酬'**
+  /// **'今日のログインボーナス'**
   String get loginBonusDaily;
 
   /// No description provided for @loginBonusClaim.
@@ -19191,7 +19191,7 @@ abstract class AppLocalizations {
   /// 累計ログインボーナス：毎日受け取れるオパールの数
   ///
   /// In ja, this message translates to:
-  /// **'毎日{coins}オパール'**
+  /// **'{coins}オパール'**
   String loginBonusDailyCoins(int coins);
 
   /// 累計ログインボーナス：節目の日数
@@ -21793,7 +21793,7 @@ abstract class AppLocalizations {
   /// 「〇オパールを獲得しました」の下の理由：前の日以前の毎日のログインボーナス（今日の分はloginBonusDaily）
   ///
   /// In ja, this message translates to:
-  /// **'毎日のログイン報酬'**
+  /// **'ログインボーナス'**
   String get opalEarnedLoginDaily;
 
   /// 「〇オパールを獲得しました」の下の理由：受け取ったプレゼント（{title}は運営が書いた題）

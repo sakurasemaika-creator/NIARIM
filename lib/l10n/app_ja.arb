@@ -5633,7 +5633,7 @@
   "creatorMissionTimeWarning": "制作時間は表示用の記録で、オパールの報酬の対象ではありません。",
   "creatorMissionBudget": "ミッション報酬はそれぞれ1回限りです。",
   "loginBonusTitle": "累計ログインボーナス",
-  "loginBonusDaily": "今日のログイン報酬",
+  "loginBonusDaily": "今日のログインボーナス",
   "loginBonusClaim": "受け取る",
   "loginBonusClaimed": "受取済み",
   "loginBonusNotYet": "未達成",
@@ -6247,7 +6247,7 @@
       }
     }
   },
-  "loginBonusDailyCoins": "毎日{coins}オパール",
+  "loginBonusDailyCoins": "{coins}オパール",
   "@loginBonusDailyCoins": {
     "description": "累計ログインボーナス：毎日受け取れるオパールの数",
     "placeholders": {
@@ -8191,7 +8191,7 @@
       }
     }
   },
-  "opalEarnedLoginDaily": "毎日のログイン報酬",
+  "opalEarnedLoginDaily": "ログインボーナス",
   "@opalEarnedLoginDaily": {
     "description": "「〇オパールを獲得しました」の下の理由：前の日以前の毎日のログインボーナス（今日の分はloginBonusDaily）"
   },

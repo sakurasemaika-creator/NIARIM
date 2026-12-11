@@ -940,19 +940,20 @@ void main() {
   }
 
   for (final (locale, daily, milestone, coins, spaced) in [
-    ('ja', '毎日1オパール', '累計1日達成', '1オパール', RegExp(r'\d オパール')),
-    ('ko', '매일 1오팔', '누적 1일 달성', '1오팔', RegExp(r'\d 오팔')),
+    ('ja', '1オパール', '累計1日達成', '1オパール', RegExp(r'\d オパール')),
+    ('ko', '1오팔', '누적 1일 달성', '1오팔', RegExp(r'\d 오팔')),
     // 中国語は期間（「1小时」「2天」）と同じく数と単位の間を空けない。
-    ('zh', '每日1欧泊', '累计登录1天', '1欧泊', RegExp(r'\d 欧泊')),
-    ('zh_Hant', '每日1歐泊', '累計登入1天', '1歐泊', RegExp(r'\d 歐泊')),
+    ('zh', '1欧泊', '累计登录1天', '1欧泊', RegExp(r'\d 欧泊')),
+    ('zh_Hant', '1歐泊', '累計登入1天', '1歐泊', RegExp(r'\d 歐泊')),
   ]) {
     testWidgets('累計ログインの毎日のコインと節目のコインが同じ書き方（$locale）', (tester) async {
       await _pumpMissions(tester, locale, _serviceWithCounts(1));
       final texts = _shownTexts(tester);
       final panel = find.byKey(const Key('loginBonusPanel'));
+      // 今日の分も節目の分も「1オパール」の形（毎日なし）で並ぶ。
       expect(
         find.descendant(of: panel, matching: find.text(daily)),
-        findsOneWidget,
+        findsNWidgets(2),
       );
       expect(
         find.descendant(of: panel, matching: find.text(milestone)),
@@ -960,7 +961,7 @@ void main() {
       );
       expect(
         find.descendant(of: panel, matching: find.text(coins)),
-        findsOneWidget,
+        findsNWidgets(2),
       );
       for (final text in texts) {
         expect(spaced.hasMatch(text), isFalse, reason: '$locale: $text');
@@ -982,7 +983,7 @@ void main() {
         '累计打开作品广场10小时',
         'NIARIM 收藏榜前10名',
         '服务器记录的候选时间：10分钟（待验证）',
-        '每日10欧泊',
+        '10欧泊',
         '累计10天',
       ],
     ),
@@ -995,7 +996,7 @@ void main() {
         '累計開啟作品廣場10小時',
         'NIARIM 收藏榜前10名',
         '伺服器記錄的候選時間：10分鐘（待驗證）',
-        '每日10歐泊',
+        '10歐泊',
         '累計10天',
       ],
     ),
@@ -1083,9 +1084,9 @@ void main() {
     // 0のときに1つの作品の文になる。gen-l10nは`=1`と`one`を同じ引数に
     // まとめる（Intl.pluralLogicの`one`）ので、`=1`で分けることもできない。
     // 0の文（`=0`）があれば0はそちらへ行くので、数の無い`one`でもよい。
-    final data =
-        json.decode(File('lib/l10n/app_fr.arb').readAsStringSync())
-            as Map<String, dynamic>;
+    final data = json.decode(
+      File('lib/l10n/app_fr.arb').readAsStringSync(),
+    ) as Map<String, dynamic>;
     final numberless = <String>[];
     data.forEach((key, value) {
       if (key.startsWith('@') || value is! String) return;
@@ -1104,9 +1105,10 @@ void main() {
     expect(numberless, isEmpty, reason: numberless.join('\n'));
     // 走査そのものが分岐を拾えていること。
     expect(
-      _pluralBlocks(
-        data['creatorMissionActivityWorksBookmarks'] as String,
-      ).first.$2.keys,
+      _pluralBlocks(data['creatorMissionActivityWorksBookmarks'] as String)
+          .first
+          .$2
+          .keys,
       containsAll(<String>['one', 'other']),
     );
   });

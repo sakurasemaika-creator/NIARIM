@@ -83,10 +83,75 @@ void main() {
   ) async {
     await pump(tester, visit);
     expect(find.byKey(const Key('loginBonusEntryDialog')), findsOneWidget);
+    // 「今日のログインボーナス」「10オパール」（毎日なし）＋オパールアイコン、
+    // ボタンは受け取るだけ（閉じるなし）。
+    expect(find.text('今日のログインボーナス'), findsOneWidget);
+    expect(find.text('10オパール'), findsOneWidget);
+    expect(find.textContaining('毎日'), findsNothing);
+    expect(find.textContaining('ログイン報酬'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('loginBonusEntryAmount')),
+        matching: find.byIcon(Icons.diamond_outlined),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('loginBonusEntryClose')), findsNothing);
+    expect(find.text('閉じる'), findsNothing);
+    expect(find.byKey(const Key('loginBonusMilestoneFrame')), findsNothing);
     await tester.tap(find.byKey(const Key('loginBonusEntryClaim')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('loginBonusEntryDialog')), findsNothing);
     expect(find.byKey(const Key('opalEarnedDialog')), findsOneWidget);
+    expect(find.byKey(const Key('loginAdDoubleWatch')), findsOneWidget);
+  });
+
+  testWidgets('ready milestone shows in a frame under today and claims '
+      'together', (tester) async {
+    await pump(tester, {
+      ...visit,
+      'dailyCoins': 20,
+      'milestones': [
+        {'days': 5, 'coins': 10, 'eligible': true, 'claimed': true},
+        {'days': 10, 'coins': 11, 'eligible': true, 'claimed': false},
+        {'days': 15, 'coins': 12, 'eligible': false, 'claimed': false},
+      ],
+    });
+    expect(find.text('20オパール'), findsOneWidget);
+    final frame = find.byKey(const Key('loginBonusMilestoneFrame'));
+    expect(frame, findsOneWidget);
+    // 追加枠は今日のログインボーナスの下。
+    expect(
+      tester.getTopLeft(frame).dy,
+      greaterThan(
+        tester.getTopLeft(find.byKey(const Key('loginBonusEntryAmount'))).dy,
+      ),
+    );
+    expect(
+      find.descendant(of: frame, matching: find.text('節目の追加ボーナス')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: frame, matching: find.text('累計10日達成')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: frame, matching: find.text('11オパール')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: frame, matching: find.byIcon(Icons.diamond_outlined)),
+      findsOneWidget,
+    );
+    expect(find.text('累計15日達成'), findsNothing);
+    await tester.tap(find.byKey(const Key('loginBonusEntryClaim')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('loginBonusEntryDialog')), findsNothing);
+    expect(find.byKey(const Key('opalEarnedDialog')), findsOneWidget);
+    // 今日の分と節目の分が理由つきで並ぶ。
+    expect(find.byKey(const Key('opalEarnedRow_0')), findsOneWidget);
+    expect(find.byKey(const Key('opalEarnedRow_1')), findsOneWidget);
+    expect(find.text('累計ログイン10日の達成ボーナス'), findsOneWidget);
     expect(find.byKey(const Key('loginAdDoubleWatch')), findsOneWidget);
   });
 
@@ -106,9 +171,8 @@ void main() {
   });
 
   test('login bonus is shown before mission completions on plaza entry', () {
-    final source = File(
-      'lib/screens/community/community_screen.dart',
-    ).readAsStringSync();
+    final source = File('lib/screens/community/community_screen.dart')
+        .readAsStringSync();
     final bonus = source.indexOf('await showLoginBonusEntryDialog(');
     final mission = source.indexOf('await showServerMissionCompletions(');
     expect(bonus, greaterThanOrEqualTo(0));
