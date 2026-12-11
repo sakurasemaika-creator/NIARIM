@@ -105,14 +105,9 @@ void main() {
             tester.state<ScrollableState>(list).position.pixels;
         final before = position();
         expect(before, greaterThan(300));
-        if (pc) {
-          // PCでは浮かぶボタンは無く（追加はタブ段）、一番上へ戻る
-          // 「↑」も出ない。送り戻して先頭へ戻る。
-          expect(find.byKey(const Key('homeScrollToTopFab')), findsNothing);
-          await tester.drag(list, const Offset(0, 4000));
-        } else {
-          await tester.tap(find.byKey(const Key('homeScrollToTopFab')));
-        }
+        // PCでも浮かぶボタンは一番上へ戻る「↑」だけ出る（追加はタブ段）。
+        expect(find.byKey(const Key('homeScrollToTopFab')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('homeScrollToTopFab')));
         await tester.pumpAndSettle();
         expect(position(), closeTo(0, .1));
         await tester.drag(list, const Offset(0, -1200));

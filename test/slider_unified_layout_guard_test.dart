@@ -17,7 +17,10 @@ import 'package:niarim/widgets/labeled_slider.dart';
 const _allowed = <String, int>{
   // 部品そのもの（説明の文に2つ、呼び出しの名前に1つを含む）。
   'lib/widgets/stepped_slider.dart': 4,
-  'lib/widgets/labeled_slider.dart': 2,
+  // 統一部品の中：SteppedSliderの呼び出し2つと、範囲スライダー
+  // （LabeledRangeSlider）本体のRangeSlider1つ。画面はどちらも
+  // LabeledSlider／LabeledRangeSliderを通す。
+  'lib/widgets/labeled_slider.dart': 3,
   // 再生のシークバー：左右にコマ送りのボタンがあり、時間の欄も別にある。
   'lib/widgets/playback_controls.dart': 1,
   // シーンの長さ：スライダーの下にフレーム数と秒の2つの欄があり、スライダー

@@ -4686,9 +4686,17 @@ class _HomeTraversalPolicy extends ReadingOrderTraversalPolicy {
         _enterAtEnd(list, fallback, forward: forward, tries: tries - 1);
         return;
       }
+      // 端まで送る前にフォーカスが来ていた行（キャッシュの範囲に作って
+      // あっただけの行）は、送った後もフォーカスのために作ったまま残り
+      // （並べていないので位置はNaN）、止まり先の候補に入れると並びの
+      // 最後に来て、そこへ入り直してしまう（PC 1280・60件でShift+Tabが
+      // 「Work 44」の︙に止まり、後で本当の順番でもう一度止まった）。
+      // 今並べてある行だけを候補にする。
       final nodes = [
         for (final candidate in scope?.traversalDescendants ?? <FocusNode>[])
-          if (_inside(candidate.context, list)) candidate,
+          if (_inside(candidate.context, list) &&
+              _laidOutInScrollables(candidate.context?.findRenderObject()))
+            candidate,
       ];
       if (nodes.isEmpty) {
         if (fallback.context != null) {
