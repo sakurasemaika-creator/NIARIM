@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../l10n/app_localizations.dart';
 import '../config/accent_text_theme.dart';
 import '../config/font_fallback.dart';
+import 'list_ink_clip.dart';
 import 'responsive.dart';
 
 /// PC幅の画面かどうか（左の常設ナビレール・2カラム・検索欄の常設など、
@@ -146,6 +147,8 @@ class PcNavRail extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Expanded(
+                // 行の押した色・重ねた色が一覧の外（アプリ名の所）へ
+                // はみ出さないよう、一覧の大きさで切り抜く。
                 child: SingleChildScrollView(
                   child: Column(
                     children: [
@@ -162,7 +165,7 @@ class PcNavRail extends StatelessWidget {
                         ),
                     ],
                   ),
-                ),
+                ).clipListInk(),
               ),
             ],
           ),
@@ -217,7 +220,7 @@ class _PcRailItem extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   label,
-                  maxLines: 2,
+                  maxLines: 3,
                   textAlign: TextAlign.center,
                   overflow: TextOverflow.ellipsis,
                   style: localizedHeadingStyle(

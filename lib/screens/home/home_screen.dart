@@ -1482,8 +1482,12 @@ class _HomeScreenState extends State<HomeScreen>
                   onPressed: _closeProjectSearch,
                 ).tooltipsBelowTabs()
               else ...[
-                if (_currentTabIndex <= 2 && pc)
+                if (_currentTabIndex <= 2 &&
+                    pc &&
+                    MediaQuery.textScalerOf(context).scale(1) <= 1.3)
                   // PCでは表示切替を開閉メニューではなく常設のセグメントで
+                  // （文字が大きいときはセグメントが上部バーに収まらず
+                  // 押せなくなるので、スマホと同じ開閉メニューにする）
                   // 出す（タイル大・中・小と詳細を1回押して切り替える。
                   // 詳細の大きさは詳細を選んだあとも同じセグメントの大・中・
                   // 小で変えられるよう、詳細中は大きさの印を詳細側へ寄せる）。
@@ -1574,8 +1578,21 @@ class _HomeScreenState extends State<HomeScreen>
                                 focusNode: _searchFocus,
                                 textAlignVertical: TextAlignVertical.center,
                                 decoration: InputDecoration(
-                                  hintText: _searchHint(l10n),
-                                  prefixIcon: const Icon(Icons.search),
+                                  // ヒントが欄の幅に入らないときは字を切らず、
+                                  // 印だけにする（スマホの検索欄と同じ決まり）。
+                                  hintText:
+                                      _searchHintWidth(
+                                                context,
+                                                _searchHint(l10n),
+                                              ) +
+                                              88 <=
+                                          _pcSearchFieldWidth(context, l10n)
+                                      ? _searchHint(l10n)
+                                      : null,
+                                  prefixIcon: Icon(
+                                    Icons.search,
+                                    semanticLabel: _searchHint(l10n),
+                                  ),
                                   suffixIcon: _searchQuery.isEmpty
                                       ? null
                                       : IconButton(
@@ -1714,7 +1731,7 @@ class _HomeScreenState extends State<HomeScreen>
                       children: [
                         ProjectListWidget(
                           scrollController: _projectScrollController,
-                          bottomClearance: useProjectFooter || pc
+                          bottomClearance: useProjectFooter
                               ? 0
                               : _floatingActionsClearance,
                           header: Column(
@@ -1900,7 +1917,9 @@ class _HomeScreenState extends State<HomeScreen>
           ),
           floatingActionButtonLocation:
               FloatingActionButtonLocation.centerFloat,
-          floatingActionButton: useProjectFooter || pc
+          // PCでも「一番上へ」は左下に残す（追加はヘッダーの段にあるので
+          // 右下の＋は出さない）。
+          floatingActionButton: useProjectFooter
               ? null
               : _buildHomeActions(context, l10n),
           // The contextual controls change the viewport at its trailing edge,
@@ -2589,35 +2608,41 @@ class _HomeScreenState extends State<HomeScreen>
     final Widget leading = creates && projects
         ? ValueListenableBuilder<bool>(
             valueListenable: _projectsCanGoUp,
-            builder: (context, canGoUp, _) =>
-                canGoUp &&
-                    _visibleProjectIds(
-                      context.watch<ProjectService>(),
-                    ).isNotEmpty
-                ? _buildHomeAction(
-                    compact: compact,
-                    key: const Key('homeScrollToTopFab'),
-                    heroTag: 'home-scroll-to-top',
-                    tooltip: l10n.communityScrollToTop,
-                    onPressed: () {
-                      if (!_projectScrollController.hasClients) return;
-                      if (MediaQuery.disableAnimationsOf(context)) {
-                        _projectScrollController.jumpTo(0);
-                        return;
-                      }
-                      _projectScrollController.animateTo(
-                        0,
-                        duration: const Duration(milliseconds: 300),
-                        curve: Curves.easeOutCubic,
-                      );
-                    },
-                    icon: Icons.arrow_upward,
-                  )
-                : const SizedBox.shrink(),
+            builder: (context, canGoUp, _) {
+              // PCでは浮かぶボタンがこの矢印だけなので、出入りで並びの
+              // 高さが変わる。一覧の末尾の余白を測り直す。
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                _syncFloatingActionsClearance();
+              });
+              return canGoUp &&
+                      _visibleProjectIds(
+                        context.watch<ProjectService>(),
+                      ).isNotEmpty
+                  ? _buildHomeAction(
+                      compact: compact,
+                      key: const Key('homeScrollToTopFab'),
+                      heroTag: 'home-scroll-to-top',
+                      tooltip: l10n.communityScrollToTop,
+                      onPressed: () {
+                        if (!_projectScrollController.hasClients) return;
+                        if (MediaQuery.disableAnimationsOf(context)) {
+                          _projectScrollController.jumpTo(0);
+                          return;
+                        }
+                        _projectScrollController.animateTo(
+                          0,
+                          duration: const Duration(milliseconds: 300),
+                          curve: Curves.easeOutCubic,
+                        );
+                      },
+                      icon: Icons.arrow_upward,
+                    )
+                  : const SizedBox.shrink();
+            },
           )
         : const SizedBox.shrink();
     final Widget trailing;
-    if (!creates) {
+    if (!creates || isPcLayout(context)) {
       trailing = const SizedBox.shrink();
     } else if (projects) {
       trailing = _buildHomeAction(
@@ -4999,53 +5024,58 @@ class _HomeViewModeSegment extends StatelessWidget {
       minimumSize: WidgetStatePropertyAll(Size(0, 48)),
       padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8)),
     );
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SegmentedButton<bool>(
-          key: const Key('homeViewLayoutSegment'),
-          showSelectedIcon: false,
-          style: style,
-          segments: [
-            ButtonSegment(
-              value: false,
-              icon: const Icon(Icons.grid_view, size: 18),
-              label: Text(l10n.homeViewLayoutTiles),
-            ),
-            ButtonSegment(
-              value: true,
-              icon: const Icon(Icons.view_list, size: 18),
-              label: Text(l10n.homeViewModeDetail),
-            ),
-          ],
-          selected: {value.isDetail},
-          onSelectionChanged: (selection) => onChanged(
-            ProjectViewMode.of(detail: selection.first, size: value.size),
-          ),
-        ),
-        const SizedBox(width: 8),
-        SegmentedButton<CollectionViewSize>(
-          key: const Key('homeViewSizeSegment'),
-          showSelectedIcon: false,
-          style: style,
-          segments: [
-            for (final size in CollectionViewSize.values)
+    // SegmentedButtonはminimumSizeを受け取らず、文字2倍では並びの高さが
+    // 20pxに潰れてボタンの中心が当たり判定の外に出た。高さ48pxを確保する。
+    return SizedBox(
+      height: 48,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SegmentedButton<bool>(
+            key: const Key('homeViewLayoutSegment'),
+            showSelectedIcon: false,
+            style: style,
+            segments: [
               ButtonSegment(
-                value: size,
-                label: Text(switch (size) {
-                  CollectionViewSize.large => l10n.homeViewModeLarge,
-                  CollectionViewSize.medium => l10n.homeViewModeMedium,
-                  CollectionViewSize.small => l10n.homeViewModeSmall,
-                }),
+                value: false,
+                icon: const Icon(Icons.grid_view, size: 18),
+                label: Text(l10n.homeViewLayoutTiles),
               ),
-          ],
-          selected: {value.size},
-          onSelectionChanged: (selection) => onChanged(
-            ProjectViewMode.of(detail: value.isDetail, size: selection.first),
+              ButtonSegment(
+                value: true,
+                icon: const Icon(Icons.view_list, size: 18),
+                label: Text(l10n.homeViewModeDetail),
+              ),
+            ],
+            selected: {value.isDetail},
+            onSelectionChanged: (selection) => onChanged(
+              ProjectViewMode.of(detail: selection.first, size: value.size),
+            ),
           ),
-        ),
-        const SizedBox(width: 8),
-      ],
+          const SizedBox(width: 8),
+          SegmentedButton<CollectionViewSize>(
+            key: const Key('homeViewSizeSegment'),
+            showSelectedIcon: false,
+            style: style,
+            segments: [
+              for (final size in CollectionViewSize.values)
+                ButtonSegment(
+                  value: size,
+                  label: Text(switch (size) {
+                    CollectionViewSize.large => l10n.homeViewModeLarge,
+                    CollectionViewSize.medium => l10n.homeViewModeMedium,
+                    CollectionViewSize.small => l10n.homeViewModeSmall,
+                  }),
+                ),
+            ],
+            selected: {value.size},
+            onSelectionChanged: (selection) => onChanged(
+              ProjectViewMode.of(detail: value.isDetail, size: selection.first),
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
     );
   }
 }

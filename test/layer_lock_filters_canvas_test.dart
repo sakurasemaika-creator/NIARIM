@@ -146,7 +146,16 @@ void main() {
     final l10n = AppLocalizations.of(tester.element(find.byType(CanvasArea)))!;
     await tester.tap(find.byIcon(Icons.settings).first);
     await settle(tester, 3);
-    await tester.tap(find.text(l10n.filterPanelTitle).last);
+    final filterItem = find.byKey(const ValueKey('canvasEditMenuFilter'));
+    await tester.scrollUntilVisible(
+      filterItem,
+      200,
+      scrollable: find
+          .ancestor(of: filterItem, matching: find.byType(Scrollable))
+          .first,
+    );
+    await settle(tester, 2);
+    await tester.tap(filterItem);
     await settle(tester, 4);
     final grid = find.byKey(const ValueKey('filter-tile-grid'));
     final tile = find.descendant(

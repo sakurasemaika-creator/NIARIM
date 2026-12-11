@@ -51,10 +51,13 @@ class SecondaryClickMenu extends StatelessWidget {
     final local = overlay.globalToLocal(globalPosition);
     return showMenu<T>(
       context: context,
+      // 左右の距離を同じにすると、showMenuは押した所を左上にして右へ開く
+      // （画面の右半分を押すと右端を押した所に合わせて左へ開いていた。
+      // 右端に近いときは画面内へ寄せられる）。
       position: RelativeRect.fromLTRB(
         local.dx,
         local.dy,
-        overlay.size.width - local.dx,
+        local.dx,
         overlay.size.height - local.dy,
       ),
       items: items,

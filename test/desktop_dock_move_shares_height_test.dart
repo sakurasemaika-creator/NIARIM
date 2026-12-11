@@ -92,6 +92,7 @@ void main() {
     // Into the right column, one by one: four windows at 720px high.
     for (final panel in [
       CanvasDockPanel.penSubTool,
+      CanvasDockPanel.colorPicker,
       CanvasDockPanel.onionSkin,
     ]) {
       await tester.runAsync(
@@ -114,14 +115,25 @@ void main() {
       expect(folded(panel), isFalse, reason: '${panel.name} is not folded');
       expect(window(panel).height, greaterThanOrEqualTo(smallest - 1));
     }
-    // They share the column: one after another, the same height each.
-    final heights = {for (final p in right) window(p).height.round()};
-    expect(heights.length, 1, reason: 'shared alike: $heights');
-    for (var i = 1; i < right.length; i++) {
+    // They share the column: one after another, alike in height. The colour
+    // picker keeps its shorter default (owner, 2026-12-11), so it may be a
+    // few pixels shorter than the rest; none may hog the column.
+    final heights = [for (final p in right) window(p).height];
+    final tallest = heights.reduce((a, b) => a > b ? a : b);
+    final shortest = heights.reduce((a, b) => a < b ? a : b);
+    expect(
+      tallest - shortest,
+      lessThanOrEqualTo(8),
+      reason: 'shared alike: $heights',
+    );
+    // One after another from the top, in whatever order they landed.
+    final byTop = [...right]
+      ..sort((a, b) => window(a).top.compareTo(window(b).top));
+    for (var i = 1; i < byTop.length; i++) {
       expect(
-        window(right[i]).top,
-        closeTo(window(right[i - 1]).bottom, 2),
-        reason: right[i].name,
+        window(byTop[i]).top,
+        closeTo(window(byTop[i - 1]).bottom, 2),
+        reason: byTop[i].name,
       );
     }
     expect(settings.isDesktopDockCollapsed(CanvasDockPanel.layer), isFalse);

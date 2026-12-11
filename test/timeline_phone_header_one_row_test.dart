@@ -211,46 +211,53 @@ void main() {
           // ended at 104px). In portrait the freed row goes to the preview,
           // so the rows below stay where the two-row bar left them; in
           // landscape the bar was already one row and nothing changes.
-          final previewSlot = tester.getRect(slot('preview'));
-          final tracks = tester.getRect(slot('tracks'));
-          expect(previewSlot.top, closeTo(56, 0.5), reason: cell);
           final area = tester.getRect(
             find.byKey(const Key('timelinePreviewArea')),
           );
           expect(area.top, closeTo(56, 0.5), reason: cell);
-          final outer = tracks.bottom - (rects['back']!.top - 4);
-          final free = previewSlot.height + tracks.height;
-          final fraction = tester
-              .element(bar)
-              .read<SettingsService>()
-              .timelinePreviewHeightFraction;
-          final grip = DragHandleBar.heightFor(DragHandleBar.resizeGap);
-          const freedRow = 48.0;
-          final oldPreview = math.min(
-            math.min(outer * fraction, outer) + grip,
-            math.max(0.0, free - freedRow) * 0.75,
-          );
-          if (screen.height > screen.width) {
-            expect(
-              previewSlot.height,
-              closeTo(oldPreview + freedRow, 0.5),
-              reason: '$cell preview did not get the freed row',
-            );
-            expect(
-              previewSlot.height - oldPreview,
-              greaterThan(47.5),
-              reason: cell,
-            );
+          if (screen.width > screen.height) {
+            // Landscape splits left/right instead of stacking slots; the
+            // preview still starts under the one-row bar and keeps a
+            // usable height.
+            expect(area.height, greaterThan(100), reason: cell);
           } else {
-            final room = free * 0.75;
-            expect(
-              previewSlot.height,
-              closeTo(
-                math.min(math.min(outer * fraction, outer) + grip, room),
-                0.5,
-              ),
-              reason: '$cell landscape preview must keep its old height',
+            final previewSlot = tester.getRect(slot('preview'));
+            final tracks = tester.getRect(slot('tracks'));
+            expect(previewSlot.top, closeTo(56, 0.5), reason: cell);
+            final outer = tracks.bottom - (rects['back']!.top - 4);
+            final free = previewSlot.height + tracks.height;
+            final fraction = tester
+                .element(bar)
+                .read<SettingsService>()
+                .timelinePreviewHeightFraction;
+            final grip = DragHandleBar.heightFor(DragHandleBar.resizeGap);
+            const freedRow = 48.0;
+            final oldPreview = math.min(
+              math.min(outer * fraction, outer) + grip,
+              math.max(0.0, free - freedRow) * 0.75,
             );
+            if (screen.height > screen.width) {
+              expect(
+                previewSlot.height,
+                closeTo(oldPreview + freedRow, 0.5),
+                reason: '$cell preview did not get the freed row',
+              );
+              expect(
+                previewSlot.height - oldPreview,
+                greaterThan(47.5),
+                reason: cell,
+              );
+            } else {
+              final room = free * 0.75;
+              expect(
+                previewSlot.height,
+                closeTo(
+                  math.min(math.min(outer * fraction, outer) + grip, room),
+                  0.5,
+                ),
+                reason: '$cell landscape preview must keep its old height',
+              );
+            }
           }
 
           if (captureDir != null) {

@@ -23,8 +23,12 @@ void main() {
   }
 
   Future<void> search(WidgetTester tester, String query) async {
-    await tester.tap(find.byKey(const Key('homeSearchButton')));
-    await tester.pumpAndSettle();
+    // PC幅では検索欄が常設で、開くボタンは無い。
+    final button = find.byKey(const Key('homeSearchButton'));
+    if (button.evaluate().isNotEmpty) {
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+    }
     await tester.enterText(find.byKey(const Key('homeSearchInput')), query);
     await tester.pumpAndSettle();
   }

@@ -614,10 +614,17 @@ class SettingsService extends ChangeNotifier {
   Future<void> setToolOptionDockOrder(List<CanvasDockPanel> order) async {
     await _pinDesktopDockLayout();
     _toolOptionDockOrder = uniqueCanonicalCanvasDocks(order);
+    // 窓は左右どちらか一方にだけ置く。反対側に残すと、読み直したときに
+    // 先に読んだ側が取り、こちらの並びから消えてしまう。
+    _rightDockOrder.removeWhere(_toolOptionDockOrder.contains);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(
       'tool_option_dock_order',
       _toolOptionDockOrder.map((e) => e.name).toList(),
+    );
+    await prefs.setStringList(
+      'right_dock_order',
+      _rightDockOrder.map((e) => e.name).toList(),
     );
     notifyListeners();
   }
@@ -653,10 +660,15 @@ class SettingsService extends ChangeNotifier {
   Future<void> setRightDockOrder(List<CanvasDockPanel> order) async {
     await _pinDesktopDockLayout();
     _rightDockOrder = uniqueCanonicalCanvasDocks(order);
+    _toolOptionDockOrder.removeWhere(_rightDockOrder.contains);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(
       'right_dock_order',
       _rightDockOrder.map((e) => e.name).toList(),
+    );
+    await prefs.setStringList(
+      'tool_option_dock_order',
+      _toolOptionDockOrder.map((e) => e.name).toList(),
     );
     notifyListeners();
   }
@@ -1369,15 +1381,21 @@ class SettingsService extends ChangeNotifier {
         }
       }
 
-      appendUnique(
-        left,
-        toolOptionDockOrderNames ??
-            _defaultToolOptionDockOrder.map((p) => p.name),
-      );
-      appendUnique(
-        right,
-        rightDockOrderNames ?? _defaultRightDockOrder.map((p) => p.name),
-      );
+      // 保存された側を先に読む。片側だけ保存されているときに、もう片側の
+      // 既定の並びが先に窓を取ると、保存された側へ移した窓（右へ移した
+      // カラーピッカー等）が消えた。
+      if (toolOptionDockOrderNames != null) {
+        appendUnique(left, toolOptionDockOrderNames);
+      }
+      if (rightDockOrderNames != null) {
+        appendUnique(right, rightDockOrderNames);
+      }
+      if (toolOptionDockOrderNames == null) {
+        appendUnique(left, _defaultToolOptionDockOrder.map((p) => p.name));
+      }
+      if (rightDockOrderNames == null) {
+        appendUnique(right, _defaultRightDockOrder.map((p) => p.name));
+      }
       for (final panel in _defaultToolOptionDockOrder) {
         if (seen.add(panel)) left.add(panel);
       }

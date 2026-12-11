@@ -151,11 +151,14 @@ int _expectedColumns(
   ProjectViewMode mode,
   double gridWidth, [
   double textScale = 1,
+  double? screenWidth,
 ]) {
-  final screenWidth = gridWidth + 16;
-  final isWideList = screenWidth >= 1400;
+  // 広い画面の判定は窓の幅、一覧の幅はレールを引いた本文の幅（上限1400）。
+  final isWideList = (screenWidth ?? gridWidth + 16) >= 1400;
   final spacing = isWideList ? 24.0 : 8.0;
-  final effectiveGridWidth = isWideList ? 1384.0 : gridWidth;
+  final effectiveGridWidth = isWideList
+      ? math.min(gridWidth, 1384.0)
+      : gridWidth;
   final width = textScale > 1
       ? effectiveGridWidth / textScale
       : effectiveGridWidth;
@@ -549,7 +552,7 @@ Future<void> _sweep(
         scenario == _Scenario.search &&
         tester.widget<TextField>(_searchField()).focusNode!.hasFocus;
     // 検索欄が作り直されると、打っている途中のキーボードのつながりが切れる。
-    final searchState = scenario == _Scenario.search
+    var searchState = scenario == _Scenario.search
         ? tester.state<EditableTextState>(
             find.descendant(
               of: _searchField(),
@@ -662,6 +665,11 @@ Future<void> _sweep(
       final error = tester.takeException();
       if (error != null) found.add('exception: $error');
       final w = width.toDouble();
+      // PC幅（1024以上）では左レール（文字倍率で広がる）＋区切り1pxの分だけ
+      // 本文が狭い。検索欄は常設、追加はヘッダーにある。
+      final pc = w >= 1024;
+      final rail = pc ? 96 * scale.clamp(1.0, 2.0) + 1 : 0.0;
+      final contentWidth = w - rail;
       bool onScreen(Rect r) =>
           r.left >= -0.5 &&
           r.top >= -0.5 &&
@@ -680,7 +688,8 @@ Future<void> _sweep(
         found.add('tab page missing');
       } else {
         final r = _globalRect(pages.single);
-        if (r.left.abs() > 0.5 || (r.width - w).abs() > 0.5) {
+        if ((r.left - rail).abs() > 0.5 ||
+            (r.width - contentWidth).abs() > 0.5) {
           found.add('tab page not aligned $r');
         }
       }
@@ -728,11 +737,19 @@ Future<void> _sweep(
           if (line == null || !onScreen(_globalRect(line))) {
             found.add('search text off screen');
           } else if ((line as StatefulElement).state != searchState) {
-            found.add('search field rebuilt');
+            if (from != null && (from >= 1024) != pc) {
+              // PC幅との境目では検索欄の置き場所が替わるので作り直される
+              // （語とフォーカスは残る）。境目を越えたら新しい欄を基準にする。
+              searchState = line.state as EditableTextState;
+            } else {
+              found.add('search field rebuilt');
+            }
           }
         }
-      } else if (scan.textFields.isNotEmpty) {
+      } else if (!pc && scan.textFields.isNotEmpty) {
         found.add('search field opened');
+      } else if (pc && scan.textFields.length != 1) {
+        found.add('search field missing on PC');
       }
 
       // ゴミ箱の絞り込み：外した「受け取った共有」の行が無く、作った作品の
@@ -800,8 +817,9 @@ Future<void> _sweep(
       if (menu == null || !onScreen(_globalRect(menu))) {
         found.add('menu button off screen');
       }
-      // 一番下まで送ったときは左下の「一番上へ」と右下の＋。
-      final expectedFabs = scenario == _Scenario.listEnd ? 2 : 0;
+      // 一番下まで送ったときは左下の「一番上へ」と右下の＋（PCでは追加が
+      // ヘッダーにあるので「一番上へ」だけ）。
+      final expectedFabs = scenario == _Scenario.listEnd ? (pc ? 1 : 2) : 0;
       if (scan.fabs.length != expectedFabs) {
         found.add('floating buttons ${scan.fabs.length} != $expectedFabs');
       }
@@ -976,7 +994,7 @@ Future<void> _sweep(
           found.add('view size ${layout.viewMode!.name}');
         }
         final columns = columnsOf(scan);
-        final expected = _expectedColumns(mode, w - 16, scale);
+        final expected = _expectedColumns(mode, contentWidth - 16, scale, w);
         if (columns != expected) found.add('columns $columns != $expected');
         if (from != null &&
             _crossesViewSizeEdge(from, width) &&

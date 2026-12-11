@@ -259,6 +259,11 @@ void main() {
       tiles.replaceLayerPixels(key, pixels);
       open.value = project.id;
       await tester.pump(const Duration(milliseconds: 400));
+      // The docked canvas preview builds its picture with real async work;
+      // until it lands its spinner keeps pumpAndSettle from settling.
+      for (var i = 0; i < 10; i++) {
+        await pumpRealAsync(tester, const Duration(milliseconds: 60));
+      }
       await tester.pumpAndSettle();
       if (find.byType(LayerPanel).evaluate().isEmpty) {
         await tester.tap(

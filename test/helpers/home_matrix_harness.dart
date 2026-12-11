@@ -1050,12 +1050,21 @@ class HomeMatrix {
     // PCでは表示切替は開閉メニューではなく常設のセグメント
     // （タイル／詳細と大・中・小）。そちらがあればそちらで選ぶ。
     if (find.byKey(const Key('homeViewModeSegment')).evaluate().isNotEmpty) {
-      final layout = find.descendant(
+      var layout = find.descendant(
         of: find.byKey(const Key('homeViewLayoutSegment')),
         matching: find.text(
           mode.isDetail ? l10n.homeViewModeDetail : l10n.homeViewLayoutTiles,
         ),
       );
+      if (layout.evaluate().isEmpty) {
+        // 文字が大きいときは形式は印だけ。
+        layout = find.descendant(
+          of: find.byKey(const Key('homeViewLayoutSegment')),
+          matching: find.byIcon(
+            mode.isDetail ? Icons.view_list : Icons.grid_view,
+          ),
+        );
+      }
       await tester.tap(layout);
       await frames(4);
       final size = find.descendant(
@@ -1941,7 +1950,11 @@ class HomeMatrix {
       ...switch (currentView) {
         HomeView.projects => {
           if (pcLayout) ...{
-            'view segment': find.byKey(const Key('homeViewModeSegment')),
+            // 文字が大きいときは表示切替はセグメントではなく開閉メニュー。
+            if (textScale <= 1.3)
+              'view segment': find.byKey(const Key('homeViewModeSegment'))
+            else
+              'view size': find.byType(ProjectViewModeMenu),
             'search field': searchField,
             'search by tag': find.byKey(const Key('homeSearchTagToggle')),
           } else if (searching) ...{
@@ -1967,8 +1980,7 @@ class HomeMatrix {
             'add': pcLayout
                 ? headerAdd
                 : fab('home-add-project', l10n.commonAdd),
-            if (!pcLayout && !projectsEmpty && projectsCanGoUp)
-              'scroll to top': scrollToTop,
+            if (!projectsEmpty && projectsCanGoUp) 'scroll to top': scrollToTop,
           },
         },
         HomeView.works => {
@@ -2012,12 +2024,9 @@ class HomeMatrix {
     return [
       for (final MapEntry(key: name, value: finder) in controls.entries)
         ?_operableProblem('required control "$name"', finder),
-      if (pcLayout && scrollToTop.evaluate().isNotEmpty)
-        'scroll-to-top floating button shown on PC',
-      if (!pcLayout && projectsEmpty && scrollToTop.evaluate().isNotEmpty)
+      if (projectsEmpty && scrollToTop.evaluate().isNotEmpty)
         'scroll-to-top button shown on an empty project list',
-      if (!pcLayout &&
-          !projectsEmpty &&
+      if (!projectsEmpty &&
           !projectsCanGoUp &&
           scrollToTop.evaluate().isNotEmpty)
         'scroll-to-top button shown where the list cannot go up',

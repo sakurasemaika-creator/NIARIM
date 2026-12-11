@@ -97,7 +97,8 @@ void main() {
               .dy;
           final tail = find.byKey(const Key('homeProjectListEndClearance'));
           // 左下の一番上へ・右下の＋（起動画面へ戻る矢印は上のバーの左上）。
-          expect(controls, findsNWidgets(2));
+          // PCは追加がヘッダーにあるので浮かぶボタンは「一番上へ」だけ。
+          expect(controls, findsNWidgets(pc ? 1 : 2));
           expect(
             tester.getCenter(arrow).dx,
             lessThan(width / 2),

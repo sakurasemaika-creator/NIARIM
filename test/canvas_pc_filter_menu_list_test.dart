@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/app.dart';
 import 'package:niarim/app_bootstrap.dart';
-import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/router.dart';
 import 'package:niarim/screens/canvas/widgets/filter_panel.dart';
 import 'package:niarim/screens/home/home_screen.dart';
@@ -80,14 +79,19 @@ void main() {
     });
     appRouter.push('/canvas/$id');
     await settle(tester, 12);
-    final l10n = AppLocalizations.of(
-      tester.element(find.byType(Scaffold).last),
-    )!;
-
     Future<void> openFromMenu() async {
       await tester.tap(find.byIcon(Icons.settings).first);
       await settle(tester, 3);
-      await tester.tap(find.text(l10n.filterPanelTitle).last);
+      final filterItem = find.byKey(const ValueKey('canvasEditMenuFilter'));
+      await tester.scrollUntilVisible(
+        filterItem,
+        200,
+        scrollable: find
+            .ancestor(of: filterItem, matching: find.byType(Scrollable))
+            .first,
+      );
+      await settle(tester, 2);
+      await tester.tap(filterItem);
       await settle(tester, 4);
     }
 

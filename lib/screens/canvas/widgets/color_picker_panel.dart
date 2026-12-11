@@ -17,6 +17,7 @@ import '../../../l10n/palette_labels.dart';
 import '../../../models/color_palette.dart';
 import '../../../services/export_share_service.dart';
 import '../../../services/palette_service.dart';
+import '../../../widgets/app_toast_messenger.dart';
 import '../../../widgets/confirm_delete.dart';
 import '../../../widgets/export_share_feedback.dart';
 import '../../../widgets/first_that_fits.dart';
@@ -549,11 +550,11 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
     int argb,
   ) {
     paletteService.removeColorFromPalette(paletteId, index);
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    if (messenger == null) return;
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
+    // 自分の知らせだけを入れ替える（他の機能の知らせを閉じない）。
+    showOwnSnackBar(
+      context,
       SnackBar(
+        key: const ValueKey('paletteColorRemoved'),
         content: Text(l10n.paletteColorRemoved),
         action: SnackBarAction(
           label: l10n.commonUndo,

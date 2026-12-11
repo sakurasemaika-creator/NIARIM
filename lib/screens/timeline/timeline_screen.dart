@@ -4204,36 +4204,39 @@ class _TimelineScreenState extends State<TimelineScreen> {
       tooltip: l10n.timelineBackToProjectListTooltip,
       onPressed: _confirmBackToProjectList,
     );
-    // 作品名は画面の読み上げの1つの見出しにする（containerが無いと、見出しの
-    // 印と作品名が画面全体の読み上げにまざった）。
-    final title = Semantics(
-      container: true,
-      header: true,
-      child: DefaultTextStyle.merge(
-        style: localizedHeadingStyle(
-          context,
-          const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-        ),
-        maxLines: 1,
-        softWrap: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              FitOrHideTitle(
+    // 作品名は画面の読み上げの1つの見出しにする（最終保存の時刻と
+    // 混ざらないよう、見出しの名前は作品名だけにする）。文字が大きい
+    // ときは、1行のバーの高さに収まるよう最終保存の時刻を出さない。
+    final showSaved = MediaQuery.textScalerOf(context).scale(1) <= 1.3;
+    final title = DefaultTextStyle.merge(
+      style: localizedHeadingStyle(
+        context,
+        const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+      ),
+      maxLines: 1,
+      softWrap: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Semantics(
+              container: true,
+              header: true,
+              child: FitOrHideTitle(
                 projectName,
                 key: const Key('timelineTopBarTitle'),
               ),
+            ),
+            if (showSaved)
               // 最終保存の時刻を作品名の下に小さく出す。
               LastSavedLabel(
                 savedAt: context.read<ProjectService>().lastSavedListenable(
                   widget.projectId,
                 ),
               ),
-            ],
-          ),
+          ],
         ),
       ),
     );
@@ -4255,7 +4258,24 @@ class _TimelineScreenState extends State<TimelineScreen> {
               if (!helpInMenu) const HelpButton(topic: 'タイムライン'),
             ],
           );
-          if (constraints.maxWidth >= _phoneTopBarFoldedButtons) return row;
+          if (constraints.maxWidth >= _phoneTopBarFoldedButtons) {
+            // 題の場所が数pxしかない幅では、題の読み上げの節が消えてしまう。
+            // 見出しだけを別に置き、読み上げでは作品名が分かるようにする。
+            if (constraints.maxWidth < _phoneTopBarButtons + 42) {
+              return Stack(
+                children: [
+                  row,
+                  Semantics(
+                    container: true,
+                    header: true,
+                    label: projectName,
+                    child: const SizedBox(width: 48, height: 48),
+                  ),
+                ],
+              );
+            }
+            return row;
+          }
           return SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: row,
