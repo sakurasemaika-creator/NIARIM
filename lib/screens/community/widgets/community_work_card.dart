@@ -832,6 +832,12 @@ class CommunityWorkGrid extends StatelessWidget {
   final Map<String, int> periodScores;
   final bool detail;
 
+  /// フォロー中タブ: 横幅いっぱいのカードで出し、おすすめで流れてきた
+  /// 作品には、カードの裏側から上にはみ出る帯（重なったカード）に
+  /// 「○○さんがおすすめしました」を出す。帯の幅はカードとそろえるので、
+  /// 上の作品ではなく下のカードを指すことが分かる。
+  final bool followingFeed;
+
   const CommunityWorkGrid({
     super.key,
     required this.works,
@@ -845,20 +851,21 @@ class CommunityWorkGrid extends StatelessWidget {
     this.viewSize = CollectionViewSize.medium,
     this.periodScores = const {},
     this.detail = false,
+    this.followingFeed = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final service = context.watch<CommunityService>();
     final padding = EdgeInsets.fromLTRB(8, 0, 8, bottomPadding);
-    if (detail) {
+    if (detail || followingFeed) {
       // Every row keeps the room of the period count and of the "reposted
       // by" line when any work of the list shows them, so the rows (a hidden
       // work's included) have the same height.
       final periodRoom = works.any((work) => periodScores.containsKey(work.id));
-      final repostRoom = works.any(
-        (work) => repostedByNames?.containsKey(work.id) ?? false,
-      );
+      final repostRoom =
+          !followingFeed &&
+          works.any((work) => repostedByNames?.containsKey(work.id) ?? false);
       return ListView.separated(
         primary: false,
         shrinkWrap: true,
@@ -869,7 +876,10 @@ class CommunityWorkGrid extends StatelessWidget {
         itemBuilder: (context, index) {
           final work = works[index];
           final veil = CommunityCardVeil.of(service, work);
-          return CommunityRankingWorkCard(
+          final recommendedBy = followingFeed
+              ? (repostedByNames?[work.id])
+              : null;
+          final card = CommunityRankingWorkCard(
             key: ValueKey('community-detail-${work.id}'),
             work: work,
             rank: rankNumbers?[work.id],
@@ -883,7 +893,9 @@ class CommunityWorkGrid extends StatelessWidget {
             isUnavailable: veil.unavailable,
             isBlocked: veil.blocked,
             blockedRevealed: veil.blockedRevealed,
-            repostedByAuthorName: repostedByNames?[work.id],
+            repostedByAuthorName: followingFeed
+                ? null
+                : (repostedByNames?[work.id]),
             onTap: communityWorkTapAction(
               context,
               service,
@@ -902,6 +914,12 @@ class CommunityWorkGrid extends StatelessWidget {
               service,
               work,
             ),
+          );
+          if (recommendedBy == null) return card;
+          return _RecommendedWorkCard(
+            key: ValueKey('community-recommended-${work.id}'),
+            recommendedBy: recommendedBy,
+            child: card,
           );
         },
       );
@@ -950,6 +968,74 @@ class CommunityWorkGrid extends StatelessWidget {
           onMuteToggle: communityWorkVisibilityAction(context, service, work),
         );
       },
+    );
+  }
+}
+
+/// おすすめで流れてきた作品のカード。裏のカードが上にはみ出し、その帯に
+/// 「○○さんがおすすめしました」が入る（重なったカード）。帯の幅は
+/// 作品カードとそろえる。
+class _RecommendedWorkCard extends StatelessWidget {
+  const _RecommendedWorkCard({
+    super.key,
+    required this.recommendedBy,
+    required this.child,
+  });
+
+  final String recommendedBy;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
+    // 帯の高さは文字の大きさに合わせる（拡大しても切れない）。
+    final bandHeight = MediaQuery.textScalerOf(context).scale(30);
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: DecoratedBox(
+            key: const Key('communityRecommendedBackCard'),
+            decoration: BoxDecoration(
+              color: scheme.primaryContainer,
+              border: Border.all(color: scheme.primary, width: 1.2),
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        ),
+        Padding(
+          padding: EdgeInsets.only(top: bandHeight),
+          child: child,
+        ),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: bandHeight,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              children: [
+                Icon(Icons.repeat, size: 16, color: scheme.onPrimaryContainer),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    l10n.communityRepostedByBadge(recommendedBy),
+                    key: const Key('communityRecommendedByBand'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: scheme.onPrimaryContainer,
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

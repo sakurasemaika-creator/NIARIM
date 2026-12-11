@@ -2177,16 +2177,16 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull, reason: '作品詳細画面への遷移で例外');
 
-    final repostButtonFinder = find.widgetWithText(OutlinedButton, 'リポスト');
+    final repostButtonFinder = find.widgetWithText(OutlinedButton, 'おすすめ');
     expect(repostButtonFinder, findsOneWidget, reason: 'リポストボタンが見つからない');
     await tester.tap(repostButtonFinder);
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull, reason: 'リポスト操作で例外');
     expect(communityService.isRepostedBySelf(work.id), isTrue);
-    expect(find.widgetWithText(OutlinedButton, 'リポスト済'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'おすすめ済'), findsOneWidget);
 
     // もう一度タップして取り消せることも確認する。
-    await tester.tap(find.widgetWithText(OutlinedButton, 'リポスト済'));
+    await tester.tap(find.widgetWithText(OutlinedButton, 'おすすめ済'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull, reason: 'リポスト取り消しで例外');
     expect(communityService.isRepostedBySelf(work.id), isFalse);

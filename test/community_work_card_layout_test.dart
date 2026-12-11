@@ -442,7 +442,7 @@ void main() {
         find.descendant(of: repost, matching: find.text('17')),
         findsOneWidget,
       );
-      expect(tester.widget<Semantics>(repost).properties.label, 'リポスト数: 17');
+      expect(tester.widget<Semantics>(repost).properties.label, 'おすすめ数: 17');
       final bookmark = find.byKey(
         const ValueKey('community-bookmark-compact-count'),
       );

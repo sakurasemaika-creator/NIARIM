@@ -1825,7 +1825,7 @@ class _CommunityScreenState extends State<CommunityScreen>
                     tooltip: directionLabel,
                     onPressed: toggleDirection,
                   ),
-                _tileSizeButton(l10n),
+                if (tab != 2) _tileSizeButton(l10n),
                 const Spacer(),
                 if (tab == 3) ...[
                   Tooltip(
@@ -2581,9 +2581,14 @@ class _CommunityScreenState extends State<CommunityScreen>
                           Column(
                             children: [
                               searchRowFor(2),
+                              // フォロー中はタイルではなく、ランキングと同じ
+                              // 横幅いっぱいのカードで出す（おすすめ表示を
+                              // カードにくっつけて出すため）。
                               CommunityWorkGrid(
+                                key: const Key('communityFollowingWorkList'),
                                 viewSize: _tileSize,
-                                detail: _showDetails,
+                                detail: true,
+                                followingFeed: true,
                                 works: works,
                                 bookmarkedIds: bookmarkedIds,
                                 onTapWork: (w) => _openWork(w, listed),
