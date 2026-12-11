@@ -452,8 +452,9 @@ List<ui.Offset> toneCurvePoints(ToneCurvePreset preset) {
 /// 右端(1.0)は元絵の白いハイライトに対応するため、各配色で最も明るい色を置く。
 /// プレビュー・本適用の両方から共通利用する。
 /// 各プリセットの配色意図：
-/// - silverHologram（オーロラホログラム）：銀地の偏光フィルム。面の向きで
-///   水色・ミント・クリーム・ピンク・薄紫が大きく移り、影は銀灰色へ落ちる。
+/// - silverHologram（オーロラホログラム）：銀地の偏光フィルム。元絵の
+///   陰影（明度）そのままに、影の青灰色から水色・ミント・クリーム・
+///   ピンク・薄紫へ色だけが移るグラデーションマップ。立体感は変えない。
 /// - sampledGold（サンプルゴールド）：焦げ茶から山吹色・淡い金へ抜ける、
 ///   金属の金。
 /// - silverFoil（プラチナシルバー）：スレートグレーから白へ抜ける、
@@ -466,31 +467,25 @@ List<ui.Offset> toneCurvePoints(ToneCurvePreset preset) {
 List<(double, int, int, int)> auroraHologramStops(AuroraHologramPreset preset) {
   return switch (preset) {
     AuroraHologramPreset.silverHologram => const [
-      // Polarised holographic vinyl (the supplied costume reference): a
-      // silver-white body whose pastel cyan, mint, cream, pink and
-      // lavender patches move with the angle of the surface, while the
-      // shadow side falls to blue-grey silver instead of saturated cyan.
-      // The cycle segment (0.10 to 0.95) starts and ends on the same pale
-      // cyan-silver so the hue wraps without a seam.
-      (0.00, 88, 108, 124),
-      (0.05, 132, 168, 188),
-      (0.10, 172, 214, 226),
-      (0.16, 210, 238, 234),
-      (0.22, 246, 250, 236),
-      (0.28, 250, 236, 206),
-      (0.34, 248, 212, 204),
-      (0.40, 240, 196, 222),
-      (0.46, 216, 198, 238),
-      (0.52, 186, 204, 242),
-      (0.58, 158, 216, 238),
-      (0.64, 182, 236, 222),
-      (0.70, 232, 246, 224),
-      (0.76, 250, 242, 212),
-      (0.82, 248, 220, 226),
-      (0.88, 242, 244, 250),
-      (0.92, 196, 224, 236),
-      (0.95, 172, 214, 226),
-      (0.98, 240, 248, 250),
+      // Polarised holographic vinyl (the supplied costume reference) as a
+      // pure gradient map: every stop's luminance matches its position, so
+      // the drawing's own shading — its form — is kept exactly and only
+      // the hue travels with the tone: blue-grey silver in shadow, then
+      // cyan, mint, cream, pink and lavender towards the highlight.
+      (0.00, 2, 3, 5),
+      (0.08, 18, 25, 33),
+      (0.16, 32, 46, 58),
+      (0.25, 48, 70, 84),
+      (0.34, 68, 94, 104),
+      (0.43, 88, 118, 124),
+      (0.52, 112, 142, 142),
+      (0.60, 136, 160, 142),
+      (0.68, 172, 178, 152),
+      (0.76, 206, 190, 170),
+      (0.83, 230, 204, 204),
+      (0.89, 236, 218, 238),
+      (0.94, 230, 242, 252),
+      (0.98, 244, 250, 252),
       (1.00, 255, 255, 255),
     ],
     AuroraHologramPreset.sampledGold => const [
@@ -3866,73 +3861,39 @@ class _TextureShading {
     return result;
   }
 
-  /// Holographic foil on polished silver: as dark or light as the drawing
-  /// is shaded, mirroring the room like the metal does, its rainbow turning
-  /// with the light and with the faces of the relief, as one sweep across
-  /// the form.
+  /// Holographic foil as a pure gradient map: the colour is picked by
+  /// the drawing's own luminance alone — no relief, no invented light —
+  /// so the form and shading of the original are kept exactly and only
+  /// the polarised hue travels with the tone (see the silverHologram
+  /// stops, whose luminance matches their position).
   Uint8List _foil() {
-    final data = this.data, row = this.row, lines = this.lines;
-    final colLow = this.colLow, colHigh = this.colHigh;
-    final colShare = this.colShare;
+    final data = this.data, lines = this.lines;
     final palR = this.palR, palG = this.palG, palB = this.palB;
     final width = this.width, amount = this.amount;
-    final lumaPhase = look.lumaPhase, cycleFrom = look.cycleFrom;
-    final cycleSpan = look.cycleSpan, silver = look.silver;
-    final vivid = look.vivid;
-    // The palette over the plain silver, and each colour's grey.
-    final foilR = Float64List(_steps + 1), foilG = Float64List(_steps + 1);
-    final foilB = Float64List(_steps + 1), foilMean = Float64List(_steps + 1);
-    for (var k = 0; k <= _steps; k++) {
-      final cr = palR[k] + (236 - palR[k]) * silver;
-      final cg = palG[k] + (240 - palG[k]) * silver;
-      final cb = palB[k] + (246 - palB[k]) * silver;
-      foilR[k] = cr;
-      foilG[k] = cg;
-      foilB[k] = cb;
-      foilMean[k] = (cr + cg + cb) / 3;
-    }
     // Each pixel is read before it is written, so the copy is written over.
     final result = data;
     for (var y = 0; y < height; y++) {
-      var rowReady = false;
       for (var x = 0; x < width; x++) {
         final p = y * width + x;
         final i = p * 4;
         final alpha = data[i + 3];
         if (alpha == 0) continue;
-        if (!rowReady) {
-          fillRow(y);
-          rowReady = true;
-        }
-        final ca = colLow[x], cb = colHigh[x], tx = colShare[x];
-        final c0 = row[ca] + (row[cb] - row[ca]) * tx;
-        final c1 = row[ca + 1] + (row[cb + 1] - row[ca + 1]) * tx;
-        final c2 = row[ca + 2] + (row[cb + 2] - row[ca + 2]) * tx;
         final r = data[i], g = data[i + 1], b = data[i + 2];
         final ls = (r * 0.299 + g * 0.587 + b * 0.114) / 255;
-        final k = _at(cycleFrom + cycleSpan * _fract(lumaPhase * ls + c0));
-        var shade = 0.16 + 0.90 * math.sqrt(ls) + c1;
-        if (shade < 0.12) shade = 0.12;
-        if (shade > 1.3) shade = 1.3;
-        final cr = foilR[k], cg = foilG[k], cb2 = foilB[k];
-        // Polarised film loses its colour in shadow: the dark side falls
-        // to silver-grey and the pastel interference colour is strongest
-        // in the lit mid-tones, as on the reference costume.
-        final mean = foilMean[k];
-        final litShare = shade < 0 ? 0.0 : (shade > 1 ? 1.0 : shade);
-        final boost = vivid * (0.45 + 0.55 * litShare);
-        var outR = (mean + (cr - mean) * boost) * shade;
-        var outG = (mean + (cg - mean) * boost) * shade;
-        var outB = (mean + (cb2 - mean) * boost) * shade;
-        // The drawing's own highlights shine through.
-        final gleam = ls <= 0.86 ? 0.0 : (ls - 0.86) / 0.14;
-        var spark = c2 + 0.8 * gleam;
-        if (spark > 1) spark = 1;
-        outR += (255 - outR) * spark;
-        outG += (255 - outG) * spark;
-        outB += (255 - outB) * spark;
+        final k = _at(ls);
         final mix = amount * (1 - (lines == null ? 0.0 : lines[p]));
-        _put(result, i, alpha, r, g, b, outR, outG, outB, mix);
+        _put(
+          result,
+          i,
+          alpha,
+          r,
+          g,
+          b,
+          palR[k].toDouble(),
+          palG[k].toDouble(),
+          palB[k].toDouble(),
+          mix,
+        );
       }
     }
     return result;
@@ -4079,9 +4040,6 @@ class _TextureLook {
     this.mirrorWeight = 0,
     this.lumaPhase = 0,
     this.anglePhase = 0,
-    this.cycleFrom = 0,
-    this.cycleSpan = 1,
-    this.silver = 0,
     this.vivid = 1,
     this.toneCurve = 1,
   });
@@ -4095,17 +4053,15 @@ class _TextureLook {
   final double shine, glintWeight, sheen, sheenWeight;
 
   /// How far the light on the relief and the room it mirrors move the
-  /// tone along the palette (or, for the foil, its brightness).
+  /// tone along the palette.
   final double litWeight, mirrorWeight;
 
-  /// Foil and film: how far the colour turns with the drawing's shading
-  /// and with the faces of the relief, and the part of the palette it
-  /// turns through.
-  final double lumaPhase, anglePhase, cycleFrom, cycleSpan;
+  /// Film: how far the colour turns with the drawing's shading and with
+  /// the faces of the relief.
+  final double lumaPhase, anglePhase;
 
-  /// Foil: how much of the plain silver shows under the colour. Foil and
-  /// film: how colourful the colours are (1: as in the palette).
-  final double silver, vivid;
+  /// Film: how colourful the colours are (1: as in the palette).
+  final double vivid;
 
   /// Metal: the drawing's lightness is raised to this power before it
   /// picks the tone (more than 1 keeps light skin and cloth golden rather
@@ -4149,24 +4105,13 @@ class _TextureLook {
       sheenWeight: 0.40,
       litWeight: 0.30,
     ),
-    // Polarised film: the hue is driven mainly by the angle of the face
-    // (anglePhase), only gently by the drawing's own shading, so colours
-    // sweep in broad patches across folds instead of banding with every
-    // step of tone. Much of the plain silver shows through the colour.
+    // Polarised film: a pure gradient map on the drawing's own shading
+    // (see _foil), so no relief lighting is applied at all.
     AuroraHologramPreset.silverHologram => const _TextureLook(
       steepness: 1.4,
       rounding: 1.5,
       shine: 75,
-      glintWeight: 0.95,
-      sheen: 8,
-      sheenWeight: 0.22,
-      mirrorWeight: 0.45,
-      lumaPhase: 0.35,
-      anglePhase: 0.42,
-      cycleFrom: 0.10,
-      cycleSpan: 0.85,
-      silver: 0.25,
-      vivid: 1.05,
+      glintWeight: 0,
     ),
     AuroraHologramPreset.auroraPastel => const _TextureLook(
       steepness: 1.4,

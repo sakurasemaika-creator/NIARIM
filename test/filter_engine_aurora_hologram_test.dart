@@ -335,15 +335,19 @@ void main() {
     final hologram = auroraHologramStops(AuroraHologramPreset.silverHologram);
     final opal = auroraHologramStops(AuroraHologramPreset.luminousPearl);
 
-    expect(
-      hologram.where((s) => s.$2 >= 240 && s.$3 >= 240 && s.$4 >= 215).length,
-      greaterThanOrEqualTo(4),
-    );
+    // The hologram is a gradient map on the drawing's own shading: its
+    // stops rise in luminance with their position (form is preserved)
+    // while the hue travels blue-grey -> mint -> pink.
+    double lum((double, int, int, int) s) =>
+        s.$2 * 0.299 + s.$3 * 0.587 + s.$4 * 0.114;
+    for (var i = 1; i < hologram.length; i++) {
+      expect(lum(hologram[i]), greaterThan(lum(hologram[i - 1])));
+    }
     expect(
       hologram
-          .where((s) => (s.$2 - s.$3).abs() + (s.$3 - s.$4).abs() >= 35)
+          .where((s) => (s.$2 - s.$3).abs() + (s.$3 - s.$4).abs() >= 25)
           .length,
-      greaterThanOrEqualTo(10),
+      greaterThanOrEqualTo(8),
     );
     expect(
       opal.where((s) => s.$2 >= 240 && s.$3 >= 240 && s.$4 >= 240).length,
@@ -353,13 +357,12 @@ void main() {
   });
 
   test('全プリセットで黒と白が帯の両端へ100%マッピングされる', () {
-    // The film, the dark body and the foil are shaded as the drawing is
+    // The film and the dark body are shaded as the drawing is
     // (black is a deep shade of their colours, not the palette's end).
     for (final preset in AuroraHologramPreset.values.where(
       (p) =>
           p != AuroraHologramPreset.auroraPastel &&
-          p != AuroraHologramPreset.darkRainbow &&
-          p != AuroraHologramPreset.silverHologram,
+          p != AuroraHologramPreset.darkRainbow,
     )) {
       final stops = auroraHologramStops(preset);
       final data = Uint8List.fromList([0, 0, 0, 255, 255, 255, 255, 255]);
@@ -494,28 +497,33 @@ void main() {
     }
   });
 
-  test('オーロラホログラムは銀地の偏光系で、影は銀灰色へ落ちる', () {
+  test('オーロラホログラムは元絵の陰影を保つ偏光グラデーションマップ', () {
     final stops = auroraHologramStops(AuroraHologramPreset.silverHologram);
     int chroma((double, int, int, int) s) {
       final channels = [s.$2, s.$3, s.$4]..sort();
       return channels.last - channels.first;
     }
 
-    // No saturated rainbow stop: the reference is silver-white vinyl with
-    // pastel interference patches, and its shadow end is blue-grey silver.
+    double stopLuminance((double, int, int, int) s) =>
+        s.$2 * 0.299 + s.$3 * 0.587 + s.$4 * 0.114;
+
+    // No saturated rainbow stop, and every stop's luminance matches its
+    // position: the map changes hue with the tone, never the tone itself,
+    // so the drawing's form is kept exactly.
     expect(
       stops.map(chroma).reduce((a, b) => a > b ? a : b),
-      lessThanOrEqualTo(85),
+      lessThanOrEqualTo(65),
     );
-    expect(chroma(stops.first), lessThanOrEqualTo(40));
-    final averageChroma =
-        stops.map(chroma).reduce((a, b) => a + b) / stops.length;
-    expect(averageChroma, lessThan(45));
+    for (final stop in stops) {
+      expect(
+        stopLuminance(stop),
+        closeTo(stop.$1 * 255, 12),
+        reason: 'stop at ${stop.$1}',
+      );
+    }
 
-    // Flat mid grey becomes bright silver with only a pastel tint, and a
-    // flat dark grey stays desaturated silver-grey rather than cyan.
-    Uint8List flatRgba(int grey) {
-      final data = Uint8List(4 * 4 * 4);
+    Uint8List flatRgba(int grey, {int size = 4}) {
+      final data = Uint8List(size * size * 4);
       for (var i = 0; i < data.length; i += 4) {
         data[i] = grey;
         data[i + 1] = grey;
@@ -524,8 +532,8 @@ void main() {
       }
       return engine.applyAuroraHologram(
         data,
-        4,
-        4,
+        size,
+        size,
         strength: 100,
         brightness: 0,
         saturation: 0,
@@ -533,17 +541,53 @@ void main() {
       );
     }
 
-    final mid = flatRgba(128);
-    final midChannels = [mid[0], mid[1], mid[2]]..sort();
-    expect(midChannels.last - midChannels.first, lessThanOrEqualTo(45));
-    expect((mid[0] + mid[1] + mid[2]) / 3, inInclusiveRange(140, 225));
+    double luminanceOf(Uint8List px, [int i = 0]) =>
+        px[i] * 0.299 + px[i + 1] * 0.587 + px[i + 2] * 0.114;
 
-    final dark = flatRgba(38);
-    final darkChannels = [dark[0], dark[1], dark[2]]..sort();
-    expect(darkChannels.last - darkChannels.first, lessThanOrEqualTo(35));
-    expect(
-      (dark[0] + dark[1] + dark[2]) / 3,
-      lessThan((mid[0] + mid[1] + mid[2]) / 3),
+    // Shading is preserved at every tone: dark stays dark, mid stays mid.
+    for (final grey in [0, 38, 90, 128, 180, 220, 255]) {
+      expect(
+        luminanceOf(flatRgba(grey)),
+        closeTo(grey.toDouble(), 10),
+        reason: 'grey $grey',
+      );
+    }
+
+    // The polarised hue travels with the tone: blue-grey shadow, mint
+    // mid-tone, pink towards the highlight.
+    final shadow = flatRgba(64);
+    expect(shadow[2], greaterThan(shadow[0]));
+    final mid = flatRgba(140);
+    expect(mid[1], greaterThan(mid[0]));
+    expect(mid[1], greaterThan(mid[2]));
+    final lit = flatRgba(212);
+    expect(lit[0], greaterThan(lit[1]));
+
+    // No relief is invented: the same grey gives the same colour in a
+    // flat field and beside black and white, so neighbouring shading
+    // cannot reshape the form.
+    final flat = flatRgba(128, size: 16);
+    final mixed = Uint8List(16 * 16 * 4);
+    for (var y = 0; y < 16; y++) {
+      for (var x = 0; x < 16; x++) {
+        final i = (y * 16 + x) * 4;
+        final grey = x < 5 ? 0 : (x > 10 ? 255 : 128);
+        mixed[i] = grey;
+        mixed[i + 1] = grey;
+        mixed[i + 2] = grey;
+        mixed[i + 3] = 255;
+      }
+    }
+    final mixedOut = engine.applyAuroraHologram(
+      mixed,
+      16,
+      16,
+      strength: 100,
+      brightness: 0,
+      saturation: 0,
+      preset: AuroraHologramPreset.silverHologram,
     );
+    final centre = (8 * 16 + 8) * 4;
+    expect(mixedOut.sublist(centre, centre + 3), flat.sublist(0, 3));
   });
 }
