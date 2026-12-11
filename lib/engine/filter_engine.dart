@@ -452,8 +452,8 @@ List<ui.Offset> toneCurvePoints(ToneCurvePreset preset) {
 /// 右端(1.0)は元絵の白いハイライトに対応するため、各配色で最も明るい色を置く。
 /// プレビュー・本適用の両方から共通利用する。
 /// 各プリセットの配色意図：
-/// - silverHologram（オーロラホログラム）：水色・クリーム・ピンク・薄紫が
-///   細かく巡る、銀地のホログラム箔。
+/// - silverHologram（オーロラホログラム）：銀地の偏光フィルム。面の向きで
+///   水色・ミント・クリーム・ピンク・薄紫が大きく移り、影は銀灰色へ落ちる。
 /// - sampledGold（サンプルゴールド）：焦げ茶から山吹色・淡い金へ抜ける、
 ///   金属の金。
 /// - silverFoil（プラチナシルバー）：スレートグレーから白へ抜ける、
@@ -466,28 +466,31 @@ List<ui.Offset> toneCurvePoints(ToneCurvePreset preset) {
 List<(double, int, int, int)> auroraHologramStops(AuroraHologramPreset preset) {
   return switch (preset) {
     AuroraHologramPreset.silverHologram => const [
-      (0.00, 78, 170, 208),
-      (0.055, 104, 219, 239),
-      (0.11, 183, 248, 241),
-      (0.165, 250, 254, 238),
-      (0.19, 255, 250, 220),
-      (0.235, 255, 213, 195),
-      (0.285, 250, 181, 222),
-      (0.335, 216, 187, 247),
-      (0.385, 157, 201, 251),
-      (0.435, 111, 235, 243),
-      (0.485, 172, 251, 224),
-      (0.535, 250, 252, 224),
-      (0.565, 255, 248, 217),
-      (0.615, 255, 214, 188),
-      (0.665, 251, 178, 221),
-      (0.715, 213, 184, 248),
-      (0.765, 149, 207, 252),
-      (0.815, 116, 239, 242),
-      (0.865, 198, 251, 227),
-      (0.91, 255, 250, 224),
-      (0.95, 255, 221, 201),
-      (0.98, 255, 248, 229),
+      // Polarised holographic vinyl (the supplied costume reference): a
+      // silver-white body whose pastel cyan, mint, cream, pink and
+      // lavender patches move with the angle of the surface, while the
+      // shadow side falls to blue-grey silver instead of saturated cyan.
+      // The cycle segment (0.10 to 0.95) starts and ends on the same pale
+      // cyan-silver so the hue wraps without a seam.
+      (0.00, 88, 108, 124),
+      (0.05, 132, 168, 188),
+      (0.10, 172, 214, 226),
+      (0.16, 210, 238, 234),
+      (0.22, 246, 250, 236),
+      (0.28, 250, 236, 206),
+      (0.34, 248, 212, 204),
+      (0.40, 240, 196, 222),
+      (0.46, 216, 198, 238),
+      (0.52, 186, 204, 242),
+      (0.58, 158, 216, 238),
+      (0.64, 182, 236, 222),
+      (0.70, 232, 246, 224),
+      (0.76, 250, 242, 212),
+      (0.82, 248, 220, 226),
+      (0.88, 242, 244, 250),
+      (0.92, 196, 224, 236),
+      (0.95, 172, 214, 226),
+      (0.98, 240, 248, 250),
       (1.00, 255, 255, 255),
     ],
     AuroraHologramPreset.sampledGold => const [
@@ -2681,7 +2684,9 @@ class FilterEngine {
           out[o + 2] = 0.35 * (toward + aside) + lean;
           out[o + 3] = spark;
         case AuroraHologramPreset.silverHologram:
-          out[o] = anglePhase * (toward + 0.5 * aside);
+          // The -0.10 offset puts a flat mid-tone on the mint-silver
+          // part of the cycle, so shading sweeps mint to cream to pink.
+          out[o] = anglePhase * (toward + 0.5 * aside) - 0.10;
           out[o + 1] = 0.40 * lit + mirrorWeight * env;
           out[o + 2] = spark;
         case AuroraHologramPreset.auroraPastel:
@@ -3906,14 +3911,16 @@ class _TextureShading {
         final r = data[i], g = data[i + 1], b = data[i + 2];
         final ls = (r * 0.299 + g * 0.587 + b * 0.114) / 255;
         final k = _at(cycleFrom + cycleSpan * _fract(lumaPhase * ls + c0));
-        var shade = 0.20 + 0.86 * math.sqrt(ls) + c1;
+        var shade = 0.16 + 0.90 * math.sqrt(ls) + c1;
         if (shade < 0.12) shade = 0.12;
         if (shade > 1.3) shade = 1.3;
         final cr = foilR[k], cg = foilG[k], cb2 = foilB[k];
-        // A colour in shade keeps its colourfulness (a pastel in the dark
-        // turns a deeper shade of itself, not grey).
+        // Polarised film loses its colour in shadow: the dark side falls
+        // to silver-grey and the pastel interference colour is strongest
+        // in the lit mid-tones, as on the reference costume.
         final mean = foilMean[k];
-        final boost = vivid + (shade < 1 ? (1 - shade) * 1.4 : 0);
+        final litShare = shade < 0 ? 0.0 : (shade > 1 ? 1.0 : shade);
+        final boost = vivid * (0.45 + 0.55 * litShare);
         var outR = (mean + (cr - mean) * boost) * shade;
         var outG = (mean + (cg - mean) * boost) * shade;
         var outB = (mean + (cb2 - mean) * boost) * shade;
@@ -4142,22 +4149,24 @@ class _TextureLook {
       sheenWeight: 0.40,
       litWeight: 0.30,
     ),
-    // The palette runs twice through the spectrum between 0.055 and
-    // 0.815, starting and ending on the same cyan.
+    // Polarised film: the hue is driven mainly by the angle of the face
+    // (anglePhase), only gently by the drawing's own shading, so colours
+    // sweep in broad patches across folds instead of banding with every
+    // step of tone. Much of the plain silver shows through the colour.
     AuroraHologramPreset.silverHologram => const _TextureLook(
       steepness: 1.4,
       rounding: 1.5,
-      shine: 60,
-      glintWeight: 0.9,
+      shine: 75,
+      glintWeight: 0.95,
       sheen: 8,
-      sheenWeight: 0.15,
-      mirrorWeight: 0.35,
-      lumaPhase: 0.4,
-      anglePhase: 0.45,
-      cycleFrom: 0.055,
-      cycleSpan: 0.76,
-      silver: 0.1,
-      vivid: 1.25,
+      sheenWeight: 0.22,
+      mirrorWeight: 0.45,
+      lumaPhase: 0.35,
+      anglePhase: 0.42,
+      cycleFrom: 0.10,
+      cycleSpan: 0.85,
+      silver: 0.25,
+      vivid: 1.05,
     ),
     AuroraHologramPreset.auroraPastel => const _TextureLook(
       steepness: 1.4,

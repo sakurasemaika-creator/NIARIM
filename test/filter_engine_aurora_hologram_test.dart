@@ -493,4 +493,57 @@ void main() {
       expect(stops.last.$1, 1.0);
     }
   });
+
+  test('オーロラホログラムは銀地の偏光系で、影は銀灰色へ落ちる', () {
+    final stops = auroraHologramStops(AuroraHologramPreset.silverHologram);
+    int chroma((double, int, int, int) s) {
+      final channels = [s.$2, s.$3, s.$4]..sort();
+      return channels.last - channels.first;
+    }
+
+    // No saturated rainbow stop: the reference is silver-white vinyl with
+    // pastel interference patches, and its shadow end is blue-grey silver.
+    expect(
+      stops.map(chroma).reduce((a, b) => a > b ? a : b),
+      lessThanOrEqualTo(85),
+    );
+    expect(chroma(stops.first), lessThanOrEqualTo(40));
+    final averageChroma =
+        stops.map(chroma).reduce((a, b) => a + b) / stops.length;
+    expect(averageChroma, lessThan(45));
+
+    // Flat mid grey becomes bright silver with only a pastel tint, and a
+    // flat dark grey stays desaturated silver-grey rather than cyan.
+    Uint8List flatRgba(int grey) {
+      final data = Uint8List(4 * 4 * 4);
+      for (var i = 0; i < data.length; i += 4) {
+        data[i] = grey;
+        data[i + 1] = grey;
+        data[i + 2] = grey;
+        data[i + 3] = 255;
+      }
+      return engine.applyAuroraHologram(
+        data,
+        4,
+        4,
+        strength: 100,
+        brightness: 0,
+        saturation: 0,
+        preset: AuroraHologramPreset.silverHologram,
+      );
+    }
+
+    final mid = flatRgba(128);
+    final midChannels = [mid[0], mid[1], mid[2]]..sort();
+    expect(midChannels.last - midChannels.first, lessThanOrEqualTo(45));
+    expect((mid[0] + mid[1] + mid[2]) / 3, inInclusiveRange(140, 225));
+
+    final dark = flatRgba(38);
+    final darkChannels = [dark[0], dark[1], dark[2]]..sort();
+    expect(darkChannels.last - darkChannels.first, lessThanOrEqualTo(35));
+    expect(
+      (dark[0] + dark[1] + dark[2]) / 3,
+      lessThan((mid[0] + mid[1] + mid[2]) / 3),
+    );
+  });
 }
