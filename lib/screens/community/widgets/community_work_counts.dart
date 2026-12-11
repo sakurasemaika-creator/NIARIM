@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../l10n/app_localizations.dart';
@@ -204,5 +205,42 @@ class CommunityWorkCounts extends StatelessWidget {
       ],
     );
     return room ? ExcludeSemantics(child: counts) : counts;
+  }
+}
+
+/// 投稿日時の言い方。作品詳細と同じ文・同じ日付の書き方。
+String communityPostedAtLabel(BuildContext context, CommunityWork work) {
+  final l10n = AppLocalizations.of(context)!;
+  return l10n.communityWorkDetailPostedLabel(
+    DateFormat.yMd(l10n.localeName).add_Hm().format(work.postedAt.toLocal()),
+  );
+}
+
+/// 投稿日時（作者名の下）。一覧のカードでもいつ投稿された作品か分かる
+/// ようにする。
+class CommunityWorkPostedAt extends StatelessWidget {
+  const CommunityWorkPostedAt({
+    super.key,
+    required this.work,
+    this.fontSize = 11,
+    this.color,
+  });
+
+  final CommunityWork work;
+  final double fontSize;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      communityPostedAtLabel(context, work),
+      key: ValueKey('community-posted-at-${work.id}'),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: fontSize,
+        color: color ?? Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+    );
   }
 }

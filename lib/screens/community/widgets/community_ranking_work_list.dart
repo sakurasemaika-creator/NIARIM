@@ -618,7 +618,21 @@ class CommunityRankingWorkCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    Expanded(flex: 2, child: author),
+                    Expanded(
+                      flex: 2,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          author,
+                          Text(
+                            sample,
+                            maxLines: 1,
+                            softWrap: false,
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                        ],
+                      ),
+                    ),
                     Flexible(flex: 3, child: counts),
                     const CollectionActionRow(
                       children: [CollectionActionGap()],
@@ -637,6 +651,12 @@ class CommunityRankingWorkCard extends StatelessWidget {
                     style: Theme.of(context).textTheme.labelSmall,
                   ),
                 author,
+                Text(
+                  sample,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: const TextStyle(fontSize: 11),
+                ),
                 counts,
                 if (reserveRepostLine)
                   Text(
@@ -749,6 +769,7 @@ class CommunityRankingWorkCard extends StatelessWidget {
               style: Theme.of(context).textTheme.labelSmall,
             ),
           _author(context),
+          if (!_obscured) CommunityWorkPostedAt(work: work),
           _counts(context),
           if (repostedByAuthorName case final author?)
             Text(
@@ -843,7 +864,16 @@ class CommunityRankingWorkCard extends StatelessWidget {
           const SizedBox(height: 4),
           Row(
             children: [
-              Expanded(flex: 2, child: _author(context)),
+              Expanded(
+                flex: 2,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _author(context),
+                    CommunityWorkPostedAt(work: work),
+                  ],
+                ),
+              ),
               Flexible(
                 flex: 3,
                 child: Align(

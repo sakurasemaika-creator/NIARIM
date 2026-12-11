@@ -163,8 +163,10 @@ class CommunityWorkCard extends StatelessWidget {
     this.onMuteToggle,
   });
 
+  // 作者名・投稿日時・数の3行分。投稿日時の1行分だけ以前より高い
+  // （グリッドの高さと、隠れたカードの場所の高さもこれでそろう）。
   static double _metadataHeight(BuildContext context) =>
-      MediaQuery.textScalerOf(context).scale(11).clamp(11.0, 22.0) + 29;
+      MediaQuery.textScalerOf(context).scale(11).clamp(11.0, 22.0) * 2.35 + 29;
 
   @override
   Widget build(BuildContext context) {
@@ -445,7 +447,8 @@ class CommunityWorkCard extends StatelessWidget {
                         padding: contentPadding,
                         child: Semantics(
                           button: onAuthorTap != null && !blockedRevealed,
-                          label: author,
+                          label:
+                              '$author, ${communityPostedAtLabel(context, work)}',
                           child: GestureDetector(
                             key: ValueKey('community-author-${work.id}'),
                             onTap: blockedRevealed ? null : onAuthorTap,
@@ -470,6 +473,14 @@ class CommunityWorkCard extends StatelessWidget {
                                             color: detailColor,
                                           ),
                                         ),
+                                      ),
+                                    ),
+                                  ),
+                                  Flexible(
+                                    child: ExcludeSemantics(
+                                      child: CommunityWorkPostedAt(
+                                        work: work,
+                                        color: detailColor,
                                       ),
                                     ),
                                   ),
