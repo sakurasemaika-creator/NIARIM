@@ -2671,6 +2671,9 @@ class _HomeScreenState extends State<HomeScreen>
     // mini化で変えない。高さが変わると一覧の末尾の余白を測り直して
     // ホームごと組み立て直し、一番下まで送った直後に余白が延びて
     // 最後の行が「↑」の下に入った。ボタンは下端にそろえる。
+    // 低い画面でも高さは48px以上にする。miniの見た目（40px）に合わせて
+    // 40pxにすると、paddedで48pxに広がるはずの当たり判定が縦だけ
+    // 40pxに潰れた（横向きの作品・共有タブの「新規フォルダ」）。
     final row = Row(
       key: inFooter ? null : _floatingActionsKey,
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -2687,7 +2690,7 @@ class _HomeScreenState extends State<HomeScreen>
       ),
       child: inFooter
           ? row
-          : SizedBox(height: shortScreen ? 40 : 56, child: row),
+          : SizedBox(height: shortScreen ? 48 : 56, child: row),
     );
   }
 
