@@ -192,13 +192,22 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text(
-                      l10n.canvasBrushSliderToggleLabel,
-                      textAlign: TextAlign.end,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: fgColorVariant,
-                        shadows: variantShadows,
+                    // 狭いドック＋大きな文字では「詳細」の語が1行の
+                    // 最小幅でも収まらず行がはみ出した（ko/zh/zh-Hant）。
+                    // 切らずに縮めて収める。
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          l10n.canvasBrushSliderToggleLabel,
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: fgColorVariant,
+                            shadows: variantShadows,
+                          ),
+                        ),
                       ),
                     ),
                   ),

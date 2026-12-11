@@ -114,7 +114,11 @@ void main() {
     projects.tileManagerOf(project.id).replaceLayerPixels(key, pixels);
     open.value = project.id;
     await tester.pump(const Duration(milliseconds: 400));
-    await tester.pumpAndSettle();
+    // pumpAndSettleはキャンバスの常時アニメーションで終わらないことが
+    // あるので、決まった回数だけ進める。
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 120));
+    }
     await pumpRealAsync(tester, const Duration(milliseconds: 300));
 
     // スマホではレイヤーパネルはツールバーのレイヤーの印から開く。
@@ -125,7 +129,9 @@ void main() {
       );
       await tester.ensureVisible(layersButton.first);
       await tester.tap(layersButton.first);
-      await tester.pumpAndSettle();
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 120));
+      }
     }
     expect(find.byType(LayerPanel), findsOneWidget);
 

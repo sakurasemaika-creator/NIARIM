@@ -5770,6 +5770,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
     final barStyle = pcBarButtonStyle(context);
     return PcCommandBar(
       key: const ValueKey('pcCanvasTopBar'),
+      // 右側のボタンだけで約747pxある。760px未満の窓では2段に折り返す。
+      wrapBelowWidth: 760,
       leading: [
         PcToolButton(
           key: const ValueKey('pcCanvasUndo'),
@@ -5786,7 +5788,10 @@ class _CanvasScreenState extends State<CanvasScreen> {
         ),
         Padding(
           padding: const EdgeInsets.only(left: 8),
-          child: Center(
+          // Centerだと2段折り返しのときに幅いっぱいに広がる。
+          child: Align(
+            widthFactor: 1,
+            heightFactor: 1,
             child: LastSavedLabel(
               savedAt: context.read<ProjectService>().lastSavedListenable(
                 widget.projectId,

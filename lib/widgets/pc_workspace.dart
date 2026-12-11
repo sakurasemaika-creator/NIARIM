@@ -86,10 +86,16 @@ class PcCommandBar extends StatelessWidget {
     super.key,
     required this.leading,
     this.trailing = const [],
+    this.wrapBelowWidth,
   });
 
   final List<Widget> leading;
   final List<Widget> trailing;
+
+  /// この幅より狭い窓では2段に折り返し、全部のボタンを出したままにする
+  /// （キャンバスの上部バーは右側だけで約747pxあり、600〜700pxの窓では
+  /// 1段だと右へはみ出してボタンが画面外へ消えた）。nullなら折り返さない。
+  final double? wrapBelowWidth;
 
   static const double height = 36;
 
@@ -99,25 +105,41 @@ class PcCommandBar extends StatelessWidget {
     return Material(
       color: colors.chrome,
       child: Container(
-        height: height,
         decoration: BoxDecoration(
           border: Border(
             top: BorderSide(color: colors.divider),
             bottom: BorderSide(color: colors.divider),
           ),
         ),
-        child: Row(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: Row(children: leading),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final wrapBelow = wrapBelowWidth;
+            if (wrapBelow != null && constraints.maxWidth < wrapBelow) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [...leading, ...trailing],
+                ),
+              );
+            }
+            return SizedBox(
+              height: height,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Row(children: leading),
+                    ),
+                  ),
+                  ...trailing,
+                  const SizedBox(width: 6),
+                ],
               ),
-            ),
-            ...trailing,
-            const SizedBox(width: 6),
-          ],
+            );
+          },
         ),
       ),
     );

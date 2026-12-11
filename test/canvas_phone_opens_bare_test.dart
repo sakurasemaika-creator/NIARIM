@@ -523,10 +523,12 @@ void main() {
     // 高さ500px未満の横向きではフレーム一覧を自動で畳む（上向き矢印）。
     expect(iconOf(tester, toggle), Icons.keyboard_arrow_up);
     expect(find.byType(FrameStripWidget), findsNothing);
-    // ツールバーは開いたまま。
+    // 横向きスマホではツールバーは下段ではなく左の縦レールで開いたまま
+    // （下段の開閉矢印は出ない）。
+    expect(find.byKey(const ValueKey('canvasToolbarToggle')), findsNothing);
     expect(
-      iconOf(tester, const ValueKey('canvasToolbarToggle')),
-      Icons.keyboard_arrow_down,
+      tester.widget<ToolbarWidget>(find.byType(ToolbarWidget)).vertical,
+      isTrue,
     );
     await tester.tap(find.byKey(toggle));
     await settle(tester, 3);

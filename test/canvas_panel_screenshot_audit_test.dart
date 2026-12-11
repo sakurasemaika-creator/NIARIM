@@ -241,12 +241,11 @@ void main() {
       await capture(file);
     }
 
+    // 色見本はキーで特定する（飛び出しメニューのボタンも
+    // GestureDetector＋Stackになり、形では一意に決まらなくなった）。
     final colorControl = find.descendant(
       of: find.byType(ToolbarWidget),
-      matching: find.byWidgetPredicate(
-        (widget) => widget is GestureDetector && widget.child is Stack,
-        description: 'toolbar color GestureDetector',
-      ),
+      matching: find.byKey(const ValueKey('canvasColorSwatch')),
     );
     expect(colorControl, findsOneWidget);
     await revealInToolbar(colorControl);

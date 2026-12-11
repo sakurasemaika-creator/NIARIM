@@ -117,13 +117,25 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
     }
   }
 
+  // レイアウト切り替えの途中は古い段と新しい段が一瞬並び、同じ
+  // コントローラーが2つのスクロールに付く。その間にoffset/positionを
+  // 読むと「attached to multiple scroll views」で落ちたので、1つに
+  // 定まらない間は先頭の位置を使い、送る操作は次のフレームへ回す。
+  double get _scrollOffset =>
+      _scrollController.positions.firstOrNull?.pixels ?? 0;
+
   void _scrollToCurrent() {
     if (!mounted || !_scrollController.hasClients) return;
+    final position = _scrollController.positions.singleOrNull;
+    if (position == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToCurrent());
+      return;
+    }
     final target = (widget.currentFrame * _itemExtent).clamp(
       0.0,
-      _scrollController.position.maxScrollExtent,
+      position.maxScrollExtent,
     );
-    if ((target - _scrollController.offset).abs() < 0.001) return;
+    if ((target - position.pixels).abs() < 0.001) return;
     _scrollController.jumpTo(target);
   }
 
@@ -164,10 +176,7 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
       widget.sceneId,
     );
     if (total == 0) return;
-    final nearest = (_scrollController.offset / _itemExtent).round().clamp(
-      0,
-      total - 1,
-    );
+    final nearest = (_scrollOffset / _itemExtent).round().clamp(0, total - 1);
     // A held cell selects the drawing it holds.
     final drawn = context.read<ProjectService>().drawnFrameIndex(
       widget.projectId,
@@ -367,9 +376,7 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
     if (box == null || overlay == null) return;
     // メニューは押したコマの枠へ出す（今のコマの枠ではない）。押したコマの
     // 横位置は、左右の空き＋コマ幅×位置－送り量で決まる。
-    final offset = _scrollController.hasClients
-        ? _scrollController.offset
-        : 0.0;
+    final offset = _scrollOffset;
     final cell = Rect.fromCenter(
       center: box.localToGlobal(
         Offset(
@@ -751,9 +758,7 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
                     _metricsChanged,
                   ]),
                   builder: (context, child) {
-                    final offset = _scrollController.hasClients
-                        ? _scrollController.offset
-                        : 0.0;
+                    final offset = _scrollOffset;
                     final left = sidePadding + _itemExtent * total - offset;
                     if (left >= constraints.maxWidth) {
                       return const SizedBox.shrink();

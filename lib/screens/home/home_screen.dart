@@ -1032,14 +1032,27 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   // 一覧の下に浮かぶボタンの並び（Tabで進んだ部品をこの上まで送り出す）。
-  final GlobalKey _floatingActionsKey = GlobalKey(
-    debugLabel: 'homeFloatingActions',
-  );
+  // GlobalKeyにすると、Scaffoldが退場アニメーションの間だけ古いボタンを
+  // 木に残すため、幅の切り替えですぐ戻ったときに同じキーが2つになって
+  // 落ちた。値キーにして、要るときに木から探す。
+  static const _floatingActionsKey = ValueKey('homeFloatingActions');
+
+  Element? _floatingActionsElement() {
+    if (!mounted) return null;
+    Element? found;
+    void visit(Element element) {
+      if (element.widget.key == _floatingActionsKey) found = element;
+      element.visitChildElements(visit);
+    }
+
+    (context as Element).visitChildElements(visit);
+    return found;
+  }
 
   void _syncFloatingActionsClearance() {
     if (!mounted || _usesProjectFooter(context)) return;
     final view = _listAreaKey.currentContext?.findRenderObject();
-    final actions = _floatingActionsKey.currentContext?.findRenderObject();
+    final actions = _floatingActionsElement()?.findRenderObject();
     if (view is! RenderBox ||
         actions is! RenderBox ||
         !view.hasSize ||
@@ -2043,7 +2056,7 @@ class _HomeScreenState extends State<HomeScreen>
 
   late final _homeTraversal = _HomeTraversalPolicy(
     _listAreaKey,
-    floatingActions: _floatingActionsKey,
+    floatingActions: _floatingActionsElement,
   );
 
   // 選んでいる間は、どのタブでも「戻る」で選ぶのを終える（作品一覧・共有・
@@ -4405,8 +4418,10 @@ const double _homeFloatingActionsGap = 16;
 /// ときは、一覧の下に浮かぶボタン（[floatingActions]）の上まで送る（一覧の
 /// 下端までしか送らないと、一番下の行の右の︙が＋の下に隠れた）。
 class _HomeTraversalPolicy extends ReadingOrderTraversalPolicy {
-  _HomeTraversalPolicy(GlobalKey listArea, {required GlobalKey floatingActions})
-    : this._(listArea, floatingActions, _TraversalStep());
+  _HomeTraversalPolicy(
+    GlobalKey listArea, {
+    required BuildContext? Function() floatingActions,
+  }) : this._(listArea, floatingActions, _TraversalStep());
 
   _HomeTraversalPolicy._(this.listArea, this.floatingActions, this._step)
     : super(
@@ -4418,7 +4433,7 @@ class _HomeTraversalPolicy extends ReadingOrderTraversalPolicy {
   }
 
   final GlobalKey listArea;
-  final GlobalKey floatingActions;
+  final BuildContext? Function() floatingActions;
 
   /// 今のTab・Shift+Tabがどこから・どちら向きか（[next]・[previous]の間だけ）。
   final _TraversalStep _step;
@@ -4614,7 +4629,7 @@ class _HomeTraversalPolicy extends ReadingOrderTraversalPolicy {
   static void _revealTraversedFocus(
     FocusNode node,
     GlobalKey listArea,
-    GlobalKey floatingActions,
+    BuildContext? Function() floatingActions,
   ) {
     node.requestFocus();
     final context = node.context;
@@ -4658,7 +4673,7 @@ class _HomeTraversalPolicy extends ReadingOrderTraversalPolicy {
   static void _keepAboveFloatingActions(
     BuildContext context,
     GlobalKey listArea,
-    GlobalKey floatingActions,
+    BuildContext? Function() floatingActions,
   ) {
     final area = listArea.currentContext;
     var inList = false;
@@ -4681,7 +4696,7 @@ class _HomeTraversalPolicy extends ReadingOrderTraversalPolicy {
     }
     final shown = view.localToGlobal(Offset.zero) & view.size;
     var bottom = shown.bottom;
-    final actions = floatingActions.currentContext?.findRenderObject();
+    final actions = floatingActions()?.findRenderObject();
     if (actions is RenderBox && actions.attached && actions.hasSize) {
       final top = actions.localToGlobal(Offset.zero).dy;
       if (top < bottom) bottom = top - _homeFloatingActionsGap;
