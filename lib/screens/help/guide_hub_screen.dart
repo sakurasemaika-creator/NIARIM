@@ -4,6 +4,7 @@ import '../../l10n/app_localizations.dart';
 import '../tips/tips_screen.dart';
 import 'help_screen.dart';
 import '../../widgets/fit_or_hide_title.dart';
+import '../../widgets/pc_layout.dart';
 
 /// A common shell for the help and tips deep links.
 /// 引き出しの項目と、この画面の題名。
@@ -29,27 +30,30 @@ class GuideHubScreen extends StatelessWidget {
         Tab(text: l10n.helpScreenTitle),
       ],
     );
-    return DefaultTabController(
-      length: 2,
-      initialIndex: initialTab,
-      child: Scaffold(
-        appBar: AppBar(
-          title: FitOrHideTitle(guideHubTitle(context)),
-          bottom: PreferredSize(
-            preferredSize: tabs.preferredSize,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 720),
-                child: tabs,
+    return PcRailShell(
+      current: PcDestination.help,
+      child: DefaultTabController(
+        length: 2,
+        initialIndex: initialTab,
+        child: Scaffold(
+          appBar: AppBar(
+            title: FitOrHideTitle(guideHubTitle(context)),
+            bottom: PreferredSize(
+              preferredSize: tabs.preferredSize,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: tabs,
+                ),
               ),
             ),
           ),
-        ),
-        body: TabBarView(
-          children: [
-            const TipsScreen(embedded: true),
-            HelpScreen(embedded: true, initialTopic: initialTopic),
-          ],
+          body: TabBarView(
+            children: [
+              const TipsScreen(embedded: true),
+              HelpScreen(embedded: true, initialTopic: initialTopic),
+            ],
+          ),
         ),
       ),
     );

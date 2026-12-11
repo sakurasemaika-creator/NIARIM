@@ -57,6 +57,7 @@ import '../../widgets/project_duplicated_snack_bar.dart';
 import '../../widgets/typing_aware_shortcuts.dart';
 import '../../widgets/whole_picture.dart';
 import '../../widgets/fit_or_hide_title.dart';
+import '../../widgets/pc_layout.dart';
 import '../../widgets/frame_preview_background.dart';
 import '../../widgets/menu_action_label.dart';
 import 'widgets/project_list_widget.dart';
@@ -1275,10 +1276,18 @@ class _HomeScreenState extends State<HomeScreen>
       l10n.homeTabShared,
       l10n.homeTabTrash,
     ];
+    final screenSize = MediaQuery.sizeOf(context);
+    final pc = isPcLayout(context);
+    // 横向きで高さが足りない画面では、ヘッダー（題の段＋タブの段＋案内）が
+    // 画面の半分近くを占めていたので、段を薄くし案内は出さない
+    // （LoginBonusSignInBanner側でも同じ条件で隠す）。
+    final shortLandscape =
+        screenSize.width > screenSize.height && screenSize.height < 500;
     final tabBarHeight = _homeTabBarHeight(
       context,
       tabLabels,
-      MediaQuery.sizeOf(context).width,
+      screenSize.width,
+      compact: shortLandscape,
     );
     // On very short viewports the floating add button can cover most of the
     // trailing card's menu. Reserve a footer so their hit areas stay separate.
@@ -1304,6 +1313,7 @@ class _HomeScreenState extends State<HomeScreen>
         child: Scaffold(
           key: _scaffoldKey,
           appBar: AppBar(
+            toolbarHeight: shortLandscape ? 44 : null,
             automaticallyImplyLeading: false,
             // 小画面のProjectsタブだけ12px、検索欄を持つ他タブは16pxの左余白を保つ。
             // 幅400px未満では題の左の余白を詰める（左上の矢印・表示サイズ・
@@ -1325,7 +1335,7 @@ class _HomeScreenState extends State<HomeScreen>
               tooltip: l10n.homeBackToSplashTooltip,
               onPressed: () => context.go('/'),
             ).tooltipsBelowTabs(),
-            title: _isSearching
+            title: _isSearching && !pc
                 ? Row(
                     children: [
                       if (_currentTabIndex == 0)
@@ -1437,7 +1447,7 @@ class _HomeScreenState extends State<HomeScreen>
                     _ => l10n.homeTabProjects,
                   }),
             actions: [
-              if (_isSearching)
+              if (_isSearching && !pc)
                 IconButton(
                   key: const Key('homeSearchCloseButton'),
                   icon: const Icon(Icons.close),
@@ -1445,7 +1455,30 @@ class _HomeScreenState extends State<HomeScreen>
                   onPressed: _closeProjectSearch,
                 ).tooltipsBelowTabs()
               else ...[
-                if (_currentTabIndex <= 2)
+                if (_currentTabIndex <= 2 && pc)
+                  // PCでは表示切替を開閉メニューではなく常設のセグメントで
+                  // 出す（タイル大・中・小と詳細を1回押して切り替える。
+                  // 詳細の大きさは詳細を選んだあとも同じセグメントの大・中・
+                  // 小で変えられるよう、詳細中は大きさの印を詳細側へ寄せる）。
+                  _HomeViewModeSegment(
+                    key: const Key('homeViewModeSegment'),
+                    value: switch (_currentTabIndex) {
+                      1 => _effectiveWorksViewMode(context),
+                      2 => _effectiveSharedViewMode(context),
+                      _ => _effectiveViewMode(context),
+                    },
+                    onChanged: (mode) {
+                      switch (_currentTabIndex) {
+                        case 0:
+                          _selectProjectViewMode(mode);
+                        case 1:
+                          _selectWorksViewMode(mode);
+                        case 2:
+                          _selectSharedViewMode(mode);
+                      }
+                    },
+                  ).tooltipsBelowTabs()
+                else if (_currentTabIndex <= 2)
                   // 開いているタブの今の表示サイズに印を付ける。
                   ProjectViewModeMenu(
                     key: const Key('homeCollectionViewModeMenu'),
@@ -1465,12 +1498,13 @@ class _HomeScreenState extends State<HomeScreen>
                       }
                     },
                   ).tooltipsBelowTabs(),
-                IconButton(
-                  key: const Key('homeSearchButton'),
-                  icon: const Icon(Icons.search),
-                  tooltip: l10n.commonSearch,
-                  onPressed: _openProjectSearch,
-                ).tooltipsBelowTabs(),
+                if (!pc)
+                  IconButton(
+                    key: const Key('homeSearchButton'),
+                    icon: const Icon(Icons.search),
+                    tooltip: l10n.commonSearch,
+                    onPressed: _openProjectSearch,
+                  ).tooltipsBelowTabs(),
               ],
               IconButton(
                 key: const Key('homeMenuButton'),
@@ -1488,11 +1522,106 @@ class _HomeScreenState extends State<HomeScreen>
               preferredSize: Size.fromHeight(tabBarHeight),
               child: KeyedSubtree(
                 key: _tabBarKey,
-                child: _HomeTabBar(
-                  controller: _tabController,
-                  currentIndex: _currentTabIndex,
-                  labels: tabLabels,
-                ),
+                child: pc
+                    ? Row(
+                        children: [
+                          Expanded(
+                            child: _HomeTabBar(
+                              controller: _tabController,
+                              currentIndex: _currentTabIndex,
+                              labels: tabLabels,
+                            ),
+                          ),
+                          // 検索欄はPCでは常設（タブと同じ段）。打つと検索中
+                          // になり、消すと元のフォルダ表示へ戻る。
+                          SizedBox(
+                            width: 300,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              child: TextField(
+                                key: const Key('homeSearchInput'),
+                                controller: _searchController,
+                                focusNode: _searchFocus,
+                                textAlignVertical: TextAlignVertical.center,
+                                decoration: InputDecoration(
+                                  hintText: _searchHint(l10n),
+                                  prefixIcon: const Icon(Icons.search),
+                                  suffixIcon: _searchQuery.isEmpty
+                                      ? null
+                                      : IconButton(
+                                          key: const Key(
+                                            'homeSearchCloseButton',
+                                          ),
+                                          icon: const Icon(Icons.close),
+                                          tooltip: l10n.commonClose,
+                                          onPressed: _closeProjectSearch,
+                                        ),
+                                  isDense: true,
+                                  border: const OutlineInputBorder(
+                                    borderRadius: BorderRadius.all(
+                                      Radius.circular(24),
+                                    ),
+                                  ),
+                                ),
+                                onChanged: (v) => _changeProjectScope(() {
+                                  _searchQuery = v;
+                                  _isSearching = v.isNotEmpty;
+                                }),
+                                onEditingComplete: _homeFocus.requestFocus,
+                              ),
+                            ),
+                          ),
+                          if (_currentTabIndex == 0)
+                            IconButton(
+                              key: const Key('homeSearchTagToggle'),
+                              icon: Icon(
+                                _searchByTag
+                                    ? Icons.search
+                                    : Icons.sell_outlined,
+                              ),
+                              tooltip: _searchByTag
+                                  ? l10n.homeSearchHint
+                                  : l10n.creativePanelTagSearchHint,
+                              onPressed: () => _changeProjectScope(
+                                () => _searchByTag = !_searchByTag,
+                              ),
+                            ),
+                          // 追加は浮かぶボタンではなくヘッダーの段に置く
+                          // （カードの操作を覆わない）。ゴミ箱タブでは出さない。
+                          if (_currentTabIndex != 3 &&
+                              !_isSelectionMode &&
+                              !(_currentTabIndex == 2 && _sharedOutgoing))
+                            Padding(
+                              padding: const EdgeInsetsDirectional.only(
+                                end: 12,
+                              ),
+                              child: FilledButton.icon(
+                                key: const Key('homeAddButton'),
+                                onPressed: () => switch (_currentTabIndex) {
+                                  0 => _showAddChoiceSheet(context),
+                                  2 => showCreateFolderNameDialog(
+                                    context,
+                                    (name) => context
+                                        .read<ProjectService>()
+                                        .createSharedFolder(name),
+                                  ),
+                                  _ => _createWorkFolderFromHeader(context),
+                                },
+                                icon: const Icon(Icons.add),
+                                label: Text(l10n.commonAdd),
+                              ),
+                            ),
+                        ],
+                      )
+                    : _HomeTabBar(
+                        controller: _tabController,
+                        currentIndex: _currentTabIndex,
+                        labels: tabLabels,
+                        compact: shortLandscape,
+                      ),
               ),
             ),
           ),
@@ -1551,7 +1680,7 @@ class _HomeScreenState extends State<HomeScreen>
                       children: [
                         ProjectListWidget(
                           scrollController: _projectScrollController,
-                          bottomClearance: useProjectFooter
+                          bottomClearance: useProjectFooter || pc
                               ? 0
                               : _floatingActionsClearance,
                           header: Column(
@@ -1679,7 +1808,7 @@ class _HomeScreenState extends State<HomeScreen>
                           ),
                         ),
                         _WorksTab(
-                          bottomClearance: _floatingActionsClearance,
+                          bottomClearance: pc ? 0 : _floatingActionsClearance,
                           key: const PageStorageKey('home-works'),
                           viewMode: _effectiveWorksViewMode(context),
                           active: _currentTabIndex == 1,
@@ -1698,7 +1827,7 @@ class _HomeScreenState extends State<HomeScreen>
                               ),
                         ),
                         SharedScreen(
-                          bottomClearance: _floatingActionsClearance,
+                          bottomClearance: pc ? 0 : _floatingActionsClearance,
                           key: const PageStorageKey('home-shared'),
                           embedded: true,
                           screenFocus: _homeFocus,
@@ -1737,7 +1866,7 @@ class _HomeScreenState extends State<HomeScreen>
           ),
           floatingActionButtonLocation:
               FloatingActionButtonLocation.centerFloat,
-          floatingActionButton: useProjectFooter
+          floatingActionButton: useProjectFooter || pc
               ? null
               : _buildHomeActions(context, l10n),
           // The contextual controls change the viewport at its trailing edge,
@@ -1798,7 +1927,7 @@ class _HomeScreenState extends State<HomeScreen>
             onHorizontalDragUpdate: (details) =>
                 _homeSwipeDistance += details.primaryDelta ?? 0,
             onHorizontalDragEnd: _finishHomeSwipe,
-            child: content,
+            child: PcRailShell(current: PcDestination.home, child: content),
           ),
         ),
       ),
@@ -2357,6 +2486,13 @@ class _HomeScreenState extends State<HomeScreen>
     ),
     icon: Icons.create_new_folder_outlined,
   );
+
+  void _createWorkFolderFromHeader(BuildContext context) {
+    showCreateFolderNameDialog(
+      context,
+      (name) => context.read<WorkFolderService>().createFolder(name),
+    );
+  }
 
   Widget _buildHomeActions(
     BuildContext context,
@@ -4662,21 +4798,99 @@ _HomeTabLabelLayout _homeTabLabelLayout(
 double _homeTabBarHeight(
   BuildContext context,
   List<String> labels,
-  double width,
-) => _homeTabLabelLayout(context, labels, width) == _HomeTabLabelLayout.stacked
+  double width, {
+  bool compact = false,
+}) => _homeTabLabelLayout(context, labels, width) == _HomeTabLabelLayout.stacked
     ? 56.0
+    : compact
+    ? 40.0
     : 48.0;
+
+/// PCの表示切替：形式（タイル／詳細）と大きさ（大・中・小）を常設の
+/// セグメントで出す（開閉メニューを開かなくても1回で切り替えられる）。
+class _HomeViewModeSegment extends StatelessWidget {
+  const _HomeViewModeSegment({
+    super.key,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final ProjectViewMode value;
+  final ValueChanged<ProjectViewMode> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    const style = ButtonStyle(
+      visualDensity: VisualDensity.compact,
+      tapTargetSize: MaterialTapTargetSize.padded,
+      padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8)),
+    );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SegmentedButton<bool>(
+          key: const Key('homeViewLayoutSegment'),
+          showSelectedIcon: false,
+          style: style,
+          segments: [
+            ButtonSegment(
+              value: false,
+              icon: const Icon(Icons.grid_view, size: 18),
+              label: Text(l10n.homeViewLayoutTiles),
+            ),
+            ButtonSegment(
+              value: true,
+              icon: const Icon(Icons.view_list, size: 18),
+              label: Text(l10n.homeViewModeDetail),
+            ),
+          ],
+          selected: {value.isDetail},
+          onSelectionChanged: (selection) => onChanged(
+            ProjectViewMode.of(detail: selection.first, size: value.size),
+          ),
+        ),
+        const SizedBox(width: 8),
+        SegmentedButton<CollectionViewSize>(
+          key: const Key('homeViewSizeSegment'),
+          showSelectedIcon: false,
+          style: style,
+          segments: [
+            for (final size in CollectionViewSize.values)
+              ButtonSegment(
+                value: size,
+                label: Text(switch (size) {
+                  CollectionViewSize.large => l10n.homeViewModeLarge,
+                  CollectionViewSize.medium => l10n.homeViewModeMedium,
+                  CollectionViewSize.small => l10n.homeViewModeSmall,
+                }),
+              ),
+          ],
+          selected: {value.size},
+          onSelectionChanged: (selection) => onChanged(
+            ProjectViewMode.of(detail: value.isDetail, size: selection.first),
+          ),
+        ),
+        const SizedBox(width: 8),
+      ],
+    );
+  }
+}
 
 class _HomeTabBar extends StatelessWidget {
   const _HomeTabBar({
     required this.controller,
     required this.currentIndex,
     required this.labels,
+    this.compact = false,
   });
 
   final TabController controller;
   final int currentIndex;
   final List<String> labels;
+
+  /// 横向きで高さが足りない画面ではタブの段を40pxに薄くする。
+  final bool compact;
 
   static const _icons = <IconData>[
     Icons.movie_creation_outlined,
@@ -4719,7 +4933,11 @@ class _HomeTabBar extends StatelessWidget {
           labels,
           constraints.maxWidth,
         );
-        final tabHeight = layout == _HomeTabLabelLayout.stacked ? 54.0 : 48.0;
+        final tabHeight = layout == _HomeTabLabelLayout.stacked
+            ? 54.0
+            : compact
+            ? 40.0
+            : 48.0;
         return TabBar(
           controller: controller,
           isScrollable: false,

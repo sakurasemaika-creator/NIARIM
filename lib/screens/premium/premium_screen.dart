@@ -7,6 +7,7 @@ import '../../l10n/app_localizations.dart';
 import '../../services/premium_service.dart';
 import '../../widgets/menu_surface.dart';
 import '../../widgets/responsive.dart';
+import '../../widgets/pc_layout.dart';
 import '../../widgets/fallback_back_button.dart';
 import '../../widgets/help_button.dart';
 import '../../config/font_fallback.dart';
@@ -66,323 +67,326 @@ class _PremiumScreenState extends State<PremiumScreen> {
       locale: Localizations.localeOf(context),
     );
 
-    return Scaffold(
-      appBar: AppBar(
-        // 履歴が無いとき（直接開いたとき）はホームへ戻れるようにする。
-        leading: const FallbackBackButton(fallbackPath: '/home'),
-        title: FitOrHideTitle(l10n.premiumScreenTitle),
-        actions: const [HelpButton(topic: 'プレミアム')],
-      ),
-      body: desktopCentered(
-        context,
-        SingleChildScrollView(
-          // 下の余白は48px（上下左右16px＋末尾に32px）。以前は全辺16pxで、
-          // 末尾の内容が画面下で切れて見えた。
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 48),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (premium.hasPurchasedPremium) ...[
-                // 加入中は面の1行で示し、差し色は加入中の印だけ（面ごと差し色で
-                // 塗らない）。
-                GroupedSheet(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.check_circle,
-                                color: AccentTextTheme.of(context),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: messageText(
-                                  l10n.premiumActiveLabel,
-                                  style: localizedHeadingStyle(
-                                    context,
-                                    TextStyle(
-                                      color: sheet.onSurface,
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
+    final introSection = <Widget>[
+      if (premium.hasPurchasedPremium) ...[
+        // 加入中は面の1行で示し、差し色は加入中の印だけ（面ごと差し色で
+        // 塗らない）。
+        GroupedSheet(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.check_circle,
+                        color: AccentTextTheme.of(context),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: messageText(
+                          l10n.premiumActiveLabel,
+                          style: localizedHeadingStyle(
+                            context,
+                            TextStyle(
+                              color: sheet.onSurface,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                          if (premium.purchaseDate != null) ...[
-                            const SizedBox(height: 8),
-                            messageText(
-                              l10n.premiumRegisteredDateLabel(
-                                _formatDate(l10n, premium.purchaseDate!),
-                              ),
-                              style: TextStyle(
-                                color: sheet.onSurfaceVariant,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
-                          if (premium.nextRenewalDate != null) ...[
-                            const SizedBox(height: 2),
-                            // 解約済み（自動更新が止まっている）なら、更新日では
-                            // なく利用期限。
-                            messageText(
-                              (premium.verifiedAutoRenewing == false
-                                  ? l10n.premiumEndsDateLabel
-                                  : l10n.premiumNextRenewalDateLabel)(
-                                _formatDate(l10n, premium.nextRenewalDate!),
-                              ),
-                              style: TextStyle(
-                                color: sheet.onSurfaceVariant,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
-                          // 解約はこの画面からもできる（サーバー経由でGoogle
-                          // Playへ伝える）。支払い方法の変更・再加入はGoogle
-                          // Playの定期購入のページで行う。加入中の人にもその
-                          // 道を出す（以前は加入すると自動更新の注記ごと消え、
-                          // 解約の道が無かった）。
-                          const SizedBox(height: 12),
-                          messageText(
-                            l10n.premiumAutoRenewNote,
-                            style: menuSurfaceThemeData(
-                              context,
-                            ).textTheme.bodySmall,
-                          ),
-                          const SizedBox(height: 8),
-                          OutlinedButton.icon(
-                            key: const Key('premiumManageSubscriptionButton'),
-                            onPressed: () => _openSubscriptionCenter(
-                              context,
-                              premium.verifiedSubscriptionProductId,
-                            ),
-                            icon: const Icon(Icons.open_in_new),
-                            // 韓国語の語の途中で折らない（「관 / 리」と折れた）。
-                            label: messageText(l10n.premiumManageSubscription),
-                          ),
-                          // 自動更新が続いている間だけ、この画面から解約
-                          // できる。解約済みなら上の利用期限の表示がその
-                          // 知らせになるので、ボタンは出さない。
-                          if (premium.verifiedAutoRenewing == true) ...[
-                            const SizedBox(height: 4),
-                            TextButton(
-                              key: const Key('premiumCancelSubscriptionButton'),
-                              onPressed: premium.cancelPending
-                                  ? null
-                                  : () => _confirmCancelSubscription(
-                                      context,
-                                      premium,
-                                    ),
-                              child: messageText(
-                                l10n.premiumCancelSubscription,
-                              ),
-                            ),
-                          ],
-                        ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (premium.purchaseDate != null) ...[
+                    const SizedBox(height: 8),
+                    messageText(
+                      l10n.premiumRegisteredDateLabel(
+                        _formatDate(l10n, premium.purchaseDate!),
+                      ),
+                      style: TextStyle(
+                        color: sheet.onSurfaceVariant,
+                        fontSize: 13,
                       ),
                     ),
                   ],
-                ),
-                const SizedBox(height: 24),
-              ],
-              if (!premium.hasPurchasedPremium) ...[
-                _heroSection(context, l10n),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  key: const Key('premiumSeePlansButton'),
-                  onPressed: () {
-                    final target = _planHeading.context;
-                    if (target != null) {
-                      _planHeading.requestFocus();
-                      Scrollable.ensureVisible(
-                        target,
-                        duration: MediaQuery.disableAnimationsOf(context)
-                            ? Duration.zero
-                            : const Duration(milliseconds: 300),
-                        curve: Curves.easeInOut,
-                      );
-                    }
-                  },
-                  icon: const Icon(Icons.workspace_premium_outlined),
-                  label: Text(l10n.rewardNavigationPremiumPlans),
-                ),
-                const SizedBox(height: 24),
-              ],
-              messageText(
-                l10n.premiumVsTitle,
-                style: localizedHeadingStyle(
-                  context,
-                  TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: scheme.onSurface,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              _comparisonTable(context, l10n),
-              const SizedBox(height: 8),
-              messageText(
-                l10n.premiumDurationExportNote,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              if (!premium.hasPurchasedPremium) ...[
-                const SizedBox(height: 24),
-                Focus(
-                  focusNode: _planHeading,
-                  child: Semantics(
-                    header: true,
-                    child: messageText(
-                      l10n.premiumPlanSectionTitle,
-                      style: localizedHeadingStyle(
-                        context,
-                        TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: scheme.onSurface,
-                        ),
+                  if (premium.nextRenewalDate != null) ...[
+                    const SizedBox(height: 2),
+                    // 解約済み（自動更新が止まっている）なら、更新日では
+                    // なく利用期限。
+                    messageText(
+                      (premium.verifiedAutoRenewing == false
+                          ? l10n.premiumEndsDateLabel
+                          : l10n.premiumNextRenewalDateLabel)(
+                        _formatDate(l10n, premium.nextRenewalDate!),
+                      ),
+                      style: TextStyle(
+                        color: sheet.onSurfaceVariant,
+                        fontSize: 13,
                       ),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                if (yearlyPrice == null || monthlyPrice == null) ...[
-                  // 韓国語の語は、1行に入れば途中で折らない（「다시 시 / 도해」と
-                  // 折れた）。この画面の文はどれも同じ。
+                  ],
+                  // 解約はこの画面からもできる（サーバー経由でGoogle
+                  // Playへ伝える）。支払い方法の変更・再加入はGoogle
+                  // Playの定期購入のページで行う。加入中の人にもその
+                  // 道を出す（以前は加入すると自動更新の注記ごと消え、
+                  // 解約の道が無かった）。
+                  const SizedBox(height: 12),
                   messageText(
-                    l10n.premiumStoreUnavailable,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: scheme.onSurfaceVariant,
-                    ),
+                    l10n.premiumAutoRenewNote,
+                    style: menuSurfaceThemeData(context).textTheme.bodySmall,
                   ),
-                  // 文の左端にそろえる（ボタンの内側の余白のぶん12px右に
-                  // ずれていた）。押せる所の高さは48pxのまま。
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: TextButton(
-                      style: TextButton.styleFrom(
-                        padding: EdgeInsets.zero,
-                        minimumSize: const Size(48, 40),
-                        alignment: AlignmentDirectional.centerStart,
-                      ),
-                      onPressed: premium.refreshStoreProducts,
-                      child: Text(l10n.communityRetry),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    key: const Key('premiumManageSubscriptionButton'),
+                    onPressed: () => _openSubscriptionCenter(
+                      context,
+                      premium.verifiedSubscriptionProductId,
                     ),
+                    icon: const Icon(Icons.open_in_new),
+                    // 韓国語の語の途中で折らない（「관 / 리」と折れた）。
+                    label: messageText(l10n.premiumManageSubscription),
                   ),
+                  // 自動更新が続いている間だけ、この画面から解約
+                  // できる。解約済みなら上の利用期限の表示がその
+                  // 知らせになるので、ボタンは出さない。
+                  if (premium.verifiedAutoRenewing == true) ...[
+                    const SizedBox(height: 4),
+                    TextButton(
+                      key: const Key('premiumCancelSubscriptionButton'),
+                      onPressed: premium.cancelPending
+                          ? null
+                          : () => _confirmCancelSubscription(context, premium),
+                      child: messageText(l10n.premiumCancelSubscription),
+                    ),
+                  ],
                 ],
-                // オパールで交換したプレミアムがある人へ、買う前に知らせる：
-                // Google Playの間はオパールのプレミアムが進まず、後で戻る。
-                if (premium.activeCoinPremiumExpiry != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: IconNotice(
-                      l10n.premiumCoinPremiumPausesNotice(
-                        premium.activeCoinPremiumExpiry!.toLocal(),
-                      ),
-                      key: const Key('premiumCoinPremiumPausesNotice'),
-                      icon: Icons.info_outline,
-                      fontSize: 12,
-                    ),
-                  ),
-                if (premium.purchasePending)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Semantics(
-                      liveRegion: true,
-                      child: Row(
-                        children: [
-                          const ExcludeSemantics(
-                            child: SizedBox.square(
-                              dimension: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: messageText(l10n.premiumCheckoutPending),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                if (premium.purchaseError != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: IconNotice.caution(
-                      _purchaseErrorText(l10n, premium.purchaseError!),
-                      fontSize: 12,
-                      liveRegion: true,
-                    ),
-                  ),
-                _planCard(
-                  context,
-                  l10n,
-                  l10n.premiumYearlyTitle,
-                  yearlyPrice,
-                  true,
-                  premium,
-                  PremiumService.yearlyProductId,
-                  perMonth: yearlyValue == null
-                      ? null
-                      : l10n.premiumYearlyPerMonth(yearlyValue.perMonth),
-                  saving: yearlyValue?.saving == null
-                      ? null
-                      : l10n.premiumYearlySaving(yearlyValue!.saving!),
-                ),
-                const SizedBox(height: 12),
-                _planCard(
-                  context,
-                  l10n,
-                  l10n.premiumMonthlyTitle,
-                  monthlyPrice,
-                  false,
-                  premium,
-                  PremiumService.monthlyProductId,
-                ),
-                const SizedBox(height: 12),
-                messageText(
-                  l10n.premiumAutoRenewNote,
-                  key: const Key('premiumAutoRenewNote'),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 16),
-                Center(
-                  child: TextButton(
-                    onPressed:
-                        premium.storeAvailable && !premium.purchasePending
-                        ? () async {
-                            final result = await premium.restorePlayPurchase();
-                            final message = switch (result) {
-                              PlayRestoreResult.restored =>
-                                l10n.premiumRestoredSnackbar,
-                              PlayRestoreResult.nothingFound =>
-                                l10n.premiumRestoreNothingFound,
-                              PlayRestoreResult.signInRequired =>
-                                l10n.premiumRestoreSignInRequired,
-                              PlayRestoreResult.storeUnavailable =>
-                                l10n.premiumErrorStoreUnavailable,
-                              PlayRestoreResult.failed =>
-                                l10n.premiumRestoreFailed,
-                            };
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: messageText(message)),
-                              );
-                            }
-                          }
-                        : null,
-                    child: Text(l10n.premiumRestorePurchases),
-                  ),
-                ),
-              ],
-            ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+      ],
+      if (!premium.hasPurchasedPremium) ...[
+        _heroSection(context, l10n),
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          key: const Key('premiumSeePlansButton'),
+          onPressed: () {
+            final target = _planHeading.context;
+            if (target != null) {
+              _planHeading.requestFocus();
+              Scrollable.ensureVisible(
+                target,
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 300),
+                curve: Curves.easeInOut,
+              );
+            }
+          },
+          icon: const Icon(Icons.workspace_premium_outlined),
+          label: Text(l10n.rewardNavigationPremiumPlans),
+        ),
+        const SizedBox(height: 24),
+      ],
+    ];
+    final comparisonSection = <Widget>[
+      messageText(
+        l10n.premiumVsTitle,
+        style: localizedHeadingStyle(
+          context,
+          TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: scheme.onSurface,
           ),
+        ),
+      ),
+      const SizedBox(height: 16),
+      _comparisonTable(context, l10n),
+      const SizedBox(height: 8),
+      messageText(
+        l10n.premiumDurationExportNote,
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+    ];
+    final planSection = <Widget>[
+      if (!premium.hasPurchasedPremium) ...[
+        Focus(
+          focusNode: _planHeading,
+          child: Semantics(
+            header: true,
+            child: messageText(
+              l10n.premiumPlanSectionTitle,
+              style: localizedHeadingStyle(
+                context,
+                TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: scheme.onSurface,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        if (yearlyPrice == null || monthlyPrice == null) ...[
+          // 韓国語の語は、1行に入れば途中で折らない（「다시 시 / 도해」と
+          // 折れた）。この画面の文はどれも同じ。
+          messageText(
+            l10n.premiumStoreUnavailable,
+            style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+          ),
+          // 文の左端にそろえる（ボタンの内側の余白のぶん12px右に
+          // ずれていた）。押せる所の高さは48pxのまま。
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(48, 40),
+                alignment: AlignmentDirectional.centerStart,
+              ),
+              onPressed: premium.refreshStoreProducts,
+              child: Text(l10n.communityRetry),
+            ),
+          ),
+        ],
+        // オパールで交換したプレミアムがある人へ、買う前に知らせる：
+        // Google Playの間はオパールのプレミアムが進まず、後で戻る。
+        if (premium.activeCoinPremiumExpiry != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: IconNotice(
+              l10n.premiumCoinPremiumPausesNotice(
+                premium.activeCoinPremiumExpiry!.toLocal(),
+              ),
+              key: const Key('premiumCoinPremiumPausesNotice'),
+              icon: Icons.info_outline,
+              fontSize: 12,
+            ),
+          ),
+        if (premium.purchasePending)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Semantics(
+              liveRegion: true,
+              child: Row(
+                children: [
+                  const ExcludeSemantics(
+                    child: SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(child: messageText(l10n.premiumCheckoutPending)),
+                ],
+              ),
+            ),
+          ),
+        if (premium.purchaseError != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: IconNotice.caution(
+              _purchaseErrorText(l10n, premium.purchaseError!),
+              fontSize: 12,
+              liveRegion: true,
+            ),
+          ),
+        _planCard(
+          context,
+          l10n,
+          l10n.premiumYearlyTitle,
+          yearlyPrice,
+          true,
+          premium,
+          PremiumService.yearlyProductId,
+          perMonth: yearlyValue == null
+              ? null
+              : l10n.premiumYearlyPerMonth(yearlyValue.perMonth),
+          saving: yearlyValue?.saving == null
+              ? null
+              : l10n.premiumYearlySaving(yearlyValue!.saving!),
+        ),
+        const SizedBox(height: 12),
+        _planCard(
+          context,
+          l10n,
+          l10n.premiumMonthlyTitle,
+          monthlyPrice,
+          false,
+          premium,
+          PremiumService.monthlyProductId,
+        ),
+        const SizedBox(height: 12),
+        messageText(
+          l10n.premiumAutoRenewNote,
+          key: const Key('premiumAutoRenewNote'),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 16),
+        Center(
+          child: TextButton(
+            onPressed: premium.storeAvailable && !premium.purchasePending
+                ? () async {
+                    final result = await premium.restorePlayPurchase();
+                    final message = switch (result) {
+                      PlayRestoreResult.restored =>
+                        l10n.premiumRestoredSnackbar,
+                      PlayRestoreResult.nothingFound =>
+                        l10n.premiumRestoreNothingFound,
+                      PlayRestoreResult.signInRequired =>
+                        l10n.premiumRestoreSignInRequired,
+                      PlayRestoreResult.storeUnavailable =>
+                        l10n.premiumErrorStoreUnavailable,
+                      PlayRestoreResult.failed => l10n.premiumRestoreFailed,
+                    };
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: messageText(message)));
+                    }
+                  }
+                : null,
+            child: Text(l10n.premiumRestorePurchases),
+          ),
+        ),
+      ],
+    ];
+
+    return PcRailShell(
+      current: PcDestination.premium,
+      child: Scaffold(
+        appBar: AppBar(
+          // 履歴が無いとき（直接開いたとき）はホームへ戻れるようにする。
+          leading: const FallbackBackButton(fallbackPath: '/home'),
+          title: FitOrHideTitle(l10n.premiumScreenTitle),
+          actions: const [HelpButton(topic: 'プレミアム')],
+        ),
+        body: desktopCentered(
+          context,
+          SingleChildScrollView(
+            // 下の余白は48px（上下左右16px＋末尾に32px）。以前は全辺16pxで、
+            // 末尾の内容が画面下で切れて見えた。
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 48),
+            // PCでは左に案内とプラン、右に比較表の2カラム（縦1カラムでは
+            // 従来どおり案内→比較表→プランの順）。
+            child: PcTwoColumn(
+              left: [...introSection, ...planSection],
+              right: comparisonSection,
+              stackedChildren: [
+                ...introSection,
+                ...comparisonSection,
+                const SizedBox(height: 24),
+                ...planSection,
+              ],
+            ),
+          ),
+          maxWidth: isPcLayout(context) ? pcContentMaxWidth(context) : null,
         ),
       ),
     );

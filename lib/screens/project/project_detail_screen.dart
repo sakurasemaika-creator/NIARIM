@@ -36,6 +36,7 @@ import '../../widgets/name_entry_dialog.dart';
 import '../../widgets/project_not_found_view.dart';
 import '../../widgets/project_autosave_notice.dart';
 import '../../widgets/responsive.dart';
+import '../../widgets/pc_layout.dart';
 import '../../widgets/help_button.dart';
 import '../../widgets/fallback_back_button.dart';
 import '../../widgets/menu_action_label.dart';
@@ -376,8 +377,13 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     // プレビューの高さ：内容の幅（desktopCenteredと同じ上限）の16:9が
     // 既定で、つまみで変えた高さがあればそれを使う（最小〜最大に収める）。
     final screenWidth = MediaQuery.sizeOf(context).width;
-    final contentWidth =
-        math.min(screenWidth, screenWidth >= 1440 ? 880.0 : 720.0) - 32;
+    final pc = isPcLayout(context);
+    // PCでは左カラム（プレビュー）の幅で高さを決める。
+    final contentWidth = pc
+        ? (math.min(screenWidth - 97, pcContentMaxWidth(context)) - 32 - 24) *
+              6 /
+              11
+        : math.min(screenWidth, screenWidth >= 1440 ? 880.0 : 720.0) - 32;
     final defaultPreviewHeight = contentWidth * 9 / 16;
     final maxPreviewHeight = _maxPreviewHeight(defaultPreviewHeight);
     final previewHeight = (_previewHeight ?? defaultPreviewHeight).clamp(
@@ -385,396 +391,389 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       maxPreviewHeight,
     );
 
-    return _lastPage = Scaffold(
-      appBar: AppBar(
-        // 履歴が無いとき（直接開いたとき）はホームへ戻れるようにする。
-        leading: const FallbackBackButton(fallbackPath: '/home'),
-        // 長い作品名は「…」で切れるので、押すと全部の名前を出す。
-        title: DataTitle(project.name),
-        actions: [
-          if (history != null && (canUndo || canRedo)) ...[
-            IconButton(
-              icon: const Icon(Icons.undo),
-              tooltip: l10n.commonUndo,
-              onPressed: canUndo
-                  ? () => _showHistoryFrame(
-                      projectService,
-                      history.undo(projectId: project.id),
+    // PCでは左にプレビューと操作、右にタグ・保存・情報の2カラム。
+    final leftSection = <Widget>[
+      SizedBox(
+        height: previewHeight,
+        width: double.infinity,
+        child: _buildPreviewImage(project, totalFrames: flat.length),
+      ),
+      _withResizeHandle(
+        l10n: l10n,
+        previewHeight: previewHeight,
+        maxPreviewHeight: maxPreviewHeight,
+      ),
+      _buildSeekBar(flat),
+      // 再生の操作は絵のすぐ下の用紙の上に並べる。以前は帯も枠も無く、
+      // 「編集開始」ボタンとの間の16pxの隙間が反応しない余白に
+      // 見えたため、再生の操作だけを細い線の枠の容器に入れ、
+      // 「編集開始」とは別の操作だと分かるようにする。面は増やさない
+      // （灰色の帯を敷くと、絵・情報の面とは別の3つ目の面ができた）。
+      // 中央の再生ボタンだけ差し色の円で強調する
+      // （タイムライン・作品広場の詳細と同じ共通の部品）。
+      DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border.all(
+            color: Theme.of(
+              context,
+            ).colorScheme.outlineVariant.withValues(alpha: .6),
+          ),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+          child: _buildPlaybackBar(projectService, flat, project),
+        ),
+      ),
+      const SizedBox(height: 16),
+      FilledButton.icon(
+        onPressed: () => context.push('/canvas/${widget.projectId}'),
+        icon: const Icon(Icons.edit),
+        label: Text(l10n.projectDetailStartEditButton),
+        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+      ),
+      const SizedBox(height: 12),
+      // 書き出しの見える入口。以前はタイムラインからしか行けなかった
+      // （所有者の依頼、2026-12-10）。
+      OutlinedButton.icon(
+        key: const Key('projectDetailExportButton'),
+        onPressed: () => context.push('/export/${widget.projectId}'),
+        icon: const Icon(Icons.movie_outlined),
+        label: Text(l10n.timelineExportMenuItem),
+        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+      ),
+      const SizedBox(height: 16),
+      // フォルダ・タグ・お気に入り・共有・ループのクイックアクセス
+      _QuickActionsRow(
+        key: const Key('projectDetailQuickActions'),
+        children: [
+          _QuickAction(
+            icon: Icons.folder_outlined,
+            label: l10n.creativePanelFolderButton,
+            onTap: () => _showMoveToFolderDialog(context, projectService),
+          ),
+          _QuickAction(
+            icon: Icons.sell_outlined,
+            label: l10n.projectDetailTagsQuickAction,
+            onTap: () => _showTagsDialog(context, projectService, project),
+          ),
+          _QuickAction(
+            icon: projectService.isFavoriteSaving(project.id)
+                ? Icons.hourglass_empty
+                : project.isFavorite
+                ? Icons.star
+                : Icons.star_border,
+            label: projectService.isFavoriteSaving(project.id)
+                ? l10n.homeTrashWorking
+                : project.isFavorite
+                ? l10n.projectDetailFavoriteRegistered
+                : l10n.projectDetailFavoriteUnregistered,
+            iconColor:
+                projectService.isFavoriteSaving(project.id) ||
+                    project.isFavorite
+                ? AccentTextTheme.of(context)
+                : null,
+            onTap: projectService.isFavoriteSaving(project.id)
+                ? null
+                : () async {
+                    await runProjectAction(
+                      context,
+                      () => projectService.setFavorite(
+                        project.id,
+                        !project.isFavorite,
+                      ),
+                    );
+                  },
+          ),
+          _QuickAction(
+            key: const Key('projectDetailShareAction'),
+            icon: Icons.ios_share,
+            // 作成・共有の途中は、ほかの操作の処理中と同じく
+            // 文言でも分かるようにする。
+            label: sharing
+                ? l10n.homeTrashWorking
+                : l10n.projectDetailShareQuickAction,
+            busy: sharing,
+            onTap: sharing
+                ? null
+                : () => _createNiashare(context, projectService, project),
+          ),
+          // Keep the loop control directly beside Share.
+          _loopQuickAction(),
+        ],
+      ),
+    ];
+    final rightSection = <Widget>[
+      // タグも下の情報と同じく、見出しの付いた面に載せる（見出しの
+      // 位置・字の大きさを画面の中でそろえる）。
+      // すばやい操作の升は名前の下に押せる所の空き（10px）を持つので、
+      // すぐ下のまとまりとの間はその分詰めて、見えている間をほかの
+      // まとまりの間（24px）にそろえる（24pxのままでは約38px開いた）。
+      if (project.tags.isNotEmpty) ...[
+        const SizedBox(height: 14),
+        GroupedSheet(
+          title: l10n.projectDetailTagsQuickAction,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: project.tags
+                    .map(
+                      (tag) => Chip(
+                        avatar: const Icon(Icons.sell_outlined, size: 16),
+                        label: Text('#$tag'),
+                      ),
                     )
-                  : null,
-            ),
-            IconButton(
-              icon: const Icon(Icons.redo),
-              tooltip: l10n.commonRedo,
-              onPressed: canRedo
-                  ? () => _showHistoryFrame(
-                      projectService,
-                      history.redo(projectId: project.id),
-                    )
-                  : null,
+                    .toList(),
+              ),
             ),
           ],
-          const HelpButton(topic: 'プロジェクト詳細画面'),
-          PopupMenuButton<String>(
-            enabled: !_movingToTrash,
-            icon: const Icon(Icons.more_vert),
-            onSelected: (action) async {
-              switch (action) {
-                case 'export':
-                  context.push('/export/${widget.projectId}');
-                case 'rename':
-                  _showRenameDialog(context, project.name);
-                case 'duplicate':
-                  // 画面の言語の「(コピー)」。複製先のフォルダに同じ名前の
-                  // 複製があれば番号を付ける（ホームの複製・貼り付けと同じく、
-                  // 数える作品はサービスが渡す）。名前は複製を一覧へ加える
-                  // 直前の一覧で決める（素材を写している間にもう一度押しても
-                  // 同じ名前にしない）。この画面に残るので、できた複製の名前を
-                  // 知らせる（ホームの複製と同じ）。
-                  await duplicateProjectWithNotice(
-                    context,
-                    projectService,
-                    widget.projectId,
-                    namer: (name, taken) => numberedCopyName(l10n, name, taken),
-                  );
-                case 'move':
-                  _showMoveToFolderDialog(context, projectService);
-                case 'materials':
-                  context.push('/materials/${widget.projectId}');
-                case 'delete':
-                  // お気に入り登録中は削除できない。断りは前の断りだけを
-                  // 取り下げて出す（続けて押しても積み重ならない。ホームの
-                  // メニューと同じ）。
-                  if (project.isFavorite) {
-                    showTrashRefusedSnackBar(
-                      ScaffoldMessenger.of(context),
-                      l10n.commonFavoriteDeleteBlocked,
-                    );
-                  } else {
-                    if (_movingToTrash) return;
-                    setState(() => _movingToTrash = true);
-                    // ホームの一覧と同じく、保存できたらその場で元に戻せる。
-                    final messenger = ScaffoldMessenger.of(context);
-                    final saved = await runProjectTrashAction(
-                      context,
-                      () => projectService.deleteProject(widget.projectId),
-                    );
-                    if (!mounted || !context.mounted) return;
-                    if (saved) {
-                      showMovedToTrashSnackBar(
-                        messenger,
-                        l10n,
-                        projectService,
-                        [widget.projectId],
-                      );
-                      context.pop();
-                    } else {
-                      setState(() => _movingToTrash = false);
-                    }
-                  }
-              }
-            },
-            itemBuilder: (_) => [
-              // タイムラインを開かなくても詳細から直接書き出せるようにする
-              // （所有者の依頼、2026-12-10）。
-              PopupMenuItem(
-                value: 'export',
-                child: Text(l10n.timelineExportMenuItem),
-              ),
-              PopupMenuItem(value: 'rename', child: Text(l10n.commonRename)),
-              PopupMenuItem(
-                value: 'duplicate',
-                child: Text(l10n.themeDuplicateAction),
-              ),
-              PopupMenuItem(value: 'move', child: Text(l10n.folderMoveToTitle)),
-              PopupMenuItem(
-                value: 'materials',
-                child: Text(l10n.materialListTitle),
-              ),
-              const PopupMenuDivider(),
-              PopupMenuItem(
-                value: 'delete',
-                // メニューの文字色のまま、印のアイコンと文で知らせる。
-                child: MenuActionLabel(
-                  icon: Icons.delete_outline,
-                  label: l10n.projectDetailTrashMenuItem,
+        ),
+      ],
+      SizedBox(height: project.tags.isNotEmpty ? 24 : 14),
+      // 保存と自動塗りは、この作品の設定へ進む行として1枚の面に
+      // まとめる（以前は全幅の枠のボタンが2つ縦に並び、主な操作の
+      // 「編集開始」と同じ重さに見えた）。ボタンの文言は、パフォー
+      // マンス設定で選んでいるセーブ方式（セーブツリー／セーブスロット）
+      // に合わせて切り替える（押した先の画面の題と食い違わないように）。
+      Builder(
+        builder: (context) {
+          final isTreeMode = context.watch<SaveTreeService>().isTreeMode;
+          return GroupedSheet(
+            children: [
+              SheetRow(
+                key: const Key('projectDetailSaveRow'),
+                icon: isTreeMode
+                    ? Icons.account_tree_outlined
+                    : Icons.save_outlined,
+                title: isTreeMode
+                    ? l10n.saveTreeScreenTitleTree
+                    : l10n.saveTreeScreenTitleSlot,
+                onTap: () => context.push(
+                  '/save-tree/${widget.projectId}?entry=projectDetail',
                 ),
               ),
+              // このプロジェクトで使う自動塗りプリセットの選択。
+              // プリセットは増えていくため、プロジェクト設定内でも
+              // 選び直せるようにする。
+              SheetRow(
+                key: const Key('projectDetailAutofillRow'),
+                icon: Icons.auto_fix_high_outlined,
+                title: project.enabledAutofillPresetIds == null
+                    ? l10n.autofillPresetSelectionButton
+                    : l10n.autofillPresetSelectionCountLabel(
+                        project.enabledAutofillPresetIds!.length,
+                      ),
+                onTap: () =>
+                    _showPresetSelection(context, projectService, project),
+              ),
             ],
+          );
+        },
+      ),
+      const SizedBox(height: 24),
+      // メイキングは記録の入切と、その下に記録を再生する行（再生の画面
+      // から書き出せる）。いつも使う操作ではないので、編集の操作より
+      // 下に置く（所有者の指定、2026-11-27）。
+      GroupedSheet(
+        key: const Key('projectDetailMakingSheet'),
+        title: MakingStrings.makingTitle(context),
+        children: [
+          SheetSwitchRow(
+            tileKey: const Key('projectDetailMakingEnabled'),
+            title: MakingStrings.recordProject(context),
+            subtitle: MakingStrings.recordProjectHint(context),
+            value: project.makingEnabled,
+            onChanged: (value) =>
+                projectService.setMakingEnabled(project.id, value),
+          ),
+          // 記録を切っている間は押せない（所有者の指定、2026-11-27）。
+          SheetRow(
+            key: const Key('projectDetailPlayMaking'),
+            icon: Icons.play_circle_outline,
+            title: MakingStrings.playMaking(context),
+            enabled: project.makingEnabled,
+            onTap: () => context.push('/making/${widget.projectId}?play=1'),
           ),
         ],
       ),
-      body: desktopCentered(
-        context,
-        SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(
-                height: previewHeight,
-                width: double.infinity,
-                child: _buildPreviewImage(project, totalFrames: flat.length),
-              ),
-              _withResizeHandle(
-                l10n: l10n,
-                previewHeight: previewHeight,
-                maxPreviewHeight: maxPreviewHeight,
-              ),
-              _buildSeekBar(flat),
-              // 再生の操作は絵のすぐ下の用紙の上に並べる。以前は帯も枠も無く、
-              // 「編集開始」ボタンとの間の16pxの隙間が反応しない余白に
-              // 見えたため、再生の操作だけを細い線の枠の容器に入れ、
-              // 「編集開始」とは別の操作だと分かるようにする。面は増やさない
-              // （灰色の帯を敷くと、絵・情報の面とは別の3つ目の面ができた）。
-              // 中央の再生ボタンだけ差し色の円で強調する
-              // （タイムライン・作品広場の詳細と同じ共通の部品）。
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.outlineVariant.withValues(alpha: .6),
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 2,
-                  ),
-                  child: _buildPlaybackBar(projectService, flat, project),
+      const SizedBox(height: 24),
+      // 作品の情報は項目ごとに細い線で区切った1枚の面に並べる。
+      GroupedSheet(
+        key: const Key('projectDetailInfoSheet'),
+        title: l10n.projectDetailInfoSectionTitle,
+        children: [
+          _infoRow('FPS', '${project.fps}'),
+          _infoRow(
+            l10n.projectDetailInfoExportSize,
+            '${project.exportWidth}×${project.exportHeight}',
+          ),
+          if (project.hasExtendedDrawingArea)
+            _infoRow(
+              l10n.projectDetailInfoDrawingArea,
+              l10n.projectDetailInfoDrawingAreaValue(
+                '${project.drawingWidth}×${project.drawingHeight}',
+                l10n.newProjectScaleValue(
+                  project.drawingAreaScale.toStringAsFixed(1),
                 ),
               ),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: () => context.push('/canvas/${widget.projectId}'),
-                icon: const Icon(Icons.edit),
-                label: Text(l10n.projectDetailStartEditButton),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
-                ),
+            ),
+          // 実際のコマの数（全シーン）。Project.totalFramesは
+          // fps×秒（秒は切り上げ）で、コマの数と違った。
+          _infoRow(l10n.projectDetailInfoTotalFrames, '${flat.length}'),
+          _infoRow(
+            l10n.projectDetailInfoWorkTime,
+            workTimeLabel(l10n, project.totalWorkSeconds),
+          ),
+          _infoRow(
+            l10n.projectDetailInfoLastSaved,
+            _formatDateTime(l10n, project.updatedAt),
+            when: project.updatedAt,
+          ),
+          _infoRow(l10n.projectDetailInfoSize, _formatSize(project.sizeBytes)),
+        ],
+      ),
+    ];
+    return _lastPage = PcRailShell(
+      current: PcDestination.home,
+      child: Scaffold(
+        appBar: AppBar(
+          // 履歴が無いとき（直接開いたとき）はホームへ戻れるようにする。
+          leading: const FallbackBackButton(fallbackPath: '/home'),
+          // 長い作品名は「…」で切れるので、押すと全部の名前を出す。
+          title: DataTitle(project.name),
+          actions: [
+            if (history != null && (canUndo || canRedo)) ...[
+              IconButton(
+                icon: const Icon(Icons.undo),
+                tooltip: l10n.commonUndo,
+                onPressed: canUndo
+                    ? () => _showHistoryFrame(
+                        projectService,
+                        history.undo(projectId: project.id),
+                      )
+                    : null,
               ),
-              const SizedBox(height: 12),
-              // 書き出しの見える入口。以前はタイムラインからしか行けなかった
-              // （所有者の依頼、2026-12-10）。
-              OutlinedButton.icon(
-                key: const Key('projectDetailExportButton'),
-                onPressed: () => context.push('/export/${widget.projectId}'),
-                icon: const Icon(Icons.movie_outlined),
-                label: Text(l10n.timelineExportMenuItem),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
-                ),
-              ),
-              const SizedBox(height: 16),
-              // フォルダ・タグ・お気に入り・共有・ループのクイックアクセス
-              _QuickActionsRow(
-                key: const Key('projectDetailQuickActions'),
-                children: [
-                  _QuickAction(
-                    icon: Icons.folder_outlined,
-                    label: l10n.creativePanelFolderButton,
-                    onTap: () =>
-                        _showMoveToFolderDialog(context, projectService),
-                  ),
-                  _QuickAction(
-                    icon: Icons.sell_outlined,
-                    label: l10n.projectDetailTagsQuickAction,
-                    onTap: () =>
-                        _showTagsDialog(context, projectService, project),
-                  ),
-                  _QuickAction(
-                    icon: projectService.isFavoriteSaving(project.id)
-                        ? Icons.hourglass_empty
-                        : project.isFavorite
-                        ? Icons.star
-                        : Icons.star_border,
-                    label: projectService.isFavoriteSaving(project.id)
-                        ? l10n.homeTrashWorking
-                        : project.isFavorite
-                        ? l10n.projectDetailFavoriteRegistered
-                        : l10n.projectDetailFavoriteUnregistered,
-                    iconColor:
-                        projectService.isFavoriteSaving(project.id) ||
-                            project.isFavorite
-                        ? AccentTextTheme.of(context)
-                        : null,
-                    onTap: projectService.isFavoriteSaving(project.id)
-                        ? null
-                        : () async {
-                            await runProjectAction(
-                              context,
-                              () => projectService.setFavorite(
-                                project.id,
-                                !project.isFavorite,
-                              ),
-                            );
-                          },
-                  ),
-                  _QuickAction(
-                    key: const Key('projectDetailShareAction'),
-                    icon: Icons.ios_share,
-                    // 作成・共有の途中は、ほかの操作の処理中と同じく
-                    // 文言でも分かるようにする。
-                    label: sharing
-                        ? l10n.homeTrashWorking
-                        : l10n.projectDetailShareQuickAction,
-                    busy: sharing,
-                    onTap: sharing
-                        ? null
-                        : () =>
-                              _createNiashare(context, projectService, project),
-                  ),
-                  // Keep the loop control directly beside Share.
-                  _loopQuickAction(),
-                ],
-              ),
-              // タグも下の情報と同じく、見出しの付いた面に載せる（見出しの
-              // 位置・字の大きさを画面の中でそろえる）。
-              // すばやい操作の升は名前の下に押せる所の空き（10px）を持つので、
-              // すぐ下のまとまりとの間はその分詰めて、見えている間をほかの
-              // まとまりの間（24px）にそろえる（24pxのままでは約38px開いた）。
-              if (project.tags.isNotEmpty) ...[
-                const SizedBox(height: 14),
-                GroupedSheet(
-                  title: l10n.projectDetailTagsQuickAction,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: project.tags
-                            .map(
-                              (tag) => Chip(
-                                avatar: const Icon(
-                                  Icons.sell_outlined,
-                                  size: 16,
-                                ),
-                                label: Text('#$tag'),
-                              ),
-                            )
-                            .toList(),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-              SizedBox(height: project.tags.isNotEmpty ? 24 : 14),
-              // 保存と自動塗りは、この作品の設定へ進む行として1枚の面に
-              // まとめる（以前は全幅の枠のボタンが2つ縦に並び、主な操作の
-              // 「編集開始」と同じ重さに見えた）。ボタンの文言は、パフォー
-              // マンス設定で選んでいるセーブ方式（セーブツリー／セーブスロット）
-              // に合わせて切り替える（押した先の画面の題と食い違わないように）。
-              Builder(
-                builder: (context) {
-                  final isTreeMode = context
-                      .watch<SaveTreeService>()
-                      .isTreeMode;
-                  return GroupedSheet(
-                    children: [
-                      SheetRow(
-                        key: const Key('projectDetailSaveRow'),
-                        icon: isTreeMode
-                            ? Icons.account_tree_outlined
-                            : Icons.save_outlined,
-                        title: isTreeMode
-                            ? l10n.saveTreeScreenTitleTree
-                            : l10n.saveTreeScreenTitleSlot,
-                        onTap: () => context.push(
-                          '/save-tree/${widget.projectId}?entry=projectDetail',
-                        ),
-                      ),
-                      // このプロジェクトで使う自動塗りプリセットの選択。
-                      // プリセットは増えていくため、プロジェクト設定内でも
-                      // 選び直せるようにする。
-                      SheetRow(
-                        key: const Key('projectDetailAutofillRow'),
-                        icon: Icons.auto_fix_high_outlined,
-                        title: project.enabledAutofillPresetIds == null
-                            ? l10n.autofillPresetSelectionButton
-                            : l10n.autofillPresetSelectionCountLabel(
-                                project.enabledAutofillPresetIds!.length,
-                              ),
-                        onTap: () => _showPresetSelection(
-                          context,
-                          projectService,
-                          project,
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-              const SizedBox(height: 24),
-              // メイキングは記録の入切と、その下に記録を再生する行（再生の画面
-              // から書き出せる）。いつも使う操作ではないので、編集の操作より
-              // 下に置く（所有者の指定、2026-11-27）。
-              GroupedSheet(
-                key: const Key('projectDetailMakingSheet'),
-                title: MakingStrings.makingTitle(context),
-                children: [
-                  SheetSwitchRow(
-                    tileKey: const Key('projectDetailMakingEnabled'),
-                    title: MakingStrings.recordProject(context),
-                    subtitle: MakingStrings.recordProjectHint(context),
-                    value: project.makingEnabled,
-                    onChanged: (value) =>
-                        projectService.setMakingEnabled(project.id, value),
-                  ),
-                  // 記録を切っている間は押せない（所有者の指定、2026-11-27）。
-                  SheetRow(
-                    key: const Key('projectDetailPlayMaking'),
-                    icon: Icons.play_circle_outline,
-                    title: MakingStrings.playMaking(context),
-                    enabled: project.makingEnabled,
-                    onTap: () =>
-                        context.push('/making/${widget.projectId}?play=1'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              // 作品の情報は項目ごとに細い線で区切った1枚の面に並べる。
-              GroupedSheet(
-                key: const Key('projectDetailInfoSheet'),
-                title: l10n.projectDetailInfoSectionTitle,
-                children: [
-                  _infoRow('FPS', '${project.fps}'),
-                  _infoRow(
-                    l10n.projectDetailInfoExportSize,
-                    '${project.exportWidth}×${project.exportHeight}',
-                  ),
-                  if (project.hasExtendedDrawingArea)
-                    _infoRow(
-                      l10n.projectDetailInfoDrawingArea,
-                      l10n.projectDetailInfoDrawingAreaValue(
-                        '${project.drawingWidth}×${project.drawingHeight}',
-                        l10n.newProjectScaleValue(
-                          project.drawingAreaScale.toStringAsFixed(1),
-                        ),
-                      ),
-                    ),
-                  // 実際のコマの数（全シーン）。Project.totalFramesは
-                  // fps×秒（秒は切り上げ）で、コマの数と違った。
-                  _infoRow(l10n.projectDetailInfoTotalFrames, '${flat.length}'),
-                  _infoRow(
-                    l10n.projectDetailInfoWorkTime,
-                    workTimeLabel(l10n, project.totalWorkSeconds),
-                  ),
-                  _infoRow(
-                    l10n.projectDetailInfoLastSaved,
-                    _formatDateTime(l10n, project.updatedAt),
-                    when: project.updatedAt,
-                  ),
-                  _infoRow(
-                    l10n.projectDetailInfoSize,
-                    _formatSize(project.sizeBytes),
-                  ),
-                ],
+              IconButton(
+                icon: const Icon(Icons.redo),
+                tooltip: l10n.commonRedo,
+                onPressed: canRedo
+                    ? () => _showHistoryFrame(
+                        projectService,
+                        history.redo(projectId: project.id),
+                      )
+                    : null,
               ),
             ],
+            const HelpButton(topic: 'プロジェクト詳細画面'),
+            PopupMenuButton<String>(
+              enabled: !_movingToTrash,
+              icon: const Icon(Icons.more_vert),
+              onSelected: (action) async {
+                switch (action) {
+                  case 'export':
+                    context.push('/export/${widget.projectId}');
+                  case 'rename':
+                    _showRenameDialog(context, project.name);
+                  case 'duplicate':
+                    // 画面の言語の「(コピー)」。複製先のフォルダに同じ名前の
+                    // 複製があれば番号を付ける（ホームの複製・貼り付けと同じく、
+                    // 数える作品はサービスが渡す）。名前は複製を一覧へ加える
+                    // 直前の一覧で決める（素材を写している間にもう一度押しても
+                    // 同じ名前にしない）。この画面に残るので、できた複製の名前を
+                    // 知らせる（ホームの複製と同じ）。
+                    await duplicateProjectWithNotice(
+                      context,
+                      projectService,
+                      widget.projectId,
+                      namer: (name, taken) =>
+                          numberedCopyName(l10n, name, taken),
+                    );
+                  case 'move':
+                    _showMoveToFolderDialog(context, projectService);
+                  case 'materials':
+                    context.push('/materials/${widget.projectId}');
+                  case 'delete':
+                    // お気に入り登録中は削除できない。断りは前の断りだけを
+                    // 取り下げて出す（続けて押しても積み重ならない。ホームの
+                    // メニューと同じ）。
+                    if (project.isFavorite) {
+                      showTrashRefusedSnackBar(
+                        ScaffoldMessenger.of(context),
+                        l10n.commonFavoriteDeleteBlocked,
+                      );
+                    } else {
+                      if (_movingToTrash) return;
+                      setState(() => _movingToTrash = true);
+                      // ホームの一覧と同じく、保存できたらその場で元に戻せる。
+                      final messenger = ScaffoldMessenger.of(context);
+                      final saved = await runProjectTrashAction(
+                        context,
+                        () => projectService.deleteProject(widget.projectId),
+                      );
+                      if (!mounted || !context.mounted) return;
+                      if (saved) {
+                        showMovedToTrashSnackBar(
+                          messenger,
+                          l10n,
+                          projectService,
+                          [widget.projectId],
+                        );
+                        context.pop();
+                      } else {
+                        setState(() => _movingToTrash = false);
+                      }
+                    }
+                }
+              },
+              itemBuilder: (_) => [
+                // タイムラインを開かなくても詳細から直接書き出せるようにする
+                // （所有者の依頼、2026-12-10）。
+                PopupMenuItem(
+                  value: 'export',
+                  child: Text(l10n.timelineExportMenuItem),
+                ),
+                PopupMenuItem(value: 'rename', child: Text(l10n.commonRename)),
+                PopupMenuItem(
+                  value: 'duplicate',
+                  child: Text(l10n.themeDuplicateAction),
+                ),
+                PopupMenuItem(
+                  value: 'move',
+                  child: Text(l10n.folderMoveToTitle),
+                ),
+                PopupMenuItem(
+                  value: 'materials',
+                  child: Text(l10n.materialListTitle),
+                ),
+                const PopupMenuDivider(),
+                PopupMenuItem(
+                  value: 'delete',
+                  // メニューの文字色のまま、印のアイコンと文で知らせる。
+                  child: MenuActionLabel(
+                    icon: Icons.delete_outline,
+                    label: l10n.projectDetailTrashMenuItem,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        body: desktopCentered(
+          context,
+          SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+            child: PcTwoColumn(
+              left: leftSection,
+              right: rightSection,
+              leftFlex: 6,
+              rightFlex: 5,
+              verticalGap: 14,
+            ),
           ),
+          maxWidth: pc ? pcContentMaxWidth(context) : null,
         ),
       ),
     );

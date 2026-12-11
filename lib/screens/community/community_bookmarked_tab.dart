@@ -9,6 +9,7 @@ import '../../services/community_preview_service.dart';
 import '../../services/community_service.dart';
 import '../../utils/color_contrast.dart';
 import '../../widgets/collection_tile_layout.dart';
+import '../../widgets/pc_layout.dart';
 import '../../widgets/empty_state_placeholder.dart';
 import 'community_edit_feedback.dart';
 import 'community_error_text.dart';
@@ -409,14 +410,22 @@ class _CommunityBookmarkedTabState extends State<CommunityBookmarkedTab> {
                           onPressed: () =>
                               setState(() => _ascending = !_ascending),
                         ),
-                        CommunityWorkViewButton(
-                          key: const Key('communityBookmarksTileSizeButton'),
-                          tooltip: l10n.communityTileSize,
-                          iconColor: paperMenuButtonInk(context),
-                          detail: widget.detail,
-                          size: widget.viewSize,
-                          onChanged: widget.onViewChanged,
-                        ),
+                        if (isPcLayout(context))
+                          CommunityWorkViewSegment(
+                            key: const Key('communityBookmarksTileSizeSegment'),
+                            detail: widget.detail,
+                            size: widget.viewSize,
+                            onChanged: widget.onViewChanged,
+                          )
+                        else
+                          CommunityWorkViewButton(
+                            key: const Key('communityBookmarksTileSizeButton'),
+                            tooltip: l10n.communityTileSize,
+                            iconColor: paperMenuButtonInk(context),
+                            detail: widget.detail,
+                            size: widget.viewSize,
+                            onChanged: widget.onViewChanged,
+                          ),
                       ],
                     ),
                   ),

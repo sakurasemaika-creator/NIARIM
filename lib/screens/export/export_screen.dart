@@ -748,7 +748,9 @@ class _ExportScreenState extends State<ExportScreen> {
       context,
       LayoutBuilder(
         builder: (context, constraints) {
-          const padding = EdgeInsets.fromLTRB(16, 16, 16, 20);
+          // 末尾は固定の「書き出し開始」段のすぐ上で切れて見えないよう
+          // 下に余白を取る。
+          const padding = EdgeInsets.fromLTRB(16, 16, 16, 40);
           const columnGap = 20.0;
           final columnWidth =
               (constraints.maxWidth - padding.horizontal - columnGap) / 2;

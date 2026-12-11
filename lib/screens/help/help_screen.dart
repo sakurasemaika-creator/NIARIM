@@ -8,6 +8,7 @@ import '../../widgets/menu_surface.dart';
 import '../../widgets/app_tutorial.dart';
 import '../../utils/name_collation.dart';
 import '../../widgets/responsive.dart';
+import '../../widgets/pc_layout.dart';
 import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/grouped_sheet.dart';
 import '../../widgets/keep_together_text.dart';
@@ -66,6 +67,9 @@ class _HelpScreenState extends State<HelpScreen>
   /// internal Japanese key, so it is not put in the search box.
   String? _topic;
   bool _topicChecked = false;
+
+  /// PCのマスター・ディテールで選んでいる項目。
+  String? _selectedTopicKey;
 
   @override
   void didChangeDependencies() {
@@ -779,6 +783,246 @@ class _HelpScreenState extends State<HelpScreen>
         );
       }
     }
+    final searchField = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+      child: Focus(
+        canRequestFocus: false,
+        onKeyEvent: (_, event) {
+          final composing = _searchController.value.composing;
+          if (event is KeyDownEvent &&
+              event.logicalKey == LogicalKeyboardKey.escape &&
+              _searchQuery.isNotEmpty &&
+              (!composing.isValid || composing.isCollapsed)) {
+            _clearSearch();
+            return KeyEventResult.handled;
+          }
+          return KeyEventResult.ignored;
+        },
+        child: TextField(
+          controller: _searchController,
+          focusNode: _searchFocus,
+          textInputAction: TextInputAction.search,
+          // 欄はカードの色（メニューの背景色）で塗るので、打った字・ヒント・
+          // アイコンもメニューの文字色（用紙の文字色だと、メニューだけ暗い
+          // テーマで読めなかった）。
+          style: TextStyle(color: menuSurfaceScheme(context).onSurface),
+          decoration: InputDecoration(
+            labelText: l10n.helpSearchHint,
+            labelStyle: searchLabelStyle,
+            floatingLabelStyle: searchLabelStyle.copyWith(
+              shadows: themeFieldLabelHalo(context),
+            ),
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: _searchQuery.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: l10n.projectListClearSearch,
+                    onPressed: _clearSearch,
+                    icon: const Icon(Icons.clear),
+                  ),
+            prefixIconColor: menuSurfaceScheme(context).onSurfaceVariant,
+            filled: true,
+            // 検索欄も面と同じ色・細い縁（面の色は2種類だけ）。
+            fillColor:
+                Theme.of(context).cardTheme.color ??
+                Theme.of(context).colorScheme.surface,
+            border: _searchBorder(context),
+            enabledBorder: _searchBorder(context),
+            isDense: true,
+          ),
+          onChanged: _updateSearch,
+        ),
+      ),
+    );
+    if (isPcLayout(context)) {
+      // PCでは左に項目の一覧、右に選んだ項目の説明（マスター・ディテール）。
+      final selectedKey =
+          _selectedTopicKey ??
+          _topic ??
+          (filtered.isEmpty ? null : filtered.first.topicKey);
+      final selected = entries
+          .where((e) => e.topicKey == selectedKey)
+          .firstOrNull;
+      return Scaffold(
+        appBar: widget.embedded
+            ? null
+            : AppBar(title: FitOrHideTitle(l10n.helpScreenTitle)),
+        body: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              width: 420,
+              child: Column(
+                children: [
+                  searchField,
+                  Expanded(
+                    child: filtered.isEmpty
+                        ? Center(
+                            child: Semantics(
+                              liveRegion: true,
+                              child: Text(
+                                l10n.helpNoResults,
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          )
+                        : ListView.builder(
+                            controller: _resultsScroll,
+                            padding: const EdgeInsets.only(bottom: 12),
+                            itemCount: rows.length + (showHeader ? 1 : 0),
+                            itemBuilder: (context, index) {
+                              if (showHeader && index == 0) {
+                                if (showTutorial) {
+                                  return const _TutorialEntry();
+                                }
+                                return Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    4,
+                                    16,
+                                    6,
+                                  ),
+                                  child: Semantics(
+                                    liveRegion: true,
+                                    child: Text(
+                                      l10n.helpSearchResultCount(
+                                        filtered.length,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }
+                              final row = rows[showHeader ? index - 1 : index];
+                              final header = row.header;
+                              if (header != null) {
+                                return Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    32,
+                                    20,
+                                    32,
+                                    8,
+                                  ),
+                                  child: Semantics(
+                                    header: true,
+                                    child: Text(
+                                      header,
+                                      style: localizedHeadingStyle(
+                                        context,
+                                        TextStyle(
+                                          fontSize: 13,
+                                          height: 1.35,
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }
+                              final entry = row.entry!;
+                              final summary = _firstSentence(entry.description);
+                              return Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                ),
+                                child: SheetListSegment(
+                                  first: row.first,
+                                  last: row.last,
+                                  child: ListTile(
+                                    key: ValueKey(entry.topicKey),
+                                    selected: entry.topicKey == selectedKey,
+                                    title: messageText(
+                                      entry.title,
+                                      keepLineStarts: true,
+                                      keepLastPhrase: true,
+                                      keep: _listedWords(entry.title),
+                                      style: localizedHeadingStyle(
+                                        context,
+                                        const TextStyle(
+                                          fontSize: 15,
+                                          height: 1.3,
+                                        ),
+                                      ),
+                                    ),
+                                    subtitle: row.showCategory
+                                        ? Text(entry.category)
+                                        : summary.length <
+                                              entry.description.length
+                                        ? Text(
+                                            summary,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                          )
+                                        : null,
+                                    trailing: entry.topicKey == selectedKey
+                                        ? const Icon(Icons.chevron_right)
+                                        : null,
+                                    onTap: () => setState(
+                                      () => _selectedTopicKey = entry.topicKey,
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            ),
+            const VerticalDivider(width: 1),
+            Expanded(
+              child: selected == null
+                  ? Center(child: Text(l10n.helpNoResults))
+                  : SingleChildScrollView(
+                      key: const Key('helpDetailPane'),
+                      padding: const EdgeInsets.fromLTRB(32, 24, 32, 40),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 720),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              selected.category,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Semantics(
+                              header: true,
+                              child: messageText(
+                                selected.title,
+                                keepLineStarts: true,
+                                keepLastPhrase: true,
+                                keep: _listedWords(selected.title),
+                                style: localizedHeadingStyle(
+                                  context,
+                                  const TextStyle(
+                                    fontSize: 22,
+                                    height: 1.35,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              selected.description,
+                              style: const TextStyle(fontSize: 15, height: 1.7),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+            ),
+          ],
+        ),
+      );
+    }
     return Scaffold(
       appBar: widget.embedded
           ? null
@@ -787,59 +1031,7 @@ class _HelpScreenState extends State<HelpScreen>
         context,
         Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-              child: Focus(
-                canRequestFocus: false,
-                onKeyEvent: (_, event) {
-                  final composing = _searchController.value.composing;
-                  if (event is KeyDownEvent &&
-                      event.logicalKey == LogicalKeyboardKey.escape &&
-                      _searchQuery.isNotEmpty &&
-                      (!composing.isValid || composing.isCollapsed)) {
-                    _clearSearch();
-                    return KeyEventResult.handled;
-                  }
-                  return KeyEventResult.ignored;
-                },
-                child: TextField(
-                  controller: _searchController,
-                  focusNode: _searchFocus,
-                  textInputAction: TextInputAction.search,
-                  // 欄はカードの色（メニューの背景色）で塗るので、打った字・ヒント・
-                  // アイコンもメニューの文字色（用紙の文字色だと、メニューだけ暗い
-                  // テーマで読めなかった）。
-                  style: TextStyle(color: menuSurfaceScheme(context).onSurface),
-                  decoration: InputDecoration(
-                    labelText: l10n.helpSearchHint,
-                    labelStyle: searchLabelStyle,
-                    floatingLabelStyle: searchLabelStyle.copyWith(
-                      shadows: themeFieldLabelHalo(context),
-                    ),
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _searchQuery.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: l10n.projectListClearSearch,
-                            onPressed: _clearSearch,
-                            icon: const Icon(Icons.clear),
-                          ),
-                    prefixIconColor: menuSurfaceScheme(
-                      context,
-                    ).onSurfaceVariant,
-                    filled: true,
-                    // 検索欄も面と同じ色・細い縁（面の色は2種類だけ）。
-                    fillColor:
-                        Theme.of(context).cardTheme.color ??
-                        Theme.of(context).colorScheme.surface,
-                    border: _searchBorder(context),
-                    enabledBorder: _searchBorder(context),
-                    isDense: true,
-                  ),
-                  onChanged: _updateSearch,
-                ),
-              ),
-            ),
+            searchField,
             if (_topic != null && _searchQuery.isEmpty)
               TextButton(
                 onPressed: () => setState(() => _topic = null),

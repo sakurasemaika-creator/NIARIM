@@ -35,6 +35,7 @@ import '../../widgets/ad_banner_mock_widget.dart';
 import '../../widgets/ad_processing_scope.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/responsive.dart';
+import '../../widgets/pc_layout.dart';
 import 'community_error_text.dart';
 import '../../utils/app_error_reporter.dart';
 import '../../utils/progress_display.dart';
@@ -1898,6 +1899,458 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       minimumSize: const Size.fromHeight(52),
       padding: const EdgeInsets.symmetric(horizontal: 20),
     );
+    // PCでは左に題名・説明、右に動画・サムネイル・公開設定の2カラム。
+    final leftSection = <Widget>[
+      TextField(
+        key: const Key('communityPostTitle'),
+        controller: _titleController,
+        enabled: !_busy && (retainedVideoId == null || canEditUploadedMetadata),
+        onChanged: canEditUploadedMetadata
+            ? (value) => _savePendingMetadata(title: value)
+            : null,
+        maxLength: 100,
+        decoration: InputDecoration(
+          labelText: l10n.communityPostTitleLabel,
+          border: const OutlineInputBorder(),
+        ),
+      ),
+      CommunityPostCopyButton(
+        key: const Key('copyNiarimTitleToYoutube'),
+        source: _titleController,
+        destination: _youtubeTitleController,
+        enabled: !_busy && !_restoringPending && retainedVideoId == null,
+        maxLength: 100,
+        label: CommunityWorkMetadataLabels.of(context).copyTitleToYoutube,
+        onError: _showCopyError,
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        key: const Key('communityPostYoutubeTitle'),
+        controller: _youtubeTitleController,
+        enabled: !_busy && retainedVideoId == null,
+        maxLength: 100,
+        decoration: InputDecoration(
+          labelText: CommunityWorkMetadataLabels.of(context).youtubeTitle,
+          border: const OutlineInputBorder(),
+        ),
+      ),
+      CommunityPostCopyButton(
+        key: const Key('copyYoutubeTitleToNiarim'),
+        source: _youtubeTitleController,
+        destination: _titleController,
+        enabled: !_busy && !_restoringPending && retainedVideoId == null,
+        maxLength: 100,
+        label: CommunityWorkMetadataLabels.of(context).copyTitleToNiarim,
+        onError: _showCopyError,
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        key: const Key('communityPostDescription'),
+        controller: _descriptionController,
+        enabled: !_busy && (retainedVideoId == null || canEditUploadedMetadata),
+        onChanged: canEditUploadedMetadata
+            ? (value) => _savePendingMetadata(description: value)
+            : null,
+        minLines: 2,
+        maxLines: 5,
+        maxLength: 2000,
+        decoration: InputDecoration(
+          labelText: CommunityWorkMetadataLabels.of(context).description,
+          hintText: CommunityWorkMetadataLabels.of(context).descriptionHint,
+          border: const OutlineInputBorder(),
+        ),
+      ),
+      // The same note as the settings screen's edit dialog: only
+      // the NIARIM side changes here, never YouTube's.
+      if (canEditUploadedMetadata) ...[
+        const SizedBox(height: 6),
+        wordsText(
+          context,
+          CommunityWorkMetadataLabels.of(context).info,
+          key: const Key('communityPostUploadedMetadataNote'),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+      CommunityPostCopyButton(
+        key: const Key('copyNiarimDescriptionToYoutube'),
+        source: _descriptionController,
+        destination: _youtubeDescriptionController,
+        enabled: !_busy && !_restoringPending && retainedVideoId == null,
+        maxLength: 5000,
+        youtubeDescription: true,
+        label: CommunityWorkMetadataLabels.of(context).copyDescriptionToYoutube,
+        onError: _showCopyError,
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        key: const Key('communityPostYoutubeDescription'),
+        controller: _youtubeDescriptionController,
+        enabled: !_busy && retainedVideoId == null,
+        minLines: 2,
+        maxLines: 5,
+        maxLength: 5000,
+        decoration: InputDecoration(
+          labelText: CommunityWorkMetadataLabels.of(context).youtubeDescription,
+          hintText: CommunityWorkMetadataLabels.of(
+            context,
+          ).youtubeDescriptionHint,
+          border: const OutlineInputBorder(),
+        ),
+      ),
+      CommunityPostCopyButton(
+        key: const Key('copyYoutubeDescriptionToNiarim'),
+        source: _youtubeDescriptionController,
+        destination: _descriptionController,
+        enabled: !_busy && !_restoringPending && retainedVideoId == null,
+        maxLength: 2000,
+        label: CommunityWorkMetadataLabels.of(context).copyDescriptionToNiarim,
+        onError: _showCopyError,
+      ),
+    ];
+    final rightSection = <Widget>[
+      const SizedBox(height: 12),
+      OutlinedButton.icon(
+        key: const Key('communityPostPickVideo'),
+        onPressed: _busy || retainedVideoId != null ? null : _pickVideo,
+        icon: const Icon(Icons.video_file_outlined),
+        label: Text(
+          _videoFile == null
+              ? l10n.communityPostPickVideo
+              : _videoFile!.path.split(Platform.pathSeparator).last,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+      if (_videoFile == null && retainedVideoId == null) ...[
+        const SizedBox(height: 6),
+        wordsText(
+          context,
+          l10n.communityPostVideoHint,
+          key: const Key('communityPostVideoHint'),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+      const SizedBox(height: 12),
+      Text(
+        l10n.communityPostThumbnailHeading,
+        style: Theme.of(context).textTheme.titleSmall,
+      ),
+      const SizedBox(height: 6),
+      if (_thumbnailFile != null) ...[
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.file(
+            _thumbnailFile!,
+            key: const Key('communityPostThumbnailPreview'),
+            height: 155,
+            fit: BoxFit.contain,
+            errorBuilder: (_, _, _) =>
+                Text(l10n.communityPostThumbnailUnreadable),
+          ),
+        ),
+        const SizedBox(height: 6),
+        if (_thumbnailApplied) Text(l10n.communityPostThumbnailApplied),
+      ] else
+        Text(l10n.communityPostThumbnailAutoHint),
+      const SizedBox(height: 6),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          OutlinedButton.icon(
+            key: const Key('communityPostChooseThumbnail'),
+            onPressed: _busy || _thumbnailApplied ? null : _pickThumbnail,
+            icon: const Icon(Icons.image_outlined),
+            label: Text(l10n.communityPostThumbnailPickImage),
+          ),
+          OutlinedButton.icon(
+            key: const Key('communityPostChooseVideoFrame'),
+            onPressed: _busy || _videoFile == null || _thumbnailApplied
+                ? null
+                : _pickVideoFrame,
+            icon: const Icon(Icons.movie_filter_outlined),
+            label: Text(l10n.communityPostThumbnailPickFrame),
+          ),
+          if (_thumbnailFile != null && !_thumbnailApplied)
+            TextButton(
+              onPressed: _busy
+                  ? null
+                  : () => setState(() => _thumbnailFile = null),
+              child: Text(l10n.communityPostThumbnailUseAuto),
+            ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      // 作品広場の横画面・縦画面のどちらに出すか。動画の縦横比から
+      // 選んだ側が初めから選ばれていて、投稿する人は選び直せる
+      // （所有者の判断、2026-12-01）。読み終えるまでは押せない。
+      if (_videoFile != null || retainedVideoId != null) ...[
+        const SizedBox(height: 4),
+        Text(
+          l10n.communityOrientationTitle,
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+        const SizedBox(height: 6),
+        CommunityOrientationSwitch(
+          keyPrefix: 'communityPostOrientation',
+          padding: EdgeInsets.zero,
+          value: _isShort
+              ? CommunityOrientation.portrait
+              : CommunityOrientation.landscape,
+          onChanged:
+              _busy || _orientationChecking || _registrationClosed != null
+              ? null
+              : (side) => _chooseOrientation(
+                  side.isPortrait,
+                  retained: retainedVideoId != null,
+                ),
+        ),
+        if (!_orientationChecking) ...[
+          const SizedBox(height: 4),
+          wordsText(
+            context,
+            switch (_detectedPortrait) {
+              null => l10n.communityOrientationHelp,
+              final detected when detected == _isShort =>
+                l10n.communityPostOrientationDetected,
+              _ => l10n.communityPostOrientationDiffers,
+            },
+            key: const Key('communityPostOrientationNote'),
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+        ],
+        const SizedBox(height: 8),
+      ],
+      Builder(
+        builder: (context) {
+          final labels = CommunityPostVisibilityLabels.of(context);
+          final canChange = !_busy && retainedVideoId == null;
+          return RadioGroup<String>(
+            groupValue: _youtubePrivacyStatus,
+            onChanged: (value) {
+              if (canChange && value != null) {
+                setState(() => _youtubePrivacyStatus = value);
+              }
+            },
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  labels.heading,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                const SizedBox(height: 6),
+                RadioListTile<String>(
+                  key: const Key('communityPostYouTubeUnlisted'),
+                  contentPadding: EdgeInsets.zero,
+                  value: 'unlisted',
+                  enabled: canChange,
+                  title: Text(labels.unlistedTitle),
+                  subtitle: Text(labels.unlistedHelp),
+                ),
+                RadioListTile<String>(
+                  key: const Key('communityPostYouTubePublic'),
+                  contentPadding: EdgeInsets.zero,
+                  value: 'public',
+                  enabled: canChange,
+                  title: Text(labels.publicTitle),
+                  subtitle: Text(labels.publicHelp),
+                ),
+                RadioListTile<String>(
+                  key: const Key('communityPostYouTubePrivate'),
+                  contentPadding: EdgeInsets.zero,
+                  value: 'private',
+                  enabled: canChange,
+                  title: Text(l10n.communityPostVisibilityPrivateTitle),
+                  subtitle: Text(l10n.communityPostVisibilityPrivateHelp),
+                ),
+                RadioListTile<String>(
+                  key: const Key('communityPostYouTubeScheduled'),
+                  contentPadding: EdgeInsets.zero,
+                  value: 'scheduled',
+                  enabled: canChange,
+                  title: Text(l10n.communityPostVisibilityScheduledTitle),
+                  subtitle: Text(l10n.communityPostVisibilityScheduledHelp),
+                ),
+                if (_youtubePrivacyStatus == 'scheduled')
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _scheduledPublishAt == null
+                              ? l10n.communityPostScheduleUnset
+                              : l10n.communityPostScheduleAt(
+                                  _scheduledPublishAt!.toLocal(),
+                                ),
+                          key: const Key('communityPostScheduleLabel'),
+                        ),
+                        const SizedBox(height: 6),
+                        OutlinedButton.icon(
+                          key: const Key('communityPostChooseSchedule'),
+                          onPressed: canChange ? _pickSchedule : null,
+                          icon: const Icon(Icons.schedule),
+                          label: Text(
+                            _scheduledPublishAt == null
+                                ? l10n.communityPostScheduleChoose
+                                : l10n.communityPostScheduleChange,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (_youtubePrivacyStatus == 'unlisted')
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Text(
+                      labels.unlistedDisclosure,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+      if (!_restoringPending && retainedVideoId == null) ...[
+        _YoutubeDeclaration(
+          key: const Key('communityYoutubeSyntheticMedia'),
+          question: l10n.communityPostYoutubeSyntheticQuestion,
+          help: l10n.communityPostYoutubeSyntheticHelp,
+          value: _youtubeContainsSyntheticMedia,
+          enabled: !_busy,
+          onChanged: (value) => _setYoutubeDeclarations(synthetic: value),
+        ),
+        _YoutubeDeclaration(
+          key: const Key('communityYoutubeMadeForKids'),
+          question: l10n.communityPostYoutubeKidsQuestion,
+          help: l10n.communityPostYoutubeKidsHelp,
+          value: _youtubeMadeForKids,
+          enabled: !_busy,
+          onChanged: (value) => _setYoutubeDeclarations(madeForKids: value),
+        ),
+      ] else if (retainedVideoId != null)
+        Text(l10n.communityPostYoutubeDeclarationsStudio),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        value: _containsGenerativeAiImageOrVideo,
+        onChanged: _busy
+            ? null
+            : (value) async {
+                setState(() => _containsGenerativeAiImageOrVideo = value);
+                if (retainedVideoId != null) {
+                  final prefs = await SharedPreferences.getInstance();
+                  await prefs.setBool(_pendingAiImageVideoKey, value);
+                }
+              },
+        title: Text(l10n.communityContainsGenerativeAiImageVideo),
+        subtitle: Text(l10n.communityContainsGenerativeAiImageVideoHelp),
+      ),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        value: _isNiarimPublished,
+        onChanged: _busy
+            ? null
+            : (value) async {
+                setState(() => _isNiarimPublished = value);
+                if (retainedVideoId != null) {
+                  final prefs = await SharedPreferences.getInstance();
+                  await prefs.setBool(_pendingPublishedKey, value);
+                }
+              },
+        title: Text(l10n.communityPostShowInPlaza),
+        subtitle: Text(l10n.communityPostShowInPlazaHelp),
+      ),
+      if (retainedVideoId != null) ...[
+        const SizedBox(height: 8),
+        Card(
+          color: scheme.secondaryContainer,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.cloud_done_outlined,
+                      color: scheme.onSecondaryContainer,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        [
+                          l10n.communityPostUploadedHeading,
+                          l10n.communityYoutubeVideoIdLabel(retainedVideoId),
+                          if (_uploadAccountEmail case final email?)
+                            l10n.communityPostUploadedAccount(email),
+                          if (!registrationClosed) l10n.communityPostNoReupload,
+                        ].join('\n'),
+                        style: TextStyle(color: scheme.onSecondaryContainer),
+                      ),
+                    ),
+                  ],
+                ),
+                // Closed: the action bar's only button cancels.
+                if (!registrationClosed) ...[
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: _busy ? null : _discardPendingUpload,
+                      child: Text(l10n.communityPostDiscardPending),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
+      if (_busy && retainedVideoId == null) ...[
+        const SizedBox(height: 12),
+        // YouTubeへのアップロードは数分かかることがある。アップロード
+        // の間は、無料会員の画面の上にバナー広告を出す（メイキング
+        // の書き出しと同じ仕組み。ふだんの投稿画面には出さない）。
+        if (_status == _PostStatus.uploading)
+          AdProcessingScope(
+            child: LinearProgressIndicator(
+              value: _progress > 0 ? displayProgressValue(_progress) : null,
+            ),
+          )
+        else
+          LinearProgressIndicator(
+            value: _progress > 0 ? displayProgressValue(_progress) : null,
+          ),
+      ],
+      if (_restoringPending) ...[
+        const SizedBox(height: 12),
+        const LinearProgressIndicator(),
+      ],
+      if (_status != null) ...[
+        const SizedBox(height: 12),
+        Text(
+          _statusText(l10n, _status!),
+          style: TextStyle(color: scheme.onSurfaceVariant),
+        ),
+      ],
+      if (_error != null) ...[
+        const SizedBox(height: 8),
+        IconNotice.caution(
+          l10n.communityPostErrorLabel(_errorText(l10n, _error!)),
+          key: _errorNoticeKey,
+          liveRegion: true,
+          keep: _errorKeep(l10n, _error!),
+        ),
+      ],
+      const SizedBox(height: 20),
+    ];
     return PopScope(
       canPop: !_busy && !_hasUnsavedInput,
       onPopInvokedWithResult: (didPop, _) {
@@ -1937,7 +2390,9 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
               heightFactor: 1,
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  maxWidth: desktopCenteredMaxWidth(context),
+                  maxWidth: isPcLayout(context)
+                      ? pcContentMaxWidth(context)
+                      : desktopCenteredMaxWidth(context),
                 ),
                 child: Padding(
                   padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 16, 10),
@@ -1985,519 +2440,15 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
         body: desktopCentered(
           context,
           SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  key: const Key('communityPostTitle'),
-                  controller: _titleController,
-                  enabled:
-                      !_busy &&
-                      (retainedVideoId == null || canEditUploadedMetadata),
-                  onChanged: canEditUploadedMetadata
-                      ? (value) => _savePendingMetadata(title: value)
-                      : null,
-                  maxLength: 100,
-                  decoration: InputDecoration(
-                    labelText: l10n.communityPostTitleLabel,
-                    border: const OutlineInputBorder(),
-                  ),
-                ),
-                CommunityPostCopyButton(
-                  key: const Key('copyNiarimTitleToYoutube'),
-                  source: _titleController,
-                  destination: _youtubeTitleController,
-                  enabled:
-                      !_busy && !_restoringPending && retainedVideoId == null,
-                  maxLength: 100,
-                  label: CommunityWorkMetadataLabels.of(
-                    context,
-                  ).copyTitleToYoutube,
-                  onError: _showCopyError,
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  key: const Key('communityPostYoutubeTitle'),
-                  controller: _youtubeTitleController,
-                  enabled: !_busy && retainedVideoId == null,
-                  maxLength: 100,
-                  decoration: InputDecoration(
-                    labelText: CommunityWorkMetadataLabels.of(
-                      context,
-                    ).youtubeTitle,
-                    border: const OutlineInputBorder(),
-                  ),
-                ),
-                CommunityPostCopyButton(
-                  key: const Key('copyYoutubeTitleToNiarim'),
-                  source: _youtubeTitleController,
-                  destination: _titleController,
-                  enabled:
-                      !_busy && !_restoringPending && retainedVideoId == null,
-                  maxLength: 100,
-                  label: CommunityWorkMetadataLabels.of(
-                    context,
-                  ).copyTitleToNiarim,
-                  onError: _showCopyError,
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  key: const Key('communityPostDescription'),
-                  controller: _descriptionController,
-                  enabled:
-                      !_busy &&
-                      (retainedVideoId == null || canEditUploadedMetadata),
-                  onChanged: canEditUploadedMetadata
-                      ? (value) => _savePendingMetadata(description: value)
-                      : null,
-                  minLines: 2,
-                  maxLines: 5,
-                  maxLength: 2000,
-                  decoration: InputDecoration(
-                    labelText: CommunityWorkMetadataLabels.of(
-                      context,
-                    ).description,
-                    hintText: CommunityWorkMetadataLabels.of(
-                      context,
-                    ).descriptionHint,
-                    border: const OutlineInputBorder(),
-                  ),
-                ),
-                // The same note as the settings screen's edit dialog: only
-                // the NIARIM side changes here, never YouTube's.
-                if (canEditUploadedMetadata) ...[
-                  const SizedBox(height: 6),
-                  wordsText(
-                    context,
-                    CommunityWorkMetadataLabels.of(context).info,
-                    key: const Key('communityPostUploadedMetadataNote'),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-                CommunityPostCopyButton(
-                  key: const Key('copyNiarimDescriptionToYoutube'),
-                  source: _descriptionController,
-                  destination: _youtubeDescriptionController,
-                  enabled:
-                      !_busy && !_restoringPending && retainedVideoId == null,
-                  maxLength: 5000,
-                  youtubeDescription: true,
-                  label: CommunityWorkMetadataLabels.of(
-                    context,
-                  ).copyDescriptionToYoutube,
-                  onError: _showCopyError,
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  key: const Key('communityPostYoutubeDescription'),
-                  controller: _youtubeDescriptionController,
-                  enabled: !_busy && retainedVideoId == null,
-                  minLines: 2,
-                  maxLines: 5,
-                  maxLength: 5000,
-                  decoration: InputDecoration(
-                    labelText: CommunityWorkMetadataLabels.of(
-                      context,
-                    ).youtubeDescription,
-                    hintText: CommunityWorkMetadataLabels.of(
-                      context,
-                    ).youtubeDescriptionHint,
-                    border: const OutlineInputBorder(),
-                  ),
-                ),
-                CommunityPostCopyButton(
-                  key: const Key('copyYoutubeDescriptionToNiarim'),
-                  source: _youtubeDescriptionController,
-                  destination: _descriptionController,
-                  enabled:
-                      !_busy && !_restoringPending && retainedVideoId == null,
-                  maxLength: 2000,
-                  label: CommunityWorkMetadataLabels.of(
-                    context,
-                  ).copyDescriptionToNiarim,
-                  onError: _showCopyError,
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  key: const Key('communityPostPickVideo'),
-                  onPressed: _busy || retainedVideoId != null
-                      ? null
-                      : _pickVideo,
-                  icon: const Icon(Icons.video_file_outlined),
-                  label: Text(
-                    _videoFile == null
-                        ? l10n.communityPostPickVideo
-                        : _videoFile!.path.split(Platform.pathSeparator).last,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                if (_videoFile == null && retainedVideoId == null) ...[
-                  const SizedBox(height: 6),
-                  wordsText(
-                    context,
-                    l10n.communityPostVideoHint,
-                    key: const Key('communityPostVideoHint'),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 12),
-                Text(
-                  l10n.communityPostThumbnailHeading,
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                const SizedBox(height: 6),
-                if (_thumbnailFile != null) ...[
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.file(
-                      _thumbnailFile!,
-                      key: const Key('communityPostThumbnailPreview'),
-                      height: 155,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, _, _) =>
-                          Text(l10n.communityPostThumbnailUnreadable),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  if (_thumbnailApplied)
-                    Text(l10n.communityPostThumbnailApplied),
-                ] else
-                  Text(l10n.communityPostThumbnailAutoHint),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    OutlinedButton.icon(
-                      key: const Key('communityPostChooseThumbnail'),
-                      onPressed: _busy || _thumbnailApplied
-                          ? null
-                          : _pickThumbnail,
-                      icon: const Icon(Icons.image_outlined),
-                      label: Text(l10n.communityPostThumbnailPickImage),
-                    ),
-                    OutlinedButton.icon(
-                      key: const Key('communityPostChooseVideoFrame'),
-                      onPressed:
-                          _busy || _videoFile == null || _thumbnailApplied
-                          ? null
-                          : _pickVideoFrame,
-                      icon: const Icon(Icons.movie_filter_outlined),
-                      label: Text(l10n.communityPostThumbnailPickFrame),
-                    ),
-                    if (_thumbnailFile != null && !_thumbnailApplied)
-                      TextButton(
-                        onPressed: _busy
-                            ? null
-                            : () => setState(() => _thumbnailFile = null),
-                        child: Text(l10n.communityPostThumbnailUseAuto),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                // 作品広場の横画面・縦画面のどちらに出すか。動画の縦横比から
-                // 選んだ側が初めから選ばれていて、投稿する人は選び直せる
-                // （所有者の判断、2026-12-01）。読み終えるまでは押せない。
-                if (_videoFile != null || retainedVideoId != null) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    l10n.communityOrientationTitle,
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                  const SizedBox(height: 6),
-                  CommunityOrientationSwitch(
-                    keyPrefix: 'communityPostOrientation',
-                    padding: EdgeInsets.zero,
-                    value: _isShort
-                        ? CommunityOrientation.portrait
-                        : CommunityOrientation.landscape,
-                    onChanged:
-                        _busy ||
-                            _orientationChecking ||
-                            _registrationClosed != null
-                        ? null
-                        : (side) => _chooseOrientation(
-                            side.isPortrait,
-                            retained: retainedVideoId != null,
-                          ),
-                  ),
-                  if (!_orientationChecking) ...[
-                    const SizedBox(height: 4),
-                    wordsText(
-                      context,
-                      switch (_detectedPortrait) {
-                        null => l10n.communityOrientationHelp,
-                        final detected when detected == _isShort =>
-                          l10n.communityPostOrientationDetected,
-                        _ => l10n.communityPostOrientationDiffers,
-                      },
-                      key: const Key('communityPostOrientationNote'),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 8),
-                ],
-                Builder(
-                  builder: (context) {
-                    final labels = CommunityPostVisibilityLabels.of(context);
-                    final canChange = !_busy && retainedVideoId == null;
-                    return RadioGroup<String>(
-                      groupValue: _youtubePrivacyStatus,
-                      onChanged: (value) {
-                        if (canChange && value != null) {
-                          setState(() => _youtubePrivacyStatus = value);
-                        }
-                      },
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            labels.heading,
-                            style: Theme.of(context).textTheme.titleSmall,
-                          ),
-                          const SizedBox(height: 6),
-                          RadioListTile<String>(
-                            key: const Key('communityPostYouTubeUnlisted'),
-                            contentPadding: EdgeInsets.zero,
-                            value: 'unlisted',
-                            enabled: canChange,
-                            title: Text(labels.unlistedTitle),
-                            subtitle: Text(labels.unlistedHelp),
-                          ),
-                          RadioListTile<String>(
-                            key: const Key('communityPostYouTubePublic'),
-                            contentPadding: EdgeInsets.zero,
-                            value: 'public',
-                            enabled: canChange,
-                            title: Text(labels.publicTitle),
-                            subtitle: Text(labels.publicHelp),
-                          ),
-                          RadioListTile<String>(
-                            key: const Key('communityPostYouTubePrivate'),
-                            contentPadding: EdgeInsets.zero,
-                            value: 'private',
-                            enabled: canChange,
-                            title: Text(
-                              l10n.communityPostVisibilityPrivateTitle,
-                            ),
-                            subtitle: Text(
-                              l10n.communityPostVisibilityPrivateHelp,
-                            ),
-                          ),
-                          RadioListTile<String>(
-                            key: const Key('communityPostYouTubeScheduled'),
-                            contentPadding: EdgeInsets.zero,
-                            value: 'scheduled',
-                            enabled: canChange,
-                            title: Text(
-                              l10n.communityPostVisibilityScheduledTitle,
-                            ),
-                            subtitle: Text(
-                              l10n.communityPostVisibilityScheduledHelp,
-                            ),
-                          ),
-                          if (_youtubePrivacyStatus == 'scheduled')
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    _scheduledPublishAt == null
-                                        ? l10n.communityPostScheduleUnset
-                                        : l10n.communityPostScheduleAt(
-                                            _scheduledPublishAt!.toLocal(),
-                                          ),
-                                    key: const Key(
-                                      'communityPostScheduleLabel',
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  OutlinedButton.icon(
-                                    key: const Key(
-                                      'communityPostChooseSchedule',
-                                    ),
-                                    onPressed: canChange ? _pickSchedule : null,
-                                    icon: const Icon(Icons.schedule),
-                                    label: Text(
-                                      _scheduledPublishAt == null
-                                          ? l10n.communityPostScheduleChoose
-                                          : l10n.communityPostScheduleChange,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          if (_youtubePrivacyStatus == 'unlisted')
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 4),
-                              child: Text(
-                                labels.unlistedDisclosure,
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                            ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-                if (!_restoringPending && retainedVideoId == null) ...[
-                  _YoutubeDeclaration(
-                    key: const Key('communityYoutubeSyntheticMedia'),
-                    question: l10n.communityPostYoutubeSyntheticQuestion,
-                    help: l10n.communityPostYoutubeSyntheticHelp,
-                    value: _youtubeContainsSyntheticMedia,
-                    enabled: !_busy,
-                    onChanged: (value) =>
-                        _setYoutubeDeclarations(synthetic: value),
-                  ),
-                  _YoutubeDeclaration(
-                    key: const Key('communityYoutubeMadeForKids'),
-                    question: l10n.communityPostYoutubeKidsQuestion,
-                    help: l10n.communityPostYoutubeKidsHelp,
-                    value: _youtubeMadeForKids,
-                    enabled: !_busy,
-                    onChanged: (value) =>
-                        _setYoutubeDeclarations(madeForKids: value),
-                  ),
-                ] else if (retainedVideoId != null)
-                  Text(l10n.communityPostYoutubeDeclarationsStudio),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: _containsGenerativeAiImageOrVideo,
-                  onChanged: _busy
-                      ? null
-                      : (value) async {
-                          setState(
-                            () => _containsGenerativeAiImageOrVideo = value,
-                          );
-                          if (retainedVideoId != null) {
-                            final prefs = await SharedPreferences.getInstance();
-                            await prefs.setBool(_pendingAiImageVideoKey, value);
-                          }
-                        },
-                  title: Text(l10n.communityContainsGenerativeAiImageVideo),
-                  subtitle: Text(
-                    l10n.communityContainsGenerativeAiImageVideoHelp,
-                  ),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: _isNiarimPublished,
-                  onChanged: _busy
-                      ? null
-                      : (value) async {
-                          setState(() => _isNiarimPublished = value);
-                          if (retainedVideoId != null) {
-                            final prefs = await SharedPreferences.getInstance();
-                            await prefs.setBool(_pendingPublishedKey, value);
-                          }
-                        },
-                  title: Text(l10n.communityPostShowInPlaza),
-                  subtitle: Text(l10n.communityPostShowInPlazaHelp),
-                ),
-                if (retainedVideoId != null) ...[
-                  const SizedBox(height: 8),
-                  Card(
-                    color: scheme.secondaryContainer,
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.cloud_done_outlined,
-                                color: scheme.onSecondaryContainer,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  [
-                                    l10n.communityPostUploadedHeading,
-                                    l10n.communityYoutubeVideoIdLabel(
-                                      retainedVideoId,
-                                    ),
-                                    if (_uploadAccountEmail case final email?)
-                                      l10n.communityPostUploadedAccount(email),
-                                    if (!registrationClosed)
-                                      l10n.communityPostNoReupload,
-                                  ].join('\n'),
-                                  style: TextStyle(
-                                    color: scheme.onSecondaryContainer,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          // Closed: the action bar's only button cancels.
-                          if (!registrationClosed) ...[
-                            const SizedBox(height: 8),
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: TextButton(
-                                onPressed: _busy ? null : _discardPendingUpload,
-                                child: Text(l10n.communityPostDiscardPending),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-                if (_busy && retainedVideoId == null) ...[
-                  const SizedBox(height: 12),
-                  // YouTubeへのアップロードは数分かかることがある。アップロード
-                  // の間は、無料会員の画面の上にバナー広告を出す（メイキング
-                  // の書き出しと同じ仕組み。ふだんの投稿画面には出さない）。
-                  if (_status == _PostStatus.uploading)
-                    AdProcessingScope(
-                      child: LinearProgressIndicator(
-                        value: _progress > 0
-                            ? displayProgressValue(_progress)
-                            : null,
-                      ),
-                    )
-                  else
-                    LinearProgressIndicator(
-                      value: _progress > 0
-                          ? displayProgressValue(_progress)
-                          : null,
-                    ),
-                ],
-                if (_restoringPending) ...[
-                  const SizedBox(height: 12),
-                  const LinearProgressIndicator(),
-                ],
-                if (_status != null) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    _statusText(l10n, _status!),
-                    style: TextStyle(color: scheme.onSurfaceVariant),
-                  ),
-                ],
-                if (_error != null) ...[
-                  const SizedBox(height: 8),
-                  IconNotice.caution(
-                    l10n.communityPostErrorLabel(_errorText(l10n, _error!)),
-                    key: _errorNoticeKey,
-                    liveRegion: true,
-                    keep: _errorKeep(l10n, _error!),
-                  ),
-                ],
-                const SizedBox(height: 20),
-              ],
+            // 末尾は固定の投稿段のすぐ上で切れて見えないよう余白を取る。
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+            child: PcTwoColumn(
+              left: leftSection,
+              right: rightSection,
+              verticalGap: 12,
             ),
           ),
+          maxWidth: isPcLayout(context) ? pcContentMaxWidth(context) : null,
         ),
       ),
     );

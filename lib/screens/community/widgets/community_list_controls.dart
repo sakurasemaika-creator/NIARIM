@@ -85,3 +85,54 @@ List<CommunityWork> sortCommunityWorks(
     return ascending ? order : -order;
   });
 }
+
+/// PC用の表示切替セグメント（詳細・大・中・小を常設で出す）。
+class CommunityWorkViewSegment extends StatelessWidget {
+  const CommunityWorkViewSegment({
+    super.key,
+    required this.detail,
+    required this.size,
+    required this.onChanged,
+    this.allowDetail = true,
+  });
+
+  final bool detail;
+  final CollectionViewSize size;
+  final ValueChanged<CommunityWorkView> onChanged;
+  final bool allowDetail;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final selected = detail
+        ? CommunityWorkView.detail
+        : CommunityWorkView.values.firstWhere((v) => v.tileSize == size);
+    return SegmentedButton<CommunityWorkView>(
+      showSelectedIcon: false,
+      style: const ButtonStyle(
+        visualDensity: VisualDensity.compact,
+        tapTargetSize: MaterialTapTargetSize.padded,
+        padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8)),
+      ),
+      segments: [
+        if (allowDetail)
+          ButtonSegment(
+            value: CommunityWorkView.detail,
+            icon: const Icon(Icons.view_agenda_outlined, size: 18),
+            label: Text(l10n.homeViewModeDetail),
+          ),
+        for (final view in CommunityWorkView.values.skip(1))
+          ButtonSegment(
+            value: view,
+            label: Text(switch (view.tileSize!) {
+              CollectionViewSize.large => l10n.homeViewModeLarge,
+              CollectionViewSize.medium => l10n.homeViewModeMedium,
+              CollectionViewSize.small => l10n.homeViewModeSmall,
+            }),
+          ),
+      ],
+      selected: {selected},
+      onSelectionChanged: (selection) => onChanged(selection.first),
+    );
+  }
+}

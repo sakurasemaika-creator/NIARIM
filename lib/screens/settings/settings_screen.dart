@@ -18,7 +18,25 @@ import '../../widgets/labeled_slider.dart';
 import '../../widgets/premium_lock_widget.dart';
 import '../../widgets/app_toast_messenger.dart';
 import '../../widgets/responsive.dart';
+import '../../widgets/pc_layout.dart';
 import '../../widgets/fallback_back_button.dart';
+import '../autofill/autofill_preset_screen.dart';
+import 'bucket_fill_settings_screen.dart';
+import 'community_notification_settings_screen.dart';
+import 'error_log_screen.dart';
+import 'font_settings_screen.dart';
+import 'gesture_settings_screen.dart';
+import 'license_screen.dart';
+import 'pen_settings_screen.dart';
+import 'performance_settings_screen.dart';
+import 'privacy_policy_screen.dart';
+import 'shortcut_settings_screen.dart';
+import 'storage_screen.dart';
+import 'theme_settings_screen.dart';
+import 'transfer_screen.dart';
+import 'watermark_settings_screen.dart';
+import 'widget_settings_screen.dart';
+import 'workspace_settings_screen.dart';
 import '../../widgets/scrollable_sheet_body.dart';
 import '../../widgets/help_button.dart';
 import '../../config/font_fallback.dart';
@@ -40,6 +58,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _searchController = TextEditingController();
   bool _showSearch = false;
   String _query = '';
+
+  // PCのマスター・ディテールで選んでいる項目（nullは先頭の項目）。
+  String? _selectedTitle;
+  Widget Function()? _selectedDetail;
+  void Function()? _selectedAction;
+  String? _selectedSubtitle;
+  IconData? _selectedIcon;
+
+  void _selectEntry({
+    required String title,
+    required Widget Function()? detail,
+    required void Function() action,
+    String? subtitle,
+    IconData? icon,
+  }) {
+    setState(() {
+      _selectedTitle = title;
+      _selectedDetail = detail;
+      _selectedAction = action;
+      _selectedSubtitle = subtitle;
+      _selectedIcon = icon;
+    });
+    // 右側に出せない項目（シート・ダイアログ・外部リンク）は今までどおり
+    // その場で開く。
+    if (detail == null) action();
+  }
 
   @override
   void initState() {
@@ -205,6 +249,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         subtitle: l10n.settingsBasicSubtitle,
         keywords: 'fps 言語 描画領域初期値',
         onTap: _showBasicSettings,
+        detail: null,
       ),
       (
         // 容量・重さに影響する設定（Undo回数・ゴミ箱自動削除等）は全て
@@ -216,6 +261,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         keywords:
             '品質 タイルキャッシュ 低品質 中品質 高品質 カスタム オニオンスキン 傾き検知 undo ゴミ箱 削除 performance quality cache',
         onTap: () => context.push('/settings/performance'),
+        detail: () => const PerformanceSettingsScreen(),
       ),
       (
         icon: Icons.touch_app,
@@ -224,6 +270,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         subtitle: l10n.settingsGestureSubtitle,
         keywords: 'タップ スワイプ 長押し ペンボタン gesture tap swipe',
         onTap: () => context.push('/settings/gestures'),
+        detail: () => const GestureSettingsScreen(),
       ),
       (
         icon: Icons.keyboard,
@@ -232,6 +279,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         subtitle: l10n.settingsShortcutSubtitle,
         keywords: 'ショートカット キーボード 左手デバイス キー割り当て shortcut keyboard key',
         onTap: () => context.push('/settings/shortcuts'),
+        detail: () => const ShortcutSettingsScreen(),
       ),
       (
         icon: Icons.edit,
@@ -241,6 +289,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         keywords:
             '筆圧 傾き ペンボタン 筆圧カーブ 手ぶれ補正 手振れ 補正 スムージング pen pressure tilt stabilization smoothing',
         onTap: () => context.push('/settings/pen'),
+        detail: () => const PenSettingsScreen(),
       ),
       (
         icon: Icons.desktop_windows,
@@ -249,6 +298,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         subtitle: l10n.settingsWorkspaceSubtitle,
         keywords: 'ツールバー パネル配置 右利き 左利き dex デックス workspace toolbar panel',
         onTap: () => context.push('/settings/workspace'),
+        detail: () => const WorkspaceSettingsScreen(),
       ),
       (
         icon: Icons.format_color_fill,
@@ -257,6 +307,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         subtitle: l10n.settingsBucketSubtitle,
         keywords: 'バケツ 塗り つぶし 許容誤差 拡張 隙間 線の下 bucket fill tolerance expand',
         onTap: () => context.push('/settings/bucket'),
+        detail: () => const BucketFillSettingsScreen(),
       ),
       (
         // 自動塗りプリセットを制作関連の設定から管理する。
@@ -266,6 +317,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         subtitle: l10n.tipsAutofillPresetTitle,
         keywords: '制作 自動塗り パーツ 色セット プリセット autofill presets',
         onTap: () => context.push('/autofill-presets'),
+        detail: () => const AutofillPresetScreen(),
       ),
       (
         icon: Icons.widgets_outlined,
@@ -274,6 +326,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         subtitle: l10n.widgetSettingsSubtitle,
         keywords: 'ウィジェット ホーム画面 widget home screen 作品 色',
         onTap: () => context.push('/settings/widget'),
+        detail: () => const WidgetSettingsScreen(),
       ),
       (
         icon: Icons.palette,
@@ -282,6 +335,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         subtitle: l10n.settingsThemeSubtitle,
         keywords: 'テーマ 配色 ベースカラー アクセントカラー theme color',
         onTap: () => context.push('/settings/theme'),
+        detail: () => const ThemeSettingsScreen(),
       ),
       (
         icon: Icons.notifications_outlined,
@@ -292,6 +346,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         subtitle: l10n.settingsNotificationsSubtitle,
         keywords: '通知 プッシュ この端末 push notifications device',
         onTap: () => context.push(communityNotificationSettingsRoute),
+        detail: () => const CommunityNotificationSettingsScreen(),
       ),
       // 無料会員はMaterialのlockアイコンで表示
       (
@@ -301,6 +356,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         subtitle: l10n.settingsWatermarkSubtitle,
         keywords: 'ウォーターマーク premium プレミアム watermark',
         onTap: _showWatermarkSetting,
+        detail: watermarkAvailable
+            ? () => const WatermarkSettingsScreen()
+            : null,
       ),
       (
         icon: Icons.import_export,
@@ -309,6 +367,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         subtitle: l10n.settingsTransferSubtitle,
         keywords: '引き継ぎ エクスポート インポート 他端末 niatra transfer export import',
         onTap: () => context.push('/settings/transfer'),
+        detail: () => const TransferScreen(),
       ),
       // 容量削減（以前は引き出しにしか無く、設定で「容量」「初期化」と探しても
       // 見つからなかった）。
@@ -320,6 +379,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         keywords:
             '容量 空き容量 ストレージ 整理 ゴミ箱を空にする 全データを削除 初期化 リセット storage space erase reset',
         onTap: () => context.push('/storage'),
+        detail: () => const StorageScreen(),
       ),
       (
         icon: Icons.font_download_outlined,
@@ -328,6 +388,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         subtitle: l10n.settingsFontSubtitle,
         keywords: 'フォント ttf otf font',
         onTap: () => context.push('/settings/fonts'),
+        detail: () => const FontSettingsScreen(),
       ),
       (
         icon: Icons.lightbulb_outline,
@@ -336,6 +397,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         subtitle: l10n.settingsTipsResetSubtitle,
         keywords: '説明 吹き出し ヒント もう一度 再表示 リセット tips hint reset',
         onTap: _resetFeatureTips,
+        detail: null,
       ),
       (
         icon: Icons.bug_report_outlined,
@@ -344,6 +406,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         subtitle: l10n.settingsErrorLogSubtitle,
         keywords: 'エラー 不具合 報告 ログ コピー error log bug report copy',
         onTap: () => context.push('/settings/error-log'),
+        detail: () => const ErrorLogScreen(),
       ),
       (
         icon: Icons.support_agent_outlined,
@@ -352,6 +415,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         subtitle: _supportEmail,
         keywords: 'サポート メール support contact help',
         onTap: _showSupport,
+        detail: null,
       ),
       (
         icon: Icons.person_remove_outlined,
@@ -360,29 +424,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
         subtitle: l10n.settingsAccountDeletionSubtitle,
         keywords: 'アカウント 退会 削除 delete account',
         onTap: _openAccountDeletion,
+        detail: null,
       ),
     ];
     // 法務行も検索の対象にする。検索時は下部の法務シートが隠れるため、
     // 「プライバシー」「利用規約」で探しても 0 件になっていた。
     final legalEntries =
-        <({Key? key, String title, String keywords, void Function() onTap})>[
+        <
+          ({
+            Key? key,
+            String title,
+            String keywords,
+            void Function() onTap,
+            Widget Function()? detail,
+          })
+        >[
           (
             key: null,
             title: l10n.settingsTermsLicense,
             keywords: '利用規約 規約 ライセンス terms license',
             onTap: () => context.push('/settings/license'),
+            detail: () => const LicenseScreen(),
           ),
           (
             key: null,
             title: l10n.privacyPolicyScreenTitle,
             keywords: 'プライバシー 個人情報 privacy policy',
             onTap: () => context.push('/settings/privacy-policy'),
+            detail: () => const PrivacyPolicyScreen(),
           ),
           (
             key: const ValueKey('settingsCommerceDisclosureRow'),
             title: l10n.settingsCommerceDisclosure,
             keywords: '特定商取引法 特商法 商取引 事業者 表示 commerce disclosure',
             onTap: _openCommerceDisclosure,
+            detail: null,
           ),
         ];
     final filteredLegal = legalEntries
@@ -402,96 +478,246 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     nameMatches(e.keywords, _query),
               )
               .toList();
-    return Scaffold(
-      appBar: AppBar(
-        // 履歴が無いとき（直接開いたとき）はホームへ戻れるようにする。
-        leading: const FallbackBackButton(fallbackPath: '/home'),
-        title: _showSearch
-            ? TextField(
-                controller: _searchController,
-                autofocus: true,
-                decoration: InputDecoration(
-                  hintText: l10n.settingsSearchHint,
-                  border: InputBorder.none,
+    final pc = isPcLayout(context);
+    final selectedTitle = _selectedTitle ?? entries.first.title;
+    final selectedDetail = _selectedTitle == null
+        ? entries.first.detail
+        : _selectedDetail;
+    // PCの右側（ディテール）。子画面はそのまま埋め込む（戻る矢印は
+    // 内側のNavigatorが1枚だけなので出ない）。埋め込めない項目は
+    // 名前と説明と開くボタンを出す。
+    final detailPane = selectedDetail != null
+        ? Navigator(
+            key: ValueKey('settingsDetail-$selectedTitle'),
+            onGenerateRoute: (_) =>
+                MaterialPageRoute<void>(builder: (_) => selectedDetail()),
+          )
+        : Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_selectedIcon != null)
+                      Icon(
+                        _selectedIcon,
+                        size: 40,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    const SizedBox(height: 12),
+                    Text(
+                      selectedTitle,
+                      textAlign: TextAlign.center,
+                      style: localizedHeadingStyle(
+                        context,
+                        const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    if (_selectedSubtitle != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        _selectedSubtitle!,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      key: const Key('settingsDetailOpenButton'),
+                      onPressed: _selectedAction ?? entries.first.onTap,
+                      child: Text(selectedTitle),
+                    ),
+                  ],
                 ),
-              )
-            : FitOrHideTitle(l10n.settingsScreenTitle),
-        actions: [
-          const HelpButton(),
-          IconButton(
-            icon: Icon(_showSearch ? Icons.close : Icons.search),
-            tooltip: _showSearch ? l10n.commonClose : l10n.commonSearch,
-            onPressed: () => setState(() {
-              _showSearch = !_showSearch;
-              if (!_showSearch) _searchController.clear();
-            }),
-          ),
-        ],
-      ),
-      body: desktopCentered(
-        context,
-        filtered.isEmpty && filteredLegal.isEmpty
-            ? Center(
-                child: Text(
-                  l10n.settingsNoResults,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              )
-            : ListView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                children: [
-                  for (final (i, group) in [
-                    for (final g in _SettingsGroup.values)
-                      if (filtered.any((e) => e.group == g)) g,
-                  ].indexed) ...[
-                    if (i > 0) const SizedBox(height: 24),
-                    GroupedSheet(
-                      title: group.title(l10n),
-                      children: [
-                        for (final e in filtered)
-                          if (e.group == group)
-                            SheetRow(
-                              icon: e.icon,
-                              title: e.title,
-                              subtitle: e.subtitle,
-                              onTap: e.onTap,
-                            ),
-                      ],
-                    ),
-                  ],
-                  if (_query.isEmpty) ...[
-                    const SizedBox(height: 24),
-                    GroupedSheet(
-                      children: [
-                        SheetRow(
-                          title: l10n.settingsTermsLicense,
-                          onTap: () => context.push('/settings/license'),
-                        ),
-                        SheetRow(
-                          title: l10n.privacyPolicyScreenTitle,
-                          onTap: () => context.push('/settings/privacy-policy'),
-                        ),
-                        SheetRow(
-                          key: const ValueKey('settingsCommerceDisclosureRow'),
-                          title: l10n.settingsCommerceDisclosure,
-                          onTap: _openCommerceDisclosure,
-                        ),
-                      ],
-                    ),
-                  ],
-                  if (filteredLegal.isNotEmpty) ...[
-                    const SizedBox(height: 24),
-                    GroupedSheet(
-                      children: [
-                        for (final e in filteredLegal)
-                          SheetRow(key: e.key, title: e.title, onTap: e.onTap),
-                      ],
-                    ),
-                  ],
-                ],
               ),
+            ),
+          );
+    final settingsList = filtered.isEmpty && filteredLegal.isEmpty
+        ? Center(
+            child: Text(
+              l10n.settingsNoResults,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          )
+        : ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            children: [
+              for (final (i, group) in [
+                for (final g in _SettingsGroup.values)
+                  if (filtered.any((e) => e.group == g)) g,
+              ].indexed) ...[
+                if (i > 0) const SizedBox(height: 24),
+                GroupedSheet(
+                  title: group.title(l10n),
+                  children: [
+                    for (final e in filtered)
+                      if (e.group == group)
+                        SheetRow(
+                          icon: e.icon,
+                          title: e.title,
+                          subtitle: e.subtitle,
+                          trailing: pc && e.title == selectedTitle
+                              ? Icon(
+                                  Icons.check,
+                                  color: AccentTextTheme.of(context),
+                                )
+                              : null,
+                          showChevron: pc && e.title == selectedTitle
+                              ? false
+                              : null,
+                          onTap: pc
+                              ? () => _selectEntry(
+                                  title: e.title,
+                                  detail: e.detail,
+                                  action: e.onTap,
+                                  subtitle: e.subtitle,
+                                  icon: e.icon,
+                                )
+                              : e.onTap,
+                        ),
+                  ],
+                ),
+              ],
+              if (_query.isEmpty) ...[
+                const SizedBox(height: 24),
+                GroupedSheet(
+                  children: [
+                    for (final e in legalEntries)
+                      SheetRow(
+                        key: e.key,
+                        title: e.title,
+                        trailing: pc && e.title == selectedTitle
+                            ? Icon(
+                                Icons.check,
+                                color: AccentTextTheme.of(context),
+                              )
+                            : null,
+                        showChevron: pc && e.title == selectedTitle
+                            ? false
+                            : null,
+                        onTap: pc
+                            ? () => _selectEntry(
+                                title: e.title,
+                                detail: e.detail,
+                                action: e.onTap,
+                              )
+                            : e.onTap,
+                      ),
+                  ],
+                ),
+              ],
+              if (filteredLegal.isNotEmpty) ...[
+                const SizedBox(height: 24),
+                GroupedSheet(
+                  children: [
+                    for (final e in filteredLegal)
+                      SheetRow(
+                        key: e.key,
+                        title: e.title,
+                        trailing: pc && e.title == selectedTitle
+                            ? Icon(
+                                Icons.check,
+                                color: AccentTextTheme.of(context),
+                              )
+                            : null,
+                        showChevron: pc && e.title == selectedTitle
+                            ? false
+                            : null,
+                        onTap: pc
+                            ? () => _selectEntry(
+                                title: e.title,
+                                detail: e.detail,
+                                action: e.onTap,
+                              )
+                            : e.onTap,
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          );
+    return PcRailShell(
+      current: PcDestination.settings,
+      child: Scaffold(
+        appBar: AppBar(
+          // 履歴が無いとき（直接開いたとき）はホームへ戻れるようにする。
+          leading: const FallbackBackButton(fallbackPath: '/home'),
+          title: pc
+              ? Row(
+                  children: [
+                    FitOrHideTitle(l10n.settingsScreenTitle),
+                    const SizedBox(width: 24),
+                    // 検索欄はPCでは常設。
+                    Flexible(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 420),
+                        child: SizedBox(
+                          height: 40,
+                          child: TextField(
+                            key: const Key('settingsSearchInput'),
+                            controller: _searchController,
+                            textAlignVertical: TextAlignVertical.center,
+                            decoration: InputDecoration(
+                              hintText: l10n.settingsSearchHint,
+                              prefixIcon: const Icon(Icons.search, size: 20),
+                              isDense: true,
+                              border: const OutlineInputBorder(
+                                borderRadius: BorderRadius.all(
+                                  Radius.circular(20),
+                                ),
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                )
+              : _showSearch
+              ? TextField(
+                  controller: _searchController,
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    hintText: l10n.settingsSearchHint,
+                    border: InputBorder.none,
+                  ),
+                )
+              : FitOrHideTitle(l10n.settingsScreenTitle),
+          actions: [
+            const HelpButton(),
+            if (!pc)
+              IconButton(
+                icon: Icon(_showSearch ? Icons.close : Icons.search),
+                tooltip: _showSearch ? l10n.commonClose : l10n.commonSearch,
+                onPressed: () => setState(() {
+                  _showSearch = !_showSearch;
+                  if (!_showSearch) _searchController.clear();
+                }),
+              ),
+          ],
+        ),
+        body: pc
+            ? Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(width: 400, child: settingsList),
+                  const VerticalDivider(width: 1),
+                  Expanded(child: detailPane),
+                ],
+              )
+            : desktopCentered(context, settingsList),
       ),
     );
   }

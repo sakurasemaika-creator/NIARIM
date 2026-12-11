@@ -41,7 +41,10 @@ class LoginBonusSignInBanner extends StatelessWidget {
     // 低い画面（高さ380未満：220・260・300・360の低い画面ではみ出した。
     // 390の横向きでは出す）と、大きな文字で狭い画面（文字2倍・幅400未満：
     // 320〜390幅で一覧が押し出された）。どちらも一覧を優先して出さない。
+    // 横向きで高さが足りない画面でも出さない（ヘッダーの段が画面の
+    // 半分近くを占め、一覧が数行しか見えなかった）。
     if (media.size.height < 380 ||
+        (media.size.width > media.size.height && media.size.height < 500) ||
         (media.textScaler.scale(1) >= 2.0 && media.size.width < 400)) {
       return const SizedBox.shrink();
     }
