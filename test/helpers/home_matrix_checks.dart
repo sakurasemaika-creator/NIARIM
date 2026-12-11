@@ -865,11 +865,22 @@ extension HomeMatrixChecks on HomeMatrix {
   }) {
     const rank = {'rail': 0, 'bar': 1, 'list': 2, 'fab': 3, 'drawer': 0};
     // Tabの1周はどこから始まってもよい（ホームの画面ノードから進むと
-    // 左レールは1周の最後に来る）。左レールの先頭から並べ直して見る。
-    final railAt = stops.indexWhere((s) => s.region == 'rail');
-    final ordered = railAt <= 0
+    // 左レールは1周の最後に来る。前のセルで止まった所が残っていると
+    // 上部バーの途中から始まり、一覧・浮かぶボタンの後に上部バーの
+    // 先頭へ回る）。レール、無ければ一覧・浮かぶボタンの後に来る
+    // 上部バーの先頭から並べ直して見る。
+    var startAt = stops.indexWhere((s) => s.region == 'rail');
+    if (startAt <= 0 && !drawer) {
+      startAt = stops.indexWhere(
+        (s) =>
+            s.region == 'bar' &&
+            stops.indexOf(s) > 0 &&
+            rank[stops[stops.indexOf(s) - 1].region]! > rank['bar']!,
+      );
+    }
+    final ordered = startAt <= 0
         ? stops
-        : [...stops.sublist(railAt), ...stops.sublist(0, railAt)];
+        : [...stops.sublist(startAt), ...stops.sublist(0, startAt)];
     final problems = <String>[];
     for (var i = 1; i < ordered.length; i++) {
       final a = ordered[i - 1];

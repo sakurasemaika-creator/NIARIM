@@ -193,25 +193,27 @@ class PresetStrokeRow extends StatelessWidget {
                   // 「细节…」と切れた）。
                   final scale = MediaQuery.textScalerOf(context).scale(1);
                   final nameColumn = 72 * scale;
+                  // 狭いドック（120px等）では名前の欄＋操作3つが1行に
+                  // 入らず右へはみ出した。名前の欄と操作（最大90px）・
+                  // 隙間が入る幅でなければ縦積みの形にする。
+                  final nameBox = nameWidth <= nameColumn
+                      ? math.min(
+                          nameColumn,
+                          math.max(nameWidth + 1, constraints.maxWidth * 0.45),
+                        )
+                      : nameWidth + 1;
                   final oneRow =
-                      nameWidth <= nameColumn ||
-                      (nameWidth <= 150 * scale &&
-                          constraints.maxWidth - nameWidth >= 150);
+                      constraints.maxWidth >= nameBox + 96 &&
+                      (nameWidth <= nameColumn ||
+                          (nameWidth <= 150 * scale &&
+                              constraints.maxWidth - nameWidth >= 150));
                   if (oneRow) {
                     return Row(
                       children: [
                         SizedBox(
                           // 測った幅ちょうどでは丸めで最後の字が「…」に
                           // 替わることがあるので1px足す。
-                          width: nameWidth <= nameColumn
-                              ? math.min(
-                                  nameColumn,
-                                  math.max(
-                                    nameWidth + 1,
-                                    constraints.maxWidth * 0.45,
-                                  ),
-                                )
-                              : nameWidth + 1,
+                          width: nameBox,
                           child: nameText,
                         ),
                         const SizedBox(width: 6),

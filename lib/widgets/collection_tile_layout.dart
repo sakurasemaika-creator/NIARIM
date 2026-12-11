@@ -96,7 +96,8 @@ const double kCollectionTileLargeExtent = 240;
 
 /// 画面の幅ごとの、カードの基準の幅（大・中・小）。スマホは大1列・中2列・
 /// 小3列。タブレット（画面の幅600〜999px）は800pxで3・4・7列、PC（1000px
-/// 以上）は1280pxで4・6・9列、1920pxで6・9・13列。広い画面ほど大と小の差を
+/// 以上）は一覧の幅1280pxで4・6・9列（ホームの窓1280pxでは左レール分を
+/// 引いて4・6・8列）、1920pxで6・9・13列。広い画面ほど大と小の差を
 /// 大きくする（PCで大のカードが小の2倍強の幅になる）。
 ({double large, double medium, double small}) _tileExtentsFor(
   double listWidth,

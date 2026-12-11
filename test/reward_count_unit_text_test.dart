@@ -278,7 +278,7 @@ List<String> _missionScreenTexts(String locale, int n) {
     'en' => [
       'Claim all',
       'Total ${c('day', 'days')}',
-      '${c('Opal', 'Opals')} each day',
+      'Today’s login bonus',
       'Logged in ${c('day', 'days')}',
       c('Opal', 'Opals'),
       'Sign in on ${c('day', 'days')} this week',
@@ -304,7 +304,7 @@ List<String> _missionScreenTexts(String locale, int n) {
     'es' => [
       'Reclamar todo',
       'Total ${c('día', 'días')}',
-      '${c('ópalo', 'ópalos')} al día',
+      'Bono de hoy',
       '${c('día', 'días')} de acceso',
       c('ópalo', 'ópalos'),
       'Inicia sesión ${c('día', 'días')} esta semana',
@@ -332,7 +332,7 @@ List<String> _missionScreenTexts(String locale, int n) {
     _ => [
       'Tout réclamer',
       'Total\u00a0: ${c('jour', 'jours')}',
-      '${c('opale', 'opales')} par jour',
+      'Bonus du jour',
       '${c('jour', 'jours')} de connexion',
       c('opale', 'opales'),
       'Se connecter ${c('jour', 'jours')} cette semaine',

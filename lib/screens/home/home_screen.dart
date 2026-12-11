@@ -1370,9 +1370,7 @@ class _HomeScreenState extends State<HomeScreen>
                           // 上部バー（メニューの面）の印。題・下段の中の
                           // ボタンにはAppBarの前景色が届かず、本文の文字色に
                           // なって面と同色で見えなかった。
-                          color: Theme.of(
-                            context,
-                          ).appBarTheme.foregroundColor,
+                          color: Theme.of(context).appBarTheme.foregroundColor,
                           // 押すとどちらで探すようになるか（印も同じ）。
                           tooltip: _searchByTag
                               ? l10n.homeSearchHint
@@ -4215,6 +4213,9 @@ class _TraversalStep {
   _HomeTraversalPolicy? policy;
   FocusNode? from;
   bool forward = true;
+
+  /// このTab・Shift+Tabで[_HomeTraversalPolicy._moveTo]を通ったか。
+  bool moved = false;
 }
 
 /// ホームの上部バーのボタン（戻る・表示サイズ・検索・メニュー・検索中の
@@ -4495,9 +4496,37 @@ class _HomeTraversalPolicy extends ReadingOrderTraversalPolicy {
   }) {
     _step
       ..from = from
-      ..forward = forward;
+      ..forward = forward
+      ..moved = false;
     try {
-      return step();
+      final result = step();
+      if (!_step.moved) {
+        // 一番最初（ロゴ）からShift+Tab・一番最後からTabで反対の端へ
+        // 回るときは、Flutterが親の範囲の既定の送り出しで移すため
+        // [_moveTo]を通らず、一覧の一番下のカードの︙が画面の下に
+        // 隠れたまま光った。フォーカスの移り変わりはこの時点ではまだ
+        // 反映されていないので、次のフレームで移った先を見て送り出す。
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final node = FocusManager.instance.primaryFocus;
+          if (node == null ||
+              node == from ||
+              node.context == null ||
+              !node.context!.mounted ||
+              !_insideHome(node.context)) {
+            return;
+          }
+          _step
+            ..from = from
+            ..forward = forward;
+          try {
+            _moveTo(node);
+          } finally {
+            _step.from = null;
+          }
+        });
+        SchedulerBinding.instance.scheduleFrame();
+      }
+      return result;
     } finally {
       _step.from = null;
     }
@@ -4509,7 +4538,17 @@ class _HomeTraversalPolicy extends ReadingOrderTraversalPolicy {
   /// 一番上からShift+Tabで戻ったとき浮かぶボタンの次が作ってある一番下の行に
   /// なり、まだ作っていない下の行（ko 360・24件で「Work 0〜2」）には後ろ向き
   /// では行けなかった。
+  static bool _insideHome(BuildContext? context) {
+    var found = false;
+    context?.visitAncestorElements((element) {
+      found = element.widget is HomeScreen;
+      return !found;
+    });
+    return found;
+  }
+
   void _moveTo(FocusNode node) {
+    _step.moved = true;
     final from = _step.from;
     final list = _listScrollableOf(node.context);
     if (from != null && list != null && !_inside(from.context, list)) {
@@ -4606,7 +4645,9 @@ class _HomeTraversalPolicy extends ReadingOrderTraversalPolicy {
       });
       (found ? inside : others).add(node);
     }
-    if (inside.isEmpty) return super.sortDescendants(descendants, currentNode);
+    // 一覧が読み込み中などで中身が空でも、下のレール優先の並べ替えは
+    // 効かせる（素の読む順だとレールが上部バーと混ざり、ロゴが最後に
+    // 来た。作品一覧の読み込み中・PC幅で起きた）。
     // 一覧の物は一覧の物だけで、それ以外はそれ以外だけで読む順に並べる。
     // まとめて並べると、一覧の上に浮かぶボタン（「一番上へ」・＋）が同じ
     // 高さの行の並びに混ざり、その高さに入った行の︙だけが同じ行の星より先に

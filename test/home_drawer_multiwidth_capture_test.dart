@@ -164,15 +164,23 @@ void main() {
               widget is FloatingActionButton &&
               widget.heroTag == 'shared-add-folder',
         );
-        expect(sharedAddFolderFab, findsOneWidget, reason: 'width $width');
-        final fab = tester.widget<FloatingActionButton>(sharedAddFolderFab);
-        final theme = FloatingActionButtonTheme.of(
-          tester.element(sharedAddFolderFab),
-        );
-        final shape = fab.shape ?? theme.shape;
-        expect(fab.elevation ?? theme.elevation, 0);
-        expect(shape, isA<CircleBorder>());
-        expect((shape! as CircleBorder).side, BorderSide.none);
+        // PC幅（1024以上）では浮かぶボタンではなくヘッダーの「追加」。
+        final pcLayout = width >= 1024;
+        final headerAdd = find.byKey(const Key('homeAddButton'));
+        if (pcLayout) {
+          expect(sharedAddFolderFab, findsNothing, reason: 'width $width');
+          expect(headerAdd, findsOneWidget, reason: 'width $width');
+        } else {
+          expect(sharedAddFolderFab, findsOneWidget, reason: 'width $width');
+          final fab = tester.widget<FloatingActionButton>(sharedAddFolderFab);
+          final theme = FloatingActionButtonTheme.of(
+            tester.element(sharedAddFolderFab),
+          );
+          final shape = fab.shape ?? theme.shape;
+          expect(fab.elevation ?? theme.elevation, 0);
+          expect(shape, isA<CircleBorder>());
+          expect((shape! as CircleBorder).side, BorderSide.none);
+        }
         await shot('04-shared-received');
         final receivedMenu = find.byKey(
           ValueKey('receivedShareMenu_${service.shared.single.id}'),
@@ -194,6 +202,10 @@ void main() {
           true,
         });
         expect(sharedAddFolderFab, findsNothing);
+        if (pcLayout) {
+          // 作成したものの一覧ではヘッダーの「追加」も出ない。
+          expect(headerAdd, findsNothing, reason: 'width $width');
+        }
         await shot('05-shared-created');
         expect(service.outgoingShares, isNotEmpty, reason: 'width $width');
         final outgoingMenu = find.byKey(

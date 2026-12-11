@@ -67,7 +67,8 @@ void main() {
     expect(extent, 36);
     expect(actionConstraints?.minWidth, 36);
     expect(actionConstraints?.maxHeight, 36);
-    expect(tester.getSize(find.byType(StrokeSamplePreview)).height, 20);
+    // PCドックの1行表示（34px程度）に合わせ、見本は18px。
+    expect(tester.getSize(find.byType(StrokeSamplePreview)).height, 18);
     expect(tester.takeException(), isNull);
   });
 

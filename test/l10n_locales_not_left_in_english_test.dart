@@ -60,6 +60,7 @@ const _sameInLocale = <String, Set<String>>{
     'filterInkPoolColor',
     'filterLevelsGamma',
     'helpPremiumEntryTitle',
+    'communityPlazaMenuPremiumPlan', // プランの名前（Premium）。
     'homeProjectMeta',
     'layerPanelBrightnessToAlphaColorButton',
     'onionSkinColorLabel',
@@ -100,6 +101,8 @@ const _sameInLocale = <String, Set<String>>{
     'commonOk',
     'commonPause',
     'communityFollowNotificationsTooltip',
+    'communityPlazaMenuTooltip', // Menu は仏語でも同じ綴り。
+    'communityPlazaMenuPremiumPlan', // プランの名前（Premium）。
 
     'communityVisibilityPublishedBadge',
     'creatorMissionActivityTitle',
