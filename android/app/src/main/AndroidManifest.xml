@@ -2,6 +2,15 @@
     xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- NIARIM never prompts for biometric/fingerprint authentication
+         (session storage uses the Android Keystore only). These normal
+         permissions arrive transitively via androidx.biometric (pulled in
+         by the Credential Manager stack used for Google sign-in); remove
+         them so the store listing does not imply biometric use. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC"
+        tools:node="remove" />
+    <uses-permission android:name="android.permission.USE_FINGERPRINT"
+        tools:node="remove" />
     <application
     android:label="@string/app_name"
     android:name="${applicationName}"
