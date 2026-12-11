@@ -165,6 +165,11 @@ class HsvColorWheel extends StatelessWidget {
                     width: squareSize,
                     height: squareSize,
                     child: Stack(
+                      // 彩度・明度が端（0や1）のとき、マーカーの中心が
+                      // 正方形の辺に来る。切り取ると丸が半分になるので、
+                      // 正方形の外へはみ出して丸全体を見せる（リングとの
+                      // 隙間に収まる）。
+                      clipBehavior: Clip.none,
                       children: [
                         Container(
                           decoration: BoxDecoration(
@@ -239,6 +244,7 @@ class HsvColorWheel extends StatelessWidget {
 
   Widget _marker(Color outlineColor) {
     return Container(
+      key: const ValueKey('color-picker-sv-marker'),
       width: 16,
       height: 16,
       decoration: BoxDecoration(
