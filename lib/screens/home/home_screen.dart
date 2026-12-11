@@ -2098,17 +2098,22 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   /// PCのヘッダーの「追加」ボタン（右の余白12px込み）が占める幅の見込み。
-  /// ラベルをボタンの書式（labelLarge）で測り、印24px・間8px・左右の
-  /// 余白40px・右の余白12pxと、測り違いの余裕8pxを足す。文字が大きい
-  /// ときは間と余白が実際に縮むので、見込みは実幅より大きい側になる。
+  /// ラベルを実際にボタンへ当たる書式（filledButtonThemeの太字の見出し書式）
+  /// で測り、印24px・間8px・左右の余白40px・右の余白12pxと、測り違いの
+  /// 余裕8pxを足す。labelLargeのまま測ると太字の実幅より狭く出て、1024px・
+  /// 文字2倍・frでは余裕8pxを使い切ってもなお4px足りず、タブが47pxに
+  /// 潰れた（全テスト#1656）。
   double _pcHeaderAddReserve(BuildContext context, AppLocalizations l10n) {
     final showsAdd =
         _currentTabIndex != 3 &&
         !_isSelectionMode &&
         !(_currentTabIndex == 2 && _sharedOutgoing);
     if (!showsAdd) return 0;
+    final theme = Theme.of(context);
     var style =
-        Theme.of(context).textTheme.labelLarge ?? const TextStyle(fontSize: 14);
+        theme.filledButtonTheme.style?.textStyle?.resolve(const {}) ??
+        theme.textTheme.labelLarge ??
+        const TextStyle(fontSize: 14);
     if (MediaQuery.boldTextOf(context)) {
       style = style.merge(const TextStyle(fontWeight: FontWeight.bold));
     }

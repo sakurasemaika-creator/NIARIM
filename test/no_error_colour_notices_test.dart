@@ -120,8 +120,9 @@ const _cautionAllowed = <String, int>{
   'lib/screens/rewards/opal_gifts.dart': 1,
   'lib/screens/rewards/reward_unlock_screen.dart': 1,
   'lib/screens/rewards/opal_earned_dialog.dart': 1,
-  // 書き出すフレームが無い・GIFが大きい知らせと、書き出しの失敗（やり直せる）。
-  'lib/screens/export/export_screen.dart': 3,
+  // 作品が見つからない・書き出すフレームが無い・GIFが大きい知らせと、
+  // 書き出しの失敗（何も失われず、やり直せる）。
+  'lib/screens/export/export_screen.dart': 4,
   'lib/screens/project/new_project_screen.dart': 1,
   'lib/screens/project/making_screen.dart': 2,
   'lib/screens/settings/error_log_screen.dart': 1,
