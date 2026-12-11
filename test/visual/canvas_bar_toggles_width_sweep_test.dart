@@ -186,8 +186,25 @@ void main() {
               findsWidgets,
             );
           }
+          // 高さ500px未満の横向きスマホでは、保存した開閉状態が無ければ
+          // フレーム一覧は最初から自動で畳まれている（描画領域を広げる
+          // 仕様）。その場合は矢印で一度開けることまで確かめてから畳む。
+          final stripInitiallyOpen = find
+              .byType(FrameStripWidget)
+              .evaluate()
+              .isNotEmpty;
+          expect(
+            stripInitiallyOpen,
+            !(size.width > size.height && size.height < 500),
+            reason: 'frame strip starts folded only on short landscape $size',
+          );
           await tester.tap(stripToggle);
           await settle(3);
+          if (!stripInitiallyOpen) {
+            expect(find.byType(FrameStripWidget), findsOneWidget);
+            await tester.tap(stripToggle);
+            await settle(3);
+          }
           expect(find.byType(FrameStripWidget), findsNothing);
           expect(
             tester.getRect(stripToggle).height,

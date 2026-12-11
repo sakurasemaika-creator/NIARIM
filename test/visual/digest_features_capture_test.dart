@@ -116,9 +116,21 @@ Future<bool> _dragListUntilBuilt(
   Finder scrollable, {
   int maxDrags = 20,
 }) async {
-  for (var i = 0; i < maxDrags && target.evaluate().isEmpty; i++) {
-    await tester.drag(scrollable, const Offset(0, -400));
+  if (target.evaluate().isNotEmpty) return true;
+  // PCのドックでは窓の高さが圧縮され、一覧の見える高さが数行分しか
+  // 無いことがある。400pxのドラッグでは上部近くにある行（網点50%等）を
+  // 通り過ぎ、確かめる前に行が破棄されて二度と現れなかった（英語PCで
+  // Tone0003が見つからなかった）。一覧の位置を小刻みに送り、行が
+  // 作られた時点で止める。
+  final position = tester.state<ScrollableState>(scrollable).position;
+  var offset = position.minScrollExtent;
+  for (var i = 0; i < maxDrags * 20 && target.evaluate().isEmpty; i++) {
+    position.jumpTo(
+      offset.clamp(position.minScrollExtent, position.maxScrollExtent),
+    );
     await tester.pump();
+    if (offset >= position.maxScrollExtent) break;
+    offset += 120;
   }
   return target.evaluate().isNotEmpty;
 }
