@@ -2572,6 +2572,7 @@ class _HomeScreenState extends State<HomeScreen>
         l10n,
         inFooter: true,
         compact: compact,
+        shortScreen: compact,
         sides: sides,
       );
     }
@@ -2582,6 +2583,7 @@ class _HomeScreenState extends State<HomeScreen>
         l10n,
         inFooter: false,
         compact: compact || mini,
+        shortScreen: compact,
         sides: sides,
       ),
     );
@@ -2592,6 +2594,7 @@ class _HomeScreenState extends State<HomeScreen>
     AppLocalizations l10n, {
     required bool inFooter,
     required bool compact,
+    required bool shortScreen,
     required EdgeInsets sides,
   }) {
     final creates =
@@ -2609,8 +2612,6 @@ class _HomeScreenState extends State<HomeScreen>
         ? ValueListenableBuilder<bool>(
             valueListenable: _projectsCanGoUp,
             builder: (context, canGoUp, _) {
-              // PCでは浮かぶボタンがこの矢印だけなので、出入りで並びの
-              // 高さが変わる。一覧の末尾の余白を測り直す。
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 _syncFloatingActionsClearance();
               });
@@ -2666,19 +2667,27 @@ class _HomeScreenState extends State<HomeScreen>
     } else {
       trailing = _buildCreateWorkFolderAction(context, l10n, compact: compact);
     }
+    // 浮かぶ並びの高さは、ボタンの出入り（PCの「↑」だけのとき）や
+    // mini化で変えない。高さが変わると一覧の末尾の余白を測り直して
+    // ホームごと組み立て直し、一番下まで送った直後に余白が延びて
+    // 最後の行が「↑」の下に入った。ボタンは下端にそろえる。
+    final row = Row(
+      key: inFooter ? null : _floatingActionsKey,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [leading, trailing],
+    );
     return SafeArea(
       top: false,
       minimum: EdgeInsets.fromLTRB(
         16 + sides.left,
         0,
         16 + sides.right,
-        compact ? 8 : 16,
+        shortScreen ? 8 : 16,
       ),
-      child: Row(
-        key: inFooter ? null : _floatingActionsKey,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [leading, trailing],
-      ),
+      child: inFooter
+          ? row
+          : SizedBox(height: shortScreen ? 40 : 56, child: row),
     );
   }
 

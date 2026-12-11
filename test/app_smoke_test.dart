@@ -1274,6 +1274,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull, reason: 'キャンバスモード（PC/DeX）への遷移で例外');
 
+    // 縦画面は片側ドックの並びで、使っていない左の列は細い帯にたたまれて
+    // リサイズハンドルが出ない。両側ドックの横画面にしてから確かめる。
+    tester.view.physicalSize = const Size(1600, 1000);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull, reason: '横画面への切り替えで例外');
+
     // 既定のドッキングパネル（ブラシ・カラーピッカー・レイヤー）が
     // 自動で開くため、_ResizeHandle（canvas_screen.dart内のprivateな
     // クラスで、ドッキング領域とキャンバスの境界に置かれる横方向
@@ -2628,7 +2634,14 @@ void main() {
     expect(tester.takeException(), isNull, reason: 'フォルダ作成ダイアログ表示で例外');
 
     const folderName = 'スモークテスト用フォルダ';
-    await tester.enterText(find.byType(TextField), folderName);
+    // PCの並びでは検索欄が常設されているので、ダイアログの中の欄を指定する。
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      folderName,
+    );
     await tester.pump(const Duration(milliseconds: 100));
     final createFolderFinder = find.text('作成');
     expect(createFolderFinder, findsWidgets);

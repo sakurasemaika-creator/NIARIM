@@ -568,8 +568,19 @@ void main() {
     }
     await tester.pump();
     final position = tester.state<ScrollableState>(list).position;
-    position.jumpTo((rowHeight * pick).clamp(0, position.maxScrollExtent));
-    await tester.pump();
+    // 行の高さはそろっていない（狭いドック・大きな文字では名前が折れて
+    // 操作が下へ回る行があり、最初の行の高さ×件数では選んだ行の手前にも
+    // 先にもずれる）。先頭から半画面ずつ送って、選んだ行を探す。
+    final viewport = tester.getSize(list).height;
+    for (
+      var offset = 0.0;
+      selectedPresetRow(list).evaluate().isEmpty &&
+          offset <= position.maxScrollExtent;
+      offset += viewport / 2
+    ) {
+      position.jumpTo(offset.clamp(0, position.maxScrollExtent));
+      await tester.pump();
+    }
     final selected = selectedPresetRow(list);
     expect(selected, findsOneWidget, reason: '$tab: no selected row');
     return selected;

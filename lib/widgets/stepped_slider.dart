@@ -140,6 +140,11 @@ class SteppedSlider extends StatelessWidget {
                 minus ? Icons.remove_circle_outline : Icons.add_circle_outline,
                 size: 22,
               ),
+              // 押せないときの色も周りの印の色から作る。既定（本文の文字色）
+              // のままだと、メニューの面（PCの帯など）で面と同色になった。
+              disabledColor: IconTheme.of(
+                context,
+              ).color?.withValues(alpha: 0.38),
               padding: EdgeInsets.zero,
               constraints: BoxConstraints.tightFor(
                 width: stepperExtent,

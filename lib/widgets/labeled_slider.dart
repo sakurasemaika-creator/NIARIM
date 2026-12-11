@@ -470,6 +470,8 @@ class LabeledRangeSlider extends StatelessWidget {
             minus ? Icons.remove_circle_outline : Icons.add_circle_outline,
             size: 22,
           ),
+          // 押せないときの色も周りの印の色から作る（SteppedSliderと同じ）。
+          disabledColor: IconTheme.of(context).color?.withValues(alpha: 0.38),
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints.tightFor(
             width: SteppedSlider.buttonExtent,
