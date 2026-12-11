@@ -13764,7 +13764,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get unsavedChangesBody =>
-      'Si vous revenez maintenant, votre saisie sera abandonnée sans être enregistrée. Revenir ?';
+      'Si vous revenez maintenant, votre saisie sera abandonnée sans être enregistrée. Revenir ?';
 
   @override
   String get unsavedChangesDiscard => 'Abandonner et revenir';
@@ -13787,7 +13787,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get communityPlazaMenuAddAccount => 'Ajouter un compte';
 
   @override
-  String get communityPlazaMenuInUse => 'En cours d\'utilisation';
+  String get communityPlazaMenuInUse => 'En cours d’utilisation';
 
   @override
   String get communityPlazaMenuFreePlan => 'Formule gratuite';
@@ -13810,7 +13810,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get communityPlazaMenuPremiumCheck => 'Vérifier l\'état du contrat';
+  String get communityPlazaMenuPremiumCheck => 'Vérifier l’état du contrat';
 
   @override
   String get communityPlazaMenuMuteSettingsSub => 'Mots, tags et utilisateurs';
