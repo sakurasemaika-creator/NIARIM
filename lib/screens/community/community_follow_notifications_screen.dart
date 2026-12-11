@@ -367,8 +367,11 @@ class _CommunityFollowNotificationsScreenState
                     ..._extra,
                   ];
                   if (items.isEmpty && !_scanHasMore && _nextPage == null) {
-                    return Center(
-                      child: Text(l10n.communityFollowNotificationsEmpty),
+                    // 未ログイン・取得失敗のときと同じ空の表示にする
+                    // （印と文。中央の文だけだと、読み込みに失敗した
+                    // ように見え、端末に残る節目の通知も隠れていた）。
+                    return _noticeWithLocalHistory(
+                      message: l10n.communityFollowNotificationsEmpty,
                     );
                   }
                   return ListView.separated(
