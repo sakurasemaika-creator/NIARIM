@@ -448,6 +448,10 @@ class _PerformanceSettingsScreenState extends State<PerformanceSettingsScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        // 横向きのスマホ（高さ390）では選択肢6つが入りきらないので、
+        // ゴミ箱の自動削除のダイアログと同じく中でスクロールさせる
+        // （無いと下の選択肢が切れてRenderFlexがはみ出した）。
+        scrollable: true,
         // popup-standard-close: タイトル行の右端へ寄せた閉じるボタン。
         // AlertDialogの`icon:`スロットへ入れると、Flutterが
         // タイトルを強制的に中央寄せにするため（dialog.dartの

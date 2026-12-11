@@ -854,7 +854,10 @@ class _ThemeSampleScreen extends StatelessWidget {
       body: SafeArea(
         child: Center(
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            // 下のギャラリーの操作バー（高さ54＋余白）に下のタイルが
+            // 隠れないよう、その分だけ下を空ける（320×568で
+            // 「作品をつくる」がバーに覆われていた）。
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 76),
             child: FittedBox(fit: BoxFit.scaleDown, child: arrangement),
           ),
         ),

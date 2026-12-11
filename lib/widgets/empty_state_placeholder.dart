@@ -249,7 +249,7 @@ class EmptyStatePlaceholder extends StatelessWidget {
         ),
         if (actionFirst && action != null) ...[
           const SizedBox(height: 16),
-          action!,
+          _action(),
         ],
         if (hint != null) ...[
           SizedBox(height: actionFirst ? 16 : 8),
@@ -260,10 +260,18 @@ class EmptyStatePlaceholder extends StatelessWidget {
         ],
         if (!actionFirst && action != null) ...[
           const SizedBox(height: 16),
-          action!,
+          _action(),
         ],
       ],
     ),
+  );
+
+  /// 操作のボタン。文と同じ幅（[_maxTextWidth]）までで止める
+  /// （幅いっぱいに伸びるボタンの並びが、PC幅で画面の端まで
+  /// 伸びて相方と釣り合わなかった。フォント管理の空の一覧）。
+  Widget _action() => ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: _maxTextWidth),
+    child: action,
   );
 
   @override

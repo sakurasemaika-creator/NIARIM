@@ -231,27 +231,34 @@ class _MaterialListScreenState extends State<MaterialListScreen> {
               width: 48,
               height: 48,
               fit: BoxFit.cover,
+              // 壊れた画像素材では例外の文（Exception: Invalid image
+              // data）をそのまま出さず、種類のアイコンに替える。
+              errorBuilder: (_, _, _) => _typeIcon(m.type, scheme),
               // 素材の元画像は原寸のまま保存されている。48px表示のために
               // 原寸でデコードして画像キャッシュへ載せない。
               cacheWidth: (48 * MediaQuery.devicePixelRatioOf(context)).round(),
             ),
           );
         }
-        final icon = switch (m.type) {
-          MaterialType.image => Icons.image_outlined,
-          MaterialType.video => Icons.videocam_outlined,
-          MaterialType.audio => Icons.audiotrack_outlined,
-        };
-        return Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Icon(icon, color: scheme.onSurfaceVariant),
-        );
+        return _typeIcon(m.type, scheme);
       },
+    );
+  }
+
+  Widget _typeIcon(MaterialType type, ColorScheme scheme) {
+    final icon = switch (type) {
+      MaterialType.image => Icons.image_outlined,
+      MaterialType.video => Icons.videocam_outlined,
+      MaterialType.audio => Icons.audiotrack_outlined,
+    };
+    return Container(
+      width: 48,
+      height: 48,
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Icon(icon, color: scheme.onSurfaceVariant),
     );
   }
 

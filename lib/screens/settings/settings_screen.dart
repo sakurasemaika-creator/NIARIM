@@ -483,6 +483,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final selectedDetail = _selectedTitle == null
         ? entries.first.detail
         : _selectedDetail;
+    // 初期表示（先頭の項目）でも、選んだときと同じくアイコンと説明を
+    // 右側に出す（以前は題名と同名のボタンだけが出ていた）。
+    final selectedIcon = _selectedTitle == null
+        ? entries.first.icon
+        : _selectedIcon;
+    final selectedSubtitle = _selectedTitle == null
+        ? entries.first.subtitle
+        : _selectedSubtitle;
     // PCの右側（ディテール）。子画面はそのまま埋め込む（戻る矢印は
     // 内側のNavigatorが1枚だけなので出ない）。埋め込めない項目は
     // 名前と説明と開くボタンを出す。
@@ -500,9 +508,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (_selectedIcon != null)
+                    if (selectedIcon != null)
                       Icon(
-                        _selectedIcon,
+                        selectedIcon,
                         size: 40,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
@@ -518,10 +526,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ),
                     ),
-                    if (_selectedSubtitle != null) ...[
+                    if (selectedSubtitle != null) ...[
                       const SizedBox(height: 8),
                       Text(
-                        _selectedSubtitle!,
+                        selectedSubtitle,
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
