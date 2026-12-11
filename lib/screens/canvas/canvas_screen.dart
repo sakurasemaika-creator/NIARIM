@@ -52,6 +52,7 @@ import '../../utils/file_failure_reason.dart';
 import '../../utils/custom_automation_labels.dart';
 import '../../utils/filter_display_name.dart';
 import '../../utils/making_strings.dart';
+import '../../utils/blend_mode_label.dart';
 import '../../engine/autofill_engine.dart' show AutofillCheckMode;
 import '../../engine/text_render.dart';
 import '../../engine/undo_manager.dart';
@@ -2284,6 +2285,13 @@ class _CanvasScreenState extends State<CanvasScreen> {
     // 左利きモード：フローティング／ドッキングパネルを左右反転し、
     // 描画する手の側にパネルが重ならないようにする。
     final leftHanded = settings.isLeftHanded;
+    // スマホ横画面：下の横ツールバーをやめ、左（左利きは右）に縦ツール
+    // レール、反対側にユーティリティレールを置いて描画高さを稼ぐ。
+    final screenSize = MediaQuery.sizeOf(context);
+    final phoneLandscape =
+        !isDesktop &&
+        screenSize.width > screenSize.height &&
+        screenSize.width >= 600;
 
     // キャンバス本体。スマホでは画面いっぱい（上部バー・広告の下〜画面の下端）に
     // 縦横比を保って収め、上部バー・太さの段・ツールバー・フレーム一覧はその上に
@@ -2464,6 +2472,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
                     // 調整パネル側だけにして、同じ役割のボタンを重ねて出さない。
                     if (!immersiveAdjusting)
                       KeyedSubtree(key: _phoneTopBarKey, child: _buildTopBar()),
+                    if (isDesktop && !immersiveAdjusting)
+                      _buildPcInspectorBand(),
                     Expanded(
                       child: LayoutBuilder(
                         builder: (context, dockRowConstraints) => Row(
@@ -2475,8 +2485,14 @@ class _CanvasScreenState extends State<CanvasScreen> {
                           children: [
                             // デスクトップでは常設ツールバーを画面下部の横並びバーではなく、
                             // 左側（左利きモード時は右側）の縦レールとして常時表示する。
-                            if (isDesktop && !immersiveAdjusting && !leftHanded)
+                            if ((isDesktop || phoneLandscape) &&
+                                !immersiveAdjusting &&
+                                !leftHanded)
                               _buildToolbarWidget(vertical: true),
+                            if (phoneLandscape &&
+                                !immersiveAdjusting &&
+                                leftHanded)
+                              _buildPhoneLandscapeRail(),
                             // Physical left dock: show the saved right group
                             // in left-handed mode, and the left group otherwise.
                             if (leftDockHasPanels) ...[
@@ -2822,8 +2838,14 @@ class _CanvasScreenState extends State<CanvasScreen> {
                               _desktopEmptyDockDropTarget(right: true),
                             // The outer toolbar moves to the dominant hand;
                             // the saved dock groups are visually mirrored.
-                            if (isDesktop && !immersiveAdjusting && leftHanded)
+                            if ((isDesktop || phoneLandscape) &&
+                                !immersiveAdjusting &&
+                                leftHanded)
                               _buildToolbarWidget(vertical: true),
+                            if (phoneLandscape &&
+                                !immersiveAdjusting &&
+                                !leftHanded)
+                              _buildPhoneLandscapeRail(),
                           ],
                         ),
                       ),
@@ -2850,7 +2872,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                     //
                     // 選択ツール使用中は、キャンバス左下の操作バーへ集中できるよう
                     // ツールバー・フレーム一覧ごと畳む（開閉の矢印も隠す）。
-                    if (!isDesktop && !immersiveAdjusting)
+                    if (!isDesktop && !phoneLandscape && !immersiveAdjusting)
                       Visibility(
                         visible: !focusControlsActive,
                         maintainSize: false,
@@ -5445,6 +5467,297 @@ class _CanvasScreenState extends State<CanvasScreen> {
   /// 並びの決まり（タイムラインのPCの上部バーと共通）：左側は取り消し・
   /// やり直しから始め、右側は窓・表示のメニュー、ホーム、最後に画面の
   /// 切り替え（タイムラインへ）。ホームは右側、切り替えは右端で固定。
+
+  /// スマホ横画面の反対側レール：レイヤー・オニオン入切・フレーム一覧
+  /// 開閉・編集メニューを縦に常時出す（下段を占めない）。
+  Widget _buildPhoneLandscapeRail() {
+    final l10n = AppLocalizations.of(context)!;
+    final onion = _onionSkinSettings;
+    return SizedBox(
+      key: const ValueKey('phoneLandscapeUtilityRail'),
+      width: ToolbarWidget.verticalRailWidth,
+      child: SingleChildScrollView(
+        child: Column(
+          children: [
+            CanvasIconButton(
+              key: const ValueKey('phoneLandscapeLayer'),
+              icon: Icons.layers,
+              tooltip: l10n.toolbarLayerTooltip,
+              selected: _showLayerPanel,
+              onPressed: () =>
+                  _toggleDesktopOrMobileDockPanel(CanvasDockPanel.layer),
+            ),
+            CanvasIconButton(
+              key: const ValueKey('phoneLandscapeOnionToggle'),
+              icon: Icons.layers_outlined,
+              tooltip: l10n.onionSkinTitle,
+              selected: onion.enabled,
+              onPressed: () => setState(
+                () => _onionSkinSettings = onion.copyWith(
+                  enabled: !onion.enabled,
+                ),
+              ),
+            ),
+            CanvasIconButton(
+              key: const ValueKey('phoneLandscapeFrameStripToggle'),
+              icon: Icons.view_carousel_outlined,
+              tooltip: l10n.canvasFrameStripToggleTooltip,
+              selected: _showFrameStrip,
+              onPressed: _toggleFrameStrip,
+            ),
+            CanvasIconButton(
+              key: const ValueKey('phoneLandscapeReference'),
+              icon: _showReferenceWindow
+                  ? Icons.dashboard_customize
+                  : Icons.dashboard_customize_outlined,
+              tooltip: l10n.canvasEditMenuReferenceWindow,
+              selected: _showReferenceWindow,
+              onPressed: () => _setDesktopPanelVisible(
+                CanvasDockPanel.reference,
+                !_showReferenceWindow,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// PC常設インスペクタ帯＋オニオン帯：今のレイヤーの不透明度・合成
+  /// モード・表示／ロック／クリッピングと、オニオンスキンの入切・
+  /// 前後枚数を、パネルを開かずにその場で変えられるようにする。
+  Widget _buildPcInspectorBand() {
+    final l10n = AppLocalizations.of(context)!;
+    final colors = PcWorkspaceColors.of(context);
+    final projects = context.watch<ProjectService>();
+    final layers = projects.layersOf(
+      widget.projectId,
+      _currentSceneId,
+      _currentFrame,
+    );
+    final layer =
+        layers.where((l) => l.id == _currentLayerId).firstOrNull ??
+        layers.firstOrNull;
+    void updateLayer(model.Layer Function(model.Layer) change) {
+      if (layer == null) return;
+      projects.updateLayer(
+        projectId: widget.projectId,
+        sceneId: _currentSceneId,
+        frameIndex: _currentFrame,
+        layer: change(layer),
+      );
+    }
+
+    Widget stepper({
+      required String keyName,
+      required String label,
+      required int value,
+      required ValueChanged<int> onChanged,
+    }) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(label, style: TextStyle(fontSize: 12, color: colors.onChrome)),
+          IconButton(
+            key: ValueKey('${keyName}Minus'),
+            icon: const Icon(Icons.remove, size: 16),
+            tooltip: label,
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints.tightFor(width: 28, height: 32),
+            padding: EdgeInsets.zero,
+            onPressed: value > 1 ? () => onChanged(value - 1) : null,
+          ),
+          SizedBox(
+            width: 18,
+            child: Text(
+              '$value',
+              key: ValueKey('${keyName}Value'),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: colors.onChrome),
+            ),
+          ),
+          IconButton(
+            key: ValueKey('${keyName}Plus'),
+            icon: const Icon(Icons.add, size: 16),
+            tooltip: label,
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints.tightFor(width: 28, height: 32),
+            padding: EdgeInsets.zero,
+            onPressed: value < 10 ? () => onChanged(value + 1) : null,
+          ),
+        ],
+      );
+    }
+
+    final onion = _onionSkinSettings;
+    return Material(
+      key: const ValueKey('pcCanvasInspectorBand'),
+      color: colors.chrome,
+      child: Container(
+        height: 38,
+        width: double.infinity,
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: colors.divider)),
+        ),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(
+            children: [
+              Icon(Icons.layers, size: 16, color: colors.onChrome),
+              const SizedBox(width: 6),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 140),
+                child: Text(
+                  layer?.name ?? '',
+                  key: const ValueKey('pcInspectorLayerName'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: colors.onChrome),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                l10n.layerPanelOpacityLabel,
+                style: TextStyle(fontSize: 12, color: colors.onChrome),
+              ),
+              SizedBox(
+                width: 110,
+                child: Slider(
+                  key: const ValueKey('pcInspectorLayerOpacity'),
+                  value: (layer?.opacity ?? 100).toDouble(),
+                  min: 0,
+                  max: 100,
+                  divisions: 100,
+                  label: '${layer?.opacity ?? 100}%',
+                  onChanged: layer == null
+                      ? null
+                      : (v) =>
+                            updateLayer((l) => l.copyWith(opacity: v.round())),
+                ),
+              ),
+              SizedBox(
+                width: 40,
+                child: Text(
+                  '${layer?.opacity ?? 100}%',
+                  style: TextStyle(fontSize: 12, color: colors.onChrome),
+                ),
+              ),
+              DropdownButton<model.LayerBlendMode>(
+                key: const ValueKey('pcInspectorBlendMode'),
+                value: layer?.blendMode ?? model.LayerBlendMode.normal,
+                underline: const SizedBox.shrink(),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: colors.onChrome,
+                  fontFamilyFallback: bodyFontFallbackFor(
+                    Localizations.localeOf(context),
+                  ),
+                ),
+                items: [
+                  for (final mode in model.LayerBlendMode.values)
+                    DropdownMenuItem(
+                      value: mode,
+                      child: Text(blendModeLabel(l10n, mode)),
+                    ),
+                ],
+                onChanged: layer == null
+                    ? null
+                    : (mode) {
+                        if (mode == null) return;
+                        updateLayer((l) => l.copyWith(blendMode: mode));
+                      },
+              ),
+              PcToolButton(
+                key: const ValueKey('pcInspectorLayerVisible'),
+                icon: (layer?.isVisible ?? true)
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+                tooltip: l10n.layerPanelOpacityLabel,
+                selected: !(layer?.isVisible ?? true),
+                onPressed: layer == null
+                    ? null
+                    : () => updateLayer(
+                        (l) => l.copyWith(isVisible: !l.isVisible),
+                      ),
+              ),
+              PcToolButton(
+                key: const ValueKey('pcInspectorLayerLock'),
+                icon: (layer?.isLocked ?? false)
+                    ? Icons.lock
+                    : Icons.lock_open_outlined,
+                tooltip: l10n.layerPanelLockLabel,
+                selected: layer?.isLocked ?? false,
+                onPressed: layer == null
+                    ? null
+                    : () =>
+                          updateLayer((l) => l.copyWith(isLocked: !l.isLocked)),
+              ),
+              PcToolButton(
+                key: const ValueKey('pcInspectorOpacityLock'),
+                icon: Icons.opacity,
+                tooltip: l10n.layerPanelOpacityLockLabel,
+                selected: layer?.opacityLocked ?? false,
+                onPressed: layer == null
+                    ? null
+                    : () => updateLayer(
+                        (l) => l.copyWith(opacityLocked: !l.opacityLocked),
+                      ),
+              ),
+              PcToolButton(
+                key: const ValueKey('pcInspectorClipping'),
+                icon: Icons.content_cut,
+                tooltip: l10n.layerPanelClippingBadge,
+                selected: layer?.hasClipping ?? false,
+                onPressed: layer == null
+                    ? null
+                    : () => updateLayer(
+                        (l) => l.copyWith(hasClipping: !l.hasClipping),
+                      ),
+              ),
+              const PcCommandDivider(),
+              // オニオン帯：入切と前後枚数ステッパーを常設する。
+              PcToolButton(
+                key: const ValueKey('pcOnionToggle'),
+                icon: Icons.layers_outlined,
+                tooltip: l10n.onionSkinTitle,
+                selected: onion.enabled,
+                onPressed: () => setState(
+                  () => _onionSkinSettings = onion.copyWith(
+                    enabled: !onion.enabled,
+                  ),
+                ),
+              ),
+              stepper(
+                keyName: 'pcOnionPrev',
+                label: l10n.onionSkinPrevFrame,
+                value: onion.prevFrames,
+                onChanged: (v) => setState(
+                  () => _onionSkinSettings = onion.copyWith(prevFrames: v),
+                ),
+              ),
+              stepper(
+                keyName: 'pcOnionNext',
+                label: l10n.onionSkinNextFrame,
+                value: onion.nextFrames,
+                onChanged: (v) => setState(
+                  () => _onionSkinSettings = onion.copyWith(nextFrames: v),
+                ),
+              ),
+              PcToolButton(
+                key: const ValueKey('pcOnionSettings'),
+                icon: Icons.tune,
+                tooltip: l10n.onionSkinTitle,
+                selected: _showOnionSkinPanel,
+                onPressed: _toggleOnionSkinPanel,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildPcTopBar(
     AppLocalizations l10n, {
     required bool canUndo,
@@ -5480,6 +5793,72 @@ class _CanvasScreenState extends State<CanvasScreen> {
         ),
       ],
       trailing: [
+        // 編集メニュー（16項目）のうち頻用項目は常時アイコンで出す。
+        // メニューを開かなくても1クリックで届く（残りは歯車の中）。
+        PcToolButton(
+          key: const ValueKey('pcCanvasEditExport'),
+          icon: Icons.file_download_outlined,
+          tooltip: l10n.exportScreenTitle,
+          onPressed: () => context.push('/export/${widget.projectId}'),
+        ),
+        PcToolButton(
+          key: const ValueKey('pcCanvasEditOnion'),
+          icon: Icons.layers_outlined,
+          tooltip: l10n.onionSkinTitle,
+          selected: _showOnionSkinPanel,
+          onPressed: _toggleOnionSkinPanel,
+        ),
+        PcToolButton(
+          key: const ValueKey('pcCanvasEditReference'),
+          icon: _showReferenceWindow
+              ? Icons.dashboard_customize
+              : Icons.dashboard_customize_outlined,
+          tooltip: l10n.canvasEditMenuReferenceWindow,
+          selected: _showReferenceWindow,
+          onPressed: () => _setDesktopPanelVisible(
+            CanvasDockPanel.reference,
+            !_showReferenceWindow,
+          ),
+        ),
+        PcToolButton(
+          key: const ValueKey('pcCanvasEditNavigator'),
+          icon: _showCanvasPreviewPanel ? Icons.map : Icons.map_outlined,
+          tooltip: l10n.canvasEditMenuPreviewNavigator,
+          selected: _showCanvasPreviewPanel,
+          onPressed: () => _setDesktopPanelVisible(
+            CanvasDockPanel.canvasPreview,
+            !_showCanvasPreviewPanel,
+          ),
+        ),
+        PcToolButton(
+          key: const ValueKey('pcCanvasEditFilter'),
+          icon: Icons.blur_on,
+          tooltip: l10n.filterPanelTitle,
+          selected: _showFilterPanel,
+          onPressed: _toggleFilterPanel,
+        ),
+        PcToolButton(
+          key: const ValueKey('pcCanvasEditColorAdjust'),
+          icon: Icons.color_lens_outlined,
+          tooltip: l10n.canvasColorAdjustMenuTitle,
+          selected: _showColorAdjustPanel,
+          onPressed: () =>
+              _toggleDesktopOrMobileDockPanel(CanvasDockPanel.colorAdjust),
+        ),
+        PcToolButton(
+          key: const ValueKey('pcCanvasEditMesh'),
+          icon: Icons.crop_free,
+          tooltip: l10n.canvasEditMenuMeshTransform,
+          onPressed: () => _openMeshTransformPanel(chooseDensity: true),
+        ),
+        PcToolButton(
+          key: const ValueKey('pcCanvasEditFrameMultiSelect'),
+          icon: _frameMultiSelectMode ? Icons.checklist_rtl : Icons.checklist,
+          tooltip: l10n.canvasEditMenuFrameMultiSelect,
+          selected: _frameMultiSelectMode,
+          onPressed: _toggleFrameMultiSelect,
+        ),
+        const PcCommandDivider(),
         // 表示だけの左右反転（スマホの上部バーと同じ切り替え）。上下の反転は
         // 設定/編集メニューの「表示」にある。
         Semantics(

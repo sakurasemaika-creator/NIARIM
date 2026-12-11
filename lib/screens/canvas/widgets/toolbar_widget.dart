@@ -92,6 +92,33 @@ class ToolbarWidget extends StatelessWidget {
       isLassoFillActive == other.isLassoFillActive &&
       shapeKind == other.shapeKind;
 
+  /// サブツールを持つボタンのフライアウト：右クリック（副ボタン）でも
+  /// 長押しと同じ一覧を開く。PCの縦レールでは右下に小さな三角を出し、
+  /// 開けることが見て分かるようにする（長押しだけではマウスで気づけない）。
+  Widget _subToolFlyout({
+    required String keyName,
+    required VoidCallback onOpen,
+    required Widget child,
+  }) {
+    return GestureDetector(
+      key: ValueKey(keyName),
+      behavior: HitTestBehavior.deferToChild,
+      onSecondaryTapUp: (_) => onOpen(),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          child,
+          if (vertical)
+            const Positioned(
+              right: 1,
+              bottom: 1,
+              child: IgnorePointer(child: Icon(Icons.arrow_right, size: 12)),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildToolItem(
     BuildContext context,
     AppLocalizations l10n,
@@ -101,20 +128,24 @@ class ToolbarWidget extends StatelessWidget {
       ToolbarItemId.pen => FirstUseTooltip(
         tooltipKey: 'pen_tool',
         message: l10n.toolbarPenFirstUseTip,
-        child: GestureDetector(
-          onLongPress: () {
-            showIconActionDescription(context, l10n.toolbarPenTooltip);
-            onPenLongPress();
-          },
-          onVerticalDragEnd: (details) {
-            if ((details.primaryVelocity ?? 0) < -200) onPenLongPress();
-          },
-          child: _toolButton(
-            context,
-            Icons.brush,
-            DrawingTool.pen,
-            l10n.toolbarPenTooltip,
-            longPressTooltip: false,
+        child: _subToolFlyout(
+          keyName: 'toolbarPenFlyout',
+          onOpen: onPenLongPress,
+          child: GestureDetector(
+            onLongPress: () {
+              showIconActionDescription(context, l10n.toolbarPenTooltip);
+              onPenLongPress();
+            },
+            onVerticalDragEnd: (details) {
+              if ((details.primaryVelocity ?? 0) < -200) onPenLongPress();
+            },
+            child: _toolButton(
+              context,
+              Icons.brush,
+              DrawingTool.pen,
+              l10n.toolbarPenTooltip,
+              longPressTooltip: false,
+            ),
           ),
         ),
       ),
@@ -132,34 +163,38 @@ class ToolbarWidget extends StatelessWidget {
       ToolbarItemId.bucket => FirstUseTooltip(
         tooltipKey: 'bucket_tool',
         message: l10n.toolbarBucketFirstUseTip,
-        child: GestureDetector(
-          onLongPress: () {
-            showIconActionDescription(context, l10n.toolbarBucketTooltip);
-            _showBucketToneMenu(context);
-          },
-          onVerticalDragEnd: (details) {
-            if ((details.primaryVelocity ?? 0) < -200) {
+        child: _subToolFlyout(
+          keyName: 'toolbarBucketFlyout',
+          onOpen: () => _showBucketToneMenu(context),
+          child: GestureDetector(
+            onLongPress: () {
+              showIconActionDescription(context, l10n.toolbarBucketTooltip);
               _showBucketToneMenu(context);
-            }
-          },
-          // トーンで塗る間は印もトーンにする（以前はベタ塗りと同じ印のままで、
-          // 気づかずにトーンで塗った）。
-          // 投げ縄塗り（バケツの長押しから選ぶ）の間は、バケツのボタンを
-          // 投げ縄塗りの印で選んだ形にする（以前はどのボタンも選んだ形に
-          // ならなかった）。
-          child: Builder(
-            builder: (context) => _toolButton(
-              context,
-              isLassoFillActive
-                  ? Icons.gesture
-                  : context.select<ToneService, bool>((t) => t.bucketUseTone)
-                  ? Icons.texture
-                  : Icons.format_color_fill,
-              DrawingTool.bucket,
-              l10n.toolbarBucketTooltip,
-              isSelected:
-                  currentTool == DrawingTool.bucket || isLassoFillActive,
-              longPressTooltip: false,
+            },
+            onVerticalDragEnd: (details) {
+              if ((details.primaryVelocity ?? 0) < -200) {
+                _showBucketToneMenu(context);
+              }
+            },
+            // トーンで塗る間は印もトーンにする（以前はベタ塗りと同じ印のままで、
+            // 気づかずにトーンで塗った）。
+            // 投げ縄塗り（バケツの長押しから選ぶ）の間は、バケツのボタンを
+            // 投げ縄塗りの印で選んだ形にする（以前はどのボタンも選んだ形に
+            // ならなかった）。
+            child: Builder(
+              builder: (context) => _toolButton(
+                context,
+                isLassoFillActive
+                    ? Icons.gesture
+                    : context.select<ToneService, bool>((t) => t.bucketUseTone)
+                    ? Icons.texture
+                    : Icons.format_color_fill,
+                DrawingTool.bucket,
+                l10n.toolbarBucketTooltip,
+                isSelected:
+                    currentTool == DrawingTool.bucket || isLassoFillActive,
+                longPressTooltip: false,
+              ),
             ),
           ),
         ),
@@ -170,31 +205,35 @@ class ToolbarWidget extends StatelessWidget {
         DrawingTool.eyedropper,
         l10n.toolbarItemEyedropper,
       ),
-      ToolbarItemId.finger => GestureDetector(
-        onLongPress: () {
-          showIconActionDescription(context, l10n.toolbarItemFinger);
-          onFingerLongPress();
-        },
-        onVerticalDragEnd: (details) {
-          if ((details.primaryVelocity ?? 0) < -200) onFingerLongPress();
-        },
-        // ぼかし・モザイクを使っている間は、その印にする（長押しのメニューの
-        // 行と同じ印。以前はいつも指の印で、どれを使っているのか分からな
-        // かった）。
-        child: _toolButton(
-          context,
-          switch (currentTool) {
-            DrawingTool.blur => Icons.blur_on,
-            DrawingTool.mosaic => Icons.grid_4x4,
-            _ => Icons.pan_tool_alt,
+      ToolbarItemId.finger => _subToolFlyout(
+        keyName: 'toolbarFingerFlyout',
+        onOpen: onFingerLongPress,
+        child: GestureDetector(
+          onLongPress: () {
+            showIconActionDescription(context, l10n.toolbarItemFinger);
+            onFingerLongPress();
           },
-          DrawingTool.finger,
-          l10n.toolbarItemFinger,
-          longPressTooltip: false,
-          isSelected:
-              currentTool == DrawingTool.finger ||
-              currentTool == DrawingTool.blur ||
-              currentTool == DrawingTool.mosaic,
+          onVerticalDragEnd: (details) {
+            if ((details.primaryVelocity ?? 0) < -200) onFingerLongPress();
+          },
+          // ぼかし・モザイクを使っている間は、その印にする（長押しのメニューの
+          // 行と同じ印。以前はいつも指の印で、どれを使っているのか分からな
+          // かった）。
+          child: _toolButton(
+            context,
+            switch (currentTool) {
+              DrawingTool.blur => Icons.blur_on,
+              DrawingTool.mosaic => Icons.grid_4x4,
+              _ => Icons.pan_tool_alt,
+            },
+            DrawingTool.finger,
+            l10n.toolbarItemFinger,
+            longPressTooltip: false,
+            isSelected:
+                currentTool == DrawingTool.finger ||
+                currentTool == DrawingTool.blur ||
+                currentTool == DrawingTool.mosaic,
+          ),
         ),
       ),
       ToolbarItemId.pan => _toolButton(
@@ -215,23 +254,27 @@ class ToolbarWidget extends StatelessWidget {
           onTap: onTextTap,
         ),
       ),
-      ToolbarItemId.shape => _toolButton(
-        context,
-        currentTool == DrawingTool.shape
-            ? switch (shapeKind) {
-                ShapeKind.line => Icons.show_chart,
-                ShapeKind.rect => Icons.crop_square,
-                ShapeKind.circle => Icons.circle_outlined,
-                ShapeKind.off => Icons.category,
-              }
-            : Icons.category,
-        DrawingTool.shape,
-        l10n.toolbarShapeTooltip,
-        onTap: onShapeTap,
-        // 押すと形のメニューを開くので、2回目の押下はメニューの外側に
-        // 当たる。押した直後に動く必要のある持ち替えではないので、今までどおり
-        // 2回押しを待ってから開く。
-        opensMenu: true,
+      ToolbarItemId.shape => _subToolFlyout(
+        keyName: 'toolbarShapeFlyout',
+        onOpen: onShapeTap,
+        child: _toolButton(
+          context,
+          currentTool == DrawingTool.shape
+              ? switch (shapeKind) {
+                  ShapeKind.line => Icons.show_chart,
+                  ShapeKind.rect => Icons.crop_square,
+                  ShapeKind.circle => Icons.circle_outlined,
+                  ShapeKind.off => Icons.category,
+                }
+              : Icons.category,
+          DrawingTool.shape,
+          l10n.toolbarShapeTooltip,
+          onTap: onShapeTap,
+          // 押すと形のメニューを開くので、2回目の押下はメニューの外側に
+          // 当たる。押した直後に動く必要のある持ち替えではないので、今までどおり
+          // 2回押しを待ってから開く。
+          opensMenu: true,
+        ),
       ),
       ToolbarItemId.color => _colorSwatch(context, l10n),
       ToolbarItemId.layer => _borderedIconButton(
@@ -340,17 +383,21 @@ class ToolbarWidget extends StatelessWidget {
       FirstUseTooltip(
         tooltipKey: 'quick_tool',
         message: l10n.toolbarQuickToolFirstUseTip,
-        child: GestureDetector(
-          onVerticalDragEnd: (details) {
-            if ((details.primaryVelocity ?? 0) < -200) {
-              onQuickToolLongPress();
-            }
-          },
-          child: CanvasIconButton(
-            icon: Icons.loop,
-            onPressed: onQuickToolTap,
-            tooltip: l10n.toolbarQuickToolTooltip,
-            onTooltipLongPress: onQuickToolLongPress,
+        child: _subToolFlyout(
+          keyName: 'toolbarQuickToolFlyout',
+          onOpen: onQuickToolLongPress,
+          child: GestureDetector(
+            onVerticalDragEnd: (details) {
+              if ((details.primaryVelocity ?? 0) < -200) {
+                onQuickToolLongPress();
+              }
+            },
+            child: CanvasIconButton(
+              icon: Icons.loop,
+              onPressed: onQuickToolTap,
+              tooltip: l10n.toolbarQuickToolTooltip,
+              onTooltipLongPress: onQuickToolLongPress,
+            ),
           ),
         ),
       ),
@@ -507,27 +554,31 @@ class ToolbarWidget extends StatelessWidget {
       DrawingTool.selectMagicWand => Icons.auto_awesome,
       _ => Icons.highlight_alt,
     };
-    return GestureDetector(
-      onLongPress: () {
-        showIconActionDescription(context, l10n.toolbarSelectTooltip);
-        _showSelectMenu(context, l10n);
-      },
-      onVerticalDragEnd: (details) {
-        if ((details.primaryVelocity ?? 0) < -200) {
+    return _subToolFlyout(
+      keyName: 'toolbarSelectFlyout',
+      onOpen: () => _showSelectMenu(context, l10n),
+      child: GestureDetector(
+        onLongPress: () {
+          showIconActionDescription(context, l10n.toolbarSelectTooltip);
           _showSelectMenu(context, l10n);
-        }
-      },
-      child: DoubleTapToDescribe(
-        onDoubleTap: () =>
-            showIconActionDescription(context, l10n.toolbarSelectTooltip),
-        child: _borderedIconButton(
-          context,
-          icon,
-          onPressed: () =>
-              onToolSelected(isSelected ? currentTool : lastSelectTool),
-          tooltip: l10n.toolbarSelectTooltip,
-          selected: isSelected,
-          longPressTooltip: false,
+        },
+        onVerticalDragEnd: (details) {
+          if ((details.primaryVelocity ?? 0) < -200) {
+            _showSelectMenu(context, l10n);
+          }
+        },
+        child: DoubleTapToDescribe(
+          onDoubleTap: () =>
+              showIconActionDescription(context, l10n.toolbarSelectTooltip),
+          child: _borderedIconButton(
+            context,
+            icon,
+            onPressed: () =>
+                onToolSelected(isSelected ? currentTool : lastSelectTool),
+            tooltip: l10n.toolbarSelectTooltip,
+            selected: isSelected,
+            longPressTooltip: false,
+          ),
         ),
       ),
     );

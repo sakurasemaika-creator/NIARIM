@@ -272,6 +272,79 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
     );
   }
 
+  void _duplicateFrameAt(ProjectService service, int index) {
+    final hold = service.frameHold(widget.projectId, widget.sceneId, index);
+    if (!_canAddFrames(context, service, hold)) return;
+    service.duplicateFrame(widget.projectId, widget.sceneId, index);
+    widget.onFrameSelected(index + hold);
+  }
+
+  void _deleteFrameAt(ProjectService service, int index) {
+    service.removeFrameWithHold(widget.projectId, widget.sceneId, index);
+    final left = service.frameCount(widget.projectId, widget.sceneId);
+    widget.onFrameSelected(index.clamp(0, left - 1));
+  }
+
+  void _holdFrameAt(ProjectService service, int index) {
+    _showHoldDialog(
+      context,
+      service,
+      index,
+      service.frameHold(widget.projectId, widget.sceneId, index),
+    );
+  }
+
+  /// PCでは今のコマの複製・削除・保持を帯の左に常時出す（長押し／
+  /// 右クリックのメニューだけでは、よく使う操作が隠れてしまう）。
+  Widget _frameActionCluster(
+    ProjectService service,
+    AppLocalizations l10n,
+    int total,
+  ) {
+    final drawn = service.drawnFrameIndex(
+      widget.projectId,
+      widget.sceneId,
+      widget.currentFrame.clamp(0, total == 0 ? 0 : total - 1),
+    );
+    final enabled = !widget.multiSelectMode && total > 0;
+    Widget button(Key key, IconData icon, String tooltip, VoidCallback? onTap) {
+      return IconButton(
+        key: key,
+        icon: Icon(icon, size: 18),
+        tooltip: tooltip,
+        visualDensity: VisualDensity.compact,
+        constraints: const BoxConstraints.tightFor(width: 34, height: 40),
+        padding: EdgeInsets.zero,
+        onPressed: onTap,
+      );
+    }
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        button(
+          const ValueKey('frameStripDuplicateButton'),
+          Icons.copy_all_outlined,
+          l10n.commonDuplicate,
+          enabled ? () => _duplicateFrameAt(service, drawn) : null,
+        ),
+        button(
+          const ValueKey('frameStripDeleteButton'),
+          Icons.delete_outline,
+          l10n.commonDelete,
+          enabled && total > 1 ? () => _deleteFrameAt(service, drawn) : null,
+        ),
+        button(
+          const ValueKey('frameStripHoldButton'),
+          Icons.timer_outlined,
+          l10n.frameStripHoldMenuItem,
+          enabled ? () => _holdFrameAt(service, drawn) : null,
+        ),
+        const VerticalDivider(width: 9, indent: 8, endIndent: 8),
+      ],
+    );
+  }
+
   /// コマの長押しのメニュー：押したコマを対象に、複製・削除・保持セル数を
   /// 選べる（所有者の指定、2026-11-27「フレーム一覧の長押しで現在表示中の
   /// フレームを複製、削除、保持セル数変更できるようにします」）。メニューを
@@ -353,24 +426,11 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
     if (!mounted || choice == null) return;
     switch (choice) {
       case _FrameMenuAction.duplicate:
-        // A drawing held for several cells is copied with its hold.
-        final hold = service.frameHold(widget.projectId, widget.sceneId, index);
-        if (!_canAddFrames(context, service, hold)) return;
-        service.duplicateFrame(widget.projectId, widget.sceneId, index);
-        // 写したコマ（保持セルの後ろ）へ移って、そのまま描き直せるようにする。
-        widget.onFrameSelected(index + hold);
+        _duplicateFrameAt(service, index);
       case _FrameMenuAction.delete:
-        // The drawing goes with the cells it is held for.
-        service.removeFrameWithHold(widget.projectId, widget.sceneId, index);
-        final left = service.frameCount(widget.projectId, widget.sceneId);
-        widget.onFrameSelected(index.clamp(0, left - 1));
+        _deleteFrameAt(service, index);
       case _FrameMenuAction.hold:
-        _showHoldDialog(
-          context,
-          service,
-          index,
-          service.frameHold(widget.projectId, widget.sceneId, index),
-        );
+        _holdFrameAt(service, index);
     }
   }
 
@@ -538,7 +598,7 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
     // 一覧の左右の空き（最初のコマの前・最後のコマの後）は何も無い所なので、
     // 押した指は下のキャンバスへ届ける（2本指で拡大縮小・移動できる）。
     // 透明な色で塗ると、塗った所全部が押せる所になって指を止めるので塗らない。
-    return SizedBox(
+    final strip = SizedBox(
       height: _stripHeight,
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -586,6 +646,10 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
                         onLongPress: widget.multiSelectMode
                             ? null
                             : () => _showFrameMenu(service, drawn, index),
+                        // 右クリックでも同じメニュー（PCのマウス操作）。
+                        onSecondaryTapUp: widget.multiSelectMode
+                            ? null
+                            : (_) => _showFrameMenu(service, drawn, index),
                         child: Container(
                           width: _itemExtent,
                           height: _itemExtent,
@@ -718,6 +782,8 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
                       );
                       _showBatchAddDialog(context, service);
                     },
+                    onSecondaryTapUp: (_) =>
+                        _showBatchAddDialog(context, service),
                     child: Container(
                       width: _itemExtent,
                       height: _itemExtent,
@@ -775,6 +841,16 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
             ),
           );
         },
+      ),
+    );
+    if (!widget.desktopMode) return strip;
+    return SizedBox(
+      height: _stripHeight,
+      child: Row(
+        children: [
+          _frameActionCluster(service, l10n, total),
+          Expanded(child: strip),
+        ],
       ),
     );
   }
