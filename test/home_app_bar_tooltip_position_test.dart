@@ -104,44 +104,85 @@ void main() {
           find.byKey(const Key('homeBackToSplashButton')),
           l10n.homeBackToSplashTooltip,
         );
-        await check(
-          find.byKey(const Key('homeCollectionViewModeMenu')),
-          l10n.homeViewModeTooltip,
-        );
-        await check(
-          find.byKey(const Key('homeSearchButton')),
-          l10n.commonSearch,
-        );
         final menuTip = MaterialLocalizations.of(
           tester.element(find.byKey(const Key('homeMenuButton'))),
         ).openAppDrawerTooltip;
-        await check(find.byKey(const Key('homeMenuButton')), menuTip);
+        if (pc) {
+          // PCは表示切替が常設セグメント（吹き出し無し）で、検索欄も
+          // タブの列に常設。タグ切替と、打ったときに出る閉じるボタンの
+          // 吹き出しがタブの列に重ならないかを見る。
+          expect(
+            find.byKey(const Key('homeViewModeSegment')),
+            findsOneWidget,
+          );
+          await check(find.byKey(const Key('homeMenuButton')), menuTip);
+          await check(
+            find.byKey(const Key('homeSearchTagToggle')),
+            l10n.creativePanelTagSearchHint,
+          );
+          await tester.enterText(
+            find.byKey(const Key('homeSearchInput')),
+            'x',
+          );
+          await home.settle();
+          await check(
+            find.byKey(const Key('homeSearchCloseButton')),
+            l10n.commonClose,
+          );
+          await tester.tap(find.byKey(const Key('homeSearchCloseButton')));
+          await home.settle();
 
-        // 検索中（プロジェクトのタブ：名前／タグの切り替えがある）。
-        await tester.tap(find.byKey(const Key('homeSearchButton')));
-        await home.settle();
-        await check(
-          find.byKey(const Key('homeSearchTagToggle')),
-          l10n.creativePanelTagSearchHint,
-        );
-        await check(
-          find.byKey(const Key('homeSearchCloseButton')),
-          l10n.commonClose,
-        );
-        await tester.tap(find.byKey(const Key('homeSearchCloseButton')));
-        await home.settle();
+          // ゴミ箱のタブでも同じ（閉じるボタンがゴミ箱のタブの上）。
+          await tester.tap(find.byKey(const ValueKey('home_tab_3')));
+          await home.settle();
+          await tester.enterText(
+            find.byKey(const Key('homeSearchInput')),
+            'x',
+          );
+          await home.settle();
+          await check(
+            find.byKey(const Key('homeSearchCloseButton')),
+            l10n.commonClose,
+            shotName: '${language}_pc_trash_close',
+          );
+          await check(find.byKey(const Key('homeMenuButton')), menuTip);
+        } else {
+          await check(
+            find.byKey(const Key('homeCollectionViewModeMenu')),
+            l10n.homeViewModeTooltip,
+          );
+          await check(
+            find.byKey(const Key('homeSearchButton')),
+            l10n.commonSearch,
+          );
+          await check(find.byKey(const Key('homeMenuButton')), menuTip);
 
-        // ゴミ箱のタブで検索中（報告の場面：閉じるボタンがゴミ箱のタブの上）。
-        await tester.tap(find.byKey(const ValueKey('home_tab_3')));
-        await home.settle();
-        await tester.tap(find.byKey(const Key('homeSearchButton')));
-        await home.settle();
-        await check(
-          find.byKey(const Key('homeSearchCloseButton')),
-          l10n.commonClose,
-          shotName: '${language}_${pc ? 'pc' : 'sp'}_trash_close',
-        );
-        await check(find.byKey(const Key('homeMenuButton')), menuTip);
+          // 検索中（プロジェクトのタブ：名前／タグの切り替えがある）。
+          await tester.tap(find.byKey(const Key('homeSearchButton')));
+          await home.settle();
+          await check(
+            find.byKey(const Key('homeSearchTagToggle')),
+            l10n.creativePanelTagSearchHint,
+          );
+          await check(
+            find.byKey(const Key('homeSearchCloseButton')),
+            l10n.commonClose,
+          );
+          await tester.tap(find.byKey(const Key('homeSearchCloseButton')));
+          await home.settle();
+
+          // ゴミ箱のタブで検索中（報告の場面：閉じるボタンがゴミ箱のタブの上）。
+          await tester.tap(find.byKey(const ValueKey('home_tab_3')));
+          await home.settle();
+          await tester.tap(find.byKey(const Key('homeSearchButton')));
+          await home.settle();
+          await check(
+            find.byKey(const Key('homeSearchCloseButton')),
+            l10n.commonClose,
+            shotName: '${language}_sp_trash_close',
+          );
+          await check(find.byKey(const Key('homeMenuButton')), menuTip);
+        }
 
         expect(problems, isEmpty, reason: problems.join('\n'));
         expect(tester.takeException(), isNull);

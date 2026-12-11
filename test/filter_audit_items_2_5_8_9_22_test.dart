@@ -325,7 +325,17 @@ void main() {
     final l10n = AppLocalizations.of(tester.element(find.byType(CanvasArea)))!;
     await tester.tap(find.byIcon(Icons.settings).first);
     await settle(3);
-    await tester.tap(find.text(l10n.filterPanelTitle).last);
+    // 編集メニューは項目が多く、フィルターは画面の下の外にある。
+    // スクロールして見える所へ出してから押す。
+    final filterItem = find.byKey(const ValueKey('canvasEditMenuFilter'));
+    await tester.ensureVisible(filterItem);
+    await settle(2);
+    await tester.tap(filterItem);
+    // シートが閉じ終わる前にカードを押すと、閉じる途中のシートに
+    // 押下を取られて選ばれない。
+    for (var i = 0; i < 40 && find.byType(BottomSheet).evaluate().isNotEmpty; i++) {
+      await settle(1);
+    }
     await settle(4);
     // 文字で押すと warnIfMissed: false のため外れても黙って進み、選ばれて
     // いないまま適用を押す。適用ボタンは選んでいなくても押せて、_applyFilter

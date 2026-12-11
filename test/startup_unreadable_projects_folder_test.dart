@@ -3738,7 +3738,11 @@ void main() {
           if (find.text(l10n.projectListEmptyTitle).evaluate().isNotEmpty) {
             saidEmpty.add(where);
           }
-          if (find.text(l10n.homeAddSheetNewProject).evaluate().isNotEmpty) {
+          // PCの左レールの行き先も同じ文なので、空の表示の作成ボタンだけ見る。
+          if (find
+              .widgetWithText(FilledButton, l10n.homeAddSheetNewProject)
+              .evaluate()
+              .isNotEmpty) {
             invitedCreating.add(where);
           }
           // 並び順などの見出しは、知らせと一緒に出たまま。
@@ -3767,7 +3771,10 @@ void main() {
       }
       expect(notice, findsNothing);
       expect(find.text(l10n.projectListEmptyTitle), findsOneWidget);
-      expect(find.text(l10n.homeAddSheetNewProject), findsOneWidget);
+      expect(
+        find.widgetWithText(FilledButton, l10n.homeAddSheetNewProject),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     });

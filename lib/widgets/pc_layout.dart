@@ -251,6 +251,7 @@ class PcTwoColumn extends StatelessWidget {
     this.rightFlex = 1,
     this.columnGap = 24,
     this.verticalGap = 24,
+    this.verticalGapKey,
     this.stackedChildren,
   });
 
@@ -260,6 +261,10 @@ class PcTwoColumn extends StatelessWidget {
   final int rightFlex;
   final double columnGap;
   final double verticalGap;
+
+  /// 縦1カラムのとき左右の列の間に入る空きのキー（区切りの間隔を
+  /// 確かめる試験用。2カラムでは出ない）。
+  final Key? verticalGapKey;
 
   /// 縦1カラムのときの並び（左右の順と変えたい画面用）。
   /// nullなら左→右の順に積む。
@@ -272,7 +277,7 @@ class PcTwoColumn extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ...left,
-          SizedBox(height: verticalGap),
+          SizedBox(key: verticalGapKey, height: verticalGap),
           ...right,
         ],
       );

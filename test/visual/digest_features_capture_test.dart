@@ -76,7 +76,6 @@ import 'package:niarim/services/filter_service.dart';
 import 'package:niarim/services/premium_service.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:niarim/services/tone_service.dart';
-import 'package:niarim/widgets/keep_together_text.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -579,15 +578,13 @@ void main() {
         await h.settle(2);
         // 行の中央は末尾の操作ボタン（お気に入りの星）に重なり、タップが
         // 星に取られてトーンが選ばれない（前回は Tone0001 のままだった）。
-        // 名前の文字を直接タップする（名前は行の左にあり、星から離れている）。
-        // 名前は KeepTogetherText（Text のサブクラス）で描かれるため
-        // Text 型そのものを探す finder は一致しない（byType は runtimeType の完全一致で、
-        // 描画されるのは RichText）。名前の部品そのもので探す。
-        final nameText = find.descendant(
-          of: row,
-          matching: find.byType(KeepTogetherText),
+        // 名前のある行の左端を押す（PCドックの1行表示では名前は素の
+        // Textで、スマホの2段表示では KeepTogetherText）。
+        final rowRect = tester.getRect(row);
+        await tester.tapAt(
+          Offset(rowRect.left + 24, rowRect.top + 12),
         );
-        await h.tap(nameText);
+        await h.settle(2);
         await h.settle(4);
         expect(
           tones.currentTone?.id,
@@ -1026,7 +1023,13 @@ class _H {
 
   Future<void> openMenu(String label) async {
     await tap(find.byIcon(Icons.settings).first);
-    await tap(find.text(label).last);
+    await tap(find.byKey(const ValueKey('canvasEditMenuFilter')));
+    // シートが閉じ終わる前にカードを押すと、閉じる途中のシートに
+    // 押下を取られてフィルターが選ばれない。
+    await until(
+      () => find.byType(BottomSheet).evaluate().isEmpty,
+      'edit menu sheet closes',
+    );
   }
 
   /// フィルターパネルを開き、[filterId] を選んで適用し、パネルを閉じる。

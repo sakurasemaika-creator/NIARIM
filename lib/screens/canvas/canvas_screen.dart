@@ -1537,6 +1537,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
           ),
           _editMenuGroupLabel(ctx, l10n.canvasEditMenuGroupEdit, first: false),
           ListTile(
+            key: const ValueKey('canvasEditMenuFilter'),
             leading: const Icon(Icons.blur_on),
             title: wordsText(context, l10n.filterPanelTitle),
             subtitle: wordsText(context, l10n.canvasEditMenuFilterSubtitle),

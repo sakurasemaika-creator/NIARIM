@@ -957,6 +957,8 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
                 left: leftSection,
                 right: rightSection,
                 verticalGap: sectionSpacing,
+                // サイズ（左の列の最後）と長さ（右の列の最初）の間の区切り。
+                verticalGapKey: const ValueKey('new-project-section-gap-3'),
               ),
             ),
             maxWidth: isPcLayout(context) ? pcContentMaxWidth(context) : null,

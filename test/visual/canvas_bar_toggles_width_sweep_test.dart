@@ -143,6 +143,63 @@ void main() {
         );
         final screen = Offset.zero & size;
 
+        // 横向き（幅600以上）はツールバーが左の縦レールになり、下の段は
+        // 太さの行とフレーム一覧だけ。タブレット縦は片側ドックの作業画面で、
+        // 太さはドックの窓の中（畳んだ列では帯の印から開く）。
+        if (toolbarToggle.evaluate().isEmpty) {
+          expect(find.byType(ToolbarWidget), findsOneWidget);
+          final toolbar = tester.getRect(find.byType(ToolbarWidget));
+          expect(
+            screen.inflate(.5).contains(toolbar.topLeft) &&
+                screen.inflate(.5).contains(toolbar.bottomRight),
+            isTrue,
+            reason: 'vertical toolbar $toolbar is on the screen $size',
+          );
+          expect(cutControls(tester), isEmpty);
+          expect(
+            tester.getRect(find.byType(CanvasArea)).height,
+            greaterThan(0),
+          );
+          await shot('open');
+          if (details.evaluate().isNotEmpty) {
+            // 太さの行の「詳細」とフレーム一覧の矢印は右端の1列。
+            final d = tester.getRect(details);
+            final s = tester.getRect(stripToggle);
+            expect(s.center.dx, closeTo(d.center.dx, .5));
+            expect(s.top, greaterThanOrEqualTo(d.bottom - .5));
+            await tester.tap(details);
+            await settle(4);
+            expect(tester.takeException(), isNull);
+            await shot('details');
+            await tester.tap(details);
+            await settle(4);
+          } else {
+            // 畳んだドックの帯から窓を開ける。
+            expect(
+              find.byWidgetPredicate(
+                (w) =>
+                    w.key is ValueKey<String> &&
+                    (w.key! as ValueKey<String>).value.startsWith(
+                      'dockExpand-',
+                    ),
+              ),
+              findsWidgets,
+            );
+          }
+          await tester.tap(stripToggle);
+          await settle(3);
+          expect(find.byType(FrameStripWidget), findsNothing);
+          expect(
+            tester.getRect(stripToggle).height,
+            closeTo(BrushSizeSlider.summaryHeight, .5),
+          );
+          expect(cutControls(tester), isEmpty);
+          await shot('folded');
+          expect(tester.takeException(), isNull);
+          debugDisableShadows = true;
+          return;
+        }
+
         void checkColumn(String state) {
           final d = tester.getRect(details);
           final t = tester.getRect(toolbarToggle);

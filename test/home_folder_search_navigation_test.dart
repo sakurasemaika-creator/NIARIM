@@ -71,8 +71,11 @@ void main() {
         });
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byTooltip(l10n.commonSearch));
-        await tester.pumpAndSettle();
+        // PCは検索欄がタブの列に常設で、検索ボタンは無い。
+        if (!pc) {
+          await tester.tap(find.byTooltip(l10n.commonSearch));
+          await tester.pumpAndSettle();
+        }
         await tester.enterText(find.byType(TextField), parentName);
         await tester.pumpAndSettle();
         expect(find.text(childName), findsNothing);
@@ -89,7 +92,13 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.byType(TextField), findsNothing);
+        // PCの常設検索欄は残り、検索語だけ消える。
+        if (pc) {
+          final field = tester.widget<TextField>(find.byType(TextField));
+          expect(field.controller?.text, isEmpty);
+        } else {
+          expect(find.byType(TextField), findsNothing);
+        }
         expect(find.text(childName), findsOneWidget);
         expect(find.text(projectName), findsOneWidget);
         expect(find.text(rootName), findsNothing);
@@ -99,11 +108,19 @@ void main() {
         );
         expect(find.text(parentName), findsOneWidget);
 
-        await tester.tap(find.byTooltip(l10n.commonSearch));
-        await tester.pumpAndSettle();
+        if (pc) {
+          // 常設欄を押すと入力できる。閉じるボタンは打ったときだけ出る。
+          await tester.tap(find.byType(TextField));
+          await tester.pumpAndSettle();
+          await tester.enterText(find.byType(TextField), 'x');
+          await tester.pumpAndSettle();
+        } else {
+          await tester.tap(find.byTooltip(l10n.commonSearch));
+          await tester.pumpAndSettle();
+        }
         final editable = tester.widget<EditableText>(find.byType(EditableText));
         expect(editable.focusNode.hasPrimaryFocus, isTrue);
-        expect(editable.controller.text, isEmpty);
+        expect(editable.controller.text, pc ? 'x' : isEmpty);
         await tester.tap(find.byTooltip(l10n.commonClose));
         await tester.pumpAndSettle();
         expect(find.text(childName), findsOneWidget);

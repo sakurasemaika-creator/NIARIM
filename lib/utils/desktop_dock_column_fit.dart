@@ -87,9 +87,19 @@ class DesktopDockColumnFit {
           if (!isManuallyCollapsed(visible[i]) && visible[i] != activePanel)
             (panel: visible[i], index: i),
       ];
+      // 補助の窓（キャンバスプレビュー・資料）は、同じ古さなら先に畳む。
+      // 左利きの狭い窓ではレイヤーの列の下に太さの行も入り、高さが足りず
+      // レイヤー自体が畳まれて見えなくなった（プレビューが残っていた）。
+      bool auxiliary(CanvasDockPanel panel) =>
+          panel == CanvasDockPanel.canvasPreview ||
+          panel == CanvasDockPanel.reference;
       candidates.sort((a, b) {
         final age = (lastUsed[a.panel] ?? 0).compareTo(lastUsed[b.panel] ?? 0);
-        return age != 0 ? age : b.index.compareTo(a.index);
+        if (age != 0) return age;
+        final aux = (auxiliary(a.panel) ? 0 : 1).compareTo(
+          auxiliary(b.panel) ? 0 : 1,
+        );
+        return aux != 0 ? aux : b.index.compareTo(a.index);
       });
       for (final candidate in candidates) {
         if (minimumRequiredHeight() <= availableHeight) break;

@@ -72,6 +72,9 @@ const Map<String, _Allowed> _allowed = {
   'lib/screens/help/help_screen.dart': _Allowed.all(
     'ヘルプの項目の内部キー（HelpButton(topic:)と同じ）。題・本文はARB',
   ),
+  'lib/screens/community/widgets/community_plaza_menu.dart': _Allowed.only({
+    '作品広場': 'ヘルプの項目の内部キー（/help?topic=。題・本文はARB）',
+  }, '内部キー'),
   'lib/screens/settings/settings_screen.dart': _Allowed.all(
     '設定の検索で当てる語（表示しない。題はARBで訳す）',
   ),

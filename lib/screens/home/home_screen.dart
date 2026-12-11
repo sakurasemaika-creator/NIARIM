@@ -1584,7 +1584,7 @@ class _HomeScreenState extends State<HomeScreen>
                                           icon: const Icon(Icons.close),
                                           tooltip: l10n.commonClose,
                                           onPressed: _closeProjectSearch,
-                                        ),
+                                        ).tooltipsBelowTabs(inTabRow: true),
                                   isDense: true,
                                   border: const OutlineInputBorder(
                                     borderRadius: BorderRadius.all(
@@ -1619,7 +1619,7 @@ class _HomeScreenState extends State<HomeScreen>
                               onPressed: () => _changeProjectScope(
                                 () => _searchByTag = !_searchByTag,
                               ),
-                            ),
+                            ).tooltipsBelowTabs(inTabRow: true),
                           // 追加は浮かぶボタンではなくヘッダーの段に置く
                           // （カードの操作を覆わない）。ゴミ箱タブでは出さない。
                           if (_currentTabIndex != 3 &&
@@ -4216,13 +4216,17 @@ class _TraversalStep {
 /// 既定の位置（ボタンの真ん中から24px下）はタブの列の上で、検索を閉じる
 /// ボタンの「閉じる」がゴミ箱のタブのアイコンを隠した。
 extension _HomeTopBarTooltips on Widget {
-  Widget tooltipsBelowTabs() => _TooltipsBelowTabs(child: this);
+  /// [inTabRow]はPCの常設検索欄・タグ切替のようにタブの列そのものの中に
+  /// あるボタン用（上部バーの分を足すと吹き出しが下へ離れすぎる）。
+  Widget tooltipsBelowTabs({bool inTabRow = false}) =>
+      _TooltipsBelowTabs(inTabRow: inTabRow, child: this);
 }
 
 class _TooltipsBelowTabs extends StatelessWidget {
-  const _TooltipsBelowTabs({required this.child});
+  const _TooltipsBelowTabs({required this.child, this.inTabRow = false});
 
   final Widget child;
+  final bool inTabRow;
 
   @override
   Widget build(BuildContext context) {
@@ -4245,7 +4249,10 @@ class _TooltipsBelowTabs extends StatelessWidget {
       data: TooltipTheme.of(context).copyWith(
         preferBelow: true,
         // ボタンは上部バーの縦の真ん中にあり、その下にタブの列が続く。
-        verticalOffset: kToolbarHeight / 2 + tabBarHeight + 8,
+        // タブの列の中のボタンは、列の下端のすぐ下に出す。
+        verticalOffset: inTabRow
+            ? tabBarHeight / 2 + 8
+            : kToolbarHeight / 2 + tabBarHeight + 8,
       ),
       child: child,
     );
