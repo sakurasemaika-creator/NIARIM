@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:niarim/services/api/niarim_api_client.dart';
 import 'package:niarim/services/api/niarim_api_exception.dart';
 import 'package:niarim/services/google_auth_service.dart';
+import 'package:niarim/utils/app_error_reporter.dart';
 
 /// GoogleSignInの`initialize`は1プロセスに1回しか呼べない。起動に失敗して
 /// GoogleAuthServiceを作り直しても、SDKの初期化が二重にならないことを
@@ -112,6 +113,12 @@ class _TestAuthorization implements GoogleSignInAuthorizationClient {
   final prompted = <List<String>>[];
   final granted = <String>{};
 
+  /// When set, the next [authorizeScopes] throws it once.
+  Object? authorizeErrorOnce;
+
+  /// When set, every [authorizeScopes] throws it.
+  Object? authorizeError;
+
   @override
   Future<GoogleSignInClientAuthorization?> authorizationForScopes(
     List<String> scopes,
@@ -127,6 +134,13 @@ class _TestAuthorization implements GoogleSignInAuthorizationClient {
     List<String> scopes,
   ) async {
     prompted.add(scopes);
+    final once = authorizeErrorOnce;
+    if (once != null) {
+      authorizeErrorOnce = null;
+      throw once;
+    }
+    final error = authorizeError;
+    if (error != null) throw error;
     granted.addAll(scopes);
     return const GoogleSignInClientAuthorization(accessToken: 'approved');
   }
@@ -369,6 +383,115 @@ void main() {
     );
     expect(auth.checked.last, [read]);
     expect(auth.prompted, hasLength(2));
+  });
+
+  group('YouTube video settings authorization', () {
+    const read = 'https://www.googleapis.com/auth/youtube.readonly';
+    const manage = 'https://www.googleapis.com/auth/youtube.force-ssl';
+
+    setUp(() => AppErrorReporter.recentErrors.clear());
+    tearDown(() => AppErrorReporter.recentErrors.clear());
+
+    test('asks for force-ssl alone first', () async {
+      final sdk = _FakeSignIn()..initialization.complete();
+      final account = _TestAccount();
+      final service = await signedIn(sdk, account);
+
+      expect(
+        await service.youtubeManageAccessToken(promptIfNecessary: true),
+        'approved',
+      );
+      expect(account.authorizationClient.prompted, [
+        [manage],
+      ]);
+      expect(AppErrorReporter.recentErrors, isEmpty);
+    });
+
+    test(
+      'retries once with readonly + force-ssl when force-ssl alone fails',
+      () async {
+        final sdk = _FakeSignIn()..initialization.complete();
+        final account = _TestAccount();
+        account.authorizationClient.authorizeErrorOnce =
+            const GoogleSignInException(
+              code: GoogleSignInExceptionCode.unknownError,
+              description: 'force-ssl alone failed',
+            );
+        final service = await signedIn(sdk, account);
+
+        expect(
+          await service.youtubeManageAccessToken(promptIfNecessary: true),
+          'approved',
+        );
+        expect(account.authorizationClient.prompted, [
+          [manage],
+          [read, manage],
+        ]);
+        // The exception code stays readable in the error log.
+        expect(AppErrorReporter.recentErrors, hasLength(1));
+        expect(
+          AppErrorReporter.recentErrors.single,
+          contains('GoogleSignInExceptionCode.unknownError'),
+        );
+        expect(
+          AppErrorReporter.recentErrors.single,
+          isNot(contains('[hidden]')),
+        );
+      },
+    );
+
+    test('does not retry when the user cancels the consent', () async {
+      final sdk = _FakeSignIn()..initialization.complete();
+      final account = _TestAccount();
+      account.authorizationClient.authorizeError = const GoogleSignInException(
+        code: GoogleSignInExceptionCode.canceled,
+      );
+      final service = await signedIn(sdk, account);
+
+      await expectLater(
+        service.youtubeManageAccessToken(promptIfNecessary: true),
+        throwsA(
+          isA<GoogleSignInException>().having(
+            (e) => e.code,
+            'code',
+            GoogleSignInExceptionCode.canceled,
+          ),
+        ),
+      );
+      expect(account.authorizationClient.prompted, [
+        [manage],
+      ]);
+      expect(
+        AppErrorReporter.recentErrors.single,
+        contains('GoogleSignInExceptionCode.canceled'),
+      );
+    });
+
+    test('records both failures when the fallback also fails', () async {
+      final sdk = _FakeSignIn()..initialization.complete();
+      final account = _TestAccount();
+      account.authorizationClient.authorizeError = const GoogleSignInException(
+        code: GoogleSignInExceptionCode.providerConfigurationError,
+        description: 'provider unavailable',
+      );
+      final service = await signedIn(sdk, account);
+
+      await expectLater(
+        service.youtubeManageAccessToken(promptIfNecessary: true),
+        throwsA(isA<GoogleSignInException>()),
+      );
+      expect(account.authorizationClient.prompted, [
+        [manage],
+        [read, manage],
+      ]);
+      expect(AppErrorReporter.recentErrors, hasLength(2));
+      for (final entry in AppErrorReporter.recentErrors) {
+        expect(
+          entry,
+          contains('GoogleSignInExceptionCode.providerConfigurationError'),
+        );
+      }
+    });
   });
 
   test('a recreated service reuses the SDK initialization', () async {

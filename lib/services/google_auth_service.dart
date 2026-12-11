@@ -7,6 +7,8 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart'
     as gsi_platform;
 
+import '../utils/app_error_reporter.dart';
+
 /// A NIARIM login session issued by the backend in exchange for a verified
 /// Google ID token (POST /auth/session). The token is opaque; the backend
 /// stores only its hash and can revoke it (DELETE /auth/session).
@@ -211,6 +213,17 @@ class GoogleAuthService extends ChangeNotifier {
   /// Asked for only when the owner opens the YouTube settings of a posted
   /// work, never at sign-in or posting.
   static const List<String> youtubeManageScopes = <String>[
+    'https://www.googleapis.com/auth/youtube.force-ssl',
+  ];
+
+  /// Fallback for [youtubeManageScopes]: asking for `youtube.force-ssl`
+  /// alone can fail on accounts that have not granted any YouTube scope
+  /// yet (for example right after the user revoked NIARIM's access), so
+  /// a failed first request is retried once together with the read-only
+  /// scope the posting flow already uses. Both scopes are among the
+  /// three registered for verification; nothing new is requested.
+  static const List<String> youtubeManageFallbackScopes = <String>[
+    _youtubeReadOnlyScope,
     'https://www.googleapis.com/auth/youtube.force-ssl',
   ];
 
@@ -687,11 +700,57 @@ class GoogleAuthService extends ChangeNotifier {
   /// 投稿した動画のYouTubeの設定（題・説明・公開範囲・申告・サムネイル）を
   /// 作品管理から変えるときに使う。必要になったときだけ同意を求める。
   /// [promptIfNecessary] がtrueのときは必ずボタン等のユーザー操作から呼ぶこと。
-  Future<String?> youtubeManageAccessToken({bool promptIfNecessary = false}) =>
-      _youtubeAccessToken(
+  ///
+  /// まず `youtube.force-ssl` だけを要求し、失敗したら
+  /// [youtubeManageFallbackScopes]（`youtube.readonly` +
+  /// `youtube.force-ssl`）で一度だけ再要求する。失敗は例外コード付きで
+  /// エラーの記録へ残す。ユーザーが同意画面を取り消した場合は
+  /// 再要求せず、そのまま失敗として返す。
+  Future<String?> youtubeManageAccessToken({
+    bool promptIfNecessary = false,
+  }) async {
+    try {
+      final token = await _youtubeAccessToken(
         youtubeManageScopes,
         promptIfNecessary: promptIfNecessary,
       );
+      if (token != null || !promptIfNecessary) return token;
+    } on Object catch (error, stack) {
+      _recordYoutubeManageFailure('force-ssl only', error, stack);
+      if (!_shouldRetryYoutubeManage(error)) rethrow;
+    }
+    try {
+      return await _youtubeAccessToken(
+        youtubeManageFallbackScopes,
+        promptIfNecessary: promptIfNecessary,
+      );
+    } on Object catch (error, stack) {
+      _recordYoutubeManageFailure('readonly + force-ssl', error, stack);
+      rethrow;
+    }
+  }
+
+  /// A cancelled consent and configuration/state errors would fail the
+  /// same way with the fallback scopes, so only other failures retry.
+  bool _shouldRetryYoutubeManage(Object error) => switch (error) {
+    GoogleSignInException(code: GoogleSignInExceptionCode.canceled) => false,
+    StateError() || UnsupportedError() => false,
+    _ => true,
+  };
+
+  void _recordYoutubeManageFailure(
+    String stage,
+    Object error,
+    StackTrace stack,
+  ) {
+    // Keep the exception code readable in the error log: write the enum
+    // value itself, never `code=...`, which the log masking would hide.
+    final code = error is GoogleSignInException ? ' ${error.code}' : '';
+    AppErrorReporter.record(
+      'YouTube video settings authorization failed ($stage)$code: $error',
+      stack,
+    );
+  }
 
   /// チャンネルの更新や、アップロード済み動画の登録だけを行う場合に使う。
   Future<String?> youtubeReadAccessToken({bool promptIfNecessary = false}) =>
