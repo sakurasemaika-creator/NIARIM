@@ -60,6 +60,7 @@ class DesktopDockColumnFit {
     Map<CanvasDockPanel, int> lastUsed = const {},
     CanvasDockPanel? activePanel,
     double extraFixedHeight = 0,
+    bool Function(CanvasDockPanel)? growsWithSurplus,
   }) {
     final auto = <CanvasDockPanel>{};
 
@@ -104,6 +105,7 @@ class DesktopDockColumnFit {
         isCollapsed: collapsed,
         preferredHeight: preferredHeight,
         extraFixedHeight: extraFixedHeight,
+        growsWithSurplus: growsWithSurplus,
       ),
     );
   }
@@ -191,6 +193,7 @@ class DesktopDockColumnFit {
     required bool Function(CanvasDockPanel) isCollapsed,
     required double Function(CanvasDockPanel) preferredHeight,
     double extraFixedHeight = 0,
+    bool Function(CanvasDockPanel)? growsWithSurplus,
   }) {
     final expanded = visible.where((p) => !isCollapsed(p)).toList();
     if (expanded.isEmpty) return const {};
@@ -224,9 +227,28 @@ class DesktopDockColumnFit {
       // 余った高さは、窓ごとの好みの高さの比で配って列を埋める（比は利用者が
       // つまみで決めたまま）。好みの高さのまま並べると、1080pxの画面では
       // 列の下半分が空いたまま、ブラシの一覧は1件しか見えなかった。
+      // ただし伸ばしても中身が増えない窓（カラーピッカー）は好みの
+      // 高さのままにして、余りは一覧系の窓へ回す（所有者の依頼、
+      // 2026-12-11「カラーピッカーはウィンドウ自体をデフォルトでもっと
+      // 高さを縮めて」）。
       if (desiredTotal <= 0) return preferred;
-      final scale = budget / desiredTotal;
-      return {for (final p in expanded) p: preferred[p]! * scale};
+      final growable = expanded
+          .where((p) => growsWithSurplus?.call(p) ?? true)
+          .toList();
+      if (growable.isEmpty) return preferred;
+      final fixedTotal = expanded
+          .where((p) => !growable.contains(p))
+          .fold<double>(0, (s, p) => s + preferred[p]!);
+      final growableTotal = growable.fold<double>(
+        0,
+        (s, p) => s + preferred[p]!,
+      );
+      if (growableTotal <= 0) return preferred;
+      final scale = (budget - fixedTotal) / growableTotal;
+      return {
+        for (final p in expanded)
+          p: growable.contains(p) ? preferred[p]! * scale : preferred[p]!,
+      };
     }
 
     final assigned = <CanvasDockPanel, double>{};

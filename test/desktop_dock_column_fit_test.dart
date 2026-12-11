@@ -355,4 +355,28 @@ void main() {
       );
     }
   });
+
+  test('surplus height goes to growable windows only', () {
+    // カラーピッカーは既定の高さのまま、余りは一覧系の窓へ回る。
+    final heights = DesktopDockColumnFit.bodyHeights(
+      availableHeight: 900,
+      visible: const [CanvasDockPanel.penSubTool, CanvasDockPanel.colorPicker],
+      isCollapsed: (_) => false,
+      preferredHeight: (p) => p == CanvasDockPanel.colorPicker ? 200 : 260,
+      growsWithSurplus: (p) => p != CanvasDockPanel.colorPicker,
+    );
+    expect(heights[CanvasDockPanel.colorPicker], 200);
+    // 900 - 窓の見出し・つまみ 2×(34+22) - カラー 200 = 588。
+    expect(heights[CanvasDockPanel.penSubTool], closeTo(588, 0.001));
+
+    // 伸びる窓が無ければ、好みの高さのまま（列の下は空く）。
+    final fixedOnly = DesktopDockColumnFit.bodyHeights(
+      availableHeight: 900,
+      visible: const [CanvasDockPanel.colorPicker],
+      isCollapsed: (_) => false,
+      preferredHeight: (_) => 200,
+      growsWithSurplus: (_) => false,
+    );
+    expect(fixedOnly[CanvasDockPanel.colorPicker], 200);
+  });
 }

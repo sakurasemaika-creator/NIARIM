@@ -190,4 +190,50 @@ void main() {
     expect(autoExpandedCalls, 0);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('windowed は背景のある窓で、開いた高さが詰まる', (tester) async {
+    Future<double> pump({required bool windowed}) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('ja'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 240,
+                child: BrushSizeSlider(
+                  brushSize: 10,
+                  opacity: 100,
+                  onSizeChanged: (_) {},
+                  onOpacityChanged: (_) {},
+                  initiallyExpanded: true,
+                  windowed: windowed,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return tester.getSize(find.byType(BrushSizeSlider)).height;
+    }
+
+    final plainHeight = await pump(windowed: false);
+    expect(find.byKey(const Key('brushSizeSliderWindow')), findsNothing);
+    final windowedHeight = await pump(windowed: true);
+    final window = find.byKey(const Key('brushSizeSliderWindow'));
+    expect(window, findsOneWidget);
+    final decoration =
+        tester.widget<Container>(window).decoration! as BoxDecoration;
+    expect(decoration.color, isNotNull);
+    expect(decoration.border, isNotNull);
+    expect(windowedHeight, lessThan(plainHeight));
+    expect(
+      tester.getSize(find.byKey(const Key('brushSizeSliderToggle'))).height,
+      BrushSizeSlider.windowedSummaryHeight,
+    );
+    expect(tester.takeException(), isNull);
+  });
 }

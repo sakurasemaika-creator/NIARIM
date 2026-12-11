@@ -33,6 +33,10 @@ class SteppedSlider extends StatelessWidget {
   final bool showSteppers;
   final bool compact;
 
+  /// ±ボタンの押せる所の一辺。既定は指向けの48。PCドックの窓の中では
+  /// ほかのドック部品と同じ36まで詰める。
+  final double stepperExtent;
+
   /// スライダー本体（[Slider]）に付けるキー。
   final Key? sliderKey;
 
@@ -69,6 +73,7 @@ class SteppedSlider extends StatelessWidget {
     this.label,
     this.showSteppers = true,
     this.compact = false,
+    this.stepperExtent = buttonExtent,
     this.sliderKey,
     this.wrap = false,
     this.stepFrom,
@@ -128,17 +133,17 @@ class SteppedSlider extends StatelessWidget {
         thumb: thumb,
         child: Center(
           child: SizedBox(
-            width: buttonExtent,
-            height: buttonExtent,
+            width: stepperExtent,
+            height: stepperExtent,
             child: IconButton(
               icon: Icon(
                 minus ? Icons.remove_circle_outline : Icons.add_circle_outline,
                 size: 22,
               ),
               padding: EdgeInsets.zero,
-              constraints: const BoxConstraints.tightFor(
-                width: buttonExtent,
-                height: buttonExtent,
+              constraints: BoxConstraints.tightFor(
+                width: stepperExtent,
+                height: stepperExtent,
               ),
               visualDensity: VisualDensity.standard,
               tooltip:
@@ -163,7 +168,7 @@ class SteppedSlider extends StatelessWidget {
       alignment: Alignment.center,
       children: [
         ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: buttonExtent),
+          constraints: BoxConstraints(minHeight: stepperExtent),
           child: Row(
             children: [
               const SizedBox(width: sliderInset),
@@ -176,14 +181,14 @@ class SteppedSlider extends StatelessWidget {
           start: 0,
           top: 0,
           bottom: 0,
-          width: buttonExtent,
+          width: stepperExtent,
           child: stepper(minus: true),
         ),
         PositionedDirectional(
           end: 0,
           top: 0,
           bottom: 0,
-          width: buttonExtent,
+          width: stepperExtent,
           child: stepper(minus: false),
         ),
       ],

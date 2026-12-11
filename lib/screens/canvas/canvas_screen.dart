@@ -385,6 +385,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
     autoCollapseEnabled: settings.desktopDockAutoCollapseEnabled,
     lastUsed: _dockLastUsed,
     activePanel: _activeDockPanel,
+    // カラーピッカーは余った高さで伸ばさない（既定の高さのまま）。
+    growsWithSurplus: (panel) => panel != CanvasDockPanel.colorPicker,
   );
   // A fully empty column normally disappears. During panel dragging,
   // its temporary drop zone lets users recreate it without a menu.
@@ -3797,6 +3799,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
     brushSize: _toolBrushSize ?? _brushSize,
     opacity: _toolBrushOpacity ?? _brushOpacity,
     initiallyExpanded: docked,
+    // PCドック下部ではほかのツール窓と同じ背景のある窓にする。
+    windowed: docked,
     onChangeEnd: () => context.read<BrushService>().commitRememberedValues(),
     onSizeChanged: (v) {
       _setBrushSize(v, remember: true);

@@ -32,6 +32,7 @@ class LabeledSlider extends StatelessWidget {
     this.inactiveColor,
     this.sliderLabel,
     this.showSteppers = true,
+    this.stepperExtent = SteppedSlider.buttonExtent,
     this.labelStyle,
     this.valueStyle,
     this.padding = const EdgeInsets.symmetric(vertical: 4),
@@ -78,6 +79,9 @@ class LabeledSlider extends StatelessWidget {
   /// つまみを動かしている間の吹き出し（[Slider.label]）。
   final String? sliderLabel;
   final bool showSteppers;
+
+  /// ±ボタンの押せる所の一辺（[SteppedSlider.stepperExtent]）。
+  final double stepperExtent;
   final TextStyle? labelStyle;
   final TextStyle? valueStyle;
   final EdgeInsetsGeometry padding;
@@ -192,6 +196,7 @@ class LabeledSlider extends StatelessWidget {
             activeColor: activeColor,
             inactiveColor: inactiveColor,
             showSteppers: showSteppers,
+            stepperExtent: stepperExtent,
             onChanged: onChanged,
             onChangeEnd: onChangeEnd,
           ),

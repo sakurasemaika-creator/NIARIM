@@ -539,8 +539,14 @@ class SettingsService extends ChangeNotifier {
       ? setDesktopPanelWidth(width)
       : setDesktopToolPanelWidth(width);
 
+  /// 窓ごとの既定の高さ（本文）。カラーピッカーはカラーサークルが
+  /// 見える分で足りるので、ほかの窓より低く始める（所有者の依頼、
+  /// 2026-12-11）。つまみで変えた高さは保存され、そちらが優先される。
+  static double defaultDesktopDockHeight(CanvasDockPanel panel) =>
+      panel == CanvasDockPanel.colorPicker ? 216.0 : 260.0;
+
   double desktopDockHeight(CanvasDockPanel panel) =>
-      _desktopPanelHeights[panel] ?? 260.0;
+      _desktopPanelHeights[panel] ?? defaultDesktopDockHeight(panel);
 
   Future<void> setDesktopDockHeight(CanvasDockPanel panel, double value) async {
     await _pinDesktopDockLayout();

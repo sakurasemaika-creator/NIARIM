@@ -286,11 +286,12 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                           // in a compact PC dock; mobile keeps the larger wheel.
                           // The mode pills use the panel's full width, not the
                           // ring width; the wheel can therefore fill more space.
-                          // Desktop docks can be wide enough for a larger,
-                          // more precise pointer target. Floating phone panels
-                          // keep their established 200dp wheel.
+                          // PCドックでは窓自体を低く始めるので、サークルも
+                          // 窓の既定の高さ（本文216）に収まる大きさにする
+                          // （所有者の依頼、2026-12-11）。スマホの浮かぶ
+                          // パネルは従来の200dpのまま。
                           size: math.min(
-                            docked ? 260.0 : 200.0,
+                            docked ? 176.0 : 200.0,
                             constraints.maxWidth,
                           ),
                           controlsWidth: constraints.maxWidth,

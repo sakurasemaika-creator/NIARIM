@@ -49,11 +49,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // The dock's 280px width leaves 256px after its 12px side padding.
-    // The PC wheel uses that available area instead of stopping at 200px.
+    // PCドックでは窓自体を低く始めるため、サークルは176pxまで
+    // （所有者の依頼、2026-12-11）。窓を広げても伸びない。
     expect(
       tester.getSize(find.byKey(const ValueKey('color-picker-hue-ring'))),
-      const Size(256, 256),
+      const Size(176, 176),
     );
 
     for (final icon in [

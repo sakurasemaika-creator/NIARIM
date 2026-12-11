@@ -16,7 +16,9 @@ import 'canvas_icon_button.dart';
 /// 押せる所（48×48、[SteppedSlider.buttonExtent]）。
 ///
 /// キャンバス上の常設UIとして、帯状の背景は持たせず完全に透過する。
-/// 文字・アイコン色は現在のテーマから取得する。
+/// 文字・アイコン色は現在のテーマから取得する。PCドック下部では
+/// [windowed] で、ほかのツール窓と同じ背景・枠のある窓にし、高さも
+/// 詰める（所有者の依頼、2026-12-11）。
 ///
 /// 指先（歪み）・ぼかし・モザイクでは、同じ行が「範囲」（効く円の大きさ。
 /// 値は太さと同じ）と「度合い」（[strength]）になる（不透明度はこの
@@ -44,6 +46,10 @@ class BrushSizeSlider extends StatefulWidget {
   /// PCドック下部では最初から開いて出す。
   final bool initiallyExpanded;
 
+  /// PCドック下部の窓として出す：ほかのツール窓と同じ背景・枠を付け、
+  /// 見出し行とスライダーの高さを詰める。
+  final bool windowed;
+
   /// [autoExpand] の対象（ツール名など）。対象が変わって [autoExpand]
   /// が true のままなら、その対象を初めて選んだものとしてもう一度
   /// 自動で開く。対象が変わっても [autoExpand] が false なら開かない。
@@ -66,6 +72,7 @@ class BrushSizeSlider extends StatefulWidget {
     this.onStrengthChanged,
     this.autoExpand = false,
     this.initiallyExpanded = false,
+    this.windowed = false,
     this.autoExpandKey,
     this.onAutoExpanded,
   });
@@ -73,6 +80,9 @@ class BrushSizeSlider extends StatefulWidget {
   /// 太さ・不透明度の行（閉じているときの全体）の高さ。押せる所の高さでも
   /// ある（40px以上）。
   static const double summaryHeight = 40;
+
+  /// 窓として出すときの見出し行の高さ（ほかのツール窓の題と同じ34）。
+  static const double windowedSummaryHeight = 34;
 
   @override
   State<BrushSizeSlider> createState() => _BrushSizeSliderState();
@@ -116,23 +126,28 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
     final fgColorVariant = scheme.onSurfaceVariant;
     // Bars are transparent; their icons and short labels need the same
     // theme-derived outline as the main toolbar to survive varied artwork.
-    final shadows = CanvasIconButton.foregroundShadows(fgColor, scheme);
-    final variantShadows = CanvasIconButton.foregroundShadows(
-      fgColorVariant,
-      scheme,
-    );
+    // In a dock window the surface behind the words does that job instead.
+    final shadows = widget.windowed
+        ? const <Shadow>[]
+        : CanvasIconButton.foregroundShadows(fgColor, scheme);
+    final variantShadows = widget.windowed
+        ? const <Shadow>[]
+        : CanvasIconButton.foregroundShadows(fgColorVariant, scheme);
     final labelStyle = TextStyle(
-      fontSize: 13,
-      height: 1.35,
+      fontSize: widget.windowed ? 12 : 13,
+      height: widget.windowed ? 1.2 : 1.35,
       color: fgColor,
       shadows: shadows,
     );
+    final summaryHeight = widget.windowed
+        ? BrushSizeSlider.windowedSummaryHeight
+        : BrushSizeSlider.summaryHeight;
     final strength = widget.strength;
     // 透明な色でも塗ると行全体が押せる所になり、下のキャンバスへ指が届かない。
     // 塗らずに、行の何も無い所（左右の余白・「詳細」の項目名と値の間）の
     // 押下はキャンバスへ届ける。
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 13),
+    final body = Padding(
+      padding: EdgeInsets.symmetric(horizontal: widget.windowed ? 8 : 13),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -145,7 +160,7 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
             // PCの縦のツールバーが短くなった）。以前の約21pxは指で押すには
             // 小さすぎ、44pxはキャンバスの下の段を高くしていた。
             child: SizedBox(
-              height: BrushSizeSlider.summaryHeight,
+              height: summaryHeight,
               child: Row(
                 children: [
                   Icon(Icons.circle, size: 8, color: fgColor, shadows: shadows),
@@ -194,9 +209,9 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
                     key: const Key('brushSizeSliderExpandButton'),
                     iconSize: 18,
                     padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(
-                      minWidth: BrushSizeSlider.summaryHeight,
-                      minHeight: BrushSizeSlider.summaryHeight,
+                    constraints: BoxConstraints(
+                      minWidth: summaryHeight,
+                      minHeight: summaryHeight,
                     ),
                     // 既定の押せる所（48px）へ広げず、行と同じ高さにする。
                     style: const ButtonStyle(
@@ -227,6 +242,7 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
             // artwork the words carry the same outline as the toolbar.
             LabeledSlider(
               padding: EdgeInsets.zero,
+              stepperExtent: widget.windowed ? 36 : 48,
               label: strength == null
                   ? l10n.brushSettingsSizeLabel
                   : l10n.canvasFingerRangeLabel,
@@ -243,6 +259,7 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
             if (strength != null)
               LabeledSlider(
                 padding: EdgeInsets.zero,
+                stepperExtent: widget.windowed ? 36 : 48,
                 label: l10n.canvasFingerStrengthLabel,
                 labelStyle: labelStyle,
                 valueStyle: labelStyle,
@@ -257,6 +274,7 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
             else
               LabeledSlider(
                 padding: EdgeInsets.zero,
+                stepperExtent: widget.windowed ? 36 : 48,
                 label: l10n.brushSettingsOpacityLabel,
                 labelStyle: labelStyle,
                 valueStyle: labelStyle,
@@ -269,8 +287,19 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
                 onChangeEnd: (_) => widget.onChangeEnd?.call(),
               ),
           ],
+          if (widget.windowed && _expanded) const SizedBox(height: 4),
         ],
       ),
+    );
+    if (!widget.windowed) return body;
+    // ほかのツール窓と同じ背景・枠（_desktopDockWindow と同じ色）。
+    return Container(
+      key: const Key('brushSizeSliderWindow'),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: body,
     );
   }
 }
