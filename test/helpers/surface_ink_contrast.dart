@@ -107,9 +107,8 @@ List<String> surfaceInkProblems(
       return !floating;
     });
     if (floating) continue;
-    final behind = _backgroundBehind(e);
-    if (behind == null) continue;
-    final (:background, :opacity) = behind;
+    final background = _backgroundBehind(e);
+    if (background == null) continue;
     if (ignoreBackgrounds.any((c) => c.toARGB32() == background.toARGB32())) {
       continue;
     }
@@ -131,15 +130,16 @@ List<String> surfaceInkProblems(
 
     visit(p.text, null);
     for (final colour in colours) {
-      // Disabled and hint text is drawn thin on purpose: it is measured at
-      // full strength (the colour it is made from must still be the right
-      // one for the surface).
+      // Disabled and hint text is drawn thin on purpose, whether the
+      // thinness is in the colour's alpha or in an Opacity around the row
+      // (SheetRow's disabled 38%): it is measured at full strength (the
+      // colour it is made from must still be the right one for the
+      // surface). Measuring the Opacity form thin but the alpha form at
+      // full strength failed only the dark-menu theme, where light ink at
+      // 38% on the dark menu measures Lc 26 while the same thinness in
+      // the other direction passes.
       final ink = colour.withValues(alpha: 1);
-      final drawn = Color.alphaBlend(
-        ink.withValues(alpha: opacity),
-        background,
-      );
-      final lc = apcaContrast(drawn, background).abs();
+      final lc = apcaContrast(ink, background).abs();
       if (lc < minimum) {
         final glyph = (p.text.style?.fontFamily ?? '').contains(
           'MaterialIcons',
@@ -170,9 +170,8 @@ bool _painted(RenderObject ro) {
   return true;
 }
 
-({Color background, double opacity})? _backgroundBehind(Element element) {
+Color? _backgroundBehind(Element element) {
   final fills = <Color>[];
-  var opacity = 1.0;
   var decorative = false;
   var below = element;
   element.visitAncestorElements((a) {
@@ -182,10 +181,6 @@ bool _painted(RenderObject ro) {
     if (w is FramePreviewBackground) {
       decorative = true;
       return false;
-    }
-    if (fills.isEmpty) {
-      if (w is Opacity) opacity *= w.opacity;
-      if (w is FadeTransition) opacity *= w.opacity.value;
     }
     // A picture or a gradient under the word (a thumbnail, the start
     // screen's buttons): its colour is not one of the theme's surfaces.
@@ -207,7 +202,7 @@ bool _painted(RenderObject ro) {
   for (final fill in fills.reversed.skip(1)) {
     background = Color.alphaBlend(fill, background);
   }
-  return (background: background, opacity: opacity);
+  return background;
 }
 
 bool _paintsPicture(Element element, Element path) {

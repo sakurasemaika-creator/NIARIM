@@ -54,6 +54,7 @@ import '../home/widgets/project_list_widget.dart'
     show niashareKey, showCreateFolderNameDialog;
 import '../../widgets/typing_dialog_inset.dart';
 import '../../widgets/grouped_sheet.dart';
+import '../../widgets/menu_surface.dart';
 
 class ProjectDetailScreen extends StatefulWidget {
   final String projectId;
@@ -1408,8 +1409,11 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       child: LabelValueRow(
         label: label,
         value: value,
+        // 行はGroupedSheet（メニューの面）の上に載るので、項目名も
+        // メニューの面の補助色。本文の補助色だと、本文とメニューの
+        // 文字色が逆のテーマで面と同色になって読めなかった。
         labelStyle: TextStyle(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          color: menuSurfaceScheme(context).onSurfaceVariant,
         ),
         valueStyle: const TextStyle(fontWeight: FontWeight.w600),
         keep: [

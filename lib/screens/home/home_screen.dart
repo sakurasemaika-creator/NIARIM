@@ -1364,6 +1364,12 @@ class _HomeScreenState extends State<HomeScreen>
                           icon: Icon(
                             _searchByTag ? Icons.search : Icons.sell_outlined,
                           ),
+                          // 上部バー（メニューの面）の印。題・下段の中の
+                          // ボタンにはAppBarの前景色が届かず、本文の文字色に
+                          // なって面と同色で見えなかった。
+                          color: Theme.of(
+                            context,
+                          ).appBarTheme.foregroundColor,
                           // 押すとどちらで探すようになるか（印も同じ）。
                           tooltip: _searchByTag
                               ? l10n.homeSearchHint
@@ -1602,6 +1608,11 @@ class _HomeScreenState extends State<HomeScreen>
                                     ? Icons.search
                                     : Icons.sell_outlined,
                               ),
+                              // 上部バー（メニューの面）の印（題の中の
+                              // 同じボタンと同じ理由で前景色を渡す）。
+                              color: Theme.of(
+                                context,
+                              ).appBarTheme.foregroundColor,
                               tooltip: _searchByTag
                                   ? l10n.homeSearchHint
                                   : l10n.creativePanelTagSearchHint,

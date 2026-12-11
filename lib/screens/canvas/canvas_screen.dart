@@ -5565,6 +5565,10 @@ class _CanvasScreenState extends State<CanvasScreen> {
           IconButton(
             key: ValueKey('${keyName}Minus'),
             icon: const Icon(Icons.remove, size: 16),
+            // 帯（メニューの面）の印。本文の文字色のままだと、本文と
+            // メニューの文字色が逆のテーマで面と同色になって見えなかった。
+            color: colors.onChrome,
+            disabledColor: colors.onChrome.withValues(alpha: 0.38),
             tooltip: label,
             visualDensity: VisualDensity.compact,
             constraints: const BoxConstraints.tightFor(width: 28, height: 32),
@@ -5583,6 +5587,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
           IconButton(
             key: ValueKey('${keyName}Plus'),
             icon: const Icon(Icons.add, size: 16),
+            color: colors.onChrome,
+            disabledColor: colors.onChrome.withValues(alpha: 0.38),
             tooltip: label,
             visualDensity: VisualDensity.compact,
             constraints: const BoxConstraints.tightFor(width: 28, height: 32),
@@ -5650,6 +5656,13 @@ class _CanvasScreenState extends State<CanvasScreen> {
               DropdownButton<model.LayerBlendMode>(
                 key: const ValueKey('pcInspectorBlendMode'),
                 value: layer?.blendMode ?? model.LayerBlendMode.normal,
+                // 開く印も帯（メニューの面）の文字色。既定の灰色・白だと
+                // メニューの面と明暗が逆のテーマで見えなかった。
+                iconEnabledColor: colors.onChrome,
+                iconDisabledColor: colors.onChrome.withValues(alpha: 0.38),
+                // 開いた一覧も帯と同じ面（項目名は帯の文字色で書くので、
+                // 用紙の色の面に出すと明暗が逆のテーマで読めなかった）。
+                dropdownColor: colors.chrome,
                 underline: const SizedBox.shrink(),
                 style: TextStyle(
                   fontSize: 12,

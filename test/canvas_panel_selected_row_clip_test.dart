@@ -21,6 +21,7 @@ import 'package:niarim/services/stamp_service.dart';
 import 'package:niarim/services/theme_service.dart';
 import 'package:niarim/services/tone_service.dart';
 import 'package:niarim/widgets/docked_panel_scope.dart';
+import 'package:niarim/widgets/preset_stroke_row.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -277,6 +278,16 @@ void main() {
   Finder selectedTile(Finder within) => find.descendant(
     of: within,
     matching: find.byWidgetPredicate((w) => w is ListTile && w.selected),
+  );
+
+  /// ブラシ／トーン／スタンプの選んだ行。スマホでは[ListTile]、PCドックでは
+  /// 1行に収める自前の行（[PresetStrokeRow]がMaterial＋InkWellで描く）なので、
+  /// どちらの形でも外側の[PresetStrokeRow]で探す。
+  Finder selectedPresetRow(Finder within) => find.descendant(
+    of: within,
+    matching: find.byWidgetPredicate(
+      (w) => w is PresetStrokeRow && w.selected,
+    ),
   );
 
   /// 選んだ行（[selectedRow]）を一覧の真ん中に置き、上の縁が画素の
@@ -538,7 +549,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final context = tester.element(find.byType(PenSubToolPanel));
-    final firstRow = find.byType(ListTile).first;
+    final firstRow = find.byType(PresetStrokeRow).first;
     final list = find
         .ancestor(of: firstRow, matching: find.byType(Scrollable))
         .first;
@@ -561,7 +572,7 @@ void main() {
     final position = tester.state<ScrollableState>(list).position;
     position.jumpTo((rowHeight * pick).clamp(0, position.maxScrollExtent));
     await tester.pump();
-    final selected = selectedTile(list);
+    final selected = selectedPresetRow(list);
     expect(selected, findsOneWidget, reason: '$tab: no selected row');
     return selected;
   }
@@ -790,11 +801,14 @@ void main() {
     await pumpPenSubToolList(tester, PenSubTool.brush);
     final list = find
         .ancestor(
-          of: find.byType(ListTile).first,
+          of: find.byType(PresetStrokeRow).first,
           matching: find.byType(Scrollable),
         )
         .first;
-    final rows = find.descendant(of: list, matching: find.byType(ListTile));
+    final rows = find.descendant(
+      of: list,
+      matching: find.byType(PresetStrokeRow),
+    );
     final failure = await hoverOutside(
       tester,
       row: rows.at(rows.evaluate().length ~/ 2),
