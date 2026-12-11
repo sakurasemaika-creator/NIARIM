@@ -105,8 +105,12 @@ void main() {
         }
 
         Future<void> search(String query) async {
-          await tester.tap(find.byKey(const Key('homeSearchButton')));
-          await home.settle();
+          // PCでは検索欄が常設で、開くボタンは無い。
+          final button = find.byKey(const Key('homeSearchButton'));
+          if (button.evaluate().isNotEmpty) {
+            await tester.tap(button);
+            await home.settle();
+          }
           await tester.enterText(
             find.byKey(const Key('homeSearchInput')),
             query,
@@ -115,8 +119,13 @@ void main() {
         }
 
         Future<void> closeSearch() async {
-          await tester.tap(find.byKey(const Key('homeSearchCloseButton')));
-          await io();
+          // PCでは絞り込みを外した時点で検索欄が空に戻り、閉じるボタンは
+          // 出ていない（検索欄そのものは常設）。
+          final button = find.byKey(const Key('homeSearchCloseButton'));
+          if (button.evaluate().isNotEmpty) {
+            await tester.tap(button);
+            await io();
+          }
         }
 
         Future<void> enterFolder(String id) async {

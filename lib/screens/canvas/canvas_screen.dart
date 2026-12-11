@@ -5627,30 +5627,34 @@ class _CanvasScreenState extends State<CanvasScreen> {
                 ),
               ),
               const SizedBox(width: 10),
-              Text(
-                l10n.layerPanelOpacityLabel,
-                style: TextStyle(fontSize: 12, color: colors.onChrome),
-              ),
-              SizedBox(
-                width: 110,
-                child: Slider(
-                  key: const ValueKey('pcInspectorLayerOpacity'),
+              // 不透明度もほかのスライダーと同じ形（［－］［＋］と打てる値）。
+              // 帯の高さに収めるため1行の形を使う。
+              IconTheme(
+                data: IconThemeData(color: colors.onChrome),
+                child: LabeledSlider(
+                  compact: true,
+                  padding: EdgeInsets.zero,
+                  label: l10n.layerPanelOpacityLabel,
+                  labelStyle: TextStyle(
+                    fontSize: 12,
+                    color: colors.onChrome,
+                  ),
+                  valueStyle: TextStyle(
+                    fontSize: 12,
+                    color: colors.onChrome,
+                  ),
                   value: (layer?.opacity ?? 100).toDouble(),
                   min: 0,
                   max: 100,
                   divisions: 100,
-                  label: '${layer?.opacity ?? 100}%',
+                  stepperExtent: 32,
+                  sliderKey: const ValueKey('pcInspectorLayerOpacity'),
+                  sliderLabel: '${layer?.opacity ?? 100}%',
+                  valueText: '${layer?.opacity ?? 100}%',
                   onChanged: layer == null
                       ? null
                       : (v) =>
                             updateLayer((l) => l.copyWith(opacity: v.round())),
-                ),
-              ),
-              SizedBox(
-                width: 40,
-                child: Text(
-                  '${layer?.opacity ?? 100}%',
-                  style: TextStyle(fontSize: 12, color: colors.onChrome),
                 ),
               ),
               DropdownButton<model.LayerBlendMode>(

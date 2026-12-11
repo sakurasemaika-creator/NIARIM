@@ -17,6 +17,14 @@ const double kPcLayoutMinWidth = kMinDualDockWidth;
 bool isPcLayout(BuildContext context) =>
     MediaQuery.sizeOf(context).width >= kPcLayoutMinWidth;
 
+/// 左レールの幅。文字を大きくしている端末では、その分だけ広げる
+/// （96px固定では文字1.3倍で「NIARIM」と「Nuevo proyecto」等の
+/// 行き先の名前が「…」で切れた。字は縮めず、レールを広げる）。
+double pcNavRailWidth(BuildContext context) {
+  final scale = MediaQuery.textScalerOf(context).scale(1);
+  return 96 * scale.clamp(1.0, 2.0);
+}
+
 /// 左レールの行き先（主要画面）。
 enum PcDestination { home, community, newProject, premium, settings, help }
 
@@ -107,7 +115,7 @@ class PcNavRail extends StatelessWidget {
       child: SafeArea(
         right: false,
         child: SizedBox(
-          width: 96,
+          width: pcNavRailWidth(context),
           child: Column(
             children: [
               const SizedBox(height: 12),

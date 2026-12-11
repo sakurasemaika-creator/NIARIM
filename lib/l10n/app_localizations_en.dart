@@ -13522,7 +13522,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communityPlazaMenuSwitchNote =>
-      'Switching also changes your posts and opals to that account\'s.';
+      'Switching also changes your posts and opals to that account’s.';
 
   @override
   String communityPlazaMenuBalance(int amount) {

@@ -124,12 +124,54 @@ class PresetStrokeRow extends StatelessWidget {
     if (docked) {
       // PCドックでは名前・線の見本・操作を1行に収め、1項目34px程度にする
       // （以前は名前の行＋見本の行で68〜74px）。スマホは従来の2段のまま。
+      // ただし名前の欄（72px）に入らない名前は「…」で切らない。見本と
+      // 操作の分が残る幅なら名前の欄を広げて1行のままにし、残らなければ
+      // 名前を折り返して見本を下の行へ回す（ドック200px・文字2倍で
+      // 「Triangle」「丸角四角」が切れた。字は縮めない）。
       final compactStyle = style.copyWith(
         fontSize: 11,
         color: selected
             ? (ListTileTheme.of(context).selectedColor ??
                   Theme.of(context).colorScheme.primary)
             : null,
+      );
+      final compactName = KeepTogetherText(
+        name,
+        keep: lineStartKeepParts(name),
+        style: compactStyle,
+      );
+      final painter = TextPainter(
+        text: compactName.joinedSpan(
+          DefaultTextStyle.of(context).style.merge(compactStyle),
+        ),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        locale: Localizations.maybeLocaleOf(context),
+        maxLines: 1,
+      )..layout();
+      final nameWidth = painter.width;
+      painter.dispose();
+      final actions = rowActions == null
+          ? null
+          : SizedBox(
+              height: 30,
+              child: FittedBox(fit: BoxFit.scaleDown, child: rowActions),
+            );
+      final preview = StrokeSamplePreview(
+        brush: brush,
+        tone: tone,
+        stamp: stamp,
+        color: color,
+        height: 18,
+      );
+      final nameText = Semantics(
+        label: semanticsLabel,
+        child: Text(
+          name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: compactStyle,
+        ),
       );
       return Material(
         color: selected
@@ -143,39 +185,53 @@ class PresetStrokeRow extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 34),
             child: Padding(
               padding: const EdgeInsetsDirectional.fromSTEB(6, 2, 2, 2),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 72,
-                    child: Semantics(
-                      label: semanticsLabel,
-                      child: Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: compactStyle,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: StrokeSamplePreview(
-                      brush: brush,
-                      tone: tone,
-                      stamp: stamp,
-                      color: color,
-                      height: 18,
-                    ),
-                  ),
-                  if (rowActions != null)
-                    SizedBox(
-                      height: 30,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: rowActions,
-                      ),
-                    ),
-                ],
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final oneRow =
+                      nameWidth <= 72 ||
+                      (nameWidth <= 150 &&
+                          constraints.maxWidth - nameWidth >= 150);
+                  if (oneRow) {
+                    return Row(
+                      children: [
+                        SizedBox(
+                          width: nameWidth <= 72 ? 72 : nameWidth,
+                          child: nameText,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(child: preview),
+                        ?actions,
+                      ],
+                    );
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (actions == null)
+                        Semantics(label: semanticsLabel, child: compactName)
+                      else
+                        ActionBesideOrBelow(
+                          text: Semantics(
+                            label: semanticsLabel,
+                            child: compactName,
+                          ),
+                          action: actions,
+                          // いちばん広い語が横に入らないときは、操作を
+                          // 名前の下へ回して語の途中で折らない。
+                          minTextWidth: _widestWord(
+                            context,
+                            compactName,
+                            compactStyle,
+                          ),
+                          gap: 8,
+                          spacing: 2,
+                        ),
+                      const SizedBox(height: 2),
+                      preview,
+                    ],
+                  );
+                },
               ),
             ),
           ),

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show setEquals;
+import 'package:flutter/foundation.dart' show FlutterError, setEquals;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart'
@@ -1303,7 +1303,7 @@ class _HomeScreenState extends State<HomeScreen>
       // 実際にタブへ残る幅で名前の出し方（高さ）を決める。
       pc
           ? screenSize.width -
-                97 -
+                (pcNavRailWidth(context) + 1) -
                 _pcSearchFieldWidth(context, l10n) -
                 (_currentTabIndex == 0 ? 48 : 0) -
                 (_currentTabIndex == 3 ? 0 : 140)
@@ -4500,14 +4500,12 @@ class _HomeTraversalPolicy extends ReadingOrderTraversalPolicy {
     final from = _step.from;
     final list = _listScrollableOf(node.context);
     if (from != null && list != null && !_inside(from.context, list)) {
-      final position = list.position;
-      final end = _step.forward
-          ? position.minScrollExtent
-          : position.maxScrollExtent;
-      if ((position.pixels - end).abs() > 0.5) {
-        _enterAtEnd(list, node, forward: _step.forward);
-        return;
-      }
+      // 既に端にいても、端の止まり先へ入り直す。送らずに移すと、見える所の
+      // 下（キャッシュの範囲）に作ってあるだけの行が止まり先になり、
+      // 画面の外で光って、まだ作っていない下の行へは行けなかった
+      // （PC 1280・60件でShift+Tabが「Work 44」で止まった）。
+      _enterAtEnd(list, node, forward: _step.forward);
+      return;
     }
     _revealTraversedFocus(node, listArea, floatingActions);
   }
@@ -4540,7 +4538,7 @@ class _HomeTraversalPolicy extends ReadingOrderTraversalPolicy {
     ScrollableState list,
     FocusNode fallback, {
     required bool forward,
-    int tries = 4,
+    int tries = 12,
   }) {
     final scope = fallback.nearestScope;
     final position = list.position;
@@ -4614,12 +4612,11 @@ class _HomeTraversalPolicy extends ReadingOrderTraversalPolicy {
       return found;
     }
 
-    final rail = super
-        .sortDescendants(others.where(inRail), currentNode)
-        .toList();
-    final rest = super
-        .sortDescendants(others.where((node) => !inRail(node)), currentNode)
-        .toList();
+    final rail = _sortByBands(others.where(inRail), currentNode);
+    final rest = _sortByBands(
+      others.where((node) => !inRail(node)),
+      currentNode,
+    );
     final top = box.localToGlobal(Offset.zero).dy;
     // 上端が一覧より上の物（上部バー・タブ・操作バー、画面を包むノード）は
     // 一覧の前、浮かぶボタンは後。
@@ -4630,6 +4627,52 @@ class _HomeTraversalPolicy extends ReadingOrderTraversalPolicy {
       ...list,
       ...rest.where((node) => !above(node)),
     ];
+  }
+
+  /// 一覧の外（左レール・上部バー・浮かぶボタン）を段ごとに並べる。
+  /// 読む順の既定の並べ方（重なりで比べる）は、背の高い部品や画面の外の
+  /// 引き出しの部品が混ざると比べ方が推移的でなくなり、上部バーの表示
+  /// 切替（上の段）がタブ（下の段）の後へ回った（PC・文字1.3倍）。
+  /// 縦の真ん中が近い物を同じ段として、段は上から、段の中は左から並べる。
+  List<FocusNode> _sortByBands(
+    Iterable<FocusNode> nodes,
+    FocusNode currentNode,
+  ) {
+    final rtl =
+        currentNode.context != null &&
+        Directionality.maybeOf(currentNode.context!) == TextDirection.rtl;
+    final sorted = nodes.toList()
+      ..sort((a, b) {
+        final dy = a.rect.center.dy.compareTo(b.rect.center.dy);
+        if (dy != 0) return dy;
+        return rtl
+            ? b.rect.center.dx.compareTo(a.rect.center.dx)
+            : a.rect.center.dx.compareTo(b.rect.center.dx);
+      });
+    final out = <FocusNode>[];
+    var band = <FocusNode>[];
+    double? bandCenter;
+    void flush() {
+      band.sort(
+        (a, b) => rtl
+            ? b.rect.left.compareTo(a.rect.left)
+            : a.rect.left.compareTo(b.rect.left),
+      );
+      out.addAll(band);
+      band = <FocusNode>[];
+      bandCenter = null;
+    }
+
+    for (final node in sorted) {
+      final center = node.rect.center.dy;
+      if (bandCenter != null && (center - bandCenter!).abs() > 28) {
+        flush();
+      }
+      bandCenter ??= center;
+      band.add(node);
+    }
+    flush();
+    return out;
   }
 
   Iterable<FocusNode> _sortListCards(
@@ -4683,19 +4726,35 @@ class _HomeTraversalPolicy extends ReadingOrderTraversalPolicy {
     if (context == null) return;
     // 作ったまま残している見えないページ・行（並べていない所）は送り出せない
     // （送り出そうとすると、並べていない所の位置を求めて例外になった）。
-    if (!_laidOutInScrollables(context.findRenderObject())) return;
-    for (final policy in const [
-      ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-      ScrollPositionAlignmentPolicy.keepVisibleAtStart,
-    ]) {
-      Scrollable.ensureVisible(context, alignmentPolicy: policy);
+    // ただし一覧のキャッシュの範囲に作ってある行は、画面のすぐ下（上）に
+    // 並べてあるので送り出せる。送り出さないと画面の外で光ったままになる
+    // （PC 1280で一番下の行の︙が画面の下に残った）。
+    if (!_laidOutInScrollables(context.findRenderObject())) {
+      final rect = node.rect;
+      final size = MediaQuery.maybeSizeOf(context);
+      final screen = size == null ? Rect.zero : Offset.zero & size;
+      final nearScreen =
+          rect.right > screen.left &&
+          rect.left < screen.right &&
+          rect.bottom > screen.top - 400 &&
+          rect.top < screen.bottom + 400;
+      if (!nearScreen) return;
+    }
+    try {
+      for (final policy in const [
+        ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      ]) {
+        Scrollable.ensureVisible(context, alignmentPolicy: policy);
+      }
+    } on FlutterError {
+      // 並べていない所の位置を求められなかったら、フォーカスだけ移す。
+      return;
     }
     // The first scroll can make the return-to-top button appear. Use the
     // resulting layout to reveal the focused item above the buttons.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (context.mounted &&
-          node.hasPrimaryFocus &&
-          _laidOutInScrollables(context.findRenderObject())) {
+      if (context.mounted && node.hasPrimaryFocus) {
         _keepAboveFloatingActions(context, listArea, floatingActions);
       }
     });

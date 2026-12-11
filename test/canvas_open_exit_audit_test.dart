@@ -151,14 +151,27 @@ void main() {
       await tester.tap(find.byTooltip('レイヤー').first);
       await settleIo(tester, 2);
     }
-    await tester.tap(find.text(common.name));
+    // PCのインスペクタ帯にも今のレイヤー名が出るので、レイヤーの窓の中の
+    // 名前を押す。
+    await tester.tap(
+      find.descendant(
+        of: find.byType(LayerPanel),
+        matching: find.text(common.name),
+      ),
+    );
     await tester.pump();
     expect(tester.widget<CanvasArea>(area).currentLayerId, common.id);
 
     await tester.tap(find.byKey(const ValueKey('frameStripCell1')));
     await settleIo(tester, 2);
     expect(find.byType(LayerPanel), findsOneWidget);
-    expect(find.text(common.name), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(LayerPanel),
+        matching: find.text(common.name),
+      ),
+      findsNothing,
+    );
     expect(tester.widget<CanvasArea>(area).currentLayerId, nextLayer.id);
 
     final tiles = projects.tileManagerOf(id);

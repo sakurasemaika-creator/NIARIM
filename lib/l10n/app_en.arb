@@ -4632,7 +4632,7 @@
       }
     }
   },
-  "communityPlazaMenuSwitchNote": "Switching also changes your posts and opals to that account's.",
+  "communityPlazaMenuSwitchNote": "Switching also changes your posts and opals to that account’s.",
   "communityPlazaMenuBalance": "Balance {amount}",
   "@communityPlazaMenuBalance": {
     "placeholders": {

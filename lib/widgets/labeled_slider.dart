@@ -45,6 +45,8 @@ class LabeledSlider extends StatelessWidget {
     this.typedMin,
     this.typedMax,
     this.onTyped,
+    this.compact = false,
+    this.compactSliderWidth = 190,
   });
 
   /// 1行目に出す項目名。
@@ -107,10 +109,74 @@ class LabeledSlider extends StatelessWidget {
   final double? typedMax;
   final ValueChanged<double>? onTyped;
 
+  /// 1行に収める形（PCキャンバスのインスペクタ帯のような高さの無い帯用）。
+  /// 項目名・［－］スライダー［＋］・打てる値を横に並べる。帯は横に
+  /// スクロールするので、スライダーの幅は[compactSliderWidth]で決める。
+  final bool compact;
+  final double compactSliderWidth;
+
   @override
   Widget build(BuildContext context) {
     final valueTextStyle = valueStyle ?? const TextStyle(fontSize: 13);
     final shown = valueText;
+    if (compact) {
+      return Padding(
+        padding: padding,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              style: labelStyle ?? const TextStyle(fontSize: 13, height: 1.35),
+            ),
+            SizedBox(
+              width: compactSliderWidth,
+              child: SteppedSlider(
+                sliderKey: sliderKey,
+                wrap: wrap,
+                stepFrom: stepFrom,
+                stepTooltip: stepTooltip,
+                value: value.clamp(min, max),
+                min: min,
+                max: max,
+                divisions: divisions,
+                step: step,
+                compact: true,
+                label: sliderLabel,
+                activeColor: activeColor,
+                inactiveColor: inactiveColor,
+                showSteppers: showSteppers,
+                stepperExtent: stepperExtent,
+                onChanged: onChanged,
+                onChangeEnd: onChangeEnd,
+              ),
+            ),
+            if (shown != null)
+              editable && onChanged != null
+                  ? EditableSliderValue(
+                      text: shown,
+                      style: valueTextStyle,
+                      title: label,
+                      unit: unit,
+                      value: onTyped != null ? (typedValue ?? value) : value,
+                      min: onTyped != null ? (typedMin ?? min) : min,
+                      max: onTyped != null ? (typedMax ?? max) : max,
+                      isInt: isInt,
+                      onChanged: (v) {
+                        if (onTyped case final typed?) {
+                          typed(v.toDouble());
+                          return;
+                        }
+                        final next = v.toDouble().clamp(min, max);
+                        onChanged!(next);
+                        onChangeEnd?.call(next);
+                      },
+                    )
+                  : Text(shown, style: valueTextStyle),
+          ],
+        ),
+      );
+    }
     return Padding(
       padding: padding,
       child: Column(
