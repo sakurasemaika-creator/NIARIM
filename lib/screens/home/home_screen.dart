@@ -1306,7 +1306,7 @@ class _HomeScreenState extends State<HomeScreen>
                 (pcNavRailWidth(context) + 1) -
                 _pcSearchFieldWidth(context, l10n) -
                 (_currentTabIndex == 0 ? 48 : 0) -
-                (_currentTabIndex == 3 ? 0 : 140)
+                _pcHeaderAddReserve(context, l10n)
           : screenSize.width,
     );
     // On very short viewports the floating add button can cover most of the
@@ -2097,11 +2097,55 @@ class _HomeScreenState extends State<HomeScreen>
     return width;
   }
 
+  /// PCのヘッダーの「追加」ボタン（右の余白12px込み）が占める幅の見込み。
+  /// ラベルをボタンの書式（labelLarge）で測り、印24px・間8px・左右の
+  /// 余白40px・右の余白12pxと、測り違いの余裕8pxを足す。文字が大きい
+  /// ときは間と余白が実際に縮むので、見込みは実幅より大きい側になる。
+  double _pcHeaderAddReserve(BuildContext context, AppLocalizations l10n) {
+    final showsAdd =
+        _currentTabIndex != 3 &&
+        !_isSelectionMode &&
+        !(_currentTabIndex == 2 && _sharedOutgoing);
+    if (!showsAdd) return 0;
+    var style =
+        Theme.of(context).textTheme.labelLarge ?? const TextStyle(fontSize: 14);
+    if (MediaQuery.boldTextOf(context)) {
+      style = style.merge(const TextStyle(fontWeight: FontWeight.bold));
+    }
+    final painter = TextPainter(
+      text: TextSpan(text: l10n.commonAdd, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.localeOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width + 92;
+  }
+
   /// PCの常設検索欄の幅。ヒントが1行に全部入る幅にする（300px固定では
   /// es・frの共有・ゴミ箱のヒントが「…」で切れた）。印と左右の余白の分を
   /// 足し、タブを潰さないよう上限を付ける。
-  double _pcSearchFieldWidth(BuildContext context, AppLocalizations l10n) =>
-      (_searchHintWidth(context, _searchHint(l10n)) + 88).clamp(300.0, 420.0);
+  ///
+  /// 上限は420pxだけでなく、タブ4つが48pxずつ押せる幅も守る。PC幅の
+  /// 下限1024px・文字2倍では左レールが192pxに広がり、frのプロジェクト
+  /// タブでは検索欄420px＋タグ切替48px＋「Ajouter」の追加ボタンでタブが
+  /// 47pxに潰れた。足りない分は検索欄が譲る（この大きさではヒントは
+  /// 元々入らず出ていないので、譲っても表示は変わらない）。
+  double _pcSearchFieldWidth(BuildContext context, AppLocalizations l10n) {
+    final desired = (_searchHintWidth(context, _searchHint(l10n)) + 88).clamp(
+      300.0,
+      420.0,
+    );
+    final room =
+        MediaQuery.sizeOf(context).width -
+        (pcNavRailWidth(context) + 1) -
+        4 * kMinInteractiveDimension -
+        (_currentTabIndex == 0 ? kMinInteractiveDimension : 0) -
+        _pcHeaderAddReserve(context, l10n);
+    return room >= desired ? desired : room.clamp(160.0, desired);
+  }
 
   late final _homeTraversal = _HomeTraversalPolicy(
     _listAreaKey,

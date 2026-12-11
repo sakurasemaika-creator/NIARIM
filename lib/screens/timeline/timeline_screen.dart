@@ -4207,7 +4207,11 @@ class _TimelineScreenState extends State<TimelineScreen> {
     // 作品名は画面の読み上げの1つの見出しにする（最終保存の時刻と
     // 混ざらないよう、見出しの名前は作品名だけにする）。文字が大きい
     // ときは、1行のバーの高さに収まるよう最終保存の時刻を出さない。
-    final showSaved = MediaQuery.textScalerOf(context).scale(1) <= 1.3;
+    // 1.3倍では作品名と最終保存の2行で50pxになり、ボタンの行48px
+    // （バー56px）を超えてバーが58pxに膨らんだ（横画面844x390で
+    // 作品名が入る幅のときだけ出た。縦画面は作品名が隠れて28pxに
+    // なるため膨らまなかった）。1.3倍未満だけ出す。
+    final showSaved = MediaQuery.textScalerOf(context).scale(1) < 1.3;
     final title = DefaultTextStyle.merge(
       style: localizedHeadingStyle(
         context,
