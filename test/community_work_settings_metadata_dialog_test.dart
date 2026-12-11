@@ -78,6 +78,12 @@ void main() {
             ? find.byKey(const Key('communityWorkSettingsMetadataSave'))
             : find.text('キャンセル'),
       );
+      if (action == 'cancel') {
+        // 変えたまま閉じようとすると破棄の確認が出る。
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('unsavedChangesDiscard')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('unsavedChangesDiscard')));
+      }
       // The dialog closes and the keyboard slides away with it: every
       // frame of the closing animation lays the dialog out again.
       for (var bottom = 250.0; bottom >= 0; bottom -= 50) {

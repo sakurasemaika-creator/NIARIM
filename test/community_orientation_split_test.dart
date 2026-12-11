@@ -77,29 +77,18 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the switch sits on the paper colour, not the top bar colour', (
-    tester,
-  ) async {
+  testWidgets('on a wide screen the switch shares the tab row', (tester) async {
+    // 1080px幅では切り替え専用の帯を出さず、タブの行の右に入れる
+    // （帯1段分を一覧へ返す）。狭い画面の帯は従来どおり。
     await openPlaza(tester);
-    final theme = Theme.of(
-      tester.element(find.byKey(const Key('communityOrientationSwitch'))),
+    expect(find.byKey(const Key('communityOrientationBand')), findsNothing);
+    final switchRect = tester.getRect(
+      find.byKey(const Key('communityOrientationSwitch')),
     );
-    // 既定のテーマでは上部バー（メニューの背景色）と用紙の色が違う。
-    expect(
-      theme.appBarTheme.backgroundColor,
-      isNot(theme.scaffoldBackgroundColor),
-    );
-    final band = tester.widget<ColoredBox>(
-      find.byKey(const Key('communityOrientationBand')),
-    );
-    expect(band.color, theme.scaffoldBackgroundColor.withAlpha(255));
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('communityOrientationBand')),
-        matching: find.byKey(const Key('communityOrientationSwitch')),
-      ),
-      findsOneWidget,
-    );
+    final tabRect = tester.getRect(find.byKey(const Key('communityTab0')));
+    expect(switchRect.center.dy, closeTo(tabRect.center.dy, 4));
+    expect(switchRect.left, greaterThan(tabRect.right));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('the end of a side offers the other side', (tester) async {

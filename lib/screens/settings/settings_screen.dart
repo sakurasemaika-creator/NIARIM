@@ -1,5 +1,6 @@
 import 'widgets/settings_choice_sheet.dart';
 import 'widgets/settings_value_tile.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -17,6 +18,7 @@ import '../../widgets/labeled_slider.dart';
 import '../../widgets/premium_lock_widget.dart';
 import '../../widgets/app_toast_messenger.dart';
 import '../../widgets/responsive.dart';
+import '../../widgets/fallback_back_button.dart';
 import '../../widgets/scrollable_sheet_body.dart';
 import '../../widgets/help_button.dart';
 import '../../config/font_fallback.dart';
@@ -402,6 +404,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               .toList();
     return Scaffold(
       appBar: AppBar(
+        // 履歴が無いとき（直接開いたとき）はホームへ戻れるようにする。
+        leading: const FallbackBackButton(fallbackPath: '/home'),
         title: _showSearch
             ? TextField(
                 controller: _searchController,

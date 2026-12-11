@@ -49,6 +49,7 @@ import '../../config/font_fallback.dart';
 import '../../utils/color_contrast.dart';
 import '../../widgets/collection_tile_layout.dart';
 import '../../utils/responsive_tile_defaults.dart';
+import '../../widgets/responsive.dart';
 import '../../widgets/typing_dialog_inset.dart';
 import '../../widgets/empty_state_placeholder.dart';
 import '../../widgets/keep_together_text.dart';
@@ -1951,6 +1952,14 @@ class _CommunityScreenState extends State<CommunityScreen>
 
     final tabHeight = shortLandscape ? 40.0 : 48.0;
     const indicatorWeight = 3.0;
+    // 広い画面（expanded幅）では横画面・縦画面の切り替えをタブの行の右へ
+    // 入れ、切り替え専用の帯1段（48px）を一覧へ返す。タブは残りの幅で
+    // 均等割りし、名前が入らなければ従来どおり印だけになる。狭い画面は
+    // タブのすぐ下の帯のまま（どのタブでも同じ側を出し、どこまで送っても
+    // 見える固定はどちらでも保つ）。
+    final orientationInTabRow =
+        widthSizeClass(width) == WindowSizeClass.expanded;
+    const orientationSwitchWidth = 300.0;
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -2014,7 +2023,9 @@ class _CommunityScreenState extends State<CommunityScreen>
           preferredSize: Size.fromHeight(
             tabHeight +
                 indicatorWeight +
-                (shortLandscape
+                (orientationInTabRow
+                    ? 0
+                    : shortLandscape
                     ? CommunityOrientationSwitch.compactHeight
                     : CommunityOrientationSwitch.height) +
                 (titleBelowActions ? titleHeight + sampleHeight + 12 : 0),
@@ -2031,7 +2042,10 @@ class _CommunityScreenState extends State<CommunityScreen>
                   // accessibility text scales and in longer translations. All
                   // five tabs change modes together so their look stays uniform.
                   const horizontalBreathingRoom = 16.0;
-                  final tabWidth = constraints.maxWidth / labels.length;
+                  final tabAreaWidth =
+                      constraints.maxWidth -
+                      (orientationInTabRow ? orientationSwitchWidth : 0);
+                  final tabWidth = tabAreaWidth / labels.length;
                   final showLabels = labels.every(
                     (label) =>
                         iconSize +
@@ -2040,46 +2054,65 @@ class _CommunityScreenState extends State<CommunityScreen>
                             horizontalBreathingRoom <=
                         tabWidth,
                   );
-                  return TabBar(
-                    controller: _tabController,
-                    isScrollable: true,
-                    tabAlignment: TabAlignment.start,
-                    labelPadding: EdgeInsets.zero,
-                    labelStyle: labelStyle,
-                    unselectedLabelStyle: labelStyle,
-                    labelColor: selected,
-                    unselectedLabelColor: unselected,
-                    indicatorColor: selected,
-                    indicatorWeight: indicatorWeight,
-                    tabs: [
-                      for (var i = 0; i < labels.length; i++)
-                        Tab(
-                          key: Key('communityTab$i'),
-                          height: tabHeight,
-                          child: SizedBox(
-                            key: Key('communityTabWidth$i'),
-                            width: tabWidth,
-                            child: Tooltip(
-                              message: labels[i],
-                              triggerMode: TooltipTriggerMode.longPress,
-                              child: Center(
-                                child: showLabels
-                                    ? Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(tabIcons[i], size: iconSize),
-                                          const SizedBox(width: labelGap),
-                                          Text(
-                                            labels[i],
-                                            maxLines: 1,
-                                            softWrap: false,
-                                            overflow: TextOverflow.clip,
-                                          ),
-                                        ],
-                                      )
-                                    : Icon(tabIcons[i], size: iconSize),
+                  return Row(
+                    children: [
+                      SizedBox(
+                        width: tabAreaWidth,
+                        child: TabBar(
+                          controller: _tabController,
+                          isScrollable: true,
+                          tabAlignment: TabAlignment.start,
+                          labelPadding: EdgeInsets.zero,
+                          labelStyle: labelStyle,
+                          unselectedLabelStyle: labelStyle,
+                          labelColor: selected,
+                          unselectedLabelColor: unselected,
+                          indicatorColor: selected,
+                          indicatorWeight: indicatorWeight,
+                          tabs: [
+                            for (var i = 0; i < labels.length; i++)
+                              Tab(
+                                key: Key('communityTab$i'),
+                                height: tabHeight,
+                                child: SizedBox(
+                                  key: Key('communityTabWidth$i'),
+                                  width: tabWidth,
+                                  child: Tooltip(
+                                    message: labels[i],
+                                    triggerMode: TooltipTriggerMode.longPress,
+                                    child: Center(
+                                      child: showLabels
+                                          ? Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  tabIcons[i],
+                                                  size: iconSize,
+                                                ),
+                                                const SizedBox(width: labelGap),
+                                                Text(
+                                                  labels[i],
+                                                  maxLines: 1,
+                                                  softWrap: false,
+                                                  overflow: TextOverflow.clip,
+                                                ),
+                                              ],
+                                            )
+                                          : Icon(tabIcons[i], size: iconSize),
+                                    ),
+                                  ),
+                                ),
                               ),
-                            ),
+                          ],
+                        ),
+                      ),
+                      if (orientationInTabRow)
+                        SizedBox(
+                          width: orientationSwitchWidth,
+                          child: CommunityOrientationSwitch(
+                            value: communityService.plazaOrientation,
+                            onChanged: _setSide,
+                            compact: shortLandscape,
                           ),
                         ),
                     ],
@@ -2089,15 +2122,19 @@ class _CommunityScreenState extends State<CommunityScreen>
               // 横画面・縦画面の切り替えはタブのすぐ下に固定する（どのタブ
               // でも同じ側を出し、どこまで送っても見える）。地は上部バーの色
               // ではなく、下の並び替えの行・一覧と同じ用紙の色にする。
-              ColoredBox(
-                key: const Key('communityOrientationBand'),
-                color: opaqueOver(theme.scaffoldBackgroundColor, Colors.black),
-                child: CommunityOrientationSwitch(
-                  value: communityService.plazaOrientation,
-                  onChanged: _setSide,
-                  compact: shortLandscape,
+              if (!orientationInTabRow)
+                ColoredBox(
+                  key: const Key('communityOrientationBand'),
+                  color: opaqueOver(
+                    theme.scaffoldBackgroundColor,
+                    Colors.black,
+                  ),
+                  child: CommunityOrientationSwitch(
+                    value: communityService.plazaOrientation,
+                    onChanged: _setSide,
+                    compact: shortLandscape,
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -2115,6 +2152,10 @@ class _CommunityScreenState extends State<CommunityScreen>
                   : FloatingActionButton(
                       key: const Key('communityScrollToTopButton'),
                       heroTag: 'community-scroll-to-top',
+                      // 補助のボタンは小さくして作品カードを覆う面積を減らす
+                      // （押せる所はpaddedで48pxのまま）。
+                      mini: true,
+                      materialTapTargetSize: MaterialTapTargetSize.padded,
                       backgroundColor: scheme.primary,
                       foregroundColor: scheme.onPrimary,
                       shape: const CircleBorder(side: BorderSide.none),

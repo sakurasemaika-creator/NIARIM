@@ -10,6 +10,7 @@ import '../../services/material_service.dart';
 import '../../services/project_service.dart';
 import '../../utils/file_size_label.dart';
 import '../../widgets/responsive.dart';
+import '../../widgets/fallback_back_button.dart';
 import '../../widgets/help_button.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/empty_state_placeholder.dart';
@@ -71,6 +72,10 @@ class _MaterialListScreenState extends State<MaterialListScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        // 履歴が無いとき（直接開いたとき）はプロジェクトへ戻れるようにする。
+        leading: FallbackBackButton(
+          fallbackPath: '/project/${widget.projectId}',
+        ),
         title: FitOrHideTitle(l10n.materialListTitle),
         actions: [
           const HelpButton(topic: '素材一覧'),

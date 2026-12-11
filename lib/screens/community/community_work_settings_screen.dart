@@ -10,6 +10,7 @@ import '../../models/community_work.dart';
 import '../../services/community_service.dart';
 import '../../widgets/ad_banner_mock_widget.dart';
 import '../../widgets/responsive.dart';
+import '../../widgets/unsaved_changes_guard.dart';
 import 'community_error_text.dart';
 import 'community_work_youtube_settings_screen.dart';
 import '../../widgets/fit_or_hide_title.dart';
@@ -147,78 +148,116 @@ class _CommunityWorkSettingsScreenState
         text: metadata['description'] as String? ?? '',
       );
       final formKey = GlobalKey<FormState>();
+      final initialTitle = titleController.text;
+      final initialDescription = descriptionController.text;
+      bool metadataDirty() =>
+          titleController.text != initialTitle ||
+          descriptionController.text != initialDescription;
+      var discardPromptOpen = false;
+      Future<void> requestClose(BuildContext dialogContext) async {
+        if (discardPromptOpen) return;
+        discardPromptOpen = true;
+        try {
+          if (metadataDirty() &&
+              !await showUnsavedChangesDiscardDialog(dialogContext)) {
+            return;
+          }
+          if (dialogContext.mounted) Navigator.pop(dialogContext);
+        } finally {
+          discardPromptOpen = false;
+        }
+      }
+
       final saved = await _showOwnerDialog<Map<String, String>>(
         context: context,
         builder: (dialogContext) => DisposeOnUnmount(
           controller: titleController,
           builder: (_) => DisposeOnUnmount(
             controller: descriptionController,
-            builder: (_) => AlertDialog(
-              insetPadding: typingDialogInsetPadding(dialogContext),
-              title: Text(labels.edit),
-              content: SizedBox(
-                width: 460,
-                child: SingleChildScrollView(
-                  child: Form(
-                    key: formKey,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        TextFormField(
-                          key: const Key('communityWorkSettingsTitleInput'),
-                          controller: titleController,
-                          maxLength: 100,
-                          decoration: InputDecoration(
-                            labelText: labels.title,
-                            border: const OutlineInputBorder(),
-                          ),
-                          validator: (value) =>
-                              value == null || value.trim().isEmpty
-                              ? labels.title
-                              : null,
+            builder: (_) => ListenableBuilder(
+              listenable: Listenable.merge([
+                titleController,
+                descriptionController,
+              ]),
+              builder: (context, _) => PopScope(
+                canPop: !metadataDirty(),
+                onPopInvokedWithResult: (didPop, _) {
+                  if (!didPop) requestClose(dialogContext);
+                },
+                child: AlertDialog(
+                  insetPadding: typingDialogInsetPadding(dialogContext),
+                  title: Text(labels.edit),
+                  content: SizedBox(
+                    width: 460,
+                    child: SingleChildScrollView(
+                      child: Form(
+                        key: formKey,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            TextFormField(
+                              key: const Key('communityWorkSettingsTitleInput'),
+                              controller: titleController,
+                              maxLength: 100,
+                              decoration: InputDecoration(
+                                labelText: labels.title,
+                                border: const OutlineInputBorder(),
+                              ),
+                              validator: (value) =>
+                                  value == null || value.trim().isEmpty
+                                  ? labels.title
+                                  : null,
+                            ),
+                            const SizedBox(height: 12),
+                            TextFormField(
+                              key: const Key(
+                                'communityWorkSettingsDescriptionInput',
+                              ),
+                              controller: descriptionController,
+                              minLines: 2,
+                              maxLines: 6,
+                              maxLength: 2000,
+                              decoration: InputDecoration(
+                                labelText: labels.description,
+                                hintText: labels.descriptionHint,
+                                border: const OutlineInputBorder(),
+                              ),
+                            ),
+                            Text(
+                              labels.info,
+                              style: Theme.of(
+                                dialogContext,
+                              ).textTheme.bodySmall,
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 12),
-                        TextFormField(
-                          key: const Key(
-                            'communityWorkSettingsDescriptionInput',
-                          ),
-                          controller: descriptionController,
-                          minLines: 2,
-                          maxLines: 6,
-                          maxLength: 2000,
-                          decoration: InputDecoration(
-                            labelText: labels.description,
-                            hintText: labels.descriptionHint,
-                            border: const OutlineInputBorder(),
-                          ),
-                        ),
-                        Text(
-                          labels.info,
-                          style: Theme.of(dialogContext).textTheme.bodySmall,
-                        ),
-                      ],
+                      ),
                     ),
                   ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => requestClose(dialogContext),
+                      child: Text(
+                        AppLocalizations.of(dialogContext)!.commonCancel,
+                      ),
+                    ),
+                    FilledButton(
+                      key: const Key('communityWorkSettingsMetadataSave'),
+                      onPressed: () {
+                        if (formKey.currentState?.validate() != true) return;
+                        Navigator.pop(dialogContext, {
+                          'title': titleController.text.trim(),
+                          'description': descriptionController.text.trim(),
+                        });
+                      },
+                      child: Text(
+                        AppLocalizations.of(dialogContext)!.commonSave,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: Text(AppLocalizations.of(dialogContext)!.commonCancel),
-                ),
-                FilledButton(
-                  key: const Key('communityWorkSettingsMetadataSave'),
-                  onPressed: () {
-                    if (formKey.currentState?.validate() != true) return;
-                    Navigator.pop(dialogContext, {
-                      'title': titleController.text.trim(),
-                      'description': descriptionController.text.trim(),
-                    });
-                  },
-                  child: Text(AppLocalizations.of(dialogContext)!.commonSave),
-                ),
-              ],
             ),
           ),
         ),

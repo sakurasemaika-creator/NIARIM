@@ -21,6 +21,7 @@ import '../../widgets/labeled_slider.dart';
 import '../../widgets/frame_preview_background.dart';
 import '../../widgets/name_entry_dialog.dart';
 import '../../widgets/responsive.dart';
+import '../../widgets/unsaved_changes_guard.dart';
 import '../../widgets/help_button.dart';
 import '../../widgets/ad_banner_mock_widget.dart';
 import 'canvas_size_preset_manage_screen.dart';
@@ -51,6 +52,49 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
   // 一度だけ設定する（initStateの時点ではAppLocalizationsの参照が確定しない）。
   bool _nameInitialized = false;
   bool _creating = false;
+
+  // 開いたときの入力の写し。変えたまま戻ろうとしたら破棄を確認する
+  // （名前を打ってから誤って戻ると、入力が黙って消えていた）。
+  String? _initialInput;
+  bool _dirtyShown = false;
+
+  String get _inputSnapshot => [
+    _nameController.text,
+    _fps,
+    _durationSeconds,
+    _backgroundColor.toARGB32(),
+    _exportWidth,
+    _exportHeight,
+    _customSize,
+    _drawingAreaEnabled,
+    _drawingAreaScale,
+    _makingEnabled,
+    _enabledPresetIds?.join(','),
+  ].join('|');
+
+  bool get _hasUnsavedInput =>
+      _initialInput != null && _inputSnapshot != _initialInput;
+
+  bool _discardPromptOpen = false;
+
+  Future<void> _requestLeave() async {
+    if (_creating || _discardPromptOpen) return;
+    _discardPromptOpen = true;
+    try {
+      if (_hasUnsavedInput && !await showUnsavedChangesDiscardDialog(context)) {
+        return;
+      }
+      if (!mounted) return;
+      if (Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      } else {
+        context.go('/home');
+      }
+    } finally {
+      _discardPromptOpen = false;
+    }
+  }
+
   bool _creationFailed = false;
   int _fps = 12;
   int _durationSeconds = 10;
@@ -158,11 +202,23 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
         context,
       )!.newProjectDefaultName;
       _nameInitialized = true;
+      _initialInput = _inputSnapshot;
+      _nameController.addListener(_syncDirtyShown);
+    }
+  }
+
+  // 名前の入力は画面を作り直さないので、破棄確認の要否（PopScopeの
+  // canPop）が変わったときだけ作り直す。
+  void _syncDirtyShown() {
+    final dirty = _hasUnsavedInput;
+    if (dirty != _dirtyShown && mounted) {
+      setState(() => _dirtyShown = dirty);
     }
   }
 
   @override
   void dispose() {
+    _nameController.removeListener(_syncDirtyShown);
     _nameController.dispose();
     _customWidthController.dispose();
     _customHeightController.dispose();
@@ -361,587 +417,605 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
         ),
       ),
     );
-    return Scaffold(
-      appBar: AppBar(
-        title: FitOrHideTitle(l10n.newProjectScreenTitle),
-        actions: const [HelpButton(topic: '新規プロジェクト作成')],
-      ),
-      body: desktopCentered(
-        context,
-        SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextField(
-                controller: _nameController,
-                decoration: InputDecoration(
-                  labelText: l10n.newProjectNameLabel,
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-              SizedBox(
-                key: const ValueKey('new-project-section-gap-1'),
-                height: sectionSpacing,
-              ),
-              // チップは面の上に並べる（書き出しの範囲・大きさと同じ。用紙の
-              // 上に浮いていた）。
-              GroupedSheet(
-                // 書き出し・設定と同じ呼び名（仏語は「i/s」）。
-                title: l10n.exportFpsLabel,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      GroupedSheet.rowInset,
-                      8,
-                      GroupedSheet.rowInset,
-                      8,
-                    ),
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: fpsOptions
-                          .map(
-                            (fps) => ChoiceChip(
-                              label: Text('$fps'),
-                              selected: _fps == fps,
-                              onSelected: (selected) {
-                                if (selected) setState(() => _fps = fps);
-                              },
-                            ),
-                          )
-                          .toList(),
-                    ),
-                  ),
-                ],
-              ),
-              // 「サイズ設定」のボタンの高さ（48px）に合わせて見出しの上に
-              // できる空きのぶん詰める。詰めないと、見えている間がほかの
-              // 区切り（名前の欄→FPS）より約16px開いた。
-              SizedBox(
-                key: const ValueKey('new-project-section-gap-2'),
-                height: sectionSpacing - 16,
-              ),
-              // 見出しと「サイズ設定」が1行に入らなければ、ボタンを次の行へ
-              // （Rowに並べていた頃は、英・西・仏語の大きな文字ではみ出した）。
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                spacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  sectionLabel(l10n.newProjectSizeLabel),
-                  TextButton.icon(
-                    onPressed: () => Navigator.push(
-                      context,
-                      adMockMaterialPageRoute(
-                        builder: (_) => const CanvasSizePresetManageScreen(),
-                      ),
-                    ),
-                    icon: Icon(
-                      Icons.tune,
-                      size: 18,
-                      shadows: CanvasIconButton.actionShadows(
-                        AccentTextTheme.of(context),
-                        Theme.of(context).scaffoldBackgroundColor,
-                        Theme.of(context).colorScheme,
-                      ),
-                    ),
-                    label: Text(
-                      l10n.newProjectSizePresetManageButton,
-                      style: TextStyle(
-                        shadows: CanvasIconButton.actionShadows(
-                          AccentTextTheme.of(context),
-                          Theme.of(context).scaffoldBackgroundColor,
-                          Theme.of(context).colorScheme,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              // 大きさは1枚の面に行を並べ、選んでいる行は先頭の丸い印
-              // （選択の色）で示す。以前は選んだ行を差し色で塗りつぶした
-              // ピルにし、ほかの行も1つずつ浮いたカードだったので、画面で
-              // いちばん強い色の塊になり、行どうしのまとまりも読めなかった。
-              // 名前が欄に入らないときは行を増やして全部出す（「…」で
-              // 切らない）。
-              Consumer<SettingsService>(
-                builder: (context, settings, _) => LayoutBuilder(
-                  builder: (context, constraints) {
-                    // 行の左右の余白・印・印と名前の間を引いた名前の欄の幅。
-                    final labelMaxWidth = math.max(
-                      0.0,
-                      constraints.maxWidth -
-                          CanvasSizeOptionRow.leadingWidth -
-                          GroupedSheet.rowInset,
-                    );
-
-                    Widget sizeRow({
-                      required String text,
-                      required int width,
-                      required int height,
-                      required bool selected,
-                      required VoidCallback onSelected,
-                    }) => CanvasSizeOptionRow(
-                      selected: selected,
-                      onSelected: onSelected,
-                      child: CanvasSizeChoiceLabel(
-                        text: text,
-                        canvasWidth: width,
-                        canvasHeight: height,
-                        width: labelMaxWidth,
-                      ),
-                    );
-
-                    _followChosenPreset(settings);
-                    return GroupedSheet(
-                      // 線は丸い印の列の後、大きさの名前の書き始めから。
-                      dividerIndent: CanvasSizeOptionRow.leadingWidth,
-                      children: [
-                        ...sizePresets.map((preset) {
-                          final (w, h, kind) = preset;
-                          final label = _presetLabel(l10n, w, h);
-                          final key = 'builtin:$kind';
-                          return sizeRow(
-                            text: label,
-                            width: w,
-                            height: h,
-                            selected: !_customSize && _selectedPresetKey == key,
-                            onSelected: () => _selectPreset(w, h, key),
-                          );
-                        }),
-                        ...settings.customSizePresets.map((preset) {
-                          final key = 'custom:${preset.id}';
-                          return sizeRow(
-                            text: preset.name,
-                            width: preset.width,
-                            height: preset.height,
-                            selected: !_customSize && _selectedPresetKey == key,
-                            onSelected: () =>
-                                _selectPreset(preset.width, preset.height, key),
-                          );
-                        }),
-                        CanvasSizeOptionRow(
-                          selected: _customSize,
-                          onSelected: () => setState(() {
-                            if (_customSize) return;
-                            _customSize = true;
-                            // 欄とスライダーは今の大きさから始める。
-                            _selectedPresetKey = null;
-                            _customWidthController.text = '$_exportWidth';
-                            _customHeightController.text = '$_exportHeight';
-                          }),
-                          child: SizedBox(
-                            width: labelMaxWidth,
-                            child: Row(
-                              children: [
-                                const SizedBox(
-                                  width: 22,
-                                  child: Icon(Icons.aspect_ratio, size: 18),
-                                ),
-                                const SizedBox(width: 10),
-                                Flexible(
-                                  child: Text(
-                                    l10n.newProjectCustomSize,
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      height: 1.3,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-              ),
-              if (_customSize) ...[
-                const SizedBox(height: 8),
-                Text(
-                  l10n.newProjectMaxEdgeHint,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+    return PopScope(
+      canPop: !_creating && !_hasUnsavedInput,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _requestLeave();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          // 履歴が無いとき（直接開いたとき）もホームへ戻れるようにする。
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+            onPressed: _creating ? null : _requestLeave,
+          ),
+          title: FitOrHideTitle(l10n.newProjectScreenTitle),
+          actions: const [HelpButton(topic: '新規プロジェクト作成')],
+        ),
+        body: desktopCentered(
+          context,
+          SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: _nameController,
+                  decoration: InputDecoration(
+                    labelText: l10n.newProjectNameLabel,
+                    border: const OutlineInputBorder(),
                   ),
                 ),
-                const SizedBox(height: 4),
-                LayoutBuilder(
-                  builder: (context, constraints) => CanvasSizeFields(
-                    availableWidth: constraints.maxWidth,
-                    separator: const Padding(
-                      padding: EdgeInsets.fromLTRB(8, 16, 8, 0),
-                      child: Text('×'),
-                    ),
-                    widthField: _customDimensionField(
-                      context,
-                      label: l10n.newProjectWidthLabel,
-                      controller: _customWidthController,
-                      focus: _widthFocus,
-                    ),
-                    heightField: _customDimensionField(
-                      context,
-                      label: l10n.newProjectHeightLabel,
-                      controller: _customHeightController,
-                      focus: _heightFocus,
-                    ),
-                  ),
+                SizedBox(
+                  key: const ValueKey('new-project-section-gap-1'),
+                  height: sectionSpacing,
                 ),
-                const SizedBox(height: 12),
-                LabeledSlider(
-                  label: l10n.newProjectWidthShort,
-                  min: kMinCanvasEdge.toDouble(),
-                  max: kMaxCanvasEdge.toDouble(),
-                  value: _exportWidth
-                      .clamp(kMinCanvasEdge, kMaxCanvasEdge)
-                      .toDouble(),
-                  sliderLabel: '${_exportWidth}px',
-                  valueText: '${_exportWidth}px',
-                  onChanged: (v) => _setCustomSize(width: v.round()),
-                ),
-                LabeledSlider(
-                  label: l10n.newProjectHeightShort,
-                  min: kMinCanvasEdge.toDouble(),
-                  max: kMaxCanvasEdge.toDouble(),
-                  value: _exportHeight
-                      .clamp(kMinCanvasEdge, kMaxCanvasEdge)
-                      .toDouble(),
-                  sliderLabel: '${_exportHeight}px',
-                  valueText: '${_exportHeight}px',
-                  onChanged: (v) => _setCustomSize(height: v.round()),
-                ),
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: OutlinedButton.icon(
-                    onPressed: _showSaveCustomSizeDialog,
-                    icon: Icon(
-                      Icons.save_outlined,
-                      size: 18,
-                      shadows: CanvasIconButton.actionShadows(
-                        AccentTextTheme.of(context),
-                        Theme.of(context).scaffoldBackgroundColor,
-                        Theme.of(context).colorScheme,
-                      ),
-                    ),
-                    label: Text(
-                      l10n.newProjectSaveCustomSizeButton,
-                      style: TextStyle(
-                        shadows: CanvasIconButton.actionShadows(
-                          AccentTextTheme.of(context),
-                          Theme.of(context).scaffoldBackgroundColor,
-                          Theme.of(context).colorScheme,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 12),
-              // 比率プレビュー：プリセットタップ・カスタム数値変更のどちらでも
-              // 即座に連動する。
-              SizedBox(
-                height: 112,
-                child: Center(
-                  child: AspectRatio(
-                    aspectRatio: _exportWidth / _exportHeight,
-                    child: DecoratedBox(
-                      position: DecorationPosition.foreground,
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                          color: Theme.of(context).colorScheme.outline,
-                        ),
-                      ),
-                      child: FramePreviewBackground(
-                        backgroundColor: _backgroundColor.toARGB32(),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 6),
-              Semantics(
-                label: l10n.newProjectExportSizeInfo(
-                  '$_exportWidth×$_exportHeight',
-                ),
-                excludeSemantics: true,
-                child: Text(
-                  '$_exportWidth×$_exportHeight',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.labelLarge,
-                ),
-              ),
-              SizedBox(
-                key: const ValueKey('new-project-section-gap-3'),
-                height: sectionSpacing,
-              ),
-              Builder(
-                builder: (context) {
-                  // 長さの上限：無料会員は最大90秒、プレミアム会員は
-                  // 最大2時間（7200秒）。
-                  final premium = context.watch<PremiumService>();
-                  final hasLongDuration = premium.isFeatureAvailable(
-                    PremiumFeature.unlimitedDuration,
-                  );
-                  final maxDuration = premium.maxProjectDurationSeconds;
-                  if (_durationSeconds > maxDuration) {
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (mounted) {
-                        setState(() => _durationSeconds = maxDuration);
-                      }
-                    });
-                  }
-                  final maxDurationText = _formatDuration(l10n, maxDuration);
-                  final heading = hasLongDuration
-                      ? l10n.newProjectDurationLabel(maxDurationText)
-                      : l10n.newProjectDurationLabelWithPremiumHint(
-                          maxDurationText,
-                        );
-                  // 「項目名（上限の説明）」は、見出しの項目名と下に小さく出す説明。
-                  final parts = RegExp(
-                    r'^(.*?)\s*[（(](.*)[）)]$',
-                  ).firstMatch(heading);
-                  // アプリのほかのスライダーと同じ形：1行目に項目名と長さ
-                  // （押すと秒で打てる）、2行目に［－］スライダー［＋］。
-                  return LabeledSlider(
-                    key: const ValueKey('new-project-duration'),
-                    padding: EdgeInsets.zero,
-                    label: parts?.group(1) ?? heading,
-                    labelStyle: localizedHeadingStyle(
-                      context,
-                      const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    hint: parts == null
-                        ? null
-                        : messageText(
-                            parts.group(2)!,
-                            keepLineStarts: true,
-                            keepLastPhrase: true,
-                            style: TextStyle(
-                              fontSize: 12,
-                              height: 1.4,
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                    valueText: _formatDuration(l10n, _durationSeconds),
-                    unit: l10n.newProjectDurationUnit,
-                    min: 1,
-                    max: maxDuration.toDouble(),
-                    value: _durationSeconds.clamp(1, maxDuration).toDouble(),
-                    divisions: maxDuration - 1,
-                    sliderLabel: _formatDuration(l10n, _durationSeconds),
-                    onChanged: (v) =>
-                        setState(() => _durationSeconds = v.round()),
-                  );
-                },
-              ),
-              SizedBox(
-                key: const ValueKey('new-project-section-gap-4'),
-                height: sectionSpacing,
-              ),
-              sectionLabel(l10n.newProjectBackgroundColorLabel),
-              const SizedBox(height: 8),
-              BackgroundColorSwatchPicker(
-                selectedColor: _backgroundColor,
-                onChanged: (color) => setState(() => _backgroundColor = color),
-              ),
-              SizedBox(
-                key: const ValueKey('new-project-section-gap-5'),
-                height: sectionSpacing,
-              ),
-              // 描画領域と自動塗りは、作る前に決められる追加の設定として
-              // 1枚の面にまとめる（以前は切り替えが用紙の上に、自動塗りが
-              // 全幅の枠のボタンとして別々に置かれ、「作成」と同じ重さの
-              // ボタンが続いていた）。
-              GroupedSheet(
-                children: [
-                  // 描画領域設定
-                  SwitchListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: GroupedSheet.rowInset,
-                      vertical: 4,
-                    ),
-                    title: Text(
-                      l10n.newProjectDrawingAreaTitle,
-                      style: localizedHeadingStyle(
-                        context,
-                        const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                    subtitle: Text(l10n.newProjectDrawingAreaSubtitle),
-                    value: _drawingAreaEnabled,
-                    onChanged: (v) => setState(() => _drawingAreaEnabled = v),
-                  ),
-                  if (_drawingAreaEnabled)
+                // チップは面の上に並べる（書き出しの範囲・大きさと同じ。用紙の
+                // 上に浮いていた）。
+                GroupedSheet(
+                  // 書き出し・設定と同じ呼び名（仏語は「i/s」）。
+                  title: l10n.exportFpsLabel,
+                  children: [
                     Padding(
                       padding: const EdgeInsets.fromLTRB(
                         GroupedSheet.rowInset,
                         8,
                         GroupedSheet.rowInset,
-                        12,
+                        8,
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          LabeledSlider(
-                            label: l10n.newProjectScaleLabel,
-                            labelStyle: localizedHeadingStyle(
-                              context,
-                              const TextStyle(fontWeight: FontWeight.bold),
-                            ),
-                            min: 1.0,
-                            max: 10.0,
-                            value: _drawingAreaScale,
-                            divisions: 18, // 0.5刻み
-                            step: 0.5,
-                            isInt: false,
-                            sliderLabel: l10n.newProjectScaleValue(
-                              _drawingAreaScale.toStringAsFixed(1),
-                            ),
-                            valueText: l10n.newProjectScaleValue(
-                              _drawingAreaScale.toStringAsFixed(1),
-                            ),
-                            onChanged: (v) =>
-                                setState(() => _drawingAreaScale = v),
-                          ),
-                          Text(
-                            l10n.newProjectDrawableAreaInfo(
-                              '$_exportWidth',
-                              l10n.newProjectScaleValue(
-                                _drawingAreaScale.toStringAsFixed(1),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: fpsOptions
+                            .map(
+                              (fps) => ChoiceChip(
+                                label: Text('$fps'),
+                                selected: _fps == fps,
+                                onSelected: (selected) {
+                                  if (selected) setState(() => _fps = fps);
+                                },
                               ),
-                              '${(_exportWidth * _drawingAreaScale).round()}×${(_exportHeight * _drawingAreaScale).round()}',
-                            ),
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
+                            )
+                            .toList(),
+                      ),
+                    ),
+                  ],
+                ),
+                // 「サイズ設定」のボタンの高さ（48px）に合わせて見出しの上に
+                // できる空きのぶん詰める。詰めないと、見えている間がほかの
+                // 区切り（名前の欄→FPS）より約16px開いた。
+                SizedBox(
+                  key: const ValueKey('new-project-section-gap-2'),
+                  height: sectionSpacing - 16,
+                ),
+                // 見出しと「サイズ設定」が1行に入らなければ、ボタンを次の行へ
+                // （Rowに並べていた頃は、英・西・仏語の大きな文字ではみ出した）。
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    sectionLabel(l10n.newProjectSizeLabel),
+                    TextButton.icon(
+                      onPressed: () => Navigator.push(
+                        context,
+                        adMockMaterialPageRoute(
+                          builder: (_) => const CanvasSizePresetManageScreen(),
+                        ),
+                      ),
+                      icon: Icon(
+                        Icons.tune,
+                        size: 18,
+                        shadows: CanvasIconButton.actionShadows(
+                          AccentTextTheme.of(context),
+                          Theme.of(context).scaffoldBackgroundColor,
+                          Theme.of(context).colorScheme,
+                        ),
+                      ),
+                      label: Text(
+                        l10n.newProjectSizePresetManageButton,
+                        style: TextStyle(
+                          shadows: CanvasIconButton.actionShadows(
+                            AccentTextTheme.of(context),
+                            Theme.of(context).scaffoldBackgroundColor,
+                            Theme.of(context).colorScheme,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                // 大きさは1枚の面に行を並べ、選んでいる行は先頭の丸い印
+                // （選択の色）で示す。以前は選んだ行を差し色で塗りつぶした
+                // ピルにし、ほかの行も1つずつ浮いたカードだったので、画面で
+                // いちばん強い色の塊になり、行どうしのまとまりも読めなかった。
+                // 名前が欄に入らないときは行を増やして全部出す（「…」で
+                // 切らない）。
+                Consumer<SettingsService>(
+                  builder: (context, settings, _) => LayoutBuilder(
+                    builder: (context, constraints) {
+                      // 行の左右の余白・印・印と名前の間を引いた名前の欄の幅。
+                      final labelMaxWidth = math.max(
+                        0.0,
+                        constraints.maxWidth -
+                            CanvasSizeOptionRow.leadingWidth -
+                            GroupedSheet.rowInset,
+                      );
+
+                      Widget sizeRow({
+                        required String text,
+                        required int width,
+                        required int height,
+                        required bool selected,
+                        required VoidCallback onSelected,
+                      }) => CanvasSizeOptionRow(
+                        selected: selected,
+                        onSelected: onSelected,
+                        child: CanvasSizeChoiceLabel(
+                          text: text,
+                          canvasWidth: width,
+                          canvasHeight: height,
+                          width: labelMaxWidth,
+                        ),
+                      );
+
+                      _followChosenPreset(settings);
+                      return GroupedSheet(
+                        // 線は丸い印の列の後、大きさの名前の書き始めから。
+                        dividerIndent: CanvasSizeOptionRow.leadingWidth,
+                        children: [
+                          ...sizePresets.map((preset) {
+                            final (w, h, kind) = preset;
+                            final label = _presetLabel(l10n, w, h);
+                            final key = 'builtin:$kind';
+                            return sizeRow(
+                              text: label,
+                              width: w,
+                              height: h,
+                              selected:
+                                  !_customSize && _selectedPresetKey == key,
+                              onSelected: () => _selectPreset(w, h, key),
+                            );
+                          }),
+                          ...settings.customSizePresets.map((preset) {
+                            final key = 'custom:${preset.id}';
+                            return sizeRow(
+                              text: preset.name,
+                              width: preset.width,
+                              height: preset.height,
+                              selected:
+                                  !_customSize && _selectedPresetKey == key,
+                              onSelected: () => _selectPreset(
+                                preset.width,
+                                preset.height,
+                                key,
+                              ),
+                            );
+                          }),
+                          CanvasSizeOptionRow(
+                            selected: _customSize,
+                            onSelected: () => setState(() {
+                              if (_customSize) return;
+                              _customSize = true;
+                              // 欄とスライダーは今の大きさから始める。
+                              _selectedPresetKey = null;
+                              _customWidthController.text = '$_exportWidth';
+                              _customHeightController.text = '$_exportHeight';
+                            }),
+                            child: SizedBox(
+                              width: labelMaxWidth,
+                              child: Row(
+                                children: [
+                                  const SizedBox(
+                                    width: 22,
+                                    child: Icon(Icons.aspect_ratio, size: 18),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Flexible(
+                                    child: Text(
+                                      l10n.newProjectCustomSize,
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        height: 1.3,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ],
+                      );
+                    },
+                  ),
+                ),
+                if (_customSize) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.newProjectMaxEdgeHint,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  LayoutBuilder(
+                    builder: (context, constraints) => CanvasSizeFields(
+                      availableWidth: constraints.maxWidth,
+                      separator: const Padding(
+                        padding: EdgeInsets.fromLTRB(8, 16, 8, 0),
+                        child: Text('×'),
+                      ),
+                      widthField: _customDimensionField(
+                        context,
+                        label: l10n.newProjectWidthLabel,
+                        controller: _customWidthController,
+                        focus: _widthFocus,
+                      ),
+                      heightField: _customDimensionField(
+                        context,
+                        label: l10n.newProjectHeightLabel,
+                        controller: _customHeightController,
+                        focus: _heightFocus,
                       ),
                     ),
-                  SwitchListTile(
-                    key: const ValueKey('newProjectMakingEnabled'),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: GroupedSheet.rowInset,
-                      vertical: 4,
+                  ),
+                  const SizedBox(height: 12),
+                  LabeledSlider(
+                    label: l10n.newProjectWidthShort,
+                    min: kMinCanvasEdge.toDouble(),
+                    max: kMaxCanvasEdge.toDouble(),
+                    value: _exportWidth
+                        .clamp(kMinCanvasEdge, kMaxCanvasEdge)
+                        .toDouble(),
+                    sliderLabel: '${_exportWidth}px',
+                    valueText: '${_exportWidth}px',
+                    onChanged: (v) => _setCustomSize(width: v.round()),
+                  ),
+                  LabeledSlider(
+                    label: l10n.newProjectHeightShort,
+                    min: kMinCanvasEdge.toDouble(),
+                    max: kMaxCanvasEdge.toDouble(),
+                    value: _exportHeight
+                        .clamp(kMinCanvasEdge, kMaxCanvasEdge)
+                        .toDouble(),
+                    sliderLabel: '${_exportHeight}px',
+                    valueText: '${_exportHeight}px',
+                    onChanged: (v) => _setCustomSize(height: v.round()),
+                  ),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      onPressed: _showSaveCustomSizeDialog,
+                      icon: Icon(
+                        Icons.save_outlined,
+                        size: 18,
+                        shadows: CanvasIconButton.actionShadows(
+                          AccentTextTheme.of(context),
+                          Theme.of(context).scaffoldBackgroundColor,
+                          Theme.of(context).colorScheme,
+                        ),
+                      ),
+                      label: Text(
+                        l10n.newProjectSaveCustomSizeButton,
+                        style: TextStyle(
+                          shadows: CanvasIconButton.actionShadows(
+                            AccentTextTheme.of(context),
+                            Theme.of(context).scaffoldBackgroundColor,
+                            Theme.of(context).colorScheme,
+                          ),
+                        ),
+                      ),
                     ),
-                    title: Text(
-                      MakingStrings.recordProject(context),
-                      style: localizedHeadingStyle(
+                  ),
+                ],
+                const SizedBox(height: 12),
+                // 比率プレビュー：プリセットタップ・カスタム数値変更のどちらでも
+                // 即座に連動する。
+                SizedBox(
+                  height: 112,
+                  child: Center(
+                    child: AspectRatio(
+                      aspectRatio: _exportWidth / _exportHeight,
+                      child: DecoratedBox(
+                        position: DecorationPosition.foreground,
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: Theme.of(context).colorScheme.outline,
+                          ),
+                        ),
+                        child: FramePreviewBackground(
+                          backgroundColor: _backgroundColor.toARGB32(),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Semantics(
+                  label: l10n.newProjectExportSizeInfo(
+                    '$_exportWidth×$_exportHeight',
+                  ),
+                  excludeSemantics: true,
+                  child: Text(
+                    '$_exportWidth×$_exportHeight',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                ),
+                SizedBox(
+                  key: const ValueKey('new-project-section-gap-3'),
+                  height: sectionSpacing,
+                ),
+                Builder(
+                  builder: (context) {
+                    // 長さの上限：無料会員は最大90秒、プレミアム会員は
+                    // 最大2時間（7200秒）。
+                    final premium = context.watch<PremiumService>();
+                    final hasLongDuration = premium.isFeatureAvailable(
+                      PremiumFeature.unlimitedDuration,
+                    );
+                    final maxDuration = premium.maxProjectDurationSeconds;
+                    if (_durationSeconds > maxDuration) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (mounted) {
+                          setState(() => _durationSeconds = maxDuration);
+                        }
+                      });
+                    }
+                    final maxDurationText = _formatDuration(l10n, maxDuration);
+                    final heading = hasLongDuration
+                        ? l10n.newProjectDurationLabel(maxDurationText)
+                        : l10n.newProjectDurationLabelWithPremiumHint(
+                            maxDurationText,
+                          );
+                    // 「項目名（上限の説明）」は、見出しの項目名と下に小さく出す説明。
+                    final parts = RegExp(
+                      r'^(.*?)\s*[（(](.*)[）)]$',
+                    ).firstMatch(heading);
+                    // アプリのほかのスライダーと同じ形：1行目に項目名と長さ
+                    // （押すと秒で打てる）、2行目に［－］スライダー［＋］。
+                    return LabeledSlider(
+                      key: const ValueKey('new-project-duration'),
+                      padding: EdgeInsets.zero,
+                      label: parts?.group(1) ?? heading,
+                      labelStyle: localizedHeadingStyle(
                         context,
                         const TextStyle(fontWeight: FontWeight.bold),
                       ),
-                    ),
-                    subtitle: Text(MakingStrings.recordProjectHint(context)),
-                    value: _makingEnabled,
-                    onChanged: (value) =>
-                        setState(() => _makingEnabled = value),
-                  ),
-                  // このプロジェクトで使う自動塗りプリセットの選択。
-                  // 新規作成時にも選べるようにする。
-                  SheetRow(
-                    key: const Key('newProjectAutofillRow'),
-                    icon: Icons.auto_fix_high_outlined,
-                    title: _enabledPresetIds == null
-                        ? l10n.autofillPresetSelectionButton
-                        : l10n.autofillPresetSelectionCountLabel(
-                            _enabledPresetIds!.length,
-                          ),
-                    onTap: () async {
-                      final allPresets = context
-                          .read<AutofillPresetService>()
-                          .presets;
-                      final result = await showAutofillPresetSelectionSheet(
-                        context,
-                        allPresets: allPresets,
-                        initiallyEnabledIds: _enabledPresetIds?.toSet(),
-                      );
-                      if (!result.cancelled) {
-                        setState(() => _enabledPresetIds = result.ids);
-                      }
-                    },
-                  ),
-                ],
-              ),
-              SizedBox(
-                key: const ValueKey('new-project-section-gap-6'),
-                height: sectionSpacing,
-              ),
-              // 作る作品のまとめ。上の設定と同じ面（上下のボタンと同じ幅）。
-              GroupedSheet(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.newProjectTotalFrames(_fps * _durationSeconds),
+                      hint: parts == null
+                          ? null
+                          : messageText(
+                              parts.group(2)!,
+                              keepLineStarts: true,
+                              keepLastPhrase: true,
+                              style: TextStyle(
+                                fontSize: 12,
+                                height: 1.4,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                      valueText: _formatDuration(l10n, _durationSeconds),
+                      unit: l10n.newProjectDurationUnit,
+                      min: 1,
+                      max: maxDuration.toDouble(),
+                      value: _durationSeconds.clamp(1, maxDuration).toDouble(),
+                      divisions: maxDuration - 1,
+                      sliderLabel: _formatDuration(l10n, _durationSeconds),
+                      onChanged: (v) =>
+                          setState(() => _durationSeconds = v.round()),
+                    );
+                  },
+                ),
+                SizedBox(
+                  key: const ValueKey('new-project-section-gap-4'),
+                  height: sectionSpacing,
+                ),
+                sectionLabel(l10n.newProjectBackgroundColorLabel),
+                const SizedBox(height: 8),
+                BackgroundColorSwatchPicker(
+                  selectedColor: _backgroundColor,
+                  onChanged: (color) =>
+                      setState(() => _backgroundColor = color),
+                ),
+                SizedBox(
+                  key: const ValueKey('new-project-section-gap-5'),
+                  height: sectionSpacing,
+                ),
+                // 描画領域と自動塗りは、作る前に決められる追加の設定として
+                // 1枚の面にまとめる（以前は切り替えが用紙の上に、自動塗りが
+                // 全幅の枠のボタンとして別々に置かれ、「作成」と同じ重さの
+                // ボタンが続いていた）。
+                GroupedSheet(
+                  children: [
+                    // 描画領域設定
+                    SwitchListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: GroupedSheet.rowInset,
+                        vertical: 4,
+                      ),
+                      title: Text(
+                        l10n.newProjectDrawingAreaTitle,
+                        style: localizedHeadingStyle(
+                          context,
+                          const TextStyle(fontWeight: FontWeight.bold),
                         ),
-                        Text(
-                          l10n.newProjectExportSizeInfo(
-                            '$_exportWidth×$_exportHeight',
-                          ),
+                      ),
+                      subtitle: Text(l10n.newProjectDrawingAreaSubtitle),
+                      value: _drawingAreaEnabled,
+                      onChanged: (v) => setState(() => _drawingAreaEnabled = v),
+                    ),
+                    if (_drawingAreaEnabled)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          GroupedSheet.rowInset,
+                          8,
+                          GroupedSheet.rowInset,
+                          12,
                         ),
-                        if (_drawingAreaEnabled)
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            LabeledSlider(
+                              label: l10n.newProjectScaleLabel,
+                              labelStyle: localizedHeadingStyle(
+                                context,
+                                const TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                              min: 1.0,
+                              max: 10.0,
+                              value: _drawingAreaScale,
+                              divisions: 18, // 0.5刻み
+                              step: 0.5,
+                              isInt: false,
+                              sliderLabel: l10n.newProjectScaleValue(
+                                _drawingAreaScale.toStringAsFixed(1),
+                              ),
+                              valueText: l10n.newProjectScaleValue(
+                                _drawingAreaScale.toStringAsFixed(1),
+                              ),
+                              onChanged: (v) =>
+                                  setState(() => _drawingAreaScale = v),
+                            ),
+                            Text(
+                              l10n.newProjectDrawableAreaInfo(
+                                '$_exportWidth',
+                                l10n.newProjectScaleValue(
+                                  _drawingAreaScale.toStringAsFixed(1),
+                                ),
+                                '${(_exportWidth * _drawingAreaScale).round()}×${(_exportHeight * _drawingAreaScale).round()}',
+                              ),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    SwitchListTile(
+                      key: const ValueKey('newProjectMakingEnabled'),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: GroupedSheet.rowInset,
+                        vertical: 4,
+                      ),
+                      title: Text(
+                        MakingStrings.recordProject(context),
+                        style: localizedHeadingStyle(
+                          context,
+                          const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      subtitle: Text(MakingStrings.recordProjectHint(context)),
+                      value: _makingEnabled,
+                      onChanged: (value) =>
+                          setState(() => _makingEnabled = value),
+                    ),
+                    // このプロジェクトで使う自動塗りプリセットの選択。
+                    // 新規作成時にも選べるようにする。
+                    SheetRow(
+                      key: const Key('newProjectAutofillRow'),
+                      icon: Icons.auto_fix_high_outlined,
+                      title: _enabledPresetIds == null
+                          ? l10n.autofillPresetSelectionButton
+                          : l10n.autofillPresetSelectionCountLabel(
+                              _enabledPresetIds!.length,
+                            ),
+                      onTap: () async {
+                        final allPresets = context
+                            .read<AutofillPresetService>()
+                            .presets;
+                        final result = await showAutofillPresetSelectionSheet(
+                          context,
+                          allPresets: allPresets,
+                          initiallyEnabledIds: _enabledPresetIds?.toSet(),
+                        );
+                        if (!result.cancelled) {
+                          setState(() => _enabledPresetIds = result.ids);
+                        }
+                      },
+                    ),
+                  ],
+                ),
+                SizedBox(
+                  key: const ValueKey('new-project-section-gap-6'),
+                  height: sectionSpacing,
+                ),
+                // 作る作品のまとめ。上の設定と同じ面（上下のボタンと同じ幅）。
+                GroupedSheet(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            l10n.newProjectDrawingAreaInfo(
-                              '${(_exportWidth * _drawingAreaScale).round()}×${(_exportHeight * _drawingAreaScale).round()}',
+                            l10n.newProjectTotalFrames(_fps * _durationSeconds),
+                          ),
+                          Text(
+                            l10n.newProjectExportSizeInfo(
+                              '$_exportWidth×$_exportHeight',
                             ),
                           ),
-                      ],
+                          if (_drawingAreaEnabled)
+                            Text(
+                              l10n.newProjectDrawingAreaInfo(
+                                '${(_exportWidth * _drawingAreaScale).round()}×${(_exportHeight * _drawingAreaScale).round()}',
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        // 「作成」は画面の下の段に置く（書き出し・設定の引き継ぎと同じ。本文の
+        // 最後に置いていた頃は、スマホでは一番下までスクロールしないと
+        // 押せなかった）。
+        bottomNavigationBar: BottomActionBar(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_creationFailed)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: IconNotice.caution(
+                    l10n.newProjectCreateFailed,
+                    liveRegion: true,
                   ),
-                ],
+                ),
+              FilledButton.icon(
+                onPressed: _creating ? null : _createProject,
+                icon: _creating
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.add),
+                label: Text(
+                  _creating ? l10n.newProjectCreating : l10n.commonCreate,
+                ),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
               ),
             ],
           ),
-        ),
-      ),
-      // 「作成」は画面の下の段に置く（書き出し・設定の引き継ぎと同じ。本文の
-      // 最後に置いていた頃は、スマホでは一番下までスクロールしないと
-      // 押せなかった）。
-      bottomNavigationBar: BottomActionBar(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (_creationFailed)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: IconNotice.caution(
-                  l10n.newProjectCreateFailed,
-                  liveRegion: true,
-                ),
-              ),
-            FilledButton.icon(
-              onPressed: _creating ? null : _createProject,
-              icon: _creating
-                  ? const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.add),
-              label: Text(
-                _creating ? l10n.newProjectCreating : l10n.commonCreate,
-              ),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
-              ),
-            ),
-          ],
         ),
       ),
     );

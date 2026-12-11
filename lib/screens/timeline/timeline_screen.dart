@@ -2606,7 +2606,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
               // 補助ペインを段階的に細くする。従来は左右の最小幅
               // （180 + 240px）を固定していたため、760〜840px付近で
               // プレビューの確保幅と合計が画面幅を超えることがあった。
-              final compact = constraints.maxWidth < 840;
+              final compact =
+                  widthSizeClass(constraints.maxWidth) !=
+                  WindowSizeClass.expanded;
               final monitorMinWidth = compact ? 300.0 : 360.0;
               final binMinWidth = compact ? 144.0 : 180.0;
               final inspectorMinWidth = compact ? 180.0 : 240.0;

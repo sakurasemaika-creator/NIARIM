@@ -3,38 +3,98 @@ import 'package:provider/provider.dart';
 
 import '../services/settings_service.dart';
 
-/// PC/DeXモードかどうかを判定する。ワークスペース設定で手動指定されていれば
-/// 画面の向きに関わらずそれを優先する。未指定（自動）の場合は、画面が
-/// 横向き（幅>高さ）かつマウス・スタイラス（ペンタブ等）のポインティング
-/// デバイス接続を検知している（SettingsService.hasNonTouchPointer、
-/// app.dartのListenerがポインターイベントのkindを渡して更新する）ときの
-/// みPCモードとし、それ以外は常にスマホモードとする。
+/// 窓の大きさの3段階（Material 3のwindow size class）。幅と高さで別々に
+/// 判定する：幅は compact <600 / medium 600–839 / expanded 840以上、
+/// 高さは compact <480 / medium 480–899 / expanded 900以上。
+/// 画面ごとの「幅が○○以上か」のばらばらの判定は、ここへ寄せる。
+enum WindowSizeClass { compact, medium, expanded }
+
+WindowSizeClass widthSizeClass(double width) => width < 600
+    ? WindowSizeClass.compact
+    : width < 840
+    ? WindowSizeClass.medium
+    : WindowSizeClass.expanded;
+
+WindowSizeClass heightSizeClass(double height) => height < 480
+    ? WindowSizeClass.compact
+    : height < 900
+    ? WindowSizeClass.medium
+    : WindowSizeClass.expanded;
+
+WindowSizeClass windowWidthClass(BuildContext context) =>
+    widthSizeClass(MediaQuery.sizeOf(context).width);
+
+WindowSizeClass windowHeightClass(BuildContext context) =>
+    heightSizeClass(MediaQuery.sizeOf(context).height);
+
+/// 作業画面（キャンバス・タイムライン）の並び方。
+/// - [phone]: スマホの並び（下のツールバー・浮かぶパネル）。
+/// - [singleDock]: ドックは片側だけ開く並び（タブレット縦・幅の足りない
+///   PC/DeX窓）。もう片側は細い帯にたたみ、キャンバスの幅を守る。
+/// - [desktop]: 両側ドックのPCの並び。
+enum WorkspaceLayout { phone, singleDock, desktop }
+
+/// 両側ドックが収まる一番狭い窓の幅。これより狭い作業画面は片側ドック。
+const double kMinDualDockWidth = 1024;
+
+/// タブレット縦（片側ドック）を自動で使う一番狭い幅・一番低い高さ。
+/// 600×960級ではドックを出すと紙が細くなりすぎるのでスマホの並びのまま。
+const double kMinTabletPortraitDockWidth = 720;
+const double kMinTabletPortraitDockHeight = 900;
+
+/// 作業画面の並び方を決める。ワークスペース設定で手動指定されていれば
+/// 画面の向きに関わらずそれを優先する。未指定（自動）の場合は、
+/// 横向きかつマウス・スタイラス等のポインティングデバイス接続を検知
+/// している（SettingsService.hasNonTouchPointer、app.dartのListenerが
+/// ポインターイベントのkindを渡して更新する）ときと、タブレット縦
+/// （幅720以上・高さ900以上の縦画面）のときに作業画面とし、それ以外は
+/// スマホの並びとする。タブレット縦はタッチだけでも片側ドックを出す
+/// （800×1280で下のツールバーだけだと、縦の余りが紙の上下の空白になり、
+/// レイヤー・色は浮かぶパネルで紙を覆っていた）。
 /// [listen]は既定でtrue（build時の使用を想定し、設定変更時に再ビルド
 /// される）。イベントハンドラ（onPressed等）から呼ぶ場合はfalseを渡す
 /// こと（build外でwatch()すると例外になる）。
 ///
 /// 窓の幅が[kMinPcWorkspaceWidth]より狭いときは、PCモードを選んでいても
-/// スマホの画面にする（PCの作業画面はキャンバスの横に2つのドック、
-/// タイムラインは3つの欄を並べるので、狭い窓ではドックの中身がはみ出し
-/// 使えなかった）。
-bool isWideScreen(BuildContext context, {bool listen = true}) {
+/// スマホの画面にする（狭い窓ではドックの中身がはみ出し使えなかった）。
+WorkspaceLayout workspaceLayout(BuildContext context, {bool listen = true}) {
   final settings = listen
       ? context.watch<SettingsService>()
       : context.read<SettingsService>();
   final size = MediaQuery.sizeOf(context);
-  if (size.width < kMinPcWorkspaceWidth) return false;
+  if (size.width < kMinPcWorkspaceWidth) return WorkspaceLayout.phone;
   final forced = settings.forcePcMode;
-  if (forced != null) return forced;
-  // 自動判定では、高さ520px未満の低い横画面（横向きスマホ）をPC化しない。
-  // マウス等を検知した横向きスマホがPCの作業画面になり、ドックや欄で
-  // 描画・プレビューが潰れたため。手動でPC固定した場合は従来どおり許可する。
-  if (size.height < 520) return false;
-  final isLandscape = size.width > size.height;
-  return isLandscape && settings.hasNonTouchPointer;
+  final bool workspace;
+  if (forced != null) {
+    workspace = forced;
+  } else if (size.width <= size.height) {
+    // 縦画面：タブレット級の大きさなら片側ドックの作業画面。
+    workspace =
+        size.width >= kMinTabletPortraitDockWidth &&
+        size.height >= kMinTabletPortraitDockHeight;
+  } else {
+    // 自動判定では、高さ520px未満の低い横画面（横向きスマホ）をPC化しない。
+    // マウス等を検知した横向きスマホがPCの作業画面になり、ドックや欄で
+    // 描画・プレビューが潰れたため。手動でPC固定した場合は従来どおり許可する。
+    workspace = size.height >= 520 && settings.hasNonTouchPointer;
+  }
+  if (!workspace) return WorkspaceLayout.phone;
+  // 縦画面は幅が大きくても片側ドック（両側開くと紙の左右がドックに
+  // 挟まれ、縦の余りも活かせない）。
+  return size.width >= kMinDualDockWidth && size.width > size.height
+      ? WorkspaceLayout.desktop
+      : WorkspaceLayout.singleDock;
 }
 
-/// PCの作業画面（キャンバスの両側のドック・タイムラインの3つの欄）が
-/// 収まる一番狭い窓の幅。
+/// PC/DeX・タブレットの作業画面かどうか（片側ドックも含む）。
+bool isWideScreen(BuildContext context, {bool listen = true}) =>
+    workspaceLayout(context, listen: listen) != WorkspaceLayout.phone;
+
+/// 片側ドックの並びかどうか（キャンバスは片側だけドックを開く）。
+bool isSingleDockWorkspace(BuildContext context, {bool listen = true}) =>
+    workspaceLayout(context, listen: listen) == WorkspaceLayout.singleDock;
+
+/// 作業画面が収まる一番狭い窓の幅。
 const double kMinPcWorkspaceWidth = 600;
 
 /// 手のひらツール（画面移動専用）を実際にツールバーへ表示してよいかを

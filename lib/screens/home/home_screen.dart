@@ -4,7 +4,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show KeepAliveParentDataMixin;
+import 'package:flutter/rendering.dart'
+    show KeepAliveParentDataMixin, ScrollDirection;
 import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter/semantics.dart' show SemanticsBinding;
 import 'package:flutter/services.dart';
@@ -574,7 +575,28 @@ class _HomeScreenState extends State<HomeScreen>
   // （画面ごと組み立て直すと、一覧を一番上から送り出すたびに全部のカードを
   // 作り直していた）。
   final _projectsCanGoUp = ValueNotifier<bool>(false);
+
+  // 一覧を下へ送っている間は浮かぶボタンをminiにして、カードを覆う面積を
+  // 減らす（押せる所はpaddedで48pxのまま）。上へ送る・一番上へ戻ると
+  // 通常の大きさに戻る。
+  final _fabMini = ValueNotifier<bool>(false);
   double? _floatingActionsClearance;
+
+  bool _onHomeScrollNotification(ScrollNotification notification) {
+    if (notification.metrics.axis != Axis.vertical) return false;
+    if (notification is UserScrollNotification) {
+      if (notification.direction == ScrollDirection.reverse) {
+        _fabMini.value = true;
+      } else if (notification.direction == ScrollDirection.forward) {
+        _fabMini.value = false;
+      }
+    } else if (notification is ScrollUpdateNotification &&
+        notification.metrics.pixels <=
+            notification.metrics.minScrollExtent + 0.5) {
+      _fabMini.value = false;
+    }
+    return false;
+  }
 
   /// 一覧を送ったとき（コントローラーの知らせ）と、ホームを組み立て直した
   /// 後（フォルダを替えた・絞り込んだ・窓の大きさを変えた：一覧が作り
@@ -1099,6 +1121,7 @@ class _HomeScreenState extends State<HomeScreen>
     _homeFocus.dispose();
     _projectScrollController.dispose();
     _projectsCanGoUp.dispose();
+    _fabMini.dispose();
     _pasteTapGuard?.cancel();
     _sharedFileSub?.cancel();
     super.dispose();
@@ -1498,212 +1521,219 @@ class _HomeScreenState extends State<HomeScreen>
             });
             if (!open) _releaseClosedEndDrawer();
           },
-          body: Column(
-            children: [
-              const LoginBonusSignInBanner(),
-              Expanded(
-                child: HomeCollectionSelectionScope(
-                  key: _listAreaKey,
-                  active: _isSelectionMode,
-                  selectedIds: Set<String>.of(_selectedIds),
-                  onLongPress: _longPressLibraryEntry,
-                  onToggle: _toggleLibraryEntry,
-                  onVisibleIds: (prefix, ids) {
-                    // TabBarView may prebuild adjacent off-screen tabs. Only
-                    // the active collection can supply the Select All set.
-                    final activePrefix = switch (_currentTabIndex) {
-                      1 => 'work',
-                      2 => _sharedOutgoing ? 'outgoing' : 'shared',
-                      3 => 'trash',
-                      _ => '',
-                    };
-                    if (prefix == activePrefix) _visibleLibraryIds = ids;
-                  },
-                  child: TabBarView(
-                    controller: _tabController,
-                    // The home gesture handles left swipes for the menu.
-                    physics: const NeverScrollableScrollPhysics(),
-                    children: [
-                      ProjectListWidget(
-                        scrollController: _projectScrollController,
-                        bottomClearance: useProjectFooter
-                            ? 0
-                            : _floatingActionsClearance,
-                        header: Column(
-                          key: _projectListHeaderKey,
-                          children: [
-                            // 保存先を読めなかったときは、空の一覧に見えて
-                            // 作品が消えたと思わないよう知らせ、読み直せる
-                            // ようにする。
-                            if (context
-                                .watch<ProjectService>()
-                                .projectsLoadFailed)
-                              ProjectsLoadFailureNotice(
-                                key: const Key('homeProjectsLoadFailed'),
-                                onRetry: () => context
-                                    .read<ProjectService>()
-                                    .retryLoadProjects(),
-                                screenFocus: _homeFocus,
-                              ),
-                            _HomeCollectionSortHeader(
-                              leading: ChipFocusRing(
-                                builder: (context, focusSide) => FilterChip(
-                                  side: focusSide,
-                                  label: Text(
-                                    l10n.homeFavoritesOnly,
-                                    style: localizedHeadingStyle(
-                                      context,
-                                      TextStyle(
-                                        color: _showFavoritesOnly
-                                            ? Theme.of(
-                                                context,
-                                              ).colorScheme.onPrimary
-                                            : null,
+          body: NotificationListener<ScrollNotification>(
+            onNotification: _onHomeScrollNotification,
+            child: Column(
+              children: [
+                const LoginBonusSignInBanner(),
+                Expanded(
+                  child: HomeCollectionSelectionScope(
+                    key: _listAreaKey,
+                    active: _isSelectionMode,
+                    selectedIds: Set<String>.of(_selectedIds),
+                    onLongPress: _longPressLibraryEntry,
+                    onToggle: _toggleLibraryEntry,
+                    onVisibleIds: (prefix, ids) {
+                      // TabBarView may prebuild adjacent off-screen tabs. Only
+                      // the active collection can supply the Select All set.
+                      final activePrefix = switch (_currentTabIndex) {
+                        1 => 'work',
+                        2 => _sharedOutgoing ? 'outgoing' : 'shared',
+                        3 => 'trash',
+                        _ => '',
+                      };
+                      if (prefix == activePrefix) _visibleLibraryIds = ids;
+                    },
+                    child: TabBarView(
+                      controller: _tabController,
+                      // The home gesture handles left swipes for the menu.
+                      physics: const NeverScrollableScrollPhysics(),
+                      children: [
+                        ProjectListWidget(
+                          scrollController: _projectScrollController,
+                          bottomClearance: useProjectFooter
+                              ? 0
+                              : _floatingActionsClearance,
+                          header: Column(
+                            key: _projectListHeaderKey,
+                            children: [
+                              // 保存先を読めなかったときは、空の一覧に見えて
+                              // 作品が消えたと思わないよう知らせ、読み直せる
+                              // ようにする。
+                              if (context
+                                  .watch<ProjectService>()
+                                  .projectsLoadFailed)
+                                ProjectsLoadFailureNotice(
+                                  key: const Key('homeProjectsLoadFailed'),
+                                  onRetry: () => context
+                                      .read<ProjectService>()
+                                      .retryLoadProjects(),
+                                  screenFocus: _homeFocus,
+                                ),
+                              _HomeCollectionSortHeader(
+                                leading: ChipFocusRing(
+                                  builder: (context, focusSide) => FilterChip(
+                                    side: focusSide,
+                                    label: Text(
+                                      l10n.homeFavoritesOnly,
+                                      style: localizedHeadingStyle(
+                                        context,
+                                        TextStyle(
+                                          color: _showFavoritesOnly
+                                              ? Theme.of(
+                                                  context,
+                                                ).colorScheme.onPrimary
+                                              : null,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                  selectedColor: Theme.of(
-                                    context,
-                                  ).colorScheme.primary,
-                                  checkmarkColor: Theme.of(
-                                    context,
-                                  ).colorScheme.onPrimary,
-                                  selected: _showFavoritesOnly,
-                                  onSelected: (v) => _changeProjectScope(
-                                    () => _showFavoritesOnly = v,
+                                    selectedColor: Theme.of(
+                                      context,
+                                    ).colorScheme.primary,
+                                    checkmarkColor: Theme.of(
+                                      context,
+                                    ).colorScheme.onPrimary,
+                                    selected: _showFavoritesOnly,
+                                    onSelected: (v) => _changeProjectScope(
+                                      () => _showFavoritesOnly = v,
+                                    ),
                                   ),
                                 ),
+                                sortByName: _sortByName,
+                                sortAscending: _sortAscending,
+                                onSortByNameChanged: _setSortByName,
+                                onToggleDirection: _toggleSortDirection,
                               ),
-                              sortByName: _sortByName,
-                              sortAscending: _sortAscending,
-                              onSortByNameChanged: _setSortByName,
-                              onToggleDirection: _toggleSortDirection,
-                            ),
-                            // フォルダ内移動時のパンくずリスト。言葉を入れて
-                            // 探している間は全体から探すため出さない（検索を
-                            // 開いただけで入力が空の間は、フォルダの中身を
-                            // 出しているので残す）。
-                            if (!_isSearching ||
-                                !ProjectListWidget.searchesEverywhere(
-                                  _searchQuery,
-                                  searchByTag: _searchByTag,
-                                ))
-                              _buildBreadcrumb(),
-                          ],
-                        ),
-                        // 読み込めなかった間は、上の知らせだけを出す（「プロ
-                        // ジェクトがありません」とも、作成の案内とも言わない）。
-                        hideEmptyState: context
-                            .watch<ProjectService>()
-                            .projectsLoadFailed,
-                        // Keep bounded browsing scopes rather than every typed query.
-                        key: PageStorageKey((
-                          'home-projects',
-                          _scrollMemoryViewMode(context),
-                          _currentFolderId,
-                          _showFavoritesOnly,
-                          _isSearching,
-                          _searchByTag,
-                        )),
-                        // 「共有」タブ（.niashareインポート由来）は別枠の
-                        // 一覧のため、プロジェクトタブには表示しない。
-                        projects: context
-                            .watch<ProjectService>()
-                            .projects
-                            .where((p) => !p.isSharedImport)
-                            .toList(),
-                        viewMode: _effectiveViewMode(context),
-                        sortMode: _sortMode,
-                        isSelectionMode: _isSelectionMode,
-                        selectedIds: _selectedIds,
-                        cutIds: _clipboardIsCut
-                            ? {..._clipboardProjectIds, ..._clipboardFolderIds}
-                            : const {},
-                        // 長押しモードへ入ると同時に、長押しした項目自体も
-                        // 選択状態にする（複数選択モードに入っただけで
-                        // 何も選ばれていない状態を避ける）。
-                        onLongPress: (id) => setState(() {
-                          _isSelectionMode = true;
-                          _selectedIds.add(id);
-                        }),
-                        onSelectionChanged: (id) => setState(() {
-                          if (_selectedIds.contains(id)) {
-                            _selectedIds.remove(id);
-                          } else {
+                              // フォルダ内移動時のパンくずリスト。言葉を入れて
+                              // 探している間は全体から探すため出さない（検索を
+                              // 開いただけで入力が空の間は、フォルダの中身を
+                              // 出しているので残す）。
+                              if (!_isSearching ||
+                                  !ProjectListWidget.searchesEverywhere(
+                                    _searchQuery,
+                                    searchByTag: _searchByTag,
+                                  ))
+                                _buildBreadcrumb(),
+                            ],
+                          ),
+                          // 読み込めなかった間は、上の知らせだけを出す（「プロ
+                          // ジェクトがありません」とも、作成の案内とも言わない）。
+                          hideEmptyState: context
+                              .watch<ProjectService>()
+                              .projectsLoadFailed,
+                          // Keep bounded browsing scopes rather than every typed query.
+                          key: PageStorageKey((
+                            'home-projects',
+                            _scrollMemoryViewMode(context),
+                            _currentFolderId,
+                            _showFavoritesOnly,
+                            _isSearching,
+                            _searchByTag,
+                          )),
+                          // 「共有」タブ（.niashareインポート由来）は別枠の
+                          // 一覧のため、プロジェクトタブには表示しない。
+                          projects: context
+                              .watch<ProjectService>()
+                              .projects
+                              .where((p) => !p.isSharedImport)
+                              .toList(),
+                          viewMode: _effectiveViewMode(context),
+                          sortMode: _sortMode,
+                          isSelectionMode: _isSelectionMode,
+                          selectedIds: _selectedIds,
+                          cutIds: _clipboardIsCut
+                              ? {
+                                  ..._clipboardProjectIds,
+                                  ..._clipboardFolderIds,
+                                }
+                              : const {},
+                          // 長押しモードへ入ると同時に、長押しした項目自体も
+                          // 選択状態にする（複数選択モードに入っただけで
+                          // 何も選ばれていない状態を避ける）。
+                          onLongPress: (id) => setState(() {
+                            _isSelectionMode = true;
                             _selectedIds.add(id);
-                          }
-                          // 手動でのタップ操作によって選択が0件になった場合も、
-                          // 「全解除」ボタンを押した時と同様に複数選択モードを
-                          // 自動終了する。
-                          if (_selectedIds.isEmpty) {
+                          }),
+                          onSelectionChanged: (id) => setState(() {
+                            if (_selectedIds.contains(id)) {
+                              _selectedIds.remove(id);
+                            } else {
+                              _selectedIds.add(id);
+                            }
+                            // 手動でのタップ操作によって選択が0件になった場合も、
+                            // 「全解除」ボタンを押した時と同様に複数選択モードを
+                            // 自動終了する。
+                            if (_selectedIds.isEmpty) {
+                              _isSelectionMode = false;
+                            }
+                          }),
+                          showFavoritesOnly: _showFavoritesOnly,
+                          searchQuery: _searchQuery,
+                          searchByTag: _searchByTag,
+                          currentFolderId: _currentFolderId,
+                          onOpenFolder: _openProjectFolder,
+                          onCreateProject: _pushNewProject,
+                          onClearSearch: _closeProjectSearch,
+                          onShowAll: () => _changeProjectScope(
+                            () => _showFavoritesOnly = false,
+                          ),
+                        ),
+                        _WorksTab(
+                          bottomClearance: _floatingActionsClearance,
+                          key: const PageStorageKey('home-works'),
+                          viewMode: _effectiveWorksViewMode(context),
+                          active: _currentTabIndex == 1,
+                          onViewModeChanged: _selectWorksViewMode,
+                          searchQuery: _currentTabIndex == 1 && _isSearching
+                              ? _searchQuery
+                              : '',
+                          onClearSearch: _closeProjectSearch,
+                          onCopyEntry: _copyLibraryEntry,
+                          onFileRenamed: (oldPath, newPath) =>
+                              _followRenamedFile(
+                                HomePasteArea.works,
+                                oldPath,
+                                newPath,
+                                File(newPath).uri.pathSegments.last,
+                              ),
+                        ),
+                        SharedScreen(
+                          bottomClearance: _floatingActionsClearance,
+                          key: const PageStorageKey('home-shared'),
+                          embedded: true,
+                          screenFocus: _homeFocus,
+                          initialOutgoing: _sharedOutgoing,
+                          viewMode: _effectiveSharedViewMode(context),
+                          onViewModeChanged: _selectSharedViewMode,
+                          searchQuery: _currentTabIndex == 2 && _isSearching
+                              ? _searchQuery
+                              : '',
+                          onClearSearch: _closeProjectSearch,
+                          onDirectionChanged: (outgoing) => setState(() {
+                            _sharedOutgoing = outgoing;
+                            _selectedIds.clear();
+                            _visibleLibraryIds = const {};
                             _isSelectionMode = false;
-                          }
-                        }),
-                        showFavoritesOnly: _showFavoritesOnly,
-                        searchQuery: _searchQuery,
-                        searchByTag: _searchByTag,
-                        currentFolderId: _currentFolderId,
-                        onOpenFolder: _openProjectFolder,
-                        onCreateProject: _pushNewProject,
-                        onClearSearch: _closeProjectSearch,
-                        onShowAll: () => _changeProjectScope(
-                          () => _showFavoritesOnly = false,
+                          }),
+                          onCopyEntry: _copyLibraryEntry,
+                          onOutgoingRenamed: _followRenamedShare,
                         ),
-                      ),
-                      _WorksTab(
-                        bottomClearance: _floatingActionsClearance,
-                        key: const PageStorageKey('home-works'),
-                        viewMode: _effectiveWorksViewMode(context),
-                        active: _currentTabIndex == 1,
-                        onViewModeChanged: _selectWorksViewMode,
-                        searchQuery: _currentTabIndex == 1 && _isSearching
-                            ? _searchQuery
-                            : '',
-                        onClearSearch: _closeProjectSearch,
-                        onCopyEntry: _copyLibraryEntry,
-                        onFileRenamed: (oldPath, newPath) => _followRenamedFile(
-                          HomePasteArea.works,
-                          oldPath,
-                          newPath,
-                          File(newPath).uri.pathSegments.last,
+                        TrashScreen(
+                          key: const PageStorageKey('home-trash'),
+                          embedded: true,
+                          searchQuery: _currentTabIndex == 3 && _isSearching
+                              ? _searchQuery
+                              : '',
+                          onClearSearch: _closeProjectSearch,
+                          screenFocus: _homeFocus,
+                          onCopyEntry: _copyLibraryEntry,
                         ),
-                      ),
-                      SharedScreen(
-                        bottomClearance: _floatingActionsClearance,
-                        key: const PageStorageKey('home-shared'),
-                        embedded: true,
-                        screenFocus: _homeFocus,
-                        initialOutgoing: _sharedOutgoing,
-                        viewMode: _effectiveSharedViewMode(context),
-                        onViewModeChanged: _selectSharedViewMode,
-                        searchQuery: _currentTabIndex == 2 && _isSearching
-                            ? _searchQuery
-                            : '',
-                        onClearSearch: _closeProjectSearch,
-                        onDirectionChanged: (outgoing) => setState(() {
-                          _sharedOutgoing = outgoing;
-                          _selectedIds.clear();
-                          _visibleLibraryIds = const {};
-                          _isSelectionMode = false;
-                        }),
-                        onCopyEntry: _copyLibraryEntry,
-                        onOutgoingRenamed: _followRenamedShare,
-                      ),
-                      TrashScreen(
-                        key: const PageStorageKey('home-trash'),
-                        embedded: true,
-                        searchQuery: _currentTabIndex == 3 && _isSearching
-                            ? _searchQuery
-                            : '',
-                        onClearSearch: _closeProjectSearch,
-                        screenFocus: _homeFocus,
-                        onCopyEntry: _copyLibraryEntry,
-                      ),
-                    ],
-                  ),
-                ).insideSideSafeArea(),
-              ),
-            ],
+                      ],
+                    ),
+                  ).insideSideSafeArea(),
+                ),
+              ],
+            ),
           ),
           floatingActionButtonLocation:
               FloatingActionButtonLocation.centerFloat,
@@ -2334,7 +2364,31 @@ class _HomeScreenState extends State<HomeScreen>
     bool inFooter = false,
   }) {
     final compact = MediaQuery.sizeOf(context).height < 400;
+    if (inFooter) {
+      return _buildHomeActionsRow(
+        context,
+        l10n,
+        inFooter: true,
+        compact: compact,
+      );
+    }
+    return ValueListenableBuilder<bool>(
+      valueListenable: _fabMini,
+      builder: (context, mini, _) => _buildHomeActionsRow(
+        context,
+        l10n,
+        inFooter: false,
+        compact: compact || mini,
+      ),
+    );
+  }
 
+  Widget _buildHomeActionsRow(
+    BuildContext context,
+    AppLocalizations l10n, {
+    required bool inFooter,
+    required bool compact,
+  }) {
     final creates =
         !_isSelectionMode &&
         _currentTabIndex != 3 &&

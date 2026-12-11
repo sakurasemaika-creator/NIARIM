@@ -515,6 +515,20 @@ class _CanvasScreenState extends State<CanvasScreen> {
       rightLastUsed: lastUsed(true),
       tieFoldsRight: settings.isLeftHanded,
     );
+    // 片側ドックの並び（タブレット縦・幅1024未満の作業画面）では、両列が
+    // 200pxずつ入る幅でも片側だけ開く。両側を開くと紙が窓の3割ほどに
+    // 細くなり、タブレット縦で描く場所が足りなかった。畳む側は最近
+    // 使っていない方（同点ではツール側）で、帯の印を押せば入れ替わる。
+    if (_dockColumnFoldedForWidth == null &&
+        left > 52 &&
+        rightWidth > 52 &&
+        isSingleDockWorkspace(context)) {
+      final leftAge = lastUsed(false);
+      final rightAge = lastUsed(true);
+      _dockColumnFoldedForWidth = leftAge == rightAge
+          ? settings.isLeftHanded
+          : leftAge > rightAge;
+    }
     if (_dockColumnFoldedForWidth == true) rightWidth = 52;
     if (_dockColumnFoldedForWidth == false) left = 52;
     final sizes = DesktopDockColumnFit.columnWidths(

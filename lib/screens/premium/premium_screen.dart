@@ -7,6 +7,7 @@ import '../../l10n/app_localizations.dart';
 import '../../services/premium_service.dart';
 import '../../widgets/menu_surface.dart';
 import '../../widgets/responsive.dart';
+import '../../widgets/fallback_back_button.dart';
 import '../../widgets/help_button.dart';
 import '../../config/font_fallback.dart';
 import '../../config/accent_text_theme.dart';
@@ -67,6 +68,8 @@ class _PremiumScreenState extends State<PremiumScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        // 履歴が無いとき（直接開いたとき）はホームへ戻れるようにする。
+        leading: const FallbackBackButton(fallbackPath: '/home'),
         title: FitOrHideTitle(l10n.premiumScreenTitle),
         actions: const [HelpButton(topic: 'プレミアム')],
       ),
