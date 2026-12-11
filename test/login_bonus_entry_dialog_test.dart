@@ -171,8 +171,9 @@ void main() {
   });
 
   test('login bonus is shown before mission completions on plaza entry', () {
-    final source = File('lib/screens/community/community_screen.dart')
-        .readAsStringSync();
+    final source = File(
+      'lib/screens/community/community_screen.dart',
+    ).readAsStringSync();
     final bonus = source.indexOf('await showLoginBonusEntryDialog(');
     final mission = source.indexOf('await showServerMissionCompletions(');
     expect(bonus, greaterThanOrEqualTo(0));

@@ -285,9 +285,7 @@ void main() {
   /// どちらの形でも外側の[PresetStrokeRow]で探す。
   Finder selectedPresetRow(Finder within) => find.descendant(
     of: within,
-    matching: find.byWidgetPredicate(
-      (w) => w is PresetStrokeRow && w.selected,
-    ),
+    matching: find.byWidgetPredicate((w) => w is PresetStrokeRow && w.selected),
   );
 
   /// 選んだ行（[selectedRow]）を一覧の真ん中に置き、上の縁が画素の

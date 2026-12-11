@@ -121,8 +121,9 @@ class _LoginBonusPanelState extends State<LoginBonusPanel> {
         return;
       }
       final t = LoginBonusLabels.of(context);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: messageText(t['failed'])));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: messageText(t['failed'])));
     } catch (error) {
       if (mounted && owner == _owner && identical(api, _api)) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -240,9 +241,9 @@ class _LoginBonusPanelState extends State<LoginBonusPanel> {
                                   child: keepTogetherWords(
                                     l10n.loginBonusDailyCoins(amount),
                                     keep: [l10n.coinAmount(amount)],
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodySmall,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodySmall,
                                   ),
                                 ),
                               ],

@@ -581,9 +581,7 @@ void main() {
         // 名前のある行の左端を押す（PCドックの1行表示では名前は素の
         // Textで、スマホの2段表示では KeepTogetherText）。
         final rowRect = tester.getRect(row);
-        await tester.tapAt(
-          Offset(rowRect.left + 24, rowRect.top + 12),
-        );
+        await tester.tapAt(Offset(rowRect.left + 24, rowRect.top + 12));
         await h.settle(2);
         await h.settle(4);
         expect(

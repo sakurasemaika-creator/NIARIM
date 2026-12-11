@@ -111,19 +111,13 @@ void main() {
           // PCは表示切替が常設セグメント（吹き出し無し）で、検索欄も
           // タブの列に常設。タグ切替と、打ったときに出る閉じるボタンの
           // 吹き出しがタブの列に重ならないかを見る。
-          expect(
-            find.byKey(const Key('homeViewModeSegment')),
-            findsOneWidget,
-          );
+          expect(find.byKey(const Key('homeViewModeSegment')), findsOneWidget);
           await check(find.byKey(const Key('homeMenuButton')), menuTip);
           await check(
             find.byKey(const Key('homeSearchTagToggle')),
             l10n.creativePanelTagSearchHint,
           );
-          await tester.enterText(
-            find.byKey(const Key('homeSearchInput')),
-            'x',
-          );
+          await tester.enterText(find.byKey(const Key('homeSearchInput')), 'x');
           await home.settle();
           await check(
             find.byKey(const Key('homeSearchCloseButton')),
@@ -135,10 +129,7 @@ void main() {
           // ゴミ箱のタブでも同じ（閉じるボタンがゴミ箱のタブの上）。
           await tester.tap(find.byKey(const ValueKey('home_tab_3')));
           await home.settle();
-          await tester.enterText(
-            find.byKey(const Key('homeSearchInput')),
-            'x',
-          );
+          await tester.enterText(find.byKey(const Key('homeSearchInput')), 'x');
           await home.settle();
           await check(
             find.byKey(const Key('homeSearchCloseButton')),

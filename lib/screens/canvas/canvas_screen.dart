@@ -5639,14 +5639,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
                   compact: true,
                   padding: EdgeInsets.zero,
                   label: l10n.layerPanelOpacityLabel,
-                  labelStyle: TextStyle(
-                    fontSize: 12,
-                    color: colors.onChrome,
-                  ),
-                  valueStyle: TextStyle(
-                    fontSize: 12,
-                    color: colors.onChrome,
-                  ),
+                  labelStyle: TextStyle(fontSize: 12, color: colors.onChrome),
+                  valueStyle: TextStyle(fontSize: 12, color: colors.onChrome),
                   value: (layer?.opacity ?? 100).toDouble(),
                   min: 0,
                   max: 100,

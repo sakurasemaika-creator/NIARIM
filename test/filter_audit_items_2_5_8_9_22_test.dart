@@ -333,7 +333,11 @@ void main() {
     await tester.tap(filterItem);
     // シートが閉じ終わる前にカードを押すと、閉じる途中のシートに
     // 押下を取られて選ばれない。
-    for (var i = 0; i < 40 && find.byType(BottomSheet).evaluate().isNotEmpty; i++) {
+    for (
+      var i = 0;
+      i < 40 && find.byType(BottomSheet).evaluate().isNotEmpty;
+      i++
+    ) {
       await settle(1);
     }
     await settle(4);
