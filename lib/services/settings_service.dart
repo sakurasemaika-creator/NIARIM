@@ -804,12 +804,11 @@ class SettingsService extends ChangeNotifier {
       _canvasFrameStripOpenPortrait = open;
     }
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(
-      landscape
-          ? 'canvas_frame_strip_open_landscape'
-          : 'canvas_frame_strip_open_portrait',
-      open,
-    );
+    if (landscape) {
+      await prefs.setBool('canvas_frame_strip_open_landscape', open);
+    } else {
+      await prefs.setBool('canvas_frame_strip_open_portrait', open);
+    }
   }
 
   Future<void> setCanvasToolbarOpen({
@@ -822,12 +821,11 @@ class SettingsService extends ChangeNotifier {
       _canvasToolbarOpenPortrait = open;
     }
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(
-      landscape
-          ? 'canvas_toolbar_open_landscape'
-          : 'canvas_toolbar_open_portrait',
-      open,
-    );
+    if (landscape) {
+      await prefs.setBool('canvas_toolbar_open_landscape', open);
+    } else {
+      await prefs.setBool('canvas_toolbar_open_portrait', open);
+    }
   }
 
   // ─── 新規プロジェクト画面のカスタムキャンバスサイズプリセット ─────────

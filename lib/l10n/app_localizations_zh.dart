@@ -1368,7 +1368,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '在横屏且连接了鼠标、笔或触控板时，会自动切换为面板固定排列的专业布局。如需手动固定，请在此处指定。在宽度小于600px的屏幕上，即使固定为PC模式，也会使用手机模式的布局。';
 
   @override
-  String get workspacePcModeAuto => '自动（横屏＋连接鼠标/笔/触控板时、推荐）';
+  String get workspacePcModeAuto => '自动（横屏+连接鼠标/笔/触控板时、推荐）';
 
   @override
   String get workspacePcModeAlwaysPc => '始终使用PC模式';
@@ -13816,7 +13816,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '在橫向畫面且連接了滑鼠、筆或觸控板時，會自動切換為面板固定排列的專業版面配置。若要手動固定，請於此處指定。在寬度小於600px的螢幕上，即使固定為PC模式，也會使用手機模式的版面配置。';
 
   @override
-  String get workspacePcModeAuto => '自動（橫向畫面＋連接滑鼠/筆/觸控板時、建議）';
+  String get workspacePcModeAuto => '自動（橫向畫面+連接滑鼠/筆/觸控板時、建議）';
 
   @override
   String get workspacePcModeAlwaysPc => '永遠使用PC模式';

@@ -137,7 +137,7 @@ void main() {
       expect(banner, findsOneWidget);
       // 文とボタンが同じ行で、約48px（2行許容でも64px以下）。
       expect(tester.getSize(banner).height, lessThanOrEqualTo(64));
-      final prompt = tester.getRect(find.byType(Text).first);
+      final prompt = tester.getRect(find.bySubtype<Text>().first);
       final button = tester.getRect(
         find.byKey(const Key('rewardsSignInButton')),
       );
@@ -180,7 +180,7 @@ void main() {
       find
           .descendant(
             of: find.byType(CommunityWorkDescription),
-            matching: find.byType(Text),
+            matching: find.bySubtype<Text>(),
           )
           .first,
     );

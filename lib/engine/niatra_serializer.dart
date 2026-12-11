@@ -255,6 +255,11 @@ class NiatraSerializer {
     'timeline_track_height_level',
     'timeline_preview_height_fraction',
     'desktop_panel_width',
+    // キャンバスのフレーム一覧・ツールバーの開閉（向き別）。
+    'canvas_frame_strip_open_portrait',
+    'canvas_frame_strip_open_landscape',
+    'canvas_toolbar_open_portrait',
+    'canvas_toolbar_open_landscape',
     'desktop_tool_panel_width',
     'desktop_dock_heights',
     'desktop_dock_auto_collapse_enabled',

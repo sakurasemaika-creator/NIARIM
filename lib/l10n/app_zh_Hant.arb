@@ -481,7 +481,7 @@
   "workspaceLeftHandedSubtitleMobile": "僅可於PC/DeX模式下設定",
   "workspacePcModeSection": "PC模式（DeX）",
   "workspacePcModeHint": "在橫向畫面且連接了滑鼠、筆或觸控板時，會自動切換為面板固定排列的專業版面配置。若要手動固定，請於此處指定。在寬度小於600px的螢幕上，即使固定為PC模式，也會使用手機模式的版面配置。",
-  "workspacePcModeAuto": "自動（橫向畫面＋連接滑鼠/筆/觸控板時、建議）",
+  "workspacePcModeAuto": "自動（橫向畫面+連接滑鼠/筆/觸控板時、建議）",
   "workspacePcModeAlwaysPc": "永遠使用PC模式",
   "workspacePcModeAlwaysMobile": "永遠使用手機模式",
   "workspaceSaveSection": "儲存工作區",

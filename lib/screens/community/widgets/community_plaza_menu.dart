@@ -70,10 +70,13 @@ Future<void> showCommunityPlazaMenu(
           child: ConstrainedBox(
             constraints: BoxConstraints(
               maxWidth: 340,
+              // 高さの小さい画面（分割表示など）でも負にならないようにする。
+              // 負のmaxHeightは非正規化の制約として例外になる。
               maxHeight:
-                  MediaQuery.sizeOf(dialogContext).height -
-                  MediaQuery.paddingOf(dialogContext).top -
-                  76,
+                  (MediaQuery.sizeOf(dialogContext).height -
+                          MediaQuery.paddingOf(dialogContext).top -
+                          76)
+                      .clamp(0.0, double.infinity),
             ),
             child: _PlazaMenuBody(
               parentContext: context,

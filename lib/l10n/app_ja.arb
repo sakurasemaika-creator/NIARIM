@@ -722,7 +722,7 @@
   "workspaceLeftHandedSubtitleMobile": "PC/DeXモードでのみ設定できます",
   "workspacePcModeSection": "PCモード（DeX）",
   "workspacePcModeHint": "横画面でマウス・ペン・トラックパッドが接続されているときは、パネルを常時表示するプロ向けの画面構成に自動で切り替わります。手動で固定したい場合はここで指定してください。幅600px未満の画面では、PCモードに固定していてもスマホモードの画面構成になります。",
-  "workspacePcModeAuto": "自動（横画面＋マウス・ペン・トラックパッド接続時・推奨）",
+  "workspacePcModeAuto": "自動（横画面+マウス・ペン・トラックパッド接続時・推奨）",
   "workspacePcModeAlwaysPc": "常にPCモード",
   "workspacePcModeAlwaysMobile": "常にスマホモード",
   "workspaceSaveSection": "ワークスペース保存",

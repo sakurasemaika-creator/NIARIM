@@ -103,7 +103,12 @@ void main() {
     final providers = await tester.runAsync(buildAppProviders);
     await tester.pumpWidget(
       MediaQuery(
-        data: const MediaQueryData(textScaler: TextScaler.linear(1.3)),
+        data: const MediaQueryData(
+          // 上で設定した表示領域（360x760dp）とそろえる。sizeを省くと
+          // 0になり、画面の高さから引くダイアログが負の高さになる。
+          size: Size(360, 760),
+          textScaler: TextScaler.linear(1.3),
+        ),
         child: MultiProvider(providers: providers!, child: const NiarimApp()),
       ),
     );
