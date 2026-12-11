@@ -106,7 +106,9 @@ void main() {
         l10n.communitySortLabel,
         l10n.communityTileSize,
         l10n.communityContentFilterTitle,
-        l10n.layerPanelHelpTooltip,
+        // ヘルプはハンバーガーメニューの中へ移したので、ヘッダーでは
+        // そのメニューのボタン自体の押せる大きさを見る。
+        l10n.communityPlazaMenuTooltip,
       ]) {
         final finder = find.byTooltip(tooltip);
         expect(finder, findsOneWidget);

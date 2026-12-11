@@ -110,14 +110,19 @@ void main() {
     await _shot(tester, root, '02_projects_tablet_default_medium');
     tester.view.physicalSize = const Size(1500, 900);
     await _shot(tester, root, '03_projects_pc_default_large');
-    final modeButton = find.byIcon(Icons.view_module);
-    expect(modeButton, findsWidgets);
-    await tester.tap(modeButton.first);
-    await _settle(tester);
+    // PCでは表示切替は開閉メニューではなく常設セグメント（大・中・小を
+    // そのまま押す）。
+    final sizeSegment = find.byKey(const Key('homeViewSizeSegment'));
+    expect(sizeSegment, findsOneWidget);
     final homeL10n = AppLocalizations.of(
       tester.element(find.byType(Scaffold).last),
     )!;
-    await tester.tap(find.text(homeL10n.homeViewModeSmall).last);
+    await tester.tap(
+      find.descendant(
+        of: sizeSegment,
+        matching: find.text(homeL10n.homeViewModeSmall),
+      ),
+    );
     await _shot(tester, root, '04_projects_pc_user_override_small');
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('home.projectViewMode.v1'), 'small');
@@ -129,12 +134,29 @@ void main() {
     await _shot(tester, root, '06_community_tablet_default_medium');
     tester.view.physicalSize = const Size(1500, 900);
     await _shot(tester, root, '07_community_pc_default_large');
-    final tileButton = find.byKey(const Key('communityTileSizeButton'));
-    expect(tileButton, findsOneWidget);
-    await tester.tap(tileButton);
+    // 広場もPCでは常設セグメント（詳細・大・中・小）。
+    final tileSegment = find.byKey(const Key('communityTileSizeSegment'));
+    expect(tileSegment, findsWidgets);
+    final l10n = AppLocalizations.of(tester.element(tileSegment.first))!;
+    // PCの既定は大なので、選択済みの大を押しても変わらない。一度中へ
+    // 変えてから大を選び、利用者の選択として覚えることを見る。
+    await tester.tap(
+      find
+          .descendant(
+            of: tileSegment.first,
+            matching: find.text(l10n.homeViewModeMedium),
+          )
+          .first,
+    );
     await _settle(tester);
-    final l10n = AppLocalizations.of(tester.element(tileButton))!;
-    await tester.tap(find.text(l10n.homeViewModeLarge).last);
+    await tester.tap(
+      find
+          .descendant(
+            of: tileSegment.first,
+            matching: find.text(l10n.homeViewModeLarge),
+          )
+          .first,
+    );
     await _shot(tester, root, '08_community_pc_user_override_large');
     expect(
       (await SharedPreferences.getInstance()).getString(

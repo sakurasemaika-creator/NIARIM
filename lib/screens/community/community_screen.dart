@@ -1986,6 +1986,17 @@ class _CommunityScreenState extends State<CommunityScreen>
     final orientationInTabRow =
         widthSizeClass(width) == WindowSizeClass.expanded &&
         labelsFitWithSwitch;
+    // ランキングの操作（期間520＋指標300＋並び替え等のボタン列）を1行に
+    // 並べるには、左レール込みで約1100px要る（大きなサムネイル表示では
+    // 表示サイズのセグメント分も要る）。足りないPC幅（1080px級）では
+    // ボタン列がはみ出すので、期間・指標の行とボタン列の2段にする。
+    final rankingHeaderOneRow =
+        pc &&
+        width >=
+            1100 +
+                (_rankingLayout == CommunityRankingLayout.largeThumbnail
+                    ? 240
+                    : 0);
     return PcRailShell(
       current: PcDestination.community,
       child: Scaffold(
@@ -2328,9 +2339,12 @@ class _CommunityScreenState extends State<CommunityScreen>
                           children: [
                             // PCでは期間・指標・並び替え等の操作を1行に並べる
                             // （3段に分かれて一覧の始まりが下がっていた）。
+                            // 1行に収まらないPC幅では2段（rankingHeaderOneRow）。
                             Flex(
-                              direction: pc ? Axis.horizontal : Axis.vertical,
-                              crossAxisAlignment: pc
+                              direction: rankingHeaderOneRow
+                                  ? Axis.horizontal
+                                  : Axis.vertical,
+                              crossAxisAlignment: rankingHeaderOneRow
                                   ? CrossAxisAlignment.center
                                   : CrossAxisAlignment.stretch,
                               children: [
@@ -2493,8 +2507,10 @@ class _CommunityScreenState extends State<CommunityScreen>
                                   ),
                                 ),
                                 Flexible(
-                                  flex: pc ? 1 : 0,
-                                  fit: pc ? FlexFit.tight : FlexFit.loose,
+                                  flex: rankingHeaderOneRow ? 1 : 0,
+                                  fit: rankingHeaderOneRow
+                                      ? FlexFit.tight
+                                      : FlexFit.loose,
                                   child: Padding(
                                     padding: EdgeInsets.fromLTRB(
                                       pc ? 4 : 12,

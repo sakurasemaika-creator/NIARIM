@@ -14,9 +14,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// 画面には出ない識別子として日本語を使っているもの（ファイル名→文字列）。
 const Map<String, Map<String, String>> _allowed = {
-  'community_screen.dart': {
-    // HelpButton(topic:)の値はヘルプ項目の照合キー（help_screen.dartの
-    // _HelpEntry.topicKey）で、表示文言はARBのhelpCommunityTitleから引く。
+  'community_plaza_menu.dart': {
+    // ハンバーガーメニューのヘルプ項目が渡すtopicの値はヘルプ項目の
+    // 照合キー（help_screen.dartの_HelpEntry.topicKey）で、表示文言は
+    // ARBのhelpCommunityTitleから引く。
     '作品広場': 'ヘルプ項目の照合キー',
   },
 };
