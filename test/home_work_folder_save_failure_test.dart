@@ -11,6 +11,7 @@ import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/router.dart';
 import 'package:niarim/screens/home/home_screen.dart';
 import 'package:niarim/services/local_file_trash_service.dart';
+import 'package:niarim/widgets/name_entry_dialog.dart';
 import 'package:niarim/widgets/project_trash_dialog.dart';
 import 'package:niarim/screens/home/widgets/work_folder_move_sheet.dart';
 import 'package:niarim/services/project_service.dart' show ProjectFolder;
@@ -117,6 +118,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  // 名前を変えるダイアログの入力欄。PCでは検索欄も常設で出ているので、
+  // TextField全体では2つになる。
+  final renameField = find.descendant(
+    of: find.byType(NameEntryDialog),
+    matching: find.byType(TextField),
+  );
   final confirmTrash = find.byKey(const Key('trash-dialog-confirm'));
   final trashDialog = find.byType(ProjectTrashDialog);
   final trashError = find.byKey(const Key('trash-dialog-error'));
@@ -235,7 +242,7 @@ void main() {
             find.widgetWithText(ListTile, env.l10n.commonRename),
           );
           await tester.pumpAndSettle();
-          await tester.enterText(find.byType(TextField), '海と空_étude_애니메이션');
+          await tester.enterText(renameField, '海と空_étude_애니메이션');
           final change = find.widgetWithText(
             FilledButton,
             env.l10n.commonChange,
@@ -251,7 +258,7 @@ void main() {
               change,
             ], 'rename/$language/$pc/$size');
             expect(
-              tester.widget<TextField>(find.byType(TextField)).controller!.text,
+              tester.widget<TextField>(renameField).controller!.text,
               '海と空_étude_애니메이션',
             );
             expect(env.folders.folders.single.name, 'AUDIT');
@@ -336,7 +343,7 @@ void main() {
             find.widgetWithText(ListTile, env.l10n.commonRename),
           );
           await tester.pumpAndSettle();
-          await tester.enterText(find.byType(TextField), 'RENAMED');
+          await tester.enterText(renameField, 'RENAMED');
           env.store.failWrites = true;
           final change = find.widgetWithText(
             FilledButton,
@@ -347,7 +354,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text(env.l10n.folderChangesSaveFailed), findsOneWidget);
           expect(
-            tester.widget<TextField>(find.byType(TextField)).controller!.text,
+            tester.widget<TextField>(renameField).controller!.text,
             'RENAMED',
           );
           expect(env.folders.folders.single.name, 'AUDIT');
@@ -355,7 +362,7 @@ void main() {
           await tester.ensureVisible(change);
           await tester.tap(change);
           await tester.pumpAndSettle();
-          expect(find.byType(TextField), findsNothing);
+          expect(renameField, findsNothing);
           expect(env.folders.folders.single.name, 'RENAMED');
           expect(find.text('RENAMED'), findsOneWidget);
           expect(env.file.readAsBytesSync(), original);

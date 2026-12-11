@@ -1281,8 +1281,8 @@ void main() {
     // ウィジェットはこの画面内に他に存在しない）が複数出現する。
     // 最初の1つ（ツールオプション系ドッキング領域＝ブラシパネルの
     // 右端）をドラッグする。
-    final resizeHandleFinder = find.byWidgetPredicate(
-      (w) => w is GestureDetector && w.onHorizontalDragUpdate != null,
+    final resizeHandleFinder = find.byKey(
+      const ValueKey('dockColumnResize-left'),
     );
     expect(
       resizeHandleFinder,
@@ -1293,14 +1293,26 @@ void main() {
     final handleCenter = tester.getCenter(resizeHandleFinder.first);
     final resizeGesture = await tester.startGesture(handleCenter);
     await tester.pump(const Duration(milliseconds: 50));
-    await resizeGesture.moveBy(const Offset(50, 0));
-    await tester.pump(const Duration(milliseconds: 50));
+    // ドラッグの判定が始まるまでの移動分を差し引いても既定240pxから
+    // 280pxを超えるよう、少しずつ合計90px動かす。
+    for (var i = 0; i < 9; i++) {
+      await resizeGesture.moveBy(const Offset(10, 0));
+      await tester.pump(const Duration(milliseconds: 30));
+    }
     await resizeGesture.up();
-    await tester.pump(const Duration(milliseconds: 200));
+    // 確定値は非同期に保存される（レイアウトの固定→保存）ので、
+    // 実時間を進めて保存が終わるまで待つ。
+    for (var i = 0; i < 20; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 30)),
+      );
+      await tester.pump(const Duration(milliseconds: 30));
+      if (settingsService.desktopToolPanelWidth > 280.0) break;
+    }
     expect(tester.takeException(), isNull, reason: 'リサイズハンドルドラッグで例外');
 
     // ドラッグ確定（onDragEnd）でSettingsServiceへ実際に永続化される
-    // ため、既定値280.0から実際に変化したことまで検証する
+    // ため、既定値240.0から実際に変化したことまで検証する
     // （単なる例外の有無だけでなく実際の効果を確認する）。
     expect(
       settingsService.desktopToolPanelWidth,
@@ -2604,7 +2616,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull, reason: '作品一覧タブへの切り替えで例外');
 
-    final fabFinder = find.byIcon(Icons.create_new_folder_outlined);
+    // 1080px幅はPCの並びで、追加は浮かぶボタンではなくタブ段の
+    // 「追加」ボタン（homeAddButton）。狭い幅ではフォルダの浮かぶボタン。
+    final addFinder = find.byKey(const Key('homeAddButton'));
+    final fabFinder = addFinder.evaluate().isNotEmpty
+        ? addFinder
+        : find.byIcon(Icons.create_new_folder_outlined);
     expect(fabFinder, findsOneWidget);
     await tester.tap(fabFinder);
     await tester.pump(const Duration(milliseconds: 300));

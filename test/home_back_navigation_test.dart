@@ -127,9 +127,15 @@ void main() {
       tester,
     ) async {
       await open(tester);
-      await tester.tap(find.byTooltip(l10n.commonSearch));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), 'Nested take');
+      // PCでは検索欄がタブ段に常設で、検索ボタンは無い。
+      if (!pc) {
+        await tester.tap(find.byTooltip(l10n.commonSearch));
+        await tester.pumpAndSettle();
+      }
+      await tester.enterText(
+        find.byKey(const Key('homeSearchInput')),
+        'Nested take',
+      );
       await tester.pumpAndSettle();
       await tester.longPress(
         find.descendant(
@@ -141,13 +147,27 @@ void main() {
       expect(find.byTooltip(l10n.homeMoveToTrash), findsOneWidget);
       await back(tester);
       expect(find.byTooltip(l10n.homeMoveToTrash), findsNothing);
-      expect(find.byType(TextField), findsOneWidget);
+      expect(find.byKey(const Key('homeSearchInput')), findsOneWidget);
       expect(
-        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        tester
+            .widget<TextField>(find.byKey(const Key('homeSearchInput')))
+            .controller!
+            .text,
         'Nested take',
       );
       await back(tester);
-      expect(find.byType(TextField), findsNothing);
+      // PCの常設検索欄は残り、検索語だけ消える。スマホは欄ごと閉じる。
+      if (pc) {
+        expect(
+          tester
+              .widget<TextField>(find.byKey(const Key('homeSearchInput')))
+              .controller!
+              .text,
+          isEmpty,
+        );
+      } else {
+        expect(find.byKey(const Key('homeSearchInput')), findsNothing);
+      }
       expect(find.text('Nested take'), findsOneWidget);
       expect(find.text('Child'), findsOneWidget);
       await back(tester);
@@ -183,13 +203,22 @@ void main() {
       '$mode modal back cancels while the launch arrow still leaves',
       (tester) async {
         await open(tester);
-        await tester.tap(find.byTooltip(l10n.commonAdd));
+        // PCでは追加はタブ段の「追加」ボタン（吹き出しは無い）。
+        await tester.tap(
+          pc
+              ? find.byKey(const Key('homeAddButton'))
+              : find.byTooltip(l10n.commonAdd),
+        );
         await tester.pumpAndSettle();
         await tester.tap(find.text(l10n.homeAddSheetNewFolder));
         await tester.pumpAndSettle();
-        await tester.enterText(find.byType(TextField), 'Uncommitted folder');
+        final nameField = find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextField),
+        );
+        await tester.enterText(nameField, 'Uncommitted folder');
         await back(tester);
-        expect(find.byType(TextField), findsNothing);
+        expect(nameField, findsNothing);
         expect(find.text('Nested take'), findsOneWidget);
         expect(projects.folders.length, 2);
         await tester.tap(find.byKey(const Key('homeBackToSplashButton')));

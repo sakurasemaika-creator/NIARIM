@@ -298,8 +298,8 @@ void main() {
               findsWidgets,
               reason: '${language.slug} search tab shows the search field',
             );
-          } else if (tab.slug == 'ranking') {
-            // ランキングタブは横画面の並び（CommunityRankingWorkList）で、
+          } else if (tab.slug == 'ranking' || tab.slug == 'following') {
+            // ランキングとフォロー中は横幅いっぱいのカードの並びで、
             // 作品は CommunityRankingWorkCard として出る。CommunityWorkCard
             // ではないので、そちらで作品があることを確かめる。空なら
             // ランキングカードが無く、ここで落ちる。

@@ -1363,6 +1363,9 @@ class _HomeScreenState extends State<HomeScreen>
                           key: const Key('homeSearchTagToggle'),
                           icon: Icon(
                             _searchByTag ? Icons.search : Icons.sell_outlined,
+                            color: Theme.of(
+                              context,
+                            ).appBarTheme.foregroundColor,
                           ),
                           // 上部バー（メニューの面）の印。題・下段の中の
                           // ボタンにはAppBarの前景色が届かず、本文の文字色に
@@ -1607,6 +1610,9 @@ class _HomeScreenState extends State<HomeScreen>
                                 _searchByTag
                                     ? Icons.search
                                     : Icons.sell_outlined,
+                                color: Theme.of(
+                                  context,
+                                ).appBarTheme.foregroundColor,
                               ),
                               // 上部バー（メニューの面）の印（題の中の
                               // 同じボタンと同じ理由で前景色を渡す）。

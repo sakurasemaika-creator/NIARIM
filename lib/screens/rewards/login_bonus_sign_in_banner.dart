@@ -111,10 +111,11 @@ class LoginBonusSignInBanner extends StatelessWidget {
                     ),
                   )
                 else
-                  const RewardsSignInButton(
+                  RewardsSignInButton(
                     filled: false,
                     compact: true,
                     iconOnly: true,
+                    foregroundColor: sheet.onSurface,
                   ),
               ],
             );

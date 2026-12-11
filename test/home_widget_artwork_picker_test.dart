@@ -408,8 +408,9 @@ void main() {
     // 3種類のウィジェットとも「作品を選ぶ」を選べる（起動画面が1つ目）。
     expect(find.text(l10n.widgetArtworkPickButton), findsNWidgets(3));
     // 設定トップへ戻るボタン（go_routerのpush()に対する自動back）が
-    // 出ていることを確認する。
-    expect(find.byType(BackButton), findsOneWidget);
+    // 出ていることを確認する。前画面（設定トップ）の分も木に残るので、
+    // 押せるものが1つであることだけを見る。
+    expect(find.byType(BackButton).hitTestable(), findsOneWidget);
 
     // 起動画面ウィジェットの「作品を選ぶ」をタップ→まだ作品を選んで
     // いないので作品一覧画面（プロジェクトタブ流用）が開く。

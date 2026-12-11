@@ -19,6 +19,7 @@ class RewardsSignInButton extends StatefulWidget {
     this.filled = true,
     this.compact = false,
     this.iconOnly = false,
+    this.foregroundColor,
   });
 
   final bool filled;
@@ -30,6 +31,11 @@ class RewardsSignInButton extends StatefulWidget {
   /// 狭いバナーでは文字を出さず印だけにする（文の方が切れないように。
   /// 名前はツールチップと読み上げで伝える）。
   final bool iconOnly;
+
+  /// 印だけのボタンの色。置く面（ログインボーナスの案内の帯はメニューの
+  /// 背景色）に合わせる。渡さないと本文の文字色になり、メニューを暗く・
+  /// 本文の文字を暗くしたテーマで印が見えなかった。
+  final Color? foregroundColor;
 
   @override
   State<RewardsSignInButton> createState() => _RewardsSignInButtonState();
@@ -51,7 +57,10 @@ class _RewardsSignInButtonState extends State<RewardsSignInButton> {
   Widget build(BuildContext context) {
     final l10n = appLocalizationsOf(context);
     final onPressed = _connecting ? null : _connect;
-    const icon = Icon(Icons.account_circle_outlined);
+    final icon = Icon(
+      Icons.account_circle_outlined,
+      color: widget.iconOnly ? widget.foregroundColor : null,
+    );
     final label = messageText(
       l10n.communitySignInPromptConnect,
       textAlign: TextAlign.center,
@@ -62,6 +71,15 @@ class _RewardsSignInButtonState extends State<RewardsSignInButton> {
         onPressed: onPressed,
         icon: icon,
         tooltip: l10n.communitySignInPromptConnect,
+        color: widget.foregroundColor,
+        style: widget.foregroundColor == null
+            ? null
+            : IconButton.styleFrom(
+                foregroundColor: widget.foregroundColor,
+                side: BorderSide(
+                  color: widget.foregroundColor!.withValues(alpha: 0.5),
+                ),
+              ),
         constraints: const BoxConstraints.tightFor(width: 48, height: 48),
       );
     }

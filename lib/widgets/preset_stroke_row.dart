@@ -187,15 +187,31 @@ class PresetStrokeRow extends StatelessWidget {
               padding: const EdgeInsetsDirectional.fromSTEB(6, 2, 2, 2),
               child: LayoutBuilder(
                 builder: (context, constraints) {
+                  // 名前の欄（72px）・広げられる上限（150px）・見本に残す幅
+                  // （150px）は文字1倍での値。文字を大きくしたときは同じ
+                  // 倍率で広げる（2倍で4字の名前88pxが72pxの欄に入らず
+                  // 「细节…」と切れた）。
+                  final scale = MediaQuery.textScalerOf(context).scale(1);
+                  final nameColumn = 72 * scale;
                   final oneRow =
-                      nameWidth <= 72 ||
-                      (nameWidth <= 150 &&
+                      nameWidth <= nameColumn ||
+                      (nameWidth <= 150 * scale &&
                           constraints.maxWidth - nameWidth >= 150);
                   if (oneRow) {
                     return Row(
                       children: [
                         SizedBox(
-                          width: nameWidth <= 72 ? 72 : nameWidth,
+                          // 測った幅ちょうどでは丸めで最後の字が「…」に
+                          // 替わることがあるので1px足す。
+                          width: nameWidth <= nameColumn
+                              ? math.min(
+                                  nameColumn,
+                                  math.max(
+                                    nameWidth + 1,
+                                    constraints.maxWidth * 0.45,
+                                  ),
+                                )
+                              : nameWidth + 1,
                           child: nameText,
                         ),
                         const SizedBox(width: 6),

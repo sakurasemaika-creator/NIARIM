@@ -3198,8 +3198,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
           _showCanvasPreviewPanel = visible;
         case CanvasDockPanel.reference:
           _showReferenceWindow = visible;
-          if (visible) _rememberDockInteraction(p);
       }
+      // 開いた窓は最近使った窓にする。片側ドック（タブレット縦・狭い窓）では
+      // 最近使っていない側の列が細い帯に畳まれるので、記録しないと
+      // 定規・フィルター等を開いても畳まれた列の中で見えなかった。
+      if (visible) _rememberDockInteraction(p);
     });
     final settings = context.read<SettingsService>();
     if (phone) return;

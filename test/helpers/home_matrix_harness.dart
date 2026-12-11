@@ -1047,6 +1047,29 @@ class HomeMatrix {
   /// 詳細）と大きさ（大・中・小）を別々に選ぶので、どちらも今と違うときは
   /// 表示形式を先に替えてから大きさを選ぶ。
   Future<void> chooseViewMode(ProjectViewMode mode) async {
+    // PCでは表示切替は開閉メニューではなく常設のセグメント
+    // （タイル／詳細と大・中・小）。そちらがあればそちらで選ぶ。
+    if (find.byKey(const Key('homeViewModeSegment')).evaluate().isNotEmpty) {
+      final layout = find.descendant(
+        of: find.byKey(const Key('homeViewLayoutSegment')),
+        matching: find.text(
+          mode.isDetail ? l10n.homeViewModeDetail : l10n.homeViewLayoutTiles,
+        ),
+      );
+      await tester.tap(layout);
+      await frames(4);
+      final size = find.descendant(
+        of: find.byKey(const Key('homeViewSizeSegment')),
+        matching: find.text(switch (mode.size) {
+          CollectionViewSize.large => l10n.homeViewModeLarge,
+          CollectionViewSize.medium => l10n.homeViewModeMedium,
+          CollectionViewSize.small => l10n.homeViewModeSmall,
+        }),
+      );
+      await tester.tap(size);
+      await frames(4);
+      return;
+    }
     Finder item(ProjectViewMode value) => find.byWidgetPredicate(
       (w) => w is PopupMenuItem<ProjectViewMode> && w.value == value,
     );
@@ -1078,15 +1101,30 @@ class HomeMatrix {
     await show(HomeView.projects);
     await chooseViewMode(mode);
     chosenViewMode = mode;
-    final menu = tester.widget<ProjectViewModeMenu>(
-      find.byType(ProjectViewModeMenu),
-    );
+    // PCの常設セグメントではメニューは無い。選ばれている表示形式と
+    // 大きさから今の表示を読む。
+    final menuFinder = find.byType(ProjectViewModeMenu);
+    final ProjectViewMode current;
+    if (menuFinder.evaluate().isNotEmpty) {
+      current = tester.widget<ProjectViewModeMenu>(menuFinder).value;
+    } else {
+      final layout = tester.widget<SegmentedButton<bool>>(
+        find.byKey(const Key('homeViewLayoutSegment')),
+      );
+      final size = tester.widget<SegmentedButton<CollectionViewSize>>(
+        find.byKey(const Key('homeViewSizeSegment')),
+      );
+      current = ProjectViewMode.of(
+        detail: layout.selected.single,
+        size: size.selected.single,
+      );
+    }
     final columns = _gridColumns();
     await _shoot(
       'viewsize',
       mode.name,
       problems: {
-        if (menu.value != mode) 'view size ${menu.value.name} != ${mode.name}',
+        if (current != mode) 'view size ${current.name} != ${mode.name}',
         if (mode.isDetail && find.byType(ListTile).evaluate().isEmpty)
           'detail rows not shown',
         if (!mode.isDetail && columns == null) 'project grid not shown',
