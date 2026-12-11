@@ -12,6 +12,9 @@ import 'helpers/home_keyboard_harness.dart';
 /// フォーカスの印（ボタンの外側の輪）を出す。以前は塗りが少し暗くなる
 /// だけ（約1.15:1）で、どこにフォーカスがあるか分からなかった。輪の色は
 /// テーマの色（地の上の文字の色）。
+///
+/// PC幅では浮かぶボタンを出さず、追加はヘッダーのボタンに置く。そのボタンに
+/// Tabで来られることを確かめる。
 void main() {
   // 暗いテーマ（地も塗りも暗い・明るい文字）でも同じく見える。
   final dark = jsonEncode({
@@ -66,6 +69,18 @@ void main() {
         ),
       ).requestFocus();
       await home.settle();
+      if (size.width >= 1024) {
+        expect(find.byType(FloatingActionButton), findsNothing);
+        final add = find.byKey(const Key('homeAddButton'));
+        expect(add, findsOneWidget);
+        for (var i = 0; i < 200 && !home.focusIsIn(add); i++) {
+          await home.tab();
+        }
+        expect(home.focusIsIn(add), isTrue, reason: 'add is never focused');
+        expect(tester.takeException(), isNull);
+        await home.close();
+        return;
+      }
       final fabs = {
         l10n.communityScrollToTop: find.byKey(const Key('homeScrollToTopFab')),
         l10n.commonAdd: find.byWidgetPredicate(

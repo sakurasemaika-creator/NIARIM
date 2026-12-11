@@ -33,14 +33,25 @@ void main() {
         if (shift) {
           // 一覧の終わりまで進んでから（行は見える所の近くだけを作るので、
           // 一番上から戻ると、まだ作っていない下の行へは戻れない）、最後の
-          // 部品（＋）から1周戻る。
-          final add = find.byWidgetPredicate(
-            (w) => w is FloatingActionButton && w.heroTag == 'home-add-project',
-          );
-          for (var i = 0; i < 200 && !home.focusIsIn(add); i++) {
-            await home.tab();
+          // 部品から1周戻る。スマホは一覧の後の＋、PC幅は追加がヘッダーに
+          // あるので、一覧の後ろの左レール（ヘルプ）まで進んで1つ戻る。
+          if (size.width >= 1024) {
+            final help = find.byKey(const Key('pcNavRail-help'));
+            for (var i = 0; i < 300 && !home.focusIsIn(help); i++) {
+              await home.tab();
+            }
+            expect(home.focusIsIn(help), isTrue);
+            await home.tab(shift: true);
+          } else {
+            final add = find.byWidgetPredicate(
+              (w) =>
+                  w is FloatingActionButton && w.heroTag == 'home-add-project',
+            );
+            for (var i = 0; i < 200 && !home.focusIsIn(add); i++) {
+              await home.tab();
+            }
+            expect(home.focusIsIn(add), isTrue);
           }
-          expect(home.focusIsIn(add), isTrue);
           order.add(home.describeFocus());
         }
         String? repeated;

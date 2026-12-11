@@ -13,7 +13,7 @@ import 'helpers/home_keyboard_harness.dart';
 /// いつもの大きさのまま1行に入るときだけ字を出し、入らないときは字を縮めず
 /// 「…」で切らず、探す物の印（読み上げはヒントの文）だけにする（所有者の判断、
 /// 2026-11-16）。字も印も上部バーの中に収まる（タブの列に重ならない）。PCの
-/// 幅ではどの言語も字が出る。
+/// 幅では検索欄をタブの段に常設し、どの言語も字が出る。
 ///
 /// 以前は作品一覧・共有・ゴミ箱のタブでも「プロジェクト名で検索」と出た
 /// （DISC201）。仏語の360ではゴミ箱のタブでも「Rechercher par nom …」と切れた。
@@ -53,11 +53,16 @@ void main() {
         final semantics = tester.ensureSemantics();
         final problems = <String>[];
         final hints = <String>[];
+        // PC幅では検索欄が常設で、開くボタンも閉じるボタン（入力が空の
+        // 間）も無い。
+        final pc = width >= 1024;
         for (var tab = 0; tab < 4; tab++) {
           await tester.tap(find.byKey(ValueKey('home_tab_$tab')));
           await home.settle();
-          await tester.tap(find.byKey(const Key('homeSearchButton')));
-          await home.settle();
+          if (!pc) {
+            await tester.tap(find.byKey(const Key('homeSearchButton')));
+            await home.settle();
+          }
           final field = tester.widget<TextField>(
             find.byKey(const Key('homeSearchInput')),
           );
@@ -100,7 +105,10 @@ void main() {
               if (paragraph.didExceedMaxLines) {
                 problems.add('tab $tab: hint "$hint" cut at $rect');
               }
-              if (rect.bottom > tabs.top + 2 || rect.top < 0) {
+              final barBottom = pc
+                  ? tester.getRect(find.byType(AppBar)).bottom
+                  : tabs.top + 2;
+              if (rect.bottom > barBottom + 2 || rect.top < 0) {
                 problems.add(
                   'tab $tab: hint $rect leaves the bar (tabs $tabs)',
                 );
@@ -117,7 +125,10 @@ void main() {
               problems.add('tab $tab: hint icon not drawn');
             } else {
               final rect = tester.getRect(shown.first);
-              if (rect.bottom > tabs.top + 2 || rect.top < 0) {
+              final barBottom = pc
+                  ? tester.getRect(find.byType(AppBar)).bottom
+                  : tabs.top + 2;
+              if (rect.bottom > barBottom + 2 || rect.top < 0) {
                 problems.add(
                   'tab $tab: hint icon $rect leaves the bar (tabs $tabs)',
                 );
@@ -169,8 +180,10 @@ void main() {
           File(
             'build/home-search-hints/${language}_${width}_x${scale}_tab$tab.png',
           ).writeAsBytesSync(img.encodePng(image));
-          await tester.tap(find.byKey(const Key('homeSearchCloseButton')));
-          await home.settle();
+          if (!pc) {
+            await tester.tap(find.byKey(const Key('homeSearchCloseButton')));
+            await home.settle();
+          }
         }
         if (hints.toSet().length != 4) {
           problems.add('the four tabs do not have four hints: $hints');

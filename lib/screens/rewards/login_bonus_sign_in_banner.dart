@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../services/google_auth_service.dart';
+import '../../widgets/keep_together_text.dart';
 import '../../widgets/menu_surface.dart';
 import 'rewards_sign_in_button.dart';
 
@@ -54,35 +55,85 @@ class LoginBonusSignInBanner extends StatelessWidget {
       key: const Key('loginBonusSignInBanner'),
       width: double.infinity,
       color: sheet.surface,
-      // 文とボタンを1行に並べて約48pxに圧縮する（以前は文の下にボタンが
+      // 文とボタンを1行に並べて48pxに圧縮する（以前は文の下にボタンが
       // 回り、ホーム・広場の一覧を約50px押し下げていた）。
-      padding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
+      padding: const EdgeInsets.fromLTRB(16, 0, 12, 0),
       // 左右の安全な領域（切り欠き・3ボタンの帯）の下に文やボタンが出ない
       // よう、中身だけ内側へ置く（色は端まで塗る）。
       child: SafeArea(
         top: false,
         bottom: false,
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                l10n.loginBonusSignInPrompt,
-                style: TextStyle(color: sheet.onSurface),
-                // 収まらない言語・大きな文字では2行まで許容し、あふれさせない。
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            const SizedBox(width: 8),
-            // ボタンは自分の幅で出し、文の方が折り返す。ただし大きな文字で
-            // ボタンだけで画面を超えないよう、幅の上限を付ける。
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: media.size.width * 0.62),
-              child: const RewardsSignInButton(filled: false, compact: true),
-            ),
-          ],
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // 文字のボタンを出すと文が2行に収まらず「…」で切れる幅では、
+            // ボタンを印だけにして文の幅を確保する（320〜430pxの多くの
+            // 言語で切れていた。ボタンの名前はツールチップ・読み上げで
+            // 伝わる）。文は切らず、必要な行数だけ折り返す。
+            final promptStyle = DefaultTextStyle.of(
+              context,
+            ).style.merge(TextStyle(color: sheet.onSurface));
+            final promptWidth = _textWidth(
+              context,
+              l10n.loginBonusSignInPrompt,
+              promptStyle,
+            );
+            final buttonWidth =
+                _textWidth(
+                  context,
+                  l10n.communitySignInPromptConnect,
+                  Theme.of(context).textTheme.labelLarge,
+                ) +
+                // 印24＋間8＋左右の余白24＋枠2。
+                58;
+            final lineWidth = constraints.maxWidth - buttonWidth - 8;
+            final labelled =
+                lineWidth >= 72 && promptWidth <= lineWidth * 2 * 0.94;
+            return Row(
+              children: [
+                Expanded(
+                  // 韓国語の語の途中で行を変えない（「받 / 을」と切れた）。
+                  child: messageText(
+                    l10n.loginBonusSignInPrompt,
+                    style: TextStyle(color: sheet.onSurface),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                if (labelled)
+                  // ボタンは自分の幅で出し、文の方が折り返す。ただし大きな
+                  // 文字でボタンだけで画面を超えないよう、幅の上限を付ける。
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: media.size.width * 0.62,
+                    ),
+                    child: const RewardsSignInButton(
+                      filled: false,
+                      compact: true,
+                    ),
+                  )
+                else
+                  const RewardsSignInButton(
+                    filled: false,
+                    compact: true,
+                    iconOnly: true,
+                  ),
+              ],
+            );
+          },
         ),
       ),
     );
+  }
+
+  double _textWidth(BuildContext context, String text, TextStyle? style) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.localeOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
   }
 }

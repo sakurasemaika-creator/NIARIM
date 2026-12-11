@@ -117,9 +117,10 @@ class PcNavRail extends StatelessWidget {
                 onTap: () => _go(context, '/'),
                 borderRadius: BorderRadius.circular(12),
                 child: Padding(
+                  // 押せる大きさ48px以上（以前は41pxだった）。
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
-                    vertical: 10,
+                    vertical: 14,
                   ),
                   child: Text(
                     'NIARIM',

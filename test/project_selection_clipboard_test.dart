@@ -779,8 +779,10 @@ void main() {
     final selectAll = tester.getCenter(find.text('全選択'));
     final delete = tester.getCenter(find.byTooltip('ゴミ箱へ移動'));
     // 同じ行の左端と右端（以前はどの幅でも2行で、左上と右下に分かれた）。
+    // PC幅では左にナビレール（96px）があるので、左端はその右から数える。
     expect(delete.dy, moreOrLessEquals(selectAll.dy, epsilon: 1));
-    expect(selectAll.dx, lessThan(200));
+    final railRight = tester.getRect(find.byKey(const Key('pcNavRail'))).right;
+    expect(selectAll.dx - railRight, lessThan(200));
     expect(delete.dx, greaterThan(1100));
   });
 

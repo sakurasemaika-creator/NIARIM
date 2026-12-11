@@ -18,13 +18,18 @@ class RewardsSignInButton extends StatefulWidget {
     super.key,
     this.filled = true,
     this.compact = false,
+    this.iconOnly = false,
   });
 
   final bool filled;
 
-  /// 1行のバナーに収めるための低いボタン（見た目40px、当たり判定は
-  /// Materialの決まりで48px確保される）。
+  /// 1行のバナーに収めるためのボタン（高さは押せる大きさの48px。
+  /// 以前は40pxで、押せる大きさの確かめに引っかかった）。
   final bool compact;
+
+  /// 狭いバナーでは文字を出さず印だけにする（文の方が切れないように。
+  /// 名前はツールチップと読み上げで伝える）。
+  final bool iconOnly;
 
   @override
   State<RewardsSignInButton> createState() => _RewardsSignInButtonState();
@@ -51,11 +56,19 @@ class _RewardsSignInButtonState extends State<RewardsSignInButton> {
       l10n.communitySignInPromptConnect,
       textAlign: TextAlign.center,
     );
+    if (widget.iconOnly) {
+      return IconButton.outlined(
+        key: const Key('rewardsSignInButton'),
+        onPressed: onPressed,
+        icon: icon,
+        tooltip: l10n.communitySignInPromptConnect,
+        constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+      );
+    }
     final style = widget.compact
         ? OutlinedButton.styleFrom(
-            minimumSize: const Size(0, 40),
+            minimumSize: const Size(0, 48),
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            visualDensity: VisualDensity.compact,
           )
         : null;
     return widget.filled

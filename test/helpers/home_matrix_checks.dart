@@ -698,6 +698,11 @@ extension HomeMatrixChecks on HomeMatrix {
     var region = 'bar';
     (context as Element).visitAncestorElements((a) {
       final w = a.widget;
+      // PCの左ナビレールは上部バーより前に回る。
+      if (w.key == const Key('pcNavRail')) {
+        region = 'rail';
+        return false;
+      }
       if (w is FloatingActionButton) {
         region = 'fab';
         return false;
@@ -852,17 +857,23 @@ extension HomeMatrixChecks on HomeMatrix {
     return false;
   }
 
-  /// 上部バー→一覧→浮かぶボタンの順で、一覧の中は読む順（上から下、
-  /// 同じ行は左から右）。
+  /// 左レール（PC）→上部バー→一覧→浮かぶボタンの順で、一覧の中は読む順
+  /// （上から下、同じ行は左から右）。
   List<String> _focusOrderProblems(
     List<_FocusStop> stops, {
     required bool drawer,
   }) {
-    const rank = {'bar': 0, 'list': 1, 'fab': 2, 'drawer': 0};
+    const rank = {'rail': 0, 'bar': 1, 'list': 2, 'fab': 3, 'drawer': 0};
+    // Tabの1周はどこから始まってもよい（ホームの画面ノードから進むと
+    // 左レールは1周の最後に来る）。左レールの先頭から並べ直して見る。
+    final railAt = stops.indexWhere((s) => s.region == 'rail');
+    final ordered = railAt <= 0
+        ? stops
+        : [...stops.sublist(railAt), ...stops.sublist(0, railAt)];
     final problems = <String>[];
-    for (var i = 1; i < stops.length; i++) {
-      final a = stops[i - 1];
-      final b = stops[i];
+    for (var i = 1; i < ordered.length; i++) {
+      final a = ordered[i - 1];
+      final b = ordered[i];
       if (rank[b.region]! < rank[a.region]!) {
         problems.add(
           'focus order: ${b.region} ${b.name} after '

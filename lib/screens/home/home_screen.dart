@@ -1299,8 +1299,15 @@ class _HomeScreenState extends State<HomeScreen>
     final tabBarHeight = _homeTabBarHeight(
       context,
       tabLabels,
-      screenSize.width,
-      compact: shortLandscape,
+      // PCでは左レール・検索欄・追加ボタンの分だけタブの幅が狭いので、
+      // 実際にタブへ残る幅で名前の出し方（高さ）を決める。
+      pc
+          ? screenSize.width -
+                97 -
+                _pcSearchFieldWidth(context, l10n) -
+                (_currentTabIndex == 0 ? 48 : 0) -
+                (_currentTabIndex == 3 ? 0 : 140)
+          : screenSize.width,
     );
     // On very short viewports the floating add button can cover most of the
     // trailing card's menu. Reserve a footer so their hit areas stay separate.
@@ -1326,7 +1333,7 @@ class _HomeScreenState extends State<HomeScreen>
         child: Scaffold(
           key: _scaffoldKey,
           appBar: AppBar(
-            toolbarHeight: shortLandscape ? 44 : null,
+            toolbarHeight: shortLandscape ? 50 : null,
             automaticallyImplyLeading: false,
             // 小画面のProjectsタブだけ12px、検索欄を持つ他タブは16pxの左余白を保つ。
             // 幅400px未満では題の左の余白を詰める（左上の矢印・表示サイズ・
@@ -1548,7 +1555,7 @@ class _HomeScreenState extends State<HomeScreen>
                           // 検索欄はPCでは常設（タブと同じ段）。打つと検索中
                           // になり、消すと元のフォルダ表示へ戻る。
                           SizedBox(
-                            width: 300,
+                            width: _pcSearchFieldWidth(context, l10n),
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 8,
@@ -1633,7 +1640,6 @@ class _HomeScreenState extends State<HomeScreen>
                         controller: _tabController,
                         currentIndex: _currentTabIndex,
                         labels: tabLabels,
-                        compact: shortLandscape,
                       ),
               ),
             ),
@@ -2032,7 +2038,10 @@ class _HomeScreenState extends State<HomeScreen>
   /// 検索欄のヒント[hint]が、テーマのいつもの大きさのまま幅[width]の1行に
   /// 入るか。入らなければヒントの字は出さず印だけにする（字を縮めない・
   /// 「…」で切らない。所有者の判断、2026-11-16）。
-  bool _searchHintFits(BuildContext context, String hint, double width) {
+  bool _searchHintFits(BuildContext context, String hint, double width) =>
+      _searchHintWidth(context, hint) <= width;
+
+  double _searchHintWidth(BuildContext context, String hint) {
     final theme = Theme.of(context);
     final style = (theme.textTheme.bodyLarge ?? const TextStyle())
         .merge(
@@ -2048,11 +2057,17 @@ class _HomeScreenState extends State<HomeScreen>
       textScaler: MediaQuery.textScalerOf(context),
       locale: Localizations.localeOf(context),
       maxLines: 1,
-    )..layout(maxWidth: width < 0 ? 0 : width);
-    final fits = !painter.didExceedMaxLines;
+    )..layout();
+    final width = painter.width;
     painter.dispose();
-    return fits;
+    return width;
   }
+
+  /// PCの常設検索欄の幅。ヒントが1行に全部入る幅にする（300px固定では
+  /// es・frの共有・ゴミ箱のヒントが「…」で切れた）。印と左右の余白の分を
+  /// 足し、タブを潰さないよう上限を付ける。
+  double _pcSearchFieldWidth(BuildContext context, AppLocalizations l10n) =>
+      (_searchHintWidth(context, _searchHint(l10n)) + 88).clamp(300.0, 420.0);
 
   late final _homeTraversal = _HomeTraversalPolicy(
     _listAreaKey,
@@ -2513,12 +2528,17 @@ class _HomeScreenState extends State<HomeScreen>
     bool inFooter = false,
   }) {
     final compact = MediaQuery.sizeOf(context).height < 400;
+    // 安全な領域はここ（Scaffoldの外）で読む。浮かぶボタンの所では
+    // Scaffoldが左右の安全な領域を外すので、中で読むと0になり、横向きの
+    // 3ボタンの帯・切り欠きの下にボタンが描かれた。
+    final sides = MediaQuery.paddingOf(context);
     if (inFooter) {
       return _buildHomeActionsRow(
         context,
         l10n,
         inFooter: true,
         compact: compact,
+        sides: sides,
       );
     }
     return ValueListenableBuilder<bool>(
@@ -2528,6 +2548,7 @@ class _HomeScreenState extends State<HomeScreen>
         l10n,
         inFooter: false,
         compact: compact || mini,
+        sides: sides,
       ),
     );
   }
@@ -2537,6 +2558,7 @@ class _HomeScreenState extends State<HomeScreen>
     AppLocalizations l10n, {
     required bool inFooter,
     required bool compact,
+    required EdgeInsets sides,
   }) {
     final creates =
         !_isSelectionMode &&
@@ -2604,10 +2626,6 @@ class _HomeScreenState extends State<HomeScreen>
     } else {
       trailing = _buildCreateWorkFolderAction(context, l10n, compact: compact);
     }
-    // 浮かぶボタンの所では Scaffold が画面の左右の安全な領域を外すので、
-    // 横向きの左右の切り欠き・3ボタンの帯は、ホームの画面の値で避ける
-    // （以前は帯の下に描いた。縦向きでは0で、今までどおり）。
-    final sides = MediaQuery.paddingOf(context);
     return SafeArea(
       top: false,
       minimum: EdgeInsets.fromLTRB(
@@ -4573,12 +4591,30 @@ class _HomeTraversalPolicy extends ReadingOrderTraversalPolicy {
     // 並んだ。Tabで進んで一覧がスクロールするたびに並びが変わり、同じ︙に
     // 2回止まる・星を飛ばすことがあった。
     final list = _sortListCards(inside, currentNode);
-    final rest = super.sortDescendants(others, currentNode).toList();
+    // PCの左レールは画面の左端に縦に並ぶので、位置だけで並べると上部バー・
+    // バナー・一覧の間に割れ込み、ロゴが最後に来た。レール（ロゴ→行き先）
+    // を最初にまとめ、その後に上部バー・一覧と進む。
+    bool inRail(FocusNode node) {
+      var found = false;
+      node.context?.visitAncestorElements((element) {
+        found = element.widget.key == const Key('pcNavRail');
+        return !found;
+      });
+      return found;
+    }
+
+    final rail = super
+        .sortDescendants(others.where(inRail), currentNode)
+        .toList();
+    final rest = super
+        .sortDescendants(others.where((node) => !inRail(node)), currentNode)
+        .toList();
     final top = box.localToGlobal(Offset.zero).dy;
     // 上端が一覧より上の物（上部バー・タブ・操作バー、画面を包むノード）は
     // 一覧の前、浮かぶボタンは後。
     bool above(FocusNode node) => node.rect.top < top;
     return [
+      ...rail,
       ...rest.where(above),
       ...list,
       ...rest.where((node) => !above(node)),
@@ -4813,12 +4849,9 @@ _HomeTabLabelLayout _homeTabLabelLayout(
 double _homeTabBarHeight(
   BuildContext context,
   List<String> labels,
-  double width, {
-  bool compact = false,
-}) => _homeTabLabelLayout(context, labels, width) == _HomeTabLabelLayout.stacked
+  double width,
+) => _homeTabLabelLayout(context, labels, width) == _HomeTabLabelLayout.stacked
     ? 56.0
-    : compact
-    ? 40.0
     : 48.0;
 
 /// PCの表示切替：形式（タイル／詳細）と大きさ（大・中・小）を常設の
@@ -4836,9 +4869,10 @@ class _HomeViewModeSegment extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    // 押せる大きさ48px以上（compactだと高さ40pxになった）。
     const style = ButtonStyle(
-      visualDensity: VisualDensity.compact,
       tapTargetSize: MaterialTapTargetSize.padded,
+      minimumSize: WidgetStatePropertyAll(Size(0, 48)),
       padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8)),
     );
     return Row(
@@ -4897,15 +4931,11 @@ class _HomeTabBar extends StatelessWidget {
     required this.controller,
     required this.currentIndex,
     required this.labels,
-    this.compact = false,
   });
 
   final TabController controller;
   final int currentIndex;
   final List<String> labels;
-
-  /// 横向きで高さが足りない画面ではタブの段を40pxに薄くする。
-  final bool compact;
 
   static const _icons = <IconData>[
     Icons.movie_creation_outlined,
@@ -4948,11 +4978,9 @@ class _HomeTabBar extends StatelessWidget {
           labels,
           constraints.maxWidth,
         );
-        final tabHeight = layout == _HomeTabLabelLayout.stacked
-            ? 54.0
-            : compact
-            ? 40.0
-            : 48.0;
+        // 横向きの短い画面でもタブは48px（40pxだと押せる大きさに
+        // 足りなかった）。
+        final tabHeight = layout == _HomeTabLabelLayout.stacked ? 54.0 : 48.0;
         return TabBar(
           controller: controller,
           isScrollable: false,

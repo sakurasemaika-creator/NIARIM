@@ -1866,7 +1866,11 @@ class HomeMatrix {
       matching: find.byType(TextField),
     );
     final selecting = find.byType(HomeSelectionToolbar).evaluate().isNotEmpty;
-    final searching = searchField.evaluate().isNotEmpty;
+    // PC幅（1024以上）では浮かぶボタンを出さず、検索欄・表示切替・追加を
+    // ヘッダーに常設し、左にナビレールを置く。
+    final pcLayout = size.width >= 1024;
+    final searching = !pcLayout && searchField.evaluate().isNotEmpty;
+    final headerAdd = find.byKey(const Key('homeAddButton'));
     final list = find.byType(ProjectListWidget);
     final shared = find.byType(SharedScreen);
     final trash = find.byType(TrashScreen);
@@ -1898,7 +1902,11 @@ class HomeMatrix {
       'drawer': find.byKey(const Key('homeMenuButton')),
       ...switch (currentView) {
         HomeView.projects => {
-          if (searching) ...{
+          if (pcLayout) ...{
+            'view segment': find.byKey(const Key('homeViewModeSegment')),
+            'search field': searchField,
+            'search by tag': find.byKey(const Key('homeSearchTagToggle')),
+          } else if (searching) ...{
             'close search': appBarButton(l10n.commonClose),
             'search by tag': appBarButton(l10n.creativePanelTagSearchHint),
             'search field': searchField,
@@ -1918,15 +1926,17 @@ class HomeMatrix {
             skipOffstage: false,
           ),
           if (!selecting) ...{
-            'add': fab('home-add-project', l10n.commonAdd),
-            if (!projectsEmpty && projectsCanGoUp) 'scroll to top': scrollToTop,
+            'add': pcLayout
+                ? headerAdd
+                : fab('home-add-project', l10n.commonAdd),
+            if (!pcLayout && !projectsEmpty && projectsCanGoUp)
+              'scroll to top': scrollToTop,
           },
         },
         HomeView.works => {
-          'new works folder': fab(
-            'home-add-work-folder',
-            l10n.homeAddSheetNewFolder,
-          ),
+          'new works folder': pcLayout
+              ? headerAdd
+              : fab('home-add-work-folder', l10n.homeAddSheetNewFolder),
         },
         HomeView.sharedReceived => {
           'received/created': find.byKey(
@@ -1940,10 +1950,9 @@ class HomeMatrix {
             of: shared,
             matching: find.byType(SortModeControl),
           ),
-          'new shared folder': fab(
-            'shared-add-folder',
-            l10n.homeAddSheetNewFolder,
-          ),
+          'new shared folder': pcLayout
+              ? headerAdd
+              : fab('shared-add-folder', l10n.homeAddSheetNewFolder),
         },
         HomeView.sharedOutgoing => {
           'received/created': find.byKey(
@@ -1965,9 +1974,12 @@ class HomeMatrix {
     return [
       for (final MapEntry(key: name, value: finder) in controls.entries)
         ?_operableProblem('required control "$name"', finder),
-      if (projectsEmpty && scrollToTop.evaluate().isNotEmpty)
+      if (pcLayout && scrollToTop.evaluate().isNotEmpty)
+        'scroll-to-top floating button shown on PC',
+      if (!pcLayout && projectsEmpty && scrollToTop.evaluate().isNotEmpty)
         'scroll-to-top button shown on an empty project list',
-      if (!projectsEmpty &&
+      if (!pcLayout &&
+          !projectsEmpty &&
           !projectsCanGoUp &&
           scrollToTop.evaluate().isNotEmpty)
         'scroll-to-top button shown where the list cannot go up',

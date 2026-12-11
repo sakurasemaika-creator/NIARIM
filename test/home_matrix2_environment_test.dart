@@ -230,7 +230,12 @@ Future<void> _keyboardFolderDialogCell(
   final tester = m.tester;
   final l10n = m.l10n;
   await m.show(HomeView.works);
-  await tester.tap(find.byTooltip(l10n.homeAddSheetNewFolder).last);
+  // PC幅では浮かぶボタンが無く、ヘッダーの追加ボタンでフォルダを作る。
+  await tester.tap(
+    m.size.width >= 1024
+        ? find.byKey(const Key('homeAddButton'))
+        : find.byTooltip(l10n.homeAddSheetNewFolder).last,
+  );
   await m.frames(8);
   tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
   await m.frames(6);
@@ -637,9 +642,13 @@ bool _noticeAt(HomeMatrix m, {required bool shown}) {
 
 /// 左利きの入り切りで、今の画面の画素が同じか。違えば両方を撮る。
 Future<void> _leftHandedCell(HomeMatrix m, String what) async {
+  // 幅を変えた直後・設定を変えた直後はスクロールバーの消える動き等が
+  // 残ることがある（320x900のPCセルで、撮り直すと同一なのに画素が
+  // 違った）。動きが終わってから撮る。
+  await m.frames(12);
   final off = await m.pixels();
   await m.tester.runAsync(() => m.settings.setLeftHanded(true));
-  await m.frames(4);
+  await m.frames(12);
   final on = await m.pixels();
   final name = m.cellName('lefthanded', what);
   final same = off.length == on.length && _samePixels(off, on);
