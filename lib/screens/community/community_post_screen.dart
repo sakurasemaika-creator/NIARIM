@@ -2118,9 +2118,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
           ),
           if (_thumbnailFile != null && !_thumbnailApplied)
             TextButton(
-              onPressed: _busy
-                  ? null
-                  : _useAutomaticThumbnail,
+              onPressed: _busy ? null : _useAutomaticThumbnail,
               child: Text(l10n.communityPostThumbnailUseAuto),
             ),
         ],
