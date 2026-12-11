@@ -4840,6 +4840,10 @@
   "communityErrorSignInCanceled": "ログインがキャンセルされました。",
   "communityErrorGoogleSignIn": "Googleアカウントでのログインを完了できませんでした。もう一度お試しください。",
   "communityErrorYoutubeUpload": "YouTubeへのアップロードに失敗しました。通信状態を確認して、もう一度お試しください。",
+  "communityErrorYoutubeThumbnail": "YouTubeへサムネイルを設定できませんでした。別の画像を選ぶか、自動サムネイルを使ってください。",
+  "@communityErrorYoutubeThumbnail": {
+    "description": "作品広場：YouTubeへサムネイルを設定できなかった。登録自体は止めず、自動サムネイルで登録して後から知らせる"
+  },
   "communityErrorVideoFile": "動画ファイルを読み込めませんでした。動画を選び直してください。",
   "communityErrorUnsupported": "この端末では、この操作に対応していません。",
   "canvasLassoSnapToLines": "線に吸着",

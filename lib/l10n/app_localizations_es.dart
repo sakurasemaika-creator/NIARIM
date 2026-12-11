@@ -9512,6 +9512,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo subir a YouTube. Comprueba la conexión e inténtalo de nuevo.';
 
   @override
+  String get communityErrorYoutubeThumbnail =>
+      'No se pudo establecer la miniatura en YouTube. Elige otra imagen o usa la miniatura automática.';
+
+  @override
   String get communityErrorVideoFile =>
       'No se pudo leer el archivo de vídeo. Vuelve a elegir el vídeo.';
 

@@ -3544,6 +3544,7 @@
   "communityErrorSignInCanceled": "Se canceló el inicio de sesión.",
   "communityErrorGoogleSignIn": "No se pudo completar el inicio de sesión con Google. Inténtalo de nuevo.",
   "communityErrorYoutubeUpload": "No se pudo subir a YouTube. Comprueba la conexión e inténtalo de nuevo.",
+  "communityErrorYoutubeThumbnail": "No se pudo establecer la miniatura en YouTube. Elige otra imagen o usa la miniatura automática.",
   "communityErrorVideoFile": "No se pudo leer el archivo de vídeo. Vuelve a elegir el vídeo.",
   "communityErrorUnsupported": "Esto no es compatible con este dispositivo.",
   "canvasLassoSnapToLines": "Ajustar a las líneas",

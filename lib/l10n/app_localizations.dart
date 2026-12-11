@@ -16113,6 +16113,12 @@ abstract class AppLocalizations {
   /// **'YouTubeへのアップロードに失敗しました。通信状態を確認して、もう一度お試しください。'**
   String get communityErrorYoutubeUpload;
 
+  /// No description provided for @communityErrorYoutubeThumbnail.
+  ///
+  /// In ja, this message translates to:
+  /// **'YouTubeへサムネイルを設定できませんでした。別の画像を選ぶか、自動サムネイルを使ってください。'**
+  String get communityErrorYoutubeThumbnail;
+
   /// No description provided for @communityErrorVideoFile.
   ///
   /// In ja, this message translates to:

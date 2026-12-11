@@ -830,6 +830,20 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
     }
   }
 
+  /// Drops the chosen thumbnail for YouTube's automatic one, including the
+  /// pending-upload note, so a restart does not bring it back.
+  Future<void> _useAutomaticThumbnail() async {
+    if (_busy || _thumbnailApplied) return;
+    setState(() => _thumbnailFile = null);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_pendingThumbnailPathKey);
+      await prefs.setBool(_pendingThumbnailAppliedKey, false);
+    } on Object catch (error, stack) {
+      AppErrorReporter.record(error, stack);
+    }
+  }
+
   Future<void> _pickThumbnail() async {
     if (_busy || _thumbnailApplied) return;
     final choice = await FilePicker.platform.pickFiles(
@@ -1186,6 +1200,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
     String registeredVideoId, {
     required String owner,
     bool recovered = false,
+    bool thumbnailFailed = false,
   }) async {
     // 投稿した動画ファイルのフルパスを作品に紐付けて覚える。非公開・
     // 予約投稿は YouTube の埋め込みでは本人でも再生できないので、本人が
@@ -1232,9 +1247,12 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          recovered
-              ? l10n.communityPostRecoveredSnackbar(registeredVideoId)
-              : l10n.communityPostDoneSnackbar(registeredVideoId),
+          [
+            recovered
+                ? l10n.communityPostRecoveredSnackbar(registeredVideoId)
+                : l10n.communityPostDoneSnackbar(registeredVideoId),
+            if (thumbnailFailed) l10n.communityErrorYoutubeThumbnail,
+          ].join('\n'),
         ),
       ),
     );
@@ -1518,7 +1536,13 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
 
       // Set the custom thumbnail before registering the NIARIM metadata.
       // The YouTube video ID is already durable: a failure here must not
-      // re-upload the original movie on the next attempt.
+      // re-upload the original movie on the next attempt. It must not block
+      // registration either: a channel that cannot use custom thumbnails
+      // (or an image YouTube refuses) would otherwise retry forever and
+      // never reach POST /works. Register with the automatic thumbnail
+      // and tell the poster afterwards; it can be changed later in the
+      // YouTube video settings.
+      var thumbnailFailed = false;
       if (_thumbnailFile != null && !_thumbnailApplied) {
         final thumbnail = YoutubeThumbnailService();
         try {
@@ -1539,8 +1563,24 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
             accessToken: youtubeToken,
           );
           _thumbnailApplied = true;
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setBool(_pendingThumbnailAppliedKey, true);
+          try {
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.setBool(_pendingThumbnailAppliedKey, true);
+          } on Object catch (error, stack) {
+            // The thumbnail is set; only the local note of it failed.
+            AppErrorReporter.record(error, stack);
+          }
+        } on Object catch (error, stack) {
+          AppErrorReporter.record(error, stack);
+          thumbnailFailed = true;
+          _thumbnailFile = null;
+          try {
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.remove(_pendingThumbnailPathKey);
+            await prefs.setBool(_pendingThumbnailAppliedKey, false);
+          } on Object catch (prefsError, prefsStack) {
+            AppErrorReporter.record(prefsError, prefsStack);
+          }
         } finally {
           thumbnail.close();
         }
@@ -1607,12 +1647,14 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
         community,
         registeredVideoId,
         owner: registeredWork.authorId,
+        thumbnailFailed: thumbnailFailed,
       );
     } on YoutubeUploadCancelled {
       // No video was made: give the reserved post back.
       await _releaseReservation(api);
       if (mounted) setState(() => _status = _PostStatus.uploadCancelled);
-    } catch (error) {
+    } catch (error, stack) {
+      AppErrorReporter.record(error, stack);
       // Nothing uploaded yet (the upload failed, or something before it):
       // give the reserved post back. The next try reserves again.
       if (_youtubeVideoId == null) await _releaseReservation(api);
@@ -2078,7 +2120,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
             TextButton(
               onPressed: _busy
                   ? null
-                  : () => setState(() => _thumbnailFile = null),
+                  : _useAutomaticThumbnail,
               child: Text(l10n.communityPostThumbnailUseAuto),
             ),
         ],

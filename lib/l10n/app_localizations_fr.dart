@@ -9518,6 +9518,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'La mise en ligne sur YouTube a échoué. Vérifiez votre connexion et réessayez.';
 
   @override
+  String get communityErrorYoutubeThumbnail =>
+      'Impossible de définir la miniature sur YouTube. Choisissez une autre image ou utilisez la miniature automatique.';
+
+  @override
   String get communityErrorVideoFile =>
       'Impossible de lire le fichier vidéo. Choisissez à nouveau la vidéo.';
 

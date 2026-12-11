@@ -8955,6 +8955,10 @@ class AppLocalizationsJa extends AppLocalizations {
       'YouTubeへのアップロードに失敗しました。通信状態を確認して、もう一度お試しください。';
 
   @override
+  String get communityErrorYoutubeThumbnail =>
+      'YouTubeへサムネイルを設定できませんでした。別の画像を選ぶか、自動サムネイルを使ってください。';
+
+  @override
   String get communityErrorVideoFile => '動画ファイルを読み込めませんでした。動画を選び直してください。';
 
   @override

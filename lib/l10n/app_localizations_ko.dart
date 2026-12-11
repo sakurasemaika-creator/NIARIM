@@ -9000,6 +9000,10 @@ class AppLocalizationsKo extends AppLocalizations {
       'YouTube 업로드에 실패했습니다. 연결 상태를 확인하고 다시 시도해 주세요.';
 
   @override
+  String get communityErrorYoutubeThumbnail =>
+      'YouTube에 썸네일을 설정하지 못했습니다. 다른 이미지를 선택하거나 자동 썸네일을 사용해 주세요.';
+
+  @override
   String get communityErrorVideoFile => '동영상 파일을 읽지 못했습니다. 동영상을 다시 선택해 주세요.';
 
   @override

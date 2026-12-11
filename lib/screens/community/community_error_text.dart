@@ -9,6 +9,7 @@ import '../../l10n/app_localizations.dart';
 import '../../services/api/niarim_api_exception.dart';
 import '../../services/api/niarim_api_models.dart';
 import '../../services/community_service.dart';
+import '../../services/youtube_thumbnail_service.dart';
 import '../../services/youtube_upload_service.dart';
 import '../../utils/youtube_quota_day.dart';
 
@@ -33,6 +34,9 @@ String communityErrorText(AppLocalizations l10n, Object error) {
   }
   if (error is CommunityOrientationNotSavedException) {
     return l10n.communityErrorOrientationNotSaved;
+  }
+  if (error is YoutubeThumbnailException) {
+    return l10n.communityErrorYoutubeThumbnail;
   }
   if (error is YoutubeUploadException) return l10n.communityErrorYoutubeUpload;
   if (error is FileSystemException) return l10n.communityErrorVideoFile;

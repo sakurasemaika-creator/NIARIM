@@ -8843,6 +8843,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityErrorYoutubeUpload => '上传到YouTube失败。请检查连接后重试。';
 
   @override
+  String get communityErrorYoutubeThumbnail =>
+      '无法在YouTube上设置缩略图。请选择其他图片，或使用自动缩略图。';
+
+  @override
   String get communityErrorVideoFile => '无法读取视频文件。请重新选择视频。';
 
   @override
@@ -21290,6 +21294,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get communityErrorYoutubeUpload => '上傳到YouTube失敗。請檢查網路連線後再試一次。';
+
+  @override
+  String get communityErrorYoutubeThumbnail =>
+      '無法在YouTube上設定縮圖。請選擇其他圖片，或使用自動縮圖。';
 
   @override
   String get communityErrorVideoFile => '無法讀取影片檔案。請重新選擇影片。';

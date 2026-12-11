@@ -3544,6 +3544,7 @@
   "communityErrorSignInCanceled": "已取消登录。",
   "communityErrorGoogleSignIn": "无法完成Google登录。请重试。",
   "communityErrorYoutubeUpload": "上传到YouTube失败。请检查连接后重试。",
+  "communityErrorYoutubeThumbnail": "无法在YouTube上设置缩略图。请选择其他图片，或使用自动缩略图。",
   "communityErrorVideoFile": "无法读取视频文件。请重新选择视频。",
   "communityErrorUnsupported": "此设备不支持该操作。",
   "canvasLassoSnapToLines": "吸附到线条",

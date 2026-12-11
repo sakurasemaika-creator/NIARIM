@@ -3544,6 +3544,7 @@
   "communityErrorSignInCanceled": "La connexion a été annulée.",
   "communityErrorGoogleSignIn": "La connexion avec Google n’a pas pu aboutir. Veuillez réessayer.",
   "communityErrorYoutubeUpload": "La mise en ligne sur YouTube a échoué. Vérifiez votre connexion et réessayez.",
+  "communityErrorYoutubeThumbnail": "Impossible de définir la miniature sur YouTube. Choisissez une autre image ou utilisez la miniature automatique.",
   "communityErrorVideoFile": "Impossible de lire le fichier vidéo. Choisissez à nouveau la vidéo.",
   "communityErrorUnsupported": "Cette action n’est pas prise en charge sur cet appareil.",
   "canvasLassoSnapToLines": "Magnétiser aux lignes",

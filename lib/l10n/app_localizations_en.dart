@@ -9358,6 +9358,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Uploading to YouTube failed. Check your connection and try again.';
 
   @override
+  String get communityErrorYoutubeThumbnail =>
+      'Couldn\'t set the thumbnail on YouTube. Choose another image or use the automatic thumbnail.';
+
+  @override
   String get communityErrorVideoFile =>
       'Couldn’t read the video file. Choose the video again.';
 
