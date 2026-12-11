@@ -46,13 +46,18 @@ describe("mission rewards strictly rise with difficulty",()=>{
         workCountMissionById(`works_${works}_x_${bookmarks}`)!.coins));
     expect(workCountMissionById("works_500_x_1000")!.coins).toBe(220);
   });
-  it("never stalls or decreases at any of the 54 cumulative login goals",()=>{
+  it("pays flat tier amounts at the 54 cumulative login goals",()=>{
     expect(DAILY_LOGIN_COINS).toBe(10);
     expect(LOGIN_BONUS_MILESTONES).toHaveLength(54);
     increasing(LOGIN_BONUS_MILESTONES.map(m=>m.days));
-    increasing(LOGIN_BONUS_MILESTONES.map(m=>m.coins));
-    expect(LOGIN_BONUS_MILESTONES.find(m=>m.days===500)?.coins).toBe(59);
-    expect(LOGIN_BONUS_MILESTONES.find(m=>m.days===3600)?.coins).toBe(210);
+    for(let i=1;i<LOGIN_BONUS_MILESTONES.length;i++)
+      expect(LOGIN_BONUS_MILESTONES[i].coins)
+        .toBeGreaterThanOrEqual(LOGIN_BONUS_MILESTONES[i-1].coins);
+    expect(LOGIN_BONUS_MILESTONES.find(m=>m.days===10)?.coins).toBe(10);
+    expect(LOGIN_BONUS_MILESTONES.find(m=>m.days===100)?.coins).toBe(20);
+    expect(LOGIN_BONUS_MILESTONES.find(m=>m.days===500)?.coins).toBe(50);
+    expect(LOGIN_BONUS_MILESTONES.find(m=>m.days===1000)?.coins).toBe(100);
+    expect(LOGIN_BONUS_MILESTONES.find(m=>m.days===3600)?.coins).toBe(150);
   });
   it("raises repeatable plaza and recurring login goals within each period",()=>{
     for(const period of ["day","week","month"] as const)

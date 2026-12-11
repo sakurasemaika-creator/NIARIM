@@ -43,12 +43,20 @@ describe("cumulative login bonus and non-streak earning",()=>{
   expect(DAILY_LOGIN_COINS).toBe(10);
   expect(LOGIN_BONUS_MILESTONES).toHaveLength(54);
   expect(LOGIN_BONUS_MILESTONES[0]).toMatchObject({days:5,coins:10});
-  expect(milestoneCoins(50)).toBe(19);
-  expect(milestoneCoins(100)).toBe(24);
-  expect(milestoneCoins(500)).toBe(59);
-  expect(milestoneCoins(1000)).toBe(81);
-  expect(milestoneCoins(3600)).toBe(210);
+  expect(milestoneCoins(10)).toBe(10);
+  expect(milestoneCoins(50)).toBe(10);
+  expect(milestoneCoins(60)).toBe(20);
+  expect(milestoneCoins(100)).toBe(20);
+  expect(milestoneCoins(150)).toBe(50);
+  expect(milestoneCoins(500)).toBe(50);
+  expect(milestoneCoins(600)).toBe(100);
+  expect(milestoneCoins(1000)).toBe(100);
+  expect(milestoneCoins(1100)).toBe(150);
+  expect(milestoneCoins(3600)).toBe(150);
   expect(milestoneCoins(51)).toBeUndefined();
+  expect(milestoneCoins(55)).toBeUndefined();
+  expect(milestoneCoins(101)).toBeUndefined();
+  expect(LOGIN_BONUS_MILESTONES.every(m=>m.coins%10===0)).toBe(true);
  });
  it("visit increments only a distinct server-side day and never mints",async()=>{
   send.mockResolvedValueOnce({Attributes:{
@@ -122,7 +130,7 @@ describe("cumulative login bonus and non-streak earning",()=>{
   enable();
   const result=JSON.parse((await claimMyLoginBonus(
     req({kind:"milestone",days:100}))).body??"{}");
-  expect(result).toMatchObject({claimed:true,awardedCoins:24,days:100});
+  expect(result).toMatchObject({claimed:true,awardedCoins:20,days:100});
   const transaction=send.mock.calls[0][0] as TransactWriteCommand;
   expect(transaction.input.TransactItems).toHaveLength(4);
   expect(transaction.input.TransactItems?.[0].ConditionCheck?.ConditionExpression)

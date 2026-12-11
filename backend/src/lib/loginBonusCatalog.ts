@@ -1,13 +1,16 @@
 /**
- * Owner-approved FINAL cumulative login rewards (10 coins per JST visit;
- * 54 progressive milestone coin amounts). Distinct calendar days, not
+ * Owner-approved cumulative login rewards (10 coins per JST visit;
+ * 54 milestone bonuses at flat tier amounts: 5-50 days every 5 days = 10,
+ * 60-100 every 10 = 20, 150-500 every 50 = 50, 600-1000 every 100 = 100,
+ * 1100-3600 every 100 = 150; milestone days only, never daily).
+ * Distinct calendar days, not
  * consecutive streaks; missed days never reset accumulated progress.
  *
  * Pricing is final; server-side issuance remains independently gated
  * pending integrity/operational approval. Server day changes at JST 00:00.
  */
 export const DAILY_LOGIN_COINS = 10;
-export const LOGIN_BONUS_CATALOG_VERSION = "cumulative-login-v4-min10";
+export const LOGIN_BONUS_CATALOG_VERSION = "cumulative-login-v5-tiered";
 export const LOGIN_BONUS_MAX_MILESTONE = 3600;
 
 export type LoginMilestone = {
@@ -15,19 +18,18 @@ export type LoginMilestone = {
   coins: number;
 };
 const tiers = [
-  {from:5,to:50,step:5,startCoins:10,increment:1},
-  {from:60,to:100,step:10,startCoins:20,increment:1},
-  {from:150,to:500,step:50,startCoins:45,increment:2},
-  {from:600,to:1000,step:100,startCoins:65,increment:4},
-  {from:1100,to:3600,step:100,startCoins:85,increment:5},
+  {from:5,to:50,step:5,coins:10},
+  {from:60,to:100,step:10,coins:20},
+  {from:150,to:500,step:50,coins:50},
+  {from:600,to:1000,step:100,coins:100},
+  {from:1100,to:3600,step:100,coins:150},
 ] as const;
 
 export const LOGIN_BONUS_MILESTONES: readonly LoginMilestone[] =
   Object.freeze(tiers.flatMap(tier => {
     const rows:LoginMilestone[] = [];
     for (let days= tier.from; days <= tier.to; days += tier.step) {
-      rows.push({days,
-        coins: tier.startCoins + ((days - tier.from) / tier.step) * tier.increment});
+      rows.push({days,coins:tier.coins});
     }
     return rows;
   }));

@@ -113,8 +113,8 @@ void main() {
       'dailyCoins': 20,
       'milestones': [
         {'days': 5, 'coins': 10, 'eligible': true, 'claimed': true},
-        {'days': 10, 'coins': 11, 'eligible': true, 'claimed': false},
-        {'days': 15, 'coins': 12, 'eligible': false, 'claimed': false},
+        {'days': 10, 'coins': 10, 'eligible': true, 'claimed': false},
+        {'days': 15, 'coins': 10, 'eligible': false, 'claimed': false},
       ],
     });
     expect(find.text('20オパール'), findsOneWidget);
@@ -136,7 +136,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: frame, matching: find.text('11オパール')),
+      find.descendant(of: frame, matching: find.text('10オパール')),
       findsOneWidget,
     );
     expect(
