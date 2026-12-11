@@ -631,6 +631,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
   ];
   double _pcBinWidth = 260;
   double _pcInspectorWidth = 340;
+  // 左右ペインをドラッグで変えたか。縦画面の既定（最小幅）より
+  // ユーザーの指定を優先するために見る。
+  bool _pcSideWidthsAdjusted = false;
   bool _pcShowBin = true;
   bool _pcShowInspector = true;
   double get _frameW => _frameWBase * _frameWidthScale;
@@ -2591,8 +2594,14 @@ class _TimelineScreenState extends State<TimelineScreen> {
                   constraints.maxHeight - PcDockColumn.splitterHeight;
               final maxUpper = math.max(0.0, available - minTracks).toDouble();
               final minUpperForClamp = math.min(minUpper, maxUpper).toDouble();
-              final upper = (_pcUpperHeight ?? constraints.maxHeight * 0.55)
-                  .clamp(minUpperForClamp, maxUpper);
+              // 縦画面（タブレット縦など）は高さが余り、既定の55%では
+              // トラックの下半分が空白になる。上部ペインを広めに取り、
+              // プレビューと詳細に高さを回す（ドラッグで変えたらそちら）。
+              final portrait = constraints.maxHeight > constraints.maxWidth;
+              final upper =
+                  (_pcUpperHeight ??
+                          constraints.maxHeight * (portrait ? 0.62 : 0.55))
+                      .clamp(minUpperForClamp, maxUpper);
               final panes = _pcPaneOrder
                   .where(
                     (pane) => switch (pane) {
@@ -2622,12 +2631,25 @@ class _TimelineScreenState extends State<TimelineScreen> {
               final scale = wanted > sides && wanted > 0
                   ? math.max(0.0, sides) / wanted
                   : 1.0;
-              final binWidth = math.max(binMinWidth, _pcBinWidth * scale);
-              final inspectorWidth = math.max(
-                inspectorMinWidth,
-                _pcInspectorWidth * scale,
-              );
+              // 縦画面の狭い幅（800×1280など）では、左右を比例で縮めると
+              // プレビューが最小幅300に張り付いて小さく、上下も空白になる。
+              // 補助ペインは最小幅まで細くして、余りはプレビューへ回す。
+              final narrowPortrait =
+                  compact && portrait && !_pcSideWidthsAdjusted;
+              final binWidth = narrowPortrait
+                  ? binMinWidth
+                  : math.max(binMinWidth, _pcBinWidth * scale);
+              final inspectorWidth = narrowPortrait
+                  ? inspectorMinWidth
+                  : math.max(inspectorMinWidth, _pcInspectorWidth * scale);
               void adjust(_PcTimelineArea pane, double delta) {
+                if (!_pcSideWidthsAdjusted) {
+                  // 縦画面の既定幅からドラッグを始めたら、今の表示幅を
+                  // 起点にして跳ねないようにする。
+                  _pcSideWidthsAdjusted = true;
+                  _pcBinWidth = binWidth;
+                  _pcInspectorWidth = inspectorWidth;
+                }
                 switch (pane) {
                   case _PcTimelineArea.bin:
                     _pcBinWidth = (binWidth + delta).clamp(binMinWidth, 480.0);

@@ -430,4 +430,22 @@ void main() {
     expect(find.byKey(const Key('timelineSplitBar')), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('tablet portrait gives the monitor more than its minimum', (
+    tester,
+  ) async {
+    // 800×1280（タブレット縦）：左右を比例で縮めるとプレビューが最小幅
+    // 300に張り付き、トラックの下半分も空白だった。補助ペインは最小幅に
+    // して余りをプレビューへ回し、上部ペインも広めに取る。
+    await openTimeline(tester, size: const Size(800, 1280));
+    final monitor = tester.getRect(
+      find.byKey(const ValueKey('pcProgramMonitor')),
+    );
+    final upper = tester.getRect(
+      find.byKey(const ValueKey('pcTimelineUpperPanes')),
+    );
+    expect(monitor.width, greaterThan(400));
+    expect(upper.height, greaterThan(1280 * 0.58));
+    expect(tester.takeException(), isNull);
+  });
 }

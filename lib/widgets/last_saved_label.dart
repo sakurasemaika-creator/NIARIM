@@ -5,6 +5,11 @@ import '../l10n/app_localizations.dart';
 
 /// 「最終保存 HH:MM」の小さな表示。保存のたびに [savedAt] が更新される
 /// ので、画面を作り直さなくても時刻だけが追随する。
+///
+/// 置き場所の幅に入らないときは出さない（省略記号で「最終保存 0…」と
+/// 切らない。作品名を入るときだけ出す決まりと同じで、スマホの
+/// タイムライン上部バーでは作品名が隠れてもこちらだけ切れて残っていた）。
+/// 出さないときも読み上げと吹き出しでは全部読める。
 class LastSavedLabel extends StatelessWidget {
   const LastSavedLabel({
     super.key,
@@ -32,22 +37,51 @@ class LastSavedLabel extends StatelessWidget {
       builder: (context, time, _) {
         if (time == null) return const SizedBox.shrink();
         final text = '${l10n.projectDetailInfoLastSaved} ${formatTime(time)}';
-        return Semantics(
-          label: text,
-          child: ExcludeSemantics(
-            child: Text(
-              text,
-              key: const Key('lastSavedLabel'),
+        final style = TextStyle(
+          fontSize: fontSize,
+          color: color ?? Theme.of(context).colorScheme.onSurfaceVariant,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        );
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final painter = TextPainter(
+              text: TextSpan(text: text, style: style),
+              textDirection: Directionality.of(context),
+              textScaler: MediaQuery.textScalerOf(context),
+              locale: Localizations.maybeLocaleOf(context),
               maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: fontSize,
-                color: color ?? Theme.of(context).colorScheme.onSurfaceVariant,
-                fontFeatures: const [FontFeature.tabularFigures()],
+            )..layout();
+            final fits = painter.width <= constraints.maxWidth;
+            final height = painter.height;
+            painter.dispose();
+            if (!fits) {
+              return Tooltip(
+                message: text,
+                excludeFromSemantics: true,
+                child: Semantics(
+                  label: text,
+                  child: SizedBox(
+                    width: constraints.maxWidth.isFinite
+                        ? constraints.maxWidth
+                        : 0,
+                    height: height,
+                  ),
+                ),
+              );
+            }
+            return Semantics(
+              label: text,
+              child: ExcludeSemantics(
+                child: Text(
+                  text,
+                  key: const Key('lastSavedLabel'),
+                  maxLines: 1,
+                  softWrap: false,
+                  style: style,
+                ),
               ),
-            ),
-          ),
+            );
+          },
         );
       },
     );

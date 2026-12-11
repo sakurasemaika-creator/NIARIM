@@ -47,6 +47,21 @@ void main() {
     expect(find.byKey(const Key('lastSavedLabel')), findsNothing);
   });
 
+  testWidgets('最終保存は幅に入らないとき省略記号で切らず出さない', (tester) async {
+    final savedAt = ValueNotifier<DateTime?>(DateTime(2026, 12, 11, 9, 5));
+    await tester.pumpWidget(
+      _app(
+        Scaffold(
+          body: SizedBox(width: 40, child: LastSavedLabel(savedAt: savedAt)),
+        ),
+      ),
+    );
+    // 「最終保存 0…」のような切れた表示は出ない（読み上げでは全部読める）。
+    expect(find.byKey(const Key('lastSavedLabel')), findsNothing);
+    expect(find.textContaining('…'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('未保存の破棄確認はキャンセルで残り、破棄でtrueを返す', (tester) async {
     bool? result;
     await tester.pumpWidget(
