@@ -19,12 +19,15 @@ import { TABLE_ITEM_TYPE } from "./types";
 export const TOP_LIMIT = 50;
 
 /** Whether a work may appear in a ranking: published to the plaza, not
- * hidden by moderation and public on YouTube (unlisted works are not). */
+ * hidden by moderation and public or unlisted on YouTube (private and
+ * scheduled works are not; the ranking is NIARIM's own, so plaza-only
+ * works rank too, decided 2026-12-12). */
 export function isRankingVisible(work: WorkItem | undefined): work is WorkItem {
   return Boolean(work &&
     work.itemType === TABLE_ITEM_TYPE.Work &&
     work.isNiarimPublished && !work.moderationHidden &&
-    work.youtubePrivacyStatus === "public");
+    (work.youtubePrivacyStatus === "public" ||
+     work.youtubePrivacyStatus === "unlisted"));
 }
 
 /** Primary-key reads are required to avoid leaking titles of works that

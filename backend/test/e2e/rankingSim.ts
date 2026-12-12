@@ -277,10 +277,10 @@ export class PlazaRankingSim {
       (work.privacy === "public" || work.privacy === "unlisted");
   }
 
-  /** Shown in the rankings: only works whose YouTube video is public (an
-   * unlisted video stays in lists and search, but never in a ranking). */
+  /** Shown in the rankings: public and unlisted works alike (the ranking
+   * is NIARIM's own; private and scheduled works never rank). */
   private rankable(work: SimWork): boolean {
-    return this.visible(work) && work.privacy === "public";
+    return this.visible(work);
   }
 
   /** The bookmark route's own "public" test (period scores count only then). */

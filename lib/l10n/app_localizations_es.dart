@@ -10651,7 +10651,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get communityPostVisibilityUnlistedHelp =>
-      'Visible en NIARIM, pero no participa en la clasificación por marcadores.';
+      'Visible en NIARIM y participa en la clasificación por marcadores.';
 
   @override
   String get communityPostVisibilityPublicTitle =>

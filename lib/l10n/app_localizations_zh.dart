@@ -9840,7 +9840,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get communityPostVisibilityUnlistedHelp =>
-      '※在 YouTube 上将设为“不公开列出”。不参与 NIARIM 的收藏排名。';
+      '※在 YouTube 上将设为“不公开列出”。也可参与 NIARIM 的收藏排名。';
 
   @override
   String get communityPostVisibilityPublicTitle => '同时公开到 YouTube';
@@ -22320,7 +22320,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get communityPostVisibilityUnlistedHelp =>
-      '※在 YouTube 上會設為「不公開列出」。不參與 NIARIM 的收藏排行榜。';
+      '※在 YouTube 上會設為「不公開列出」。也可參與 NIARIM 的收藏排行榜。';
 
   @override
   String get communityPostVisibilityPublicTitle => '同時公開至 YouTube';

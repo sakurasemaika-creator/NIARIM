@@ -3884,7 +3884,7 @@
   "communityPlazaMutePrivacyNotice": "The other person will not be notified when you hide them.",
   "communityPostVisibilityHeading": "YouTube visibility",
   "communityPostVisibilityUnlistedTitle": "Post for NIARIM (Unlisted on YouTube)",
-  "communityPostVisibilityUnlistedHelp": "Note: It will be unlisted on YouTube. It is not eligible for NIARIM bookmark rankings.",
+  "communityPostVisibilityUnlistedHelp": "Note: It will be unlisted on YouTube. It is eligible for NIARIM bookmark rankings.",
   "communityPostVisibilityPublicTitle": "Also publish on YouTube (Public)",
   "communityPostVisibilityPublicHelp": "May appear in YouTube search/recommendations and is eligible for NIARIM bookmark rankings.",
   "communityPostVisibilityUnlistedDisclosure": "Note: Unlisted is not private. Anyone with the link can watch and share the video outside NIARIM.",

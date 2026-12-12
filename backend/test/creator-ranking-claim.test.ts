@@ -128,7 +128,7 @@ describe("claiming settled ranking placements", () => {
 
   it("does not pay a work that is not shown in the rankings", async () => {
     for (const changes of [
-      { moderationHidden: true }, { youtubePrivacyStatus: "unlisted" },
+      { moderationHidden: true },
       { youtubePrivacyStatus: "private" }, { youtubePrivacyStatus: "deleted" },
       { isNiarimPublished: false },
     ]) {

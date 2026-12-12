@@ -9967,7 +9967,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get communityPostVisibilityUnlistedHelp =>
-      '※YouTube上では限定公開になります。NIARIMのブックマークランキングには参加できません。';
+      '※YouTube上では限定公開になります。NIARIMのブックマークランキングには参加できます。';
 
   @override
   String get communityPostVisibilityPublicTitle => 'YouTubeにも同時投稿する';

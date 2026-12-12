@@ -165,7 +165,7 @@ describe("manual, per-work mission achievement list",()=>{
       process.env.CREATOR_MISSION_CLAIMS_ENABLED="true";
       process.env.CREATOR_MISSION_CLAIMS_REVIEW_APPROVED="true";
       process.env.CREATOR_RANKING_REWARDS_REVIEW_APPROVED="true";
-      for(const changes of [{moderationHidden:true},{youtubePrivacyStatus:"unlisted"}]){
+      for(const changes of [{moderationHidden:true},{youtubePrivacyStatus:"private"}]){
         send.mockImplementation(answer(changes));
         const body=JSON.parse((await getMyWorkMissionAchievements(request())).body??"{}");
         expect(ranking(body).map(x=>[x.readyForClaim,x.rankingWorkVisible]),

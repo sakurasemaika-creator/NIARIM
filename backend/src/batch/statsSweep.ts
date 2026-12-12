@@ -74,9 +74,10 @@ export { forceDeleteDeadlineMs, STALE_AFTER_MS } from "../lib/statsDue";
  *   fetched or changed; only counts past their deadline would be deleted.
  *   The privacy status is changed only between public and unlisted (both
  *   stay on the plaza), never from or to private: hiding and restoring are
- *   the daily status check's and the scheduled release's. Unlisted works
- *   are left out of the rankings, so a change to unlisted is marked in
- *   lib/recentHides.ts before it is written.
+ *   the daily status check's and the scheduled release's. A change to
+ *   unlisted is marked in lib/recentHides.ts before it is written, so
+ *   list reads re-check the work strongly instead of serving the stale
+ *   public status.
  * - A work off the plaza and on no GSI6 list (no latest-index key and no
  *   `gsi6pk`: made private in the app before the daily check's
  *   `YOUTUBE_UNPUBLISHED` list existed) is not read by the daily YouTube
@@ -898,8 +899,8 @@ class SweepRun {
       conditions.push("youtubePrivacyStatus = :storedStatus", "attribute_not_exists(gsi6pk)");
       updated.youtubePrivacyStatus = observed;
     }
-    // Unlisted works are left out of the rankings: mark the work first so the
-    // lists' eventually consistent reads cannot show it (recentHides.ts). A
+    // Mark a change to unlisted first so the lists' eventually consistent
+    // reads re-check it strongly (recentHides.ts). A
     // failure stops the write; the marker stays due and the next run retries.
     if (updated.youtubePrivacyStatus !== work.youtubePrivacyStatus &&
       updated.youtubePrivacyStatus === "unlisted") {

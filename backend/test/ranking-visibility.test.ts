@@ -63,11 +63,10 @@ beforeEach(()=>{
  });
 });
 describe("ranking visibility & compact rank contract",()=>{
- it("all-time fresh retrieval excludes private, deleted and unlisted, includes public only",async()=>{
+ it("all-time fresh retrieval excludes private and deleted, includes public and unlisted",async()=>{
    const reply=body(await getRanking(ev(),"bookmarks"));
-   expect(reply.works.map((w:any)=>w.workId)).toEqual([a]);
+   expect(reply.works.map((w:any)=>w.workId)).toEqual([a,c]);
    expect(JSON.stringify(reply)).not.toContain("private-thumbnail:"+b);
-   expect(JSON.stringify(reply)).not.toContain("private-thumbnail:"+c);
    expect(JSON.stringify(reply)).not.toContain("private-thumbnail:"+d);
    // The works are read again from the table (eventually consistently,
    // then the recent-hide marks strongly).
@@ -100,32 +99,32 @@ describe("ranking visibility & compact rank contract",()=>{
  it("repost ranking reads the independent repost score partition and keeps visibility rules",async()=>{
    const reply=body(await getRanking(ev(),"reposts"));
    expect(reply).toMatchObject({period:"reposts",metric:"reposts"});
-   expect(reply.works.map((w:any)=>w.workId)).toEqual([a]);
+   expect(reply.works.map((w:any)=>w.workId)).toEqual([a,c]);
    expect(reply.works[0].repostCount).toBe(7);
    const query=send.mock.calls.find(([cmd])=>cmd instanceof QueryCommand)?.[0];
    expect(query?.input.ExpressionAttributeValues).toMatchObject({":pk":"REPOST_RANKING",":zero":0});
  });
- it("period retrieval filters private/deleted/unlisted BEFORE calculating visible rank",async()=>{
+ it("period retrieval filters private/deleted BEFORE calculating visible rank, unlisted ranks",async()=>{
    const reply=body(await getRanking(ev(),"daily"));
-   expect(reply.works.map((w:any)=>w.workId)).toEqual([a]);
-   expect(reply.works.map((w:any)=>w.periodBookmarkCount)).toEqual([40]);
+   expect(reply.works.map((w:any)=>w.workId)).toEqual([a,c]);
+   expect(reply.works.map((w:any)=>w.periodBookmarkCount)).toEqual([40,38]);
  });
  it("hidden works are omitted on the next read, without exposing metadata",async()=>{
    const prior=body(await getRanking(ev(),"daily")).works.map((w:any)=>w.workId);
-   expect(prior).toEqual([a]);
+   expect(prior).toEqual([a,c]);
    works[0]=work(a,"private");
    // Unpublishing marks the work as just hidden (lib/recentHides.ts).
    justHidden=[a];
    const now=body(await getRankingVisibility(ev(undefined,prior.join(","))));
-   expect(now.visibility).toEqual({[a]:false});
+   expect(now.visibility).toEqual({[a]:false,[c]:true});
    expect(JSON.stringify(now)).not.toContain("title:");
    const refreshed=body(await getRanking(ev(),"daily"));
-   expect(refreshed.works.map((w:any)=>w.workId)).toEqual([]);
+   expect(refreshed.works.map((w:any)=>w.workId)).toEqual([c]);
    expect(JSON.stringify(refreshed)).not.toContain("private-thumbnail:"+a);
  });
- it("an unlisted work returns to the ranking when re-published as public",async()=>{
+ it("an unlisted work ranks, and stays ranked when re-published as public",async()=>{
    const before=body(await getRanking(ev(),"daily")).works.map((w:any)=>w.workId);
-   expect(before).toEqual([a]);
+   expect(before).toEqual([a,c]);
    works[2]=work(c,"public");
    // The write through this Lambda's client forgets the remembered copy
    // (lib/listWorkCache.ts); another Lambda shows it within 30 seconds.
@@ -136,7 +135,7 @@ describe("ranking visibility & compact rank contract",()=>{
  });
  it("ascending daily order reverses eligible Top 50 instead of querying bottom 50",async()=>{
    const result=body(await getRanking(ev(undefined,undefined,true),"daily"));
-   expect(result.works.map((w:any)=>w.workId)).toEqual([a]);
+   expect(result.works.map((w:any)=>w.workId)).toEqual([a,c]);
    const query=send.mock.calls.find(([cmd])=>cmd instanceof QueryCommand)?.[0];
    expect(query?.input.ScanIndexForward).toBe(false);
  });

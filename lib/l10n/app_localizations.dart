@@ -17709,7 +17709,7 @@ abstract class AppLocalizations {
   /// No description provided for @communityPostVisibilityUnlistedHelp.
   ///
   /// In ja, this message translates to:
-  /// **'※YouTube上では限定公開になります。NIARIMのブックマークランキングには参加できません。'**
+  /// **'※YouTube上では限定公開になります。NIARIMのブックマークランキングには参加できます。'**
   String get communityPostVisibilityUnlistedHelp;
 
   /// No description provided for @communityPostVisibilityPublicTitle.

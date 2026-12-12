@@ -5531,7 +5531,7 @@
   "communityPlazaMutePrivacyNotice": "ミュートしても相手に通知は送られません。",
   "communityPostVisibilityHeading": "YouTubeでの公開範囲",
   "communityPostVisibilityUnlistedTitle": "作品広場にのみ投稿する",
-  "communityPostVisibilityUnlistedHelp": "※YouTube上では限定公開になります。NIARIMのブックマークランキングには参加できません。",
+  "communityPostVisibilityUnlistedHelp": "※YouTube上では限定公開になります。NIARIMのブックマークランキングには参加できます。",
   "communityPostVisibilityPublicTitle": "YouTubeにも同時投稿する",
   "communityPostVisibilityPublicHelp": "※YouTube上では全体公開になります。NIARIMのブックマークランキングには参加できます。",
   "communityPostVisibilityUnlistedDisclosure": "※ 限定公開は非公開ではありません。動画のURLを知る人は、NIARIM外でも視聴・共有できます。",

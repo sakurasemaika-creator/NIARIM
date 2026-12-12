@@ -10024,7 +10024,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get communityPostVisibilityUnlistedHelp =>
-      'NIARIM 작품 광장에 표시되지만 북마크 랭킹에는 참여하지 않습니다.';
+      'NIARIM 작품 광장에 표시되며 북마크 랭킹에 참여할 수 있습니다.';
 
   @override
   String get communityPostVisibilityPublicTitle => 'YouTube에도 공개 (전체 공개)';

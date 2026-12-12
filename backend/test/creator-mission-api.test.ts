@@ -118,7 +118,7 @@ describe("creator mission endpoints", () => {
     expect(byId("bookmark_rank_3")).toMatchObject({
       eligible:true,readyForClaim:false,rankingWorkVisible:false,
     });
-    work={...selected,youtubePrivacyStatus:"unlisted"};
+    work={...selected,youtubePrivacyStatus:"private"};
     byId=await load();
     expect(byId("bookmark_rank_10")).toMatchObject({readyForClaim:false});
     // Without the ranking payout approval the rows say so.

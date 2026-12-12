@@ -1,6 +1,6 @@
-// Unlisted works are excluded from bookmark rankings (decision A, 2026-12-03):
-// period rankings and /ranking/all show public works only. Bookmarks are kept
-// and the work returns to the rankings when re-published as public.
+// Unlisted works rank in bookmark rankings (decided 2026-12-12; the ranking
+// is NIARIM's own, so plaza-only works are eligible): period rankings and
+// /ranking/all show public and unlisted works, private works never.
 // Run with NIARIM_PLAZA_E2E_DYNAMODB=http://127.0.0.1:8701
 // (DynamoDB Local on 127.0.0.1:8701) and `npm test -- ranking-unlisted-exclusion`.
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -17,7 +17,7 @@ vi.setConfig({ testTimeout: 120_000 });
 /** JST 2026-09-01 00:00 = 2026-08-31T15:00:00Z. */
 const T0 = "2026-08-31T15:00:00Z";
 
-describe.skipIf(!endpoint)("ranking excludes unlisted works (local stack, fake clock)", () => {
+describe.skipIf(!endpoint)("ranking includes unlisted works (local stack, fake clock)", () => {
   let plaza: LocalPlaza;
   let runStats: () => Promise<void>;
   // Imported once the plaza has set the environment (lib/statsDue loads the
@@ -108,18 +108,17 @@ describe.skipIf(!endpoint)("ranking excludes unlisted works (local stack, fake c
     expect(await storedBookmarks("B")).toBe(1);
   });
 
-  it("unlisted work B is absent from /ranking/all and the daily ranking", async () => {
+  it("unlisted work B is in /ranking/all and the daily ranking", async () => {
     const all = await rankIds("all");
     expect(all).toContain(works.get("A"));
+    expect(all).toContain(works.get("B"));
     expect(all).toContain(works.get("C"));
-    expect(all).not.toContain(works.get("B"));
     const daily = await rankIds("daily");
-    expect(daily).toEqual([works.get("A")]);
-    // The bookmark itself is kept while the work is unlisted.
+    expect(new Set(daily)).toEqual(new Set([works.get("A"), works.get("B")]));
     expect(await storedBookmarks("B")).toBe(1);
   });
 
-  it("re-publishing B as public brings it back with its bookmark", async () => {
+  it("re-publishing B as public keeps it ranked with its bookmark", async () => {
     setPrivacy("B", "public");
     await makeStale("B");
     await runStats();

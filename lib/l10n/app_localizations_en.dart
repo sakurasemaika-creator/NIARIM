@@ -10482,7 +10482,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communityPostVisibilityUnlistedHelp =>
-      'Note: It will be unlisted on YouTube. It is not eligible for NIARIM bookmark rankings.';
+      'Note: It will be unlisted on YouTube. It is eligible for NIARIM bookmark rankings.';
 
   @override
   String get communityPostVisibilityPublicTitle =>

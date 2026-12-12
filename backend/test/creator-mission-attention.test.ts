@@ -178,7 +178,7 @@ describe("creator mission drawer attention is read-only and owner-bound",()=>{
     });
     it("stays quiet while the work cannot be paid or ranking rewards are off",async()=>{
       for(const changes of [
-        {moderationHidden:true},{youtubePrivacyStatus:"unlisted"},
+        {moderationHidden:true},{youtubePrivacyStatus:"private"},
       ]){
         send.mockImplementation(answer(changes));
         const data=JSON.parse((await getMyCreatorMissionAttention(req)).body??"{}");
