@@ -26,13 +26,6 @@ type TagAction =
   | { action: "unlock"; tag: string };
 
 const MAX_TAG_LENGTH = 30;
-// メールアドレス形式のタグは登録させない（自動入力などでアカウントの
-// メールアドレスがタグとして公開されるのを防ぐ）。削除は既存分の
-// 除去のため許可する。
-const EMAIL_LIKE_TAG_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-function isEmailLikeTag(tag: string): boolean {
-  return EMAIL_LIKE_TAG_PATTERN.test(tag.trim().replace(/^[#＃]+/, ""));
-}
 const MAX_TAGS_PER_WORK = 10;
 const MAX_CONFLICT_RETRIES = 3;
 
@@ -189,17 +182,11 @@ function parseBody(raw: string | undefined): TagAction {
     badRequest("actionはadd/remove/rename/lock/unlockのいずれかである必要があります");
   }
   const tag = body.tag.trim();
-  if (body.action === "add" && isEmailLikeTag(tag)) {
-    badRequest("メールアドレス形式のタグは登録できません", "TAG_EMAIL_NOT_ALLOWED");
-  }
   if (body.action === "rename") {
     if (typeof body.newTag !== "string" || !body.newTag.trim()) badRequest("newTagは必須です");
     const newTag = body.newTag.trim();
     if (newTag.length > MAX_TAG_LENGTH) {
       badRequest(`タグは${MAX_TAG_LENGTH}文字以内にしてください`, "TAG_TOO_LONG");
-    }
-    if (isEmailLikeTag(newTag)) {
-      badRequest("メールアドレス形式のタグは登録できません", "TAG_EMAIL_NOT_ALLOWED");
     }
     return { action: "rename", tag, newTag };
   }

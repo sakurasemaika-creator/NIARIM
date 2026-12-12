@@ -173,9 +173,8 @@ class ApiWork {
           projectCreatedAt: projectCreatedAt,
           projectCanvasWidth: projectCanvasWidth,
           projectCanvasHeight: projectCanvasHeight,
-          // 既に登録されてしまったメールアドレス形式のタグは表示しない。
-          tags: tags.where((tag) => !isEmailLikeTag(tag)).toList(),
-          lockedTags: lockedTags.where((tag) => !isEmailLikeTag(tag)).toSet(),
+          tags: tags,
+          lockedTags: lockedTags,
           isNiarimPublished: isNiarimPublished,
           isShort: isShort,
           containsGenerativeAiImageOrVideo: containsGenerativeAiImageOrVideo,

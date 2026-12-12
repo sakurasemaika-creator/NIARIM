@@ -12,15 +12,6 @@ import '../utils/work_time_label.dart';
 /// 認証済みのNIARIM User IDと`work.authorId`を比較する形に置き換える。
 const String kDummySelfAuthorId = 'author_01';
 
-/// メールアドレス形式のタグかどうか。タグ入力欄への自動入力などで
-/// アカウントのメールアドレスがタグとして登録・公開されるのを防ぐため、
-/// 登録時（アプリ・バックエンド）と表示時の両方で弾く。
-final RegExp _emailLikeTagPattern = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
-
-bool isEmailLikeTag(String tag) => _emailLikeTagPattern.hasMatch(
-  tag.trim().replaceFirst(RegExp(r'^[#＃]+'), ''),
-);
-
 /// 作品広場画面で表示する投稿作品1件分のデータ。
 class CommunityWork {
   final String id;

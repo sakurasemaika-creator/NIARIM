@@ -20,13 +20,6 @@ describe("tag editing contract", () => {
     expect(source).toContain("work.lockedTags.includes(body.tag)");
   });
 
-  it("rejects email-like tags on add and rename", () => {
-    expect(source).toContain("EMAIL_LIKE_TAG_PATTERN");
-    expect(source).toContain('"TAG_EMAIL_NOT_ALLOWED"');
-    expect(source).toContain('body.action === "add" && isEmailLikeTag(tag)');
-    expect(source).toContain("isEmailLikeTag(newTag)");
-  });
-
   it("prevents lost updates during concurrent tag edits", () => {
     expect(source).toContain("ConditionExpression");
     expect(source).toContain(":expectedTags");
