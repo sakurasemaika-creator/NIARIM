@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1803,7 +1802,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get helpOpalRewardsDesc =>
-      '미션을 달성하거나 광고를 보고 오팔을 모아 혜택과 교환할 수 있습니다. 홈 화면 오른쪽 위의 메뉴(줄 세 개)에서 “오팔·혜택”을 엽니다. 잔액을 확인하거나 오팔을 획득하려면 Google 계정으로 로그인해야 합니다. Premium 회원도 오팔을 모을 수 있습니다.\n“미션” 탭에서는 달성한 미션을 “받기” 또는 “모두 받기”로 받습니다. “누적 로그인 보너스”에서는 매일 받는 오팔과 누적 로그인 일수에 따른 보너스를 받을 수 있습니다. “주간 및 월간 미션”은 한 주·한 달 동안 로그인한 일수로 달성하며, “작품 광장 체류 미션”은 작품 광장을 열어 둔 시간을 일본 시간 기준으로 집계합니다(재생이나 조작은 필요 없습니다). 그 밖에 작품 게시, 북마크, 추천, 팔로워, 북마크 순위 미션이 있습니다.\n“광고 보고 오팔 받기” 탭에서는 보상형 광고를 보고 오팔을 모을 수 있습니다. 재생할 수 있는 횟수는 광고 재고 등에 따라 달라집니다. “혜택 교환” 탭에서는 혜택과 기간을 선택하면 필요한 오팔 합계가 표시되며, “오팔로 교환”으로 교환할 수 있습니다. “혜택 컴플리트 팩 (Premium 회원과 동일한 구성)”도 선택할 수 있습니다. 교환하기 전에 “중복·만료 확인”으로 혜택의 중복과 만료일을 확인할 수 있습니다. 받은 오팔과 사용한 오팔은 잔액 영역의 “오팔 거래 내역”에서 볼 수 있습니다.\n“광고 보고 오팔 받기”와 “혜택 교환” 탭의 잔액 영역에서는 “잔액 새로고침”으로 잔액을 다시 불러올 수 있습니다. “쿠폰 코드 입력”에서 쿠폰 코드를 입력하면 오팔을 받을 수 있습니다(대문자와 소문자, 공백, 하이픈은 구분하지 않습니다). “선물함”에서는 운영자가 보낸 선물을 받을 수 있습니다.';
+      '미션을 달성하거나 광고를 보고 오팔을 모아 혜택과 교환할 수 있습니다. “오팔·혜택”을 엽니다. 잔액을 확인하거나 오팔을 획득하려면 Google 계정으로 로그인해야 합니다. Premium 회원도 오팔을 모을 수 있습니다.\n“미션” 탭에서는 달성한 미션을 “받기” 또는 “모두 받기”로 받습니다. “누적 로그인 보너스”에서는 매일 받는 오팔과 누적 로그인 일수에 따른 보너스를 받을 수 있습니다. “주간 및 월간 미션”은 한 주·한 달 동안 로그인한 일수로 달성하며, “작품 광장 체류 미션”은 작품 광장을 열어 둔 시간을 일본 시간 기준으로 집계합니다(재생이나 조작은 필요 없습니다). 그 밖에 작품 게시, 북마크, 추천, 팔로워, 북마크 순위 미션이 있습니다.\n“광고 보고 오팔 받기” 탭에서는 보상형 광고를 보고 오팔을 모을 수 있습니다. 재생할 수 있는 횟수는 광고 재고 등에 따라 달라집니다. “혜택 교환” 탭에서는 혜택과 기간을 선택하면 필요한 오팔 합계가 표시되며, “오팔로 교환”으로 교환할 수 있습니다. “혜택 컴플리트 팩 (Premium 회원과 동일한 구성)”도 선택할 수 있습니다. 교환하기 전에 “중복·만료 확인”으로 혜택의 중복과 만료일을 확인할 수 있습니다. 받은 오팔과 사용한 오팔은 잔액 영역의 “오팔 거래 내역”에서 볼 수 있습니다.\n“광고 보고 오팔 받기”와 “혜택 교환” 탭의 잔액 영역에서는 “잔액 새로고침”으로 잔액을 다시 불러올 수 있습니다. “쿠폰 코드 입력”에서 쿠폰 코드를 입력하면 오팔을 받을 수 있습니다(대문자와 소문자, 공백, 하이픈은 구분하지 않습니다). “선물함”에서는 운영자가 보낸 선물을 받을 수 있습니다.';
 
   @override
   String get helpPerformanceSettingsTitle => '성능 설정';
@@ -1859,7 +1858,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get helpHomeScreenDesc =>
-      '앱을 실행하면 처음 표시되는 화면으로, 프로젝트·공유·작품 목록·휴지통 각 탭을 전환하며 볼 수 있습니다. 오른쪽 위 검색 아이콘으로 프로젝트 이름으로 좁혀 검색할 수도 있습니다. 프로젝트 탭에서는 화면 오른쪽 아래의 ＋ 버튼으로 새 프로젝트 만들기와 새 폴더 만들기를 선택할 수 있습니다.';
+      '앱을 실행하면 처음 표시되는 화면으로, 프로젝트·공유·작품 목록·휴지통 각 탭을 전환하며 볼 수 있습니다. 오른쪽 위 검색 아이콘으로 프로젝트 이름으로 좁혀 검색할 수도 있습니다. 프로젝트 탭에서는 새 프로젝트 만들기와 새 폴더 만들기를 선택할 수 있습니다.';
 
   @override
   String get helpNewProjectTitle => '새 프로젝트 만들기';
@@ -9690,8 +9689,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String projectListUpdatedOn(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
-        .add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
+      localeName,
+    ).add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return '$dateString 수정';
@@ -9699,8 +9699,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String projectListFolderCreatedOn(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
-        .add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
+      localeName,
+    ).add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return '$dateString 생성';
@@ -10417,8 +10418,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipExpiresAt(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '이용 기한: $expiryString';
@@ -10426,8 +10428,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipCoinExpiresAt(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '오팔로 잠금 해제됨 · 이용 기한: $expiryString';
@@ -11197,8 +11200,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String rewardUnlockRedeemExtendNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '현재 Premium 혜택을 이용 중입니다. 교환하면 만료일이 $expiryString까지 연장될 예정입니다. 계속하시겠습니까?';
@@ -11206,8 +11210,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String rewardUnlockRedeemExpiryNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '교환 후 만료일(참고): $expiryString';
@@ -11215,8 +11220,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String rewardUnlockReviewPlayPremiumUntil(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '현재 Premium 회원입니다($expiryString까지).';
@@ -11228,8 +11234,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String rewardUnlockReviewCoinPremiumUntil(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '현재 Premium 혜택을 이용 중입니다($expiryString까지).';
@@ -11247,8 +11254,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String rewardUnlockReviewItem(String benefit, DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit: 연장 후 만료일(참고) $expiryString';
@@ -11265,11 +11273,13 @@ class AppLocalizationsKo extends AppLocalizations {
     DateTime start,
     DateTime expiry,
   ) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit: $startString부터 $expiryString까지(이용 중인 혜택이 끝난 뒤에 시작됩니다)';
@@ -11281,11 +11291,13 @@ class AppLocalizationsKo extends AppLocalizations {
     DateTime before,
     DateTime after,
   ) {
-    final intl.DateFormat beforeDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat beforeDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String beforeString = beforeDateFormat.format(before);
-    final intl.DateFormat afterDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat afterDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String afterString = afterDateFormat.format(after);
 
     return '$benefit: 현재 기한 $beforeString → $afterString';
@@ -11297,8 +11309,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String rewardUnlockRedeemedUntil(String benefit, DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit: $expiryString까지 이용할 수 있습니다';
@@ -11310,11 +11323,13 @@ class AppLocalizationsKo extends AppLocalizations {
     DateTime start,
     DateTime expiry,
   ) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit: $startString부터 $expiryString까지 이용할 수 있습니다';
@@ -11322,11 +11337,13 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipPeriod(DateTime start, DateTime expiry) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$startString부터 $expiryString까지';
@@ -11334,11 +11351,13 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipWaiting(DateTime start, DateTime expiry) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$startString부터 $expiryString까지(이용 중인 혜택이 끝난 뒤에 시작됩니다)';
@@ -11355,8 +11374,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String premiumCoinPremiumPausesNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '오팔로 교환한 Premium이 $expiryString까지 유효합니다. Google Play에서 Premium에 가입하면 가입 중에는 오팔의 Premium이 줄어들지 않고, 끝난 뒤에 남은 기간이 이어집니다.';
@@ -11470,8 +11490,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String homeExportedWorkMetadata(DateTime date, String size) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
-        .add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
+      localeName,
+    ).add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return '$dateString · $size';
@@ -11658,8 +11679,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String communityMyWorksStatusScheduled(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
-        .add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
+      localeName,
+    ).add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return '예약 공개 중 • $dateString';
@@ -11667,8 +11689,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String communityMyWorksStatusScheduledHidden(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
-        .add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
+      localeName,
+    ).add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return '예약 공개 중 • $dateString • 작품 광장 비공개';
@@ -11820,8 +11843,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String communityPostScheduleAt(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
-        .add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
+      localeName,
+    ).add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return '공개 예정: $dateString';
@@ -12456,8 +12480,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String opalGiftClaimUntil(DateTime deadline) {
-    final intl.DateFormat deadlineDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat deadlineDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String deadlineString = deadlineDateFormat.format(deadline);
 
     return '수령 기한: $deadlineString';

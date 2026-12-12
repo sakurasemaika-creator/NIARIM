@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1882,7 +1881,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpOpalRewardsDesc =>
-      'Consigue ópalos completando misiones y viendo anuncios, y canjéalos por ventajas. Abre el menú (tres líneas) de arriba a la derecha de Inicio y elige «Ópalos y premios». Para ver tu saldo y ganar ópalos, inicia sesión con tu cuenta de Google. Los miembros Premium también pueden acumular ópalos.\nEn la pestaña «Misiones», recoge las misiones completadas con «Reclamar» o «Reclamar todo». Los «Bonos de acceso acumulado» dan ópalos cada día y bonos según el total de días con sesión iniciada. Las «Misiones semanales y mensuales» se completan según los días en que inicias sesión en una semana o un mes, y las «Misiones de tiempo en la Plaza de Obras» cuentan el tiempo con la Plaza de Obras abierta, en hora de Japón (no hace falta reproducir ni tocar nada). También hay misiones de publicación de obras, marcadores, recomendaciones, seguidores y el ranking de marcadores.\nEn la pestaña «Ver anuncios por ópalos», mira anuncios con recompensa para ganar ópalos. El número de anuncios que se pueden reproducir depende de su disponibilidad, entre otras cosas. En la pestaña «Canjear ventajas», elige ventajas y una duración para ver el total de ópalos necesarios, y canjéalos con «Canjear ópalos». También puedes elegir el «Paquete completo (igual que Premium)». Antes de canjear, «Revisar solapes y vigencia» te permite comprobar las ventajas que se solapan y las fechas de vencimiento. «Historial de ópalos», en la zona del saldo, muestra los ópalos recibidos y gastados.\nEn la zona del saldo de las pestañas «Ver anuncios por ópalos» y «Canjear ventajas», «Actualizar saldo» vuelve a cargar el saldo. Con «Introducir un código de cupón» puedes introducir un código de cupón y recibir ópalos (no importan las mayúsculas, los espacios ni los guiones). En el «Buzón de regalos» puedes recibir los regalos del equipo de NIARIM.';
+      'Consigue ópalos completando misiones y viendo anuncios, y canjéalos por ventajas. Abre «Ópalos y premios». Para ver tu saldo y ganar ópalos, inicia sesión con tu cuenta de Google. Los miembros Premium también pueden acumular ópalos.\nEn la pestaña «Misiones», recoge las misiones completadas con «Reclamar» o «Reclamar todo». Los «Bonos de acceso acumulado» dan ópalos cada día y bonos según el total de días con sesión iniciada. Las «Misiones semanales y mensuales» se completan según los días en que inicias sesión en una semana o un mes, y las «Misiones de tiempo en la Plaza de Obras» cuentan el tiempo con la Plaza de Obras abierta, en hora de Japón (no hace falta reproducir ni tocar nada). También hay misiones de publicación de obras, marcadores, recomendaciones, seguidores y el ranking de marcadores.\nEn la pestaña «Ver anuncios por ópalos», mira anuncios con recompensa para ganar ópalos. El número de anuncios que se pueden reproducir depende de su disponibilidad, entre otras cosas. En la pestaña «Canjear ventajas», elige ventajas y una duración para ver el total de ópalos necesarios, y canjéalos con «Canjear ópalos». También puedes elegir el «Paquete completo (igual que Premium)». Antes de canjear, «Revisar solapes y vigencia» te permite comprobar las ventajas que se solapan y las fechas de vencimiento. «Historial de ópalos», en la zona del saldo, muestra los ópalos recibidos y gastados.\nEn la zona del saldo de las pestañas «Ver anuncios por ópalos» y «Canjear ventajas», «Actualizar saldo» vuelve a cargar el saldo. Con «Introducir un código de cupón» puedes introducir un código de cupón y recibir ópalos (no importan las mayúsculas, los espacios ni los guiones). En el «Buzón de regalos» puedes recibir los regalos del equipo de NIARIM.';
 
   @override
   String get helpPerformanceSettingsTitle => 'Ajustes de rendimiento';
@@ -1940,7 +1939,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpHomeScreenDesc =>
-      'La primera pantalla que se muestra al abrir la app, con las pestañas Proyectos, Compartidos, Obras y Papelera. El icono de búsqueda arriba a la derecha permite filtrar proyectos por nombre. En la pestaña Proyectos, el botón flotante permite elegir entre crear un nuevo proyecto o una nueva carpeta.';
+      'La primera pantalla que se muestra al abrir la app, con las pestañas Proyectos, Compartidos, Obras y Papelera. El icono de búsqueda arriba a la derecha permite filtrar proyectos por nombre. En la pestaña Proyectos, puedes elegir entre crear un nuevo proyecto o una nueva carpeta.';
 
   @override
   String get helpNewProjectTitle => 'Nuevo proyecto';
@@ -4503,7 +4502,8 @@ class AppLocalizationsEs extends AppLocalizations {
       locale: localeName,
       other:
           'También envía los $count ajustes de relleno automático que usa este proyecto. Quien lo reciba puede elegir los colores y ejecutar el relleno automático sin volver a asignar las partes.',
-      one: 'También envía el ajuste de relleno automático que usa este proyecto. Quien lo reciba puede elegir los colores y ejecutar el relleno automático sin volver a asignar las partes.',
+      one:
+          'También envía el ajuste de relleno automático que usa este proyecto. Quien lo reciba puede elegir los colores y ejecutar el relleno automático sin volver a asignar las partes.',
     );
     return '$_temp0';
   }
@@ -5877,7 +5877,8 @@ class AppLocalizationsEs extends AppLocalizations {
       locale: localeName,
       other:
           '$count capas de relleno automático no tienen parte, así que no se rellenaron. Elige una con «Asignar parte» en el menú de cada capa.',
-      one: '1 capa de relleno automático no tiene parte, así que no se rellenó. Elige una con «Asignar parte» en el menú de la capa.',
+      one:
+          '1 capa de relleno automático no tiene parte, así que no se rellenó. Elige una con «Asignar parte» en el menú de la capa.',
     );
     return '$_temp0';
   }
@@ -10270,8 +10271,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String projectListUpdatedOn(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
-        .add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
+      localeName,
+    ).add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Actualizado el $dateString';
@@ -10279,8 +10281,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String projectListFolderCreatedOn(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
-        .add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
+      localeName,
+    ).add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Creada el $dateString';
@@ -10316,7 +10319,8 @@ class AppLocalizationsEs extends AppLocalizations {
       locale: localeName,
       other:
           'No se pudieron leer $count elementos guardados. Sus datos originales se conservan y la app intentará leerlos de nuevo la próxima vez que se inicie.',
-      one: 'No se pudo leer 1 elemento guardado. Sus datos originales se conservan y la app intentará leerlo de nuevo la próxima vez que se inicie.',
+      one:
+          'No se pudo leer 1 elemento guardado. Sus datos originales se conservan y la app intentará leerlo de nuevo la próxima vez que se inicie.',
     );
     return '$_temp0';
   }
@@ -11065,8 +11069,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipExpiresAt(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Válido hasta el $expiryString';
@@ -11074,8 +11079,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipCoinExpiresAt(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Activado con ópalos · Válido hasta el $expiryString';
@@ -12109,8 +12115,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String rewardUnlockRedeemExtendNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Ya usas las ventajas Premium. Al canjear, se prevé ampliarlas hasta el $expiryString. ¿Continuar?';
@@ -12118,8 +12125,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String rewardUnlockRedeemExpiryNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Vigencia tras el canje (estimada): $expiryString';
@@ -12127,8 +12135,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String rewardUnlockReviewPlayPremiumUntil(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Eres miembro Premium (hasta el $expiryString).';
@@ -12140,8 +12149,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String rewardUnlockReviewCoinPremiumUntil(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Estás usando las ventajas Premium (hasta el $expiryString).';
@@ -12159,8 +12169,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String rewardUnlockReviewItem(String benefit, DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit: nueva vigencia estimada hasta el $expiryString';
@@ -12177,11 +12188,13 @@ class AppLocalizationsEs extends AppLocalizations {
     DateTime start,
     DateTime expiry,
   ) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit: del $startString al $expiryString (empieza cuando termina la ventaja que estás usando)';
@@ -12193,11 +12206,13 @@ class AppLocalizationsEs extends AppLocalizations {
     DateTime before,
     DateTime after,
   ) {
-    final intl.DateFormat beforeDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat beforeDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String beforeString = beforeDateFormat.format(before);
-    final intl.DateFormat afterDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat afterDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String afterString = afterDateFormat.format(after);
 
     return '$benefit: ahora hasta el $beforeString → hasta el $afterString';
@@ -12209,8 +12224,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String rewardUnlockRedeemedUntil(String benefit, DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit: disponible hasta el $expiryString';
@@ -12222,11 +12238,13 @@ class AppLocalizationsEs extends AppLocalizations {
     DateTime start,
     DateTime expiry,
   ) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit: disponible del $startString al $expiryString';
@@ -12234,11 +12252,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipPeriod(DateTime start, DateTime expiry) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Del $startString al $expiryString';
@@ -12246,11 +12266,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipWaiting(DateTime start, DateTime expiry) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Del $startString al $expiryString (empieza cuando termina la ventaja que estás usando)';
@@ -12267,8 +12289,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String premiumCoinPremiumPausesNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Tu Premium canjeado con ópalos dura hasta el $expiryString. Si te suscribes en Google Play, tu Premium de ópalos se detiene mientras estés suscrito y continúa después con el tiempo que le quedaba.';
@@ -12407,8 +12430,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String homeExportedWorkMetadata(DateTime date, String size) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
-        .add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
+      localeName,
+    ).add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return '$dateString · $size';
@@ -12532,7 +12556,8 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String shareCardWrongKind(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
-      'brush': 'Esta es una tarjeta de pincel. Impórtala desde la lista de pinceles.',
+      'brush':
+          'Esta es una tarjeta de pincel. Impórtala desde la lista de pinceles.',
       'tone':
           'Esta es una tarjeta de trama. Impórtala desde la lista de tramas.',
       'other':
@@ -12611,8 +12636,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String communityMyWorksStatusScheduled(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
-        .add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
+      localeName,
+    ).add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Programado • $dateString';
@@ -12620,8 +12646,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String communityMyWorksStatusScheduledHidden(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
-        .add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
+      localeName,
+    ).add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Programado • $dateString • Oculto en la Plaza de Obras';
@@ -12792,8 +12819,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String communityPostScheduleAt(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
-        .add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
+      localeName,
+    ).add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Se publicará: $dateString';
@@ -13472,8 +13500,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String opalGiftClaimUntil(DateTime deadline) {
-    final intl.DateFormat deadlineDateFormat = intl.DateFormat.yMMMd(localeName)
-        .add_jm();
+    final intl.DateFormat deadlineDateFormat = intl.DateFormat.yMMMd(
+      localeName,
+    ).add_jm();
     final String deadlineString = deadlineDateFormat.format(deadline);
 
     return 'Recíbelo antes del $deadlineString';
