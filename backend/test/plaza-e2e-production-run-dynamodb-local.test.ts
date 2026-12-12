@@ -56,7 +56,7 @@ describe.skipIf(!endpoint)("production run script, dry run on the local plaza", 
         .toMatchObject({ itemType: "WORK", isNiarimPublished: false });
       expect(result.steps.map((s: any) => s.step)).toEqual(expect.arrayContaining([
         "register (hidden in the Work Plaza)",
-        "public: latest, title and tag search, author page, not ranked while unlisted, description",
+        "public: latest, title and tag search, author page, ranked while unlisted, description",
         "mission: work_posted recorded by the stream",
         "keep the work private in the Work Plaza",
         "delete YouTube video",
