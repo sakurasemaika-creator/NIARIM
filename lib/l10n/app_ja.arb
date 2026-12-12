@@ -4092,7 +4092,7 @@
   "communityWorkDetailReportButton": "通報",
   "communityWorkDetailBlockButton": "ブロック",
   "communityVisibilityCardTitle": "作品広場での公開状態",
-  "communityVisibilityPublishedDesc": "公開中：新着・投稿者別作品一覧に表示されています。YouTubeで全体公開にしている作品は、ランキングにも表示されます。",
+  "communityVisibilityPublishedDesc": "公開中：新着・投稿者別作品一覧に表示されています。",
   "communityVisibilityHiddenDesc": "非公開中：新着・ランキング・投稿者別作品一覧から非表示です（YouTube側の公開設定とは独立した設定です）。",
   "communityVisibilityHiddenBadge": "非公開",
   "communityWorkDetailTitle": "作品詳細",
@@ -5531,9 +5531,9 @@
   "communityPlazaMutePrivacyNotice": "ミュートしても相手に通知は送られません。",
   "communityPostVisibilityHeading": "YouTubeでの公開範囲",
   "communityPostVisibilityUnlistedTitle": "作品広場にのみ投稿する",
-  "communityPostVisibilityUnlistedHelp": "※YouTube上では限定公開になります。NIARIMのブックマークランキングには参加できます。",
+  "communityPostVisibilityUnlistedHelp": "※YouTube上では限定公開になります。",
   "communityPostVisibilityPublicTitle": "YouTubeにも同時投稿する",
-  "communityPostVisibilityPublicHelp": "※YouTube上では全体公開になります。NIARIMのブックマークランキングには参加できます。",
+  "communityPostVisibilityPublicHelp": "※YouTube上では全体公開になります。",
   "communityPostVisibilityUnlistedDisclosure": "※ 限定公開は非公開ではありません。動画のURLを知る人は、NIARIM外でも視聴・共有できます。",
   "communityRankingLayoutTitle": "ランキングの表示形式",
   "communityRankingLayoutHorizontal": "横長リスト",
@@ -6205,7 +6205,7 @@
   "@creatorMissionRankNotPlaced": {
     "description": "ミッションの達成条件：選んだ作品が終わった期間のランキングでまだこの順位の目標を満たしていない"
   },
-  "creatorMissionRankNotInRankings": "この作品は今ランキングに表示されていません。ランキングに表示されるのは、作品広場で公開中で、YouTubeでも全体公開にしている作品です。表示されていない間は順位に数えられず、報酬も受け取れません。",
+  "creatorMissionRankNotInRankings": "この作品は今ランキングに表示されていません。ランキングに表示されるのは、作品広場で公開中の作品です。表示されていない間は順位に数えられず、報酬も受け取れません。",
   "@creatorMissionRankNotInRankings": {
     "description": "ミッションの達成条件：選んだ作品が今ランキングに表示されていない理由と、その間は順位に数えず受け取れないこと"
   },

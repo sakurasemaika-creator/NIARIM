@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -4502,8 +4503,7 @@ class AppLocalizationsEs extends AppLocalizations {
       locale: localeName,
       other:
           'También envía los $count ajustes de relleno automático que usa este proyecto. Quien lo reciba puede elegir los colores y ejecutar el relleno automático sin volver a asignar las partes.',
-      one:
-          'También envía el ajuste de relleno automático que usa este proyecto. Quien lo reciba puede elegir los colores y ejecutar el relleno automático sin volver a asignar las partes.',
+      one: 'También envía el ajuste de relleno automático que usa este proyecto. Quien lo reciba puede elegir los colores y ejecutar el relleno automático sin volver a asignar las partes.',
     );
     return '$_temp0';
   }
@@ -5877,8 +5877,7 @@ class AppLocalizationsEs extends AppLocalizations {
       locale: localeName,
       other:
           '$count capas de relleno automático no tienen parte, así que no se rellenaron. Elige una con «Asignar parte» en el menú de cada capa.',
-      one:
-          '1 capa de relleno automático no tiene parte, así que no se rellenó. Elige una con «Asignar parte» en el menú de la capa.',
+      one: '1 capa de relleno automático no tiene parte, así que no se rellenó. Elige una con «Asignar parte» en el menú de la capa.',
     );
     return '$_temp0';
   }
@@ -7918,7 +7917,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get communityVisibilityPublishedDesc =>
-      'Visible: aparece en Novedades y en la lista de obras de este autor. Las obras públicas en YouTube también aparecen en Rankings.';
+      'Visible: aparece en Novedades y en la lista de obras de este autor.';
 
   @override
   String get communityVisibilityHiddenDesc =>
@@ -10271,9 +10270,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String projectListUpdatedOn(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Actualizado el $dateString';
@@ -10281,9 +10279,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String projectListFolderCreatedOn(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Creada el $dateString';
@@ -10319,8 +10316,7 @@ class AppLocalizationsEs extends AppLocalizations {
       locale: localeName,
       other:
           'No se pudieron leer $count elementos guardados. Sus datos originales se conservan y la app intentará leerlos de nuevo la próxima vez que se inicie.',
-      one:
-          'No se pudo leer 1 elemento guardado. Sus datos originales se conservan y la app intentará leerlo de nuevo la próxima vez que se inicie.',
+      one: 'No se pudo leer 1 elemento guardado. Sus datos originales se conservan y la app intentará leerlo de nuevo la próxima vez que se inicie.',
     );
     return '$_temp0';
   }
@@ -10650,8 +10646,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Publicar para NIARIM (no listado en YouTube)';
 
   @override
-  String get communityPostVisibilityUnlistedHelp =>
-      'Visible en NIARIM y participa en la clasificación por marcadores.';
+  String get communityPostVisibilityUnlistedHelp => 'Visible en NIARIM.';
 
   @override
   String get communityPostVisibilityPublicTitle =>
@@ -10659,7 +10654,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get communityPostVisibilityPublicHelp =>
-      'Puede aparecer en búsquedas y recomendaciones de YouTube y en la clasificación de marcadores de NIARIM.';
+      'Puede aparecer en búsquedas y recomendaciones de YouTube.';
 
   @override
   String get communityPostVisibilityUnlistedDisclosure =>
@@ -11070,9 +11065,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipExpiresAt(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Válido hasta el $expiryString';
@@ -11080,9 +11074,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipCoinExpiresAt(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Activado con ópalos · Válido hasta el $expiryString';
@@ -11693,7 +11686,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get creatorMissionRankNotInRankings =>
-      'Esta obra no aparece ahora en la clasificación. En la clasificación aparecen las obras visibles en la Plaza de Obras que también son públicas en YouTube. Mientras no aparezca, no obtiene puesto y no puedes reclamar sus recompensas.';
+      'Esta obra no aparece ahora en la clasificación. En la clasificación aparecen las obras visibles en la Plaza de Obras. Mientras no aparezca, no obtiene puesto y no puedes reclamar sus recompensas.';
 
   @override
   String creatorMissionRankRule(int rank, int bookmarks) {
@@ -12116,9 +12109,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String rewardUnlockRedeemExtendNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Ya usas las ventajas Premium. Al canjear, se prevé ampliarlas hasta el $expiryString. ¿Continuar?';
@@ -12126,9 +12118,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String rewardUnlockRedeemExpiryNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Vigencia tras el canje (estimada): $expiryString';
@@ -12136,9 +12127,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String rewardUnlockReviewPlayPremiumUntil(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Eres miembro Premium (hasta el $expiryString).';
@@ -12150,9 +12140,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String rewardUnlockReviewCoinPremiumUntil(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Estás usando las ventajas Premium (hasta el $expiryString).';
@@ -12170,9 +12159,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String rewardUnlockReviewItem(String benefit, DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit: nueva vigencia estimada hasta el $expiryString';
@@ -12189,13 +12177,11 @@ class AppLocalizationsEs extends AppLocalizations {
     DateTime start,
     DateTime expiry,
   ) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit: del $startString al $expiryString (empieza cuando termina la ventaja que estás usando)';
@@ -12207,13 +12193,11 @@ class AppLocalizationsEs extends AppLocalizations {
     DateTime before,
     DateTime after,
   ) {
-    final intl.DateFormat beforeDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat beforeDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String beforeString = beforeDateFormat.format(before);
-    final intl.DateFormat afterDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat afterDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String afterString = afterDateFormat.format(after);
 
     return '$benefit: ahora hasta el $beforeString → hasta el $afterString';
@@ -12225,9 +12209,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String rewardUnlockRedeemedUntil(String benefit, DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit: disponible hasta el $expiryString';
@@ -12239,13 +12222,11 @@ class AppLocalizationsEs extends AppLocalizations {
     DateTime start,
     DateTime expiry,
   ) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit: disponible del $startString al $expiryString';
@@ -12253,13 +12234,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipPeriod(DateTime start, DateTime expiry) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Del $startString al $expiryString';
@@ -12267,13 +12246,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipWaiting(DateTime start, DateTime expiry) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Del $startString al $expiryString (empieza cuando termina la ventaja que estás usando)';
@@ -12290,9 +12267,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String premiumCoinPremiumPausesNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Tu Premium canjeado con ópalos dura hasta el $expiryString. Si te suscribes en Google Play, tu Premium de ópalos se detiene mientras estés suscrito y continúa después con el tiempo que le quedaba.';
@@ -12431,9 +12407,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String homeExportedWorkMetadata(DateTime date, String size) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return '$dateString · $size';
@@ -12557,8 +12532,7 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String shareCardWrongKind(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
-      'brush':
-          'Esta es una tarjeta de pincel. Impórtala desde la lista de pinceles.',
+      'brush': 'Esta es una tarjeta de pincel. Impórtala desde la lista de pinceles.',
       'tone':
           'Esta es una tarjeta de trama. Impórtala desde la lista de tramas.',
       'other':
@@ -12637,9 +12611,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String communityMyWorksStatusScheduled(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Programado • $dateString';
@@ -12647,9 +12620,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String communityMyWorksStatusScheduledHidden(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Programado • $dateString • Oculto en la Plaza de Obras';
@@ -12820,9 +12792,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String communityPostScheduleAt(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Se publicará: $dateString';
@@ -13501,9 +13472,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String opalGiftClaimUntil(DateTime deadline) {
-    final intl.DateFormat deadlineDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat deadlineDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String deadlineString = deadlineDateFormat.format(deadline);
 
     return 'Recíbelo antes del $deadlineString';

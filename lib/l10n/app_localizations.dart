@@ -13398,7 +13398,7 @@ abstract class AppLocalizations {
   /// No description provided for @communityVisibilityPublishedDesc.
   ///
   /// In ja, this message translates to:
-  /// **'公開中：新着・投稿者別作品一覧に表示されています。YouTubeで全体公開にしている作品は、ランキングにも表示されます。'**
+  /// **'公開中：新着・投稿者別作品一覧に表示されています。'**
   String get communityVisibilityPublishedDesc;
 
   /// No description provided for @communityVisibilityHiddenDesc.
@@ -17709,7 +17709,7 @@ abstract class AppLocalizations {
   /// No description provided for @communityPostVisibilityUnlistedHelp.
   ///
   /// In ja, this message translates to:
-  /// **'※YouTube上では限定公開になります。NIARIMのブックマークランキングには参加できます。'**
+  /// **'※YouTube上では限定公開になります。'**
   String get communityPostVisibilityUnlistedHelp;
 
   /// No description provided for @communityPostVisibilityPublicTitle.
@@ -17721,7 +17721,7 @@ abstract class AppLocalizations {
   /// No description provided for @communityPostVisibilityPublicHelp.
   ///
   /// In ja, this message translates to:
-  /// **'※YouTube上では全体公開になります。NIARIMのブックマークランキングには参加できます。'**
+  /// **'※YouTube上では全体公開になります。'**
   String get communityPostVisibilityPublicHelp;
 
   /// No description provided for @communityPostVisibilityUnlistedDisclosure.
@@ -19155,7 +19155,7 @@ abstract class AppLocalizations {
   /// ミッションの達成条件：選んだ作品が今ランキングに表示されていない理由と、その間は順位に数えず受け取れないこと
   ///
   /// In ja, this message translates to:
-  /// **'この作品は今ランキングに表示されていません。ランキングに表示されるのは、作品広場で公開中で、YouTubeでも全体公開にしている作品です。表示されていない間は順位に数えられず、報酬も受け取れません。'**
+  /// **'この作品は今ランキングに表示されていません。ランキングに表示されるのは、作品広場で公開中の作品です。表示されていない間は順位に数えられず、報酬も受け取れません。'**
   String get creatorMissionRankNotInRankings;
 
   /// ミッションの達成条件：ランキングの順位の決まり（rankは順位、bookmarksはその期間に必要なブックマーク数）
