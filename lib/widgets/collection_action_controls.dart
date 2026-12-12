@@ -127,6 +127,7 @@ class CollectionActionRow extends StatelessWidget {
     this.direction = Axis.horizontal,
     this.buttonExtent = CollectionActionFrame.extent,
     this.targetWidth = CollectionActionFrame.targetExtent,
+    this.gapWidth = gap,
   });
 
   /// The drawn space between two circles.
@@ -143,6 +144,10 @@ class CollectionActionRow extends StatelessWidget {
   final double buttonExtent;
   final double targetWidth;
 
+  /// The drawn space between two circles in this row. A narrow tile
+  /// ([CollectionTileActions]) narrows it before shrinking the circles.
+  final double gapWidth;
+
   @override
   Widget build(BuildContext context) {
     if (children.isEmpty) return const SizedBox.shrink();
@@ -150,7 +155,7 @@ class CollectionActionRow extends StatelessWidget {
     final spare =
         (vertical ? CollectionActionFrame.targetExtent : targetWidth) -
         buttonExtent;
-    const inner = gap / 2;
+    final inner = gapWidth / 2;
     final across =
         ((vertical ? targetWidth : CollectionActionFrame.targetExtent) -
             buttonExtent) /
@@ -171,6 +176,7 @@ class CollectionActionRow extends StatelessWidget {
           ? EdgeInsets.fromLTRB(across, outer, across, outer)
           : EdgeInsets.fromLTRB(outer, across, outer, across),
       direction: direction,
+      gapWidth: gapWidth,
       registry: _ReachScope.of(context),
       children: [
         for (var i = 0; i < count; i++)
@@ -311,32 +317,44 @@ class CollectionTileActions extends StatelessWidget {
                           CollectionActionFrame.targetExtent * count)
                       .clamp(28.0, 68.0),
                 );
+          final available = constraints.maxWidth - labelSpace;
           final width = math.min(
             CollectionActionFrame.targetExtent,
-            (constraints.maxWidth - labelSpace) / count,
+            available / count,
           );
           if (width <= CollectionActionRow.gap) return const SizedBox.shrink();
           final preferredExtent = compact ? 32.0 : CollectionActionFrame.extent;
-          var extent = math.min(
+          // 丸はカードの端に触れさせない。端の余白を先に取り（隅の操作と
+          // 同じ4px。丸の外側の輪1pxもカードの切り取りで欠けない）、
+          // 狭いカードでは丸どうしの隙間を先に詰め、それでも入らなければ
+          // 丸を少し小さくする。以前は入らない分を丸だけ縮めて列を
+          // カード幅いっぱいに広げたので、小表示の狭いタイルで両端の丸が
+          // 端に張り付き、外側の輪が切れて見えた（2026-12-12実機）。
+          const minEdge = 4.0;
+          final gapWidth = count == 1
+              ? CollectionActionRow.gap
+              : ((available - minEdge * 2 - preferredExtent * count) /
+                        (count - 1))
+                    .clamp(4.0, CollectionActionRow.gap);
+          final extent = math.min(
             preferredExtent,
-            width - CollectionActionRow.gap / 2,
+            (available - minEdge * 2 - gapWidth * (count - 1)) / count,
           );
+          if (extent <= 0) return const SizedBox.shrink();
+          final rowWidth = count * extent + gapWidth * (count - 1);
+          // 端の余白は、押せる所（丸の外への伸び）がカードの中に収まる
+          // 分も取る。反対側にもminEdgeが残る範囲で。
           final spare = width - extent;
-          final edge = count == 1
-              ? spare / 2
-              : spare - CollectionActionRow.gap / 2;
-          // 丸と隙間と端の余白が枠に収まらない狭いカードでは、丸を
-          // 少し小さくして収める（押せる所の重なりは作らない）。
-          final rowWidth =
-              count * extent + CollectionActionRow.gap * (count - 1);
-          final available = constraints.maxWidth - labelSpace;
-          final overflow = rowWidth + math.max(edge, 0) - available;
-          if (overflow > 0) {
-            extent -= overflow / count;
-          }
+          final outerReach = count == 1 ? spare / 2 : spare - gapWidth / 2;
+          final remaining = available - rowWidth;
+          final edge = math.min(
+            math.max(minEdge, outerReach),
+            math.max(minEdge, remaining - minEdge),
+          );
           final actions = CollectionActionRow(
             buttonExtent: extent,
             targetWidth: width,
+            gapWidth: gapWidth,
             children: children,
           );
           if (leading == null) {
@@ -466,7 +484,8 @@ class _ActionRow extends Flex {
     required this.registry,
     required super.direction,
     required super.children,
-  }) : super(mainAxisSize: MainAxisSize.min, spacing: CollectionActionRow.gap);
+    required double gapWidth,
+  }) : super(mainAxisSize: MainAxisSize.min, spacing: gapWidth);
 
   final EdgeInsets reach;
 
