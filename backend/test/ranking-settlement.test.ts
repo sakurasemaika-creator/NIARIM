@@ -128,28 +128,32 @@ describe("settling the closed period rankings", () => {
     expect(state()!.settled.daily).toBe("20260512");
     expect(state()!.lastWindow).toMatchObject({
       period: "daily", windowId: "20260512",
-      rankedWorks: 7, placedWorks: 6, recordedWorks: 5, skippedAccounts: 1,
+      rankedWorks: 8, placedWorks: 7, recordedWorks: 6, skippedAccounts: 1,
     });
 
     const at = (place: number, periodBookmarks: number) =>
       ({ period: "daily", windowId: "20260512", place, periodBookmarks });
+    // The unlisted work ranks first; landscape01 is second.
+    expect(record("unlisted001")).toMatchObject({
+      rankAchievedMask: mask(...ALL), rankBest: at(1, 90),
+    });
     expect(record("landscape01")).toMatchObject({
       itemType: "CREATOR_WORK_MISSIONS_V1", claimedMask: 0, totalMissionCoins: 0,
-      revision: 1, rankAchievedMask: mask(...ALL), rankBest: at(1, 60),
+      revision: 1,
+      rankAchievedMask: mask("bookmark_rank_50", "bookmark_rank_10", "bookmark_rank_3"),
+      rankBest: at(2, 60),
     });
-    expect(Object.keys(record("landscape01")!.rankAchievements as object).sort())
-      .toEqual(ALL.map((id) => String(bit(id))).sort());
-    // Equal scores share the better place: both are third, behind the
+    // Equal scores share the better place: both are fourth, behind the
     // erasing account's work, which is still counted in the places.
     for (const id of ["landscape02", "landscape03"]) {
       expect(record(id)).toMatchObject({
-        rankAchievedMask: mask("bookmark_rank_50", "bookmark_rank_10", "bookmark_rank_3"),
-        rankBest: at(3, 30),
+        rankAchievedMask: mask("bookmark_rank_50", "bookmark_rank_10"),
+        rankBest: at(4, 30),
       });
     }
-    // Fifth with 15 bookmarks in the day: top 10 and top 50.
+    // Sixth with 15 bookmarks in the day: top 10 and top 50.
     expect(record("landscape08")).toMatchObject({
-      rankAchievedMask: mask("bookmark_rank_50", "bookmark_rank_10"), rankBest: at(5, 15),
+      rankAchievedMask: mask("bookmark_rank_50", "bookmark_rank_10"), rankBest: at(6, 15),
     });
     // Too few bookmarks in the window for any tier.
     expect(record("landscape09")).toBeUndefined();
@@ -157,9 +161,9 @@ describe("settling the closed period rankings", () => {
     expect(record("portrait001")).toMatchObject({
       rankAchievedMask: mask("bookmark_rank_50", "bookmark_rank_10"), rankBest: at(1, 20),
     });
-    // Hidden, unlisted, private, unpublished and deleted works are never
+    // Hidden, private, unpublished and deleted works are never
     // recorded, and an account being erased gets nothing new.
-    for (const id of ["hiddenwork1", "unlisted001", "privatework", "unpublished", "deletedwork"]) {
+    for (const id of ["hiddenwork1", "privatework", "unpublished", "deletedwork"]) {
       expect(record(id)).toBeUndefined();
     }
     expect(record("erasing0001", "Nerasing")).toBeUndefined();
@@ -180,7 +184,7 @@ describe("settling the closed period rankings", () => {
       runRankingSettlementStep(jst("2026-05-13T00:10:00")),
     ]);
     expect(outcomes.sort()).toEqual(["conflict", "settled"]);
-    expect(record("landscape01")).toMatchObject({ revision: 1, rankAchievedMask: mask(...ALL) });
+    expect(record("landscape01")).toMatchObject({ revision: 1, rankAchievedMask: mask("bookmark_rank_50", "bookmark_rank_10", "bookmark_rank_3") });
     expect(state()!.settled.daily).toBe("20260512");
     expect(await tick("2026-05-13T00:11:00")).toBe("idle");
   });
@@ -285,13 +289,13 @@ describe("settling the closed period rankings", () => {
     expect(raced).toBe(true);
     expect(record("landscape02")).toMatchObject({
       claimedMask: claimed + 1, totalMissionCoins: 45, revision: 5,
-      rankAchievedMask: mask("bookmark_rank_50", "bookmark_rank_10", "bookmark_rank_3"),
+      rankAchievedMask: mask("bookmark_rank_50", "bookmark_rank_10"),
       rankAchievements: {
         // The first placement that reached a tier stays.
         13: { windowId: "20260509", place: 40 },
-        14: { windowId: "20260512", place: 3 },
+        14: { windowId: "20260512", place: 4 },
       },
-      rankBest: { windowId: "20260512", place: 3 },
+      rankBest: { windowId: "20260512", place: 4 },
     });
   });
 

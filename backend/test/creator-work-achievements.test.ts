@@ -165,12 +165,15 @@ describe("manual, per-work mission achievement list",()=>{
       process.env.CREATOR_MISSION_CLAIMS_ENABLED="true";
       process.env.CREATOR_MISSION_CLAIMS_REVIEW_APPROVED="true";
       process.env.CREATOR_RANKING_REWARDS_REVIEW_APPROVED="true";
-      for(const changes of [{moderationHidden:true},{youtubePrivacyStatus:"private"}]){
-        send.mockImplementation(answer(changes));
-        const body=JSON.parse((await getMyWorkMissionAchievements(request())).body??"{}");
-        expect(ranking(body).map(x=>[x.readyForClaim,x.rankingWorkVisible]),
-          JSON.stringify(changes)).toEqual([[false,false],[false,false]]);
-      }
+      // Hidden by moderation: rows stay listed, not claimable.
+      send.mockImplementation(answer({moderationHidden:true}));
+      const hidden=JSON.parse((await getMyWorkMissionAchievements(request())).body??"{}");
+      expect(ranking(hidden).map(x=>[x.readyForClaim,x.rankingWorkVisible]))
+        .toEqual([[false,false],[false,false]]);
+      // Private on YouTube: the work is not listed at all, so no claim.
+      send.mockImplementation(answer({youtubePrivacyStatus:"private"}));
+      const priv=JSON.parse((await getMyWorkMissionAchievements(request())).body??"{}");
+      expect(ranking(priv)).toEqual([]);
     });
     it("marks only the ranking rows as off without the ranking approval",async()=>{
       process.env.CREATOR_MISSION_CLAIMS_ENABLED="true";

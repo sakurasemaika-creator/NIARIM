@@ -82,7 +82,8 @@ describe("ranking visibility & compact rank contract",()=>{
    justHidden=[a];
    for(const period of ["bookmarks","daily"]){
      const reply=body(await getRanking(ev(),period));
-     expect(reply.works,period).toEqual([]);
+     // The unlisted work c still ranks; only the just-hidden a is gone.
+     expect(reply.works.map((w:any)=>w.workId),period).toEqual([c]);
      expect(JSON.stringify(reply)).not.toContain("private-thumbnail:"+a);
    }
    // Only the marked work is read again strongly.
@@ -135,7 +136,7 @@ describe("ranking visibility & compact rank contract",()=>{
  });
  it("ascending daily order reverses eligible Top 50 instead of querying bottom 50",async()=>{
    const result=body(await getRanking(ev(undefined,undefined,true),"daily"));
-   expect(result.works.map((w:any)=>w.workId)).toEqual([a,c]);
+   expect(result.works.map((w:any)=>w.workId)).toEqual([c,a]);
    const query=send.mock.calls.find(([cmd])=>cmd instanceof QueryCommand)?.[0];
    expect(query?.input.ScanIndexForward).toBe(false);
  });
