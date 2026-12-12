@@ -1,5 +1,13 @@
 import type { WorkWithProjectMetadata } from "../../lib/workProjectMetadata";
 
+// 既に登録されてしまったメールアドレス形式のタグは公開しない。
+const EMAIL_LIKE_TAG_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+function publicTags(tags: string[] | undefined): string[] {
+  return (tags ?? []).filter(
+    (tag) => !EMAIL_LIKE_TAG_PATTERN.test(tag.trim().replace(/^[#＃]+/, "")),
+  );
+}
+
 /**
  * 作品アイテムからクライアントへ公開してよいフィールドだけを抜き出す。
  * DynamoDBの内部キー（pk/sk/gsi*）・itemTypeはレスポンスに含めない。
@@ -40,8 +48,8 @@ export function toPublicWork(item: WorkWithProjectMetadata) {
     isShort: item.isShort,
     containsGenerativeAiImageOrVideo:
       item.containsGenerativeAiImageOrVideo ?? false,
-    tags: item.tags,
-    lockedTags: item.lockedTags,
+    tags: publicTags(item.tags),
+    lockedTags: publicTags(item.lockedTags),
     isNiarimPublished: item.isNiarimPublished && !item.moderationHidden,
     projectFps: item.projectFps ?? 0,
     projectFrameCount: item.projectFrameCount ?? 0,

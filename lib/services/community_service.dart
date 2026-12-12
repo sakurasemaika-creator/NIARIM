@@ -2498,6 +2498,7 @@ class CommunityService extends ChangeNotifier {
     final trimmed = tag.trim();
     final current = byId(workId);
     if (trimmed.isEmpty ||
+        isEmailLikeTag(trimmed) ||
         current == null ||
         current.tags.contains(trimmed) ||
         current.tags.length >= maxTagsPerWork) {
@@ -2525,6 +2526,7 @@ class CommunityService extends ChangeNotifier {
     final work = byId(workId);
     if (work == null ||
         name.isEmpty ||
+        isEmailLikeTag(name) ||
         name.length > 30 ||
         !work.tags.contains(tag) ||
         work.tags.contains(name) ||

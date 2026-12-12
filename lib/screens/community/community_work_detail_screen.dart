@@ -335,6 +335,13 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
     String tag, {
     String? replacement,
   }) async {
+    // メールアドレス形式のタグは登録・改名させない（削除は許可）。
+    if ((action == CommunityTagAction.add && isEmailLikeTag(tag)) ||
+        (action == CommunityTagAction.rename &&
+            replacement != null &&
+            isEmailLikeTag(replacement))) {
+      return;
+    }
     final cached = service.byId(workId);
     final accountId = context.read<GoogleAuthService?>()?.account?.id;
     final privateWork = _ownerOnlyWork;
@@ -359,8 +366,10 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
         }
         setState(() {
           _ownerOnlyWork = _ownerOnlyWork?.copyWith(
-            tags: work.tags,
-            lockedTags: work.lockedTags.toSet(),
+            tags: work.tags.where((t) => !isEmailLikeTag(t)).toList(),
+            lockedTags: work.lockedTags
+                .where((t) => !isEmailLikeTag(t))
+                .toSet(),
           );
         });
       } on NiarimApiException catch (error) {
@@ -447,6 +456,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
           content: TextField(
             controller: controller,
             autofocus: true,
+            autofillHints: const <String>[],
             decoration: InputDecoration(
               hintText: l10n.communityAddTagDialogHint,
             ),
@@ -660,6 +670,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
                 key: const Key('communityDetailTagEditor'),
                 controller: controller,
                 autofocus: true,
+                autofillHints: const <String>[],
                 maxLength: 30,
                 textInputAction: TextInputAction.done,
                 decoration: InputDecoration(
