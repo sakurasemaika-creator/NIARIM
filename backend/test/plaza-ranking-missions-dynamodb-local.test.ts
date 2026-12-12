@@ -165,32 +165,33 @@ describe.skipIf(!endpoint)("ranking missions settled from the closed period rank
     expect(settled.settled.daily).toBe("20270301");
     expect(settled.lastWindow).toMatchObject({
       period: "daily", windowId: "20270301",
-      rankedWorks: 5, placedWorks: 5, recordedWorks: 4, skippedAccounts: 1,
+      rankedWorks: 6, placedWorks: 6, recordedWorks: 5, skippedAccounts: 1,
     });
     const day1 = (place: number, periodBookmarks: number) =>
       ({ period: "daily", windowId: "20270301", place, periodBookmarks });
-    // Places are counted within each side; H and U take no place.
+    // Places are counted within each side; H takes no place, U (unlisted) does.
     expect(await record(owner, A)).toMatchObject({
       rankAchievedMask: maskOf(13, 14, 15, 16), claimedMask: 0, rankBest: day1(1, 50),
       rankAchievements: { 13: day1(1, 50), 14: day1(1, 50), 15: day1(1, 50), 16: day1(1, 50) },
     });
     expect(await record(bAuthor, B)).toMatchObject({
-      rankAchievedMask: maskOf(13, 14), rankBest: day1(3, 17),
+      rankAchievedMask: maskOf(13, 14), rankBest: day1(4, 17),
     });
-    expect(await record(lAuthor, L)).toMatchObject({ rankAchievedMask: maskOf(13), rankBest: day1(4, 5) });
+    expect(await record(lAuthor, L)).toMatchObject({ rankAchievedMask: maskOf(13), rankBest: day1(5, 5) });
+    expect(await record(uAuthor, U)).toMatchObject({ rankAchievedMask: maskOf(13, 14), rankBest: day1(2, 25) });
     expect(await record(sAuthor, S)).toMatchObject({ rankAchievedMask: maskOf(13), rankBest: day1(1, 6) });
-    for (const [who, workId] of [[hAuthor, H], [uAuthor, U], [eAuthor, E], [fAuthor, F]] as const) {
+    for (const [who, workId] of [[hAuthor, H], [eAuthor, E], [fAuthor, F]] as const) {
       expect(await record(who, workId), workId).toBeUndefined();
     }
     // The same works in the same order as the ranking page (one place lower
     // there for B: the page read before the late bookmark).
     expect(page.json.works.map((w: any) => [w.workId, w.periodBookmarkCount, w.isShort]))
-      .toEqual([[A, 50, false], [E, 20, false], [B, 16, false], [S, 6, true], [L, 5, false]]);
+      .toEqual([[A, 50, false], [U, 25, false], [E, 20, false], [B, 16, false], [S, 6, true], [L, 5, false]]);
 
     // Settling the same window again changes nothing.
     const before = (await record(owner, A)).revision;
     expect(await settlement.settleRankingWindow("daily", "20270301"))
-      .toMatchObject({ recordedWorks: 0, placedWorks: 5 });
+      .toMatchObject({ recordedWorks: 0, placedWorks: 6 });
     expect((await record(owner, A)).revision).toBe(before);
 
     // The erasure removes the account and its work; no record is left.
@@ -249,11 +250,9 @@ describe.skipIf(!endpoint)("ranking missions settled from the closed period rank
     expect((await claim(bAuthor, "bookmark_rank_1", A)).status).toBe(403);
     expect((await claim(bAuthor, "bookmark_rank_3", B)).json.code).toBe("MISSION_NOT_YET_COMPLETE");
     expect((await claim(bAuthor, "bookmark_rank_10", B)).json).toMatchObject({ awardedCoins: 80 });
-    // The excluded works have nothing to claim.
-    expect((await claim(uAuthor, "bookmark_rank_50", U)).status).toBe(403);
-    await setAttributes(plaza, { pk: `WORK#${U}`, sk: "META" }, { youtubePrivacyStatus: "public" });
-    expect((await claim(uAuthor, "bookmark_rank_50", U)).json.code).toBe("MISSION_NOT_YET_COMPLETE");
-    await setAttributes(plaza, { pk: `WORK#${U}`, sk: "META" }, { youtubePrivacyStatus: "unlisted" });
+    // The unlisted work ranked second and can claim its tiers.
+    expect((await claim(uAuthor, "bookmark_rank_1", U)).json.code).toBe("MISSION_NOT_YET_COMPLETE");
+    expect((await claim(uAuthor, "bookmark_rank_50", U)).json).toMatchObject({ awardedCoins: 35 });
 
     // ---------------------------------- 2 March: overlapping ticks, better place
     at("2027-03-02T12:00:00+09:00");
@@ -272,10 +271,10 @@ describe.skipIf(!endpoint)("ranking missions settled from the closed period rank
     expect(bRecord).toMatchObject({
       rankAchievedMask: maskOf(13, 14),
       rankBest: { period: "daily", windowId: "20270302", place: 1, periodBookmarks: 5 },
-      rankAchievements: { 13: day1(3, 17), 14: day1(3, 17) },
+      rankAchievements: { 13: day1(4, 17), 14: day1(4, 17) },
     });
     // L's bookmark of 00:00:00.050 counts only for the 2nd (1, below the minimum).
-    expect((await record(lAuthor, L)).rankBest).toEqual(day1(4, 5));
+    expect((await record(lAuthor, L)).rankBest).toEqual(day1(5, 5));
 
     // ----------------------------- the week of 1-7 March, ticks missed until the 8th
     for (const day of ["03", "04", "05"]) {
@@ -292,10 +291,10 @@ describe.skipIf(!endpoint)("ranking missions settled from the closed period rank
     expect((await state()).skipped.map((s: any) => `${s.period}:${s.windowId}`))
       .toEqual(["daily:20270303", "daily:20270304", "daily:20270305"]);
     expect((await state()).settled).toMatchObject({ daily: "20270307", weekly: "2027W09" });
-    // A 49 (one removed on the 2nd), B 22, W 16: W is third of the long side.
+    // A 49 (one removed on the 2nd), U 25, B 22, W 16: W is fourth of the long side.
     expect(await record(wAuthor, W)).toMatchObject({
       rankAchievedMask: maskOf(13, 14),
-      rankBest: { period: "weekly", windowId: "2027W09", place: 3, periodBookmarks: 16 },
+      rankBest: { period: "weekly", windowId: "2027W09", place: 4, periodBookmarks: 16 },
     });
     expect((await record(owner, A)).rankBest).toEqual(day1(1, 50));
 

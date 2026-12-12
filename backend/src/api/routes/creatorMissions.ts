@@ -397,7 +397,7 @@ export async function claimCreatorMission(event: APIGatewayProxyEventV2) {
   // Revalidate the live source in the SAME transaction as the wallet.
   // A GET alone would allow a simultaneous unpublish, moderation hide,
   // unfollow or bookmark removal to race with payout. A ranking reward also
-  // needs the work to be public on YouTube (shown in the rankings).
+  // needs the work to be shown in the rankings (public or unlisted).
   const sourceCondition = mission.perWork ? {
     ConditionCheck: {
       TableName: tableName(),
@@ -406,11 +406,11 @@ export async function claimCreatorMission(event: APIGatewayProxyEventV2) {
         CREATOR_MISSION_WORK_CONDITION +
         (mission.kind === "workBookmarks" ? " AND bookmarkCount >= :required" : "") +
         (repost ? " AND repostCount >= :required" : "") +
-        (ranking ? " AND youtubePrivacyStatus = :public" : ""),
+        (ranking ? " AND youtubePrivacyStatus IN (:public, :unlisted)" : ""),
       ExpressionAttributeValues: {
         ...creatorMissionWorkConditionValues(auth.niarimUserId),
         ...(mission.kind === "workBookmarks" || repost ? { ":required": mission.required } : {}),
-        ...(ranking ? { ":public": "public" } : {}),
+        ...(ranking ? { ":public": "public", ":unlisted": "unlisted" } : {}),
       },
     },
   } : mission.kind === "followers" ? {
