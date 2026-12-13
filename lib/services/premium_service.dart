@@ -198,7 +198,23 @@ class PremiumService extends ChangeNotifier {
     _verifiedPurchaseToken = null;
     _verifiedPurchaseTokenProductId = null;
     _verifiedExpiryDate = null;
+    // The purchase date/product are one account's record too: leaving them
+    // behind showed the previous account's plan after a switch or sign-out.
+    _purchaseDate = null;
+    _purchasedProductId = null;
     _isPremium = false;
+    _savedWrites = _savedWrites.then((_) async {
+      // A new verified purchase may have replaced the record meanwhile.
+      if (_purchaseDate != null || _purchasedProductId != null) return;
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove('premium_purchase_date');
+        await prefs.remove('premium_purchase_product_id');
+      } catch (_) {
+        // The in-memory record is already gone; the saved rights record
+        // below is what decides Premium after a restart.
+      }
+    });
     if (forget) _saveVerified();
     notifyListeners();
   }
@@ -260,6 +276,13 @@ class PremiumService extends ChangeNotifier {
     _playVerifiedUntil = DateTime.fromMillisecondsSinceEpoch(untilMs - skew);
     final renewing = response['autoRenewing'];
     _playAutoRenewing = renewing is bool ? renewing : null;
+    // The saved record must name this plan, never the previous one; the
+    // purchase date belongs to the old plan until setPremium replaces it.
+    final product = response['productId'];
+    if (product is String && _productIds.contains(product)) {
+      if (_purchasedProductId != product) _purchaseDate = null;
+      _purchasedProductId = product;
+    }
     _playVerifiedOwner = ownerId;
     _isPremium = true;
     _savedAccount = ownerId;
@@ -1118,6 +1141,14 @@ class PremiumService extends ChangeNotifier {
 
   Future<bool> _onPurchaseUpdate(List<PurchaseDetails> purchases) async {
     var checked = true;
+    // Play can report several subscriptions at once, and a plan change
+    // reports the old plan ending beside (or just after) the new one.
+    // Decide only after the whole batch: an ended plan must not cancel a
+    // plan verified in the same batch, whichever order Play sends them.
+    var verifiedAny = false;
+    final invalidProducts = <String>{};
+    var sawRestored = false;
+    String? deferredError;
     for (final purchase in purchases) {
       bool verifiedAndReadyToAcknowledge = false;
       switch (purchase.status) {
@@ -1128,6 +1159,7 @@ class PremiumService extends ChangeNotifier {
           break;
         case PurchaseStatus.purchased:
         case PurchaseStatus.restored:
+          if (purchase.status == PurchaseStatus.restored) sawRestored = true;
           _pendingProductIds.remove(purchase.productID);
           final verifier = _playVerifier;
           final accountId = _boundGoogleAuth?.account?.id;
@@ -1138,7 +1170,7 @@ class PremiumService extends ChangeNotifier {
               purchaseToken.isEmpty ||
               !_productIds.contains(purchase.productID)) {
             checked = false;
-            _purchaseError = purchaseNotConfirmed;
+            deferredError ??= purchaseNotConfirmed;
             break;
           }
           try {
@@ -1149,10 +1181,10 @@ class PremiumService extends ChangeNotifier {
               purchase.productID,
               DateTime.now(),
             )) {
-              _invalidatePlayPremium();
-              _purchaseError = noValidPurchase;
+              invalidProducts.add(purchase.productID);
               break;
             }
+            verifiedAny = true;
             _applyVerifiedPlayPremium(result, accountId);
             // Kept in memory only, so the in-app cancel button can name
             // this purchase to the backend later in the same session.
@@ -1176,13 +1208,13 @@ class PremiumService extends ChangeNotifier {
             if (_disposed || _boundGoogleAuth?.account?.id != accountId) break;
             checked = false;
             _verificationUnavailable = true;
-            _purchaseError = verificationFailed;
+            deferredError ??= verificationFailed;
             // Leave purchase unacknowledged for a verified retry.
           }
           break;
         case PurchaseStatus.error:
           _pendingProductIds.remove(purchase.productID);
-          _purchaseError = purchaseFailed;
+          deferredError ??= purchaseFailed;
           break;
         case PurchaseStatus.canceled:
           _pendingProductIds.remove(purchase.productID);
@@ -1191,6 +1223,28 @@ class PremiumService extends ChangeNotifier {
       if (purchase.pendingCompletePurchase && verifiedAndReadyToAcknowledge) {
         await _iap.completePurchase(purchase);
       }
+    }
+    if (verifiedAny) {
+      // A verified plan in this batch settles it: the ended or failed
+      // other plan is not an error to show and does not end Premium.
+      _purchaseError = null;
+      _verificationUnavailable = false;
+      checked = true;
+    } else if (invalidProducts.isNotEmpty && deferredError == null) {
+      final currentProduct =
+          _verifiedPurchaseTokenProductId ?? _purchasedProductId;
+      // A restore answer lists everything Play still holds: if none of it
+      // verified, the remembered period is over (like an empty answer).
+      // A lone purchase event for the other plan ending is the tail of a
+      // plan change and leaves the verified plan running.
+      if (sawRestored ||
+          currentProduct == null ||
+          invalidProducts.contains(currentProduct)) {
+        _invalidatePlayPremium();
+        _purchaseError = noValidPurchase;
+      }
+    } else if (deferredError != null) {
+      _purchaseError = deferredError;
     }
     if (!_disposed) notifyListeners();
     return checked;

@@ -252,6 +252,7 @@ class GoogleAuthService extends ChangeNotifier {
   AuthSessionExchanger? _sessionExchanger;
   AuthSessionRevoker? _sessionRevoker;
   Future<void>? _sessionEstablishment;
+  String? _sessionEstablishmentAccountId;
   DateTime? _lastSessionAttemptAt;
 
   Future<void>? _initialization;
@@ -439,7 +440,20 @@ class GoogleAuthService extends ChangeNotifier {
     final exchanger = _sessionExchanger;
     if (exchanger == null) return Future<void>.value();
     final pending = _sessionEstablishment;
-    if (pending != null) return pending;
+    if (pending != null) {
+      if (_sessionEstablishmentAccountId == user.id) return pending;
+      // The pending establishment belongs to the previous account (the
+      // account switched while it was exchanging). Waiting for it alone
+      // would leave this account without a stored session until a later
+      // backend call, so establish this account's session after it.
+      return pending.then((_) {
+        if (identical(_sessionEstablishment, pending)) {
+          _sessionEstablishment = null;
+          _sessionEstablishmentAccountId = null;
+        }
+        return _ensureSession(force: true);
+      });
+    }
     final lastAttempt = _lastSessionAttemptAt;
     if (!force &&
         lastAttempt != null &&
@@ -449,9 +463,11 @@ class GoogleAuthService extends ChangeNotifier {
     _lastSessionAttemptAt = DateTime.now();
     final establishment = _establishSession(user, exchanger);
     _sessionEstablishment = establishment;
+    _sessionEstablishmentAccountId = user.id;
     return establishment.whenComplete(() {
       if (identical(_sessionEstablishment, establishment)) {
         _sessionEstablishment = null;
+        _sessionEstablishmentAccountId = null;
       }
     });
   }

@@ -1,5 +1,6 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:niarim/services/community_notice.dart';
 import 'package:niarim/services/push_notification_service.dart';
 import 'package:niarim/services/settings_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -122,5 +123,45 @@ void main() {
       }),
       isNull,
     );
+  });
+
+  test('notice kinds map to the category switches the settings offer', () {
+    // The foreground snackbar honors the same per-category switches as
+    // the OS notification (CommunityNotices.kt): turning publication or
+    // ranking off must not still pop those notices up in-app, while
+    // mission and moderation notices always show.
+    for (final kind in [
+      'workPosted',
+      'workPublicationConfirmed',
+      'scheduledRelease',
+    ]) {
+      expect(pushCategoryForType(kind), CommunityPushCategory.publication);
+    }
+    expect(pushCategoryForType('rankingPlaced'), CommunityPushCategory.ranking);
+    for (final kind in [
+      'mission_achievement',
+      'workAutoHidden',
+      'workAutoHiddenAi',
+      'postingSuspended',
+      'moderationFollowUp',
+      null,
+    ]) {
+      expect(pushCategoryForType(kind), isNull, reason: '$kind');
+    }
+  });
+
+  test('a switched-off category stays off across reopening', () async {
+    SharedPreferences.setMockInitialValues({});
+    final initial = SettingsService();
+    await initial.init();
+    await initial.setPushCategory(CommunityPushCategory.ranking, false);
+    expect(initial.pushEnabledFor(CommunityPushCategory.ranking), isFalse);
+    expect(initial.pushEnabledFor(CommunityPushCategory.publication), isTrue);
+    initial.dispose();
+
+    final reopened = SettingsService();
+    await reopened.init();
+    expect(reopened.pushEnabledFor(CommunityPushCategory.ranking), isFalse);
+    reopened.dispose();
   });
 }

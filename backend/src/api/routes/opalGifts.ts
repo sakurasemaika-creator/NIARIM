@@ -323,9 +323,16 @@ export async function redeemMyCoupon(event: APIGatewayProxyEventV2) {
             ConditionExpression:
               "itemType = :type AND active = :yes AND coins = :coins AND " +
               "validFromEpochMs <= :now AND validUntilEpochMs > :now AND " +
-              "(attribute_not_exists(maxRedemptions) OR redeemedCount < maxRedemptions)",
+              // A coupon row without a redeemedCount yet (created before
+              // the count was always written) has redeemed none: the
+              // comparison alone is false for a missing attribute.
+              "(attribute_not_exists(maxRedemptions) OR " +
+              "(maxRedemptions > :zero AND " +
+              "(attribute_not_exists(redeemedCount) OR " +
+              "redeemedCount < maxRedemptions)))",
             ExpressionAttributeValues: {
-              ":type": COUPON_ITEM_TYPE, ":yes": true, ":coins": coins, ":now": now, ":one": 1,
+              ":type": COUPON_ITEM_TYPE, ":yes": true, ":coins": coins,
+              ":now": now, ":one": 1, ":zero": 0,
             },
           },
         },

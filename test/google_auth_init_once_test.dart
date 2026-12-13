@@ -45,6 +45,9 @@ class _FakeSignIn implements GoogleSignIn {
   Stream<GoogleSignInAuthenticationEvent> get authenticationEvents =>
       _events.stream;
 
+  void emitSignIn(GoogleSignInAccount user) =>
+      _events.add(GoogleSignInAuthenticationEventSignIn(user: user));
+
   @override
   Future<GoogleSignInAccount?>? attemptLightweightAuthentication({
     bool reportAllExceptions = false,
@@ -981,6 +984,78 @@ void main() {
       expect(service.isSignedIn, isTrue);
       expect(store.value, isNull);
       expect(await service.backendIdToken(), 'google-token');
+    });
+
+    test('switching accounts while a session is being established still '
+        'stores a session for the new account', () async {
+      final store = _MemorySessionStore();
+      final sdk = _FakeSignIn()..initialization.complete();
+      sdk.nextAccount = _TestAccount(token: 'token-first');
+      final firstExchange = Completer<AuthSessionGrant>();
+      final exchanged = <String>[];
+      final revoked = <String>[];
+      final service = GoogleAuthService(
+        signIn: sdk,
+        clientId: 'test',
+        sessionStore: store,
+      );
+      addTearDown(service.dispose);
+      service.bindSessionExchange(
+        exchanger: (idToken) {
+          exchanged.add(idToken);
+          if (idToken == 'token-first') return firstExchange.future;
+          return Future.value(
+            const AuthSessionGrant(
+              sessionToken: 'ns1.Nfedcba9876543210fedcba9876543210.secret2',
+              niarimUserId: 'Nfedcba9876543210fedcba9876543210',
+              expiresAtEpochMs: 4102444800000,
+            ),
+          );
+        },
+        revoker: (token) async => revoked.add(token),
+      );
+      await service.init();
+
+      final signingIn = service.signInInteractively();
+      // Let the first account's exchange get under way, then the SDK
+      // reports a switch to the second account.
+      for (var i = 0; i < 20 && exchanged.isEmpty; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      expect(exchanged, ['token-first']);
+      sdk.emitSignIn(
+        _TestAccount(
+          id: 'second',
+          token: 'token-second',
+          email: 'second@example.com',
+          displayName: 'Second',
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(service.account?.id, 'second');
+
+      firstExchange.complete(
+        const AuthSessionGrant(
+          sessionToken: 'ns1.N0123456789abcdef0123456789abcdef.secret',
+          niarimUserId: 'N0123456789abcdef0123456789abcdef',
+          expiresAtEpochMs: 4102444800000,
+        ),
+      );
+      await signingIn;
+      for (var i = 0; i < 20 && exchanged.length < 2; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      // The first account's just-issued session is revoked, and the
+      // second account gets its own stored session without waiting for
+      // a later backend call.
+      expect(exchanged, ['token-first', 'token-second']);
+      expect(revoked, ['ns1.N0123456789abcdef0123456789abcdef.secret']);
+      expect(store.value, contains('second'));
+      expect(
+        await service.backendIdToken(),
+        'ns1.Nfedcba9876543210fedcba9876543210.secret2',
+      );
     });
   });
 }

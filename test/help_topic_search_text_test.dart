@@ -211,4 +211,28 @@ void main() {
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.controller!.text, 'brush');
   });
+
+  testWidgets('a new topic on the same page replaces the first one', (
+    tester,
+  ) async {
+    Widget app(String topic) => MaterialApp(
+      locale: const Locale('ja'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: HelpScreen(initialTopic: topic),
+    );
+    await tester.pumpWidget(app('新規プロジェクト作成'));
+    await tester.pumpAndSettle();
+    final l10n = AppLocalizations.of(tester.element(find.byType(Scaffold)))!;
+    expect(find.text(l10n.helpNewProjectTitle), findsOneWidget);
+
+    // A second help deep link reuses the page with another topic.
+    await tester.pumpWidget(app('ペンツール'));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.helpPenToolTitle), findsOneWidget);
+    expect(find.text(l10n.helpPenToolDesc), findsOneWidget);
+    expect(find.text(l10n.helpNewProjectTitle), findsNothing);
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.controller!.text, isEmpty);
+  });
 }

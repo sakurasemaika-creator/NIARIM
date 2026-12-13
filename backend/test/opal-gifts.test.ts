@@ -203,6 +203,22 @@ describe("coupon redemption", () => {
     expect(wallet(bob)).toBe(0);
   });
 
+  it("redeems a coupon whose row has a limit but no count yet", async () => {
+    // Rows written before redeemedCount was always stored: the count is
+    // missing, which DynamoDB comparisons treat as not-less-than, so the
+    // transaction used to refuse a coupon nobody had redeemed.
+    fake.put({
+      pk: "OPAL_COUPON", sk: "CODE#LEGACY23", itemType: "OPAL_COUPON",
+      code: "LEGACY23", coins: 500, active: true, maxRedemptions: 2,
+      validFromEpochMs: NOW - DAY, validUntilEpochMs: NOW + 30 * DAY,
+    });
+    const response = await redeem("LEGACY23");
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({ redeemed: true, awardedCoins: 500 });
+    expect(wallet(alice)).toBe(500);
+    expect(fake.get("OPAL_COUPON", "CODE#LEGACY23")?.redeemedCount).toBe(1);
+  });
+
   it("limits new-account coupons by the account creation time", async () => {
     await createCoupon({ code: "NEWBIE23", eligibility: { newAccountWithinDays: 7 } });
     signedIn = bob;

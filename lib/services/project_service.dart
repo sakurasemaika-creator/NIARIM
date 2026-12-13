@@ -3268,31 +3268,103 @@ class ProjectService extends ChangeNotifier {
     final newId = _nextId('proj');
     // 作成と最終保存は同じ1回の時刻（別々に読むと数マイクロ秒ずれる）。
     final now = DateTime.now();
-    final project = data.project.copyWith(
+    final incoming = data.project;
+    // The cover file lives on the sender's device; its path means nothing
+    // here (and could point at an unrelated local file). A chosen frame
+    // still names a scene of this work, so that choice can be re-rendered;
+    // a custom cover image is not in the share file, so it falls back to
+    // the latest frame. "No cover" is kept as chosen.
+    final frameScene = incoming.thumbnailMode == 'frame'
+        ? data.scenes
+              .where((s) => s.id == incoming.thumbnailFrameSceneId)
+              .firstOrNull
+        : null;
+    final frameIndex = incoming.thumbnailFrameIndex;
+    final keepFrameCover =
+        frameScene != null &&
+        frameIndex != null &&
+        frameIndex >= 0 &&
+        frameIndex < frameScene.frames.length;
+    final thumbnailMode = incoming.thumbnailMode == 'none'
+        ? 'none'
+        : keepFrameCover
+        ? 'frame'
+        : 'latest';
+    final importedProject = incoming.copyWith(
       id: newId,
       createdAt: now,
       updatedAt: now,
       isSharedImport: isSharedImport,
+      makingEnabled: isSharedImport ? false : incoming.makingEnabled,
+      // A received work arrives unfiled and unstarred: the sender's
+      // folders do not exist here, and a star would also block moving it
+      // to the trash. A transfer restore keeps the owner's own folder
+      // (already remapped by the caller) and star.
+      folderId: isSharedImport ? null : incoming.folderId,
+      sharedFolderId: null,
+      isFavorite: isSharedImport ? false : incoming.isFavorite,
+      thumbnailPath: null,
+      thumbnailMode: thumbnailMode,
+      thumbnailFrameSceneId: keepFrameCover
+          ? incoming.thumbnailFrameSceneId
+          : null,
+      thumbnailFrameIndex: keepFrameCover ? frameIndex : null,
+      tags: List.of(incoming.tags),
     );
-    final importedProject = project.copyWith(
-      makingEnabled: isSharedImport ? false : project.makingEnabled,
-    );
-    _projects.add(importedProject);
-    _scenes[newId] = data.scenes;
-    _layerHomes[newId] = buildLayerHomeIndex(data.scenes);
+    // The list of scenes is this work's own (editing it must not reach
+    // back into the data the caller still holds).
+    final scenes = List<Scene>.of(data.scenes);
     final tm = TileManager(
-      canvasWidth: project.drawingWidth,
-      canvasHeight: project.drawingHeight,
+      canvasWidth: importedProject.drawingWidth,
+      canvasHeight: importedProject.drawingHeight,
       compositeCacheMax: _tileCacheBudget,
     );
     tm.importAll(data.tileData);
+    // Restore the bundled materials and write the work file before the
+    // work joins the list: reporting success first left a ghost in the
+    // list when restoring failed, and a work that vanished on relaunch
+    // when the app closed before the background save landed.
+    final File saved;
+    try {
+      await NiaproSerializer.restoreBundledMaterials(newId, data);
+      saved = await NiaproSerializer.save(
+        project: importedProject,
+        scenes: scenes,
+        tileManager: tm,
+        updatedAt: now,
+      );
+    } catch (_) {
+      tm.dispose();
+      rethrow;
+    }
+    final published = importedProject.copyWith(sizeBytes: saved.lengthSync());
+    _projects.add(published);
+    _scenes[newId] = scenes;
+    _layerHomes[newId] = buildLayerHomeIndex(scenes);
     _tileManagers[newId] = tm;
-    _layerIdCounters[newId] = _maxLayerCounter(data.scenes);
-    // 同梱素材（共有時に選択した画像/動画/音声）をMaterials/へ復元する。
-    await NiaproSerializer.restoreBundledMaterials(newId, data);
-    _saveAsync(newId);
+    _layerIdCounters[newId] = _maxLayerCounter(scenes);
+    _writtenContent[newId] = NiaproSerializer.contentSignature(
+      published,
+      scenes,
+    );
     notifyListeners();
-    return importedProject;
+    // Make this device's cover now, so the list does not show a missing
+    // picture until the work is opened. The work itself is already saved;
+    // a cover failure must not fail the import.
+    if (thumbnailMode != 'none') {
+      try {
+        await generateAndSaveThumbnail(
+          newId,
+          sceneId: keepFrameCover ? incoming.thumbnailFrameSceneId : null,
+          frameIndex: keepFrameCover ? frameIndex : null,
+          force: keepFrameCover,
+          keepUpdatedAt: true,
+        );
+      } catch (error, stackTrace) {
+        AppErrorReporter.record(error, stackTrace);
+      }
+    }
+    return _projects.where((p) => p.id == newId).firstOrNull ?? published;
   }
 
   /// Load the selected snapshot into the editable work, keeping its history.

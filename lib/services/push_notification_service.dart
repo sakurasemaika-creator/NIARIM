@@ -82,13 +82,23 @@ class PushNotificationService {
       ? notificationRoute(data['targetRoute'])
       : null;
 
+  bool _categoryAllowed(Map<String, dynamic> data) {
+    final category = pushCategoryForType(data['type']);
+    return category == null || _settings.pushEnabledFor(category);
+  }
+
   void _handleTap(RemoteMessage message) {
     final route = routeForData(message.data);
-    if (route == null || _disposed || !_settings.pushNotificationsEnabled) {
+    if (route == null ||
+        _disposed ||
+        !_settings.pushNotificationsEnabled ||
+        !_categoryAllowed(message.data)) {
       return;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_disposed && _settings.pushNotificationsEnabled) {
+      if (!_disposed &&
+          _settings.pushNotificationsEnabled &&
+          _categoryAllowed(message.data)) {
         appRouter.push(route);
       }
     });
@@ -100,6 +110,7 @@ class PushNotificationService {
         message.data['niarimNoticeVersion'] == '1' ||
         _disposed ||
         !_settings.pushNotificationsEnabled ||
+        !_categoryAllowed(message.data) ||
         _auth.account == null) {
       return;
     }
@@ -126,7 +137,9 @@ class PushNotificationService {
             : SnackBarAction(
                 label: l10n.projectListOpenAction,
                 onPressed: () {
-                  if (!_disposed && _settings.pushNotificationsEnabled) {
+                  if (!_disposed &&
+                      _settings.pushNotificationsEnabled &&
+                      _categoryAllowed(message.data)) {
                     appRouter.push(route);
                   }
                 },
@@ -140,6 +153,10 @@ class PushNotificationService {
     if (enabled == _previousPreference) return;
     _previousPreference = enabled;
     _invalidatedWhileDisabled = false;
+    // Turning push back on is a fresh request: if the OS permission was
+    // refused earlier in this run, ask again instead of staying silent
+    // until the next launch.
+    if (enabled) _permissionPrompted = false;
     _scheduleSync();
   }
 

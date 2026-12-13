@@ -74,6 +74,24 @@ class _HelpScreenState extends State<HelpScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _applyInitialTopic();
+  }
+
+  @override
+  void didUpdateWidget(HelpScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // A second help deep link can reuse this page with a new topic:
+    // show that topic, not the one the page first opened with.
+    if (oldWidget.initialTopic == widget.initialTopic) return;
+    _topicChecked = false;
+    _topic = null;
+    _selectedTopicKey = null;
+    _searchQuery = '';
+    _searchController.clear();
+    _applyInitialTopic();
+  }
+
+  void _applyInitialTopic() {
     final topic = widget.initialTopic;
     if (_topicChecked || topic == null || topic.isEmpty) return;
     _topicChecked = true;

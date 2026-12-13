@@ -131,6 +131,19 @@ const _noticeTextIndices = {
 
 const rankingPlacedKind = 'rankingPlaced';
 
+/// The settings category a notice kind belongs to, matching the native
+/// side (CommunityNotices.kt): publication and ranking notices can be
+/// switched off per category; mission and moderation notices always
+/// show. The foreground snackbar must honor the same switches as the
+/// OS notification, or turning a category off still pops it up in-app.
+CommunityPushCategory? pushCategoryForType(Object? kind) => switch (kind) {
+  'workPosted' ||
+  'workPublicationConfirmed' ||
+  'scheduledRelease' => CommunityPushCategory.publication,
+  'rankingPlaced' => CommunityPushCategory.ranking,
+  _ => null,
+};
+
 bool supportsNotificationType(Object? kind) =>
     kind == null ||
     kind == rankingPlacedKind ||

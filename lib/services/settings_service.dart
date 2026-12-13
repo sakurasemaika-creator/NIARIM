@@ -25,6 +25,31 @@ class SettingsService extends ChangeNotifier {
   static List<Locale> Function() deviceLocales = () =>
       PlatformDispatcher.instance.locales;
 
+  /// The choices the settings screens offer. A damaged saved or
+  /// transferred value outside them is not a choice the user made: the
+  /// default is used and the saved value is left alone (the undo limit
+  /// already works this way).
+  static const Set<int> defaultFpsChoices = {8, 12, 24};
+  static const Set<int> trashAutoDeleteChoices = {0, 30, 60, 90};
+  static const Set<String> languageChoices = {
+    'ja',
+    'en',
+    'zh',
+    'ko',
+    'zh_Hant',
+    'fr',
+    'es',
+  };
+
+  /// [value] kept inside [min]..[max]; a non-finite value (NaN survives
+  /// `clamp`) becomes [fallback].
+  static double _finiteClamp(
+    double? value,
+    double fallback,
+    double min,
+    double max,
+  ) => value == null || !value.isFinite ? fallback : value.clamp(min, max);
+
   int _defaultFps = 12;
   int _undoLimit = 50;
   int _trashAutoDeleteDays = 0;
@@ -195,7 +220,7 @@ class SettingsService extends ChangeNotifier {
   bool get bucketFillUnderLine => _bucketFillUnderLine;
 
   Future<void> setBucketTolerance(double value) async {
-    _bucketTolerance = value.clamp(0.0, 100.0);
+    _bucketTolerance = _finiteClamp(value, 30.0, 0.0, 100.0);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setDouble('bucket_tolerance', _bucketTolerance);
     notifyListeners();
@@ -307,7 +332,7 @@ class SettingsService extends ChangeNotifier {
   }
 
   Future<void> setHoldEyedropperSeconds(double value) async {
-    _holdEyedropperSeconds = value.clamp(0.2, 3.0);
+    _holdEyedropperSeconds = _finiteClamp(value, 0.5, 0.2, 3.0);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setDouble('hold_eyedropper_seconds', _holdEyedropperSeconds);
     notifyListeners();
@@ -413,7 +438,9 @@ class SettingsService extends ChangeNotifier {
   bool get timelinePreviewHeightChosen => _timelinePreviewHeightChosen;
 
   Future<void> setTimelinePreviewHeightFraction(double value) async {
-    _timelinePreviewHeightFraction = value.clamp(
+    _timelinePreviewHeightFraction = _finiteClamp(
+      value,
+      0.42,
       minTimelinePreviewFraction,
       maxTimelinePreviewFraction,
     );
@@ -570,7 +597,7 @@ class SettingsService extends ChangeNotifier {
 
   Future<void> setDesktopPanelWidth(double value) async {
     await _pinDesktopDockLayout();
-    _desktopPanelWidth = value.clamp(200.0, 480.0);
+    _desktopPanelWidth = _finiteClamp(value, 280.0, 200.0, 480.0);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setDouble('desktop_panel_width', _desktopPanelWidth);
     notifyListeners();
@@ -584,7 +611,7 @@ class SettingsService extends ChangeNotifier {
 
   Future<void> setDesktopToolPanelWidth(double value) async {
     await _pinDesktopDockLayout();
-    _desktopToolPanelWidth = value.clamp(200.0, 480.0);
+    _desktopToolPanelWidth = _finiteClamp(value, 240.0, 200.0, 480.0);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setDouble('desktop_tool_panel_width', _desktopToolPanelWidth);
     notifyListeners();
@@ -1218,7 +1245,10 @@ class SettingsService extends ChangeNotifier {
             true;
       }
     }
-    _defaultFps = prefs.readInt('default_fps') ?? 12;
+    final savedFps = prefs.readInt('default_fps');
+    _defaultFps = savedFps != null && defaultFpsChoices.contains(savedFps)
+        ? savedFps
+        : 12;
     _exportFormat = prefs.readString('export_format');
     _makingExportFormat = prefs.readString('making_export_format');
     _exportPreset = prefs.readString('export_preset');
@@ -1240,17 +1270,31 @@ class SettingsService extends ChangeNotifier {
     _undoLimit = savedUndoLimit != null && savedUndoLimit > 0
         ? savedUndoLimit
         : 50;
-    _trashAutoDeleteDays = prefs.readInt('trash_auto_delete') ?? 0;
+    // An unlisted retention (say 1 day from a damaged transfer) would
+    // permanently delete trashed works at the next sweep; only the
+    // offered choices run, anything else is off.
+    final savedTrashDays = prefs.readInt('trash_auto_delete');
+    _trashAutoDeleteDays =
+        savedTrashDays != null &&
+            trashAutoDeleteChoices.contains(savedTrashDays)
+        ? savedTrashDays
+        : 0;
     // 選んだことが無ければ端末の言語に合わせる（保存はしない。選ぶまでは
     // 起動のたびに端末の言語から決め直すので、端末の言語を変えると次の
     // 起動からそれに従う。アプリを開いている間は変わらない）。以前は端末の
     // 言語に関係なく日本語で始まっていた。
-    _language =
-        prefs.readString('language') ?? appLanguageCodeFor(deviceLocales());
+    final savedLanguage = prefs.readString('language');
+    _language = savedLanguage != null && languageChoices.contains(savedLanguage)
+        ? savedLanguage
+        : appLanguageCodeFor(deviceLocales());
     _defaultDrawingAreaEnabled =
         prefs.readBool('default_drawing_area_enabled') ?? false;
-    _defaultDrawingAreaScale =
-        prefs.readDouble('default_drawing_area_scale') ?? 2.0;
+    _defaultDrawingAreaScale = _finiteClamp(
+      prefs.readDouble('default_drawing_area_scale'),
+      2.0,
+      1.0,
+      10.0,
+    );
     _isFirstLaunch = prefs.readBool('first_launch') ?? true;
     // -1=自動（未設定）、0=OFF、1=ON
     final pcModeValue = prefs.readInt('force_pc_mode') ?? -1;
@@ -1263,8 +1307,13 @@ class SettingsService extends ChangeNotifier {
     );
     _selectionReferenceAllVisible =
         prefs.readBool('selection_reference_all_visible') ?? false;
-    _bucketTolerance = prefs.readDouble('bucket_tolerance') ?? 30.0;
-    _bucketExpandPx = prefs.readInt('bucket_expand_px') ?? 0;
+    _bucketTolerance = _finiteClamp(
+      prefs.readDouble('bucket_tolerance'),
+      30.0,
+      0.0,
+      100.0,
+    );
+    _bucketExpandPx = (prefs.readInt('bucket_expand_px') ?? 0).clamp(0, 10);
     _bucketFillUnderLine = prefs.readBool('bucket_fill_under_line') ?? false;
     _bucketJoinOpenStrokes =
         prefs.readBool('bucket_join_open_strokes') ?? false;
@@ -1301,14 +1350,25 @@ class SettingsService extends ChangeNotifier {
       }
     }
     _holdEyedropperEnabled = prefs.readBool('hold_eyedropper_enabled') ?? true;
-    _holdEyedropperSeconds = prefs.readDouble('hold_eyedropper_seconds') ?? 0.5;
+    _holdEyedropperSeconds = _finiteClamp(
+      prefs.readDouble('hold_eyedropper_seconds'),
+      0.5,
+      0.2,
+      3.0,
+    );
     final savedPreviewFraction = prefs.readDouble(
       'timeline_preview_height_fraction',
     );
-    _timelinePreviewHeightFraction = savedPreviewFraction ?? 0.42;
-    _timelinePreviewHeightChosen = savedPreviewFraction != null;
+    _timelinePreviewHeightFraction = _finiteClamp(
+      savedPreviewFraction,
+      0.42,
+      minTimelinePreviewFraction,
+      maxTimelinePreviewFraction,
+    );
+    _timelinePreviewHeightChosen =
+        savedPreviewFraction != null && savedPreviewFraction.isFinite;
     _timelineTrackHeightLevel =
-        prefs.readInt('timeline_track_height_level') ?? 4;
+        (prefs.readInt('timeline_track_height_level') ?? 4).clamp(1, 5);
     _canvasFrameStripOpenPortrait = prefs.readBool(
       'canvas_frame_strip_open_portrait',
     );
@@ -1319,7 +1379,12 @@ class SettingsService extends ChangeNotifier {
     _canvasToolbarOpenLandscape = prefs.readBool(
       'canvas_toolbar_open_landscape',
     );
-    _desktopPanelWidth = prefs.readDouble('desktop_panel_width') ?? 280.0;
+    _desktopPanelWidth = _finiteClamp(
+      prefs.readDouble('desktop_panel_width'),
+      280.0,
+      200.0,
+      480.0,
+    );
     // A pre-release saved order without the new flag is a user customization.
     // A newly installed app follows handedness only until its first edit.
     _desktopDockLayoutCustomized =
@@ -1348,7 +1413,9 @@ class SettingsService extends ChangeNotifier {
             final panel = CanvasDockPanel.values.asNameMap()[entry.key];
             final value = entry.value;
             if (panel != null && value is num) {
-              _desktopPanelHeights[panel] = value.toDouble().clamp(140, 700);
+              if (value.isFinite) {
+                _desktopPanelHeights[panel] = value.toDouble().clamp(140, 700);
+              }
             }
           }
         }
@@ -1356,8 +1423,12 @@ class SettingsService extends ChangeNotifier {
         // Ignore malformed saved workspace dimensions.
       }
     }
-    _desktopToolPanelWidth =
-        prefs.readDouble('desktop_tool_panel_width') ?? 240.0;
+    _desktopToolPanelWidth = _finiteClamp(
+      prefs.readDouble('desktop_tool_panel_width'),
+      240.0,
+      200.0,
+      480.0,
+    );
     final toolOptionDockOrderNames = prefs.readStringList(
       'tool_option_dock_order',
     );
@@ -1530,6 +1601,8 @@ class SettingsService extends ChangeNotifier {
   }
 
   Future<void> setDefaultFps(int fps) async {
+    // Only the offered choices (a damaged transfer value is not saved).
+    if (!defaultFpsChoices.contains(fps)) return;
     _defaultFps = fps;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('default_fps', fps);
@@ -1539,6 +1612,7 @@ class SettingsService extends ChangeNotifier {
   /// UI表示言語（'ja'/'en'）。MaterialAppのlocaleに反映され、
   /// AppLocalizationsで参照される全画面の表示言語が切り替わる。
   Future<void> setLanguage(String languageCode) async {
+    if (!languageChoices.contains(languageCode)) return;
     _language = languageCode;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('language', languageCode);
@@ -1550,7 +1624,7 @@ class SettingsService extends ChangeNotifier {
     required double scale,
   }) async {
     _defaultDrawingAreaEnabled = enabled;
-    _defaultDrawingAreaScale = scale.clamp(1.0, 10.0);
+    _defaultDrawingAreaScale = _finiteClamp(scale, 2.0, 1.0, 10.0);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(
       'default_drawing_area_enabled',
@@ -1573,6 +1647,9 @@ class SettingsService extends ChangeNotifier {
   }
 
   Future<void> setTrashAutoDelete(int days) async {
+    // Only the offered choices: an unlisted retention would delete
+    // trashed works sooner than any choice the user can see.
+    if (!trashAutoDeleteChoices.contains(days)) return;
     const key = 'trash_auto_delete';
     final prefs = await SharedPreferences.getInstance();
     final previous = prefs.readInt(key);

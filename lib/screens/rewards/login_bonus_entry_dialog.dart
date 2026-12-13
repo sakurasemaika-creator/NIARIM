@@ -103,9 +103,34 @@ class _LoginBonusEntryDialog extends StatefulWidget {
 
 class _LoginBonusEntryDialogState extends State<_LoginBonusEntryDialog> {
   bool _busy = false;
+  bool _closing = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Claim is the only way out, so an account change underneath must
+    // close the dialog itself: it could never succeed for the old
+    // account, and claiming would pay the new account while journaling
+    // the Opals to the old one.
+    final auth = context.watch<GoogleAuthService?>();
+    final community = context.watch<CommunityService>();
+    if (auth?.account?.id != widget.owner ||
+        !identical(community.api, widget.api)) {
+      _close();
+    }
+  }
+
+  void _close() {
+    if (_closing) return;
+    _closing = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Navigator.of(context).pop();
+    });
+  }
 
   bool _sameOwner() =>
       mounted &&
+      !_closing &&
       context.read<GoogleAuthService?>()?.account?.id == widget.owner &&
       identical(context.read<CommunityService>().api, widget.api);
 
@@ -126,6 +151,10 @@ class _LoginBonusEntryDialogState extends State<_LoginBonusEntryDialog> {
 
   Future<void> _claim() async {
     if (_busy) return;
+    if (!_sameOwner()) {
+      _close();
+      return;
+    }
     setState(() => _busy = true);
     try {
       final result = await _claimOne('daily', null);
@@ -139,6 +168,7 @@ class _LoginBonusEntryDialogState extends State<_LoginBonusEntryDialog> {
       // together; one failing must not hide what was already paid.
       var milestoneFailed = false;
       for (final milestone in widget.milestones) {
+        if (!_sameOwner()) return;
         try {
           final answer = await _claimOne('milestone', milestone.days);
           if (!mounted || !_sameOwner()) return;
@@ -159,6 +189,7 @@ class _LoginBonusEntryDialogState extends State<_LoginBonusEntryDialog> {
       final host = Navigator.of(context).context;
       final messenger = ScaffoldMessenger.of(context);
       final failedText = LoginBonusLabels.of(context)['failed'];
+      _closing = true;
       Navigator.of(context).pop();
       if (credits.isNotEmpty && host.mounted) {
         opalWalletRevision.value++;
@@ -177,6 +208,7 @@ class _LoginBonusEntryDialogState extends State<_LoginBonusEntryDialog> {
       if (!mounted || !_sameOwner()) return;
       final t = LoginBonusLabels.of(context);
       final messenger = ScaffoldMessenger.of(context);
+      _closing = true;
       Navigator.of(context).pop();
       messenger.showSnackBar(SnackBar(content: messageText(t['failed'])));
     } finally {
