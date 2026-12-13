@@ -2137,10 +2137,10 @@ class NiaproSerializer {
           .map(
             (j) => CameraKeyframe(
               frameIndex: (j as Map<String, dynamic>)['frameIndex'] as int,
-              x: (j['x'] as num?)?.toDouble() ?? 0,
-              y: (j['y'] as num?)?.toDouble() ?? 0,
-              zoom: (j['zoom'] as num?)?.toDouble() ?? 1.0,
-              rotation: (j['rotation'] as num?)?.toDouble() ?? 0,
+              x: _finiteValue(j['x'], 0),
+              y: _finiteValue(j['y'], 0),
+              zoom: _finiteValue(j['zoom'], 1.0, min: 0.001, max: 1000),
+              rotation: _finiteValue(j['rotation'], 0),
               easing: LayerKeyframeEasing.values.firstWhere(
                 (e) => e.name == j['easing'],
                 orElse: () => LayerKeyframeEasing.linear,
@@ -2290,7 +2290,7 @@ class NiaproSerializer {
       (e) => e.name == j['type'],
       orElse: () => LayerType.normal,
     ),
-    opacity: j['opacity'] as int? ?? 100,
+    opacity: (j['opacity'] as int? ?? 100).clamp(0, 100),
     blendMode: LayerBlendMode.values.firstWhere(
       (e) => e.name == j['blendMode'],
       orElse: () => LayerBlendMode.normal,
@@ -2317,10 +2317,10 @@ class NiaproSerializer {
     playbackRate: _playbackRate(j['playbackRate']),
     videoSoundFollowsSpeed: j['videoSoundFollowsSpeed'] != false,
     videoPitchSemitones: _pitchSemitones(j['videoPitchSemitones']),
-    videoVolume: (j['videoVolume'] as num?)?.toDouble() ?? 1.0,
+    videoVolume: _finiteValue(j['videoVolume'], 1.0, min: 0, max: 1),
     watermarkAssetId: j['watermarkAssetId'] as String?,
-    watermarkAngle: (j['watermarkAngle'] as num?)?.toDouble() ?? 0,
-    watermarkScale: (j['watermarkScale'] as num?)?.toDouble() ?? 0.25,
+    watermarkAngle: _finiteValue(j['watermarkAngle'], 0, min: -180, max: 180),
+    watermarkScale: _finiteValue(j['watermarkScale'], 0.25, min: 0.05, max: 1),
     watermarkSource: PlacedWatermarkSource.fromJson(j['watermarkSource']),
     trackRow: j['trackRow'] as int? ?? 0,
     commonSlot: switch (j['commonSlot']) {
@@ -2344,12 +2344,17 @@ class NiaproSerializer {
       id: j['id'] as String,
       text: j['text'] as String,
       fontFamily: j['fontFamily'] as String? ?? 'Roboto',
-      fontSize: (j['fontSize'] as num?)?.toDouble() ?? 24,
+      fontSize: _finiteValue(j['fontSize'], 24, min: 0.1, max: 10000),
       color: Color(j['color'] as int),
       isBold: j['isBold'] as bool? ?? false,
       isItalic: j['isItalic'] as bool? ?? false,
-      lineHeight: (j['lineHeight'] as num?)?.toDouble() ?? 1.2,
-      letterSpacing: (j['letterSpacing'] as num?)?.toDouble() ?? 0,
+      lineHeight: _finiteValue(j['lineHeight'], 1.2, min: 0, max: 100),
+      letterSpacing: _finiteValue(
+        j['letterSpacing'],
+        0,
+        min: -10000,
+        max: 10000,
+      ),
       direction: TextWritingDirection.values.firstWhere(
         (e) => e.name == j['direction'],
         orElse: () => TextWritingDirection.horizontal,
@@ -2359,17 +2364,17 @@ class NiaproSerializer {
         orElse: () => TextAlign.left,
       ),
       position: Offset(
-        (j['positionX'] as num?)?.toDouble() ?? 0,
-        (j['positionY'] as num?)?.toDouble() ?? 0,
+        _finiteValue(j['positionX'], 0),
+        _finiteValue(j['positionY'], 0),
       ),
-      rotation: (j['rotation'] as num?)?.toDouble() ?? 0,
-      scale: (j['scale'] as num?)?.toDouble() ?? 1.0,
-      opacity: (j['opacity'] as num?)?.toDouble() ?? 1.0,
+      rotation: _finiteValue(j['rotation'], 0),
+      scale: _finiteValue(j['scale'], 1.0, min: 0.001, max: 1000),
+      opacity: _finiteValue(j['opacity'], 1.0, min: 0, max: 1),
       outline: outlineMap != null
           ? TextOutline(
               enabled: outlineMap['enabled'] as bool? ?? false,
               color: Color(outlineMap['color'] as int),
-              width: (outlineMap['width'] as num?)?.toDouble() ?? 3,
+              width: _finiteValue(outlineMap['width'], 3, min: 0, max: 1000),
             )
           : null,
     );
@@ -2568,4 +2573,18 @@ double _effectParam(Object? value, double fallback) {
 double _clipValue(Object? value, double fallback, double max) {
   if (value is! num || !value.isFinite) return fallback;
   return value.toDouble().clamp(0, max).toDouble();
+}
+
+/// A saved scene/layer/text number: a non-numeric or non-finite value
+/// (1e999 in a hand-edited file reads as infinity, which then cannot be
+/// written back as JSON and stops every later save) takes [fallback], and
+/// a finite one is brought into [min]..[max], the range the app writes.
+double _finiteValue(
+  Object? value,
+  double fallback, {
+  double min = -1000000,
+  double max = 1000000,
+}) {
+  if (value is! num || !value.isFinite) return fallback;
+  return value.toDouble().clamp(min, max).toDouble();
 }

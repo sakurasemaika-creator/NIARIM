@@ -663,6 +663,43 @@ class SaveTreeService extends ChangeNotifier {
     }
     nodes.addAll(sessionNodes);
     archived.addAll(sessionArchived);
+    // 親が循環している保存（壊れた一覧。自分が自分の親も含む）は、根から
+    // たどれないためツリーのどこにも出ず、開くことも消すこともできな
+    // かった。循環の1つを根にして、全部出るようにする。
+    var brokeCycle = false;
+    final byId = {
+      for (final n in [...nodes, ...archived]) n.id: n,
+    };
+    final settled = <String>{};
+    for (final start in [...nodes, ...archived]) {
+      if (settled.contains(start.id)) continue;
+      final path = <SaveNode>[];
+      final inPath = <String>{};
+      SaveNode? node = start;
+      while (node != null && !settled.contains(node.id)) {
+        if (!inPath.add(node.id)) {
+          // 循環に入った：その保存を根にする。
+          final root = SaveNode(
+            id: node.id,
+            projectId: node.projectId,
+            savedAt: node.savedAt,
+            comment: node.comment,
+            thumbnailPath: node.thumbnailPath,
+            slotIndex: node.slotIndex,
+          );
+          for (final list in [nodes, archived]) {
+            final i = list.indexWhere((n) => n.id == node!.id);
+            if (i >= 0) list[i] = root;
+          }
+          byId[node.id] = root;
+          brokeCycle = true;
+          break;
+        }
+        path.add(node);
+        node = node.parentId == null ? null : byId[node.parentId];
+      }
+      settled.addAll(inPath);
+    }
     _readProjects.add(projectId);
     _unreadLists.remove(projectId);
     _slotMemoTimes[projectId] = memoTimes;
@@ -676,6 +713,7 @@ class SaveTreeService extends ChangeNotifier {
         displaced.isNotEmpty ||
         editedMemos.isNotEmpty ||
         sessionIds.isNotEmpty ||
+        brokeCycle ||
         pendingOnDisk) {
       await _persist(projectId);
     }
@@ -698,7 +736,11 @@ class SaveTreeService extends ChangeNotifier {
   static DateTime? _savedAtOf(String id) {
     final match = RegExp(r'^save_(\d+)_').firstMatch(id);
     if (match == null) return null;
-    return DateTime.fromMillisecondsSinceEpoch(int.parse(match.group(1)!));
+    // 桁の多すぎる名前（壊れた・他所のファイル）は時刻として読めない。
+    // そのまま変換すると例外になり、この作品の保存が全部出なかった。
+    final millis = int.tryParse(match.group(1)!);
+    if (millis == null || millis > 8640000000000000) return null;
+    return DateTime.fromMillisecondsSinceEpoch(millis);
   }
 
   final Map<String, Future<void>> _persisting = {};

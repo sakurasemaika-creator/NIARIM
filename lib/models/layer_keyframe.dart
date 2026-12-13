@@ -125,12 +125,14 @@ class LayerKeyframe {
 
   factory LayerKeyframe.fromJson(Map<String, dynamic> j) => LayerKeyframe(
     frameIndex: j['frameIndex'] as int,
-    x: (j['x'] as num?)?.toDouble() ?? 0,
-    y: (j['y'] as num?)?.toDouble() ?? 0,
-    scale: (j['scale'] as num?)?.toDouble() ?? 1.0,
-    rotation: (j['rotation'] as num?)?.toDouble() ?? 0,
-    rotationX: (j['rotationX'] as num?)?.toDouble() ?? 0,
-    rotationY: (j['rotationY'] as num?)?.toDouble() ?? 0,
+    // 無限大（1e999）は保存し直せなくなるので既定値へ、巨大な有限値も
+    // アプリが書く範囲へ寄せる。
+    x: _finite(j['x'], 0),
+    y: _finite(j['y'], 0),
+    scale: _finite(j['scale'], 1.0, max: 1000),
+    rotation: _finite(j['rotation'], 0),
+    rotationX: _finite(j['rotationX'], 0),
+    rotationY: _finite(j['rotationY'], 0),
     // 未設定（古い保存データ）はlinear扱いにし、従来の挙動を保つ。
     easing: LayerKeyframeEasing.values.firstWhere(
       (e) => e.name == j['easing'],
@@ -144,3 +146,9 @@ class LayerKeyframe {
 }
 
 const Object _keepExact = Object();
+
+/// A saved keyframe number, finite and in the range the app writes.
+double _finite(Object? value, double fallback, {double max = 1000000}) {
+  if (value is! num || !value.isFinite) return fallback;
+  return value.toDouble().clamp(-max, max).toDouble();
+}

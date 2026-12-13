@@ -32,6 +32,20 @@ int _wholeNumber(Object? value) {
 int _percentOrZero(Object? value) =>
     value is num && value.isFinite ? value.round().clamp(0, 100) : 0;
 
+/// A saved brush number: a non-numeric or non-finite value (1e999 in a
+/// received or hand-edited brush reads as infinity, which then cannot be
+/// written back as JSON) takes [fallback]; a finite one is brought into
+/// [min]..[max], the range the settings offer.
+double _finiteOr(
+  Object? value,
+  double fallback, {
+  double min = -1000000,
+  double max = 1000000,
+}) {
+  if (value is! num || !value.isFinite) return fallback;
+  return value.toDouble().clamp(min, max).toDouble();
+}
+
 /// Built-in brushes the app no longer ships (the spray). Saved data that
 /// still names one (the brush list, the brush in use, quick tools,
 /// shortcuts, a workspace, a received .niatra) drops it as it is read.
@@ -488,11 +502,13 @@ class Brush {
     return Brush(
       id: j['id'] as String,
       name: j['name'] as String,
-      size: (j['size'] as num).toDouble(),
-      opacity: _wholeNumber(j['opacity']),
-      spacing: _wholeNumber(j['spacing']),
+      size: _finiteOr(j['size'], 10, min: 1, max: 500),
+      opacity: _wholeNumber(j['opacity']).clamp(0, 100),
+      spacing: _wholeNumber(j['spacing']).clamp(0, kBrushSpacingMax),
       stabilization: j['stabilization'] as bool,
-      stabilizationStrength: _wholeNumber(j['stabilizationStrength']),
+      stabilizationStrength: _wholeNumber(
+        j['stabilizationStrength'],
+      ).clamp(0, 100),
       pixelMode: (j['pixelMode'] ?? j['dotPenMode']) as bool? ?? false,
       pressureOn: BrushPressureOnSettings.fromJson(
         j['pressureOn'] as Map<String, dynamic>,
@@ -534,16 +550,19 @@ class Brush {
             ? BrushImageInkMode.light
             : BrushImageInkMode.dark,
       ),
-      tipSpacingFactor: (j['tipSpacingFactor'] as num?)?.toDouble() ?? 0,
-      chainAspect: (j['chainAspect'] as num?)?.toDouble() ?? .64,
-      chainThickness: (j['chainThickness'] as num?)?.toDouble() ?? .25,
+      tipSpacingFactor: _finiteOr(j['tipSpacingFactor'], 0, min: 0, max: 100),
+      chainAspect: _finiteOr(j['chainAspect'], .64, min: 0, max: 100),
+      chainThickness: _finiteOr(j['chainThickness'], .25, min: 0, max: 100),
       rotation: j['rotation'] as bool? ?? false,
-      density: (j['density'] as num?)?.toDouble() ?? 1,
-      scatter: (j['scatter'] as num?)?.toDouble() ?? 0,
-      grainStrength: (j['grainStrength'] as num?)?.round().clamp(0, 100) ?? 0,
+      density: _finiteOr(j['density'], 1, min: 0, max: 100),
+      scatter: _finiteOr(j['scatter'], 0, min: 0, max: 10000),
+      grainStrength: _percentOrZero(j['grainStrength']),
       calligraphyAngle: j['verticalNib'] == true
           ? 0
-          : (j['calligraphyAngle'] as num?)?.toDouble(),
+          : j['calligraphyAngle'] is num &&
+                (j['calligraphyAngle'] as num).isFinite
+          ? _finiteOr(j['calligraphyAngle'], 0, min: -360, max: 360)
+          : null,
       nibWidthRatio: clampNibWidthRatio(
         (j['nibWidthRatio'] as num?)?.toDouble() ??
             (j['verticalNib'] == true ? .38 : kDefaultNibWidthRatio),
@@ -563,17 +582,33 @@ class Brush {
       tags: parseTags(j['tags']),
       lateralRepeatEnabled: j['lateralRepeatEnabled'] as bool? ?? false,
       lateralRepeatCount: clampLateralRepeatCount(
-        (j['lateralRepeatCount'] as num?)?.toInt() ?? 1,
+        _finiteOr(j['lateralRepeatCount'], 1).round(),
       ),
-      lateralRepeatSpacing:
-          (j['lateralRepeatSpacing'] as num?)?.toDouble() ?? 1,
+      lateralRepeatSpacing: _finiteOr(
+        j['lateralRepeatSpacing'],
+        1,
+        min: 0,
+        max: 100,
+      ),
       outlineEnabled: j['outlineEnabled'] as bool? ?? false,
-      outlineWidth: (j['outlineWidth'] as num?)?.toDouble() ?? 1.5,
-      outlineColor: (j['outlineColor'] as num?)?.toInt() ?? 0xFF000000,
+      outlineWidth: _finiteOr(j['outlineWidth'], 1.5, min: 0, max: 500),
+      outlineColor: _finiteOr(
+        j['outlineColor'],
+        0xFF000000,
+        min: 0,
+        max: 0xFFFFFFFF,
+      ).round(),
       outlineKeepOverlap: j['outlineKeepOverlap'] as bool? ?? true,
       outlineAccentEnabled: j['outlineAccentEnabled'] as bool? ?? false,
-      outlineAccentWidth: (j['outlineAccentWidth'] as num?)?.toDouble() ?? 4,
-      presetColor: (j['presetColor'] as num?)?.toInt(),
+      outlineAccentWidth: _finiteOr(
+        j['outlineAccentWidth'],
+        4,
+        min: 0,
+        max: 500,
+      ),
+      presetColor: j['presetColor'] is num && (j['presetColor'] as num).isFinite
+          ? _finiteOr(j['presetColor'], 0, min: 0, max: 0xFFFFFFFF).round()
+          : null,
       foldEnabled: j['foldEnabled'] as bool? ?? false,
       foldFlatEnds: j['foldFlatEnds'] as bool? ?? false,
       foldDepartureAngle: clampFoldDepartureAngle(
@@ -609,11 +644,25 @@ class Brush {
         (e) => e.name == j['foldMode'],
         orElse: () => HairFoldMode.waveTopView,
       ),
-      yBranchAngle: (j['yBranchAngle'] as num?)?.toDouble() ?? 45,
-      yBranchLengthRatio: (j['yBranchLengthRatio'] as num?)?.toDouble() ?? .6,
-      yBranchWidthRatio: (j['yBranchWidthRatio'] as num?)?.toDouble() ?? .08,
-      yBranchEndTaperRatio:
-          (j['yBranchEndTaperRatio'] as num?)?.toDouble() ?? .4,
+      yBranchAngle: _finiteOr(j['yBranchAngle'], 45, min: -360, max: 360),
+      yBranchLengthRatio: _finiteOr(
+        j['yBranchLengthRatio'],
+        .6,
+        min: 0,
+        max: 100,
+      ),
+      yBranchWidthRatio: _finiteOr(
+        j['yBranchWidthRatio'],
+        .08,
+        min: 0,
+        max: 100,
+      ),
+      yBranchEndTaperRatio: _finiteOr(
+        j['yBranchEndTaperRatio'],
+        .4,
+        min: 0,
+        max: 100,
+      ),
       tipShape: BrushTipShape.values.firstWhere(
         (e) => e.name == j['tipShape'],
         orElse: () => BrushTipShape.round,
@@ -1077,8 +1126,8 @@ class FadeEndpointSettings {
   Map<String, dynamic> toJson() => {'value': value, 'rangePx': rangePx};
   factory FadeEndpointSettings.fromJson(Map<String, dynamic> j) =>
       FadeEndpointSettings(
-        value: (j['value'] as num).toDouble(),
-        rangePx: (j['rangePx'] as num).toDouble(),
+        value: _finiteOr(j['value'], 100, min: 0, max: 100),
+        rangePx: _finiteOr(j['rangePx'], 500, min: 0, max: 100000),
       );
 
   /// [value] read from a saved brush: [full] when it is missing or not an
@@ -1088,7 +1137,10 @@ class FadeEndpointSettings {
     final v = value['value'];
     final range = value['rangePx'];
     if (v is! num || range is! num) return full;
-    return FadeEndpointSettings(value: v.toDouble(), rangePx: range.toDouble());
+    return FadeEndpointSettings(
+      value: _finiteOr(v, 100, min: 0, max: 100),
+      rangePx: _finiteOr(range, 500, min: 0, max: 100000),
+    );
   }
 }
 

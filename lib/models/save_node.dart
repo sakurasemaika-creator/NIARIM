@@ -39,7 +39,16 @@ class SaveNode {
     if (json is! Map) return null;
     final id = json['id'];
     final savedAt = json['savedAt'];
-    if (id is! String || id.isEmpty || savedAt is! String) return null;
+    // IDは保存フォルダの中のファイル名になる。区切りを含むID（壊れた
+    // 一覧）はフォルダの外を指すので受けない。
+    if (id is! String ||
+        id.isEmpty ||
+        id.contains('/') ||
+        id.contains(r'\') ||
+        id.contains('\x00') ||
+        savedAt is! String) {
+      return null;
+    }
     final at = DateTime.tryParse(savedAt);
     if (at == null) return null;
     final comment = json['comment'];

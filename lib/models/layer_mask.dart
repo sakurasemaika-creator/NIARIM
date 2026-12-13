@@ -72,8 +72,13 @@ class LayerMask {
 
   static LayerMask? fromJson(Object? json) {
     if (json is! Map) return null;
-    double number(String key, double fallback) =>
-        (json[key] as num?)?.toDouble() ?? fallback;
+    // 無限大（1e999）は保存し直せなくなるので既定値へ寄せる。
+    double number(String key, double fallback) {
+      final value = json[key];
+      if (value is! num || !value.isFinite) return fallback;
+      return value.toDouble().clamp(-1000, 1000).toDouble();
+    }
+
     return LayerMask(
       shape: LayerMaskShape.values.firstWhere(
         (s) => s.name == json['shape'],
