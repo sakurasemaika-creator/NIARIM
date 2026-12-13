@@ -45,7 +45,11 @@ export async function getLatestWorks(event: APIGatewayProxyEventV2) {
   const names = new Map<string, string>();
   const nameReads: AuthorReads = { keys: 0 };
   const needsName = (work: Searchable) =>
-    typeof work.authorId === "string" && isOnSide(work, side) &&
+    // An authorId the profile reader cannot look up (over 64 characters,
+    // damaged or legacy data) must not hold the page up forever: its name
+    // is simply unknown, like an erased author's.
+    typeof work.authorId === "string" && work.authorId.length <= 64 &&
+    isOnSide(work, side) &&
     matchesSearch(work, terms, tagMode, exact, undefined) === undefined &&
     !names.has(work.authorId);
   const learn = (profiles: Map<string, { channelName: string }>) => {
@@ -54,7 +58,7 @@ export async function getLatestWorks(event: APIGatewayProxyEventV2) {
   const readNames = async (items: Searchable[], budget: number) => {
     const unknown = () => items.filter(needsName).map((work) => work.authorId as string);
     learn(rememberedAuthorProfiles(unknown()));
-    const missing = [...new Set(unknown())].slice(0, budget);
+    const missing = [...new Set(unknown())].slice(0, Math.max(0, budget));
     if (missing.length) learn(await authorProfiles(missing, nameReads));
   };
   const matches = (work: Searchable) =>
@@ -172,6 +176,12 @@ function matchesSearch(
   const name = author?.toLowerCase();
   let unknown = false;
   for (const { negative, term } of terms) {
+    // A term that is only "#" (or an empty quote) matches nothing, as in
+    // the app: "".includes would otherwise match every title and tag.
+    if (!term) {
+      if (!negative) return false;
+      continue;
+    }
     const foundTag = (work.tags ?? []).some((tag) => {
       const normalized = tag.trim().toLowerCase().replace(/^[#＃\s]+/, "").trim();
       return exact ? normalized === term : normalized.includes(term);

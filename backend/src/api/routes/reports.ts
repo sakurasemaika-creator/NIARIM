@@ -1,7 +1,7 @@
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import { GetCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys } from "../../lib/dynamo";
-import { graphemeLength } from "../../lib/textLength";
+import { exceedsGraphemes } from "../../lib/textLength";
 import { authenticate, getUser } from "../../lib/auth";
 import { badRequest, created, notFound } from "../../lib/response";
 import { reserveReportQuota } from "../../lib/reportQuota";
@@ -121,7 +121,7 @@ function parseBody(raw: string | undefined): CreateReportRequestBody {
     badRequest("reasonは必須です");
   }
   const reason = body.reason.trim();
-  if (graphemeLength(reason) > 1000)
+  if (exceedsGraphemes(reason, 1000))
     badRequest("reasonは1000文字以内で指定してください");
   const category = /^\[CSAE\](?:\s|$)/i.test(reason) ? "child_safety" : undefined;
   return {

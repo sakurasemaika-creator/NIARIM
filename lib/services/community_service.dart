@@ -258,6 +258,23 @@ class CommunityService extends ChangeNotifier {
   bool _searchExact = false;
   bool _searchReady = false;
   Set<String> _searchIds = {};
+  bool _isSearching = false;
+  NiarimApiException? _searchError;
+  bool _isFetchingRanking = false;
+  NiarimApiException? _rankingError;
+  Future<bool>? _rankingPageRequest;
+
+  /// Whether a search reply is still on its way (the empty list then is
+  /// "loading", not "no results").
+  bool get isSearching => _isSearching;
+
+  /// Why the last search failed, if it did. Kept apart from [lastError] so
+  /// a failure on another tab does not turn an empty search into an error
+  /// (or hide a real search failure behind "no results").
+  NiarimApiException? get searchError => _searchError;
+
+  bool get isFetchingRanking => _isFetchingRanking;
+  NiarimApiException? get rankingError => _rankingError;
 
   bool get hasMoreLatest => _latestCursor != null;
   bool get hasMoreRanking => _rankingCursor != null;
@@ -686,6 +703,8 @@ class CommunityService extends ChangeNotifier {
     final client = api;
     if (client == null) return false;
     final epoch = ++_searchEpoch;
+    _isSearching = true;
+    _searchError = null;
     _searchReady = true;
     _searchQuery = query;
     _searchTagMode = tagMode;
@@ -701,6 +720,7 @@ class CommunityService extends ChangeNotifier {
         exact: exact,
       );
       if (_disposed || epoch != _searchEpoch) return false;
+      _isSearching = false;
       _searchCursor = page.nextCursor;
       _searchIds = {for (final w in page.works) w.workId};
       for (final w in page.works) {
@@ -710,7 +730,12 @@ class CommunityService extends ChangeNotifier {
       notifyListeners();
       return true;
     } on NiarimApiException catch (error) {
-      if (!_disposed && epoch == _searchEpoch) _lastError = error;
+      if (!_disposed && epoch == _searchEpoch) {
+        _isSearching = false;
+        _searchError = error;
+        _lastError = error;
+        notifyListeners();
+      }
       return false;
     }
   }
@@ -740,7 +765,10 @@ class CommunityService extends ChangeNotifier {
       notifyListeners();
       return true;
     } on NiarimApiException catch (error) {
-      if (!_disposed && epoch == _searchEpoch) _lastError = error;
+      if (!_disposed && epoch == _searchEpoch) {
+        _searchError = error;
+        _lastError = error;
+      }
       return false;
     } finally {
       _fetchingMoreSearch = false;
@@ -760,6 +788,9 @@ class CommunityService extends ChangeNotifier {
     final epoch = ++_rankingEpoch;
     final revision = _accountRevision;
     final blockEdits = _blockEdits;
+    _isFetchingRanking = true;
+    _rankingError = null;
+    notifyListeners();
     _rankingCursor = null;
     // A newly fetched ranking replaces the prior ordering atomically.
     try {
@@ -769,6 +800,7 @@ class CommunityService extends ChangeNotifier {
         sortBookmarks: sortBookmarks,
       );
       if (_disposed || epoch != _rankingEpoch) return const [];
+      _isFetchingRanking = false;
       _rankingCursor = page.nextCursor;
       _lastError = null;
       _learnRankingBlocks(page.works, revision, blockEdits);
@@ -798,6 +830,8 @@ class CommunityService extends ChangeNotifier {
       return rankedWorks;
     } on NiarimApiException catch (e) {
       if (_disposed || epoch != _rankingEpoch) return const [];
+      _isFetchingRanking = false;
+      _rankingError = e;
       _lastError = e;
       // The previous period's order must not stand in for this one.
       _rankingIds = const [];
@@ -810,6 +844,29 @@ class CommunityService extends ChangeNotifier {
   }
 
   Future<bool> loadMoreRanking(
+    RankingPeriod period, {
+    bool ascending = false,
+    bool sortBookmarks = false,
+  }) {
+    // A page already on its way is shared: the posted-order ranking reads
+    // every page in a loop, and a scroll-triggered page must not make that
+    // loop give up on the pages after it.
+    if (_rankingPageRequest case final pending?) return pending;
+    final request = _loadMoreRankingPage(
+      period,
+      ascending: ascending,
+      sortBookmarks: sortBookmarks,
+    );
+    _rankingPageRequest = request;
+    request.then((_) {
+      if (identical(_rankingPageRequest, request)) {
+        _rankingPageRequest = null;
+      }
+    });
+    return request;
+  }
+
+  Future<bool> _loadMoreRankingPage(
     RankingPeriod period, {
     bool ascending = false,
     bool sortBookmarks = false,
@@ -855,7 +912,10 @@ class CommunityService extends ChangeNotifier {
       notifyListeners();
       return true;
     } on NiarimApiException catch (error) {
-      if (!_disposed && epoch == _rankingEpoch) _lastError = error;
+      if (!_disposed && epoch == _rankingEpoch) {
+        _rankingError = error;
+        _lastError = error;
+      }
       return false;
     } finally {
       _fetchingMoreRanking = false;
@@ -2148,6 +2208,9 @@ class CommunityService extends ChangeNotifier {
       _searchIds.clear();
       _searchCursor = null;
       _searchReady = false;
+      _isSearching = false;
+      _searchError = null;
+      _rankingError = null;
       _works.removeWhere((work) => !work.isNiarimPublished);
     }
     _pruneUnconfirmed();
@@ -2425,9 +2488,11 @@ class CommunityService extends ChangeNotifier {
   /// below: applied at once, then (with a backend) sent; the server's answer
   /// is kept, and a refused toggle is undone with [lastError] set. Returns
   /// true when it took effect and false when it was refused.
-  Future<bool> toggleBookmark(String workId) => _bookmarkToggles.during(
-    workId,
-    () => _toggleSocial(
+  Future<bool> toggleBookmark(String workId) {
+    final revision = _accountRevision;
+    return _toggleSocial(
+      queue: _bookmarkToggles,
+      id: workId,
       isOn: () => _bookmarkedIds.contains(workId),
       set: (on) {
         final current = byId(workId);
@@ -2455,36 +2520,60 @@ class CommunityService extends ChangeNotifier {
         }
       },
       send: (client) => client.toggleBookmark(workId),
-    ),
-  );
+      revision: revision,
+    );
+  }
 
   Future<bool> _toggleSocial({
+    required _LocalToggles queue,
+    required String id,
     required bool Function() isOn,
     required void Function(bool on) set,
     required Future<bool> Function(CommunityApi client) send,
+    required int revision,
   }) async {
-    final revision = _accountRevision;
+    if (!_isCurrentAccount(revision)) return false;
+    // Applied at once, even for rapid taps: each tap flips what is shown.
+    // Only the sends are serialized (see _LocalToggles.during), because
+    // overlapping toggle requests could land in the other order — or both
+    // fail — and leave the screen showing the opposite of the server.
     final wanted = !isOn();
     set(wanted);
     notifyListeners();
     final client = api;
     if (client == null) return true;
     _lastError = null;
-    try {
-      // The server toggles its own record; its answer is the truth even
-      // when the local copy was out of step.
-      final serverOn = await send(client);
-      if (!_isCurrentAccount(revision)) return false;
-      if (serverOn != isOn()) set(serverOn);
-      notifyListeners();
-      return true;
-    } on NiarimApiException catch (error) {
-      if (!_isCurrentAccount(revision)) return false;
-      _lastError = error;
-      if (isOn() == wanted) set(!wanted);
-      notifyListeners();
-      return false;
-    }
+    final run = queue.runFor(id, revision, base: !wanted);
+    run.pending++;
+    return queue.during(id, () async {
+      try {
+        if (!_isCurrentAccount(revision)) return false;
+        // The server toggles its own record; its answer is the truth even
+        // when the local copy was out of step.
+        final serverOn = await send(client);
+        if (!_isCurrentAccount(revision)) return false;
+        run.serverOn = serverOn;
+        // Only the last tap in a burst reconciles: an earlier reply does
+        // not yet include the taps already shown after it.
+        if (run.pending == 1 && isOn() != serverOn) set(serverOn);
+        notifyListeners();
+        return true;
+      } on NiarimApiException catch (error) {
+        if (!_isCurrentAccount(revision)) return false;
+        _lastError = error;
+        if (run.pending == 1) {
+          // Back to what the server holds: its last answer, or the state
+          // before this burst when no send of it landed.
+          final serverState = run.serverOn ?? run.base;
+          if (isOn() != serverState) set(serverState);
+        }
+        notifyListeners();
+        return false;
+      } finally {
+        run.pending--;
+        if (run.pending == 0) queue.endRun(id, revision, run);
+      }
+    });
   }
 
   /// バックエンド（backend/src/api/routes/tags.ts）と共通の1作品タグ上限。
@@ -2620,6 +2709,13 @@ class CommunityService extends ChangeNotifier {
     );
   }
 
+  final Map<String, Future<void>> _editQueues = {};
+  final Map<String, int> _editPending = {};
+
+  /// Tag/visibility edits of one work: applied at once (rapid edits all
+  /// show), but sent one at a time. Overlapping sends could land in the
+  /// other order, and an older reply would overwrite a newer edit on
+  /// screen; only the last reply of a burst is applied whole.
   Future<bool> _edit(
     String workId, {
     required CommunityWork Function(CommunityWork work) apply,
@@ -2627,25 +2723,61 @@ class CommunityService extends ChangeNotifier {
     required Future<ApiWork> Function(CommunityApi client) send,
   }) async {
     final revision = _accountRevision;
+    if (!_isCurrentAccount(revision)) return false;
     final index = _indexOf(workId);
+    if (index == -1) return false;
     _works[index] = apply(_works[index]);
     notifyListeners();
     final client = api;
     if (client == null) return true;
     _lastError = null;
-    try {
-      final work = await send(client);
-      if (!_isCurrentAccount(revision)) return false;
-      applyServerWork(_plazaCopy(work));
-      return true;
-    } on NiarimApiException catch (error) {
-      if (!_isCurrentAccount(revision)) return false;
-      _lastError = error;
-      final at = _indexOf(workId);
-      if (at != -1) _works[at] = undo(_works[at]);
-      notifyListeners();
-      return false;
+    _editPending[workId] = (_editPending[workId] ?? 0) + 1;
+    final previous = _editQueues[workId];
+    Future<bool> run() async {
+      try {
+        if (!_isCurrentAccount(revision)) {
+          // Queued under an account the viewer has left: never send it as
+          // the next account. Undo the optimistic edit unless a newer
+          // edit of the same work is already shown on top of it.
+          if ((_editPending[workId] ?? 0) == 1) {
+            final at = _indexOf(workId);
+            if (at != -1) _works[at] = undo(_works[at]);
+            notifyListeners();
+          }
+          return false;
+        }
+        final work = await send(client);
+        if (!_isCurrentAccount(revision)) return false;
+        if ((_editPending[workId] ?? 0) == 1) {
+          applyServerWork(_plazaCopy(work));
+        }
+        return true;
+      } on NiarimApiException catch (error) {
+        if (!_isCurrentAccount(revision)) return false;
+        _lastError = error;
+        final at = _indexOf(workId);
+        if (at != -1) _works[at] = undo(_works[at]);
+        notifyListeners();
+        return false;
+      } finally {
+        final left = (_editPending[workId] ?? 1) - 1;
+        if (left > 0) {
+          _editPending[workId] = left;
+        } else {
+          _editPending.remove(workId);
+        }
+      }
     }
+
+    final Future<bool> result = previous == null
+        ? run()
+        : previous.then((_) => run());
+    final tail = result.then<void>((_) {}, onError: (Object _) {});
+    _editQueues[workId] = tail;
+    tail.then((_) {
+      if (identical(_editQueues[workId], tail)) _editQueues.remove(workId);
+    });
+    return result;
   }
 
   // ─── お気に入り作者（フォロー、Task#144） ──────────────────────────
@@ -2663,26 +2795,27 @@ class CommunityService extends ChangeNotifier {
   /// backend, a new follow brings the author's works and reposts into the
   /// following feed.
   Future<bool> toggleFavoriteAuthor(String authorId) async {
-    final done = await _followToggles.during(
-      authorId,
-      () => _toggleSocial(
-        isOn: () => _favoriteAuthorIds.contains(authorId),
-        set: (on) {
-          _followToggles.set(authorId, on);
-          if (!on) {
-            _favoriteAuthorIds.remove(authorId);
-            return;
-          }
-          _favoriteAuthorIds.add(authorId);
-          // A follow made here shows at the top of the list read so far
-          // (an unfollowed row followed again stays where it is).
-          if (_ownFollowingListLoaded &&
-              !_ownFollowingListIds.contains(authorId)) {
-            _ownFollowingListIds = [authorId, ..._ownFollowingListIds];
-          }
-        },
-        send: (client) => client.toggleFollow(authorId),
-      ),
+    final revision = _accountRevision;
+    final done = await _toggleSocial(
+      queue: _followToggles,
+      id: authorId,
+      isOn: () => _favoriteAuthorIds.contains(authorId),
+      set: (on) {
+        _followToggles.set(authorId, on);
+        if (!on) {
+          _favoriteAuthorIds.remove(authorId);
+          return;
+        }
+        _favoriteAuthorIds.add(authorId);
+        // A follow made here shows at the top of the list read so far
+        // (an unfollowed row followed again stays where it is).
+        if (_ownFollowingListLoaded &&
+            !_ownFollowingListIds.contains(authorId)) {
+          _ownFollowingListIds = [authorId, ..._ownFollowingListIds];
+        }
+      },
+      send: (client) => client.toggleFollow(authorId),
+      revision: revision,
     );
     if (done && api != null) await refreshFollowingFeed();
     return done;
@@ -2976,7 +3109,12 @@ class CommunityService extends ChangeNotifier {
     for (final r in _reposts) {
       if ((!_favoriteAuthorIds.contains(r.reposterId) &&
               !isOwnAuthor(r.reposterId)) ||
-          isAuthorBlocked(r.reposterId)) {
+          isAuthorBlocked(r.reposterId) ||
+          // A muted author's reposts stay out too: muting someone must not
+          // leave their 「○○さんがおすすめしました」 in the feed. (Their
+          // own works are already out through isDiscoverableForViewer, and
+          // a followed author's own work keeps its place above.)
+          (!isOwnAuthor(r.reposterId) && isAuthorMuted(r.reposterId))) {
         continue;
       }
       final work = byId(r.workId);
@@ -3082,16 +3220,17 @@ class CommunityService extends ChangeNotifier {
       notifyListeners();
       return true;
     }
-    return _repostToggles.during(
-      workId,
-      () => _toggleSocial(
-        isOn: isOn,
-        set: (on) {
-          _repostToggles.set(workId, on);
-          set(on);
-        },
-        send: (client) => client.toggleRepost(workId),
-      ),
+    final revision = _accountRevision;
+    return _toggleSocial(
+      queue: _repostToggles,
+      id: workId,
+      isOn: isOn,
+      set: (on) {
+        _repostToggles.set(workId, on);
+        set(on);
+      },
+      send: (client) => client.toggleRepost(workId),
+      revision: revision,
     );
   }
 
@@ -3175,27 +3314,63 @@ class CommunityService extends ChangeNotifier {
 /// from the server may not have taken in yet. A toggle still on its way when
 /// a read starts may be missing from what comes back, so what the viewer
 /// chose last stays until the next fresh read ([settle]).
+/// One burst of rapid toggles of the same id under one account.
+class _ToggleRun {
+  _ToggleRun(this.base);
+  final bool base;
+  bool? serverOn;
+  int pending = 0;
+}
+
 class _LocalToggles {
   final Map<String, bool> _latest = {};
   final Map<String, int> _onTheirWay = {};
+  final Map<String, Future<void>> _queues = {};
+  final Map<String, _ToggleRun> _runs = {};
   int _generation = 0;
 
-  /// Runs the toggle of [id], counting it as on its way until it ends.
-  Future<T> during<T>(String id, Future<T> Function() toggle) async {
+  /// The burst [id] is in under [revision], starting one from [base] (the
+  /// state before its first tap) when none is running.
+  _ToggleRun runFor(String id, int revision, {required bool base}) =>
+      _runs.putIfAbsent('$revision:$id', () => _ToggleRun(base));
+
+  void endRun(String id, int revision, _ToggleRun run) {
+    if (identical(_runs['$revision:$id'], run)) {
+      _runs.remove('$revision:$id');
+    }
+  }
+
+  /// Sends the toggle of [id] after any toggle of the same id already on
+  /// its way, counting it as on its way until it ends. The taps
+  /// themselves are applied at once by the caller; only the sends queue.
+  Future<T> during<T>(String id, Future<T> Function() toggle) {
     final generation = _generation;
     _onTheirWay.update(id, (n) => n + 1, ifAbsent: () => 1);
-    try {
-      return await toggle();
-    } finally {
-      if (generation == _generation) {
-        final left = (_onTheirWay[id] ?? 1) - 1;
-        if (left > 0) {
-          _onTheirWay[id] = left;
-        } else {
-          _onTheirWay.remove(id);
+    Future<T> run() async {
+      try {
+        return await toggle();
+      } finally {
+        if (generation == _generation) {
+          final left = (_onTheirWay[id] ?? 1) - 1;
+          if (left > 0) {
+            _onTheirWay[id] = left;
+          } else {
+            _onTheirWay.remove(id);
+          }
         }
       }
     }
+
+    final previous = _queues[id];
+    final Future<T> result = previous == null
+        ? run()
+        : previous.then((_) => run());
+    final tail = result.then<void>((_) {}, onError: (Object _) {});
+    _queues[id] = tail;
+    tail.then((_) {
+      if (identical(_queues[id], tail)) _queues.remove(id);
+    });
+    return result;
   }
 
   /// [id] is now on ([on]) on this device.
@@ -3234,6 +3409,9 @@ class _LocalToggles {
     _generation++;
     _latest.clear();
     _onTheirWay.clear();
+    // Queued toggles still run (their account check makes them no-ops for
+    // the next account); dropping the queue here would let a new toggle
+    // overtake one still on its way.
   }
 }
 

@@ -437,29 +437,50 @@ class _CommunityScreenState extends State<CommunityScreen>
         };
     if (!hasMore && _visiblePageCounts[tab] >= loaded) return;
     _pagingTabs[tab] = true;
+    // What this page belongs to: if the viewer changes the search, the
+    // ranking period/sort or the side while it loads, the reply is for the
+    // old list and must not widen the new list's first page.
+    final condition = (
+      _searchQuery,
+      _tagSearchMode,
+      _tagExactMatch,
+      _period,
+      _sort,
+      _sortAscending,
+      _side,
+    );
     Future<void>(() async {
+      var loadedPage = !hasMore;
       try {
         if (hasMore) {
-          switch (tab) {
-            case 0:
-              await service.loadMoreLatest();
-            case 1:
-              await service.loadMoreRanking(
-                _apiRankingPeriod,
-                ascending: _ascendingRankingScore,
-                sortBookmarks: true,
-              );
-            case 2:
-              await service.loadMoreFollowingFeed();
-            case 3:
-              if (service.searchReady) {
-                await service.loadMoreSearch();
-              } else {
-                await service.loadMoreLatest();
-              }
-          }
+          loadedPage = switch (tab) {
+            0 => await service.loadMoreLatest(),
+            1 => await service.loadMoreRanking(
+              _apiRankingPeriod,
+              ascending: _ascendingRankingScore,
+              sortBookmarks: _sort != _RankingSort.reposts,
+            ),
+            2 => await service.loadMoreFollowingFeed(),
+            _ =>
+              service.searchReady
+                  ? await service.loadMoreSearch()
+                  : await service.loadMoreLatest(),
+          };
         }
-        if (mounted) {
+        // A failed page (offline) does not widen the list either: the
+        // footer stays so the viewer can try again from the same place.
+        if (mounted &&
+            loadedPage &&
+            condition ==
+                (
+                  _searchQuery,
+                  _tagSearchMode,
+                  _tagExactMatch,
+                  _period,
+                  _sort,
+                  _sortAscending,
+                  _side,
+                )) {
           setState(() => _visiblePageCounts[tab] += CommunityService.pageSize);
         }
       } finally {
@@ -660,7 +681,13 @@ class _CommunityScreenState extends State<CommunityScreen>
   /// back to "not specified" and an entry with no query at all is dropped.
   static Map<String, dynamic>? _sanitizeSearchEntry(Map<dynamic, dynamic> raw) {
     String text(String key) => raw[key] is String ? raw[key] as String : '';
-    final query = text('query');
+    // The search field takes at most 200 characters; a longer stored query
+    // (damaged or from an older build) is cut to what the field can hold
+    // instead of being sent whole.
+    final rawQuery = text('query');
+    final query = rawQuery.characters.length > 200
+        ? rawQuery.characters.take(200).toString()
+        : rawQuery;
     // A saved entry may hold filters only (empty query); drop just the
     // entries with neither a query nor a name to show.
     if (query.trim().isEmpty && text('name').trim().isEmpty) return null;
@@ -800,6 +827,14 @@ class _CommunityScreenState extends State<CommunityScreen>
     }
     final snapshot = Map<String, dynamic>.from(item);
     snapshot['name'] = snapshot['query'] as String? ?? '';
+    // Rapid taps on the save icon used to fill the saved list with copies
+    // of the same search. The same criteria are saved only once.
+    bool sameCriteria(Map<String, dynamic> a, Map<String, dynamic> b) {
+      final keys = {...a.keys, ...b.keys}..remove('name');
+      return keys.every((key) => a[key] == b[key]);
+    }
+
+    if (_savedSearches.any((saved) => sameCriteria(saved, snapshot))) return;
     setState(() => _savedSearches.add(snapshot));
     await _persistSavedSearches();
   }
@@ -1776,7 +1811,9 @@ class _CommunityScreenState extends State<CommunityScreen>
                         child: TextField(
                           key: const Key('communitySearchInput'),
                           controller: _searchController,
+                          maxLength: 200,
                           decoration: InputDecoration(
+                            counterText: '',
                             hintText: _tagSearchMode
                                 ? l10n.communityTagSearchHint
                                 : l10n.communitySearchHint,
@@ -2107,8 +2144,10 @@ class _CommunityScreenState extends State<CommunityScreen>
                           child: TextField(
                             key: const Key('communityHeaderSearchInput'),
                             controller: _searchController,
+                            maxLength: 200,
                             textAlignVertical: TextAlignVertical.center,
                             decoration: InputDecoration(
+                              counterText: '',
                               hintText: _tagSearchMode
                                   ? l10n.communityTagSearchHint
                                   : l10n.communitySearchHint,
@@ -3105,16 +3144,23 @@ class _CommunityScreenState extends State<CommunityScreen>
     int tab, {
     required bool plazaEmpty,
   }) {
-    if (!plazaEmpty || _searchQuery.trim().isNotEmpty) {
+    final rankingFailed = tab == 1 && service.rankingError != null;
+    final rankingLoading = tab == 1 && service.isFetchingRanking;
+    if (!rankingFailed &&
+        !rankingLoading &&
+        (!plazaEmpty || _searchQuery.trim().isNotEmpty)) {
       return _buildSearchEmptyState(l10n, tab);
     }
     final scheme = Theme.of(context).colorScheme;
     final connected = service.isBackendConnected;
-    final failed = connected && service.lastError != null && !service.isLoading;
+    final failed =
+        rankingFailed ||
+        (connected && service.lastError != null && !service.isLoading);
     final loading =
-        connected &&
-        !failed &&
-        (service.isLoading || !service.hasFetchedLatest);
+        rankingLoading ||
+        (connected &&
+            !failed &&
+            (service.isLoading || !service.hasFetchedLatest));
     final title = loading
         ? l10n.communityPlazaLoading
         : failed
@@ -3214,6 +3260,47 @@ class _CommunityScreenState extends State<CommunityScreen>
   /// 縦画面）にだけ作品があるときは「この一覧に縦画面の作品はありません」と
   /// 言い、切り替えるボタンを下（[_pageFooter]）に出す。
   Widget _buildSearchEmptyState(AppLocalizations l10n, int tab) {
+    final service = context.read<CommunityService>();
+    // A search still on its way, or one that failed (offline), is not
+    // "no results": say so, and offer the retry in place.
+    if (tab == 3 && (service.isSearching || service.searchError != null)) {
+      final failed = !service.isSearching;
+      final scheme = Theme.of(context).colorScheme;
+      return Padding(
+        key: Key(
+          failed ? 'communitySearchLoadFailed' : 'communitySearchLoading',
+        ),
+        padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              EmptyStateIcon(
+                icon: failed ? Icons.cloud_off_outlined : Icons.hourglass_empty,
+              ),
+              const SizedBox(height: 12),
+              emptyStateText(
+                context,
+                failed
+                    ? l10n.communityPlazaLoadFailedTitle
+                    : l10n.communityPlazaLoading,
+                keepLastPhrase: true,
+                style: TextStyle(color: scheme.onSurfaceVariant),
+              ),
+              if (failed) ...[
+                const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  key: const Key('communitySearchRetry'),
+                  onPressed: () => _refreshTab(3),
+                  icon: const Icon(Icons.refresh),
+                  label: Text(l10n.communityRetry),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
     final query = _searchQuery.trim();
     final filtered = _narrowsByFilters;
     final onlyOtherSide = _tabWorks(
@@ -3473,6 +3560,7 @@ class _ContentFilterDialogState extends State<_ContentFilterDialog> {
     required String keyPrefix,
     required List<_MuteEntry> entries,
     required String emptyLabel,
+    required int maxLength,
   }) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
@@ -3535,9 +3623,11 @@ class _ContentFilterDialogState extends State<_ContentFilterDialog> {
                           onFieldSubmitted: (_) => _finishEditing(entry),
                           onTapOutside: (_) => _finishEditing(entry),
                           maxLines: 1,
+                          maxLength: maxLength,
                           textInputAction: TextInputAction.done,
                           decoration: InputDecoration(
                             isDense: true,
+                            counterText: '',
                             hintText: title,
                             border: const OutlineInputBorder(),
                           ),
@@ -3952,6 +4042,10 @@ class _ContentFilterDialogState extends State<_ContentFilterDialog> {
                   keyPrefix: 'communityMutedWords',
                   entries: _words,
                   emptyLabel: l10n.communityMutedWordsEmpty,
+                  // A work title is at most 100 characters, so a longer
+                  // word could never match (and a pasted essay would be
+                  // checked against every title).
+                  maxLength: 100,
                 ),
                 const SizedBox(height: 12),
                 _section(
@@ -3960,6 +4054,8 @@ class _ContentFilterDialogState extends State<_ContentFilterDialog> {
                   keyPrefix: 'communityMutedTags',
                   entries: _tags,
                   emptyLabel: l10n.communityMutedTagsEmpty,
+                  // Tags themselves are at most 30 characters.
+                  maxLength: 30,
                 ),
                 const SizedBox(height: 12),
                 hideAiSwitch,

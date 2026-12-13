@@ -168,4 +168,34 @@ describe("latest/search public metadata privacy", () => {
       authors["author-" + a] = before;
     }
   });
+
+  it("a term that is only # matches nothing, and a damaged authorId cannot stall paging", async () => {
+    const caughtUp = send.getMockImplementation()!;
+    send.mockImplementation(async (cmd: unknown) => cmd instanceof QueryCommand
+      ? { Items: [work(a, "public"), work(c, "unlisted")] }
+      : caughtUp(cmd));
+    // "#" alone used to match every title on the server while the app
+    // filtered every reply out, paging through the whole plaza empty.
+    expect(body(await getLatestWorks(event("#"))).works).toEqual([]);
+    expect(body(await getLatestWorks(event('""'))).works).toEqual([]);
+    expect(body(await getLatestWorks(event("-# current"))).works
+      .map((w: any) => w.workId)).toEqual([a, c]);
+
+    // An authorId too long for the profile reader: the name is unknown,
+    // the work is still decided by its title, and no cursor repeats.
+    const damaged = { ...work(a, "public"), authorId: "x".repeat(65) };
+    send.mockImplementation(async (cmd: unknown) => {
+      if (cmd instanceof QueryCommand) return { Items: [damaged] };
+      if (cmd instanceof BatchGetCommand && workKeys(cmd).length) {
+        return { Responses: { test: [damaged] } };
+      }
+      return caughtUp(cmd);
+    });
+    const byTitle = body(await getLatestWorks(event("current")));
+    expect(byTitle.works.map((w: any) => w.workId)).toEqual([a]);
+    expect(byTitle.nextCursor).toBeNull();
+    const byAuthor = body(await getLatestWorks(event("creator")));
+    expect(byAuthor.works).toEqual([]);
+    expect(byAuthor.nextCursor).toBeNull();
+  });
 });

@@ -437,6 +437,29 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
   void _showAddTagDialog(CommunityService communityService, String workId) {
     final l10n = AppLocalizations.of(context)!;
     final controller = TextEditingController();
+    // What the work already carries (the owner's private copy included):
+    // an empty or duplicate tag used to close the dialog and silently do
+    // nothing, so OK stays disabled until the tag can actually be added.
+    final existingTags = <String>{
+      ...?communityService.byId(workId)?.tags,
+      if (_ownerOnlyWork?.id == workId) ..._ownerOnlyWork!.tags,
+    };
+    bool canAdd() {
+      final tag = controller.text.trim();
+      return tag.isNotEmpty && !existingTags.contains(tag);
+    }
+
+    void submit(BuildContext ctx) {
+      if (!canAdd()) return;
+      Navigator.pop(ctx);
+      _applyTagAction(
+        communityService,
+        workId,
+        CommunityTagAction.add,
+        controller.text,
+      );
+    }
+
     showDialog(
       context: context,
       builder: (ctx) => DisposeOnUnmount(
@@ -445,38 +468,29 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
           insetPadding: typingDialogInsetPadding(ctx),
           title: Text(l10n.communityAddTagDialogTitle),
           content: TextField(
+            key: const Key('communityAddTagInput'),
             controller: controller,
             autofocus: true,
             autofillHints: const <String>[],
+            maxLength: 30,
             decoration: InputDecoration(
               hintText: l10n.communityAddTagDialogHint,
+              counterText: '',
             ),
-            onSubmitted: (v) {
-              Navigator.pop(ctx);
-              _applyTagAction(
-                communityService,
-                workId,
-                CommunityTagAction.add,
-                v,
-              );
-            },
+            onSubmitted: (_) => submit(ctx),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
               child: Text(l10n.commonCancel),
             ),
-            FilledButton(
-              onPressed: () {
-                Navigator.pop(ctx);
-                _applyTagAction(
-                  communityService,
-                  workId,
-                  CommunityTagAction.add,
-                  controller.text,
-                );
-              },
-              child: Text(l10n.commonOk),
+            ListenableBuilder(
+              listenable: controller,
+              builder: (context, _) => FilledButton(
+                key: const Key('communityAddTagOk'),
+                onPressed: canAdd() ? () => submit(ctx) : null,
+                child: Text(l10n.commonOk),
+              ),
             ),
           ],
         ),
