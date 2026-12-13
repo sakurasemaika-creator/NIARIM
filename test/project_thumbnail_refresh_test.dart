@@ -81,33 +81,37 @@ void main() {
       expect(File(second).existsSync(), isFalse);
 
       // 以前の版で複製した作品のように、ほかの作品が同じファイルを指して
-      // いる間は消さない。
-      await service.importSharedProject(
-        NiaproData(
-          project: service.projects
-              .firstWhere((p) => p.id == project.id)
-              .copyWith(id: 'ignored', thumbnailPath: third),
-          scenes: const [],
-          tileData: const {},
-        ),
+      // いる間は消さない。その状態は保存ファイルにだけ残る（今の複製は
+      // 自分のコピーを持ち、共有の取り込みは送信側の表紙のパスを引き継が
+      // ない）ので、複製の保存データを書き換えて読み直して作る。
+      await NiaproSerializer.save(
+        project: copy.copyWith(thumbnailPath: third),
+        scenes: service.scenesOf(copy.id),
+        tileManager: service.tileManagerOf(copy.id),
+      );
+      final restored = ProjectService();
+      addTearDown(restored.dispose);
+      await restored.init();
+      String? restoredThumb() =>
+          restored.projects.firstWhere((p) => p.id == project.id).thumbnailPath;
+      expect(
+        restored.projects.firstWhere((p) => p.id == copy.id).thumbnailPath,
+        third,
       );
       await Future<void>.delayed(const Duration(milliseconds: 2));
-      await service.generateAndSaveThumbnail(project.id);
-      expect(thumb(), isNot(third));
+      await restored.generateAndSaveThumbnail(project.id);
+      expect(restoredThumb(), isNot(third));
       expect(File(third).existsSync(), isTrue);
 
       // 複製元を完全に削除しても、同じファイルを指していた作品の絵は
       // その作品のフォルダへ写して残す。
-      final sharer = service.projects.firstWhere(
-        (p) => p.thumbnailPath == third,
-      );
-      await service.deleteProject(project.id);
-      await service.permanentDelete(project.id);
-      final kept = service.projects
-          .firstWhere((p) => p.id == sharer.id)
+      await restored.deleteProject(project.id);
+      await restored.permanentDelete(project.id);
+      final kept = restored.projects
+          .firstWhere((p) => p.id == copy.id)
           .thumbnailPath;
       expect(kept, isNotNull);
-      expect(kept, contains(sharer.id));
+      expect(kept, contains(copy.id));
       expect(File(kept!).existsSync(), isTrue);
       expect(File(third).existsSync(), isFalse);
     });

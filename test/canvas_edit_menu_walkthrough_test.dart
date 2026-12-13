@@ -416,7 +416,10 @@ void main() {
     // 見出しに出すので、パネルの外にある）。
     Future<void> prompt(String label) async {
       await tester.tap(find.byKey(const ValueKey('color-adjust-save-menu')));
-      await settle(tester, 3);
+      // メニューの開くアニメーション（300ms）が終わるまで待つ。途中で
+      // 押すと、最後の項目（演出フィルターに追加する）はまだ切り取られた
+      // 範囲の外にあってtapが当たらない（実機では見えてから押す）。
+      await settle(tester, 6);
       await tester.tap(find.text(label).last);
       await settle(tester, 4);
     }

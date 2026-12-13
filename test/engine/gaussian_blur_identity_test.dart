@@ -8,8 +8,12 @@ import 'package:niarim/engine/filter_engine.dart';
 /// it stands for: the normalised kernel of the radius, each output channel
 /// the sum of the kernel's taps in order (rows first, then columns, edges
 /// extending the outermost pixel), rounded.
-List<double> _kernel(int radius) {
-  final sigma = radius / 3.0;
+List<double> _kernel(double strength) {
+  // A fractional radius keeps its fraction in the sigma (the kernel spans
+  // the whole pixels it reaches); rounding it away made a scaled-down
+  // preview's unsharp mask vanish.
+  final radius = strength.ceil();
+  final sigma = strength / 3.0;
   final kernel = List<double>.generate(radius * 2 + 1, (i) {
     final x = i - radius;
     return math.exp(-(x * x) / (2 * sigma * sigma));
@@ -49,7 +53,7 @@ Uint8List _pass(
   return result;
 }
 
-Uint8List _reference(Uint8List data, int width, int height, int radius) {
+Uint8List _reference(Uint8List data, int width, int height, double radius) {
   final kernel = _kernel(radius);
   return _pass(
     _pass(data, width, height, kernel, rows: true),
@@ -196,7 +200,7 @@ void main() {
         ]) {
           expect(
             engine.applyGaussianBlur(data, width, height, radius.toDouble()),
-            _reference(data, width, height, radius),
+            _reference(data, width, height, radius.toDouble()),
             reason: '${width}x$height, radius $radius',
           );
         }
@@ -244,7 +248,7 @@ void main() {
     final data = _picture(48, 32, 7);
     expect(
       engine.applyGaussianBlurSigma(data, 48, 32, 2.5),
-      _reference(data, 48, 32, 8),
+      _reference(data, 48, 32, 7.5),
     );
   });
 }

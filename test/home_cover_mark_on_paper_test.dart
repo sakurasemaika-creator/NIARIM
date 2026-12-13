@@ -119,7 +119,16 @@ void main() {
           );
           final saved = await m.projects.createOutgoingShare(project: project);
           final data = await NiaproSerializer.loadShare(saved.path);
-          await m.projects.importSharedProject(data);
+          // 取り込むとこの端末で表紙が作られるので、ふつうの受け取った
+          // 作品には絵（用紙の色）が出て印は出ない。印が出るのは表紙
+          // なしを選んだ作品なので、その形で取り込む。
+          await m.projects.importSharedProject(
+            NiaproData(
+              project: data.project.copyWith(thumbnailMode: 'none'),
+              scenes: data.scenes,
+              tileData: data.tileData,
+            ),
+          );
         }
       });
       await m.frames(4);

@@ -1164,9 +1164,15 @@ class FilterEngine {
     int height,
     double strength,
   ) {
-    final radius = strength.round().clamp(1, kMaxBlurRadius);
-    if (radius > 20) return _boxGaussian(data, width, height, radius / 3.0);
-    final kernel = _gaussianKernel(radius);
+    // A fractional radius keeps its fraction in the kernel's sigma: scaled
+    // previews pass radii like 1.32, and rounding that to 1 (sigma 1/3, a
+    // near-identity kernel) made an unsharp mask's sample picture look
+    // untouched. Integer radii are unchanged.
+    final radius = strength.ceil().clamp(1, kMaxBlurRadius);
+    if (radius > 20) {
+      return _boxGaussian(data, width, height, strength / 3.0);
+    }
+    final kernel = _gaussianKernel(radius, sigma: strength / 3.0);
     final tmp = _convolveH(data, width, height, kernel);
     return _convolveV(tmp, width, height, kernel);
   }
@@ -3442,11 +3448,11 @@ class FilterEngine {
 
   // ─── ヘルパー ─────────────────────────────────────────────────────────
 
-  List<double> _gaussianKernel(int radius) {
-    final sigma = radius / 3.0;
+  List<double> _gaussianKernel(int radius, {double? sigma}) {
+    final s = sigma ?? radius / 3.0;
     final kernel = List<double>.generate(radius * 2 + 1, (i) {
       final x = i - radius;
-      return math.exp(-(x * x) / (2 * sigma * sigma));
+      return math.exp(-(x * x) / (2 * s * s));
     });
     final sum = kernel.fold(0.0, (a, b) => a + b);
     return kernel.map((v) => v / sum).toList();
