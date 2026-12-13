@@ -74,7 +74,8 @@ class _RewardAds extends AdvertisingService {
   Future<RewardedAdResult> showRewardedCoinAd({
     required String adUnitId,
     required String customData,
-  }) async => result;
+    bool Function()? shouldShow,
+  }) async => (shouldShow?.call() ?? true) ? result : RewardedAdResult.notShown;
 }
 
 class _ExchangeApi extends CommunityApi {

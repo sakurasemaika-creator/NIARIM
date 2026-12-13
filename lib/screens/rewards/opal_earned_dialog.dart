@@ -451,6 +451,7 @@ class _OpalEarnedDialogState extends State<OpalEarnedDialog> {
       final result = await ads.showRewardedCoinAd(
         adUnitId: adUnit,
         customData: customData,
+        shouldShow: _sameOwner,
       );
       if (!_sameOwner()) {
         _leaveIfOwnerChanged();

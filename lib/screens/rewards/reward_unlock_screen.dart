@@ -93,12 +93,6 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
   bool _rewardBusy = false;
   bool _redeemBusy = false;
 
-  /// A dialog or sheet of this screen is open: tapping its button again
-  /// (or the button under it) must not stack a second one.
-  bool _reviewOpen = false;
-  bool _durationSheetOpen = false;
-  bool _historyOpen = false;
-
   /// The debit request itself is in flight (after the confirmation): the
   /// redeem button shows its spinner only then, not while the quote loads
   /// or the confirmation dialog waits for the user.
@@ -411,28 +405,22 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
     }
   }
 
-  Future<void> _showCoinHistory() async {
-    if (_historyOpen) return;
+  void _showCoinHistory() {
     final auth = context.read<GoogleAuthService>();
     final owner = auth.account?.id;
     final api = context.read<CommunityService>().api;
     if (owner == null || api == null) return;
-    _historyOpen = true;
-    try {
-      await showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        builder: (_) => CoinHistorySheet(
-          ownerId: owner,
-          accountChanges: auth,
-          currentAccountId: () => auth.account?.id,
-          fetchPage: ({String? cursor, int limit = 20}) =>
-              api.myCoinHistory(cursor: cursor, limit: limit),
-        ),
-      );
-    } finally {
-      _historyOpen = false;
-    }
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => CoinHistorySheet(
+        ownerId: owner,
+        accountChanges: auth,
+        currentAccountId: () => auth.account?.id,
+        fetchPage: ({String? cursor, int limit = 20}) =>
+            api.myCoinHistory(cursor: cursor, limit: limit),
+      ),
+    );
   }
 
   Future<void> _watchRewardedAd() async {
@@ -468,13 +456,27 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
           invitation['offerVersion'] != offerVersion) {
         throw StateError('Missing server-issued rewarded ad session');
       }
+      final auth = context.read<GoogleAuthService>();
       final result = await ads.showRewardedCoinAd(
         adUnitId: adUnit,
         customData: customData,
+        shouldShow: () => mounted && auth.account?.id == accountId,
       );
       final completed = result == RewardedAdResult.rewarded;
-      if (!mounted ||
-          context.read<GoogleAuthService>().account?.id != accountId) {
+      if (completed) {
+        // Follow the settlement even if this screen was left or the
+        // account changed while the ad played: the server may still pay,
+        // and the wallet must be told. The watch itself stops if another
+        // account is signed in.
+        unawaited(
+          watchRewardedAdSettlement(
+            api: api,
+            nonce: customData.split('.').last,
+            stillSignedIn: () => auth.account?.id == accountId,
+          ),
+        );
+      }
+      if (!mounted || auth.account?.id != accountId) {
         return;
       }
       final t = RewardUnlockLabels.of(context);
@@ -487,20 +489,6 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
           }),
         ),
       );
-      if (completed) {
-        // Checked in the background so the next ad can start at once; it goes
-        // on when this tab is left. Once the server paid, the wallet is read
-        // again and the Opals screen announces the ad with its amount from
-        // the coin history.
-        final auth = context.read<GoogleAuthService>();
-        unawaited(
-          watchRewardedAdSettlement(
-            api: api,
-            nonce: customData.split('.').last,
-            stillSignedIn: () => auth.account?.id == accountId,
-          ),
-        );
-      }
     } catch (error) {
       if (mounted &&
           context.read<GoogleAuthService>().account?.id == accountId) {
@@ -566,10 +554,6 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
     ].join('\n\n');
     final period = coinUnlockDurationLabel(l10n, _duration);
     final amount = l10n.coinAmount(price);
-    final auth = context.read<GoogleAuthService>();
-    // Busy from before the dialog: a second tap must not stack a second
-    // confirmation for the same exchange.
-    setState(() => _redeemBusy = true);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -597,10 +581,10 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
     if (confirmed != true ||
         !mounted ||
         context.read<GoogleAuthService>().account?.id != accountId) {
-      if (mounted) setState(() => _redeemBusy = false);
       return;
     }
     setState(() {
+      _redeemBusy = true;
       _redeemInFlight = true;
       _rememberCombination(accountId, const [
         CoinUnlockTarget.fullPremium,
@@ -612,7 +596,6 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
         accountId: accountId,
         serverPriceVersion: priceVersion,
         months: months,
-        stillSignedIn: () => auth.account?.id == accountId,
       );
       if (!mounted ||
           context.read<GoogleAuthService>().account?.id != accountId) {
@@ -622,8 +605,9 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
         final done = _redeemedText(result, t['redemptionSuccess']);
         await _loadWallet(accountId);
         if (!mounted) return;
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: messageText(done)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: messageText(done)));
       }
     } catch (error) {
       if (mounted) {
@@ -741,14 +725,12 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
           CoinUnlockTarget.fullPremium,
         ], currentDuration);
       });
-      final auth = context.read<GoogleAuthService>();
       final response = await const CoinRedemptionAttemptStore().redeem(
         api: api,
         accountId: accountId,
         serverPriceVersion: version,
         duration: unit,
         quantity: quantity,
-        stillSignedIn: () => auth.account?.id == accountId,
       );
       if (!mounted ||
           context.read<GoogleAuthService>().account?.id != accountId) {
@@ -759,8 +741,9 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
         final done = _redeemedText(response, t['redemptionSuccess']);
         await _loadWallet(accountId);
         if (!mounted) return;
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: messageText(done)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: messageText(done)));
       }
     } catch (error) {
       if (mounted) {
@@ -872,7 +855,6 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
         _redeemInFlight = true;
         _rememberCombination(accountId, chosen, selectedDuration);
       });
-      final auth = context.read<GoogleAuthService>();
       final result = await const IndividualCoinRedemptionAttemptStore().redeem(
         api: api,
         accountId: accountId,
@@ -880,7 +862,6 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
         duration: duration,
         quantity: count,
         serverPriceVersion: version,
-        stillSignedIn: () => auth.account?.id == accountId,
       );
       if (!mounted ||
           context.read<GoogleAuthService>().account?.id != accountId) {
@@ -890,8 +871,9 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
         final done = _redeemedText(result, labels['redemptionSuccess']);
         await _loadWallet(accountId);
         if (!mounted) return;
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: messageText(done)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: messageText(done)));
       }
     } catch (error) {
       if (mounted) {
@@ -1145,16 +1127,7 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
   /// ends, and which running ones move past it. The server decides the
   /// actual times when exchanging.
   Future<void> _reviewSelections() async {
-    if (_selected.isEmpty || _reviewOpen) return;
-    _reviewOpen = true;
-    try {
-      await _reviewSelectionsOnce();
-    } finally {
-      _reviewOpen = false;
-    }
-  }
-
-  Future<void> _reviewSelectionsOnce() async {
+    if (_selected.isEmpty) return;
     final t = RewardUnlockLabels.of(context);
     final l10n = AppLocalizations.of(context)!;
     final premium = context.read<PremiumService>();
@@ -1237,20 +1210,6 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
       }
     }
     final lines = [done];
-    // Benefits the bought time moved past itself end later than before:
-    // say their new end too, not only the bought items'.
-    if (result['movedByTarget'] is Map) {
-      for (final e in (result['movedByTarget'] as Map).entries) {
-        if (e.key is String && e.value is int && !ends.containsKey(e.key)) {
-          lines.add(
-            l10n.rewardUnlockRedeemedUntil(
-              t[e.key as String],
-              DateTime.fromMillisecondsSinceEpoch(e.value as int),
-            ),
-          );
-        }
-      }
-    }
     for (final e in ends.entries) {
       final end = DateTime.fromMillisecondsSinceEpoch(e.value);
       final since = starts[e.key];
@@ -1267,16 +1226,6 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
   }
 
   Future<void> _chooseDuration(RewardUnlockLabels t) async {
-    if (_durationSheetOpen) return;
-    _durationSheetOpen = true;
-    try {
-      await _chooseDurationOnce(t);
-    } finally {
-      _durationSheetOpen = false;
-    }
-  }
-
-  Future<void> _chooseDurationOnce(RewardUnlockLabels t) async {
     final l10n = AppLocalizations.of(context)!;
     final groups = <(String, List<CoinUnlockDuration>)>[
       (
@@ -1814,15 +1763,16 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
                           builder: (context, row) => Row(
                             children: [
                               if (row.maxWidth /
-                                      MediaQuery.textScalerOf(context)
-                                          .scale(1) >=
+                                      MediaQuery.textScalerOf(
+                                        context,
+                                      ).scale(1) >=
                                   232) ...[
                                 Icon(
                                   Icons.schedule,
                                   size: 22,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
                                 ),
                                 const SizedBox(width: 16),
                               ],
@@ -1843,9 +1793,9 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
                                     key: const Key('rewardDurationButton'),
                                     child: Text(
                                       coinUnlockDurationLabel(l10n, _duration),
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleSmall,
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.titleSmall,
                                     ),
                                   ),
                                 ),
@@ -1854,9 +1804,9 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
                               Icon(
                                 Icons.chevron_right_rounded,
                                 size: 20,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
                               ),
                             ],
                           ),
@@ -1947,9 +1897,9 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
                                     ? l10n.coinAmount(quote.requiredCoins)
                                     : l10n.coinAmount(referenceTotal),
                                 key: const Key('rewardTotalCoins'),
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .headlineSmall,
+                                style: Theme.of(
+                                  context,
+                                ).textTheme.headlineSmall,
                               ),
                             ),
                           ),

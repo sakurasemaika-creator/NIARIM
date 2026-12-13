@@ -68,7 +68,7 @@ describe("JST recurring login mission catalog", () => {
     const update = send.mock.calls[1][0] as UpdateCommand;
     expect(update.input.Key?.pk).toBe("USER#Nowner");
     expect(update.input.Key?.sk).toBe("RECURRING_MISSIONS_STATE_V1");
-    expect(update.input.ConditionExpression).toContain("lastVisitedDay < :day");
+    expect(update.input.ConditionExpression).toContain("lastVisitedDay <> :day");
     expect(update.input.ExpressionAttributeValues?.[":weekDays"]).toBe(1);
   });
   it("same-day repeat is read-only", async () => {
@@ -98,6 +98,27 @@ describe("JST recurring login mission catalog", () => {
     expect(retry.input.ExpressionAttributeValues?.[":weekMask"]).toBe(1);
     expect(retry.input.ConditionExpression).toContain("weekClaimedMask = :oldWeekMask");
     expect(retry.input.ConditionExpression).toContain("monthClaimedMask = :oldMonthMask");
+  });
+  it("repairs a damaged future last-visited day instead of refusing forever", async () => {
+    send.mockResolvedValueOnce({Item:{
+      itemType:RECURRING_MISSION_STATE_TYPE,lastVisitedDay:"9999-12-31",
+      weekKey:"9999-12-27",weekDays:99,weekClaimedMask:0xffff,
+      monthKey:"9999-12",monthDays:99,monthClaimedMask:0xffff,
+    }}).mockResolvedValueOnce({});
+    await recordRecurringLoginVisit("Nowner");
+    expect(send).toHaveBeenCalledTimes(2);
+    const update=send.mock.calls[1][0] as UpdateCommand;
+    expect(update.input.ExpressionAttributeValues?.[":day"])
+      .toBe(recurringPeriodKeys().day);
+    expect(update.input.ExpressionAttributeValues?.[":weekDays"]).toBe(1);
+  });
+  it("caps damaged counters and masks at what a period can hold", () => {
+    const state=normalizeRecurringState({
+      itemType:RECURRING_MISSION_STATE_TYPE,weekDays:99,
+      weekClaimedMask:0xffff,monthDays:99,monthClaimedMask:0xffff,
+    });
+    expect(state).toMatchObject({weekDays:7,weekClaimedMask:0b111,
+      monthDays:31,monthClaimedMask:0b111});
   });
   it("GET returns account-scoped status and never credits coins", async () => {
     const period=recurringPeriodKeys();

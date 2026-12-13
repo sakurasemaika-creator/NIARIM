@@ -40,10 +40,17 @@ class _LoginBonusPanelState extends State<LoginBonusPanel> {
   CommunityApi? _api;
   Future<Map<String, dynamic>>? _future;
   final Set<String> _busy = {};
+  // Claim tokens: a claim from before an A→B→A account switch must not
+  // clear the busy mark (or reload over) the claim that replaced it.
+  final Map<String, int> _busyTokens = {};
+  int _nextBusyToken = 0;
 
   // Visits are registered only when entering the Works Plaza
   // (CommunityScreen); opening this panel must not register one.
-  Future<Map<String, dynamic>> _load(CommunityApi api) => api.myLoginBonus();
+  // ignore(): the FutureBuilder subscribes next frame, so an instantly
+  // failing load must not surface as an unhandled error first.
+  Future<Map<String, dynamic>> _load(CommunityApi api) =>
+      api.myLoginBonus()..ignore();
 
   @override
   void didChangeDependencies() {
@@ -63,6 +70,8 @@ class _LoginBonusPanelState extends State<LoginBonusPanel> {
     if (owner == null || api == null) return;
     final key = '$kind${goal ?? 0}';
     if (_busy.contains(key)) return;
+    final token = ++_nextBusyToken;
+    _busyTokens[key] = token;
     setState(() => _busy.add(key));
     try {
       final result = await OpalCreditJournal.instance.claim(
@@ -136,7 +145,10 @@ class _LoginBonusPanelState extends State<LoginBonusPanel> {
         );
       }
     } finally {
-      if (mounted && owner == _owner && identical(api, _api)) {
+      if (mounted &&
+          owner == _owner &&
+          identical(api, _api) &&
+          _busyTokens[key] == token) {
         setState(() {
           _busy.remove(key);
           _future = _load(api);

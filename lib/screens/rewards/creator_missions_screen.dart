@@ -68,6 +68,13 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
   bool _moreBusy = false;
   bool _bulkBusy = false;
   int _bulkPanelGeneration = 0;
+  // Bumped when the list restarts (refresh or account change) so an
+  // in-flight page cannot append stale rows to the new list, and claim
+  // tokens so a claim from before an A→B→A switch cannot clear the busy
+  // mark of the claim that replaced it.
+  int _generation = 0;
+  final Map<String, int> _claimTokens = {};
+  int _nextClaimToken = 0;
 
   Future<Map<String, dynamic>> _fetch(CommunityApi api) async {
     final results = await Future.wait(<Future<Map<String, dynamic>>>[
@@ -83,7 +90,9 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
   }
 
   void _refresh(CommunityApi api) => setState(() {
-    _future = _fetch(api);
+    _generation++;
+    _moreBusy = false;
+    _future = _fetch(api)..ignore();
     _extraWorks.clear();
     _nextWorkCursor = null;
     _loadedExtraPage = false;
@@ -99,6 +108,8 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
     if (owner == null) return;
     final key = '$id:${workId ?? "account"}';
     if (_claimBusy.contains(key)) return;
+    final token = ++_nextClaimToken;
+    _claimTokens[key] = token;
     setState(() => _claimBusy.add(key));
     try {
       final receipt = await OpalCreditJournal.instance.claim(
@@ -170,7 +181,9 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
         _refresh(api);
       }
     } finally {
-      if (mounted) setState(() => _claimBusy.remove(key));
+      if (mounted && _claimTokens[key] == token) {
+        setState(() => _claimBusy.remove(key));
+      }
     }
   }
 
@@ -390,12 +403,19 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
         );
       }
     } finally {
-      if (mounted && context.read<GoogleAuthService>().account?.id == owner) {
+      if (mounted) {
+        // The busy mark is released even when the account changed during
+        // the bulk claim: it belongs to this screen, and leaving it set
+        // disabled "collect all" for the next account until the screen
+        // was recreated. Only the refresh stays owner-bound.
         setState(() {
           _bulkBusy = false;
           _bulkPanelGeneration++;
         });
-        _refresh(api);
+        if (context.read<GoogleAuthService>().account?.id == owner &&
+            identical(_api, api)) {
+          _refresh(api);
+        }
       }
     }
   }
@@ -404,14 +424,16 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
     if (_moreBusy) return;
     final owner = context.read<GoogleAuthService>().account?.id;
     if (owner == null) return;
+    final generation = _generation;
+    bool current() =>
+        mounted &&
+        generation == _generation &&
+        context.read<GoogleAuthService>().account?.id == owner &&
+        identical(_api, api);
     setState(() => _moreBusy = true);
     try {
       final data = await api.myWorkMissionAchievements(cursor: cursor);
-      if (!mounted ||
-          context.read<GoogleAuthService>().account?.id != owner ||
-          !identical(_api, api)) {
-        return;
-      }
+      if (!current()) return;
       setState(() {
         _extraWorks.addAll(
           (data['items'] as List? ?? const []).whereType<Map>().map(
@@ -422,7 +444,7 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
         _loadedExtraPage = true;
       });
     } catch (_) {
-      if (mounted && context.read<GoogleAuthService>().account?.id == owner) {
+      if (current()) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: messageText(
@@ -432,7 +454,7 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
         );
       }
     } finally {
-      if (mounted) setState(() => _moreBusy = false);
+      if (current()) setState(() => _moreBusy = false);
     }
   }
 
@@ -1052,11 +1074,13 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
       _owner = owner;
       _workId = widget.workId;
       _api = api;
+      _generation++;
+      _moreBusy = false;
       _extraWorks.clear();
       _nextWorkCursor = null;
       _loadedExtraPage = false;
       _claimBusy.clear();
-      _future = owner != null && api != null ? _fetch(api) : null;
+      _future = owner != null && api != null ? (_fetch(api)..ignore()) : null;
     }
     return Scaffold(
       appBar: widget.embedded

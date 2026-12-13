@@ -63,8 +63,12 @@ export async function visitMyLoginBonus(event: APIGatewayProxyEventV2) {
       UpdateExpression:
         "SET itemType = :type, lastVisitedDay = :day, updatedAt = :at " +
         "ADD totalDays :one",
+      // "<>" rather than "<": a stored day after today is a damaged row
+      // (the server clock never goes back), and recording today repairs
+      // it instead of conflicting on every later visit. Same-day repeats
+      // still fail the condition, so a day is never counted twice.
       ConditionExpression: "attribute_not_exists(pk) OR " +
-        "(itemType = :type AND lastVisitedDay < :day)",
+        "(itemType = :type AND (attribute_not_exists(lastVisitedDay) OR lastVisitedDay <> :day))",
       ExpressionAttributeValues: {
         ":type": ITEM_TYPE,":day":day,":at":new Date().toISOString(),":one":1,
       },

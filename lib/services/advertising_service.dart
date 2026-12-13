@@ -26,6 +26,11 @@ class AdvertisingService extends ChangeNotifier {
   // 同意フロー未実施・EEA等で同意未取得の間はfalseのままとし、
   // shouldShowAdsをfalseに固定して広告を一切表示しない。
   bool _canRequestAds = false;
+  // One rewarded ad at a time: the login double-reward dialog and the
+  // rewards screen can both offer one, and two loads racing would show
+  // two full-screen ads (the second session settling as an ordinary ad
+  // or not at all).
+  bool _rewardedInFlight = false;
 
   AdvertisingService({required this.premiumService});
 
@@ -127,14 +132,20 @@ class AdvertisingService extends ChangeNotifier {
   Future<RewardedAdResult> showRewardedCoinAd({
     required String adUnitId,
     required String customData,
+    // Checked again once the ad has loaded, before it is shown: a caller
+    // that was closed, left, or switched account while loading must not
+    // have a full-screen ad appear over whatever is on screen now.
+    bool Function()? shouldShow,
   }) async {
-    if (!canOfferRewardedAds ||
+    if (_rewardedInFlight ||
+        !canOfferRewardedAds ||
         !RegExp(r'^ca-app-pub-[0-9]{16}/[0-9]{10}$').hasMatch(adUnitId) ||
         !RegExp(
           r'^v[12][.]N[0-9a-f]{32}[.][0-9a-f-]{36}$',
         ).hasMatch(customData)) {
       return RewardedAdResult.notShown;
     }
+    _rewardedInFlight = true;
     final completed = Completer<RewardedAdResult>();
     var earned = false;
     final loadDeadline = Timer(const Duration(seconds: 20), () {
@@ -146,8 +157,11 @@ class AdvertisingService extends ChangeNotifier {
       rewardedAdLoadCallback: RewardedAdLoadCallback(
         onAdLoaded: (ad) async {
           loadDeadline.cancel();
-          if (completed.isCompleted) {
+          if (completed.isCompleted || !(shouldShow?.call() ?? true)) {
             ad.dispose();
+            if (!completed.isCompleted) {
+              completed.complete(RewardedAdResult.notShown);
+            }
             return;
           }
           try {
@@ -200,7 +214,7 @@ class AdvertisingService extends ChangeNotifier {
         }
       }),
     );
-    return completed.future;
+    return completed.future.whenComplete(() => _rewardedInFlight = false);
   }
 
   /// ロード済みバナー広告。未ロード・プレミアム時はnull（AdBannerWidgetが描画に使う）。

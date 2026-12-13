@@ -42,7 +42,10 @@ export async function recordRecurringLoginVisit(userId: string): Promise<
   // read. Compare both masks and retry rather than overwriting a paid claim.
   for (let attempt=0; attempt<3; attempt++) {
     const state = await loadState(userId);
-    if (state.lastVisitedDay >= period.day) return [];
+    // A stored day after today can only be a damaged row (the server clock
+    // never goes back): recording today repairs it instead of refusing
+    // every future visit.
+    if (state.lastVisitedDay === period.day) return [];
     const sameWeek = state.weekKey === period.week;
     const sameMonth = state.monthKey === period.month;
     try {
@@ -54,7 +57,7 @@ export async function recordRecurringLoginVisit(userId: string): Promise<
           "weekKey = :week, weekDays = :weekDays, weekClaimedMask = :weekMask, " +
           "monthKey = :month, monthDays = :monthDays, monthClaimedMask = :monthMask",
         ConditionExpression:
-          "(attribute_not_exists(lastVisitedDay) OR lastVisitedDay < :day) " +
+          "(attribute_not_exists(lastVisitedDay) OR lastVisitedDay <> :day) " +
           "AND (attribute_not_exists(weekClaimedMask) OR " +
           "weekClaimedMask = :oldWeekMask) " +
           "AND (attribute_not_exists(monthClaimedMask) OR " +

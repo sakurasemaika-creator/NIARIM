@@ -68,11 +68,13 @@ export function normalizeRecurringState(raw: Record<string, unknown> | undefined
   return {
     lastVisitedDay: key(raw.lastVisitedDay),
     weekKey: key(raw.weekKey),
-    weekDays: nonNegative(raw.weekDays),
-    weekClaimedMask: nonNegative(raw.weekClaimedMask),
+    // Counters and masks stay inside what a real period can hold, so a
+    // damaged row cannot push the next claim's mask out of range.
+    weekDays: Math.min(nonNegative(raw.weekDays),7),
+    weekClaimedMask: nonNegative(raw.weekClaimedMask)&0b111,
     monthKey: key(raw.monthKey),
-    monthDays: nonNegative(raw.monthDays),
-    monthClaimedMask: nonNegative(raw.monthClaimedMask),
+    monthDays: Math.min(nonNegative(raw.monthDays),31),
+    monthClaimedMask: nonNegative(raw.monthClaimedMask)&0b111,
   };
 }
 

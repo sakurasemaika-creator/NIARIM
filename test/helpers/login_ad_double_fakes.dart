@@ -180,7 +180,9 @@ class LoginAdDoubleAds extends AdvertisingService {
   Future<RewardedAdResult> showRewardedCoinAd({
     required String adUnitId,
     required String customData,
+    bool Function()? shouldShow,
   }) async {
+    if (!(shouldShow?.call() ?? true)) return RewardedAdResult.notShown;
     shown++;
     final result = results.isEmpty
         ? RewardedAdResult.rewarded

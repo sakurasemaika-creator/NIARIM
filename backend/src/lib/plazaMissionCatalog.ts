@@ -44,11 +44,14 @@ export function defaultPlazaState(): PlazaState {
 export function normalizePlazaState(raw?: Record<string,unknown>): PlazaState {
   if (!raw || raw.itemType!==PLAZA_MISSION_STATE_TYPE) return defaultPlazaState();
   const n=(x:unknown)=>typeof x==="number" && Number.isSafeInteger(x) && x>=0 ? x:0;
+  // Claimed masks only ever hold the catalogue's bits; a damaged row with
+  // extra bits must not make the next claim write an out-of-range mask.
+  const mask=(x:unknown,bits:number)=>n(x)&((1<<bits)-1);
   const s=(x:unknown)=>typeof x==="string"?x:"";
   return {version:n(raw.version),dayKey:s(raw.dayKey),weekKey:s(raw.weekKey),
     monthKey:s(raw.monthKey),daySeconds:n(raw.daySeconds),
     weekSeconds:n(raw.weekSeconds),monthSeconds:n(raw.monthSeconds),
-    dayMask:n(raw.dayMask),weekMask:n(raw.weekMask),monthMask:n(raw.monthMask),
+    dayMask:mask(raw.dayMask,4),weekMask:mask(raw.weekMask,3),monthMask:mask(raw.monthMask,3),
     sessionId:s(raw.sessionId),lastPulseMs:n(raw.lastPulseMs)};
 }
 export function plazaMissionEnabled() {
@@ -76,12 +79,19 @@ export function advancePlazaPulse(state:PlazaState, sessionId:string, nowMs:numb
   const daySame=state.dayKey===period.day;
   const weekSame=state.weekKey===period.week;
   const monthSame=state.monthKey===period.month;
+  // An interval straddling a JST boundary counts only its part inside the
+  // new period: a pulse at 00:01 after one at 23:59 must not credit the
+  // whole two minutes to the new day (or week, or month).
+  const sincePeriodStart=(key:string)=>
+    Math.max(0,Math.floor((nowMs-Date.parse(`${key}T00:00:00.000+09:00`))/1000));
+  const inPeriod=(same:boolean,key:string)=>
+    same?delta:Math.min(delta,sincePeriodStart(key));
   return {
     version:state.version+1,
     dayKey:period.day,weekKey:period.week,monthKey:period.month,
-    daySeconds:Math.min(86400,(daySame?state.daySeconds:0)+delta),
-    weekSeconds:Math.min(604800,(weekSame?state.weekSeconds:0)+delta),
-    monthSeconds:Math.min(2678400,(monthSame?state.monthSeconds:0)+delta),
+    daySeconds:Math.min(86400,(daySame?state.daySeconds:0)+inPeriod(daySame,period.day)),
+    weekSeconds:Math.min(604800,(weekSame?state.weekSeconds:0)+inPeriod(weekSame,period.week)),
+    monthSeconds:Math.min(2678400,(monthSame?state.monthSeconds:0)+inPeriod(monthSame,period.month)),
     dayMask:daySame?state.dayMask:0,
     weekMask:weekSame?state.weekMask:0,
     monthMask:monthSame?state.monthMask:0,

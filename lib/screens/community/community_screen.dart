@@ -142,14 +142,26 @@ class _CommunityScreenState extends State<CommunityScreen>
     final owner = context.read<GoogleAuthService?>()?.account?.id;
     final api = context.read<CommunityService>().api;
     if (owner == null || api == null) return;
+    // The pulse timer is also the retry for a login visit that failed
+    // (offline at entry) and for popups that arrived while another
+    // screen was on top.
+    _recordCumulativeLoginVisit(owner, api);
+    _showPendingPlazaCompletions(owner);
     _plazaPulseBusy = true;
     try {
       final result = await api.pulsePlazaMissions(_plazaSession);
       if (!mounted ||
-          !_plazaInForeground ||
-          !(ModalRoute.of(context)?.isCurrent ?? false) ||
           context.read<GoogleAuthService?>()?.account?.id != owner ||
           !identical(context.read<CommunityService>().api, api)) {
+        return;
+      }
+      if (!_plazaInForeground ||
+          !(ModalRoute.of(context)?.isCurrent ?? false)) {
+        // The server reports each achievement once; keep it for the
+        // return to the plaza instead of dropping the popup.
+        if ((result['newlyAchieved'] as List?)?.isNotEmpty ?? false) {
+          _pendingPlazaCompletions = (owner: owner, response: result);
+        }
         return;
       }
       // 累計ログインの達成と同じ知らせ（題・本文・ボタン）で、各行は
@@ -163,6 +175,69 @@ class _CommunityScreenState extends State<CommunityScreen>
   }
 
   String? _lastLoginVisitKey;
+  // A visit (or plaza achievement) whose popup could not be shown because
+  // another screen was on top when the answer arrived. The server reports
+  // a new day / achievement only once, so the answer is kept until the
+  // plaza is current again for the same account.
+  ({String owner, CommunityApi api, Map<String, dynamic> visit})?
+  _pendingLoginVisit;
+  ({String owner, Map<String, dynamic> response})? _pendingPlazaCompletions;
+  bool _showingLoginVisit = false;
+
+  void _showPendingPlazaCompletions(String owner) {
+    final pending = _pendingPlazaCompletions;
+    if (pending == null || pending.owner != owner || !mounted) return;
+    _pendingPlazaCompletions = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (mounted &&
+          (ModalRoute.of(context)?.isCurrent ?? false) &&
+          context.read<GoogleAuthService?>()?.account?.id == owner) {
+        await showPlazaMissionCompletions(context, pending.response);
+      } else {
+        _pendingPlazaCompletions ??= pending;
+      }
+    });
+  }
+
+  void _showPendingLoginVisit() {
+    final pending = _pendingLoginVisit;
+    if (pending == null || _showingLoginVisit || !mounted) return;
+    if (!(ModalRoute.of(context)?.isCurrent ?? false) ||
+        context.read<GoogleAuthService?>()?.account?.id != pending.owner ||
+        !identical(context.read<CommunityService>().api, pending.api)) {
+      return;
+    }
+    _pendingLoginVisit = null;
+    _showingLoginVisit = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        if (!mounted ||
+            !(ModalRoute.of(context)?.isCurrent ?? false) ||
+            context.read<GoogleAuthService?>()?.account?.id != pending.owner) {
+          _pendingLoginVisit ??= pending;
+          return;
+        }
+        // A new day's login bonus first (claiming shows the earned
+        // amount and the double-reward ad), then missions achieved by
+        // this visit, so the bonus screen always precedes the mission
+        // popup.
+        await showLoginBonusEntryDialog(
+          context,
+          owner: pending.owner,
+          api: pending.api,
+          visit: pending.visit,
+        );
+        if (mounted &&
+            (ModalRoute.of(context)?.isCurrent ?? false) &&
+            context.read<GoogleAuthService?>()?.account?.id == pending.owner) {
+          await showServerMissionCompletions(context, pending.visit);
+        }
+      } finally {
+        _showingLoginVisit = false;
+      }
+    });
+  }
+
   void _recordCumulativeLoginVisit(String? ownerId, CommunityApi? api) {
     if (ownerId == null || api == null) return;
     final today = DateTime.now()
@@ -171,7 +246,10 @@ class _CommunityScreenState extends State<CommunityScreen>
         .toIso8601String()
         .substring(0, 10);
     final key = '$ownerId/$today';
-    if (_lastLoginVisitKey == key) return;
+    if (_lastLoginVisitKey == key) {
+      _showPendingLoginVisit();
+      return;
+    }
     _lastLoginVisitKey = key;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted ||
@@ -181,26 +259,13 @@ class _CommunityScreenState extends State<CommunityScreen>
       }
       try {
         final visit = await api.visitLoginBonus();
-        if (mounted &&
-            (ModalRoute.of(context)?.isCurrent ?? false) &&
-            context.read<GoogleAuthService?>()?.account?.id == ownerId) {
-          // A new day's login bonus first (claiming shows the earned
-          // amount and the double-reward ad), then missions achieved by
-          // this visit, so the bonus screen always precedes the mission
-          // popup.
-          await showLoginBonusEntryDialog(
-            context,
-            owner: ownerId,
-            api: api,
-            visit: visit,
-          );
-          if (mounted &&
-              (ModalRoute.of(context)?.isCurrent ?? false) &&
-              context.read<GoogleAuthService?>()?.account?.id == ownerId) {
-            await showServerMissionCompletions(context, visit);
-          }
-        }
+        if (!mounted) return;
+        _pendingLoginVisit = (owner: ownerId, api: api, visit: visit);
+        _showPendingLoginVisit();
       } catch (error) {
+        // Offline at entry must not lose the day: forget the attempt so
+        // the next build or pulse (online again) records the visit.
+        if (_lastLoginVisitKey == key) _lastLoginVisitKey = null;
         debugPrint('Plaza cumulative visit recording unavailable: $error');
       }
     });

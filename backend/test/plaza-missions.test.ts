@@ -13,7 +13,7 @@ vi.mock("../src/lib/auth",()=>({
 }));
 import {
   PLAZA_MISSIONS,PLAZA_MISSION_STATE_TYPE,
-  advancePlazaPulse,plazaProgress,defaultPlazaState,
+  advancePlazaPulse,plazaProgress,defaultPlazaState,normalizePlazaState,
 } from "../src/lib/plazaMissionCatalog";
 import {recurringPeriodKeys} from "../src/lib/recurringMissionCatalog";
 import {
@@ -64,6 +64,27 @@ describe("plaza open-time low-value missions",()=>{
     expect(advancePlazaPulse(original,session+"n",now,p).daySeconds).toBe(0);
     expect(plazaProgress({...after,daySeconds:300},PLAZA_MISSIONS[0],p)
       .eligible).toBe(true);
+  });
+  it("credits only the part of an interval inside the new JST period",()=>{
+    // Last pulse 23:59 JST on Sunday 2026-11-08, next 00:01 on Monday:
+    // one minute belongs to the new day and week, both to the same month.
+    const before=Date.parse("2026-11-08T14:59:00Z");
+    const after=Date.parse("2026-11-08T15:01:00Z");
+    const p=recurringPeriodKeys(new Date(after));
+    const original={...defaultPlazaState(),sessionId:session,
+      lastPulseMs:before,dayKey:"2026-11-08",weekKey:"2026-11-02",
+      monthKey:"2026-11",daySeconds:600,weekSeconds:600,monthSeconds:600};
+    const next=advancePlazaPulse(original,session,after,p);
+    expect(next.daySeconds).toBe(60);
+    expect(next.weekSeconds).toBe(60);
+    expect(next.monthSeconds).toBe(720);
+  });
+  it("keeps damaged claimed masks inside the catalogue bits",()=>{
+    const state=normalizePlazaState({itemType:PLAZA_MISSION_STATE_TYPE,
+      dayMask:0xffff,weekMask:0xffff,monthMask:-1});
+    expect(state.dayMask).toBe(0b1111);
+    expect(state.weekMask).toBe(0b111);
+    expect(state.monthMask).toBe(0);
   });
   it("never lets a GET write a wallet or claim a prize",async()=>{
     const data=JSON.parse((await getMyPlazaMissions(req())).body??"{}");

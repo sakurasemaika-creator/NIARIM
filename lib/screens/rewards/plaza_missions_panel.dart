@@ -33,8 +33,15 @@ class _PlazaMissionsPanelState extends State<PlazaMissionsPanel> {
   CommunityApi? _api;
   Future<Map<String, dynamic>>? _state;
   final Set<String> _claiming = {};
+  final Map<String, int> _claimTokens = {};
+  int _nextClaimToken = 0;
 
   AppLocalizations get _l10n => appLocalizationsOf(context);
+
+  // The FutureBuilder only subscribes on the next frame; an instantly
+  // failing load would otherwise surface as an unhandled error first.
+  Future<Map<String, dynamic>> _loadState() =>
+      _api!.myPlazaMissions()..ignore();
 
   @override
   void didChangeDependencies() {
@@ -46,7 +53,7 @@ class _PlazaMissionsPanelState extends State<PlazaMissionsPanel> {
   void didUpdateWidget(covariant PlazaMissionsPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.refreshToken != widget.refreshToken && _api != null) {
-      _state = _api!.myPlazaMissions();
+      _state = _loadState();
     }
   }
 
@@ -57,7 +64,7 @@ class _PlazaMissionsPanelState extends State<PlazaMissionsPanel> {
       _owner = owner;
       _api = api;
       _claiming.clear();
-      _state = owner != null && api != null ? api.myPlazaMissions() : null;
+      _state = owner != null && api != null ? _loadState() : null;
     }
   }
 
@@ -71,6 +78,8 @@ class _PlazaMissionsPanelState extends State<PlazaMissionsPanel> {
       period: row['period'] as String? ?? 'day',
       seconds: (row['requiredSeconds'] as num?)?.toInt() ?? 0,
     );
+    final token = ++_nextClaimToken;
+    _claimTokens[id] = token;
     setState(() => _claiming.add(id));
     try {
       const sources = {OpalCreditSource.plazaMission};
@@ -108,7 +117,12 @@ class _PlazaMissionsPanelState extends State<PlazaMissionsPanel> {
         );
       }
     } catch (error) {
-      if (mounted) {
+      // A failure that lands after an account switch is not the new
+      // account's failure to announce.
+      if (mounted &&
+          identical(_api, api) &&
+          _owner == owner &&
+          context.read<GoogleAuthService>().account?.id == owner) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: messageText(
@@ -118,10 +132,13 @@ class _PlazaMissionsPanelState extends State<PlazaMissionsPanel> {
         );
       }
     } finally {
-      if (mounted && identical(_api, api) && _owner == owner) {
+      if (mounted &&
+          identical(_api, api) &&
+          _owner == owner &&
+          _claimTokens[id] == token) {
         setState(() {
           _claiming.remove(id);
-          _state = api.myPlazaMissions();
+          _state = _loadState();
         });
       }
     }
@@ -238,7 +255,12 @@ class _PlazaMissionsPanelState extends State<PlazaMissionsPanel> {
           child: FutureBuilder<Map<String, dynamic>>(
             future: _state,
             builder: (context, snapshot) {
-              if (!snapshot.hasData) {
+              // A failed reload keeps the old rows in the snapshot; it
+              // must still say so (with a retry) instead of silently
+              // presenting stale progress as current.
+              if (!snapshot.hasData ||
+                  (snapshot.hasError &&
+                      snapshot.connectionState == ConnectionState.done)) {
                 if (snapshot.hasError) {
                   return Row(
                     children: [
@@ -247,8 +269,9 @@ class _PlazaMissionsPanelState extends State<PlazaMissionsPanel> {
                       ),
                       IconButton(
                         tooltip: _l10n.creatorMissionRetry,
-                        onPressed: () =>
-                            setState(() => _state = _api!.myPlazaMissions()),
+                        onPressed: () => setState(() {
+                          _state = _loadState();
+                        }),
                         icon: const Icon(Icons.refresh),
                       ),
                     ],
@@ -268,8 +291,9 @@ class _PlazaMissionsPanelState extends State<PlazaMissionsPanel> {
                     title: _l10n.plazaMissionsTitle,
                     action: IconButton(
                       tooltip: _l10n.missionRefresh,
-                      onPressed: () =>
-                          setState(() => _state = _api!.myPlazaMissions()),
+                      onPressed: () => setState(() {
+                        _state = _loadState();
+                      }),
                       icon: const Icon(Icons.refresh),
                     ),
                   ),

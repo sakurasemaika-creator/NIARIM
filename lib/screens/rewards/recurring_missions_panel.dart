@@ -29,11 +29,13 @@ class _RecurringMissionsPanelState extends State<RecurringMissionsPanel> {
   CommunityApi? _api;
   Future<Map<String, dynamic>>? _future;
   final _busy = <String>{};
+  final Map<String, int> _busyTokens = {};
+  int _nextBusyToken = 0;
 
   // Visits are registered only when entering the Works Plaza
   // (CommunityScreen); opening this panel must not register one.
   Future<Map<String, dynamic>> _load(CommunityApi api) =>
-      api.myRecurringMissions();
+      api.myRecurringMissions()..ignore();
 
   @override
   void didChangeDependencies() {
@@ -58,6 +60,8 @@ class _RecurringMissionsPanelState extends State<RecurringMissionsPanel> {
       period: raw['period'] as String? ?? 'week',
       days: (raw['requiredDays'] as num?)?.toInt() ?? 0,
     );
+    final token = ++_nextBusyToken;
+    _busyTokens[id] = token;
     setState(() => _busy.add(id));
     try {
       const sources = {OpalCreditSource.recurringMission};
@@ -111,7 +115,10 @@ class _RecurringMissionsPanelState extends State<RecurringMissionsPanel> {
         );
       }
     } finally {
-      if (mounted && owner == _owner && identical(api, _api)) {
+      if (mounted &&
+          owner == _owner &&
+          identical(api, _api) &&
+          _busyTokens[id] == token) {
         setState(() {
           _busy.remove(id);
           _future = _load(api);

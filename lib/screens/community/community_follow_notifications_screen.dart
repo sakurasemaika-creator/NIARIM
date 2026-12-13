@@ -37,6 +37,11 @@ class _CommunityFollowNotificationsScreenState
   bool _scanHasMore = false;
   bool _loadingMore = false;
   bool _scanningMore = false;
+  // Bumped whenever the list is restarted (refresh or account change), so
+  // a page or scan that was still in flight cannot append its stale rows
+  // to the new list or clear the new list's loading flags.
+  int _generation = 0;
+  bool _loadingFirst = false;
 
   @override
   void initState() {
@@ -59,12 +64,17 @@ class _CommunityFollowNotificationsScreenState
       _accountId = accountId;
       _ownerId = ownerId;
       _api = api;
+      _generation++;
+      _loadingMore = false;
+      _scanningMore = false;
       _extra.clear();
       _nextPage = null;
       _pageInitialized = false;
       _nextScanCursor = null;
       _scanHasMore = false;
-      _feedFuture = accountId != null && api != null ? _loadFirst(api) : null;
+      _feedFuture = accountId != null && api != null
+          ? _trackFirst(_loadFirst(api))
+          : null;
     }
   }
 
@@ -97,39 +107,66 @@ class _CommunityFollowNotificationsScreenState
     return page;
   }
 
-  void _refresh(CommunityApi api) => setState(() {
-    _extra.clear();
-    _nextPage = null;
-    _pageInitialized = false;
-    _scanHasMore = false;
-    _nextScanCursor = null;
-    _feedFuture = _loadFirst(api);
-  });
+  Future<Map<String, dynamic>> _trackFirst(
+    Future<Map<String, dynamic>> future,
+  ) {
+    final generation = _generation;
+    _loadingFirst = true;
+    // ignore(): the FutureBuilder subscribes next frame, so an instantly
+    // failing load must not surface as an unhandled error first.
+    return future.whenComplete(() {
+      if (generation == _generation) _loadingFirst = false;
+    })..ignore();
+  }
+
+  void _refresh(CommunityApi api) {
+    // A second tap while the first page is still loading would only send
+    // another mission-activity sync for the same list.
+    if (_loadingFirst) return;
+    setState(() {
+      _generation++;
+      _loadingMore = false;
+      _scanningMore = false;
+      _extra.clear();
+      _nextPage = null;
+      _pageInitialized = false;
+      _scanHasMore = false;
+      _nextScanCursor = null;
+      _feedFuture = _trackFirst(_loadFirst(api));
+    });
+  }
 
   Future<void> _more(CommunityApi api) async {
     final cursor = _nextPage;
     if (_loadingMore || cursor == null) return;
     final owner = _accountId;
     final noticeOwner = _ownerId;
+    final generation = _generation;
+    bool current() =>
+        mounted &&
+        generation == _generation &&
+        owner == _accountId &&
+        noticeOwner == _ownerId &&
+        identical(api, _api);
     setState(() => _loadingMore = true);
     try {
       final data = await _loadPage(api, noticeOwner, cursor: cursor);
-      if (!mounted ||
-          owner != _accountId ||
-          noticeOwner != _ownerId ||
-          !identical(api, _api)) {
-        return;
-      }
+      if (!current()) return;
       setState(() {
-        _extra.addAll(
-          (data['events'] as List? ?? const []).whereType<Map>().map(
-            (entry) => Map<String, dynamic>.from(entry),
-          ),
-        );
+        // A page that overlaps the rows already shown (a notice arrived
+        // while paging) must not list the same event twice.
+        final seen = {for (final event in _extra) event['eventId']};
+        for (final entry
+            in (data['events'] as List? ?? const []).whereType<Map>()) {
+          final event = Map<String, dynamic>.from(entry);
+          if (event['eventId'] == null || seen.add(event['eventId'])) {
+            _extra.add(event);
+          }
+        }
         _nextPage = data['nextCursor'] as String?;
       });
     } catch (error) {
-      if (mounted) {
+      if (current()) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -139,7 +176,7 @@ class _CommunityFollowNotificationsScreenState
         );
       }
     } finally {
-      if (mounted) setState(() => _loadingMore = false);
+      if (current()) setState(() => _loadingMore = false);
     }
   }
 
@@ -147,16 +184,19 @@ class _CommunityFollowNotificationsScreenState
     if (_scanningMore) return;
     final owner = _accountId;
     final noticeOwner = _ownerId;
+    final generation = _generation;
+    bool current() =>
+        mounted &&
+        generation == _generation &&
+        owner == _accountId &&
+        noticeOwner == _ownerId &&
+        identical(api, _api);
     setState(() => _scanningMore = true);
     try {
       final sync = await api.syncMyMissionActivity(workCursor: _nextScanCursor);
+      if (!current()) return;
       final page = await _loadPage(api, noticeOwner);
-      if (!mounted ||
-          owner != _accountId ||
-          noticeOwner != _ownerId ||
-          !identical(api, _api)) {
-        return;
-      }
+      if (!current()) return;
       setState(() {
         _nextScanCursor = sync['nextWorkCursor'] as String?;
         _scanHasMore = sync['hadMore'] == true;
@@ -166,7 +206,7 @@ class _CommunityFollowNotificationsScreenState
         _feedFuture = Future.value({...page, 'sync': sync});
       });
     } catch (error) {
-      if (mounted) {
+      if (current()) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -176,7 +216,7 @@ class _CommunityFollowNotificationsScreenState
         );
       }
     } finally {
-      if (mounted) setState(() => _scanningMore = false);
+      if (current()) setState(() => _scanningMore = false);
     }
   }
 
@@ -360,11 +400,17 @@ class _CommunityFollowNotificationsScreenState
                     _nextPage = page['nextCursor'] as String?;
                     _pageInitialized = true;
                   }
+                  final seenIds = <Object?>{};
                   final items = [
-                    ...(page['events'] as List? ?? const [])
-                        .whereType<Map>()
-                        .map((x) => Map<String, dynamic>.from(x)),
-                    ..._extra,
+                    for (final event in [
+                      ...(page['events'] as List? ?? const [])
+                          .whereType<Map>()
+                          .map((x) => Map<String, dynamic>.from(x)),
+                      ..._extra,
+                    ])
+                      if (event['eventId'] == null ||
+                          seenIds.add(event['eventId']))
+                        event,
                   ];
                   if (items.isEmpty && !_scanHasMore && _nextPage == null) {
                     // 未ログイン・取得失敗のときと同じ空の表示にする
