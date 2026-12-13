@@ -186,15 +186,19 @@ class PlaybackTransportBar extends StatelessWidget {
             : FittedBox(fit: BoxFit.scaleDown, child: child),
       ),
     );
-    // Seven equal shares; a button never grows past 48px, and on a very
-    // narrow screen (240px) it narrows with its share instead of overflowing.
+    // Buttons get twice the share of the time labels, so they keep their
+    // 48px press area down to a 288px bar (320px screen minus margins);
+    // with seven equal shares they shrank to 41px there, and to 31px in
+    // the timeline's narrower bar. The time text scales down instead.
+    // On a very narrow screen the buttons still narrow rather than
+    // overflowing.
     return SizedBox(
       height: kPlaybackTransportHeight,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           time(currentTime),
-          for (final button in buttons) Flexible(child: button),
+          for (final button in buttons) Flexible(flex: 2, child: button),
           time(totalTime),
         ],
       ),

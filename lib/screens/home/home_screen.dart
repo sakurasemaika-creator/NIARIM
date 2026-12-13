@@ -1604,6 +1604,14 @@ class _HomeScreenState extends State<HomeScreen>
                                           onPressed: _closeProjectSearch,
                                         ).tooltipsBelowTabs(inTabRow: true),
                                   isDense: true,
+                                  // タブの段（48px）の中に収める。高さを
+                                  // 決めないと欄が52px＋余白8pxで段を
+                                  // 60pxに押し広げ、上部バーが44pxに
+                                  // 潰れて表示切替セグメントの下が切れた。
+                                  constraints: const BoxConstraints(
+                                    maxHeight: 40,
+                                  ),
+                                  contentPadding: EdgeInsets.zero,
                                   border: const OutlineInputBorder(
                                     borderRadius: BorderRadius.all(
                                       Radius.circular(24),
