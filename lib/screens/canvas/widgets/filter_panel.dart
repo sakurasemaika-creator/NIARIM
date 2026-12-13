@@ -1,4 +1,5 @@
 import '../../../services/shared_asset_card_service.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -9,7 +10,9 @@ import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:file_picker/file_picker.dart';
+
 import 'dart:convert';
+
 import 'package:provider/provider.dart';
 
 import '../../../config/font_fallback.dart';
@@ -37,6 +40,7 @@ import '../../../utils/filter_display_name.dart';
 import '../../../utils/line_break.dart' show japaneseWordParts;
 import '../../../widgets/keep_together_text.dart';
 import '../../../widgets/layer_locked_notice.dart';
+import '../../../widgets/filter_preset_actions.dart';
 import '../../../widgets/filter_sample_preview.dart';
 import '../../../widgets/confirm_delete.dart';
 import '../../../widgets/frame_preview_background.dart';
@@ -1444,14 +1448,9 @@ class _FilterPanelState extends State<FilterPanel> {
       );
       final path = selection?.files.firstOrNull?.path;
       if (path == null || !mounted) return;
-      final data =
-          jsonDecode(
-                await SharedAssetCardService.readSettingsFile(
-                  path,
-                  kind: 'filter',
-                ),
-              )
-              as Map<String, dynamic>;
+      final data = jsonDecode(
+        await SharedAssetCardService.readSettingsFile(path, kind: 'filter'),
+      ) as Map<String, dynamic>;
       if (!FilterDef.hasKnownKind(data)) {
         throw const FormatException('Unknown filter');
       }
@@ -2250,9 +2249,8 @@ class _FilterPanelState extends State<FilterPanel> {
         // 文字のボタンの左右の余白（テーマの指定か、Material 3の既定と同じく
         // 文字の大きさで12→8→4px）。
         final padding =
-            Theme.of(
-              context,
-            ).textButtonTheme.style?.padding?.resolve(const {}) ??
+            Theme.of(context).textButtonTheme.style?.padding
+                ?.resolve(const {}) ??
             ButtonStyleButton.scaledPadding(
               const EdgeInsets.symmetric(horizontal: 12),
               const EdgeInsets.symmetric(horizontal: 8),
@@ -2311,118 +2309,25 @@ class _FilterPanelState extends State<FilterPanel> {
     AppLocalizations l10n,
     FilterService service,
     FilterDef current,
-  ) async {
-    var saved = false;
-    await showDialog<void>(
-      context: context,
-      builder: (_) => NameEntryDialog(
-        title: l10n.filterSaveSettings,
-        labelText: l10n.filterSettingsName,
-        confirmLabel: l10n.commonSave,
-        cancelLabel: l10n.commonCancel,
-        failureText: (error) => fileFailureReason(l10n, error),
-        showsProgress: true,
-        onSubmit: (name) async {
-          await service.saveSettingsPreset(current, name);
-          saved = true;
-        },
-      ),
-    );
-    if (!mounted || !saved) return;
-    _showFilterSnackBar(
-      context,
-      SnackBar(content: Text(l10n.filterSettingsSaved)),
-    );
-  }
+  ) => saveFilterPresetWithConfirm(context, service, current).then((_) {});
 
   Future<void> _showSavedSettings(
     AppLocalizations l10n,
     FilterService service,
     FilterDef current,
   ) async {
-    final candidates = service.savedSettingsFor(current.kind).where((preset) {
-      if (!_isInstantColorInvert(current)) return true;
-      return preset.toneCurvePreset == ToneCurvePreset.invert &&
-          preset.toneCurvePoints.isEmpty &&
-          preset.toneCurveRedPoints.isEmpty &&
-          preset.toneCurveGreenPoints.isEmpty &&
-          preset.toneCurveBluePoints.isEmpty;
-    }).toList();
-    final chosen = await showDialog<FilterDef>(
-      context: context,
-      builder: (dialog) => StatefulBuilder(
-        builder: (dialog, setDialogState) => AlertDialog(
-          title: Text(l10n.filterLoadSettings),
-          content: candidates.isEmpty
-              ? Text(l10n.filterSettingsEmpty)
-              : SizedBox(
-                  width: 360,
-                  height: math.min(
-                    candidates.length * 82.0,
-                    MediaQuery.sizeOf(dialog).height * .45,
-                  ),
-                  child: ListView.builder(
-                    itemCount: candidates.length,
-                    itemBuilder: (_, index) {
-                      final preset = candidates[index];
-                      return ListTile(
-                        key: ValueKey('filter-saved-settings-${preset.id}'),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 4,
-                        ),
-                        leading: FilterSamplePreview(
-                          preset,
-                          width: 82,
-                          height: 52,
-                        ),
-                        title: Text(
-                          filterDisplayName(l10n, preset),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        trailing: IconButton(
-                          key: ValueKey(
-                            'filter-saved-settings-delete-${preset.id}',
-                          ),
-                          icon: const Icon(Icons.delete_outline),
-                          tooltip: l10n.commonDelete,
-                          onPressed: () async {
-                            if (!await confirmDelete(
-                              dialog,
-                              itemName: filterDisplayName(l10n, preset),
-                            )) {
-                              return;
-                            }
-                            if (!service.deleteSettingsPreset(preset.id)) {
-                              if (dialog.mounted) {
-                                _showFilterSnackBar(
-                                  dialog,
-                                  SnackBar(
-                                    content: Text(
-                                      l10n.commonFavoriteDeleteBlocked,
-                                    ),
-                                  ),
-                                );
-                              }
-                              return;
-                            }
-                            setDialogState(() => candidates.removeAt(index));
-                          },
-                        ),
-                        onTap: () => Navigator.pop(dialog, preset),
-                      );
-                    },
-                  ).clipListInk(),
-                ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialog),
-              child: Text(l10n.commonCancel),
-            ),
-          ],
-        ),
-      ),
+    final chosen = await showSavedFilterPresets(
+      context,
+      service,
+      current.kind,
+      where: (preset) {
+        if (!_isInstantColorInvert(current)) return true;
+        return preset.toneCurvePreset == ToneCurvePreset.invert &&
+            preset.toneCurvePoints.isEmpty &&
+            preset.toneCurveRedPoints.isEmpty &&
+            preset.toneCurveGreenPoints.isEmpty &&
+            preset.toneCurveBluePoints.isEmpty;
+      },
     );
     if (!mounted || chosen == null || service.currentFilter?.id != current.id) {
       return;
@@ -3199,9 +3104,9 @@ class _FilterPanelState extends State<FilterPanel> {
                 };
                 if (stored.isEmpty) {
                   return _toneCurveChannel == 0
-                      ? toneCurvePoints(
-                          current.toneCurvePreset,
-                        ).map((p) => Offset(p.dx, p.dy)).toList()
+                      ? toneCurvePoints(current.toneCurvePreset)
+                            .map((p) => Offset(p.dx, p.dy))
+                            .toList()
                       : const [Offset(0, 0), Offset(1, 1)];
                 }
                 return [
@@ -4159,9 +4064,8 @@ class _FilterPanelState extends State<FilterPanel> {
             IconButton(
               visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.colorize, size: 18),
-              tooltip: AppLocalizations.of(
-                context,
-              )!.filterCanvasEyedropperTooltip,
+              tooltip: AppLocalizations.of(context)!
+                  .filterCanvasEyedropperTooltip,
               onPressed: () =>
                   widget.onStartCanvasEyedropper?.call(eyedropperTarget),
             ),

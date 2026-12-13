@@ -12140,6 +12140,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get filterSettingsSaved => '已保存滤镜设置';
 
   @override
+  String get filterSettingsOverwriteTitle => '已有同名设置';
+
+  @override
+  String filterSettingsOverwriteBody(String name) {
+    return '“$name”已经保存。用当前设置覆盖它吗？之前保存的内容将消失。';
+  }
+
+  @override
   String get makingRecordProject => '记录此作品的制作过程';
 
   @override
@@ -24618,6 +24626,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get filterSettingsSaved => '已儲存濾鏡設定';
+
+  @override
+  String get filterSettingsOverwriteTitle => '已有同名設定';
+
+  @override
+  String filterSettingsOverwriteBody(String name) {
+    return '「$name」已經儲存。用目前的設定覆寫它嗎？之前儲存的內容將消失。';
+  }
 
   @override
   String get makingRecordProject => '記錄此作品的製作過程';

@@ -530,15 +530,33 @@ class FilterService extends ChangeNotifier {
   static Future<void> _settled(Future<void> write) =>
       write.then<void>((_) {}, onError: (Object _, StackTrace _) {});
 
+  /// The saved settings preset of [kind] called [name], if there is one.
+  FilterDef? settingsPresetNamed(FilterKind kind, String name) {
+    final trimmed = name.trim();
+    for (final filter in _filters) {
+      if (filter.isSettingsPreset &&
+          filter.kind == kind &&
+          filter.name == trimmed) {
+        return filter;
+      }
+    }
+    return null;
+  }
+
   /// A named snapshot in the same library used by transfer and sharing.
-  Future<void> saveSettingsPreset(FilterDef source, String name) {
+  /// With [overwrite], a saved preset of the same kind and name keeps its
+  /// identity (id, favourite, tags, folder) and takes [source]'s settings
+  /// instead of a second, numbered copy being added.
+  Future<void> saveSettingsPreset(
+    FilterDef source,
+    String name, {
+    bool overwrite = false,
+  }) {
     // Sliders and other quick edits keep their usual write timing. Wait for
     // them before saving a named snapshot, and hold later writes until its
     // success or failure has been reflected in the service.
-    final write = Future.wait<void>([
-      ?_lastStateWrite,
-      ?_pendingPresetWrite,
-    ]).then((_) => _saveSettingsPreset(source, name));
+    final write = Future.wait<void>([?_lastStateWrite, ?_pendingPresetWrite])
+        .then((_) => _saveSettingsPreset(source, name, overwrite: overwrite));
     late final Future<void> settled;
     settled = _settled(write).whenComplete(() {
       if (identical(_pendingPresetWrite, settled)) _pendingPresetWrite = null;
@@ -547,7 +565,11 @@ class FilterService extends ChangeNotifier {
     return write;
   }
 
-  Future<void> _saveSettingsPreset(FilterDef source, String name) async {
+  Future<void> _saveSettingsPreset(
+    FilterDef source,
+    String name, {
+    bool overwrite = false,
+  }) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) throw ArgumentError.value(name, 'name');
     final prefs = await SharedPreferences.getInstance();
@@ -556,23 +578,44 @@ class FilterService extends ChangeNotifier {
     for (var suffix = 2; _filters.any((f) => f.id == id); suffix++) {
       id = '${baseId}_$suffix';
     }
-    final preset = source.copyWith(
-      id: id,
-      name: uniqueNumberedName(trimmed, _filters.map((f) => f.name)),
-      isFavorite: false,
-      isSettingsPreset: true,
-    );
+    final existing = overwrite
+        ? settingsPresetNamed(source.kind, trimmed)
+        : null;
+    final preset = existing == null
+        ? source.copyWith(
+            id: id,
+            name: uniqueNumberedName(trimmed, _filters.map((f) => f.name)),
+            isFavorite: false,
+            isSettingsPreset: true,
+          )
+        : source.copyWith(
+            id: existing.id,
+            name: existing.name,
+            isFavorite: existing.isFavorite,
+            isSettingsPreset: true,
+            tags: existing.tags,
+            folderId: existing.folderId,
+            clearFolder: existing.folderId == null,
+          );
+    final next = existing == null
+        ? [..._filters, preset]
+        : [
+            for (final filter in _filters)
+              if (filter.id == existing.id) preset else filter,
+          ];
     try {
-      final saved = await prefs.setSavedJsonList(_prefsKey, [
-        for (final filter in _filters) jsonEncode(filter.toJson()),
-        jsonEncode(preset.toJson()),
-      ]);
+      final saved = await prefs.setSavedJsonList(
+        _prefsKey,
+        next.map((f) => jsonEncode(f.toJson())).toList(),
+      );
       if (!saved) throw StateError('Could not save the filter settings');
     } catch (_) {
       await prefs.reload();
       rethrow;
     }
-    _filters.add(preset);
+    _filters
+      ..clear()
+      ..addAll(next);
     if (!_disposed) notifyListeners();
   }
 

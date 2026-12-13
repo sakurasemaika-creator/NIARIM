@@ -12294,6 +12294,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get filterSettingsSaved => 'フィルター設定を保存しました';
 
   @override
+  String get filterSettingsOverwriteTitle => '同じ名前の設定があります';
+
+  @override
+  String filterSettingsOverwriteBody(String name) {
+    return '「$name」は既に保存されています。今の設定で上書きしますか？前に保存した内容は消えます。';
+  }
+
+  @override
   String get makingRecordProject => 'この作品のメイキングを記録';
 
   @override

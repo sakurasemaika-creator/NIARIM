@@ -13439,6 +13439,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get filterSettingsSaved => 'Réglages du filtre enregistrés';
 
   @override
+  String get filterSettingsOverwriteTitle => 'Des réglages portent déjà ce nom';
+
+  @override
+  String filterSettingsOverwriteBody(String name) {
+    return '« $name » est déjà enregistré. L’écraser avec les réglages actuels ? Les réglages enregistrés avant seront perdus.';
+  }
+
+  @override
   String get makingRecordProject => 'Capturer le processus de ce projet';
 
   @override

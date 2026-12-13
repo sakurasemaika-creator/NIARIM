@@ -17,6 +17,7 @@ import '../../../utils/duplicate_name.dart';
 import '../../../utils/filter_display_name.dart';
 import '../../../widgets/labeled_slider.dart';
 import '../../../widgets/layer_locked_notice.dart';
+import '../../../widgets/filter_preset_actions.dart';
 import '../../../widgets/name_entry_dialog.dart';
 import '../../../config/font_fallback.dart';
 import 'focus_mode_menu.dart';
@@ -376,22 +377,96 @@ class _ColorAdjustSheetState extends State<ColorAdjustSheet> {
     );
   }
 
+  FilterDef get _currentDef => FilterDef(
+    id: 'custom_color_adjust',
+    name: _suggestedFilterName(AppLocalizations.of(context)!),
+    kind: FilterKind.colorAdjust,
+    caSaturation: _saturation,
+    caBrightness: _brightness,
+    caContrast: _contrast,
+    isSettingsPreset: true,
+  );
+
+  void _loadDef(FilterDef preset) {
+    setState(() {
+      _saturation = preset.caSaturation.clamp(-100, 100);
+      _brightness = preset.caBrightness.clamp(-100, 100);
+      _contrast = preset.caContrast.clamp(-100, 100);
+    });
+    unawaited(_updatePreview());
+  }
+
+  Future<void> _savePreset() async {
+    final service = context.read<FilterService>();
+    await saveFilterPresetWithConfirm(context, service, _currentDef);
+  }
+
+  Future<void> _loadPreset() async {
+    final service = context.read<FilterService>();
+    final chosen = await showSavedFilterPresets(
+      context,
+      service,
+      FilterKind.colorAdjust,
+    );
+    if (chosen != null && mounted) _loadDef(chosen);
+  }
+
+  Future<void> _importCard() async {
+    final service = context.read<FilterService>();
+    final imported = await importFilterPresetCard(context, service);
+    if (imported != null &&
+        imported.kind == FilterKind.colorAdjust &&
+        mounted) {
+      _loadDef(imported);
+    }
+  }
+
   Widget _buildHeaderMenu(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return PopupMenuButton<bool>(
+    return PopupMenuButton<String>(
       key: const ValueKey('color-adjust-save-menu'),
       icon: const Icon(Icons.more_vert, size: 20),
       padding: EdgeInsets.zero,
       enabled: !_naming,
-      onSelected: (effect) =>
-          effect ? _addToEffectFilter() : _addToDrawFilter(),
+      onSelected: (action) {
+        switch (action) {
+          case 'draw':
+            _addToDrawFilter();
+          case 'effect':
+            _addToEffectFilter();
+          case 'savePreset':
+            unawaited(_savePreset());
+          case 'loadPreset':
+            unawaited(_loadPreset());
+          case 'exportCard':
+            unawaited(exportFilterPresetCard(context, _currentDef));
+          case 'importCard':
+            unawaited(_importCard());
+        }
+      },
       itemBuilder: (_) => [
         PopupMenuItem(
-          value: false,
+          value: 'savePreset',
+          child: Text(l10n.filterSaveSettings),
+        ),
+        PopupMenuItem(
+          value: 'loadPreset',
+          child: Text(l10n.filterLoadSettings),
+        ),
+        PopupMenuItem(
+          value: 'exportCard',
+          child: Text(l10n.shareCardExportMenu),
+        ),
+        PopupMenuItem(
+          value: 'importCard',
+          child: Text(l10n.creativePanelImportButton),
+        ),
+        PopupMenuItem(
+          value: 'draw',
           child: Text(l10n.canvasColorAdjustAddToDrawFilter),
         ),
         PopupMenuItem(
-          value: true,
+          value: 'effect',
           enabled: widget.totalFrames > 0,
           child: Text(l10n.canvasColorAdjustAddToEffectFilter),
         ),

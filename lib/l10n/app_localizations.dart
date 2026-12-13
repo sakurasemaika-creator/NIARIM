@@ -21364,6 +21364,18 @@ abstract class AppLocalizations {
   /// **'フィルター設定を保存しました'**
   String get filterSettingsSaved;
 
+  /// No description provided for @filterSettingsOverwriteTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'同じ名前の設定があります'**
+  String get filterSettingsOverwriteTitle;
+
+  /// No description provided for @filterSettingsOverwriteBody.
+  ///
+  /// In ja, this message translates to:
+  /// **'「{name}」は既に保存されています。今の設定で上書きしますか？前に保存した内容は消えます。'**
+  String filterSettingsOverwriteBody(String name);
+
   /// メイキング・読み上げ：この作品のメイキングを記録
   ///
   /// In ja, this message translates to:

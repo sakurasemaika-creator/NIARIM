@@ -12362,6 +12362,14 @@ class AppLocalizationsKo extends AppLocalizations {
   String get filterSettingsSaved => '필터 설정을 저장했습니다';
 
   @override
+  String get filterSettingsOverwriteTitle => '같은 이름의 설정이 있습니다';
+
+  @override
+  String filterSettingsOverwriteBody(String name) {
+    return '“$name”은(는) 이미 저장되어 있습니다. 현재 설정으로 덮어쓸까요? 이전에 저장한 내용은 사라집니다.';
+  }
+
+  @override
   String get makingRecordProject => '이 작품의 제작 과정 기록';
 
   @override

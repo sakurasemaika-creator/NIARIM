@@ -13381,6 +13381,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get filterSettingsSaved => 'Ajustes del filtro guardados';
 
   @override
+  String get filterSettingsOverwriteTitle =>
+      'Ya existen ajustes con este nombre';
+
+  @override
+  String filterSettingsOverwriteBody(String name) {
+    return '«$name» ya está guardado. ¿Sobrescribirlo con los ajustes actuales? Se perderán los ajustes guardados antes.';
+  }
+
+  @override
   String get makingRecordProject => 'Grabar el proceso de este proyecto';
 
   @override

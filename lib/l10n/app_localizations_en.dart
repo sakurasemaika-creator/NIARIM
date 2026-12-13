@@ -13195,6 +13195,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filterSettingsSaved => 'Filter settings saved';
 
   @override
+  String get filterSettingsOverwriteTitle =>
+      'Settings with this name already exist';
+
+  @override
+  String filterSettingsOverwriteBody(String name) {
+    return '“$name” is already saved. Overwrite it with the current settings? The previously saved settings will be lost.';
+  }
+
+  @override
   String get makingRecordProject => 'Record the making-of for this project';
 
   @override
