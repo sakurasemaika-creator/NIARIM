@@ -308,10 +308,9 @@ class ApiRepostPage {
   });
 
   factory ApiRepostPage.fromJson(Map<String, dynamic> json) => ApiRepostPage(
-    reposts: _list(json['reposts'])
-        .whereType<Map<String, dynamic>>()
-        .map(ApiRepost.fromJson)
-        .toList(),
+    reposts: _list(
+      json['reposts'],
+    ).whereType<Map<String, dynamic>>().map(ApiRepost.fromJson).toList(),
     nextCursor: _nullableString(json['nextCursor']),
     reposterName: switch (json['channelName']) {
       final String name when name.isNotEmpty => name,
@@ -466,10 +465,8 @@ class ApiPostReservation {
 // reads as absent instead of crashing the whole list on a cast.
 List<dynamic> _list(Object? raw) => raw is List ? raw : const [];
 
-List<ApiWork> _works(Object? raw) => _list(raw)
-    .whereType<Map<String, dynamic>>()
-    .map(ApiWork.fromJson)
-    .toList();
+List<ApiWork> _works(Object? raw) =>
+    _list(raw).whereType<Map<String, dynamic>>().map(ApiWork.fromJson).toList();
 
 String _string(Object? raw) => raw is String ? raw : '';
 

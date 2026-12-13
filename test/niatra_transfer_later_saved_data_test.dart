@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/engine/niapro_serializer.dart';
 import 'package:niarim/engine/niatra_serializer.dart';
 import 'package:niarim/models/canvas_size_preset.dart';
+import 'package:niarim/models/custom_scatter_settings.dart';
+import 'package:niarim/services/custom_scatter_preset_service.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:niarim/utils/transfer_merge.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -19,6 +21,9 @@ import 'helpers/niatra_transfer_device.dart';
 ///   足す（以前の版は範囲外の大きさを保存できた。保存にはそのまま残る）。
 /// - 作品の一覧のサムネイルの選び方は作品の中身に数えない（この端末で
 ///   選んでも、同じファイルの読み直しで作品を足さない）。
+/// - カスタム散布の名前付きプリセット（JSONの1つの文字列で保存）は、
+///   利用者が作った物の一覧として移り、この端末の一覧へ足される
+///   （同じ名前で設定が違うものは複製の名前で、読み直しても増えない）。
 
 /// 今の保存（1台の端末の中身）。
 Future<Map<String, Object>> _snapshot() async {
@@ -198,5 +203,64 @@ void main() {
     expect([for (final p in b.projects) p.name], ['Work']);
     expect(report.addedCopies, isEmpty);
     expect(b.projects.single.thumbnailMode, 'none', reason: 'この端末で選んだまま');
+  });
+
+  test('custom-scatter presets are exported and merged into this device\'s '
+      'list, and reading the same file again adds nothing', () async {
+    SharedPreferences.setMockInitialValues({'language': 'ja'});
+    await CustomScatterPresetService.save(
+      'Sparkle',
+      const CustomScatterSettings(density: 10),
+    );
+    await CustomScatterPresetService.save(
+      'Snow',
+      const CustomScatterSettings(density: 20),
+    );
+    final a = await TransferDevice.start();
+    final bytes = await a.export();
+    expect(
+      (NiatraSerializer.loadFromBytes(bytes).raw['localPreferences']
+          as Map)[CustomScatterPresetService.prefsKey],
+      isA<String>(),
+      reason: '端末保存データに入る',
+    );
+
+    // この端末には、同じ名前で設定の違うプリセットと、自分だけのものがある。
+    SharedPreferences.setMockInitialValues({'language': 'ja'});
+    await CustomScatterPresetService.save(
+      'Sparkle',
+      const CustomScatterSettings(density: 99),
+    );
+    await CustomScatterPresetService.save(
+      'Mine',
+      const CustomScatterSettings(density: 1),
+    );
+    final b = await TransferDevice.start();
+    final report = TransferImportReport();
+    await b.import(bytes, nextDir(), report: report);
+    Future<List<String>> presets() async => [
+      for (final p in await CustomScatterPresetService.load())
+        '${p.name} ${p.settings.density}',
+    ];
+    expect(await presets(), [
+      'Sparkle 99.0',
+      'Mine 1.0',
+      'Sparkle (コピー) 10.0',
+      'Snow 20.0',
+    ], reason: 'この端末の物はそのまま、もう1台の物を足す');
+    expect(report.addedCopies, ['Sparkle (コピー)']);
+
+    // 同じファイルを読み直しても、複製も含めて何も増えない。
+    final before = await _snapshot();
+    final again = TransferImportReport();
+    await b.import(bytes, nextDir(), report: again);
+    expect(await presets(), [
+      'Sparkle 99.0',
+      'Mine 1.0',
+      'Sparkle (コピー) 10.0',
+      'Snow 20.0',
+    ]);
+    expect(again.addedCopies, isEmpty);
+    expect(await _snapshot(), before);
   });
 }

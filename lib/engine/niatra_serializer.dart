@@ -18,6 +18,7 @@ import '../models/tone.dart';
 import '../services/autofill_preset_service.dart';
 import '../services/brush_service.dart';
 import '../services/custom_automation_service.dart';
+import '../services/custom_scatter_preset_service.dart';
 import '../services/filter_service.dart';
 import '../services/first_use_tooltip_service.dart';
 import '../services/palette_service.dart';
@@ -190,7 +191,9 @@ class NiatraSerializer {
   /// データでは生のまま書かず、[TransferredSavedLists]のサービスがこの端末の
   /// 一覧へ足す（項目と同じ決まりで、この端末の物は書き換えない）。透かしの
   /// 画像は`NiatraAssetBundle.enrichExport`がファイルへ入れる
-  /// （[watermarkImagesKey]）。
+  /// （[watermarkImagesKey]）。カスタム散布のプリセットだけは文字列の
+  /// 一覧ではなくJSONの1つの文字列で保存しているので、読み込みでは
+  /// [CustomScatterPresetService.mergeTransferred]が足す。
   static const Set<String> mergedListKeys = {
     'workspace_presets',
     'custom_automations_v1',
@@ -202,6 +205,7 @@ class NiatraSerializer {
     'draw_filter_folders',
     'first_use_tooltips_seen',
     'watermark_assets',
+    CustomScatterPresetService.prefsKey,
   };
 
   /// 透かしの画像（透かしのID → ファイルの中の画像の場所）。
@@ -896,11 +900,15 @@ class NiatraSerializer {
         key: {...?prefs.readStringList(key), ...?strings(values[key])},
     };
     final merged = <String, List<String>>{};
+    String? scatterPresets;
     for (final entry in values.entries) {
       final key = entry.key;
       if (key is! String || !_transfersAsLocalPreference(key)) continue;
       final value = entry.value;
-      if (value is List) {
+      if (key == CustomScatterPresetService.prefsKey) {
+        // JSONの1つの文字列で保存している一覧（[mergedListKeys]）。
+        if (value is String) scatterPresets = value;
+      } else if (value is List) {
         final list = strings(value);
         if (list == null) continue;
         if (mergedListKeys.contains(key)) {
@@ -927,14 +935,23 @@ class NiatraSerializer {
         await prefs.setDouble(key, value);
       }
     }
-    if (merged.isNotEmpty) {
-      await lists._merge(
-        merged,
-        _copyNames(l10n, report),
-        brushIds: data.placedBrushIds,
-        watermarkImages: _watermarkImages(data),
-        placedWatermarks: data.placedWatermarkIds,
-      );
+    if (merged.isNotEmpty || scatterPresets != null) {
+      final copyNames = _copyNames(l10n, report);
+      if (merged.isNotEmpty) {
+        await lists._merge(
+          merged,
+          copyNames,
+          brushIds: data.placedBrushIds,
+          watermarkImages: _watermarkImages(data),
+          placedWatermarks: data.placedWatermarkIds,
+        );
+      }
+      if (scatterPresets != null) {
+        await CustomScatterPresetService.mergeTransferred(
+          scatterPresets,
+          copyNames: copyNames,
+        );
+      }
     }
   }
 

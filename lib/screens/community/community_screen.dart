@@ -658,9 +658,7 @@ class _CommunityScreenState extends State<CommunityScreen>
   /// damaged in storage) with, say, a number where the name belongs used
   /// to crash the list on its `as String?` casts; unreadable fields fall
   /// back to "not specified" and an entry with no query at all is dropped.
-  static Map<String, dynamic>? _sanitizeSearchEntry(
-    Map<dynamic, dynamic> raw,
-  ) {
+  static Map<String, dynamic>? _sanitizeSearchEntry(Map<dynamic, dynamic> raw) {
     String text(String key) => raw[key] is String ? raw[key] as String : '';
     final query = text('query');
     // A saved entry may hold filters only (empty query); drop just the
