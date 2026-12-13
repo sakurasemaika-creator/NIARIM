@@ -114,15 +114,18 @@ export async function getVideoSnippet(
     }>;
   }>("videos", { part: "snippet,status,statistics,contentDetails", id: videoId }, accessToken);
 
-  const item = data.items[0];
+  const item = Array.isArray(data.items) ? data.items[0] : undefined;
   if (!item) return null;
+  const thumbnails = item.snippet.thumbnails ?? {};
   return {
     id: item.id,
     channelId: item.snippet.channelId,
     publishedAt: item.snippet.publishedAt,
     title: item.snippet.title,
+    // A just-uploaded video may have no thumbnail sizes yet; that must not
+    // crash the registration (the status check fills the URL in later).
     thumbnailUrl:
-      item.snippet.thumbnails.high?.url ?? item.snippet.thumbnails.default.url,
+      thumbnails.high?.url ?? thumbnails.default?.url ?? "",
     privacyStatus: item.status.privacyStatus,
     publishAt: item.status.publishAt,
     // `madeForKids` は `part=status` に既に含まれている。キッズ向け動画は
@@ -281,12 +284,12 @@ export async function getOwnChannelInfo(
     }>;
   }>("channels", { part: "snippet", mine: "true" }, accessToken);
 
-  const item = data.items[0];
+  const item = Array.isArray(data.items) ? data.items[0] : undefined;
   if (!item) return null;
   return {
     channelId: item.id,
     channelName: item.snippet.title,
-    channelAvatarUrl: item.snippet.thumbnails.default.url,
+    channelAvatarUrl: item.snippet.thumbnails?.default?.url ?? "",
   };
 }
 

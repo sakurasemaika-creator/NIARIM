@@ -95,6 +95,64 @@ void main() {
     expect(methods, ['POST', 'PUT']);
   });
 
+  test('a 308 that never moves forward gives up instead of looping', () async {
+    final file = _sampleVideo();
+    var puts = 0;
+    final uploader = YoutubeUploadService(
+      maxRetries: 1,
+      httpClient: MockClient((request) async {
+        if (request.method == 'POST') {
+          return http.Response(
+            '',
+            200,
+            headers: {'location': 'https://example.invalid/upload'},
+          );
+        }
+        puts++;
+        // The session keeps reporting nothing received.
+        return http.Response('', 308, headers: {'range': 'bytes=0-0'});
+      }),
+    );
+    addTearDown(uploader.close);
+    await expectLater(
+      uploader.uploadVideo(
+        file: file,
+        accessToken: 'test-token',
+        title: 'My film',
+        containsSyntheticMedia: false,
+        selfDeclaredMadeForKids: false,
+      ),
+      throwsA(isA<YoutubeUploadException>()),
+    );
+    // Bounded: the first send, then a probe per retry.
+    expect(puts, lessThanOrEqualTo(6));
+  });
+
+  test('a title YouTube would refuse is stopped before the session', () async {
+    final file = _sampleVideo();
+    var calls = 0;
+    final uploader = YoutubeUploadService(
+      httpClient: MockClient((request) async {
+        calls++;
+        return http.Response('', 200);
+      }),
+    );
+    addTearDown(uploader.close);
+    for (final title in ['a < b', '🎉' * 101, 'two\nlines']) {
+      await expectLater(
+        uploader.uploadVideo(
+          file: file,
+          accessToken: 'test-token',
+          title: title,
+          containsSyntheticMedia: false,
+          selfDeclaredMadeForKids: false,
+        ),
+        throwsArgumentError,
+      );
+    }
+    expect(calls, 0);
+  });
+
   for (final synthetic in [true, false]) {
     for (final kids in [true, false]) {
       test(

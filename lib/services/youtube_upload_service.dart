@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:characters/characters.dart';
 import 'package:http/http.dart' as http;
 
 /// YouTube Data API `videos.insert` のresumable upload結果。
@@ -78,6 +79,15 @@ class YoutubeUploadService {
     }
     if (title.trim().isEmpty) {
       throw ArgumentError.value(title, 'title', '空です');
+    }
+    // Checked before the session is created, so a title YouTube would
+    // refuse does not spend the day's post or leave a half-made video.
+    if (title.trim().characters.length > 100 ||
+        title.contains('<') ||
+        title.contains('>') ||
+        title.contains('\n') ||
+        title.contains('\r')) {
+      throw ArgumentError('YouTubeのタイトルは100文字以内で入力し、< と > と改行は使用しないでください');
     }
     if (utf8.encode(description).length > 5000 ||
         description.contains('<') ||
@@ -165,9 +175,41 @@ class YoutubeUploadService {
 
           cancellation?._check();
           if (response.statusCode == 308) {
-            offset = _nextOffset(response, fallback: offset + bytes.length);
-            retry = 0;
-            onProgress?.call(offset, totalBytes);
+            final next = _nextOffset(response, fallback: offset + bytes.length);
+            if (next > offset && next <= totalBytes) {
+              offset = next;
+              retry = 0;
+              onProgress?.call(offset, totalBytes);
+              continue;
+            }
+            // A 308 that does not move forward (or points past the end)
+            // would resend the same chunk forever. Treat it like a
+            // retriable failure: probe the session, and give up after
+            // maxRetries instead of looping.
+            if (retry >= maxRetries) {
+              throw const YoutubeUploadException('YouTubeへの動画送信が進みませんでした');
+            }
+            retry++;
+            await _backoff(
+              retry,
+              response.headers['retry-after'],
+              cancellation,
+            );
+            final status = await _queryStatus(
+              sessionUri: sessionUri,
+              accessToken: accessToken,
+              totalBytes: totalBytes,
+              fallback: offset,
+              cancellation: cancellation,
+            );
+            if (status.videoId case final String id) {
+              onProgress?.call(totalBytes, totalBytes);
+              return YoutubeUploadResult(videoId: id);
+            }
+            if (status.nextOffset > offset && status.nextOffset <= totalBytes) {
+              offset = status.nextOffset;
+              onProgress?.call(offset, totalBytes);
+            }
             continue;
           }
 
@@ -192,7 +234,9 @@ class YoutubeUploadService {
               onProgress?.call(totalBytes, totalBytes);
               return YoutubeUploadResult(videoId: id);
             }
-            offset = status.nextOffset;
+            if (status.nextOffset > offset && status.nextOffset <= totalBytes) {
+              offset = status.nextOffset;
+            }
             onProgress?.call(offset, totalBytes);
             continue;
           }
@@ -221,7 +265,9 @@ class YoutubeUploadService {
               onProgress?.call(totalBytes, totalBytes);
               return YoutubeUploadResult(videoId: id);
             }
-            offset = status.nextOffset;
+            if (status.nextOffset > offset && status.nextOffset <= totalBytes) {
+              offset = status.nextOffset;
+            }
             onProgress?.call(offset, totalBytes);
           } on YoutubeUploadCancelled {
             rethrow;

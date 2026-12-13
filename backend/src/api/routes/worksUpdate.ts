@@ -2,7 +2,6 @@ import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import { ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
 import { GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys } from "../../lib/dynamo";
-import { graphemeLength } from "../../lib/textLength";
 import { authenticate } from "../../lib/auth";
 import {
   badRequest,
@@ -21,6 +20,7 @@ import { assertUserMayPost } from "../../lib/moderation";
 import { markRecentlyHidden } from "../../lib/recentHides";
 import { YOUTUBE_UNPUBLISHED_PARTITION } from "../../lib/youtubeStatus";
 import { feedChangeForListedWork, noteFeedChanges } from "../../lib/feedChanges";
+import { exceedsGraphemes } from "../../lib/textLength";
 
 interface UpdateWorkRequestBody {
   isNiarimPublished?: boolean;
@@ -226,7 +226,7 @@ function parseBody(raw: string | undefined): UpdateWorkRequestBody {
     body.title !== undefined &&
     (typeof body.title !== "string" ||
       !body.title.trim() ||
-      graphemeLength(body.title.trim()) > 100)
+      exceedsGraphemes(body.title.trim(), 100))
   ) {
     badRequest("作品タイトルは1〜100文字で入力してください", "INVALID_TITLE");
   }

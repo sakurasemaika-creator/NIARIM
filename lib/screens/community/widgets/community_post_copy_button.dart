@@ -17,8 +17,8 @@ CommunityFieldCopyError? copyCommunityFieldText({
   bool youtubeDescription = false,
 }) {
   final text = source.text;
-  // Grapheme clusters, as the fields' maxLength counts: an emoji title
-  // the field accepts must copy, not fail as "too long" in UTF-16 units.
+  // The fields count grapheme clusters (Flutter maxLength), so the copy
+  // check must too: 51 emoji fit a 100-character title field.
   if (text.characters.length > maxLength) {
     return CommunityFieldCopyError.tooLong;
   }

@@ -2,13 +2,13 @@ import { blockedReadAccess } from "./blocks";
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import { GetCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys } from "../../lib/dynamo";
-import { graphemeLength } from "../../lib/textLength";
 import { authenticate } from "../../lib/auth";
 import { badRequest, forbidden, notFound, ok, conflict } from "../../lib/response";
 import { parseJsonObject } from "../../lib/request";
 import { TABLE_ITEM_TYPE, type WorkItem } from "../../lib/types";
 import { ConditionalCheckFailedException, TransactionCanceledException } from "@aws-sdk/client-dynamodb";
 import { feedChangeForListedWork, noteFeedChanges } from "../../lib/feedChanges";
+import { exceedsGraphemes } from "../../lib/textLength";
 
 /** Description lives in a non-indexed detail row, never in ProjectionType.ALL GSIs. */
 export const detailKey = (id: string) => ({ ...Keys.work(id), sk: "DETAIL" });
@@ -50,10 +50,10 @@ export async function updateWorkMetadata(event: APIGatewayProxyEventV2, workId: 
   );
   const body = parseJsonObject(event.body);
   if (typeof body.title !== "string" || body.title.trim().length < 1 ||
-      graphemeLength(body.title.trim()) > 100) {
+      exceedsGraphemes(body.title.trim(), 100)) {
     badRequest("作品タイトルは1〜100文字で入力してください", "INVALID_TITLE");
   }
-  if (typeof body.description !== "string" || graphemeLength(body.description) > 2000) {
+  if (typeof body.description !== "string" || exceedsGraphemes(body.description, 2000)) {
     badRequest("作品概要欄は2000文字以内で入力してください", "INVALID_DESCRIPTION");
   }
   const title = body.title.trim();

@@ -272,10 +272,6 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
   bool _isNiarimPublished = true;
   bool _containsGenerativeAiImageOrVideo = false;
   bool _busy = false;
-  // _busyが立つ前の確認（動画の読み取り・同意・縦横の読み取り）の間も
-  // 投稿を二重に始めないための印。連打で2本の投稿が並行すると、同じ
-  // 動画が2回アップロードされ、予約も2件取られてしまう。
-  bool _submitInFlight = false;
   bool _restoringPending = true;
 
   /// 入力の初期状態（保留の復元と初期動画の反映が終わった時点）。
@@ -637,7 +633,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
 
   Future<void> _discardPendingUpload() async {
     final videoId = _youtubeVideoId;
-    if (_busy || _submitInFlight || videoId == null) return;
+    if (_busy || videoId == null) return;
     final l10n = AppLocalizations.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -658,11 +654,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
         ],
       ),
     );
-    if (!mounted ||
-        confirmed != true ||
-        _busy ||
-        _submitInFlight ||
-        _youtubeVideoId != videoId) {
+    if (!mounted || confirmed != true || _busy || _youtubeVideoId != videoId) {
       return;
     }
     setState(() => _busy = true);
@@ -748,12 +740,20 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       _orientationChecking = true;
       _error = null;
       final dot = name.lastIndexOf('.');
-      final suggestedTitle = dot > 0 ? name.substring(0, dot) : name;
+      // A long file name must not put more than the fields' 100 grapheme
+      // clusters into them (setting a controller bypasses maxLength), and
+      // a name with < or > must not become a YouTube title YouTube refuses.
+      final suggestedTitle = (dot > 0 ? name.substring(0, dot) : name)
+          .characters
+          .take(100)
+          .toString();
       if (_titleController.text.trim().isEmpty) {
         _titleController.text = suggestedTitle;
       }
       if (_youtubeTitleController.text.trim().isEmpty) {
-        _youtubeTitleController.text = suggestedTitle;
+        _youtubeTitleController.text = suggestedTitle
+            .replaceAll('<', '')
+            .replaceAll('>', '');
       }
     });
     final check = _orientationCheck = _detectOrientation(path);
@@ -1282,21 +1282,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
   }
 
   Future<void> _submit() async {
-    if (_submitInFlight ||
-        _busy ||
-        _restoringPending ||
-        _registrationClosed != null) {
-      return;
-    }
-    setState(() => _submitInFlight = true);
-    try {
-      await _submitOnce();
-    } finally {
-      if (mounted) setState(() => _submitInFlight = false);
-    }
-  }
-
-  Future<void> _submitOnce() async {
+    if (_busy || _restoringPending || _registrationClosed != null) return;
     _revealErrors = true;
     _revealedError = null;
     final file = _videoFile;
@@ -1355,13 +1341,13 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
     if (_youtubeVideoId == null &&
         file != null &&
         !await _videoLooksPlayable(file)) {
-      if (!mounted || _busy) return;
+      if (!mounted) return;
       setState(
         () => _error = const _PostFailure(_PostFailureKind.unreadableVideo),
       );
       return;
     }
-    if (!mounted || _busy) return;
+    if (!mounted) return;
 
     final auth = context.read<GoogleAuthService>();
     final community = context.read<CommunityService>();
@@ -1381,7 +1367,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
 
     // Agreement to the Terms and the Privacy Policy comes before the Google
     // sign-in and the upload.
-    if (!await ensureLegalConsent(context) || !mounted || _busy) return;
+    if (!await ensureLegalConsent(context) || !mounted) return;
 
     // 動画の縦横を読み終えてから送り始める（入力の誤りは上で先に出す）。
     if (_orientationChecking) {
@@ -1621,7 +1607,16 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
         title: title,
         description: description,
         isShort: _isShort,
-        scheduledPublishAt: _youtubePrivacyStatus == 'scheduled'
+        // Only a schedule still ahead is sent. Retrying the registration
+        // after the release time (or an upload that ran past it) sends no
+        // schedule: YouTube has published the video by then, and the old
+        // time would only be refused.
+        scheduledPublishAt:
+            _youtubePrivacyStatus == 'scheduled' &&
+                _scheduledPublishAt != null &&
+                _scheduledPublishAt!.isAfter(
+                  DateTime.now().add(const Duration(minutes: 1)),
+                )
             ? _scheduledPublishAt
             : null,
         isNiarimPublished: _isNiarimPublished,
@@ -1808,8 +1803,11 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
     return true;
   }
 
-  /// Gives the reserved post back when no video was made with it. Failing
-  /// to is only recorded: an unused reservation lapses on its own.
+  /// Gives the reserved post back when no video was made with it. When
+  /// the giving-back itself fails, the reservation and its request id are
+  /// kept: the next attempt then reuses the same reservation instead of
+  /// taking a second post from the day (a free account's only one) while
+  /// the first sits unused until it lapses a day later.
   Future<void> _releaseReservation(CommunityApi api) async {
     final reservationId = _reservationId;
     if (reservationId == null) return;
@@ -1817,6 +1815,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       await api.cancelPostReservation(reservationId);
     } catch (error, stack) {
       AppErrorReporter.record(error, stack);
+      return;
     }
     await _forgetReservation();
   }
@@ -2365,9 +2364,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton(
-                      onPressed: _busy || _submitInFlight
-                          ? null
-                          : _discardPendingUpload,
+                      onPressed: _busy ? null : _discardPendingUpload,
                       child: Text(l10n.communityPostDiscardPending),
                     ),
                   ),
@@ -2465,17 +2462,14 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
                     child: registrationClosed
                         ? FilledButton.icon(
                             key: const Key('communityPostDiscardClosedButton'),
-                            onPressed: _busy || _submitInFlight
-                                ? null
-                                : _discardPendingUpload,
+                            onPressed: _busy ? null : _discardPendingUpload,
                             style: barButtonStyle,
                             icon: const Icon(Icons.close),
                             label: Text(l10n.communityPostDiscardPending),
                           )
                         : FilledButton.icon(
                             key: const Key('communityPostSubmitButton'),
-                            onPressed:
-                                _busy || _submitInFlight || _restoringPending
+                            onPressed: _busy || _restoringPending
                                 ? null
                                 : _submit,
                             style: barButtonStyle,

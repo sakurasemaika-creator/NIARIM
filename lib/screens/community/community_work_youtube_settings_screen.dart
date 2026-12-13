@@ -189,7 +189,12 @@ class _CommunityWorkYoutubeSettingsScreenState
     }
   }
 
-  bool get _changed {
+  /// Whether anything `videos.update` carries has changed. A thumbnail
+  /// alone is not sent through it: the update replaces the whole snippet
+  /// and status with what this screen read when it opened, so sending it
+  /// for a thumbnail-only change would spend the quota and overwrite any
+  /// edit made on YouTube since.
+  bool get _settingsChanged {
     final settings = _settings;
     if (settings == null) return false;
     return _title.text.trim() != settings.title ||
@@ -197,9 +202,10 @@ class _CommunityWorkYoutubeSettingsScreenState
         _visibility != settings.visibility ||
         (_visibility == 'scheduled' && _publishAt != settings.publishAt) ||
         _synthetic != settings.containsSyntheticMedia ||
-        _kids != settings.madeForKids ||
-        _thumbnail != null;
+        _kids != settings.madeForKids;
   }
+
+  bool get _changed => _settingsChanged || _thumbnail != null;
 
   ({String text, List<String> keep}) _problemText(
     AppLocalizations l10n,
@@ -392,19 +398,21 @@ class _CommunityWorkYoutubeSettingsScreenState
       return;
     }
 
-    // 2. The video's settings on YouTube.
+    // 2. The video's settings on YouTube (skipped for a thumbnail alone).
     try {
-      await _edit.update(
-        videoId: widget.workId,
-        accessToken: token,
-        original: settings,
-        title: _title.text.trim(),
-        description: _description.text,
-        visibility: _visibility,
-        publishAt: _visibility == 'scheduled' ? publishAt : null,
-        containsSyntheticMedia: _synthetic,
-        madeForKids: _kids,
-      );
+      if (_settingsChanged) {
+        await _edit.update(
+          videoId: widget.workId,
+          accessToken: token,
+          original: settings,
+          title: _title.text.trim(),
+          description: _description.text,
+          visibility: _visibility,
+          publishAt: _visibility == 'scheduled' ? publishAt : null,
+          containsSyntheticMedia: _synthetic,
+          madeForKids: _kids,
+        );
+      }
     } on Object catch (error, stack) {
       AppErrorReporter.record(error, stack);
       if (!mounted) return;

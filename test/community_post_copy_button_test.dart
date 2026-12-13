@@ -32,6 +32,24 @@ void main() {
     expect(niarim.text, 'Updated YouTube title');
   });
 
+  test('copies a 100-emoji title the title field accepts', () {
+    // The fields count grapheme clusters; the copy check counted UTF-16
+    // code units and refused 51 emoji as over a 100-character limit.
+    final source = TextEditingController(text: '🎉' * 100);
+    final target = TextEditingController();
+    addTearDown(source.dispose);
+    addTearDown(target.dispose);
+    expect(
+      copyCommunityFieldText(
+        source: source,
+        destination: target,
+        maxLength: 100,
+      ),
+      isNull,
+    );
+    expect(target.text, '🎉' * 100);
+  });
+
   test('does not truncate or overwrite an overlong NIARIM description', () {
     final source = TextEditingController(text: List.filled(2001, 'a').join());
     final target = TextEditingController(text: 'Keep existing');

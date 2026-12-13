@@ -10,7 +10,9 @@
 // 送らない項目はYouTubeで消える）→ (3) サーバーに動画を読み直してもらい
 // （POST /me/works/{id}/youtube-sync）作品広場の載せ方をすぐ合わせる。
 import 'dart:convert';
+import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -28,6 +30,8 @@ import 'package:niarim/services/youtube_video_edit_service.dart';
 import 'package:niarim/widgets/legal_consent.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'helpers/pump_real_async.dart';
 
 class _Account implements GoogleSignInAccount {
   _Account(this.id);
@@ -112,6 +116,27 @@ Map<String, Object?> _youtubeVideo({
   },
 };
 
+class _FakeFilePicker extends FilePicker {
+  _FakeFilePicker(this.path);
+  final String path;
+  @override
+  Future<FilePickerResult?> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    @Deprecated('unused') bool allowCompression = false,
+    int compressionQuality = 0,
+    bool allowMultiple = false,
+    bool withData = false,
+    bool withReadStream = false,
+    bool lockParentWindow = false,
+    bool readSequential = false,
+  }) async =>
+      FilePickerResult([PlatformFile(name: 'thumb.png', size: 4, path: path)]);
+}
+
 /// Answers for the NIARIM API and YouTube, and what the app sent them.
 class _Backends {
   _Backends({this.privacy = 'public', this.publishAt});
@@ -144,6 +169,9 @@ class _Backends {
           200,
           headers: _json,
         );
+      }
+      if (path == '/upload/youtube/v3/thumbnails/set') {
+        return http.Response('{}', 200, headers: _json);
       }
       if (request.method == 'PUT' && path == '/youtube/v3/videos') {
         return updateReply ?? http.Response('{}', 200, headers: _json);
@@ -684,6 +712,48 @@ void main() {
         find.byKey(const Key('communityYoutubeSettingsTitleInput')),
         findsOneWidget,
       );
+    }, () => backends.client);
+  });
+
+  testWidgets('changing only the thumbnail does not send videos.update, '
+      'which would overwrite edits made on YouTube since opening', (
+    tester,
+  ) async {
+    final backends = _Backends();
+    final auth = _Auth();
+    final directory = Directory.systemTemp.createTempSync('yt_thumb_');
+    addTearDown(() => directory.deleteSync(recursive: true));
+    final thumb = File('${directory.path}/thumb.png')
+      ..writeAsBytesSync([0x89, 0x50, 0x4e, 0x47]);
+    FilePicker.platform = _FakeFilePicker(thumb.path);
+    await http.runWithClient(() async {
+      await _openEditor(tester, backends, auth);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('communityYoutubeSettingsPickThumbnail')),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await _tapVisible(
+        tester,
+        find.byKey(const Key('communityYoutubeSettingsPickThumbnail')),
+      );
+      // Reading the picked file's length is real IO.
+      await pumpRealAsync(tester, const Duration(milliseconds: 200));
+      final save = find.byKey(const Key('communityYoutubeSettingsSave'));
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      // Sending the thumbnail file is real IO; the save spinner would
+      // keep pumpAndSettle waiting in the fake zone.
+      await pumpRealAsync(tester, const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(backends.sent('PUT', '/youtube/v3/videos'), isEmpty);
+      expect(
+        backends.sent('POST', '/upload/youtube/v3/thumbnails/set'),
+        hasLength(1),
+      );
+      final reserve = backends.sent('POST', '/youtube-edit').single;
+      expect(_body(reserve), {'thumbnail': true});
+      expect(backends.sent('POST', '/youtube-sync'), hasLength(1));
     }, () => backends.client);
   });
 }

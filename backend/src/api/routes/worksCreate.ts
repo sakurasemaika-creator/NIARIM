@@ -9,7 +9,6 @@ import {
   TransactWriteCommand,
 } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys } from "../../lib/dynamo";
-import { graphemeLength } from "../../lib/textLength";
 import { authenticate, cacheChannelInfo, getUser } from "../../lib/auth";
 import { postingMembershipTier } from "../../lib/postingTier";
 import { releasePostQuota, reservePostQuota } from "../../lib/quota";
@@ -42,6 +41,7 @@ import { recordMissionAchievement } from "../../lib/missionNotifications";
 import { assertPostingAllowed } from "../../lib/moderation";
 import { statsDueMarkerFor } from "../../lib/statsDue";
 import { feedChangeForListedWork, noteFeedChanges } from "../../lib/feedChanges";
+import { exceedsGraphemes } from "../../lib/textLength";
 
 interface CreateWorkRequestBody {
   youtubeVideoId: string;
@@ -189,7 +189,14 @@ export async function createWork(event: APIGatewayProxyEventV2) {
     // A private video is only scheduled if YouTube confirms publishAt.
     // Never expose a fabricated client-supplied release date as fact.
     const youtubeSchedule = snippet.publishAt;
-    if (body.scheduledPublishAt &&
+    // A registration retried after the release time sends the schedule it
+    // was posted with, but YouTube has already published the video and no
+    // longer reports publishAt. That is the schedule having happened, not
+    // a mismatch; only a still-private video must match exactly.
+    const scheduleReleased = body.scheduledPublishAt !== undefined &&
+      snippet.privacyStatus !== "private" &&
+      Date.parse(body.scheduledPublishAt) <= Date.now();
+    if (body.scheduledPublishAt && !scheduleReleased &&
         (snippet.privacyStatus !== "private" ||
          !youtubeSchedule ||
          Math.abs(Date.parse(youtubeSchedule) -
@@ -442,11 +449,11 @@ function parseBody(raw: string | undefined): CreateWorkRequestBody {
   const body = parseJsonObject(raw);
   if (body.title !== undefined &&
       (typeof body.title !== "string" ||
-       !body.title.trim() || graphemeLength(body.title.trim()) > 100)) {
+       !body.title.trim() || exceedsGraphemes(body.title.trim(), 100))) {
     badRequest("作品タイトルは1〜100文字で入力してください", "INVALID_TITLE");
   }
   if (body.description !== undefined &&
-      (typeof body.description !== "string" || graphemeLength(body.description) > 2000)) {
+      (typeof body.description !== "string" || exceedsGraphemes(body.description, 2000))) {
     badRequest("概要欄は2000文字以内で入力してください", "INVALID_DESCRIPTION");
   }
   if (
@@ -463,11 +470,13 @@ function parseBody(raw: string | undefined): CreateWorkRequestBody {
     badRequest("youtubeAccessTokenは必須です");
   }
   if (body.scheduledPublishAt !== undefined) {
+    // A past time is not refused here: a registration retried after the
+    // release sends the original schedule, and the mismatch check above
+    // decides from what YouTube shows. What must not pass is a malformed
+    // or impossible date (2026-02-31 parses as March 3 in JS).
     if (typeof body.scheduledPublishAt !== "string" ||
-        !/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(body.scheduledPublishAt) ||
-        !Number.isFinite(Date.parse(body.scheduledPublishAt)) ||
-        Date.parse(body.scheduledPublishAt) <= Date.now() + 60_000) {
-      badRequest("予約公開日時は1分以上先の有効なISO日時にしてください", "INVALID_SCHEDULE");
+        !isIsoDateTime(body.scheduledPublishAt)) {
+      badRequest("予約公開日時は有効なISO日時にしてください", "INVALID_SCHEDULE");
     }
   }
   if (body.isShort !== undefined && typeof body.isShort !== "boolean") {
@@ -559,4 +568,24 @@ function optionalNonNegativeInt(
     badRequest(`${fieldName}の値が不正です`);
   }
   return value;
+}
+
+/** A strict ISO 8601 date-time whose calendar date actually exists. */
+function isIsoDateTime(value: string): boolean {
+  const match =
+    /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})$/
+      .exec(value);
+  if (!match) return false;
+  const [, year, month, day, hour, minute, second] = match;
+  const date = new Date(Date.UTC(
+    Number(year), Number(month) - 1, Number(day),
+    Number(hour), Number(minute), Number(second),
+  ));
+  return date.getUTCFullYear() === Number(year) &&
+    date.getUTCMonth() === Number(month) - 1 &&
+    date.getUTCDate() === Number(day) &&
+    date.getUTCHours() === Number(hour) &&
+    date.getUTCMinutes() === Number(minute) &&
+    date.getUTCSeconds() === Number(second) &&
+    Number.isFinite(Date.parse(value));
 }
