@@ -1007,6 +1007,285 @@ class MotionEffects {
     return out;
   }
 
+  // ── Custom scatter ───────────────────────────────────────────────────
+
+  /// The user's own picture scattered over the frame: [count] copies
+  /// (density 1 is exactly one) travelling in [directionDeg] with each
+  /// copy's speed and heading straying by [randomness], wandering sideways
+  /// by [sway], pulled by [gravity] and [wind], spinning, twinkling
+  /// (明滅) and optionally living for [lifetime] frames before fading out
+  /// and starting again inside the spawning area.
+  ///
+  /// [sprite] is premultiplied RGBA of [spriteWidth]×[spriteHeight], or
+  /// null for the built-in star drawn in [color]. Everything is decided by
+  /// [frame] (frames since the effect started) and [seed] alone, so the
+  /// preview and the export draw the same picture. The copy count is
+  /// capped and each copy is stamped with bilinear sampling only over its
+  /// own box, keeping low-end devices in mind.
+  static Uint8List customScatter(
+    Uint8List data,
+    int width,
+    int height,
+    int frame, {
+    required Uint8List? sprite,
+    required int spriteWidth,
+    required int spriteHeight,
+    required int color,
+    required int seed,
+    required double density,
+    required double speed,
+    required double randomness,
+    required double twinkle,
+    required double twinkleSpeed,
+    required double sway,
+    required double directionDeg,
+    required double size,
+    required double sizeVariation,
+    required double rotationDeg,
+    required double rotationSpeed,
+    required double opacity,
+    required double areaWidth,
+    required double areaHeight,
+    required double areaCenterX,
+    required double areaCenterY,
+    required double lifetime,
+    required double gravity,
+    required double wind,
+    required double hueShift,
+    required double colorVariation,
+    required bool flipRandom,
+    required bool blendAdd,
+  }) {
+    final out = Uint8List.fromList(data);
+    if (width <= 0 || height <= 0 || data.length < width * height * 4) {
+      return out;
+    }
+    final count = density.round().clamp(1, 300);
+    final u = _unitOf(width, height);
+    final short = math.min(width, height).toDouble();
+    final baseSize = short * size.clamp(0.5, 60.0) / 100;
+    final rand = (randomness / 100).clamp(0.0, 1.0);
+    final tw = (twinkle / 100).clamp(0.0, 1.0);
+    final twRate = 0.02 + 0.5 * (twinkleSpeed / 100).clamp(0.0, 1.0);
+    final swayAmp = sway.clamp(0.0, 100.0) / 100 * short * 0.08;
+    final dirRad = directionDeg * math.pi / 180;
+    final baseVx = math.cos(dirRad);
+    final baseVy = math.sin(dirRad);
+    final travel = speed.clamp(0.0, 100.0) / 100 * short * 0.012;
+    final grav = gravity.clamp(-100.0, 100.0) / 100 * u * 0.06;
+    final windAcc = wind.clamp(-100.0, 100.0) / 100 * u * 0.06;
+    final areaW = width * areaWidth.clamp(1.0, 200.0) / 100;
+    final areaH = height * areaHeight.clamp(1.0, 200.0) / 100;
+    final areaX = width * areaCenterX.clamp(-50.0, 150.0) / 100 - areaW / 2;
+    final areaY = height * areaCenterY.clamp(-50.0, 150.0) / 100 - areaH / 2;
+    final life = lifetime.round().clamp(0, 3600);
+    final t = frame.toDouble();
+    final cr = (color >> 16) & 0xff;
+    final cg = (color >> 8) & 0xff;
+    final cb = color & 0xff;
+    final aspect = sprite != null && spriteHeight > 0
+        ? spriteWidth / spriteHeight
+        : 1.0;
+
+    for (var k = 0; k < count; k++) {
+      final h = _hash3(k, seed, 0x5ca7);
+      double rnd(int salt) => _unit(_hash(h ^ salt));
+      // Age inside this copy's own lifetime cycle (staggered starts).
+      final cycle = life > 0 ? life.toDouble() : 0.0;
+      final age = cycle > 0 ? (t + rnd(21) * cycle) % cycle : t;
+      final lifeFade = cycle > 0
+          ? _smooth(0, cycle * 0.15, age) * _smooth(cycle, cycle * 0.8, age)
+          : 1.0;
+      if (lifeFade <= 0.003) continue;
+      // Heading and speed stray by the randomness setting.
+      final heading = dirRad + (rnd(1) - 0.5) * 2 * rand * math.pi;
+      final speedMul = 1 + (rnd(2) - 0.5) * 2 * rand * 0.9;
+      final vx = math.cos(heading) * travel * speedMul;
+      final vy = math.sin(heading) * travel * speedMul;
+      // Spawn inside the area; without a lifetime copies wrap around the
+      // area (plus a margin) so the density stays constant.
+      final margin = baseSize;
+      final spanW = areaW + margin * 2;
+      final spanH = areaH + margin * 2;
+      double px, py;
+      if (cycle > 0) {
+        // Each cycle spawns at a fresh place (cycle number in the hash).
+        final cycleIndex = ((t + rnd(21) * cycle) / cycle).floor();
+        final ch = _hash3(k, seed ^ cycleIndex, 0x5ca8);
+        px = areaX + _unit(_hash(ch ^ 1)) * areaW;
+        py = areaY + _unit(_hash(ch ^ 2)) * areaH;
+        px += vx * age + 0.5 * windAcc * age * age;
+        py += vy * age + 0.5 * grav * age * age;
+      } else {
+        px =
+            areaX -
+            margin +
+            (rnd(3) * spanW + vx * t + 0.5 * windAcc * t * t) % spanW;
+        py =
+            areaY -
+            margin +
+            (rnd(4) * spanH + vy * t + 0.5 * grav * t * t) % spanH;
+      }
+      // ゆらぎ: wander across the direction of travel.
+      final swayPhase = rnd(5) * math.pi * 2;
+      final swayFreq = 0.03 + 0.09 * rnd(6);
+      final swayOff = swayAmp * math.sin(swayPhase + swayFreq * t);
+      px += -baseVy * swayOff;
+      py += baseVx * swayOff;
+      // Size, spin, twinkle.
+      final sizeMul =
+          1 +
+          (rnd(7) - 0.5) * 2 * (sizeVariation.clamp(0.0, 100.0) / 100) * 0.8;
+      final drawH = math.max(1.0, baseSize * sizeMul);
+      final drawW = drawH * aspect;
+      final angle =
+          rotationDeg * math.pi / 180 +
+          (rnd(8) - 0.5) * 2 * rand * math.pi +
+          rotationSpeed.clamp(-100.0, 100.0) / 100 * 0.12 * t * (0.5 + rnd(9));
+      final wave = 0.5 + 0.5 * math.sin(t * twRate + rnd(10) * math.pi * 2);
+      final alphaMul =
+          (opacity.clamp(0.0, 100.0) / 100) *
+          ((1 - tw) + tw * wave * wave) *
+          lifeFade;
+      if (alphaMul <= 0.003) continue;
+      final flip = flipRandom && rnd(11) < 0.5 ? -1.0 : 1.0;
+      // Hue: a per-copy spread plus a slow turn over time.
+      final hueTurns =
+          (rnd(12) - 0.5) * (colorVariation.clamp(0.0, 100.0) / 100) +
+          (hueShift.clamp(0.0, 100.0) / 100) * t / 240;
+      final ca = math.cos(angle);
+      final sa = math.sin(angle);
+      final reach = math.sqrt(drawW * drawW + drawH * drawH) / 2 + 1;
+      final x0 = math.max(0, (px - reach).floor());
+      final x1 = math.min(width - 1, (px + reach).ceil());
+      final y0 = math.max(0, (py - reach).floor());
+      final y1 = math.min(height - 1, (py + reach).ceil());
+      if (x0 > x1 || y0 > y1) continue;
+      for (var y = y0; y <= y1; y++) {
+        final dy = y + 0.5 - py;
+        var i = (y * width + x0) * 4;
+        for (var x = x0; x <= x1; x++, i += 4) {
+          final dx = x + 0.5 - px;
+          // Into the copy's own coordinates, -0.5..0.5 across it.
+          final lx = (dx * ca + dy * sa) * flip / drawW;
+          final ly = (-dx * sa + dy * ca) / drawH;
+          if (lx < -0.5 || lx > 0.5 || ly < -0.5 || ly > 0.5) continue;
+          int sr, sg, sb, sa255;
+          if (sprite != null && spriteWidth > 0 && spriteHeight > 0) {
+            final sx = (lx + 0.5) * (spriteWidth - 1);
+            final sy = (ly + 0.5) * (spriteHeight - 1);
+            final ix = sx.floor().clamp(0, spriteWidth - 1);
+            final iy = sy.floor().clamp(0, spriteHeight - 1);
+            final jx = math.min(spriteWidth - 1, ix + 1);
+            final jy = math.min(spriteHeight - 1, iy + 1);
+            final fx = sx - ix;
+            final fy = sy - iy;
+            int chan(int c) {
+              final a = sprite[(iy * spriteWidth + ix) * 4 + c];
+              final b = sprite[(iy * spriteWidth + jx) * 4 + c];
+              final cc = sprite[(jy * spriteWidth + ix) * 4 + c];
+              final d = sprite[(jy * spriteWidth + jx) * 4 + c];
+              return ((a * (1 - fx) + b * fx) * (1 - fy) +
+                      (cc * (1 - fx) + d * fx) * fy)
+                  .round();
+            }
+
+            sr = chan(0);
+            sg = chan(1);
+            sb = chan(2);
+            sa255 = chan(3);
+          } else {
+            // Built-in star in the effect colour.
+            final cover = _starCover(lx * 2, ly * 2);
+            if (cover <= 0) continue;
+            sa255 = (cover * 255).round();
+            sr = cr * sa255 ~/ 255;
+            sg = cg * sa255 ~/ 255;
+            sb = cb * sa255 ~/ 255;
+          }
+          if (sa255 <= 0) continue;
+          if (hueTurns.abs() > 0.001) {
+            final rotated = _rotateHue(sr, sg, sb, sa255, hueTurns);
+            sr = rotated.$1;
+            sg = rotated.$2;
+            sb = rotated.$3;
+          }
+          final ai = (sa255 * alphaMul).round().clamp(0, 255);
+          if (ai <= 0) continue;
+          // Premultiplied source scaled by the copy's opacity.
+          final pr = sr * alphaMul;
+          final pg = sg * alphaMul;
+          final pb = sb * alphaMul;
+          if (blendAdd) {
+            out[i] = _byte(out[i] + pr * (255 - out[i]) / 255);
+            out[i + 1] = _byte(out[i + 1] + pg * (255 - out[i + 1]) / 255);
+            out[i + 2] = _byte(out[i + 2] + pb * (255 - out[i + 2]) / 255);
+            out[i + 3] = _byte(out[i + 3] + ai * (255 - out[i + 3]) / 255);
+          } else {
+            final inv = 255 - ai;
+            out[i] = (pr + out[i] * inv / 255).round().clamp(0, 255);
+            out[i + 1] = (pg + out[i + 1] * inv / 255).round().clamp(0, 255);
+            out[i + 2] = (pb + out[i + 2] * inv / 255).round().clamp(0, 255);
+            out[i + 3] = (ai + out[i + 3] * inv / 255).round().clamp(0, 255);
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  /// Cover of a five-pointed star in -1..1 coordinates (1 inside).
+  static double _starCover(double x, double y) {
+    bool inside(double scale) {
+      // Point-in-polygon over the ten star vertices (point up).
+      var inside = false;
+      var j = 9;
+      for (var i = 0; i < 10; i++) {
+        final ai = -math.pi / 2 + i * math.pi / 5;
+        final aj = -math.pi / 2 + j * math.pi / 5;
+        final ri = (i.isEven ? 1.0 : 0.45) * scale;
+        final rj = (j.isEven ? 1.0 : 0.45) * scale;
+        final xi = math.cos(ai) * ri;
+        final yi = math.sin(ai) * ri;
+        final xj = math.cos(aj) * rj;
+        final yj = math.sin(aj) * rj;
+        if ((yi > y) != (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) {
+          inside = !inside;
+        }
+        j = i;
+      }
+      return inside;
+    }
+
+    if (inside(0.96)) return 1;
+    if (!inside(1.04)) return 0;
+    return 0.5;
+  }
+
+  /// Rotates the hue of a premultiplied colour by [turns] of a full turn.
+  static (int, int, int) _rotateHue(int r, int g, int b, int a, double turns) {
+    if (a <= 0) return (r, g, b);
+    final angle = turns * math.pi * 2;
+    final cosA = math.cos(angle);
+    final sinA = math.sin(angle);
+    // YIQ rotation matrix (the usual hue-rotate approximation).
+    final m00 = 0.299 + 0.701 * cosA + 0.168 * sinA;
+    final m01 = 0.587 - 0.587 * cosA + 0.330 * sinA;
+    final m02 = 0.114 - 0.114 * cosA - 0.5 * sinA;
+    final m10 = 0.299 - 0.299 * cosA - 0.328 * sinA;
+    final m11 = 0.587 + 0.413 * cosA + 0.035 * sinA;
+    final m12 = 0.114 - 0.114 * cosA + 0.292 * sinA;
+    final m20 = 0.299 - 0.299 * cosA + 0.5 * sinA;
+    final m21 = 0.587 - 0.587 * cosA - 0.330 * sinA;
+    final m22 = 0.114 + 0.886 * cosA - 0.168 * sinA;
+    int clampA(double v) => v.round().clamp(0, a);
+    return (
+      clampA(m00 * r + m01 * g + m02 * b),
+      clampA(m10 * r + m11 * g + m12 * b),
+      clampA(m20 * r + m21 * g + m22 * b),
+    );
+  }
+
   // ── Heat haze ────────────────────────────────────────────────────────
 
   /// Heat haze: the picture wavers as if seen through hot air. [strength]

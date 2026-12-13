@@ -1,3 +1,4 @@
+import 'dart:convert' show base64Decode;
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -20,6 +21,7 @@ import 'watercolor_border_engine.dart';
 import 'premultiplied.dart';
 import 'tile_manager.dart' show roundHalfAway;
 import 'tone_curve.dart';
+import 'package:image/image.dart' as img;
 
 /// Preview, apply and recorded replay share the same seeded noise settings.
 /// The largest blur radius the drawing filters take, in canvas pixels.
@@ -688,6 +690,40 @@ int _byteOf(double value) {
 double _channelRange(double value) =>
     value < 0 ? 0.0 : (value > 255 ? 255.0 : value);
 
+/// Decoded custom-scatter sprites, keyed by their base64 PNG. Only the
+/// last few are kept; decoding is the expensive part, drawing is not.
+final Map<String, (Uint8List, int, int)?> _scatterSpriteCache = {};
+
+(Uint8List, int, int)? _scatterSprite(String? base64Png) {
+  if (base64Png == null || base64Png.isEmpty) return null;
+  if (_scatterSpriteCache.containsKey(base64Png)) {
+    return _scatterSpriteCache[base64Png];
+  }
+  (Uint8List, int, int)? decoded;
+  try {
+    final image = img.decodeImage(base64Decode(base64Png));
+    if (image != null && image.width > 0 && image.height > 0) {
+      final rgba = image.convert(numChannels: 4);
+      final out = Uint8List(rgba.width * rgba.height * 4);
+      var i = 0;
+      for (final pixel in rgba) {
+        final a = pixel.a.toInt().clamp(0, 255);
+        out[i] = (pixel.r.toInt().clamp(0, 255) * a + 127) ~/ 255;
+        out[i + 1] = (pixel.g.toInt().clamp(0, 255) * a + 127) ~/ 255;
+        out[i + 2] = (pixel.b.toInt().clamp(0, 255) * a + 127) ~/ 255;
+        out[i + 3] = a;
+        i += 4;
+      }
+      decoded = (out, rgba.width, rgba.height);
+    }
+  } catch (_) {
+    decoded = null;
+  }
+  if (_scatterSpriteCache.length >= 4) _scatterSpriteCache.clear();
+  _scatterSpriteCache[base64Png] = decoded;
+  return decoded;
+}
+
 class FilterEngine {
   /// タイムラインの演出フィルター一覧を、[frameIndex]が範囲内かつ有効なものだけ、
   /// タイムライン上の並び順（[effects]の順）に適用する。
@@ -1063,6 +1099,44 @@ class FilterEngine {
           flicker: e.param5,
           frameIndex: frameIndex,
         ),
+        EffectFilterType.customScatter => () {
+          final sc = e.scatter;
+          final sprite = _scatterSprite(sc.imageBase64);
+          return MotionEffects.customScatter(
+            result,
+            width,
+            height,
+            frameIndex - e.startFrame,
+            sprite: sprite?.$1,
+            spriteWidth: sprite?.$2 ?? 0,
+            spriteHeight: sprite?.$3 ?? 0,
+            color: e.fadeColor.toARGB32(),
+            seed: VhsNoiseEngine.seedFromString(e.id) + sc.seed.round() * 7919,
+            density: sc.density,
+            speed: sc.speed,
+            randomness: sc.randomness,
+            twinkle: sc.twinkle,
+            twinkleSpeed: sc.twinkleSpeed,
+            sway: sc.sway,
+            directionDeg: sc.direction,
+            size: sc.size,
+            sizeVariation: sc.sizeVariation,
+            rotationDeg: sc.rotation,
+            rotationSpeed: sc.rotationSpeed,
+            opacity: sc.opacity,
+            areaWidth: sc.areaWidth,
+            areaHeight: sc.areaHeight,
+            areaCenterX: sc.areaCenterX,
+            areaCenterY: sc.areaCenterY,
+            lifetime: sc.lifetime,
+            gravity: sc.gravity,
+            wind: sc.wind,
+            hueShift: sc.hueShift,
+            colorVariation: sc.colorVariation,
+            flipRandom: sc.flipRandom >= 0.5,
+            blendAdd: sc.blendAdd >= 0.5,
+          );
+        }(),
       };
     }
     return result;
@@ -3608,6 +3682,8 @@ enum EffectFilterType {
   // projects saved before fade-in and fade-out became separate effects.
   fadeIn,
   fadeOut,
+  // The user's own picture scattered with a chosen motion.
+  customScatter,
 }
 
 /// New effects available in the timeline's Add menu. The two colour-only
@@ -3644,6 +3720,7 @@ const List<EffectFilterType> kSelectableEffectFilterTypes = [
   EffectFilterType.vignette,
   EffectFilterType.watercolorBorder,
   EffectFilterType.monitor,
+  EffectFilterType.customScatter,
 ];
 
 /// How each 質感変更 preset reads the relief and the light.

@@ -1750,7 +1750,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpEffectFilterDesc =>
-      'Un efecto visual (desenfoque, corrección de color, resplandor, pixelado, etc.) que puedes aplicar a una escena o fotograma. Úsalo cuando quieras ajustar el aspecto general de la pantalla como un toque de dirección, sin cambiar el dibujo hecho a mano en sí. De los filtros de dibujo, Curva de tonos (un ajuste predefinido y su fuerza), Niveles, Enfoque, Máscara de enfoque, Viñeta (color, alcance y densidad), Borde de acuarela y Pantalla de monitor también son filtros de efecto, para aplicar el mismo efecto a muchos fotogramas a la vez. Con el «Parpadeo» de Pantalla de monitor, una franja brillante baja lentamente por la pantalla y el brillo vacila un poco (el mismo fotograma siempre se ve igual). El filtro de pixel art también permite elegir un modo de color (sin límite, especificar colores, especificar el número de colores o elegir desde una paleta). Cuando los colores están limitados, las zonas a las que ningún color permitido se acerca se forman con dos o tres colores permitidos en un patrón regular (tramado) que no se mueve de un fotograma a otro; los bordes se mantienen nítidos. El tramado se puede desactivar para rellenar cada punto con el color más cercano. Se pueden apilar varios filtros de efecto, y se aplican en el orden en que aparecen en la línea de tiempo. Arrastrar para reordenar la lista de filtros también cambia el orden en que se aplican realmente en pantalla. Un filtro de efecto que aplica un ruido tipo grano de película, cambiándolo fotograma a fotograma. La intensidad, la cantidad (densidad del ruido) y el tamaño del grano se pueden ajustar con controles deslizantes. Volver al mismo fotograma reproduce el mismo grano (sin parpadeo al desplazarte), mientras que al reproducir el grano parece moverse. Un filtro de efecto que muestra lluvia cayendo por la pantalla. La intensidad (número de gotas), la velocidad, el tamaño de gota y el ángulo del viento se pueden ajustar con controles deslizantes. Cada gota sigue cayendo a velocidad constante conforme avanza el fotograma, dando un movimiento de lluvia natural. El ruido animado tiene varios tipos (grano de película, estática de TV, ruido de color, película antigua y fallo digital). También hay niebla que avanza cambiando de forma, nieve, pétalos o confeti que caen con profundidad, destellos que suben y parpadean, y ondas de calor que hacen temblar la imagen. Su movimiento depende del número de fotograma, así que el mismo fotograma siempre se ve igual.';
+      'Un efecto visual (desenfoque, corrección de color, resplandor, pixelado, etc.) que puedes aplicar a una escena o fotograma. Úsalo cuando quieras ajustar el aspecto general de la pantalla como un toque de dirección, sin cambiar el dibujo hecho a mano en sí. De los filtros de dibujo, Curva de tonos (un ajuste predefinido y su fuerza), Niveles, Enfoque, Máscara de enfoque, Viñeta (color, alcance y densidad), Borde de acuarela y Pantalla de monitor también son filtros de efecto, para aplicar el mismo efecto a muchos fotogramas a la vez. Con el «Parpadeo» de Pantalla de monitor, una franja brillante baja lentamente por la pantalla y el brillo vacila un poco (el mismo fotograma siempre se ve igual). El filtro de pixel art también permite elegir un modo de color (sin límite, especificar colores, especificar el número de colores o elegir desde una paleta). Cuando los colores están limitados, las zonas a las que ningún color permitido se acerca se forman con dos o tres colores permitidos en un patrón regular (tramado) que no se mueve de un fotograma a otro; los bordes se mantienen nítidos. El tramado se puede desactivar para rellenar cada punto con el color más cercano. Se pueden apilar varios filtros de efecto, y se aplican en el orden en que aparecen en la línea de tiempo. Arrastrar para reordenar la lista de filtros también cambia el orden en que se aplican realmente en pantalla. Un filtro de efecto que aplica un ruido tipo grano de película, cambiándolo fotograma a fotograma. La intensidad, la cantidad (densidad del ruido) y el tamaño del grano se pueden ajustar con controles deslizantes. Volver al mismo fotograma reproduce el mismo grano (sin parpadeo al desplazarte), mientras que al reproducir el grano parece moverse. Un filtro de efecto que muestra lluvia cayendo por la pantalla. La intensidad (número de gotas), la velocidad, el tamaño de gota y el ángulo del viento se pueden ajustar con controles deslizantes. Cada gota sigue cayendo a velocidad constante conforme avanza el fotograma, dando un movimiento de lluvia natural. El ruido animado tiene varios tipos (grano de película, estática de TV, ruido de color, película antigua y fallo digital). También hay niebla que avanza cambiando de forma, nieve, pétalos o confeti que caen con profundidad, destellos que suben y parpadean, y ondas de calor que hacen temblar la imagen. Su movimiento depende del número de fotograma, así que el mismo fotograma siempre se ve igual. Con Dispersión personalizada eliges una imagen y ajustas densidad, velocidad, dirección, aleatoriedad, parpadeo, balanceo, tamaño, giro, área, vida, gravedad, viento y color. Los ajustes se guardan con nombre y se comparten con tarjetas.';
 
   @override
   String get helpEndCardTitle => 'Marca final';
@@ -6756,6 +6756,88 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get timelineEffectHeatHazeHint =>
       'La imagen tiembla como si se viera a través del aire caliente. Baja «Altura desde abajo» para que solo tiemble la parte inferior. También sirve para la ondulación bajo el agua.';
+
+  @override
+  String get timelineEffectTypeCustomScatter => 'Dispersión personalizada';
+
+  @override
+  String get timelineEffectScatterHint =>
+      'Elige una imagen y dispérsala con el movimiento que quieras. Sin imagen se dispersan estrellas. Densidad 1 = una sola copia.';
+
+  @override
+  String get timelineEffectScatterDensity => 'Densidad (cantidad)';
+
+  @override
+  String get timelineEffectScatterRandomness => 'Aleatoriedad del movimiento';
+
+  @override
+  String get timelineEffectScatterTwinkle => 'Parpadeo';
+
+  @override
+  String get timelineEffectScatterTwinkleSpeed => 'Velocidad del parpadeo';
+
+  @override
+  String get timelineEffectScatterSway => 'Balanceo';
+
+  @override
+  String get timelineEffectScatterSizeVariation => 'Variación de tamaño';
+
+  @override
+  String get timelineEffectScatterRotation => 'Rotación';
+
+  @override
+  String get timelineEffectScatterRotationSpeed => 'Velocidad de giro';
+
+  @override
+  String get timelineEffectScatterOpacity => 'Opacidad';
+
+  @override
+  String get timelineEffectScatterAreaWidth => 'Ancho del área';
+
+  @override
+  String get timelineEffectScatterAreaHeight => 'Alto del área';
+
+  @override
+  String get timelineEffectScatterAreaCenterX => 'Centro del área (horizontal)';
+
+  @override
+  String get timelineEffectScatterAreaCenterY => 'Centro del área (vertical)';
+
+  @override
+  String get timelineEffectScatterLifetime => 'Vida (fotogramas, 0 = sin fin)';
+
+  @override
+  String get timelineEffectScatterGravity => 'Gravedad';
+
+  @override
+  String get timelineEffectScatterWind => 'Viento';
+
+  @override
+  String get timelineEffectScatterHueShift => 'Cambio de color';
+
+  @override
+  String get timelineEffectScatterColorVariation => 'Variación de color';
+
+  @override
+  String get timelineEffectScatterFlip => 'Mezclar copias espejo';
+
+  @override
+  String get timelineEffectScatterBlendAdd => 'Mezclar como luz';
+
+  @override
+  String get timelineEffectScatterChooseImage => 'Elegir una imagen';
+
+  @override
+  String get timelineEffectScatterClearImage => 'Volver a las estrellas';
+
+  @override
+  String get timelineEffectScatterReshuffle => 'Reordenar';
+
+  @override
+  String get timelineEffectScatterImportCard => 'Cargar una tarjeta compartida';
+
+  @override
+  String get timelineEffectScatterNoPreset => 'Aún no hay ajustes guardados';
 
   @override
   String get timelineColorLabel => 'Color';

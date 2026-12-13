@@ -1666,7 +1666,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get helpEffectFilterDesc =>
-      'シーンやフレームに適用できる映像効果（ぼかし・色調補正・グロー・ドット絵等）です。手描きの絵そのものを変えずに、演出として画面全体の見た目を調整したい時に使います。描画フィルターのうち、トーンカーブ（プリセットと強さ）・レベル補正・シャープ・アンシャープマスク・周辺減光（色・範囲・濃さ）・水彩境界・モニター風も、複数のフレームへ同じ効果を一度にかけられるよう演出フィルターに入っています。モニター風の「ちらつき」では、明るい帯が画面をゆっくり流れ、明るさがわずかに揺れます（同じフレームはいつも同じ見え方です）。ドット絵は配色方式（色を指定しない・色を指定する・色数を指定する・パレットから選ぶ）も選べます。色を限るときは、1色では元の色から遠い所を、使える色のうち2〜3色を規則正しく並べて（ディザリング）元の色に近づけます。輪郭の所は混ぜずにくっきり保ちます。色数を指定すると、絵の多くを占める色から選ばれます。ディザリングはスイッチでオン・オフでき、オフにすると最も近い1色で塗ります。 演出フィルターは複数重ねて適用でき、その適用順はタイムライン上での並び順に従います。フィルター一覧をドラッグで並び替えると、実際に画面へ反映される順序も変わります。 フィルムの粒状感のようなノイズをフレームごとに変化させながら適用する演出フィルターです。強度・量（ノイズが乗る密度）・粒の大きさをスライダーで調整できます。同じフレームに戻ると同じ粒状になるため、スクラブ中にちらつかず、再生すると粒が動いて見えます。 画面に降る雨を表現する演出フィルターです。降り方（本数）・速さ・粒の大きさ・風向きの角度をスライダーで調整できます。各雨粒はフレームが進むごとに一定の速度で降り続けるため、自然な雨の動きになります。 動くノイズは種類（フィルムの粒・砂嵐・カラーノイズ・古いフィルム・グリッチ）を選べます。ほかに、形を変えながら流れる霧、奥行きを持って舞い落ちる雪・花びら・紙吹雪、浮かび上がってまたたく光の粒、絵をゆらゆら揺らす陽炎もあります。どれもフレームの番号で動きが決まるので、同じフレームはいつも同じ見え方です。';
+      'シーンやフレームに適用できる映像効果（ぼかし・色調補正・グロー・ドット絵等）です。手描きの絵そのものを変えずに、演出として画面全体の見た目を調整したい時に使います。描画フィルターのうち、トーンカーブ（プリセットと強さ）・レベル補正・シャープ・アンシャープマスク・周辺減光（色・範囲・濃さ）・水彩境界・モニター風も、複数のフレームへ同じ効果を一度にかけられるよう演出フィルターに入っています。モニター風の「ちらつき」では、明るい帯が画面をゆっくり流れ、明るさがわずかに揺れます（同じフレームはいつも同じ見え方です）。ドット絵は配色方式（色を指定しない・色を指定する・色数を指定する・パレットから選ぶ）も選べます。色を限るときは、1色では元の色から遠い所を、使える色のうち2〜3色を規則正しく並べて（ディザリング）元の色に近づけます。輪郭の所は混ぜずにくっきり保ちます。色数を指定すると、絵の多くを占める色から選ばれます。ディザリングはスイッチでオン・オフでき、オフにすると最も近い1色で塗ります。 演出フィルターは複数重ねて適用でき、その適用順はタイムライン上での並び順に従います。フィルター一覧をドラッグで並び替えると、実際に画面へ反映される順序も変わります。 フィルムの粒状感のようなノイズをフレームごとに変化させながら適用する演出フィルターです。強度・量（ノイズが乗る密度）・粒の大きさをスライダーで調整できます。同じフレームに戻ると同じ粒状になるため、スクラブ中にちらつかず、再生すると粒が動いて見えます。 画面に降る雨を表現する演出フィルターです。降り方（本数）・速さ・粒の大きさ・風向きの角度をスライダーで調整できます。各雨粒はフレームが進むごとに一定の速度で降り続けるため、自然な雨の動きになります。 動くノイズは種類（フィルムの粒・砂嵐・カラーノイズ・古いフィルム・グリッチ）を選べます。ほかに、形を変えながら流れる霧、奥行きを持って舞い落ちる雪・花びら・紙吹雪、浮かび上がってまたたく光の粒、絵をゆらゆら揺らす陽炎もあります。どれもフレームの番号で動きが決まるので、同じフレームはいつも同じ見え方です。 カスタム散らしでは、好きな画像を選んで、密度・速さ・向き・ランダム度・明滅・ゆらぎ・大きさ・回転・出現範囲・寿命・重力・風・色の変化などを決めて散らせます。設定は名前を付けて保存したり、共有カードで渡したりできます。';
 
   @override
   String get helpEndCardTitle => 'エンドマーク';
@@ -6355,6 +6355,88 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get timelineEffectHeatHazeHint =>
       '熱い空気越しに見たように、絵がゆらゆら揺れます。「かかる高さ」を下げると、画面の下の方だけが揺れます。水の中の揺らめきにも使えます。';
+
+  @override
+  String get timelineEffectTypeCustomScatter => 'カスタム散らし';
+
+  @override
+  String get timelineEffectScatterHint =>
+      '好きな画像を選んで、好きな動きで散らします。画像を選ばない間は星が散ります。密度を1にすると1つだけになります。';
+
+  @override
+  String get timelineEffectScatterDensity => '密度（数）';
+
+  @override
+  String get timelineEffectScatterRandomness => '動きのランダム度';
+
+  @override
+  String get timelineEffectScatterTwinkle => '明滅';
+
+  @override
+  String get timelineEffectScatterTwinkleSpeed => '明滅の速さ';
+
+  @override
+  String get timelineEffectScatterSway => 'ゆらぎ';
+
+  @override
+  String get timelineEffectScatterSizeVariation => '大きさのばらつき';
+
+  @override
+  String get timelineEffectScatterRotation => '回転';
+
+  @override
+  String get timelineEffectScatterRotationSpeed => '回転速度';
+
+  @override
+  String get timelineEffectScatterOpacity => '透明度';
+
+  @override
+  String get timelineEffectScatterAreaWidth => '出現範囲の幅';
+
+  @override
+  String get timelineEffectScatterAreaHeight => '出現範囲の高さ';
+
+  @override
+  String get timelineEffectScatterAreaCenterX => '出現範囲の中心（横）';
+
+  @override
+  String get timelineEffectScatterAreaCenterY => '出現範囲の中心（縦）';
+
+  @override
+  String get timelineEffectScatterLifetime => '寿命（フレーム、0で無限）';
+
+  @override
+  String get timelineEffectScatterGravity => '重力';
+
+  @override
+  String get timelineEffectScatterWind => '風';
+
+  @override
+  String get timelineEffectScatterHueShift => '色の変化';
+
+  @override
+  String get timelineEffectScatterColorVariation => '色のばらつき';
+
+  @override
+  String get timelineEffectScatterFlip => '左右反転を混ぜる';
+
+  @override
+  String get timelineEffectScatterBlendAdd => '光のように重ねる';
+
+  @override
+  String get timelineEffectScatterChooseImage => '画像を選ぶ';
+
+  @override
+  String get timelineEffectScatterClearImage => '星に戻す';
+
+  @override
+  String get timelineEffectScatterReshuffle => '並びを変える';
+
+  @override
+  String get timelineEffectScatterImportCard => '共有カードを読み込む';
+
+  @override
+  String get timelineEffectScatterNoPreset => '保存済みの設定はありません';
 
   @override
   String get timelineColorLabel => '色';

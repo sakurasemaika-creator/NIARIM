@@ -1744,7 +1744,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpEffectFilterDesc =>
-      'Un effet visuel (flou, correction des couleurs, lueur, pixellisation, etc.) que vous pouvez appliquer à une scène ou une image. Utilisez-le lorsque vous voulez ajuster l’apparence globale de l’écran comme une touche de mise en scène, sans changer le dessin fait main lui-même. Parmi les filtres de dessin, Courbe de tons (un préréglage et son intensité), Niveaux, Netteté, Masque flou, Vignettage (couleur, étendue et densité), Bord aquarelle et Écran de moniteur existent aussi en filtres d’effet, pour appliquer le même effet à plusieurs images d’un coup. Avec le « Scintillement » d’Écran de moniteur, une bande lumineuse descend lentement sur l’écran et la luminosité vacille légèrement (une même image a toujours le même aspect). Le filtre pixel art permet aussi de choisir un mode de couleur (sans limite, couleurs spécifiées, nombre de couleurs spécifié, ou choix depuis une palette). Quand les couleurs sont limitées, les zones dont aucune couleur permise n’est proche sont faites de deux ou trois couleurs permises selon un motif régulier (tramage) qui reste en place d’une image à l’autre ; les contours restent nets. Le tramage peut être désactivé pour remplir chaque point de la couleur la plus proche. Plusieurs filtres d’effet peuvent être superposés, et ils s’appliquent dans l’ordre où ils apparaissent sur la timeline. Glisser pour réorganiser la liste des filtres change aussi l’ordre réellement appliqué à l’écran. Un filtre d’effet qui applique un bruit façon grain de pellicule, en le faisant changer image par image. Intensité, quantité (densité du bruit) et taille du grain se règlent avec des curseurs. Revenir à la même image reproduit le même grain (pas de scintillement en scrubbing), tandis que la lecture donne l’impression que le grain bouge. Un filtre d’effet qui fait tomber de la pluie à l’écran. Intensité (nombre de gouttes), vitesse, taille des gouttes et angle du vent se règlent avec des curseurs. Chaque goutte continue de tomber à une vitesse constante à mesure que l’image avance, pour un mouvement de pluie naturel. Le bruit animé existe en plusieurs types (grain de pellicule, neige télé, bruit coloré, vieux film et glitch numérique). Il y a aussi un brouillard qui dérive en changeant de forme, de la neige, des pétales ou des confettis qui tombent avec de la profondeur, des scintillements qui montent en clignotant et une brume de chaleur qui fait onduler l’image. Leur mouvement dépend du numéro de l’image, donc une même image a toujours le même aspect.';
+      'Un effet visuel (flou, correction des couleurs, lueur, pixellisation, etc.) que vous pouvez appliquer à une scène ou une image. Utilisez-le lorsque vous voulez ajuster l’apparence globale de l’écran comme une touche de mise en scène, sans changer le dessin fait main lui-même. Parmi les filtres de dessin, Courbe de tons (un préréglage et son intensité), Niveaux, Netteté, Masque flou, Vignettage (couleur, étendue et densité), Bord aquarelle et Écran de moniteur existent aussi en filtres d’effet, pour appliquer le même effet à plusieurs images d’un coup. Avec le « Scintillement » d’Écran de moniteur, une bande lumineuse descend lentement sur l’écran et la luminosité vacille légèrement (une même image a toujours le même aspect). Le filtre pixel art permet aussi de choisir un mode de couleur (sans limite, couleurs spécifiées, nombre de couleurs spécifié, ou choix depuis une palette). Quand les couleurs sont limitées, les zones dont aucune couleur permise n’est proche sont faites de deux ou trois couleurs permises selon un motif régulier (tramage) qui reste en place d’une image à l’autre ; les contours restent nets. Le tramage peut être désactivé pour remplir chaque point de la couleur la plus proche. Plusieurs filtres d’effet peuvent être superposés, et ils s’appliquent dans l’ordre où ils apparaissent sur la timeline. Glisser pour réorganiser la liste des filtres change aussi l’ordre réellement appliqué à l’écran. Un filtre d’effet qui applique un bruit façon grain de pellicule, en le faisant changer image par image. Intensité, quantité (densité du bruit) et taille du grain se règlent avec des curseurs. Revenir à la même image reproduit le même grain (pas de scintillement en scrubbing), tandis que la lecture donne l’impression que le grain bouge. Un filtre d’effet qui fait tomber de la pluie à l’écran. Intensité (nombre de gouttes), vitesse, taille des gouttes et angle du vent se règlent avec des curseurs. Chaque goutte continue de tomber à une vitesse constante à mesure que l’image avance, pour un mouvement de pluie naturel. Le bruit animé existe en plusieurs types (grain de pellicule, neige télé, bruit coloré, vieux film et glitch numérique). Il y a aussi un brouillard qui dérive en changeant de forme, de la neige, des pétales ou des confettis qui tombent avec de la profondeur, des scintillements qui montent en clignotant et une brume de chaleur qui fait onduler l’image. Leur mouvement dépend du numéro de l’image, donc une même image a toujours le même aspect. Avec la Dispersion personnalisée, choisissez une image et réglez densité, vitesse, direction, aléatoire, scintillement, balancement, taille, rotation, zone, durée de vie, gravité, vent et couleur. Les réglages se sauvegardent par nom et se partagent par carte.';
 
   @override
   String get helpEndCardTitle => 'Marque de fin';
@@ -6757,6 +6757,90 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get timelineEffectHeatHazeHint =>
       'L’image ondule comme vue à travers l’air chaud. Baissez « Hauteur depuis le bas » pour ne faire onduler que le bas de l’image. Fonctionne aussi pour les reflets sous l’eau.';
+
+  @override
+  String get timelineEffectTypeCustomScatter => 'Dispersion personnalisée';
+
+  @override
+  String get timelineEffectScatterHint =>
+      'Choisissez une image et dispersez-la avec le mouvement de votre choix. Sans image, ce sont des étoiles. Densité 1 = un seul exemplaire.';
+
+  @override
+  String get timelineEffectScatterDensity => 'Densité (nombre)';
+
+  @override
+  String get timelineEffectScatterRandomness => 'Aléatoire du mouvement';
+
+  @override
+  String get timelineEffectScatterTwinkle => 'Scintillement';
+
+  @override
+  String get timelineEffectScatterTwinkleSpeed => 'Vitesse du scintillement';
+
+  @override
+  String get timelineEffectScatterSway => 'Balancement';
+
+  @override
+  String get timelineEffectScatterSizeVariation => 'Variation de taille';
+
+  @override
+  String get timelineEffectScatterRotation => 'Rotation';
+
+  @override
+  String get timelineEffectScatterRotationSpeed => 'Vitesse de rotation';
+
+  @override
+  String get timelineEffectScatterOpacity => 'Opacité';
+
+  @override
+  String get timelineEffectScatterAreaWidth => 'Largeur de la zone';
+
+  @override
+  String get timelineEffectScatterAreaHeight => 'Hauteur de la zone';
+
+  @override
+  String get timelineEffectScatterAreaCenterX =>
+      'Centre de la zone (horizontal)';
+
+  @override
+  String get timelineEffectScatterAreaCenterY => 'Centre de la zone (vertical)';
+
+  @override
+  String get timelineEffectScatterLifetime =>
+      'Durée de vie (images, 0 = sans fin)';
+
+  @override
+  String get timelineEffectScatterGravity => 'Gravité';
+
+  @override
+  String get timelineEffectScatterWind => 'Vent';
+
+  @override
+  String get timelineEffectScatterHueShift => 'Changement de couleur';
+
+  @override
+  String get timelineEffectScatterColorVariation => 'Variation de couleur';
+
+  @override
+  String get timelineEffectScatterFlip => 'Mélanger les miroirs';
+
+  @override
+  String get timelineEffectScatterBlendAdd => 'Fusionner comme la lumière';
+
+  @override
+  String get timelineEffectScatterChooseImage => 'Choisir une image';
+
+  @override
+  String get timelineEffectScatterClearImage => 'Revenir aux étoiles';
+
+  @override
+  String get timelineEffectScatterReshuffle => 'Mélanger à nouveau';
+
+  @override
+  String get timelineEffectScatterImportCard => 'Charger une carte de partage';
+
+  @override
+  String get timelineEffectScatterNoPreset => 'Aucun réglage enregistré';
 
   @override
   String get timelineColorLabel => 'Couleur';

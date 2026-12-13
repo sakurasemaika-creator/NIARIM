@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' show Color;
 
 import '../engine/filter_engine.dart' show EffectFilterType;
+import 'custom_scatter_settings.dart';
 import 'pixel_color_mode.dart';
 
 /// タイムラインへ適用する演出フィルターの1インスタンス。
@@ -34,6 +35,8 @@ class EffectFilterInstance {
   // フェードの向き：false＝始めの絵から終わりで色へ（フェードアウト）、
   // true＝始めの色から終わりで絵へ（フェードイン）。
   final bool fadeIn;
+  // カスタム散らしの設定（他の種別では既定値のまま）。
+  final CustomScatterSettings scatter;
 
   const EffectFilterInstance({
     required this.id,
@@ -52,6 +55,7 @@ class EffectFilterInstance {
     this.pixelExplicitColors = const [0xFF000000],
     this.pixelDither = true,
     this.fadeIn = false,
+    this.scatter = const CustomScatterSettings(),
   });
 
   EffectFilterInstance copyWith({
@@ -71,6 +75,7 @@ class EffectFilterInstance {
     List<int>? pixelExplicitColors,
     bool? pixelDither,
     bool? fadeIn,
+    CustomScatterSettings? scatter,
   }) {
     return EffectFilterInstance(
       id: id ?? this.id,
@@ -89,6 +94,7 @@ class EffectFilterInstance {
       pixelExplicitColors: pixelExplicitColors ?? this.pixelExplicitColors,
       pixelDither: pixelDither ?? this.pixelDither,
       fadeIn: fadeIn ?? this.fadeIn,
+      scatter: scatter ?? this.scatter,
     );
   }
 }

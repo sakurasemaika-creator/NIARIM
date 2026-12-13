@@ -1715,7 +1715,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpEffectFilterDesc =>
-      'A visual effect (blur, color correction, glow, pixel art, etc.) you can apply to a scene or frame. Use it when you want to adjust the overall look of the screen as a directorial touch, without changing the hand-drawn artwork itself. Of the draw filters, Tone Curve (a preset and its strength), Levels, Sharpen, Unsharp Mask, Vignette (color, range and density), Watercolor Edge and Monitor Screen are effect filters too, so the same effect can be applied to many frames at once. With Monitor Screen’s “Flicker”, a bright band rolls slowly down the screen and the brightness flickers slightly (the same frame always looks the same). Pixel art also lets you choose a color mode (no limit, specify colors, specify color count, or choose from a palette). When colors are limited, areas no single allowed color comes close to are made of two or three allowed colors laid out in a regular pattern (dithering) that looks closer to the original; edges stay crisp. With a color count, the colors are taken from what most of the picture is made of. Dithering can be switched off, to fill each dot with the nearest single color. Multiple effect filters can be stacked, and they’re applied in the order they appear on the timeline. Dragging to reorder the filter list also changes the order they’re actually applied on screen. An effect filter that applies film-grain-like noise, changing it frame by frame. Strength, amount (how dense the noise is), and grain size can all be adjusted with sliders. Returning to the same frame reproduces the same grain (no flicker while scrubbing), while playback makes the grain appear to move. An effect filter that renders rain falling across the screen. Intensity (drop count), speed, drop size, and wind angle can all be adjusted with sliders. Each drop keeps falling at a steady speed as the frame advances, giving natural-looking rain motion. Animated Noise comes in several kinds (film grain, TV static, color noise, old film and glitch). There are also fog that drifts and changes shape, snow, petals or confetti falling with depth, sparkles that float up and twinkle, and heat haze that makes the picture waver. Their movement is set by the frame number, so the same frame always looks the same.';
+      'A visual effect (blur, color correction, glow, pixel art, etc.) you can apply to a scene or frame. Use it when you want to adjust the overall look of the screen as a directorial touch, without changing the hand-drawn artwork itself. Of the draw filters, Tone Curve (a preset and its strength), Levels, Sharpen, Unsharp Mask, Vignette (color, range and density), Watercolor Edge and Monitor Screen are effect filters too, so the same effect can be applied to many frames at once. With Monitor Screen’s “Flicker”, a bright band rolls slowly down the screen and the brightness flickers slightly (the same frame always looks the same). Pixel art also lets you choose a color mode (no limit, specify colors, specify color count, or choose from a palette). When colors are limited, areas no single allowed color comes close to are made of two or three allowed colors laid out in a regular pattern (dithering) that looks closer to the original; edges stay crisp. With a color count, the colors are taken from what most of the picture is made of. Dithering can be switched off, to fill each dot with the nearest single color. Multiple effect filters can be stacked, and they’re applied in the order they appear on the timeline. Dragging to reorder the filter list also changes the order they’re actually applied on screen. An effect filter that applies film-grain-like noise, changing it frame by frame. Strength, amount (how dense the noise is), and grain size can all be adjusted with sliders. Returning to the same frame reproduces the same grain (no flicker while scrubbing), while playback makes the grain appear to move. An effect filter that renders rain falling across the screen. Intensity (drop count), speed, drop size, and wind angle can all be adjusted with sliders. Each drop keeps falling at a steady speed as the frame advances, giving natural-looking rain motion. Animated Noise comes in several kinds (film grain, TV static, color noise, old film and glitch). There are also fog that drifts and changes shape, snow, petals or confetti falling with depth, sparkles that float up and twinkle, and heat haze that makes the picture waver. Their movement is set by the frame number, so the same frame always looks the same. With Custom scatter you pick any picture and scatter it, setting density, speed, direction, randomness, twinkle, sway, size, spin, spawn area, lifetime, gravity, wind and colour change. Settings can be saved by name and passed on as share cards.';
 
   @override
   String get helpEndCardTitle => 'End Mark';
@@ -6654,6 +6654,88 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get timelineEffectHeatHazeHint =>
       'The picture wavers as if seen through hot air. Lower “Height from bottom” to make only the lower part of the frame waver. It also works for shimmering under water.';
+
+  @override
+  String get timelineEffectTypeCustomScatter => 'Custom scatter';
+
+  @override
+  String get timelineEffectScatterHint =>
+      'Pick any picture and scatter it with a motion of your choosing. Until you pick one, stars are scattered. Set density to 1 for a single copy.';
+
+  @override
+  String get timelineEffectScatterDensity => 'Density (count)';
+
+  @override
+  String get timelineEffectScatterRandomness => 'Motion randomness';
+
+  @override
+  String get timelineEffectScatterTwinkle => 'Twinkle';
+
+  @override
+  String get timelineEffectScatterTwinkleSpeed => 'Twinkle speed';
+
+  @override
+  String get timelineEffectScatterSway => 'Sway';
+
+  @override
+  String get timelineEffectScatterSizeVariation => 'Size variation';
+
+  @override
+  String get timelineEffectScatterRotation => 'Rotation';
+
+  @override
+  String get timelineEffectScatterRotationSpeed => 'Spin speed';
+
+  @override
+  String get timelineEffectScatterOpacity => 'Opacity';
+
+  @override
+  String get timelineEffectScatterAreaWidth => 'Spawn area width';
+
+  @override
+  String get timelineEffectScatterAreaHeight => 'Spawn area height';
+
+  @override
+  String get timelineEffectScatterAreaCenterX => 'Spawn centre (across)';
+
+  @override
+  String get timelineEffectScatterAreaCenterY => 'Spawn centre (down)';
+
+  @override
+  String get timelineEffectScatterLifetime => 'Lifetime (frames, 0 = endless)';
+
+  @override
+  String get timelineEffectScatterGravity => 'Gravity';
+
+  @override
+  String get timelineEffectScatterWind => 'Wind';
+
+  @override
+  String get timelineEffectScatterHueShift => 'Colour change';
+
+  @override
+  String get timelineEffectScatterColorVariation => 'Colour variation';
+
+  @override
+  String get timelineEffectScatterFlip => 'Mix mirrored copies';
+
+  @override
+  String get timelineEffectScatterBlendAdd => 'Blend like light';
+
+  @override
+  String get timelineEffectScatterChooseImage => 'Choose a picture';
+
+  @override
+  String get timelineEffectScatterClearImage => 'Back to stars';
+
+  @override
+  String get timelineEffectScatterReshuffle => 'Reshuffle';
+
+  @override
+  String get timelineEffectScatterImportCard => 'Load a share card';
+
+  @override
+  String get timelineEffectScatterNoPreset => 'No saved settings yet';
 
   @override
   String get timelineColorLabel => 'Color';

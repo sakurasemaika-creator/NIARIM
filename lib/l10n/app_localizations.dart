@@ -3090,7 +3090,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpEffectFilterDesc.
   ///
   /// In ja, this message translates to:
-  /// **'シーンやフレームに適用できる映像効果（ぼかし・色調補正・グロー・ドット絵等）です。手描きの絵そのものを変えずに、演出として画面全体の見た目を調整したい時に使います。描画フィルターのうち、トーンカーブ（プリセットと強さ）・レベル補正・シャープ・アンシャープマスク・周辺減光（色・範囲・濃さ）・水彩境界・モニター風も、複数のフレームへ同じ効果を一度にかけられるよう演出フィルターに入っています。モニター風の「ちらつき」では、明るい帯が画面をゆっくり流れ、明るさがわずかに揺れます（同じフレームはいつも同じ見え方です）。ドット絵は配色方式（色を指定しない・色を指定する・色数を指定する・パレットから選ぶ）も選べます。色を限るときは、1色では元の色から遠い所を、使える色のうち2〜3色を規則正しく並べて（ディザリング）元の色に近づけます。輪郭の所は混ぜずにくっきり保ちます。色数を指定すると、絵の多くを占める色から選ばれます。ディザリングはスイッチでオン・オフでき、オフにすると最も近い1色で塗ります。 演出フィルターは複数重ねて適用でき、その適用順はタイムライン上での並び順に従います。フィルター一覧をドラッグで並び替えると、実際に画面へ反映される順序も変わります。 フィルムの粒状感のようなノイズをフレームごとに変化させながら適用する演出フィルターです。強度・量（ノイズが乗る密度）・粒の大きさをスライダーで調整できます。同じフレームに戻ると同じ粒状になるため、スクラブ中にちらつかず、再生すると粒が動いて見えます。 画面に降る雨を表現する演出フィルターです。降り方（本数）・速さ・粒の大きさ・風向きの角度をスライダーで調整できます。各雨粒はフレームが進むごとに一定の速度で降り続けるため、自然な雨の動きになります。 動くノイズは種類（フィルムの粒・砂嵐・カラーノイズ・古いフィルム・グリッチ）を選べます。ほかに、形を変えながら流れる霧、奥行きを持って舞い落ちる雪・花びら・紙吹雪、浮かび上がってまたたく光の粒、絵をゆらゆら揺らす陽炎もあります。どれもフレームの番号で動きが決まるので、同じフレームはいつも同じ見え方です。'**
+  /// **'シーンやフレームに適用できる映像効果（ぼかし・色調補正・グロー・ドット絵等）です。手描きの絵そのものを変えずに、演出として画面全体の見た目を調整したい時に使います。描画フィルターのうち、トーンカーブ（プリセットと強さ）・レベル補正・シャープ・アンシャープマスク・周辺減光（色・範囲・濃さ）・水彩境界・モニター風も、複数のフレームへ同じ効果を一度にかけられるよう演出フィルターに入っています。モニター風の「ちらつき」では、明るい帯が画面をゆっくり流れ、明るさがわずかに揺れます（同じフレームはいつも同じ見え方です）。ドット絵は配色方式（色を指定しない・色を指定する・色数を指定する・パレットから選ぶ）も選べます。色を限るときは、1色では元の色から遠い所を、使える色のうち2〜3色を規則正しく並べて（ディザリング）元の色に近づけます。輪郭の所は混ぜずにくっきり保ちます。色数を指定すると、絵の多くを占める色から選ばれます。ディザリングはスイッチでオン・オフでき、オフにすると最も近い1色で塗ります。 演出フィルターは複数重ねて適用でき、その適用順はタイムライン上での並び順に従います。フィルター一覧をドラッグで並び替えると、実際に画面へ反映される順序も変わります。 フィルムの粒状感のようなノイズをフレームごとに変化させながら適用する演出フィルターです。強度・量（ノイズが乗る密度）・粒の大きさをスライダーで調整できます。同じフレームに戻ると同じ粒状になるため、スクラブ中にちらつかず、再生すると粒が動いて見えます。 画面に降る雨を表現する演出フィルターです。降り方（本数）・速さ・粒の大きさ・風向きの角度をスライダーで調整できます。各雨粒はフレームが進むごとに一定の速度で降り続けるため、自然な雨の動きになります。 動くノイズは種類（フィルムの粒・砂嵐・カラーノイズ・古いフィルム・グリッチ）を選べます。ほかに、形を変えながら流れる霧、奥行きを持って舞い落ちる雪・花びら・紙吹雪、浮かび上がってまたたく光の粒、絵をゆらゆら揺らす陽炎もあります。どれもフレームの番号で動きが決まるので、同じフレームはいつも同じ見え方です。 カスタム散らしでは、好きな画像を選んで、密度・速さ・向き・ランダム度・明滅・ゆらぎ・大きさ・回転・出現範囲・寿命・重力・風・色の変化などを決めて散らせます。設定は名前を付けて保存したり、共有カードで渡したりできます。'**
   String get helpEffectFilterDesc;
 
   /// No description provided for @helpEndCardTitle.
@@ -11432,6 +11432,168 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'熱い空気越しに見たように、絵がゆらゆら揺れます。「かかる高さ」を下げると、画面の下の方だけが揺れます。水の中の揺らめきにも使えます。'**
   String get timelineEffectHeatHazeHint;
+
+  /// No description provided for @timelineEffectTypeCustomScatter.
+  ///
+  /// In ja, this message translates to:
+  /// **'カスタム散らし'**
+  String get timelineEffectTypeCustomScatter;
+
+  /// No description provided for @timelineEffectScatterHint.
+  ///
+  /// In ja, this message translates to:
+  /// **'好きな画像を選んで、好きな動きで散らします。画像を選ばない間は星が散ります。密度を1にすると1つだけになります。'**
+  String get timelineEffectScatterHint;
+
+  /// No description provided for @timelineEffectScatterDensity.
+  ///
+  /// In ja, this message translates to:
+  /// **'密度（数）'**
+  String get timelineEffectScatterDensity;
+
+  /// No description provided for @timelineEffectScatterRandomness.
+  ///
+  /// In ja, this message translates to:
+  /// **'動きのランダム度'**
+  String get timelineEffectScatterRandomness;
+
+  /// No description provided for @timelineEffectScatterTwinkle.
+  ///
+  /// In ja, this message translates to:
+  /// **'明滅'**
+  String get timelineEffectScatterTwinkle;
+
+  /// No description provided for @timelineEffectScatterTwinkleSpeed.
+  ///
+  /// In ja, this message translates to:
+  /// **'明滅の速さ'**
+  String get timelineEffectScatterTwinkleSpeed;
+
+  /// No description provided for @timelineEffectScatterSway.
+  ///
+  /// In ja, this message translates to:
+  /// **'ゆらぎ'**
+  String get timelineEffectScatterSway;
+
+  /// No description provided for @timelineEffectScatterSizeVariation.
+  ///
+  /// In ja, this message translates to:
+  /// **'大きさのばらつき'**
+  String get timelineEffectScatterSizeVariation;
+
+  /// No description provided for @timelineEffectScatterRotation.
+  ///
+  /// In ja, this message translates to:
+  /// **'回転'**
+  String get timelineEffectScatterRotation;
+
+  /// No description provided for @timelineEffectScatterRotationSpeed.
+  ///
+  /// In ja, this message translates to:
+  /// **'回転速度'**
+  String get timelineEffectScatterRotationSpeed;
+
+  /// No description provided for @timelineEffectScatterOpacity.
+  ///
+  /// In ja, this message translates to:
+  /// **'透明度'**
+  String get timelineEffectScatterOpacity;
+
+  /// No description provided for @timelineEffectScatterAreaWidth.
+  ///
+  /// In ja, this message translates to:
+  /// **'出現範囲の幅'**
+  String get timelineEffectScatterAreaWidth;
+
+  /// No description provided for @timelineEffectScatterAreaHeight.
+  ///
+  /// In ja, this message translates to:
+  /// **'出現範囲の高さ'**
+  String get timelineEffectScatterAreaHeight;
+
+  /// No description provided for @timelineEffectScatterAreaCenterX.
+  ///
+  /// In ja, this message translates to:
+  /// **'出現範囲の中心（横）'**
+  String get timelineEffectScatterAreaCenterX;
+
+  /// No description provided for @timelineEffectScatterAreaCenterY.
+  ///
+  /// In ja, this message translates to:
+  /// **'出現範囲の中心（縦）'**
+  String get timelineEffectScatterAreaCenterY;
+
+  /// No description provided for @timelineEffectScatterLifetime.
+  ///
+  /// In ja, this message translates to:
+  /// **'寿命（フレーム、0で無限）'**
+  String get timelineEffectScatterLifetime;
+
+  /// No description provided for @timelineEffectScatterGravity.
+  ///
+  /// In ja, this message translates to:
+  /// **'重力'**
+  String get timelineEffectScatterGravity;
+
+  /// No description provided for @timelineEffectScatterWind.
+  ///
+  /// In ja, this message translates to:
+  /// **'風'**
+  String get timelineEffectScatterWind;
+
+  /// No description provided for @timelineEffectScatterHueShift.
+  ///
+  /// In ja, this message translates to:
+  /// **'色の変化'**
+  String get timelineEffectScatterHueShift;
+
+  /// No description provided for @timelineEffectScatterColorVariation.
+  ///
+  /// In ja, this message translates to:
+  /// **'色のばらつき'**
+  String get timelineEffectScatterColorVariation;
+
+  /// No description provided for @timelineEffectScatterFlip.
+  ///
+  /// In ja, this message translates to:
+  /// **'左右反転を混ぜる'**
+  String get timelineEffectScatterFlip;
+
+  /// No description provided for @timelineEffectScatterBlendAdd.
+  ///
+  /// In ja, this message translates to:
+  /// **'光のように重ねる'**
+  String get timelineEffectScatterBlendAdd;
+
+  /// No description provided for @timelineEffectScatterChooseImage.
+  ///
+  /// In ja, this message translates to:
+  /// **'画像を選ぶ'**
+  String get timelineEffectScatterChooseImage;
+
+  /// No description provided for @timelineEffectScatterClearImage.
+  ///
+  /// In ja, this message translates to:
+  /// **'星に戻す'**
+  String get timelineEffectScatterClearImage;
+
+  /// No description provided for @timelineEffectScatterReshuffle.
+  ///
+  /// In ja, this message translates to:
+  /// **'並びを変える'**
+  String get timelineEffectScatterReshuffle;
+
+  /// No description provided for @timelineEffectScatterImportCard.
+  ///
+  /// In ja, this message translates to:
+  /// **'共有カードを読み込む'**
+  String get timelineEffectScatterImportCard;
+
+  /// No description provided for @timelineEffectScatterNoPreset.
+  ///
+  /// In ja, this message translates to:
+  /// **'保存済みの設定はありません'**
+  String get timelineEffectScatterNoPreset;
 
   /// No description provided for @timelineColorLabel.
   ///

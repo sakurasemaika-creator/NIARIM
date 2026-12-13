@@ -1641,7 +1641,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get helpEffectFilterDesc =>
-      '可应用于场景或帧的画面效果（模糊、色调校正、辉光、像素画等）。在不改变手绘画面本身的前提下，作为演出手段调整整个画面观感时使用。绘图滤镜中的色调曲线（预设与强度）、色阶、锐化、USM锐化、暗角（颜色、范围、浓度）、水彩边界、显示器风格也收录在演出滤镜中，可以一次对多个帧施加相同的效果。显示器风格的“闪烁”会让明亮的光带缓缓流过画面，亮度轻微闪动（同一帧的画面始终相同）。像素画也可以选择配色方式（不指定颜色、指定颜色、指定颜色数、从调色板选择）。限制颜色时，单用一种颜色与原色相差较远的地方，会用可用颜色中的两到三种按规则排列（抖动）来接近原色；轮廓处不混色，保持清晰。指定颜色数时，会从占画面大部分的颜色中选取。抖动可以用开关打开或关闭，关闭后用最接近的一种颜色填充。 演出滤镜可以叠加应用多个，其应用顺序依照时间轴上的排列顺序。拖动滤镜列表重新排序后，实际反映到画面上的顺序也会随之改变。 一种演出滤镜，会逐帧改变类似胶片颗粒感的噪点。可以用滑块调整强度、数量（噪点出现的密度）和颗粒大小。回到同一帧时噪点形态相同（拖动时不会闪烁），播放时颗粒则会呈现出跳动的效果。 用来表现画面中降雨的演出滤镜。可以用滑块调整降雨强度（雨滴数量）、速度、雨滴大小和风向角度。每滴雨都会随着帧数推进以恒定速度持续下落，呈现自然的降雨效果。 动态噪点可以选择种类（胶片颗粒、电视雪花、彩色噪点、老电影、故障风）。此外还有一边变化形状一边流动的雾、带着纵深感飘落的雪·花瓣·彩纸、缓缓上升并闪烁的光点，以及让画面摇曳的热浪。它们的动作由帧编号决定，因此同一帧的画面始终相同。';
+      '可应用于场景或帧的画面效果（模糊、色调校正、辉光、像素画等）。在不改变手绘画面本身的前提下，作为演出手段调整整个画面观感时使用。绘图滤镜中的色调曲线（预设与强度）、色阶、锐化、USM锐化、暗角（颜色、范围、浓度）、水彩边界、显示器风格也收录在演出滤镜中，可以一次对多个帧施加相同的效果。显示器风格的“闪烁”会让明亮的光带缓缓流过画面，亮度轻微闪动（同一帧的画面始终相同）。像素画也可以选择配色方式（不指定颜色、指定颜色、指定颜色数、从调色板选择）。限制颜色时，单用一种颜色与原色相差较远的地方，会用可用颜色中的两到三种按规则排列（抖动）来接近原色；轮廓处不混色，保持清晰。指定颜色数时，会从占画面大部分的颜色中选取。抖动可以用开关打开或关闭，关闭后用最接近的一种颜色填充。 演出滤镜可以叠加应用多个，其应用顺序依照时间轴上的排列顺序。拖动滤镜列表重新排序后，实际反映到画面上的顺序也会随之改变。 一种演出滤镜，会逐帧改变类似胶片颗粒感的噪点。可以用滑块调整强度、数量（噪点出现的密度）和颗粒大小。回到同一帧时噪点形态相同（拖动时不会闪烁），播放时颗粒则会呈现出跳动的效果。 用来表现画面中降雨的演出滤镜。可以用滑块调整降雨强度（雨滴数量）、速度、雨滴大小和风向角度。每滴雨都会随着帧数推进以恒定速度持续下落，呈现自然的降雨效果。 动态噪点可以选择种类（胶片颗粒、电视雪花、彩色噪点、老电影、故障风）。此外还有一边变化形状一边流动的雾、带着纵深感飘落的雪·花瓣·彩纸、缓缓上升并闪烁的光点，以及让画面摇曳的热浪。它们的动作由帧编号决定，因此同一帧的画面始终相同。 使用自定义散布，可以选择喜欢的图片，并设置密度、速度、方向、随机度、明灭、摇摆、大小、旋转、出现范围、寿命、重力、风和颜色变化。设置可以命名保存，也可以通过分享卡传递。';
 
   @override
   String get helpEndCardTitle => '片尾标记';
@@ -6280,6 +6280,88 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get timelineEffectHeatHazeHint =>
       '画面像隔着热空气看到的一样摇曳。调低“从下往上的高度”，只有画面下方会摇曳。也可用于表现水中的晃动。';
+
+  @override
+  String get timelineEffectTypeCustomScatter => '自定义散布';
+
+  @override
+  String get timelineEffectScatterHint =>
+      '选择喜欢的图片，用喜欢的动作散布。未选择图片时散布星星。密度设为1时只有一个。';
+
+  @override
+  String get timelineEffectScatterDensity => '密度（数量）';
+
+  @override
+  String get timelineEffectScatterRandomness => '动作随机度';
+
+  @override
+  String get timelineEffectScatterTwinkle => '明灭';
+
+  @override
+  String get timelineEffectScatterTwinkleSpeed => '明灭速度';
+
+  @override
+  String get timelineEffectScatterSway => '摇摆';
+
+  @override
+  String get timelineEffectScatterSizeVariation => '大小差异';
+
+  @override
+  String get timelineEffectScatterRotation => '旋转';
+
+  @override
+  String get timelineEffectScatterRotationSpeed => '旋转速度';
+
+  @override
+  String get timelineEffectScatterOpacity => '不透明度';
+
+  @override
+  String get timelineEffectScatterAreaWidth => '出现范围宽度';
+
+  @override
+  String get timelineEffectScatterAreaHeight => '出现范围高度';
+
+  @override
+  String get timelineEffectScatterAreaCenterX => '出现范围中心（横）';
+
+  @override
+  String get timelineEffectScatterAreaCenterY => '出现范围中心（纵）';
+
+  @override
+  String get timelineEffectScatterLifetime => '寿命（帧，0为无限）';
+
+  @override
+  String get timelineEffectScatterGravity => '重力';
+
+  @override
+  String get timelineEffectScatterWind => '风';
+
+  @override
+  String get timelineEffectScatterHueShift => '颜色变化';
+
+  @override
+  String get timelineEffectScatterColorVariation => '颜色差异';
+
+  @override
+  String get timelineEffectScatterFlip => '混入左右翻转';
+
+  @override
+  String get timelineEffectScatterBlendAdd => '像光一样叠加';
+
+  @override
+  String get timelineEffectScatterChooseImage => '选择图片';
+
+  @override
+  String get timelineEffectScatterClearImage => '恢复星星';
+
+  @override
+  String get timelineEffectScatterReshuffle => '重新排列';
+
+  @override
+  String get timelineEffectScatterImportCard => '载入分享卡';
+
+  @override
+  String get timelineEffectScatterNoPreset => '没有保存的设置';
 
   @override
   String get timelineColorLabel => '颜色';
@@ -14127,7 +14209,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get helpEffectFilterDesc =>
-      '可套用於場景或影格的畫面效果（模糊、色調校正、光暈、像素畫等）。在不改變手繪畫面本身的前提下，想以特效調整整個畫面的觀感時使用。繪圖濾鏡中的色調曲線（預設集與強度）、色階、銳化、USM銳化、暗角（顏色、範圍、濃度）、水彩邊界、螢幕風格也收錄在特效濾鏡中，可以一次對多個影格套用相同的效果。螢幕風格的「閃爍」會讓明亮的光帶緩緩流過畫面，亮度輕微閃動（同一影格的畫面始終相同）。像素畫也可以選擇配色方式（不指定顏色、指定顏色、指定顏色數、從調色盤選擇）。限制顏色時，單用一種顏色與原色相差較遠的地方，會用可用顏色中的兩到三種按規則排列（混色抖動）來接近原色；輪廓處不混色，保持清晰。指定顏色數時，會從佔畫面大部分的顏色中選取。混色抖動可以用開關開啟或關閉，關閉後用最接近的一種顏色填色。 特效濾鏡可以疊加套用多個，其套用順序依照時間軸上的排列順序。拖曳濾鏡清單重新排序後，實際反映到畫面上的順序也會隨之改變。 一種特效濾鏡，會逐影格改變類似膠片顆粒感的雜訊。可以用滑桿調整強度、數量（雜訊出現的密度）和顆粒大小。回到同一影格時雜訊形態相同（拖曳時不會閃爍），播放時顆粒則會呈現出跳動的效果。 用來表現畫面中降雨的特效濾鏡。可以用滑桿調整降雨強度（雨滴數量）、速度、雨滴大小和風向角度。每滴雨都會隨著影格數推進以固定速度持續落下，呈現自然的降雨效果。 動態雜訊可以選擇種類（膠片顆粒、電視雪花、彩色雜訊、老電影、故障風）。此外還有一邊變化形狀一邊流動的霧、帶著縱深感飄落的雪·花瓣·彩紙、緩緩上升並閃爍的光點，以及讓畫面搖曳的熱浪。它們的動作由影格編號決定，因此同一影格的畫面始終相同。';
+      '可套用於場景或影格的畫面效果（模糊、色調校正、光暈、像素畫等）。在不改變手繪畫面本身的前提下，想以特效調整整個畫面的觀感時使用。繪圖濾鏡中的色調曲線（預設集與強度）、色階、銳化、USM銳化、暗角（顏色、範圍、濃度）、水彩邊界、螢幕風格也收錄在特效濾鏡中，可以一次對多個影格套用相同的效果。螢幕風格的「閃爍」會讓明亮的光帶緩緩流過畫面，亮度輕微閃動（同一影格的畫面始終相同）。像素畫也可以選擇配色方式（不指定顏色、指定顏色、指定顏色數、從調色盤選擇）。限制顏色時，單用一種顏色與原色相差較遠的地方，會用可用顏色中的兩到三種按規則排列（混色抖動）來接近原色；輪廓處不混色，保持清晰。指定顏色數時，會從佔畫面大部分的顏色中選取。混色抖動可以用開關開啟或關閉，關閉後用最接近的一種顏色填色。 特效濾鏡可以疊加套用多個，其套用順序依照時間軸上的排列順序。拖曳濾鏡清單重新排序後，實際反映到畫面上的順序也會隨之改變。 一種特效濾鏡，會逐影格改變類似膠片顆粒感的雜訊。可以用滑桿調整強度、數量（雜訊出現的密度）和顆粒大小。回到同一影格時雜訊形態相同（拖曳時不會閃爍），播放時顆粒則會呈現出跳動的效果。 用來表現畫面中降雨的特效濾鏡。可以用滑桿調整降雨強度（雨滴數量）、速度、雨滴大小和風向角度。每滴雨都會隨著影格數推進以固定速度持續落下，呈現自然的降雨效果。 動態雜訊可以選擇種類（膠片顆粒、電視雪花、彩色雜訊、老電影、故障風）。此外還有一邊變化形狀一邊流動的霧、帶著縱深感飄落的雪·花瓣·彩紙、緩緩上升並閃爍的光點，以及讓畫面搖曳的熱浪。它們的動作由影格編號決定，因此同一影格的畫面始終相同。 使用自訂散布，可以選擇喜歡的圖片，並設定密度、速度、方向、隨機度、明滅、搖擺、大小、旋轉、出現範圍、壽命、重力、風和顏色變化。設定可以命名保存，也可以透過分享卡傳遞。';
 
   @override
   String get helpEndCardTitle => '片尾標記';
@@ -18766,6 +18848,88 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get timelineEffectHeatHazeHint =>
       '畫面像隔著熱空氣看到的一樣搖曳。調低「從下往上的高度」，只有畫面下方會搖曳。也可用於表現水中的晃動。';
+
+  @override
+  String get timelineEffectTypeCustomScatter => '自訂散布';
+
+  @override
+  String get timelineEffectScatterHint =>
+      '選擇喜歡的圖片，用喜歡的動作散布。未選擇圖片時散布星星。密度設為1時只有一個。';
+
+  @override
+  String get timelineEffectScatterDensity => '密度（數量）';
+
+  @override
+  String get timelineEffectScatterRandomness => '動作隨機度';
+
+  @override
+  String get timelineEffectScatterTwinkle => '明滅';
+
+  @override
+  String get timelineEffectScatterTwinkleSpeed => '明滅速度';
+
+  @override
+  String get timelineEffectScatterSway => '搖擺';
+
+  @override
+  String get timelineEffectScatterSizeVariation => '大小差異';
+
+  @override
+  String get timelineEffectScatterRotation => '旋轉';
+
+  @override
+  String get timelineEffectScatterRotationSpeed => '旋轉速度';
+
+  @override
+  String get timelineEffectScatterOpacity => '不透明度';
+
+  @override
+  String get timelineEffectScatterAreaWidth => '出現範圍寬度';
+
+  @override
+  String get timelineEffectScatterAreaHeight => '出現範圍高度';
+
+  @override
+  String get timelineEffectScatterAreaCenterX => '出現範圍中心（橫）';
+
+  @override
+  String get timelineEffectScatterAreaCenterY => '出現範圍中心（縱）';
+
+  @override
+  String get timelineEffectScatterLifetime => '壽命（影格，0為無限）';
+
+  @override
+  String get timelineEffectScatterGravity => '重力';
+
+  @override
+  String get timelineEffectScatterWind => '風';
+
+  @override
+  String get timelineEffectScatterHueShift => '顏色變化';
+
+  @override
+  String get timelineEffectScatterColorVariation => '顏色差異';
+
+  @override
+  String get timelineEffectScatterFlip => '混入左右翻轉';
+
+  @override
+  String get timelineEffectScatterBlendAdd => '像光一樣疊加';
+
+  @override
+  String get timelineEffectScatterChooseImage => '選擇圖片';
+
+  @override
+  String get timelineEffectScatterClearImage => '恢復星星';
+
+  @override
+  String get timelineEffectScatterReshuffle => '重新排列';
+
+  @override
+  String get timelineEffectScatterImportCard => '載入分享卡';
+
+  @override
+  String get timelineEffectScatterNoPreset => '沒有保存的設定';
 
   @override
   String get timelineColorLabel => '顏色';

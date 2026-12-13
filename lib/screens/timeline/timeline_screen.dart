@@ -35,6 +35,7 @@ import '../../widgets/keyframe_preview.dart';
 import '../../widgets/action_beside_or_below.dart';
 import '../../widgets/name_entry_dialog.dart';
 import 'widgets/autofill_run_dialog.dart';
+import 'widgets/custom_scatter_params.dart';
 import '../../widgets/pc_workspace.dart';
 import '../../widgets/project_duration_limit_dialog.dart';
 import '../../services/shortcut_service.dart';
@@ -13060,6 +13061,7 @@ class _EffectFilterSheet extends StatelessWidget {
         EffectFilterType.vignette => l10n.filterNameVignette,
         EffectFilterType.watercolorBorder => l10n.filterNameWatercolorBorder,
         EffectFilterType.monitor => l10n.filterNameMonitor,
+        EffectFilterType.customScatter => l10n.timelineEffectTypeCustomScatter,
       };
 
   static const _typeIcons = {
@@ -13096,6 +13098,7 @@ class _EffectFilterSheet extends StatelessWidget {
     EffectFilterType.vignette: Icons.vignette,
     EffectFilterType.watercolorBorder: Icons.water_drop_outlined,
     EffectFilterType.monitor: Icons.monitor,
+    EffectFilterType.customScatter: Icons.auto_awesome,
   };
 
   @override
@@ -13433,6 +13436,17 @@ class _EffectFilterSheet extends StatelessWidget {
                   ..._watercolorBorderParams(context, l10n, e)
                 else if (e.type == EffectFilterType.monitor)
                   ..._monitorParams(context, l10n, e)
+                else if (e.type == EffectFilterType.customScatter)
+                  CustomScatterParams(
+                    settings: e.scatter,
+                    onChanged: (scatter) =>
+                        _update(context, e.copyWith(scatter: scatter)),
+                    colorRow: _effectColorRow(
+                      context,
+                      l10n.timelineColorLabel,
+                      e,
+                    ),
+                  )
                 else
                   ..._strengthParam(context, l10n, e),
               ],
@@ -14904,6 +14918,8 @@ class _EffectFilterSheet extends StatelessWidget {
                             // グレースケール。fadeフィルター自体の既定色は黒のままにする。
                             fadeColor: type == EffectFilterType.monochrome
                                 ? const Color(0xFFFFFFFF)
+                                : type == EffectFilterType.customScatter
+                                ? const Color(0xFFFFC94A)
                                 : const Color(0xFF000000),
                           ),
                         ),

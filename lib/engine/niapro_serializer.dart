@@ -15,6 +15,7 @@ import '../models/video_track_display.dart';
 import '../services/app_directories.dart';
 import 'clip_speed.dart';
 import '../models/camera_keyframe.dart';
+import '../models/custom_scatter_settings.dart';
 import '../models/effect_filter_instance.dart';
 import '../models/layer.dart';
 import '../models/layer_group.dart';
@@ -1899,6 +1900,8 @@ class NiaproSerializer {
             'pixelExplicitColors': e.pixelExplicitColors,
             'pixelDither': e.pixelDither,
             'fadeIn': e.fadeIn,
+            if (e.type == EffectFilterType.customScatter)
+              'scatter': e.scatter.toJson(),
           },
         )
         .toList(),
@@ -2176,6 +2179,9 @@ class NiaproSerializer {
               const [0xFF000000],
           pixelDither: m['pixelDither'] as bool? ?? true,
           fadeIn: m['fadeIn'] == true,
+          scatter: m['scatter'] is Map
+              ? CustomScatterSettings.fromJson(m['scatter'] as Map)
+              : const CustomScatterSettings(),
         );
       }).toList();
       final audioJson = decoded['audioClips'] as List<dynamic>? ?? const [];
