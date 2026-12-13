@@ -138,7 +138,10 @@ describe.skipIf(!endpoint)("Work Plaza moderation and account erasure (local sta
     expect((await a.post("/me/post-reservations", { requestId: "manual-susp-1" })).status).toBe(403);
     expect((await admin.call("POST", `/admin/users/${a.id}/unsuspend`, { resetStrikes: true })).json.user)
       .toMatchObject({ postingSuspended: false });
-  });
+    // Long HTTP journey: the default 5 s vitest timeout is not enough when
+    // the E2E files run in parallel on a shared runner (same as the journey
+    // test's per-test timeouts).
+  }, 60_000);
 
   it("an account report is stored for review; the triage bot reads open reports and a critical judgment hides the work", async () => {
     const a = await signIn(plaza, "triaged");

@@ -499,9 +499,9 @@ void main() {
             'Best so far: #$n in the yearly ranking for 2026 '
                 '(${c('bookmark', 'bookmarks')} in that period)',
             'This work is not shown in the rankings right now. The rankings '
-                'show works that are visible in the Work Plaza and public on '
-                'YouTube. While it is not shown, it is not ranked and its '
-                'rewards cannot be claimed.',
+                'show works that are visible in the Work Plaza. While it is '
+                'not shown, it is not ranked and its rewards cannot be '
+                'claimed.',
             'Sign in on ${c('day', 'days')} this week',
             'Sign in on ${c('day', 'days')} this month',
             'Current progress: $n / ${c('day', 'days')}',

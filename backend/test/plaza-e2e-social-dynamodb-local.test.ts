@@ -223,7 +223,10 @@ describe.skipIf(!endpoint)("Work Plaza bookmarks, reposts, follows and blocks (l
     // Self block and unknown accounts.
     expect((await a.post("/blocks", { blockedUserId: a.id })).status).toBe(400);
     expect((await a.post("/blocks", { blockedUserId: "N" + "0".repeat(32) })).status).toBe(404);
-  });
+    // Long HTTP journey: the default 5 s vitest timeout is not enough when
+    // the E2E files run in parallel on a shared runner (same as the journey
+    // test's per-test timeouts).
+  }, 60_000);
 
   it("bookmark, repost and follower milestones are recorded by the stream and pushed to the author", async () => {
     const a = await signIn(plaza, "milestone");
