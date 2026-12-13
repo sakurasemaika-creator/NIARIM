@@ -1386,6 +1386,7 @@ class _CommunityScreenState extends State<CommunityScreen>
     if (muteOnly) {
       await service.setMutedWords(result.words);
       await service.setMutedTags(result.tags);
+      await service.setHideGenerativeAiImageVideo(result.hideAi);
       return;
     }
     await service.setHideGenerativeAiImageVideo(result.hideAi);
@@ -3641,6 +3642,37 @@ class _ContentFilterDialogState extends State<_ContentFilterDialog> {
           ),
         ),
     ];
+    // 生成AI使用作品の非表示はワード/タグとは独立したトグルで、
+    // ミュート設定と表示フィルターの両方から同じ設定を切り替える。
+    final hideAiSwitch = SwitchTheme(
+      data: SwitchTheme.of(
+        context,
+      ).copyWith(trackOutlineWidth: const WidgetStatePropertyAll(2)),
+      child: SwitchListTile(
+        key: const Key('communityHideGenerativeAiToggle'),
+        contentPadding: EdgeInsets.zero,
+        activeTrackColor: opaqueOver(
+          scheme.primary.withValues(alpha: 0.2),
+          background,
+        ),
+        activeThumbColor: scheme.onPrimary,
+        thumbIcon: WidgetStatePropertyAll(
+          Icon(Icons.circle_outlined, color: scheme.onSurface, size: 20),
+        ),
+        inactiveTrackColor: opaqueOver(
+          theme.scaffoldBackgroundColor,
+          background,
+        ),
+        inactiveThumbColor: scheme.onSurfaceVariant,
+        trackOutlineColor: WidgetStatePropertyAll(scheme.onSurface),
+        value: _hideAi,
+        onChanged: (value) => setState(() => _hideAi = value),
+        title: messageText(
+          l10n.communityHideGenerativeAiImageVideo,
+          keepLastPhrase: true,
+        ),
+      ),
+    );
     return AlertDialog(
       insetPadding: typingDialogInsetPadding(
         context,
@@ -3854,6 +3886,8 @@ class _ContentFilterDialogState extends State<_ContentFilterDialog> {
                   entries: _tags,
                   emptyLabel: l10n.communityMutedTagsEmpty,
                 ),
+                const SizedBox(height: 12),
+                hideAiSwitch,
                 ExpansionTile(
                   key: const Key('communityMutedAuthorsAccordion'),
                   tilePadding: EdgeInsets.zero,
@@ -3947,39 +3981,7 @@ class _ContentFilterDialogState extends State<_ContentFilterDialog> {
                   ],
                 ),
               ],
-              if (!widget.muteOnly)
-                SwitchTheme(
-                  data: SwitchTheme.of(context).copyWith(
-                    trackOutlineWidth: const WidgetStatePropertyAll(2),
-                  ),
-                  child: SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    activeTrackColor: opaqueOver(
-                      scheme.primary.withValues(alpha: 0.2),
-                      background,
-                    ),
-                    activeThumbColor: scheme.onPrimary,
-                    thumbIcon: WidgetStatePropertyAll(
-                      Icon(
-                        Icons.circle_outlined,
-                        color: scheme.onSurface,
-                        size: 20,
-                      ),
-                    ),
-                    inactiveTrackColor: opaqueOver(
-                      theme.scaffoldBackgroundColor,
-                      background,
-                    ),
-                    inactiveThumbColor: scheme.onSurfaceVariant,
-                    trackOutlineColor: WidgetStatePropertyAll(scheme.onSurface),
-                    value: _hideAi,
-                    onChanged: (value) => setState(() => _hideAi = value),
-                    title: messageText(
-                      l10n.communityHideGenerativeAiImageVideo,
-                      keepLastPhrase: true,
-                    ),
-                  ),
-                ),
+              if (!widget.muteOnly) hideAiSwitch,
             ],
           ),
         ),

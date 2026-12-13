@@ -220,6 +220,58 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'mute settings has an independent generative-AI hide toggle, off by default',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final service = CommunityService();
+      addTearDown(service.dispose);
+      await tester.pumpWidget(host(service));
+      await tester.pumpAndSettle();
+      expect(service.hideGenerativeAiImageVideo, isFalse);
+
+      await openDialog(tester);
+      final toggle = find.byKey(const Key('communityHideGenerativeAiToggle'));
+      await tester.ensureVisible(toggle);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<SwitchListTile>(toggle).value,
+        isFalse,
+        reason: 'default is OFF',
+      );
+      expect(
+        find.descendant(
+          of: toggle,
+          matching: find.text(
+            l10nOf(tester).communityHideGenerativeAiImageVideo,
+          ),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+      // Draft only: nothing is saved until Save.
+      expect(service.hideGenerativeAiImageVideo, isFalse);
+
+      await tapVisible(
+        tester,
+        find.byKey(const Key('communityContentFilterSaveButton')),
+      );
+      expect(service.hideGenerativeAiImageVideo, isTrue);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('community.hideGenerativeAiImageVideo'), isTrue);
+
+      // Reopening the mute settings shows the saved state.
+      await openDialog(tester);
+      final reopened = find.byKey(const Key('communityHideGenerativeAiToggle'));
+      await tester.ensureVisible(reopened);
+      await tester.pumpAndSettle();
+      expect(tester.widget<SwitchListTile>(reopened).value, isTrue);
+    },
+  );
+
   testWidgets('pre-fills each row, edits with pencil and adds without commas', (
     tester,
   ) async {
