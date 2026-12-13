@@ -13532,7 +13532,13 @@ class _EffectFilterSheet extends StatelessWidget {
     bool isInt = true,
     String Function(double)? format,
   }) {
-    var preview = value;
+    // A value outside the slider's range (a hand-edited file) is shown
+    // at the nearest end, as the slider itself sits there; showing the
+    // raw number disagreed with the thumb, and an infinite one threw
+    // when rounded for the label.
+    var preview = value.isFinite
+        ? value.clamp(min, max).toDouble()
+        : (value.isNegative ? min : max);
     return StatefulBuilder(
       builder: (_, setPreview) {
         final shown = format?.call(preview) ?? preview.round().toString();
@@ -14278,8 +14284,11 @@ class _EffectFilterSheet extends StatelessWidget {
     AppLocalizations l10n,
     EffectFilterInstance e,
   ) {
-    final preset = ToneCurvePreset
-        .values[e.param1.round().clamp(0, ToneCurvePreset.values.length - 1)];
+    final preset =
+        ToneCurvePreset.values[(e.param1.isFinite ? e.param1 : 0).round().clamp(
+          0,
+          ToneCurvePreset.values.length - 1,
+        )];
     return [
       Wrap(
         spacing: 4,
@@ -14560,7 +14569,7 @@ class _EffectFilterSheet extends StatelessWidget {
       ),
       PixelColorModeSelector(
         mode: e.pixelColorMode,
-        colorLevels: e.param2.round(),
+        colorLevels: (e.param2.isFinite ? e.param2 : 8).clamp(1, 256).round(),
         explicitColors: e.pixelExplicitColors,
         onModeChanged: (m) =>
             _edit(context, e.id, (f) => f.copyWith(pixelColorMode: m)),
@@ -14591,7 +14600,7 @@ class _EffectFilterSheet extends StatelessWidget {
     AppLocalizations l10n,
     EffectFilterInstance e,
   ) {
-    final presetIndex = e.param4.round().clamp(
+    final presetIndex = (e.param4.isFinite ? e.param4 : 0).round().clamp(
       0,
       AuroraHologramPreset.values.length - 1,
     );

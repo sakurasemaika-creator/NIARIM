@@ -1060,7 +1060,9 @@ class MotionEffects {
     if (width <= 0 || height <= 0 || data.length < width * height * 4) {
       return out;
     }
-    final count = density.round().clamp(1, 300);
+    // Clamp before rounding: a huge or infinite density (a hand-edited
+    // file) must not overflow the round.
+    final count = (density.isFinite ? density : 1).clamp(1, 200).round();
     final u = _unitOf(width, height);
     final short = math.min(width, height).toDouble();
     final baseSize = short * size.clamp(0.5, 60.0) / 100;
@@ -1078,7 +1080,7 @@ class MotionEffects {
     final areaH = height * areaHeight.clamp(1.0, 200.0) / 100;
     final areaX = width * areaCenterX.clamp(-50.0, 150.0) / 100 - areaW / 2;
     final areaY = height * areaCenterY.clamp(-50.0, 150.0) / 100 - areaH / 2;
-    final life = lifetime.round().clamp(0, 3600);
+    final life = (lifetime.isFinite ? lifetime : 0).clamp(0, 600).round();
     final t = frame.toDouble();
     final cr = (color >> 16) & 0xff;
     final cg = (color >> 8) & 0xff;

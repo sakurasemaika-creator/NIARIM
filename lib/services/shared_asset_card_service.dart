@@ -310,10 +310,16 @@ class SharedAssetCardService {
     });
   }
 
+  /// One settings card at a time: a double-tap on a share button used
+  /// to make two cards and stack two result dialogs.
+  static bool _makingSettingsCard = false;
+
   static Future<void> _showSettingsCard(
     BuildContext context,
     Future<File> Function(AppLocalizations) makeCard,
   ) async {
+    if (_makingSettingsCard) return;
+    _makingSettingsCard = true;
     final l10n = AppLocalizations.of(context)!;
     try {
       final card = await makeCard(l10n);
@@ -328,6 +334,8 @@ class SharedAssetCardService {
           ),
         );
       }
+    } finally {
+      _makingSettingsCard = false;
     }
   }
 
@@ -545,6 +553,13 @@ class SharedAssetCardService {
       case 'autofill':
         if (obj['id'] is! String || obj['name'] is! String) {
           throw const FormatException('Missing shared settings name or ID');
+        }
+        break;
+      case 'customScatter':
+        // A named scatter preset: its name and the settings themselves
+        // (no id of its own; the effect it lands on keeps its id).
+        if (obj['name'] is! String || obj['settings'] is! Map) {
+          throw const FormatException('Missing shared scatter settings');
         }
         break;
       case 'stamp':
@@ -1117,7 +1132,9 @@ class SharedAssetCardService {
       'palette' || 'pixelPalette' => l10n.colorPickerPaletteLabel,
       'workspace' => l10n.workspaceScreenTitle,
       'autofill' => l10n.autofillPresetScreenTitle,
-      _ => l10n.penSubToolTabStamp,
+      'customScatter' => l10n.timelineEffectTypeCustomScatter,
+      'stamp' => l10n.penSubToolTabStamp,
+      _ => l10n.shareCardCompleteTitle,
     };
     return [
       _CardText(

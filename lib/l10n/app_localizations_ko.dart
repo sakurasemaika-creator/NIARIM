@@ -11697,7 +11697,8 @@ class AppLocalizationsKo extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(kind, {
       'brush': '브러시 공유 카드입니다. 브러시 목록에서 불러와 주세요.',
       'tone': '스크린톤 공유 카드입니다. 스크린톤 목록에서 불러와 주세요.',
-      'other': '스탬프 공유 카드입니다. 스탬프 목록에서 불러와 주세요.',
+      'stamp': '스탬프 공유 카드입니다. 스탬프 목록에서 불러와 주세요.',
+      'other': '이 목록에서 불러올 수 있는 공유 카드가 아닙니다. 카드에 적힌 종류의 목록에서 불러와 주세요.',
     });
     return '$_temp0';
   }

@@ -191,40 +191,56 @@ class CustomScatterSettings {
     if (imageBase64 != null) 'imageBase64': imageBase64,
   };
 
+  /// The longest stored picture kept when reading: the picker shrinks the
+  /// picture to 256 px before storing it, so a far longer string is not a
+  /// picture this app made and is dropped rather than decoded every frame.
+  static const int maxImageBase64Length = 4 * 1024 * 1024;
+
   factory CustomScatterSettings.fromJson(Map<dynamic, dynamic> json) {
-    double num_(String key, double fallback) {
+    // Every value is brought into the range its slider offers, so what
+    // the sheet shows is what the engine draws (a density of 300 from a
+    // hand-edited file showed as 200 on the slider but drew 300 copies,
+    // and a huge seed overflowed when the engine rounded it).
+    double num_(String key, double fallback, double min, double max) {
       final v = json[key];
-      return v is num && v.isFinite ? v.toDouble() : fallback;
+      return v is num && v.isFinite
+          ? v.toDouble().clamp(min, max).toDouble()
+          : fallback;
     }
 
     const d = CustomScatterSettings();
     final image = json['imageBase64'];
     return CustomScatterSettings(
-      density: num_('density', d.density),
-      speed: num_('speed', d.speed),
-      randomness: num_('randomness', d.randomness),
-      twinkle: num_('twinkle', d.twinkle),
-      twinkleSpeed: num_('twinkleSpeed', d.twinkleSpeed),
-      sway: num_('sway', d.sway),
-      direction: num_('direction', d.direction),
-      size: num_('size', d.size),
-      sizeVariation: num_('sizeVariation', d.sizeVariation),
-      rotation: num_('rotation', d.rotation),
-      rotationSpeed: num_('rotationSpeed', d.rotationSpeed),
-      opacity: num_('opacity', d.opacity),
-      areaWidth: num_('areaWidth', d.areaWidth),
-      areaHeight: num_('areaHeight', d.areaHeight),
-      areaCenterX: num_('areaCenterX', d.areaCenterX),
-      areaCenterY: num_('areaCenterY', d.areaCenterY),
-      lifetime: num_('lifetime', d.lifetime),
-      gravity: num_('gravity', d.gravity),
-      wind: num_('wind', d.wind),
-      hueShift: num_('hueShift', d.hueShift),
-      colorVariation: num_('colorVariation', d.colorVariation),
-      flipRandom: num_('flipRandom', d.flipRandom),
-      blendAdd: num_('blendAdd', d.blendAdd),
-      seed: num_('seed', d.seed),
-      imageBase64: image is String && image.isNotEmpty ? image : null,
+      density: num_('density', d.density, 1, 200),
+      speed: num_('speed', d.speed, 0, 100),
+      randomness: num_('randomness', d.randomness, 0, 100),
+      twinkle: num_('twinkle', d.twinkle, 0, 100),
+      twinkleSpeed: num_('twinkleSpeed', d.twinkleSpeed, 0, 100),
+      sway: num_('sway', d.sway, 0, 100),
+      direction: num_('direction', d.direction, -180, 180),
+      size: num_('size', d.size, 1, 60),
+      sizeVariation: num_('sizeVariation', d.sizeVariation, 0, 100),
+      rotation: num_('rotation', d.rotation, -180, 180),
+      rotationSpeed: num_('rotationSpeed', d.rotationSpeed, -100, 100),
+      opacity: num_('opacity', d.opacity, 0, 100),
+      areaWidth: num_('areaWidth', d.areaWidth, 5, 200),
+      areaHeight: num_('areaHeight', d.areaHeight, 5, 200),
+      areaCenterX: num_('areaCenterX', d.areaCenterX, 0, 100),
+      areaCenterY: num_('areaCenterY', d.areaCenterY, 0, 100),
+      lifetime: num_('lifetime', d.lifetime, 0, 600),
+      gravity: num_('gravity', d.gravity, -100, 100),
+      wind: num_('wind', d.wind, -100, 100),
+      hueShift: num_('hueShift', d.hueShift, 0, 100),
+      colorVariation: num_('colorVariation', d.colorVariation, 0, 100),
+      flipRandom: num_('flipRandom', d.flipRandom, 0, 1),
+      blendAdd: num_('blendAdd', d.blendAdd, 0, 1),
+      seed: num_('seed', d.seed, -1000000, 1000000),
+      imageBase64:
+          image is String &&
+              image.isNotEmpty &&
+              image.length <= maxImageBase64Length
+          ? image
+          : null,
     );
   }
 }

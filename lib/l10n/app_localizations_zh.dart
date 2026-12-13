@@ -11491,7 +11491,8 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(kind, {
       'brush': '这是画笔的分享卡片，请从画笔列表中导入。',
       'tone': '这是网点的分享卡片，请从网点列表中导入。',
-      'other': '这是图章的分享卡片，请从图章列表中导入。',
+      'stamp': '这是图章的分享卡片，请从图章列表中导入。',
+      'other': '这张分享卡片不能从此列表导入，请从卡片上所写种类的列表中导入。',
     });
     return '$_temp0';
   }
@@ -24061,7 +24062,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
     String _temp0 = intl.Intl.selectLogic(kind, {
       'brush': '這是筆刷的分享卡片，請從筆刷列表中匯入。',
       'tone': '這是網點的分享卡片，請從網點列表中匯入。',
-      'other': '這是印章的分享卡片，請從印章列表中匯入。',
+      'stamp': '這是印章的分享卡片，請從印章列表中匯入。',
+      'other': '這張分享卡片不能從此列表匯入，請從卡片上所寫種類的列表中匯入。',
     });
     return '$_temp0';
   }

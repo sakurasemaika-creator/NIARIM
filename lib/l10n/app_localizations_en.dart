@@ -12476,7 +12476,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'brush': 'This is a brush share card. Import it from the brush list.',
       'tone':
           'This is a screentone share card. Import it from the screentone list.',
-      'other': 'This is a stamp share card. Import it from the stamp list.',
+      'stamp': 'This is a stamp share card. Import it from the stamp list.',
+      'other':
+          'This share card cannot be imported from this list. Import it from the list for the kind shown on the card.',
     });
     return '$_temp0';
   }

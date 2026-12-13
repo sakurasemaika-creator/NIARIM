@@ -148,9 +148,13 @@ class FilterService extends ChangeNotifier {
   /// Whether the list is in an order the user chose.
   bool get inUserOrder => _userOrder;
 
+  /// The named settings presets of [kind]. A duplicated ordinary filter
+  /// is not one: it used to appear in this list too, and deleting it
+  /// there was refused with the favourite message, which was not the
+  /// reason (it is deleted from the filter list itself).
   List<FilterDef> savedSettingsFor(FilterKind kind) => [
     for (final filter in _filters)
-      if (filter.kind == kind && !isBuiltIn(filter.id)) filter,
+      if (filter.kind == kind && filter.isSettingsPreset) filter,
   ];
 
   /// Deletes a saved settings preset. Returns false when [id] is not a

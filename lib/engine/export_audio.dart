@@ -119,7 +119,12 @@ Future<ExportAudioPlan> buildExportAudioPlan({
     double pitchSemitones = 0,
     double? soundingFrames,
   }) async {
-    if (materialId == null || volume <= 0 || lengthFrames <= 0) return;
+    if (materialId == null ||
+        !volume.isFinite ||
+        volume <= 0 ||
+        lengthFrames <= 0) {
+      return;
+    }
     final start = math.max(0, startFrame);
     // Within the scene and before the export's end, and for a video only
     // over the part of the clip that plays its used range (silent where the
@@ -153,8 +158,11 @@ Future<ExportAudioPlan> buildExportAudioPlan({
         durationSeconds: (end - from) / fps,
         clipSeconds: lengthFrames / fps,
         volume: volume.clamp(0.0, 1.0),
-        fadeInSeconds: math.max(0, fadeIn),
-        fadeOutSeconds: math.max(0, fadeOut),
+        // A fade from a hand-edited file can be infinite (1e999 in JSON):
+        // it would reach FFmpeg as the literal text "Infinity" and the
+        // whole sound would be left out. The sliders offer 0-5 seconds.
+        fadeInSeconds: fadeIn.isFinite ? fadeIn.clamp(0.0, 5.0) : 0,
+        fadeOutSeconds: fadeOut.isFinite ? fadeOut.clamp(0.0, 5.0) : 0,
         elapsedSeconds: (start - startFrame) / fps,
         playbackRate: isValidPlaybackRate(rate) ? rate : 1,
         pitchSemitones: isValidPitchSemitones(pitchSemitones)
@@ -236,13 +244,19 @@ class AudioClipEnvelope {
         elapsedSeconds >= clipSeconds) {
       return 0;
     }
+    final fadeIn = fadeInSeconds.isFinite
+        ? fadeInSeconds.clamp(0.0, 5.0).toDouble()
+        : 0.0;
+    final fadeOut = fadeOutSeconds.isFinite
+        ? fadeOutSeconds.clamp(0.0, 5.0).toDouble()
+        : 0.0;
     var gain = volume.clamp(0.0, 1.0).toDouble();
-    if (fadeInSeconds > 0 && elapsedSeconds < fadeInSeconds) {
-      gain *= (elapsedSeconds / fadeInSeconds).clamp(0.0, 1.0);
+    if (fadeIn > 0 && elapsedSeconds < fadeIn) {
+      gain *= (elapsedSeconds / fadeIn).clamp(0.0, 1.0);
     }
     final remainingSeconds = clipSeconds - elapsedSeconds;
-    if (fadeOutSeconds > 0 && remainingSeconds < fadeOutSeconds) {
-      gain *= (remainingSeconds / fadeOutSeconds).clamp(0.0, 1.0);
+    if (fadeOut > 0 && remainingSeconds < fadeOut) {
+      gain *= (remainingSeconds / fadeOut).clamp(0.0, 1.0);
     }
     return gain.clamp(0.0, 1.0).toDouble();
   }
@@ -255,38 +269,50 @@ class AudioClipEnvelope {
     double fadeOutSeconds = 0,
     double elapsedSeconds = 0,
   }) {
-    if (elapsedSeconds > 0 && (fadeInSeconds > 0 || fadeOutSeconds > 0)) {
+    // Never let a non-finite or slider-out-of-range value reach the
+    // FFmpeg filter text ("afade=d=Infinity" left the sound out).
+    final fadeIn = fadeInSeconds.isFinite
+        ? fadeInSeconds.clamp(0.0, 5.0).toDouble()
+        : 0.0;
+    final fadeOut = fadeOutSeconds.isFinite
+        ? fadeOutSeconds.clamp(0.0, 5.0).toDouble()
+        : 0.0;
+    final safeVolume = volume.isFinite ? volume.clamp(0.0, 1.0) : 0.0;
+    final safeElapsed = elapsedSeconds.isFinite
+        ? math.max(0.0, elapsedSeconds)
+        : 0.0;
+    final safeClip = clipSeconds.isFinite ? math.max(0.0, clipSeconds) : 0.0;
+    final safeDuration = durationSeconds.isFinite
+        ? math.max(0.0, durationSeconds)
+        : 0.0;
+    if (safeElapsed > 0 && (fadeIn > 0 || fadeOut > 0)) {
       // The export starts part-way through the clip, so its fades are
       // already part-way too: the gain [gainAt] gives at
       // elapsedSeconds + t, not a fade restarted from silence (afade
       // cannot start before 0, so the envelope is one volume expression).
       String n(double v) => v.toStringAsFixed(6);
       final factors = <String>[
-        n(volume.clamp(0.0, 1.0).toDouble()),
-        if (fadeInSeconds > 0)
-          'min(1,(${n(elapsedSeconds)}+t)/${n(fadeInSeconds)})',
-        if (fadeOutSeconds > 0)
-          'max(0,min(1,(${n(clipSeconds - elapsedSeconds)}-t)'
-              '/${n(fadeOutSeconds)}))',
+        n(safeVolume.toDouble()),
+        if (fadeIn > 0) 'min(1,(${n(safeElapsed)}+t)/${n(fadeIn)})',
+        if (fadeOut > 0)
+          'max(0,min(1,(${n(safeClip - safeElapsed)}-t)/${n(fadeOut)}))',
       ];
       return ["volume='${factors.join('*')}':eval=frame"];
     }
     // When a fade is longer than the clip, the preview envelope is
     // (clipDuration - elapsed) / fadeDuration from the very first sample.
     // Scale the base gain and use a clip-length fade to reproduce that slope.
-    final fadeOutScale = fadeOutSeconds > clipSeconds && clipSeconds > 0
-        ? clipSeconds / fadeOutSeconds
+    final fadeOutScale = fadeOut > safeClip && safeClip > 0
+        ? safeClip / fadeOut
         : 1.0;
-    final baseVolume = (volume.clamp(0.0, 1.0) * fadeOutScale)
-        .clamp(0.0, 1.0)
-        .toDouble();
+    final baseVolume = (safeVolume * fadeOutScale).clamp(0.0, 1.0).toDouble();
     final filters = <String>['volume=${baseVolume.toStringAsFixed(3)}'];
-    if (fadeInSeconds > 0) {
-      filters.add('afade=t=in:st=0:d=${_seconds(fadeInSeconds)}');
+    if (fadeIn > 0) {
+      filters.add('afade=t=in:st=0:d=${_seconds(fadeIn)}');
     }
-    final fadeStart = math.max(0.0, clipSeconds - fadeOutSeconds);
-    if (fadeOutSeconds > 0 && fadeStart < durationSeconds) {
-      final effectiveFadeDuration = math.min(fadeOutSeconds, clipSeconds);
+    final fadeStart = math.max(0.0, safeClip - fadeOut);
+    if (fadeOut > 0 && fadeStart < safeDuration) {
+      final effectiveFadeDuration = math.min(fadeOut, safeClip);
       filters.add(
         'afade=t=out:st=${_seconds(fadeStart)}'
         ':d=${_seconds(effectiveFadeDuration)}',

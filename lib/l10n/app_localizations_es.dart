@@ -12645,8 +12645,10 @@ class AppLocalizationsEs extends AppLocalizations {
           'Esta es una tarjeta de pincel. Impórtala desde la lista de pinceles.',
       'tone':
           'Esta es una tarjeta de trama. Impórtala desde la lista de tramas.',
-      'other':
+      'stamp':
           'Esta es una tarjeta de sello. Impórtala desde la lista de sellos.',
+      'other':
+          'Esta tarjeta no se puede importar desde esta lista. Impórtala desde la lista del tipo que muestra la tarjeta.',
     });
     return '$_temp0';
   }

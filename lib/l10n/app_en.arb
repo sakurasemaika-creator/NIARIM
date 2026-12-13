@@ -4325,7 +4325,7 @@
   "shareCardSaveFailedSnackbar": "Couldn’t save the share card: {error}",
   "shareCardImportConfirmTitle": "{kind, select, brush{Import this brush?} tone{Import this screentone?} other{Import this stamp?}}",
   "shareCardAddedSnackbar": "{kind, select, brush{Added the brush “{name}”} tone{Added the screentone “{name}”} other{Added the stamp “{name}”}}",
-  "shareCardWrongKind": "{kind, select, brush{This is a brush share card. Import it from the brush list.} tone{This is a screentone share card. Import it from the screentone list.} other{This is a stamp share card. Import it from the stamp list.}}",
+  "shareCardWrongKind": "{kind, select, brush{This is a brush share card. Import it from the brush list.} tone{This is a screentone share card. Import it from the screentone list.} stamp{This is a stamp share card. Import it from the stamp list.} other{This share card cannot be imported from this list. Import it from the list for the kind shown on the card.}}",
   "shareCardImportFailedSnackbar": "Couldn’t import the share card: {error}",
   "shareCardSampleHeading": "Sample and source images",
   "shareCardSourceImageCount": "{count, plural, one{{count} source image} other{{count} source images}}",

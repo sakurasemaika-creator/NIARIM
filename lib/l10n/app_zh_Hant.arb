@@ -4280,7 +4280,7 @@
   "shareCardSaveFailedSnackbar": "無法儲存分享卡片：{error}",
   "shareCardImportConfirmTitle": "{kind, select, brush{要匯入此筆刷嗎？} tone{要匯入此網點嗎？} other{要匯入此印章嗎？}}",
   "shareCardAddedSnackbar": "{kind, select, brush{已新增筆刷「{name}」} tone{已新增網點「{name}」} other{已新增印章「{name}」}}",
-  "shareCardWrongKind": "{kind, select, brush{這是筆刷的分享卡片，請從筆刷列表中匯入。} tone{這是網點的分享卡片，請從網點列表中匯入。} other{這是印章的分享卡片，請從印章列表中匯入。}}",
+  "shareCardWrongKind": "{kind, select, brush{這是筆刷的分享卡片，請從筆刷列表中匯入。} tone{這是網點的分享卡片，請從網點列表中匯入。} stamp{這是印章的分享卡片，請從印章列表中匯入。} other{這張分享卡片不能從此列表匯入，請從卡片上所寫種類的列表中匯入。}}",
   "shareCardImportFailedSnackbar": "無法匯入分享卡片：{error}",
   "shareCardSampleHeading": "素材範例與使用的圖片",
   "shareCardSourceImageCount": "原圖 {count} 張",

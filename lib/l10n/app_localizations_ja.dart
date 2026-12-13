@@ -11635,7 +11635,8 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(kind, {
       'brush': 'これはブラシの共有カードです。ブラシの一覧から読み込んでください。',
       'tone': 'これはトーンの共有カードです。トーンの一覧から読み込んでください。',
-      'other': 'これはスタンプの共有カードです。スタンプの一覧から読み込んでください。',
+      'stamp': 'これはスタンプの共有カードです。スタンプの一覧から読み込んでください。',
+      'other': 'これはこの一覧で読み込める共有カードではありません。カードに書かれた種類の一覧から読み込んでください。',
     });
     return '$_temp0';
   }

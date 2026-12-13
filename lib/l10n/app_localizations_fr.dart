@@ -12700,8 +12700,10 @@ class AppLocalizationsFr extends AppLocalizations {
           'Ceci est une carte de pinceau. Importez-la depuis la liste des pinceaux.',
       'tone':
           'Ceci est une carte de trame. Importez-la depuis la liste des trames.',
-      'other':
+      'stamp':
           'Ceci est une carte de tampon. Importez-la depuis la liste des tampons.',
+      'other':
+          'Cette carte ne peut pas être importée depuis cette liste. Importez-la depuis la liste du type indiqué sur la carte.',
     });
     return '$_temp0';
   }

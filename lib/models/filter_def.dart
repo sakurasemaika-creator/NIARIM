@@ -849,7 +849,10 @@ class FilterDef {
   static String? _kindName(Map<String, dynamic> j) =>
       j['schemaVersion'] == null && j['id'] == 'Filter0022'
       ? 'prism'
-      : j['kind'] as String?;
+      : switch (j['kind']) {
+          final String kind => kind,
+          _ => null,
+        };
 
   /// Whether [j] names a filter kind this app still has.
   static bool hasKnownKind(Map<String, dynamic> j) {
@@ -859,203 +862,207 @@ class FilterDef {
 
   /// Throws a [FormatException] for a kind the app no longer has, so a
   /// recorded automation step reports it instead of applying another filter.
-  factory FilterDef.fromJson(Map<String, dynamic> j) => FilterDef(
-    id: j['id'] as String,
-    name: j['name'] as String,
-    kind: FilterKind.values.firstWhere(
-      (e) => e.name == _kindName(j),
-      orElse: () =>
-          throw FormatException('Unknown filter kind: ${_kindName(j)}'),
-    ),
-    isFavorite: j['isFavorite'] as bool? ?? false,
-    isSettingsPreset: j['isSettingsPreset'] == true,
-    tags: switch (j['tags']) {
+  factory FilterDef.fromJson(Map<String, dynamic> j) {
+    // A value of the wrong type, a non-finite number (1e999 in JSON) or
+    // a huge one (a hand-edited file, a damaged card) takes the field's
+    // default or its nearest sane bound instead of throwing here or
+    // later, when the engine rounds it or a slider shows it. Only a
+    // missing id, name or known kind still refuses the filter.
+    double d(String key, double fallback) {
+      final v = j[key];
+      return v is num && v.isFinite
+          ? v.toDouble().clamp(-1000000, 1000000).toDouble()
+          : fallback;
+    }
+
+    int i(String key, int fallback) {
+      final v = j[key];
+      return v is num && v.isFinite
+          ? v.toDouble().clamp(-2147483648, 4294967295).round()
+          : fallback;
+    }
+
+    bool b(String key, bool fallback) => switch (j[key]) {
+      final bool value => value,
+      _ => fallback,
+    };
+
+    List<double> doubles(String key) => switch (j[key]) {
       final List list => [
-        for (final tag in list)
-          if (tag is String) tag,
+        for (final e in list.take(4096))
+          if (e is num && e.isFinite)
+            e.toDouble().clamp(-1000000, 1000000).toDouble(),
       ],
       _ => const [],
-    },
-    folderId: switch (j['folderId']) {
-      final String id => id,
-      _ => null,
-    },
-    strength: (j['strength'] as num?)?.toDouble() ?? 8,
-    // One-time compatibility for snapshots written before noiseStyle existed.
-    // New definitions and rendering never depend on a preset ID.
-    noiseStyle: NoiseStyle.values.firstWhere(
-      (e) => e.name == j['noiseStyle'],
-      orElse: () => j['noiseStyle'] != null
-          ? NoiseStyle.filmGrain
-          : switch (j['id']) {
-              'Filter0024' => NoiseStyle.vhs,
-              'Filter0027' => NoiseStyle.color,
-              _ => NoiseStyle.filmGrain,
-            },
-    ),
-    noiseSeed:
-        (j['noiseSeed'] as num?)?.toInt() ??
-        (j['noiseStyle'] == null && j['id'] == 'Filter0024'
-            ? (j['thresholdValue'] as num?)?.round() ?? 1984
-            : 1984),
-    colorLevels: j['colorLevels'] as int? ?? 6,
-    edgeStrength: (j['edgeStrength'] as num?)?.toDouble() ?? 0.4,
-    inputBlack: j['inputBlack'] as int? ?? 0,
-    inputWhite: j['inputWhite'] as int? ?? 255,
-    inputGamma: (j['inputGamma'] as num?)?.toDouble() ?? 1.0,
-    outputBlack: j['outputBlack'] as int? ?? 0,
-    outputWhite: j['outputWhite'] as int? ?? 255,
-    levelsRed:
-        (j['levelsRed'] as List?)?.map((e) => (e as num).toDouble()).toList() ??
-        const [],
-    levelsGreen:
-        (j['levelsGreen'] as List?)
-            ?.map((e) => (e as num).toDouble())
-            .toList() ??
-        const [],
-    levelsBlue:
-        (j['levelsBlue'] as List?)
-            ?.map((e) => (e as num).toDouble())
-            .toList() ??
-        const [],
-    caSaturation: (j['caSaturation'] as num?)?.toDouble() ?? 0,
-    caBrightness: (j['caBrightness'] as num?)?.toDouble() ?? 0,
-    caContrast: (j['caContrast'] as num?)?.toDouble() ?? 0,
-    toneCurvePreset: ToneCurvePreset.values.firstWhere(
-      (e) => e.name == j['toneCurvePreset'],
-      orElse: () => ToneCurvePreset.linear,
-    ),
-    toneCurvePoints:
-        (j['toneCurvePoints'] as List?)
-            ?.map((e) => (e as num).toDouble())
-            .toList() ??
-        const [],
-    toneCurveRedPoints:
-        (j['toneCurveRedPoints'] as List?)
-            ?.map((e) => (e as num).toDouble())
-            .toList() ??
-        const [],
-    toneCurveGreenPoints:
-        (j['toneCurveGreenPoints'] as List?)
-            ?.map((e) => (e as num).toDouble())
-            .toList() ??
-        const [],
-    toneCurveBluePoints:
-        (j['toneCurveBluePoints'] as List?)
-            ?.map((e) => (e as num).toDouble())
-            .toList() ??
-        const [],
-    outlineColor: j['outlineColor'] as int? ?? 0xFF000000,
-    outlineWidth: (j['outlineWidth'] as num?)?.toDouble() ?? 6,
-    vignetteColor: j['vignetteColor'] as int? ?? 0xFF000000,
-    vignetteRange: (j['vignetteRange'] as num?)?.toDouble() ?? 40,
-    thresholdValue: (j['thresholdValue'] as num?)?.toDouble() ?? 128,
-    lensCenterOffsetX: (j['lensCenterOffsetX'] as num?)?.toDouble() ?? 0,
-    lensCenterOffsetY: (j['lensCenterOffsetY'] as num?)?.toDouble() ?? 0,
-    fisheyeRadius: (j['fisheyeRadius'] as num?)?.toDouble() ?? 100,
-    fisheyeCenterX: (j['fisheyeCenterX'] as num?)?.toDouble() ?? 0,
-    fisheyeCenterY: (j['fisheyeCenterY'] as num?)?.toDouble() ?? 0,
-    chromaticShiftX: (j['chromaticShiftX'] as num?)?.toDouble() ?? 100,
-    chromaticShiftY: (j['chromaticShiftY'] as num?)?.toDouble() ?? 0,
-    chromaticShiftZ: (j['chromaticShiftZ'] as num?)?.toDouble() ?? 0,
-    pixelColorMode: PixelColorMode.values.firstWhere(
-      (e) => e.name == j['pixelColorMode'],
-      orElse: () => PixelColorMode.count,
-    ),
-    pixelExplicitColors:
-        (j['pixelExplicitColors'] as List<dynamic>?)?.cast<int>() ??
-        const [0xFF000000],
-    pixelDither: j['pixelDither'] as bool? ?? true,
-    pixelArtByDots: j['pixelArtByDots'] as bool? ?? false,
-    crtAberration: (j['crtAberration'] as num?)?.toDouble() ?? 30,
-    crtBleed: (j['crtBleed'] as num?)?.toDouble() ?? 30,
-    animeBorderWidth: (j['animeBorderWidth'] as num?)?.toDouble() ?? 2,
-    animeBorderThreshold: (j['animeBorderThreshold'] as num?)?.toDouble() ?? 20,
-    outlineErosion: (j['outlineErosion'] as num?)?.toDouble() ?? 0,
-    hologramBrightness: (j['hologramBrightness'] as num?)?.toDouble() ?? 0,
-    hologramSaturation: (j['hologramSaturation'] as num?)?.toDouble() ?? 0,
-    hologramPreset: AuroraHologramPreset.values.firstWhere(
-      (e) => e.name == j['hologramPreset'],
-      orElse: () => AuroraHologramPreset.silverHologram,
-    ),
-    hologramKeepLines: j['hologramKeepLines'] as bool? ?? true,
-    bgBlendColor: j['bgBlendColor'] as int? ?? -1,
-    bgBlendDirection: (j['bgBlendDirection'] as num?)?.toDouble() ?? 315,
-    bgBlendLength: (j['bgBlendLength'] as num?)?.toDouble() ?? 20,
-    bgBlendBlur: (j['bgBlendBlur'] as num?)?.toDouble() ?? 6,
-    bgBlendAutoLight: j['bgBlendAutoLight'] as bool? ?? true,
-    bgBlendStrength: (j['bgBlendStrength'] as num?)?.toDouble() ?? 70,
-    bgBlendLightStrength: (j['bgBlendLightStrength'] as num?)?.toDouble() ?? 65,
-    bgBlendShadowStrength:
-        (j['bgBlendShadowStrength'] as num?)?.toDouble() ?? 45,
-    bgBlendAmbientStrength:
-        (j['bgBlendAmbientStrength'] as num?)?.toDouble() ?? 18,
-    bgBlendReflectionStrength:
-        (j['bgBlendReflectionStrength'] as num?)?.toDouble() ?? 22,
-    bgBlendColorBleed: (j['bgBlendColorBleed'] as num?)?.toDouble() ?? 35,
-    bgBlendSoftness: (j['bgBlendSoftness'] as num?)?.toDouble() ?? 55,
-    bgBlendSecondaryStrength:
-        (j['bgBlendSecondaryStrength'] as num?)?.toDouble() ?? 35,
-    bgBlendMaterialProtection:
-        (j['bgBlendMaterialProtection'] as num?)?.toDouble() ?? 75,
-    bgBlendToneMatch: (j['bgBlendToneMatch'] as num?)?.toDouble() ?? 50,
-    bgBlendSamplingBand: (j['bgBlendSamplingBand'] as num?)?.toDouble() ?? 28,
-    bgBlendLightColor: j['bgBlendLightColor'] as int? ?? -1,
-    bgBlendAmbientColor: j['bgBlendAmbientColor'] as int? ?? -1,
-    bgBlendShadowColor: j['bgBlendShadowColor'] as int? ?? -1,
-    bgBlendReflectionColor: j['bgBlendReflectionColor'] as int? ?? -1,
-    bgBlendShowAnalysis: j['bgBlendShowAnalysis'] as bool? ?? true,
-    inkPoolColor: j['inkPoolColor'] as int? ?? 0xFF000000,
-    inkPoolRange: (j['inkPoolRange'] as num?)?.toDouble() ?? 12,
-    inkPoolCenterWidth: (j['inkPoolCenterWidth'] as num?)?.toDouble() ?? 6,
-    inkPoolMaxAngle: (j['inkPoolMaxAngle'] as num?)?.toDouble() ?? 90,
-    autoLineartRoughWidth:
-        (j['autoLineartRoughWidth'] as num?)?.toDouble() ?? 12,
-    autoLineartOutputWidth:
-        (j['autoLineartOutputWidth'] as num?)?.toDouble() ?? 2,
-    autoLineartTaperLength:
-        (j['autoLineartTaperLength'] as num?)?.toDouble() ?? 8,
-    autoLineartTaper: j['autoLineartTaper'] as bool? ?? true,
-    autoLineartSmoothing: (j['autoLineartSmoothing'] as num?)?.toDouble() ?? 5,
-    autoLineartColor: j['autoLineartColor'] as int? ?? 0xFF000000,
-    prismBlurPx: (j['prismBlurPx'] as num?)?.toDouble() ?? 17,
-    prismDirectionDegrees:
-        (j['prismDirectionDegrees'] as num?)?.toDouble() ?? 90,
-    sphereShadowColor: j['sphereShadowColor'] as int? ?? 0x994B4270,
-    sphereLightColor: j['sphereLightColor'] as int? ?? 0x99FFF0C8,
-    sphereShadowBlend: _blendModeNamed(
-      j['sphereShadowBlend'],
-      LayerBlendMode.multiply,
-    ),
-    sphereLightBlend: _blendModeNamed(
-      j['sphereLightBlend'],
-      LayerBlendMode.screen,
-    ),
-    sphereCombined: j['sphereCombined'] as bool? ?? false,
-    sphereCombinedBlend: _blendModeNamed(
-      j['sphereCombinedBlend'],
-      LayerBlendMode.hardLight,
-    ),
-    sphereLightX: (j['sphereLightX'] as num?)?.toDouble() ?? 40,
-    sphereLightY: (j['sphereLightY'] as num?)?.toDouble() ?? 35,
-    sphereLightWidth: (j['sphereLightWidth'] as num?)?.toDouble() ?? 60,
-    sphereLightHeight: (j['sphereLightHeight'] as num?)?.toDouble() ?? 60,
-    sphereLightBlur: (j['sphereLightBlur'] as num?)?.toDouble() ?? 30,
-    sphereShadowBlur: (j['sphereShadowBlur'] as num?)?.toDouble() ?? 30,
-    watercolorBorderRange:
-        (j['watercolorBorderRange'] as num?)?.toDouble() ?? 10,
-    watercolorBorderBlur: (j['watercolorBorderBlur'] as num?)?.toDouble() ?? 2,
-    watercolorBorderOpacity:
-        (j['watercolorBorderOpacity'] as num?)?.toDouble() ?? 45,
-    watercolorBorderDarken:
-        (j['watercolorBorderDarken'] as num?)?.toDouble() ?? 40,
-    watercolorBorderColorEdges:
-        j['watercolorBorderColorEdges'] as bool? ?? true,
-    monitorSize: (j['monitorSize'] as num?)?.toDouble() ?? kMonitorDefaultSize,
-    monitorDistance:
-        (j['monitorDistance'] as num?)?.toDouble() ?? kMonitorDefaultDistance,
-    monitorGlow: (j['monitorGlow'] as num?)?.toDouble() ?? kMonitorDefaultGlow,
-    monitorVignette:
-        (j['monitorVignette'] as num?)?.toDouble() ?? kMonitorDefaultVignette,
-  );
+    };
+
+    final id = j['id'];
+    final name = j['name'];
+    if (id is! String || name is! String) {
+      throw const FormatException('Filter settings have no id or name');
+    }
+    return FilterDef(
+      id: id,
+      name: name,
+      kind: FilterKind.values.firstWhere(
+        (e) => e.name == _kindName(j),
+        orElse: () =>
+            throw FormatException('Unknown filter kind: ${_kindName(j)}'),
+      ),
+      isFavorite: b('isFavorite', false),
+      isSettingsPreset: j['isSettingsPreset'] == true,
+      tags: switch (j['tags']) {
+        final List list => [
+          for (final tag in list)
+            if (tag is String) tag,
+        ],
+        _ => const [],
+      },
+      folderId: switch (j['folderId']) {
+        final String id => id,
+        _ => null,
+      },
+      strength: d('strength', 8),
+      // One-time compatibility for snapshots written before noiseStyle existed.
+      // New definitions and rendering never depend on a preset ID.
+      noiseStyle: NoiseStyle.values.firstWhere(
+        (e) => e.name == j['noiseStyle'],
+        orElse: () => j['noiseStyle'] != null
+            ? NoiseStyle.filmGrain
+            : switch (j['id']) {
+                'Filter0024' => NoiseStyle.vhs,
+                'Filter0027' => NoiseStyle.color,
+                _ => NoiseStyle.filmGrain,
+              },
+      ),
+      noiseSeed: i(
+        'noiseSeed',
+        j['noiseStyle'] == null && j['id'] == 'Filter0024'
+            ? d('thresholdValue', 1984).round()
+            : 1984,
+      ),
+      colorLevels: i('colorLevels', 6),
+      edgeStrength: d('edgeStrength', 0.4),
+      inputBlack: i('inputBlack', 0),
+      inputWhite: i('inputWhite', 255),
+      inputGamma: d('inputGamma', 1.0),
+      outputBlack: i('outputBlack', 0),
+      outputWhite: i('outputWhite', 255),
+      levelsRed: doubles('levelsRed'),
+      levelsGreen: doubles('levelsGreen'),
+      levelsBlue: doubles('levelsBlue'),
+      caSaturation: d('caSaturation', 0),
+      caBrightness: d('caBrightness', 0),
+      caContrast: d('caContrast', 0),
+      toneCurvePreset: ToneCurvePreset.values.firstWhere(
+        (e) => e.name == j['toneCurvePreset'],
+        orElse: () => ToneCurvePreset.linear,
+      ),
+      toneCurvePoints: doubles('toneCurvePoints'),
+      toneCurveRedPoints: doubles('toneCurveRedPoints'),
+      toneCurveGreenPoints: doubles('toneCurveGreenPoints'),
+      toneCurveBluePoints: doubles('toneCurveBluePoints'),
+      outlineColor: i('outlineColor', 0xFF000000),
+      outlineWidth: d('outlineWidth', 6),
+      vignetteColor: i('vignetteColor', 0xFF000000),
+      vignetteRange: d('vignetteRange', 40),
+      thresholdValue: d('thresholdValue', 128),
+      lensCenterOffsetX: d('lensCenterOffsetX', 0),
+      lensCenterOffsetY: d('lensCenterOffsetY', 0),
+      fisheyeRadius: d('fisheyeRadius', 100),
+      fisheyeCenterX: d('fisheyeCenterX', 0),
+      fisheyeCenterY: d('fisheyeCenterY', 0),
+      chromaticShiftX: d('chromaticShiftX', 100),
+      chromaticShiftY: d('chromaticShiftY', 0),
+      chromaticShiftZ: d('chromaticShiftZ', 0),
+      pixelColorMode: PixelColorMode.values.firstWhere(
+        (e) => e.name == j['pixelColorMode'],
+        orElse: () => PixelColorMode.count,
+      ),
+      pixelExplicitColors: switch (j['pixelExplicitColors']) {
+        final List list => [
+          for (final e in list.take(4096))
+            if (e is num && e.isFinite) e.toInt() & 0xFFFFFFFF,
+        ],
+        _ => const [0xFF000000],
+      },
+      pixelDither: b('pixelDither', true),
+      pixelArtByDots: b('pixelArtByDots', false),
+      crtAberration: d('crtAberration', 30),
+      crtBleed: d('crtBleed', 30),
+      animeBorderWidth: d('animeBorderWidth', 2),
+      animeBorderThreshold: d('animeBorderThreshold', 20),
+      outlineErosion: d('outlineErosion', 0),
+      hologramBrightness: d('hologramBrightness', 0),
+      hologramSaturation: d('hologramSaturation', 0),
+      hologramPreset: AuroraHologramPreset.values.firstWhere(
+        (e) => e.name == j['hologramPreset'],
+        orElse: () => AuroraHologramPreset.silverHologram,
+      ),
+      hologramKeepLines: b('hologramKeepLines', true),
+      bgBlendColor: i('bgBlendColor', -1),
+      bgBlendDirection: d('bgBlendDirection', 315),
+      bgBlendLength: d('bgBlendLength', 20),
+      bgBlendBlur: d('bgBlendBlur', 6),
+      bgBlendAutoLight: b('bgBlendAutoLight', true),
+      bgBlendStrength: d('bgBlendStrength', 70),
+      bgBlendLightStrength: d('bgBlendLightStrength', 65),
+      bgBlendShadowStrength: d('bgBlendShadowStrength', 45),
+      bgBlendAmbientStrength: d('bgBlendAmbientStrength', 18),
+      bgBlendReflectionStrength: d('bgBlendReflectionStrength', 22),
+      bgBlendColorBleed: d('bgBlendColorBleed', 35),
+      bgBlendSoftness: d('bgBlendSoftness', 55),
+      bgBlendSecondaryStrength: d('bgBlendSecondaryStrength', 35),
+      bgBlendMaterialProtection: d('bgBlendMaterialProtection', 75),
+      bgBlendToneMatch: d('bgBlendToneMatch', 50),
+      bgBlendSamplingBand: d('bgBlendSamplingBand', 28),
+      bgBlendLightColor: i('bgBlendLightColor', -1),
+      bgBlendAmbientColor: i('bgBlendAmbientColor', -1),
+      bgBlendShadowColor: i('bgBlendShadowColor', -1),
+      bgBlendReflectionColor: i('bgBlendReflectionColor', -1),
+      bgBlendShowAnalysis: b('bgBlendShowAnalysis', true),
+      inkPoolColor: i('inkPoolColor', 0xFF000000),
+      inkPoolRange: d('inkPoolRange', 12),
+      inkPoolCenterWidth: d('inkPoolCenterWidth', 6),
+      inkPoolMaxAngle: d('inkPoolMaxAngle', 90),
+      autoLineartRoughWidth: d('autoLineartRoughWidth', 12),
+      autoLineartOutputWidth: d('autoLineartOutputWidth', 2),
+      autoLineartTaperLength: d('autoLineartTaperLength', 8),
+      autoLineartTaper: b('autoLineartTaper', true),
+      autoLineartSmoothing: d('autoLineartSmoothing', 5),
+      autoLineartColor: i('autoLineartColor', 0xFF000000),
+      prismBlurPx: d('prismBlurPx', 17),
+      prismDirectionDegrees: d('prismDirectionDegrees', 90),
+      sphereShadowColor: i('sphereShadowColor', 0x994B4270),
+      sphereLightColor: i('sphereLightColor', 0x99FFF0C8),
+      sphereShadowBlend: _blendModeNamed(
+        j['sphereShadowBlend'],
+        LayerBlendMode.multiply,
+      ),
+      sphereLightBlend: _blendModeNamed(
+        j['sphereLightBlend'],
+        LayerBlendMode.screen,
+      ),
+      sphereCombined: b('sphereCombined', false),
+      sphereCombinedBlend: _blendModeNamed(
+        j['sphereCombinedBlend'],
+        LayerBlendMode.hardLight,
+      ),
+      sphereLightX: d('sphereLightX', 40),
+      sphereLightY: d('sphereLightY', 35),
+      sphereLightWidth: d('sphereLightWidth', 60),
+      sphereLightHeight: d('sphereLightHeight', 60),
+      sphereLightBlur: d('sphereLightBlur', 30),
+      sphereShadowBlur: d('sphereShadowBlur', 30),
+      watercolorBorderRange: d('watercolorBorderRange', 10),
+      watercolorBorderBlur: d('watercolorBorderBlur', 2),
+      watercolorBorderOpacity: d('watercolorBorderOpacity', 45),
+      watercolorBorderDarken: d('watercolorBorderDarken', 40),
+      watercolorBorderColorEdges: b('watercolorBorderColorEdges', true),
+      monitorSize: d('monitorSize', kMonitorDefaultSize),
+      monitorDistance: d('monitorDistance', kMonitorDefaultDistance),
+      monitorGlow: d('monitorGlow', kMonitorDefaultGlow),
+      monitorVignette: d('monitorVignette', kMonitorDefaultVignette),
+    );
+  }
 }

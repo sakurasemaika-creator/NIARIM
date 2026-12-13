@@ -23,6 +23,7 @@ class SharedAssetCardCodec {
     'pixelPalette',
     'workspace',
     'autofill',
+    'customScatter',
   };
 
   static const int version = 1;

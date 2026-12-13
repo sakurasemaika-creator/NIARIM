@@ -4280,7 +4280,7 @@
   "shareCardSaveFailedSnackbar": "Impossible d’enregistrer la carte : {error}",
   "shareCardImportConfirmTitle": "{kind, select, brush{Importer ce pinceau ?} tone{Importer cette trame ?} other{Importer ce tampon ?}}",
   "shareCardAddedSnackbar": "{kind, select, brush{Pinceau « {name} » ajouté} tone{Trame « {name} » ajoutée} other{Tampon « {name} » ajouté}}",
-  "shareCardWrongKind": "{kind, select, brush{Ceci est une carte de pinceau. Importez-la depuis la liste des pinceaux.} tone{Ceci est une carte de trame. Importez-la depuis la liste des trames.} other{Ceci est une carte de tampon. Importez-la depuis la liste des tampons.}}",
+  "shareCardWrongKind": "{kind, select, brush{Ceci est une carte de pinceau. Importez-la depuis la liste des pinceaux.} tone{Ceci est une carte de trame. Importez-la depuis la liste des trames.} stamp{Ceci est une carte de tampon. Importez-la depuis la liste des tampons.} other{Cette carte ne peut pas être importée depuis cette liste. Importez-la depuis la liste du type indiqué sur la carte.}}",
   "shareCardImportFailedSnackbar": "Impossible d’importer la carte : {error}",
   "shareCardSampleHeading": "Aperçu et images sources",
   "shareCardSourceImageCount": "{count, plural, one{{count} image source} other{{count} images sources}}",

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ import '../../../models/custom_scatter_settings.dart';
 import '../../../services/custom_scatter_preset_service.dart';
 import '../../../services/shared_asset_card_service.dart';
 import '../../../widgets/labeled_slider.dart';
+import '../../../utils/file_failure_reason.dart';
 import '../../../widgets/name_entry_dialog.dart';
 
 /// The parameter rows of the custom-scatter effect filter: the picture,
@@ -59,12 +61,42 @@ class CustomScatterParams extends StatelessWidget {
   }
 
   Future<void> _chooseImage(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
     final result = await FilePicker.platform.pickFiles(type: FileType.image);
     final path = result?.files.firstOrNull?.path;
-    if (path == null) return;
-    final bytes = await File(path).readAsBytes();
-    final decoded = img.decodeImage(bytes);
-    if (decoded == null) return;
+    if (path == null || !context.mounted) return;
+    // The picture is shrunk to 256 px for storing, so a huge file or a
+    // huge canvas is refused from its size and header before a full
+    // decode allocates the whole bitmap (a 100-megapixel pick could
+    // otherwise exhaust a low-end device). The failure is shown, not
+    // silent: the picture simply not changing read as a broken button.
+    img.Image? decoded;
+    try {
+      final file = File(path);
+      if (await file.length() > 64 * 1024 * 1024) {
+        throw const FormatException('Scatter picture file too large');
+      }
+      final bytes = await file.readAsBytes();
+      final info = img.findDecoderForData(bytes)?.startDecode(bytes);
+      if (info == null ||
+          info.width <= 0 ||
+          info.height <= 0 ||
+          info.width > 8192 ||
+          info.height > 8192 ||
+          info.width * info.height > 32 * 1024 * 1024) {
+        throw const FormatException('Scatter picture size out of range');
+      }
+      decoded = img.decodeImage(bytes);
+    } catch (_) {
+      decoded = null;
+    }
+    if (!context.mounted) return;
+    if (decoded == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.canvasImagePlacementUnreadable)),
+      );
+      return;
+    }
     // Keep the stored picture small: it rides in the project file, presets
     // and share cards, and copies are drawn small anyway.
     final longest = decoded.width > decoded.height
@@ -95,8 +127,34 @@ class CustomScatterParams extends StatelessWidget {
         onSubmit: (entered) async => name = entered,
       ),
     );
-    if (name == null || name!.trim().isEmpty) return;
-    await CustomScatterPresetService.save(name!.trim(), settings);
+    if (name == null || name!.trim().isEmpty || !context.mounted) return;
+    final trimmed = name!.trim();
+    // Overwriting a preset of the same name is confirmed first, as the
+    // filter presets do; it used to replace it silently.
+    final existing = await CustomScatterPresetService.load();
+    if (!context.mounted) return;
+    if (existing.any((preset) => preset.name == trimmed)) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: Text(l10n.filterSettingsOverwriteTitle),
+          content: Text(l10n.filterSettingsOverwriteBody(trimmed)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              key: const ValueKey('scatter-preset-overwrite-confirm'),
+              onPressed: () => Navigator.pop(dialog, true),
+              child: Text(l10n.saveTreeOverwriteAction),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !context.mounted) return;
+    }
+    await CustomScatterPresetService.save(trimmed, settings);
   }
 
   Future<void> _loadPreset(BuildContext context) async {
@@ -140,7 +198,7 @@ class CustomScatterParams extends StatelessWidget {
         ],
       ),
     );
-    if (chosen != null) onChanged(chosen.settings);
+    if (chosen != null && context.mounted) onChanged(chosen.settings);
   }
 
   Future<void> _exportCard(BuildContext context) async {
@@ -157,23 +215,54 @@ class CustomScatterParams extends StatelessWidget {
   }
 
   Future<void> _importCard(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['png'],
     );
     final path = result?.files.firstOrNull?.path;
-    if (path == null) return;
+    if (path == null || !context.mounted) return;
     try {
       final raw = await SharedAssetCardService.readSettingsFile(
         path,
         kind: CustomScatterPresetService.shareCardKind,
       );
       final decoded = jsonDecode(raw);
-      if (decoded is Map) {
+      if (decoded is! Map) {
+        throw const FormatException('Not a custom-scatter share card');
+      }
+      if (context.mounted) {
         onChanged(CustomScatterPreset.fromJson(decoded).settings);
       }
+    } catch (error) {
+      // A card of another kind or a plain picture: the settings stay as
+      // they are, and the failure is shown (it used to be silent, so a
+      // wrong card looked like a broken button).
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              l10n.shareCardImportFailedSnackbar(
+                fileFailureReason(l10n, error),
+              ),
+            ),
+          ),
+        );
+      }
+    }
+  }
+
+  /// The stored picture's bytes, or null when they are damaged or far
+  /// larger than a picture this app stored: decoding them in build used
+  /// to throw and take the whole sheet down with it.
+  static Uint8List? _previewBytes(String base64) {
+    if (base64.length > CustomScatterSettings.maxImageBase64Length) {
+      return null;
+    }
+    try {
+      return base64Decode(base64);
     } catch (_) {
-      // A card of another kind or a plain picture: leave settings as they are.
+      return null;
     }
   }
 
@@ -181,6 +270,9 @@ class CustomScatterParams extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final s = settings;
+    final previewBytes = s.imageBase64 == null
+        ? null
+        : _previewBytes(s.imageBase64!);
     String pct(double v) => '${v.round()}%';
     String deg(double v) => '${v.round()}°';
     return Column(
@@ -222,13 +314,16 @@ class CustomScatterParams extends StatelessWidget {
             ),
           ],
         ),
-        if (s.imageBase64 != null)
+        if (previewBytes != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Image.memory(
-              base64Decode(s.imageBase64!),
+              previewBytes,
               height: 64,
               fit: BoxFit.contain,
+              // A damaged stored picture shows nothing here (the engine
+              // falls back to the star) instead of an error box.
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
             ),
           ),
         colorRow,

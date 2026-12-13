@@ -2162,21 +2162,23 @@ class NiaproSerializer {
           startFrame: m['startFrame'] as int,
           endFrame: m['endFrame'] as int,
           enabled: m['enabled'] as bool? ?? true,
-          param1: (m['param1'] as num?)?.toDouble() ?? 5.0,
-          param2: (m['param2'] as num?)?.toDouble() ?? 50.0,
-          param3: (m['param3'] as num?)?.toDouble() ?? 2.0,
-          param4: (m['param4'] as num?)?.toDouble() ?? 0.0,
-          param5: (m['param5'] as num?)?.toDouble() ?? 255.0,
+          param1: _effectParam(m['param1'], 5.0),
+          param2: _effectParam(m['param2'], 50.0),
+          param3: _effectParam(m['param3'], 2.0),
+          param4: _effectParam(m['param4'], 0.0),
+          param5: _effectParam(m['param5'], 255.0),
           fadeColor: Color(m['fadeColor'] as int? ?? 0xFF000000),
           pixelColorMode: PixelColorMode.values.firstWhere(
             (e) => e.name == m['pixelColorMode'],
             orElse: () => PixelColorMode.count,
           ),
-          pixelExplicitColors:
-              (m['pixelExplicitColors'] as List<dynamic>?)
-                  ?.map((e) => e as int)
-                  .toList() ??
-              const [0xFF000000],
+          pixelExplicitColors: switch (m['pixelExplicitColors']) {
+            final List list => [
+              for (final e in list.take(4096))
+                if (e is num && e.isFinite) e.toInt() & 0xFFFFFFFF,
+            ],
+            _ => const [0xFF000000],
+          },
           pixelDither: m['pixelDither'] as bool? ?? true,
           fadeIn: m['fadeIn'] == true,
           scatter: m['scatter'] is Map
@@ -2193,9 +2195,9 @@ class NiaproSerializer {
           materialId: m['materialId'] as String?,
           startFrame: m['startFrame'] as int,
           lengthFrames: m['lengthFrames'] as int,
-          volume: (m['volume'] as num?)?.toDouble() ?? 1.0,
-          fadeIn: (m['fadeIn'] as num?)?.toDouble() ?? 0.0,
-          fadeOut: (m['fadeOut'] as num?)?.toDouble() ?? 0.0,
+          volume: _clipValue(m['volume'], 1.0, 1.0),
+          fadeIn: _clipValue(m['fadeIn'], 0.0, 5.0),
+          fadeOut: _clipValue(m['fadeOut'], 0.0, 5.0),
           sourceStartFrame: m['sourceStartFrame'] as int? ?? 0,
           sourceStartFraction: _sourceFraction(m['sourceStartFraction']),
           playbackRate: _playbackRate(m['playbackRate']),
@@ -2551,4 +2553,19 @@ double _pitchSemitones(Object? value) {
 double _sourceFraction(Object? value) {
   final fraction = value is num ? value.toDouble() : 0.0;
   return fraction.isFinite && fraction >= 0 && fraction < 1 ? fraction : 0.0;
+}
+
+/// A saved effect parameter: a non-numeric or non-finite value (1e999 in
+/// a hand-edited file reads as infinity) takes [fallback], and a huge
+/// finite one is brought to where rounding it cannot overflow. The
+/// sliders and the engine clamp to each effect's own range from there.
+double _effectParam(Object? value, double fallback) {
+  if (value is! num || !value.isFinite) return fallback;
+  return value.toDouble().clamp(-1000000, 1000000).toDouble();
+}
+
+/// A saved clip volume or fade, in the range its slider offers.
+double _clipValue(Object? value, double fallback, double max) {
+  if (value is! num || !value.isFinite) return fallback;
+  return value.toDouble().clamp(0, max).toDouble();
 }

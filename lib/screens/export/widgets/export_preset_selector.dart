@@ -13,7 +13,9 @@ class ExportPresetSelector extends StatelessWidget {
   });
 
   final ExportPreset value;
-  final ValueChanged<ExportPreset> onChanged;
+
+  /// Null while an export is running: the choice cannot change under it.
+  final ValueChanged<ExportPreset>? onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -75,7 +77,9 @@ class ExportPresetSelector extends StatelessWidget {
                 ),
             ],
             selected: {value},
-            onSelectionChanged: (values) => onChanged(values.first),
+            onSelectionChanged: onChanged == null
+                ? null
+                : (values) => onChanged!(values.first),
           );
         }
         final foreground =
@@ -115,6 +119,7 @@ class ExportPresetSelector extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           tooltip: l10n.exportPresetSection,
           initialValue: value,
+          enabled: onChanged != null,
           onSelected: onChanged,
           constraints: BoxConstraints.tightFor(width: constraints.maxWidth),
           itemBuilder: (_) => [

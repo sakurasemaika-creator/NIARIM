@@ -701,7 +701,22 @@ final Map<String, (Uint8List, int, int)?> _scatterSpriteCache = {};
   }
   (Uint8List, int, int)? decoded;
   try {
-    final image = img.decodeImage(base64Decode(base64Png));
+    // The stored picture is at most 256 px; anything far larger (a
+    // hand-edited file) is refused from its header, before a full decode
+    // allocates its bitmap on every preview frame.
+    if (base64Png.length > 4 * 1024 * 1024) {
+      throw const FormatException('Scatter picture too large');
+    }
+    final bytes = base64Decode(base64Png);
+    final info = img.findDecoderForData(bytes)?.startDecode(bytes);
+    if (info == null ||
+        info.width <= 0 ||
+        info.height <= 0 ||
+        info.width > 1024 ||
+        info.height > 1024) {
+      throw const FormatException('Scatter picture size out of range');
+    }
+    final image = img.decodeImage(bytes);
     if (image != null && image.width > 0 && image.height > 0) {
       final rgba = image.convert(numChannels: 4);
       final out = Uint8List(rgba.width * rgba.height * 4);
@@ -1111,7 +1126,12 @@ class FilterEngine {
             spriteWidth: sprite?.$2 ?? 0,
             spriteHeight: sprite?.$3 ?? 0,
             color: e.fadeColor.toARGB32(),
-            seed: VhsNoiseEngine.seedFromString(e.id) + sc.seed.round() * 7919,
+            seed:
+                VhsNoiseEngine.seedFromString(e.id) +
+                (sc.seed.isFinite ? sc.seed : 0)
+                        .clamp(-1000000, 1000000)
+                        .round() *
+                    7919,
             density: sc.density,
             speed: sc.speed,
             randomness: sc.randomness,

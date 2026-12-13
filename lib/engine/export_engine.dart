@@ -634,6 +634,12 @@ class ExportEngine {
                 });
           }
           await written();
+          // A cancel that landed while the last frame was being written
+          // still counts: without this the sequence finished as a success
+          // (and was filed away) after the user cancelled it.
+          if (cancelToken?.isCancelled == true) {
+            throw const ExportCancelledException();
+          }
         } catch (_) {
           await writing;
           for (final path in paths) {

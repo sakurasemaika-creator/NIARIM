@@ -4280,7 +4280,7 @@
   "shareCardSaveFailedSnackbar": "No se pudo guardar la tarjeta: {error}",
   "shareCardImportConfirmTitle": "{kind, select, brush{¿Importar este pincel?} tone{¿Importar esta trama?} other{¿Importar este sello?}}",
   "shareCardAddedSnackbar": "{kind, select, brush{Se añadió el pincel «{name}»} tone{Se añadió la trama «{name}»} other{Se añadió el sello «{name}»}}",
-  "shareCardWrongKind": "{kind, select, brush{Esta es una tarjeta de pincel. Impórtala desde la lista de pinceles.} tone{Esta es una tarjeta de trama. Impórtala desde la lista de tramas.} other{Esta es una tarjeta de sello. Impórtala desde la lista de sellos.}}",
+  "shareCardWrongKind": "{kind, select, brush{Esta es una tarjeta de pincel. Impórtala desde la lista de pinceles.} tone{Esta es una tarjeta de trama. Impórtala desde la lista de tramas.} stamp{Esta es una tarjeta de sello. Impórtala desde la lista de sellos.} other{Esta tarjeta no se puede importar desde esta lista. Impórtala desde la lista del tipo que muestra la tarjeta.}}",
   "shareCardImportFailedSnackbar": "No se pudo importar la tarjeta: {error}",
   "shareCardSampleHeading": "Muestra e imágenes de origen",
   "shareCardSourceImageCount": "{count, plural, one{{count} imagen de origen} other{{count} imágenes de origen}}",

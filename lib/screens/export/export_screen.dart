@@ -59,6 +59,13 @@ class ExportScreen extends StatefulWidget {
 
   @override
   State<ExportScreen> createState() => _ExportScreenState();
+
+  @visibleForTesting
+  static ({int width, int height}) debugSizeAt(
+    Project project,
+    double share, {
+    bool evenSides = false,
+  }) => _ExportScreenState._sizeAt(project, share, evenSides: evenSides);
 }
 
 class _ExportScreenState extends State<ExportScreen> {
@@ -95,18 +102,32 @@ class _ExportScreenState extends State<ExportScreen> {
   static const List<double> _sizeShares = [1, 2 / 3, 1 / 2];
   bool _exportingSequence = false;
 
-  /// The work's export size times [share], in even pixels (video encoders
-  /// need even sides).
-  static ({int width, int height}) _sizeAt(Project project, double share) {
-    int even(double v) => math.max(2, (v / 2).round() * 2);
-    if (share == 1) {
-      return (width: project.exportWidth, height: project.exportHeight);
+  /// The work's export size times [share]. With [evenSides] (MP4, whose
+  /// hardware encoder needs even sides) each side is rounded to an even
+  /// number of pixels, at 100% too: an odd-sized canvas used to go to
+  /// the encoder as-is and could fail there. The other formats keep an
+  /// odd size exactly (WebM and AVI encode it, a GIF and PNGs have no
+  /// such need), so only the MP4 size is rounded, and the size shown
+  /// follows the chosen format.
+  static ({int width, int height}) _sizeAt(
+    Project project,
+    double share, {
+    bool evenSides = false,
+  }) {
+    int side(int full) {
+      final scaled = full * share;
+      return evenSides
+          ? math.max(2, (scaled / 2).round() * 2)
+          : math.max(1, scaled.round());
     }
+
     return (
-      width: even(project.exportWidth * share),
-      height: even(project.exportHeight * share),
+      width: side(project.exportWidth),
+      height: side(project.exportHeight),
     );
   }
+
+  bool get _evenSides => _format == ExportFormat.mp4;
 
   /// The chosen scene and frames, or null for the whole work. A scene that
   /// no longer exists falls back to the whole work.
@@ -322,12 +343,14 @@ class _ExportScreenState extends State<ExportScreen> {
       ),
       ExportPresetSelector(
         value: _preset,
-        onChanged: (value) {
-          _changeSettings(() => _preset = value);
-          unawaited(
-            context.read<SettingsService?>()?.setExportPreset(value.name),
-          );
-        },
+        onChanged: _isExporting
+            ? null
+            : (value) {
+                _changeSettings(() => _preset = value);
+                unawaited(
+                  context.read<SettingsService?>()?.setExportPreset(value.name),
+                );
+              },
       ),
       // 「カスタム」選択時のみ詳細設定を展開表示する（初心者はプリセットを
       // 選ぶだけで書き出しが完了する。詳細設定は「カスタム」タップ時のみ表示）。
@@ -367,8 +390,11 @@ class _ExportScreenState extends State<ExportScreen> {
                             divisions: _maxCustomFps - _minCustomFps,
                             sliderLabel: '$_customFps',
                             valueText: '$_customFps',
-                            onChanged: (v) =>
-                                _changeSettings(() => _customFps = v.round()),
+                            onChanged: _isExporting
+                                ? null
+                                : (v) => _changeSettings(
+                                    () => _customFps = v.round(),
+                                  ),
                             onChangeEnd: (v) => unawaited(
                               context
                                   .read<SettingsService?>()
@@ -392,8 +418,11 @@ class _ExportScreenState extends State<ExportScreen> {
       RadioGroup<ExportFormat>(
         groupValue: _format,
         onChanged: (v) {
-          _changeSettings(() => _format = v!);
-          unawaited(context.read<SettingsService?>()?.setExportFormat(v!.name));
+          // The rows are disabled while exporting; this guards any
+          // other route (keyboard, switch access) to the same change.
+          if (_isExporting || v == null) return;
+          _changeSettings(() => _format = v);
+          unawaited(context.read<SettingsService?>()?.setExportFormat(v.name));
         },
         child: GroupedSheet(
           title: l10n.exportFormatSection,
@@ -405,6 +434,7 @@ class _ExportScreenState extends State<ExportScreen> {
           children: [
             for (final (format, title, description) in formats)
               RadioListTile<ExportFormat>(
+                enabled: !_isExporting,
                 value: format,
                 selected: _format == format,
                 // 選んだ行も面の色のまま（塗りで選んだと示さない）。
@@ -543,7 +573,7 @@ class _ExportScreenState extends State<ExportScreen> {
                       for (final share in _sizeShares)
                         (
                           share,
-                          '${_sizeAt(project, share).width} × ${_sizeAt(project, share).height}',
+                          '${_sizeAt(project, share, evenSides: _evenSides).width} × ${_sizeAt(project, share, evenSides: _evenSides).height}',
                           ValueKey('exportSize-${share.toStringAsFixed(2)}'),
                         ),
                     ],
@@ -626,7 +656,7 @@ class _ExportScreenState extends State<ExportScreen> {
           children: [
             if (project != null)
               Text(
-                '${_sizeAt(project, _sizeShare).width} × ${_sizeAt(project, _sizeShare).height} px · ${l10n.pcStatusFps(_fps)}',
+                '${_sizeAt(project, _sizeShare, evenSides: _evenSides).width} × ${_sizeAt(project, _sizeShare, evenSides: _evenSides).height} px · ${l10n.pcStatusFps(_fps)}',
                 style: TextStyle(
                   color: colors.onSurface,
                   fontWeight: FontWeight.w700,
@@ -887,7 +917,7 @@ class _ExportScreenState extends State<ExportScreen> {
       _revealError();
       return;
     }
-    final size = _sizeAt(project, _sizeShare);
+    final size = _sizeAt(project, _sizeShare, evenSides: _evenSides);
     // GIFの推定容量が大きいときは、書き出す前に確かめる。
     if (_format == ExportFormat.gif) {
       final estimate = estimatedGifBytes(
@@ -963,7 +993,7 @@ class _ExportScreenState extends State<ExportScreen> {
       _progress = 0;
       _stage = ExportStage.frames;
     });
-    _showProgressDialog();
+    _showProgressDialog(format);
 
     try {
       final tileManager = projectService.tileManagerOf(widget.projectId);
@@ -1180,7 +1210,7 @@ class _ExportScreenState extends State<ExportScreen> {
       _error = null;
       _progress = 0;
     });
-    _showProgressDialog();
+    _showProgressDialog(null);
     try {
       final paths = await ExportEngine().exportFrameSequence(
         projectName: project.name,
@@ -1257,7 +1287,7 @@ class _ExportScreenState extends State<ExportScreen> {
 
   /// 処理中ダイアログ（動画書き出し・GIF生成・透過WebM生成時に
   /// プログレスバー下部へ正方形広告を表示、処理完了時に自動消去）。
-  void _showProgressDialog() {
+  void _showProgressDialog(ExportFormat? format) {
     final l10n = AppLocalizations.of(context)!;
     final navigator = Navigator.of(context, rootNavigator: true);
     final route = DialogRoute<void>(
@@ -1280,10 +1310,10 @@ class _ExportScreenState extends State<ExportScreen> {
                   ? 'PNG'
                   : switch (_stage) {
                       ExportStage.frames =>
-                        '${_format.name.toUpperCase()} · ${l10n.exportStageFrames}',
+                        '${format?.name.toUpperCase() ?? ''} · ${l10n.exportStageFrames}',
                       ExportStage.mixingAudio => l10n.exportStageMixingAudio,
                       ExportStage.encoding =>
-                        _format == ExportFormat.gif
+                        format == ExportFormat.gif
                             ? l10n.exportGifEncoding
                             : l10n.exportStageEncodingVideo,
                     },
