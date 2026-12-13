@@ -1070,7 +1070,8 @@ class ExportEngine {
             }
             if (!identical(lastScene, scene) ||
                 !identical(lastFrame, frame) ||
-                lastPng == null) {
+                lastPng == null ||
+                _drawsAnewEachTime(scene)) {
               final rgba = await renderFrame(
                 layers: resolveFrameLayers(
                   scenes,
@@ -1328,8 +1329,9 @@ class ExportEngine {
   /// Whether [scene] has an effect filter whose result differs each time a
   /// frame is drawn (the noise effect draws fresh noise), so an output frame
   /// repeating a source frame is drawn again rather than copied.
-  static bool _drawsAnewEachTime(Scene scene) =>
-      scene.effectFilters.any((e) => e.type == EffectFilterType.noise);
+  static bool _drawsAnewEachTime(Scene scene) => scene.effectFilters.any(
+    (e) => e.enabled && e.type == EffectFilterType.noise,
+  );
 
   /// How much of the frame's own watermark layers (the premium watermark
   /// feature) is drawn where the GIF logo would go in each corner (null when
@@ -1456,7 +1458,8 @@ class ExportEngine {
             }
             if (!identical(lastScene, scene) ||
                 !identical(lastFrame, frame) ||
-                lastPng == null) {
+                lastPng == null ||
+                _drawsAnewEachTime(scene)) {
               final rgba = await renderFrame(
                 layers: resolveFrameLayers(
                   scenes,
@@ -1631,7 +1634,8 @@ class ExportEngine {
             }
             if (!identical(lastScene, scene) ||
                 !identical(lastFrame, frame) ||
-                lastPng == null) {
+                lastPng == null ||
+                _drawsAnewEachTime(scene)) {
               final rgba = await renderFrame(
                 layers: resolveFrameLayers(
                   scenes,

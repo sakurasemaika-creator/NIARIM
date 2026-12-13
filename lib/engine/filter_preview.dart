@@ -177,11 +177,12 @@ Uint8List runFilterPreview(FilterPreviewJob job) {
     case FilterKind.sharpen:
       return engine.applySharpen(data, width, height, filter.strength);
     case FilterKind.unsharpMask:
+      // The radius is in canvas pixels, like the blur's; the amount is not.
       return engine.applyUnsharpMask(
         data,
         width,
         height,
-        filter.strength,
+        filter.strength * scale,
         filter.edgeStrength,
       );
     case FilterKind.vignette:

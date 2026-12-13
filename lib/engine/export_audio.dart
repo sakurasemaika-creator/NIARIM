@@ -28,6 +28,7 @@ class ExportAudioSource {
     this.volume = 1,
     this.fadeInSeconds = 0,
     this.fadeOutSeconds = 0,
+    this.elapsedSeconds = 0,
     this.playbackRate = 1,
     this.pitchSemitones = 0,
   });
@@ -43,6 +44,12 @@ class ExportAudioSource {
   final double volume;
   final double fadeInSeconds;
   final double fadeOutSeconds;
+
+  /// How much of the clip had already played where the export starts (the
+  /// exported frames begin part-way through it, or it began before its
+  /// scene). The fades are read from this point, as the preview plays them
+  /// there, not restarted at the export's first frame.
+  final double elapsedSeconds;
 
   /// The clip's speed.
   final double playbackRate;
@@ -148,6 +155,7 @@ Future<ExportAudioPlan> buildExportAudioPlan({
         volume: volume.clamp(0.0, 1.0),
         fadeInSeconds: math.max(0, fadeIn),
         fadeOutSeconds: math.max(0, fadeOut),
+        elapsedSeconds: (start - startFrame) / fps,
         playbackRate: isValidPlaybackRate(rate) ? rate : 1,
         pitchSemitones: isValidPitchSemitones(pitchSemitones)
             ? pitchSemitones
@@ -245,7 +253,24 @@ class AudioClipEnvelope {
     required double volume,
     double fadeInSeconds = 0,
     double fadeOutSeconds = 0,
+    double elapsedSeconds = 0,
   }) {
+    if (elapsedSeconds > 0 && (fadeInSeconds > 0 || fadeOutSeconds > 0)) {
+      // The export starts part-way through the clip, so its fades are
+      // already part-way too: the gain [gainAt] gives at
+      // elapsedSeconds + t, not a fade restarted from silence (afade
+      // cannot start before 0, so the envelope is one volume expression).
+      String n(double v) => v.toStringAsFixed(6);
+      final factors = <String>[
+        n(volume.clamp(0.0, 1.0).toDouble()),
+        if (fadeInSeconds > 0)
+          'min(1,(${n(elapsedSeconds)}+t)/${n(fadeInSeconds)})',
+        if (fadeOutSeconds > 0)
+          'max(0,min(1,(${n(clipSeconds - elapsedSeconds)}-t)'
+              '/${n(fadeOutSeconds)}))',
+      ];
+      return ["volume='${factors.join('*')}':eval=frame"];
+    }
     // When a fade is longer than the clip, the preview envelope is
     // (clipDuration - elapsed) / fadeDuration from the very first sample.
     // Scale the base gain and use a clip-length fade to reproduce that slope.
@@ -330,6 +355,7 @@ List<String> exportAudioSourceArguments(
     volume: source.volume,
     fadeInSeconds: source.fadeInSeconds,
     fadeOutSeconds: source.fadeOutSeconds,
+    elapsedSeconds: source.elapsedSeconds,
   );
   final rate = source.playbackRate;
   final tempo = speedSoundFilters(rate, pitchSemitones: source.pitchSemitones);
