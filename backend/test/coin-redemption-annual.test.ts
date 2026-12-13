@@ -40,7 +40,7 @@ describe("independently gated annual Premium redemption",()=>{
     await expect(redeemCoins(event({target:"fullPremium",months:12,
       priceVersion:"v8-complete-pack-half-20261116",requestId})))
       .rejects.toMatchObject({code:"REDEMPTION_DISABLED"});
-    expect(send).not.toHaveBeenCalled();
+    expect(send.mock.calls.some(([c])=>c instanceof TransactWriteCommand)).toBe(false);
   });
   it("checks the exact approved annual rate and separate release switch",()=>{
     process.env.COIN_PREMIUM_ANNUAL_REDEMPTION_ENABLED="true";

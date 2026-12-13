@@ -40,7 +40,9 @@ describe("fail closed individual benefit redemption",()=>{
     expect(individualCoinRedemptionEnabled()).toBe(false);
     await expect(redeemIndividualCoins("Naccount",input()))
       .rejects.toMatchObject({code:"REDEMPTION_DISABLED"});
-    expect(send).not.toHaveBeenCalled();
+    // Only the committed-receipt read may run while switched off:
+    // a lost response must still answer duplicate, never debit.
+    expect(send.mock.calls.some(([cmd])=>cmd instanceof TransactWriteCommand)).toBe(false);
     process.env.COIN_INDIVIDUAL_REDEMPTION_ENABLED="true";
     process.env.COIN_PRICE_VERSION="wrong";
     expect(individualCoinRedemptionEnabled()).toBe(false);
@@ -50,13 +52,17 @@ describe("fail closed individual benefit redemption",()=>{
     expect(individualCoinRedemptionEnabled()).toBe(false);
     await expect(redeemIndividualCoins("Naccount",input()))
       .rejects.toMatchObject({code:"REDEMPTION_DISABLED"});
-    expect(send).not.toHaveBeenCalled();
+    // Only the committed-receipt read may run while switched off:
+    // a lost response must still answer duplicate, never debit.
+    expect(send.mock.calls.some(([cmd])=>cmd instanceof TransactWriteCommand)).toBe(false);
     enable();
     delete process.env.COIN_INDIVIDUAL_RIGHTS_CONSUMERS_APPROVED;
     expect(individualCoinRedemptionEnabled()).toBe(false);
     await expect(redeemIndividualCoins("Naccount",input()))
       .rejects.toMatchObject({code:"REDEMPTION_DISABLED"});
-    expect(send).not.toHaveBeenCalled();
+    // Only the committed-receipt read may run while switched off:
+    // a lost response must still answer duplicate, never debit.
+    expect(send.mock.calls.some(([cmd])=>cmd instanceof TransactWriteCommand)).toBe(false);
   });
   it("charges only the server-computed fixed price, granting two account-owned rights atomically",async()=>{
     enable();
@@ -158,6 +164,46 @@ describe("fail closed individual benefit redemption",()=>{
     expect(JSON.parse(response.body??"{}")).toMatchObject({
       redeemed:true,duplicate:true,costCoins:24750,
     });
+    expect(send.mock.calls.some(([cmd])=>cmd instanceof TransactWriteCommand))
+      .toBe(false);
+  });
+  it("replays a committed receipt while the exchange is switched off",async()=>{
+    // Not enabled: a lost response retried after switch-off must answer
+    // duplicate, or the app drops its saved request and debits again
+    // when the exchange is switched back on.
+    send.mockImplementation(async(cmd:unknown)=>{
+      if(cmd instanceof GetCommand && cmd.input.Key?.sk ===
+        `COIN_TX#redeem-${requestId}`) {
+        return {Item:{
+          itemType:"COIN_REDEMPTION",target:"individualBenefits",
+          requestId,selectionKey:"toneCurve,levelAdjustment",
+          duration:"week",quantity:1,priceVersion,costCoins:17800,
+          expiresAtByTarget:{toneCurve:1900000000000,levelAdjustment:1900000000000},
+        }};
+      }
+      return {};
+    });
+    const response=await redeemIndividualCoins("Naccount",input());
+    expect(JSON.parse(response.body??"{}")).toMatchObject({
+      redeemed:true,duplicate:true,costCoins:17800,
+    });
+    expect(send.mock.calls.some(([cmd])=>cmd instanceof TransactWriteCommand))
+      .toBe(false);
+  });
+  it("refuses an entitlement status it never writes, before any debit",async()=>{
+    enable();
+    send.mockImplementation(async(cmd:unknown)=>{
+      if(cmd instanceof QueryCommand) {
+        return {Items:[{
+          pk:"USER#Naccount",sk:"ENTITLEMENT#toneCurve",
+          itemType:"REWARD_ENTITLEMENT",status:"expired",
+          expiresAtEpochMs:1900000000000,
+        }]};
+      }
+      return {};
+    });
+    await expect(redeemIndividualCoins("Naccount",input()))
+      .rejects.toMatchObject({code:"ENTITLEMENT_INVALID"});
     expect(send.mock.calls.some(([cmd])=>cmd instanceof TransactWriteCommand))
       .toBe(false);
   });

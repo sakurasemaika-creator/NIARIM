@@ -669,7 +669,14 @@ class PremiumService extends ChangeNotifier {
   void _saveVerified() {
     final account = _savedAccount;
     final now = DateTime.now();
-    final play = hasVerifiedPlayPremium || _playEntitledUntil != null
+    // Each right is kept only under the account it was verified for:
+    // a server answer for a new account must never re-file the
+    // previous account's Play period, coin Premium or benefits
+    // under the new account's record.
+    final play =
+        account != null &&
+            _playVerifiedOwner == account &&
+            (hasVerifiedPlayPremium || _playEntitledUntil != null)
         ? {
             'product': _purchasedProductId,
             'until': _playEntitledUntil?.millisecondsSinceEpoch,
@@ -678,10 +685,13 @@ class PremiumService extends ChangeNotifier {
             'purchased': _purchaseDate?.millisecondsSinceEpoch,
           }
         : null;
-    final coin = _serverCoinPremiumExpiresAt;
+    final coin = _serverCoinPremiumOwnerId == account
+        ? _serverCoinPremiumExpiresAt
+        : null;
     final benefits = {
-      for (final e in _serverCoinBenefitExpiries.entries)
-        if (e.value.isAfter(now)) e.key: e.value.millisecondsSinceEpoch,
+      if (_serverCoinBenefitOwner == account)
+        for (final e in _serverCoinBenefitExpiries.entries)
+          if (e.value.isAfter(now)) e.key: e.value.millisecondsSinceEpoch,
     };
     final keep =
         account != null &&

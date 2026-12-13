@@ -45,9 +45,6 @@ export interface IndividualCoinRedemptionBody {
 export async function redeemIndividualCoins(
   niarimUserId: string,body: IndividualCoinRedemptionBody,
 ) {
-  if (!individualCoinRedemptionEnabled()) {
-    forbidden("特典の交換は一時的に停止しています","REDEMPTION_DISABLED");
-  }
   if (!Array.isArray(body.targets) || body.targets.length < 1 ||
       body.targets.length > 11 ||
       body.targets.some(target=>typeof target !== "string")) {
@@ -90,6 +87,9 @@ export async function redeemIndividualCoins(
     typeof item.expiresAtByTarget === "object" &&
     item.expiresAtByTarget !== null;
 
+  // A committed receipt answers even while the exchange is switched
+  // off: answering DISABLED would make the app drop its saved
+  // request, and the next tap after re-enabling would debit again.
   if (existing.Item) {
     if (!matches(existing.Item)) {
       conflict("交換履歴が一致しません","REDEMPTION_REQUEST_REUSED");
@@ -101,6 +101,9 @@ export async function redeemIndividualCoins(
       activeSinceByTarget:existing.Item.activeSinceByTarget ?? {},
       movedByTarget:existing.Item.movedByTarget ?? {},
     });
+  }
+  if (!individualCoinRedemptionEnabled()) {
+    forbidden("特典の交換は一時的に停止しています","REDEMPTION_DISABLED");
   }
   if (body.priceVersion !== COIN_BENEFIT_PRICE_VERSION) {
     conflict("交換価格が変更されました","REDEMPTION_PRICE_CHANGED");
@@ -141,6 +144,12 @@ export async function redeemIndividualCoins(
     if (row.status==="paused") {
       conflict("停止中の特典を確認してください",
         "REDEMPTION_PAUSED_ENTITLEMENT");
+    }
+    if (row.status!==undefined && row.status!=="active") {
+      // A status this server never writes cannot be extended: say so
+      // before any debit, instead of failing the transaction forever
+      // with a state-changed answer the app must keep retrying.
+      forbidden("特典期限の再検証が必要です","ENTITLEMENT_INVALID");
     }
     const expiry=row.expiresAtEpochMs;
     if (typeof expiry!=="number"||!Number.isSafeInteger(expiry)||expiry<0) {

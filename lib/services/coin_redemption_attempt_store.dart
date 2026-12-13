@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -13,6 +14,16 @@ import '../utils/tolerant_preferences.dart';
 /// This is a tiny account-scoped idempotency aid, not proof of coin balance.
 class CoinRedemptionAttemptStore {
   const CoinRedemptionAttemptStore();
+
+  /// The debit request now running for an account, by account id. Two
+  /// exchange screens can be open at once (one pushed over the other),
+  /// and each keeps its own busy flag: without this, confirming on both
+  /// minted two request UUIDs and debited twice for one exchange.
+  static final Map<
+    String,
+    ({String signature, Future<Map<String, dynamic>> future})
+  >
+  _inFlight = {};
 
   static String _key(String accountId, String duration, int quantity) =>
       duration == 'month' && quantity == 1
@@ -54,6 +65,45 @@ class CoinRedemptionAttemptStore {
     if (accountId.isEmpty || serverPriceVersion.isEmpty) {
       throw ArgumentError('Missing identity or server price version');
     }
+    // Registered before the first await, so a second call in the same
+    // moment joins this request instead of minting its own UUID. A
+    // different period while one is running must wait for its answer:
+    // it may already have debited.
+    final signature = '$unit/$amount';
+    final running = _inFlight[accountId];
+    if (running != null) {
+      if (running.signature == signature) return running.future;
+      throw StateError('Unresolved coin redemption request');
+    }
+    final completer = Completer<Map<String, dynamic>>();
+    _inFlight[accountId] = (signature: signature, future: completer.future);
+    try {
+      final result = await _redeem(
+        api: api,
+        accountId: accountId,
+        serverPriceVersion: serverPriceVersion,
+        unit: unit,
+        amount: amount,
+      );
+      completer.complete(result);
+      return result;
+    } catch (error, stack) {
+      completer.completeError(error, stack);
+      rethrow;
+    } finally {
+      if (identical(_inFlight[accountId]?.future, completer.future)) {
+        _inFlight.remove(accountId);
+      }
+    }
+  }
+
+  Future<Map<String, dynamic>> _redeem({
+    required CommunityApi api,
+    required String accountId,
+    required String serverPriceVersion,
+    required String unit,
+    required int amount,
+  }) async {
     final prefs = await SharedPreferences.getInstance();
     final key = _key(accountId, unit, amount);
     String? requestId;

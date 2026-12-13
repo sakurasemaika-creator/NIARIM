@@ -57,8 +57,13 @@ class _MembershipBenefitsScreenState extends State<MembershipBenefitsScreen> {
       );
       if (date.isAfter(DateTime.now())) activeUntil = date;
     }
-    context.read<PremiumService>().applyServerCoinPremiumExpiry(
-      activeUntil,
+    final premium = context.read<PremiumService>();
+    premium.applyServerCoinPremiumExpiry(activeUntil, accountId: owner);
+    // The single benefits too, like the exchange screen: listing them
+    // here without applying them left the features themselves stale
+    // until another screen happened to refresh them.
+    premium.applyServerCoinBenefitEntitlements(
+      result['entitlements'] as List<dynamic>?,
       accountId: owner,
     );
     return result;

@@ -72,15 +72,17 @@ describe("fail-closed one-month full Premium coin redemption", () => {
       priceVersion:"v8-complete-pack-half-20261116",
       requestId,
     }))).rejects.toMatchObject({code:"REDEMPTION_DISABLED"});
-    expect(send).not.toHaveBeenCalled();
+    expect(send.mock.calls.some(([x]) => x instanceof TransactWriteCommand)).toBe(false);
   });
 
   it("rejects unapproved or unusually low prices, with no database writes", async () => {
     expect(premiumRedemptionOffer().enabled).toBe(false);
+    // No requestId: refused before any debit (the receipt read needs a
+    // valid id first, so this answers before the disabled check).
     await expect(redeemCoins(req({target:"fullPremium",months:1}))).rejects.toMatchObject({
-      code: "REDEMPTION_DISABLED",
+      code: "REDEMPTION_REQUEST_ID_INVALID",
     });
-    expect(send).not.toHaveBeenCalled();
+    expect(send.mock.calls.some(([x]) => x instanceof TransactWriteCommand)).toBe(false);
     enable();
     process.env.COIN_FULL_PREMIUM_MONTH_COINS = "100";
     expect(premiumRedemptionOffer().enabled).toBe(false);
@@ -259,6 +261,52 @@ describe("fail-closed one-month full Premium coin redemption", () => {
       target: "fullPremium", months: 1,
       priceVersion: "v8-complete-pack-half-20261116", requestId: "not-a-uuid",
     }))).rejects.toMatchObject({ code: "REDEMPTION_REQUEST_ID_INVALID" });
+    expect(send.mock.calls.some(([x]) => x instanceof TransactWriteCommand))
+      .toBe(false);
+  });
+  it("replays a committed receipt while the exchange is switched off", async () => {
+    // Not enabled: a lost response retried after switch-off must answer
+    // duplicate, or the app drops its saved request and debits again
+    // when the exchange is switched back on.
+    send.mockImplementation(async (command: unknown) => {
+      if (command instanceof GetCommand &&
+          command.input.Key?.sk === `COIN_TX#redeem-${requestId}`) {
+        return { Item: {
+          itemType: "COIN_REDEMPTION", target: "fullPremium",
+          duration: "month", quantity: 1, months: 1,
+          priceVersion: "v8-complete-pack-half-20261116",
+          costCoins: 55000, expiresAtEpochMs: 1900000000000,
+        }};
+      }
+      return {};
+    });
+    const result = await redeemCoins(req({
+      target: "fullPremium", months: 1,
+      priceVersion: "v8-complete-pack-half-20261116", requestId,
+    }));
+    expect(JSON.parse(result.body ?? "{}")).toMatchObject({
+      redeemed: true, duplicate: true, costCoins: 55000,
+    });
+    expect(send.mock.calls.some(([x]) => x instanceof TransactWriteCommand))
+      .toBe(false);
+  });
+
+  it("refuses an entitlement status it never writes, before any debit", async () => {
+    enable();
+    send.mockImplementation(async (command: unknown) => {
+      if (command instanceof QueryCommand) {
+        return { Items: [{
+          pk: "USER#Nverified-account", sk: "ENTITLEMENT#allAds",
+          itemType: "REWARD_ENTITLEMENT", status: "expired",
+          expiresAtEpochMs: 1900000000000,
+        }]};
+      }
+      return {};
+    });
+    await expect(redeemCoins(req({
+      target: "fullPremium", months: 1,
+      priceVersion: "v8-complete-pack-half-20261116", requestId,
+    }))).rejects.toMatchObject({ code: "ENTITLEMENT_INVALID" });
     expect(send.mock.calls.some(([x]) => x instanceof TransactWriteCommand))
       .toBe(false);
   });

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/services/api/community_api.dart';
 import 'package:niarim/services/api/niarim_api_client.dart';
@@ -13,6 +15,7 @@ class _FakeRedemptionApi extends CommunityApi {
   final List<String> attemptedVersions = [];
   final List<int> attemptedMonths = [];
   bool failNext = false;
+  Completer<void>? gate;
 
   @override
   Future<Map<String, dynamic>> redeemFullPremiumCoins({
@@ -27,6 +30,7 @@ class _FakeRedemptionApi extends CommunityApi {
       failNext = false;
       throw const NiarimApiException.network('connection lost');
     }
+    await gate?.future;
     return {
       'redeemed': true,
       'expiresAtEpochMs': 1800000000000,
@@ -197,5 +201,37 @@ void main() {
       throwsArgumentError,
     );
     expect(api.attemptedIds, isEmpty);
+  });
+
+  test('confirming on two screens at once debits only once', () async {
+    // Each exchange screen keeps its own busy flag, so the store
+    // itself must join a second call to the running request.
+    final api = _FakeRedemptionApi()..gate = Completer<void>();
+    const store = CoinRedemptionAttemptStore();
+    final first = store.redeem(
+      api: api,
+      accountId: 'account',
+      serverPriceVersion: 'v1-premium-month',
+    );
+    final second = store.redeem(
+      api: api,
+      accountId: 'account',
+      serverPriceVersion: 'v1-premium-month',
+    );
+    // A different period must wait for the running answer.
+    await expectLater(
+      store.redeem(
+        api: api,
+        accountId: 'account',
+        serverPriceVersion: 'v1-premium-month',
+        duration: 'week',
+        quantity: 1,
+      ),
+      throwsStateError,
+    );
+    api.gate!.complete();
+    expect((await first)['redeemed'], true);
+    expect((await second)['redeemed'], true);
+    expect(api.attemptedIds, hasLength(1));
   });
 }

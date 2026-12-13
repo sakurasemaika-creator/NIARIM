@@ -71,10 +71,6 @@ export async function redeemCoins(event: APIGatewayProxyEventV2) {
   });
   const offer = premiumFlexibleOffer(catalog.duration,catalog.quantity);
   const months = catalog.duration === "month" ? catalog.quantity : 0;
-  if (!offer.enabled || offer.priceCoins === null ||
-      offer.priceVersion === null) {
-    forbidden("オパールの交換は一時的に停止しています", "REDEMPTION_DISABLED");
-  }
   const requestId = body.requestId;
   if (typeof requestId !== "string" ||
       !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(requestId)) {
@@ -82,8 +78,11 @@ export async function redeemCoins(event: APIGatewayProxyEventV2) {
   }
   const receiptKey = Keys.coinTransaction(
     auth.niarimUserId, `redeem-${requestId}`);
-  // A lost response may arrive after a price change. Retry the old,
-  // authenticated receipt first; NEVER charge the same request again.
+  // A lost response may arrive after a price change, or after the
+  // exchange was switched off. Retry the old, authenticated receipt
+  // first; NEVER charge the same request again. (Answering DISABLED
+  // here would make the app drop its saved request, and the next tap
+  // after re-enabling would debit a second time for one exchange.)
   const already = await ddb.send(new GetCommand({
     TableName: tableName(), Key: receiptKey, ConsistentRead: true,
   }));
@@ -106,6 +105,10 @@ export async function redeemCoins(event: APIGatewayProxyEventV2) {
       activeSinceEpochMs: already.Item.activeSinceEpochMs ?? null,
       movedByTarget: already.Item.movedByTarget ?? {},
     });
+  }
+  if (!offer.enabled || offer.priceCoins === null ||
+      offer.priceVersion === null) {
+    forbidden("オパールの交換は一時的に停止しています", "REDEMPTION_DISABLED");
   }
   if (body.priceVersion !== offer.priceVersion) {
     conflict("交換価格が変更されました。再確認してください",
@@ -159,6 +162,12 @@ export async function redeemCoins(event: APIGatewayProxyEventV2) {
     if (row.status === "paused") {
       conflict("一時停止している特典は延長できません",
         "REDEMPTION_PAUSED_ENTITLEMENT");
+    }
+    if (row.status !== undefined && row.status !== "active") {
+      // A status this server never writes cannot be extended: say so
+      // before any debit, instead of failing the transaction forever
+      // with a state-changed answer the app must keep retrying.
+      forbidden("特典期限の再検証が必要です", "ENTITLEMENT_INVALID");
     }
     const expiry = row.expiresAtEpochMs;
     if (typeof expiry !== "number" || !Number.isSafeInteger(expiry) ||

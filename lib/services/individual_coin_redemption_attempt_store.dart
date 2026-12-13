@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -23,6 +24,7 @@ const coinRedemptionRefusedBeforeDebit = {
   'REDEMPTION_INVALID_SELECTION',
   'REDEMPTION_INVALID_DURATION',
   'REDEMPTION_INVALID_QUANTITY',
+  'REDEMPTION_INVALID_OFFSET',
   'REDEMPTION_OVERLAPPING_BUNDLE',
   'REDEMPTION_OVERLAPPING_ADS',
   'REDEMPTION_SUBSCRIPTION_CONFLICT',
@@ -37,6 +39,16 @@ const coinRedemptionRefusedBeforeDebit = {
 /// On timeout it MUST be replayed with identical selections and price version.
 class IndividualCoinRedemptionAttemptStore {
   const IndividualCoinRedemptionAttemptStore();
+
+  /// The debit request now running for an account, by account id. Two
+  /// exchange screens can be open at once (one pushed over the other),
+  /// and each keeps its own busy flag: without this, confirming on both
+  /// minted two request UUIDs and debited twice for one exchange.
+  static final Map<
+    String,
+    ({String signature, Future<Map<String, dynamic>> future})
+  >
+  _inFlight = {};
 
   static String _key(String accountId) =>
       'pending_coin_individual_redemption_v1_$accountId';
@@ -73,9 +85,52 @@ class IndividualCoinRedemptionAttemptStore {
         quantity > 120) {
       throw ArgumentError('Invalid coin redemption request');
     }
+    final canonical = targets.join(',');
+    // Registered before the first await, so a second call in the same
+    // moment joins this request instead of minting its own UUID. A
+    // different selection while one is running must wait for its
+    // answer: it may already have debited.
+    final signature = '$canonical/$duration/$quantity';
+    final running = _inFlight[accountId];
+    if (running != null) {
+      if (running.signature == signature) return running.future;
+      throw StateError('Unresolved coin redemption request');
+    }
+    final completer = Completer<Map<String, dynamic>>();
+    _inFlight[accountId] = (signature: signature, future: completer.future);
+    try {
+      final result = await _redeem(
+        api: api,
+        accountId: accountId,
+        targets: targets,
+        canonical: canonical,
+        duration: duration,
+        quantity: quantity,
+        serverPriceVersion: serverPriceVersion,
+      );
+      completer.complete(result);
+      return result;
+    } catch (error, stack) {
+      completer.completeError(error, stack);
+      rethrow;
+    } finally {
+      if (identical(_inFlight[accountId]?.future, completer.future)) {
+        _inFlight.remove(accountId);
+      }
+    }
+  }
+
+  Future<Map<String, dynamic>> _redeem({
+    required CommunityApi api,
+    required String accountId,
+    required List<String> targets,
+    required String canonical,
+    required String duration,
+    required int quantity,
+    required String serverPriceVersion,
+  }) async {
     final prefs = await SharedPreferences.getInstance();
     final key = _key(accountId);
-    final canonical = targets.join(',');
     var version = serverPriceVersion;
     String? requestId;
     final raw = prefs.readString(key);

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +15,7 @@ class _FakeSelectedApi extends CommunityApi {
   final List<String> attemptedIds = [];
   final List<String> attemptedVersions = [];
   Object? nextError;
+  Completer<void>? gate;
 
   @override
   Future<Map<String, dynamic>> redeemSelectedBenefitCoins({
@@ -30,6 +32,7 @@ class _FakeSelectedApi extends CommunityApi {
       nextError = null;
       throw error;
     }
+    await gate?.future;
     return {'redeemed': true, 'costCoins': 2160};
   }
 }
@@ -167,5 +170,22 @@ void main() {
       await _redeem(api);
       expect(api.attemptedIds, [_savedId, _savedId]);
     }
+  });
+
+  test('confirming on two screens at once debits only once', () async {
+    // Each exchange screen keeps its own busy flag, so the store
+    // itself must join a second call to the running request.
+    final api = _FakeSelectedApi()..gate = Completer<void>();
+    final first = _redeem(api);
+    final second = _redeem(api);
+    // A different selection must wait for the running answer.
+    await expectLater(
+      _redeem(api, targets: const ['watermark']),
+      throwsStateError,
+    );
+    api.gate!.complete();
+    expect((await first)['redeemed'], true);
+    expect((await second)['redeemed'], true);
+    expect(api.attemptedIds, hasLength(1));
   });
 }

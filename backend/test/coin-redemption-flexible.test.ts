@@ -46,7 +46,7 @@ describe("flexible Full Premium duration redemption",()=>{
       target:"fullPremium",duration:"hour",quantity:2,
       requestId,priceVersion:"v8-complete-pack-half-20261116",
     }))).rejects.toMatchObject({code:"REDEMPTION_DISABLED"});
-    expect(send).not.toHaveBeenCalled();
+    expect(send.mock.calls.some(([c])=>c instanceof TransactWriteCommand)).toBe(false);
   });
 
   it("quotes hourly, daily, weekly and multi-month prices from the server",async()=>{
