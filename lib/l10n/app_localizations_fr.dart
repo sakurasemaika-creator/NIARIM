@@ -13527,7 +13527,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String filterSettingsOverwriteBody(String name) {
-    return '« $name » est déjà enregistré. L’écraser avec les réglages actuels ? Les réglages enregistrés avant seront perdus.';
+    return '« $name » est déjà enregistré. L’écraser avec les réglages actuels ? Les réglages enregistrés avant seront perdus.';
   }
 
   @override

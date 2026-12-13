@@ -141,6 +141,7 @@ const _sameInLocale = <String, Set<String>>{
     'timelineCanvasSizeAngleLabel',
     'timelineClipVolumeLabel',
     'timelineEditSectionTransform',
+    'timelineEffectScatterRotation', // Rotation は仏語でも同じ綴り。
     'timelineMaskEllipse',
     'timelineMaskRectangle',
     'timelineWatermarkAngleLabel',
