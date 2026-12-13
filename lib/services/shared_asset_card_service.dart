@@ -135,6 +135,17 @@ class SharedAssetCardService {
     );
   }
 
+  /// An image entry's extension, kept to what the card envelope
+  /// accepts: a source path like `a.b/photo` or a very long suffix
+  /// used to make the whole export fail as an unsafe archive path.
+  static String _imageExtension(String path) {
+    final name = path.split(RegExp(r'[\\/]')).last;
+    final dot = name.lastIndexOf('.');
+    if (dot < 0) return 'png';
+    final ext = name.substring(dot + 1).toLowerCase();
+    return RegExp(r'^[a-z0-9]{1,8}$').hasMatch(ext) ? ext : 'png';
+  }
+
   static Future<Uint8List> _brushArchive(Brush brush) async {
     final paths = brush.resolvedCustomImagePaths;
     final settings = Map<String, dynamic>.from(brush.toJson())
@@ -149,7 +160,7 @@ class SharedAssetCardService {
       if (b == null) {
         throw FormatException('Brush source image is missing: ${paths[i]}');
       }
-      final ext = paths[i].split('.').last;
+      final ext = _imageExtension(paths[i]);
       a.addFile(
         ArchiveFile('images/${i.toString().padLeft(3, '0')}.$ext', b.length, b),
       );
@@ -171,7 +182,7 @@ class SharedAssetCardService {
       if (b == null) {
         throw const FormatException('Tone texture is missing');
       }
-      final ext = tone.texturePath!.split('.').last;
+      final ext = _imageExtension(tone.texturePath!);
       a.addFile(ArchiveFile('image.$ext', b.length, b));
     }
     return _createCard(
@@ -197,7 +208,7 @@ class SharedAssetCardService {
       if (b == null) {
         throw const FormatException('Stamp image is missing');
       }
-      final ext = stamp.imagePath!.split('.').last;
+      final ext = _imageExtension(stamp.imagePath!);
       a.addFile(ArchiveFile('image.$ext', b.length, b));
     }
     return _createCard(
@@ -383,7 +394,31 @@ class SharedAssetCardService {
       Uint8List.fromList(ZipEncoder().encode(a)!);
 
   /// The *only* public import entry: select one PNG card in the asset tab.
+  static bool _pickingCard = false;
+
   static Future<void> pickAndImport(
+    BuildContext context, {
+    BrushService? brushService,
+    ToneService? toneService,
+    StampService? stampService,
+  }) async {
+    // A double-tap used to stack two pickers and two confirm dialogs,
+    // and confirming both added the asset twice.
+    if (_pickingCard) return;
+    _pickingCard = true;
+    try {
+      await _pickAndImport(
+        context,
+        brushService: brushService,
+        toneService: toneService,
+        stampService: stampService,
+      );
+    } finally {
+      _pickingCard = false;
+    }
+  }
+
+  static Future<void> _pickAndImport(
     BuildContext context, {
     BrushService? brushService,
     ToneService? toneService,
@@ -770,7 +805,19 @@ class SharedAssetCardService {
       throw StateError('Shared asset card failed its own verification');
     }
     final outDir = await appDocumentsDirectory();
-    final safeName = name.replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), '_');
+    // A very long asset name must not make the file unwritable
+    // (255-byte file name limit); the card itself keeps the full name.
+    var safeName = name.replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), '_');
+    while (utf8.encode(safeName).length > 120) {
+      safeName = safeName.substring(0, safeName.length - 1);
+    }
+    // Do not leave a lone surrogate from cutting an emoji in half.
+    if (safeName.isNotEmpty) {
+      final last = safeName.codeUnitAt(safeName.length - 1);
+      if (last >= 0xD800 && last <= 0xDBFF) {
+        safeName = safeName.substring(0, safeName.length - 1);
+      }
+    }
     final short = digest.substring(0, 12);
     final stamp = DateTime.now().microsecondsSinceEpoch;
     final out = File(
@@ -918,13 +965,9 @@ class SharedAssetCardService {
         sample.dispose();
       }
     } else if (images.isEmpty) {
-      final settings =
-          jsonDecode(
-                utf8.decode(
-                  archive.findFile('data.json')!.content as List<int>,
-                ),
-              )
-              as Map<String, dynamic>;
+      final settings = jsonDecode(
+        utf8.decode(archive.findFile('data.json')!.content as List<int>),
+      ) as Map<String, dynamic>;
       var rendered = false;
       if (kind == 'filter') {
         try {

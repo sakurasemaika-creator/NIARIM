@@ -87,9 +87,8 @@ class WorkspacePreset {
                 .toList() ??
             const [],
         defaultDockedPanels: _texts(json['defaultDockedPanels']),
-        desktopPanelWidth: (json['desktopPanelWidth'] as num?)?.toDouble(),
-        desktopToolPanelWidth: (json['desktopToolPanelWidth'] as num?)
-            ?.toDouble(),
+        desktopPanelWidth: _width(json['desktopPanelWidth']),
+        desktopToolPanelWidth: _width(json['desktopToolPanelWidth']),
         toolOptionDockOrder: _texts(json['toolOptionDockOrder']),
         rightDockOrder: _texts(json['rightDockOrder']),
       );
@@ -99,4 +98,12 @@ class WorkspacePreset {
   /// 適用・保存するときに例外になる）。
   static List<String> _texts(Object? value) =>
       value == null ? const [] : List<String>.from(value as List);
+
+  /// A dock width inside the range the settings keep it in; a
+  /// non-finite value (1e999 in a hand-made file) would throw when
+  /// the preset is saved again as JSON.
+  static double? _width(Object? value) {
+    if (value is! num || !value.isFinite) return null;
+    return value.toDouble().clamp(200.0, 480.0);
+  }
 }

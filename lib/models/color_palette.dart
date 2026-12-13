@@ -31,9 +31,10 @@ class ColorPalette {
   factory ColorPalette.fromJson(Map<String, dynamic> json) => ColorPalette(
     id: json['id'] as String,
     name: json['name'] as String,
-    colors: (json['colors'] as List<dynamic>? ?? const [])
-        .map((e) => e as int)
-        .toList(),
+    colors: [
+      for (final color in json['colors'] as List<dynamic>? ?? const [])
+        if (color is num) color.toInt() & 0xFFFFFFFF,
+    ],
     isFavorite: json['isFavorite'] as bool? ?? false,
   );
 }

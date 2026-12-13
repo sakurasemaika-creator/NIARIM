@@ -1,4 +1,5 @@
 import '../../services/shared_asset_card_service.dart';
+
 import 'package:niarim/services/theme_service.dart';
 
 import 'dart:convert';
@@ -146,9 +147,9 @@ class WorkspaceSettingsScreen extends StatelessWidget {
                               index: entry.key,
                               child: Icon(
                                 Icons.drag_handle,
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                             ),
                             controlAffinity: ListTileControlAffinity.leading,
@@ -907,6 +908,18 @@ class _WorkspaceSaveDialogState extends State<_WorkspaceSaveDialog> {
   }
 
   Future<void> _overwrite() async {
+    // 連打でシートが2枚重なると、両方確定したときにダイアログの下の
+    // 画面まで閉じてしまった。
+    if (_saving) return;
+    setState(() => _saving = true);
+    try {
+      await _overwriteOnce();
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _overwriteOnce() async {
     final l10n = AppLocalizations.of(context)!;
     final selected = await showModalBottomSheet<WorkspacePreset>(
       context: context,

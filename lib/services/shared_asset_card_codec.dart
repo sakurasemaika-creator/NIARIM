@@ -137,6 +137,7 @@ class SharedAssetCardCodec {
     final chunks = <_PngChunk>[];
     var pos = 8;
     var foundIhdr = false;
+    var foundIdat = false;
     while (pos + 12 <= png.length) {
       final length = _readU32(png, pos);
       final maxLen = png.length - pos - 12;
@@ -168,10 +169,13 @@ class SharedAssetCardCodec {
       if (_crc32(png, pos + 4, pos + 8 + length) != crcExpected) {
         throw const FormatException('PNG chunk CRC mismatch');
       }
+      if (type == 'IDAT') foundIdat = true;
       chunks.add(_PngChunk(type, pos, pos + 8, length));
       pos += 12 + length;
       if (type == 'IEND') {
-        if (length != 0 || pos != png.length || !foundIhdr) {
+        // A card is a readable picture as well as a payload: without
+        // image data there is nothing to show in the confirm dialog.
+        if (length != 0 || pos != png.length || !foundIhdr || !foundIdat) {
           throw const FormatException('Invalid PNG IEND');
         }
         return chunks;

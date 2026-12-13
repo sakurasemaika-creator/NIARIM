@@ -44,6 +44,26 @@ class CustomScatterPresetService {
     return _decode(prefs.readString(prefsKey)) ?? const [];
   }
 
+  // Saves/deletes are load-modify-write: run them one at a time so two
+  // quick saves of different names do not overwrite each other.
+  static Future<void> _queue = Future<void>.value();
+
+  static Future<void> _serialized(Future<void> Function() work) {
+    final run = _queue.then((_) => work());
+    _queue = run.then<void>((_) {}, onError: (Object _, StackTrace _) {});
+    return run;
+  }
+
+  /// The stored presets, or null when the saved value is unreadable:
+  /// writing then would destroy presets a later version might read
+  /// (the same rule mergeTransferred already follows).
+  static Future<List<CustomScatterPreset>?> _loadForWrite() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.get(prefsKey);
+    if (saved != null && saved is! String) return null;
+    return _decode(saved as String?);
+  }
+
   /// [raw]（保存されていたJSON）の中のプリセット。未設定・空なら空の一覧、
   /// 読めない形ならnull（保存を書き換えてはいけない印）。
   static List<CustomScatterPreset>? _decode(String? raw) {
@@ -61,21 +81,30 @@ class CustomScatterPresetService {
   }
 
   /// Saves [settings] under [name], replacing a preset of the same name.
-  static Future<void> save(String name, CustomScatterSettings settings) async {
-    final presets = [...await load()];
-    final index = presets.indexWhere((p) => p.name == name);
-    final preset = CustomScatterPreset(name: name, settings: settings);
-    if (index >= 0) {
-      presets[index] = preset;
-    } else {
-      presets.add(preset);
-    }
-    await _write(presets);
+  static Future<void> save(String name, CustomScatterSettings settings) {
+    if (name.trim().isEmpty) return Future<void>.value();
+    return _serialized(() async {
+      final stored = await _loadForWrite();
+      if (stored == null) return;
+      final presets = [...stored];
+      final index = presets.indexWhere((p) => p.name == name);
+      final preset = CustomScatterPreset(name: name, settings: settings);
+      if (index >= 0) {
+        presets[index] = preset;
+      } else {
+        presets.add(preset);
+      }
+      await _write(presets);
+    });
   }
 
-  static Future<void> delete(String name) async {
-    final presets = [...await load()]..removeWhere((p) => p.name == name);
-    await _write(presets);
+  static Future<void> delete(String name) {
+    return _serialized(() async {
+      final stored = await _loadForWrite();
+      if (stored == null) return;
+      final presets = [...stored]..removeWhere((p) => p.name == name);
+      await _write(presets);
+    });
   }
 
   /// 端末保存データで受け取ったプリセット（保存されていたJSONのまま）を、

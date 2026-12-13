@@ -577,9 +577,8 @@ class AutofillPresetService extends ChangeNotifier {
       }
       // 別の設定として足す（新しい設定のIDと、それに合わせたパーツのID）。
       final copy = withFreePartIds(
-        unmarked(
-          asNew(incoming),
-        ).copyWithNewId(id: freshPresetId(), isFavorite: false),
+        unmarked(asNew(incoming))
+            .copyWithNewId(id: freshPresetId(), isFavorite: false),
         _presets.length,
         receivedPartIds,
       );
@@ -789,7 +788,10 @@ class AutofillPresetService extends ChangeNotifier {
     final idx = _presets.indexWhere((p) => p.id == presetId);
     if (idx < 0) return;
     final dir = await _thumbnailsDir();
-    final fileName = '${presetId}_${DateTime.now().microsecondsSinceEpoch}.png';
+    // A preset id from a shared card can contain path separators;
+    // the thumbnail name must stay inside the thumbnails folder.
+    final safeId = presetId.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+    final fileName = '${safeId}_${DateTime.now().microsecondsSinceEpoch}.png';
     final destPath = '${dir.path}/$fileName';
     await File(destPath).writeAsBytes(pngBytes);
     final oldPath = _presets[idx].thumbnailPath;
@@ -814,6 +816,10 @@ class AutofillPresetService extends ChangeNotifier {
   /// 画像のファイルを使うことがある）。
   Future<void> _deleteUnusedThumbnail(String? path) async {
     if (path == null || _presets.any((p) => p.thumbnailPath == path)) return;
+    // Only ever delete inside the thumbnails folder: a stored path
+    // from a received file must not name an arbitrary file to remove.
+    final dir = await _thumbnailsDir();
+    if (!path.startsWith('${dir.path}/')) return;
     final file = File(path);
     if (file.existsSync()) {
       try {

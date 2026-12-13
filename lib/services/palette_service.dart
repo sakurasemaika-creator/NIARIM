@@ -118,9 +118,10 @@ class PaletteService extends ChangeNotifier {
   }
 
   Future<void> createPalette(String name) async {
+    if (name.trim().isEmpty) return;
     final palette = ColorPalette(
       id: 'palette_${DateTime.now().microsecondsSinceEpoch}',
-      name: name,
+      name: name.trim(),
     );
     _palettes.add(palette);
     _activePaletteId = palette.id;
@@ -204,7 +205,14 @@ class PaletteService extends ChangeNotifier {
   Future<File> exportPalette(String id) async {
     final palette = _palettes.firstWhere((p) => p.id == id);
     final base = await appDocumentsDirectory();
-    final safeName = palette.name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+    var safeName = palette.name.replaceAll(
+      RegExp(r'[\\/:*?"<>|\x00-\x1f]'),
+      '_',
+    );
+    while (utf8.encode(safeName).length > 120) {
+      safeName = safeName.substring(0, safeName.length - 1);
+    }
+    if (safeName.isEmpty) safeName = 'palette';
     final file = File('${base.path}/$safeName.niapalette');
     await file.writeAsString(_exportJson(palette));
     return file;
@@ -224,8 +232,8 @@ class PaletteService extends ChangeNotifier {
 
   Future<void> renamePalette(String id, String name) async {
     final idx = _palettes.indexWhere((p) => p.id == id);
-    if (idx < 0) return;
-    _palettes[idx] = _palettes[idx].copyWith(name: name);
+    if (idx < 0 || name.trim().isEmpty) return;
+    _palettes[idx] = _palettes[idx].copyWith(name: name.trim());
     await _persistPalettes();
     notifyListeners();
   }

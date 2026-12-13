@@ -60,25 +60,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String _query = '';
 
   // PCのマスター・ディテールで選んでいる項目（nullは先頭の項目）。
-  String? _selectedTitle;
-  Widget Function()? _selectedDetail;
-  void Function()? _selectedAction;
-  String? _selectedSubtitle;
-  IconData? _selectedIcon;
+  // 題名ではなく位置で覚える：言語を切り替えると題名が変わり、選んだ
+  // 項目の印が消えて右側に前の言語の題名が残った。
+  int? _selectedIndex;
+  bool _selectedIsLegal = false;
 
   void _selectEntry({
-    required String title,
+    required int index,
+    required bool isLegal,
     required Widget Function()? detail,
     required void Function() action,
-    String? subtitle,
-    IconData? icon,
   }) {
     setState(() {
-      _selectedTitle = title;
-      _selectedDetail = detail;
-      _selectedAction = action;
-      _selectedSubtitle = subtitle;
-      _selectedIcon = icon;
+      _selectedIndex = index;
+      _selectedIsLegal = isLegal;
     });
     // 右側に出せない項目（シート・ダイアログ・外部リンク）は今までどおり
     // その場で開く。
@@ -258,8 +253,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: l10n.settingsPerformanceTitle,
         group: _SettingsGroup.general,
         subtitle: l10n.settingsPerformanceSubtitle,
-        keywords:
-            '品質 タイルキャッシュ 低品質 中品質 高品質 カスタム オニオンスキン 傾き検知 undo ゴミ箱 削除 performance quality cache',
+        keywords: '品質 タイルキャッシュ 低品質 中品質 高品質 カスタム オニオンスキン 傾き検知 undo ゴミ箱 削除 performance quality cache',
         onTap: () => context.push('/settings/performance'),
         detail: () => const PerformanceSettingsScreen(),
       ),
@@ -286,8 +280,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: l10n.settingsPenTitle,
         group: _SettingsGroup.drawing,
         subtitle: l10n.settingsPenSubtitle,
-        keywords:
-            '筆圧 傾き ペンボタン 筆圧カーブ 手ぶれ補正 手振れ 補正 スムージング pen pressure tilt stabilization smoothing',
+        keywords: '筆圧 傾き ペンボタン 筆圧カーブ 手ぶれ補正 手振れ 補正 スムージング pen pressure tilt stabilization smoothing',
         onTap: () => context.push('/settings/pen'),
         detail: () => const PenSettingsScreen(),
       ),
@@ -376,8 +369,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: l10n.storageScreenTitle,
         group: _SettingsGroup.data,
         subtitle: l10n.settingsStorageSubtitle,
-        keywords:
-            '容量 空き容量 ストレージ 整理 ゴミ箱を空にする 全データを削除 初期化 リセット storage space erase reset',
+        keywords: '容量 空き容量 ストレージ 整理 ゴミ箱を空にする 全データを削除 初期化 リセット storage space erase reset',
         onTap: () => context.push('/storage'),
         detail: () => const StorageScreen(),
       ),
@@ -479,24 +471,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
               )
               .toList();
     final pc = isPcLayout(context);
-    final selectedTitle = _selectedTitle ?? entries.first.title;
-    final selectedDetail = _selectedTitle == null
-        ? entries.first.detail
-        : _selectedDetail;
+    final selectedIndex = _selectedIndex ?? 0;
+    final selectedEntry = _selectedIsLegal ? null : entries[selectedIndex];
+    final selectedLegal = _selectedIsLegal ? legalEntries[selectedIndex] : null;
+    final selectedTitle = selectedEntry?.title ?? selectedLegal!.title;
+    final selectedDetail = selectedEntry?.detail ?? selectedLegal?.detail;
     // 初期表示（先頭の項目）でも、選んだときと同じくアイコンと説明を
     // 右側に出す（以前は題名と同名のボタンだけが出ていた）。
-    final selectedIcon = _selectedTitle == null
-        ? entries.first.icon
-        : _selectedIcon;
-    final selectedSubtitle = _selectedTitle == null
-        ? entries.first.subtitle
-        : _selectedSubtitle;
+    final selectedIcon = selectedEntry?.icon;
+    final selectedSubtitle = selectedEntry?.subtitle;
+    final selectedAction = selectedEntry?.onTap ?? selectedLegal!.onTap;
     // PCの右側（ディテール）。子画面はそのまま埋め込む（戻る矢印は
     // 内側のNavigatorが1枚だけなので出ない）。埋め込めない項目は
     // 名前と説明と開くボタンを出す。
     final detailPane = selectedDetail != null
         ? Navigator(
-            key: ValueKey('settingsDetail-$selectedTitle'),
+            key: ValueKey('settingsDetail-$_selectedIsLegal-$selectedIndex'),
             onGenerateRoute: (_) =>
                 MaterialPageRoute<void>(builder: (_) => selectedDetail()),
           )
@@ -539,7 +529,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     const SizedBox(height: 16),
                     FilledButton(
                       key: const Key('settingsDetailOpenButton'),
-                      onPressed: _selectedAction ?? entries.first.onTap,
+                      onPressed: selectedAction,
                       child: Text(selectedTitle),
                     ),
                   ],
@@ -584,11 +574,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               : null,
                           onTap: pc
                               ? () => _selectEntry(
-                                  title: e.title,
+                                  index: entries.indexOf(e),
+                                  isLegal: false,
                                   detail: e.detail,
                                   action: e.onTap,
-                                  subtitle: e.subtitle,
-                                  icon: e.icon,
                                 )
                               : e.onTap,
                         ),
@@ -614,7 +603,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             : null,
                         onTap: pc
                             ? () => _selectEntry(
-                                title: e.title,
+                                index: legalEntries.indexOf(e),
+                                isLegal: true,
                                 detail: e.detail,
                                 action: e.onTap,
                               )
@@ -642,7 +632,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             : null,
                         onTap: pc
                             ? () => _selectEntry(
-                                title: e.title,
+                                index: legalEntries.indexOf(e),
+                                isLegal: true,
                                 detail: e.detail,
                                 action: e.onTap,
                               )

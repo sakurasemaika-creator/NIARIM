@@ -119,11 +119,13 @@ class WorkspacePresetService extends ChangeNotifier {
     List<String> toolOptionDockOrder = const [],
     List<String> rightDockOrder = const [],
   }) async {
-    _presets.removeWhere((p) => p.name == name);
+    if (name.trim().isEmpty) return;
+    final trimmed = name.trim();
+    _presets.removeWhere((p) => p.name == trimmed);
     _presets.add(
       WorkspacePreset(
-        id: 'ws_${DateTime.now().microsecondsSinceEpoch}',
-        name: name,
+        id: _freshId(),
+        name: trimmed,
         isLeftHanded: isLeftHanded,
         forcePcMode: forcePcMode,
         toolbarOrder: toolbarOrder,
@@ -138,6 +140,15 @@ class WorkspacePresetService extends ChangeNotifier {
     );
     await _persist();
     notifyListeners();
+  }
+
+  String _freshId() {
+    final base = 'ws_${DateTime.now().microsecondsSinceEpoch}';
+    var id = base;
+    for (var n = 2; _presets.any((p) => p.id == id); n++) {
+      id = '${base}_$n';
+    }
+    return id;
   }
 
   Future<void> delete(String id) async {
@@ -215,7 +226,14 @@ class WorkspacePresetService extends ChangeNotifier {
   Future<File> exportPreset(String id) async {
     final preset = _presets.firstWhere((p) => p.id == id);
     final base = await appDocumentsDirectory();
-    final safeName = preset.name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+    var safeName = preset.name.replaceAll(
+      RegExp(r'[\\/:*?"<>|\x00-\x1f]'),
+      '_',
+    );
+    while (utf8.encode(safeName).length > 120) {
+      safeName = safeName.substring(0, safeName.length - 1);
+    }
+    if (safeName.isEmpty) safeName = 'workspace';
     final file = File('${base.path}/$safeName.niaworkspace');
     await file.writeAsString(jsonEncode(preset.toJson()));
     return file;
@@ -232,9 +250,12 @@ class WorkspacePresetService extends ChangeNotifier {
     final json = jsonDecode(content) as Map<String, dynamic>;
     final imported = WorkspacePreset.fromJson(json);
     // IDは取り込み先で既存プリセットと衝突しないよう振り直す。
+    if (imported.name.trim().isEmpty) {
+      throw const FormatException('Workspace preset has no name');
+    }
     final preset = WorkspacePreset(
-      id: 'ws_${DateTime.now().microsecondsSinceEpoch}',
-      name: imported.name,
+      id: _freshId(),
+      name: imported.name.trim(),
       isLeftHanded: imported.isLeftHanded,
       forcePcMode: imported.forcePcMode,
       toolbarOrder: imported.toolbarOrder,

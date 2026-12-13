@@ -119,7 +119,14 @@ class PixelArtPaletteService extends ChangeNotifier {
   Future<File> exportPalette(String id) async {
     final palette = _palettes.firstWhere((p) => p.id == id);
     final base = await appDocumentsDirectory();
-    final safeName = palette.name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+    var safeName = palette.name.replaceAll(
+      RegExp(r'[\\/:*?"<>|\x00-\x1f]'),
+      '_',
+    );
+    while (utf8.encode(safeName).length > 120) {
+      safeName = safeName.substring(0, safeName.length - 1);
+    }
+    if (safeName.isEmpty) safeName = 'palette';
     final file = File('${base.path}/$safeName.niapixelpalette');
     await file.writeAsString(jsonEncode(palette.toJson()));
     return file;
@@ -133,12 +140,19 @@ class PixelArtPaletteService extends ChangeNotifier {
   /// JSON文字列（`exportPalette`が書き出す形式と同じ）からパレットを取り込む。
   /// QRコード共有で読み取ったテキストの取り込みにも使う。
   Future<ColorPalette> importPaletteJson(String json) async {
-    final decoded = jsonDecode(json) as Map<String, dynamic>;
-    return addPalette(
-      (decoded['name'] as String?) ?? '',
-      ((decoded['colors'] as List<dynamic>?) ?? const [])
-          .map((e) => e as int)
-          .toList(),
-    );
+    final decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('Not a pixel palette');
+    }
+    final name = decoded['name'];
+    if (name is! String || name.trim().isEmpty) {
+      throw const FormatException('Pixel palette has no name');
+    }
+    final colors = decoded['colors'];
+    return addPalette(name.trim(), [
+      if (colors is List)
+        for (final color in colors)
+          if (color is num) color.toInt() & 0xFFFFFFFF,
+    ]);
   }
 }

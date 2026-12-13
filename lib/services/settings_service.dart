@@ -146,8 +146,12 @@ class SettingsService extends ChangeNotifier {
   double? toolThickness(String tool) => _toolThickness[tool];
 
   Future<void> rememberToolThickness(String tool, double value) async {
-    if (!value.isFinite || value <= 0 || _toolThickness[tool] == value) return;
-    _toolThickness[tool] = value;
+    if (!value.isFinite || value <= 0) return;
+    // The thickness slider runs to 500; a damaged saved value beyond it
+    // would put the slider's value outside its range.
+    final next = value.clamp(0.0, 500.0);
+    if (_toolThickness[tool] == next) return;
+    _toolThickness[tool] = next;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setDouble('tool_thickness_$tool', _toolThickness[tool]!);
   }
@@ -377,13 +381,17 @@ class SettingsService extends ChangeNotifier {
   }
 
   Future<void> setExportCustomFps(int fps) async {
-    if (_exportCustomFps == fps) return;
-    _exportCustomFps = fps;
+    // The export screen's custom range; keep the saved value inside it.
+    final next = fps.clamp(12, 60);
+    if (_exportCustomFps == next) return;
+    _exportCustomFps = next;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('export_custom_fps', fps);
+    await prefs.setInt('export_custom_fps', next);
   }
 
   Future<void> setExportSizeShare(double share) async {
+    // NaN/infinity would throw in round(); a share is a fraction of 1.
+    if (!share.isFinite || share <= 0 || share > 1) return;
     final permille = (share * 1000).round();
     if (_exportSizeSharePermille == permille) return;
     _exportSizeSharePermille = permille;
@@ -577,7 +585,12 @@ class SettingsService extends ChangeNotifier {
 
   Future<void> setDesktopDockHeight(CanvasDockPanel panel, double value) async {
     await _pinDesktopDockLayout();
-    final height = value.clamp(140.0, 700.0);
+    final height = _finiteClamp(
+      value,
+      defaultDesktopDockHeight(panel),
+      140.0,
+      700.0,
+    );
     _desktopPanelHeights[panel] = height;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
@@ -934,11 +947,20 @@ class SettingsService extends ChangeNotifier {
   /// 幅・高さはキャンバスの範囲（[kMinCanvasEdge]〜[kMaxCanvasEdge]）に
   /// 収めて保存する（範囲外のサイズを保存すると、そのサイズで上限を超えた
   /// 作品を作れた）。
+  String _freshSizePresetId() {
+    final base = 'size_${DateTime.now().microsecondsSinceEpoch}';
+    var id = base;
+    for (var n = 2; _customSizePresets.any((p) => p.id == id); n++) {
+      id = '${base}_$n';
+    }
+    return id;
+  }
+
   Future<void> addCustomSizePreset(String name, int width, int height) async {
     _customSizePresets = [
       ..._customSizePresets,
       CanvasSizePreset(
-        id: 'size_${DateTime.now().microsecondsSinceEpoch}',
+        id: _freshSizePresetId(),
         name: name,
         width: clampCanvasEdge(width),
         height: clampCanvasEdge(height),
@@ -975,7 +997,7 @@ class SettingsService extends ChangeNotifier {
     _customSizePresets = [
       ..._customSizePresets,
       CanvasSizePreset(
-        id: 'size_${DateTime.now().microsecondsSinceEpoch}',
+        id: _freshSizePresetId(),
         name: newName,
         width: source.width,
         height: source.height,
@@ -992,6 +1014,13 @@ class SettingsService extends ChangeNotifier {
   }
 
   Future<void> reorderCustomSizePresets(int oldIndex, int newIndex) async {
+    // The list may have shrunk while a drag was in flight.
+    if (oldIndex < 0 ||
+        oldIndex >= _customSizePresets.length ||
+        newIndex < 0 ||
+        newIndex > _customSizePresets.length) {
+      return;
+    }
     final list = List<CanvasSizePreset>.from(_customSizePresets);
     final item = list.removeAt(oldIndex);
     list.insert(newIndex > oldIndex ? newIndex - 1 : newIndex, item);
@@ -1052,7 +1081,8 @@ class SettingsService extends ChangeNotifier {
   /// 強＝立ち上がりを鋭くする指数カーブ。カスタムのみ、_customPressurePoints
   /// を結ぶ折れ線で補間する。
   double applyPressureCurve(double rawPressure) {
-    final p = rawPressure.clamp(0.0, 1.0);
+    // A non-finite reading is no pressure, not a NaN brush size.
+    final p = rawPressure.isFinite ? rawPressure.clamp(0.0, 1.0) : 0.0;
     if (_penPressureCurve == PenPressureCurve.custom) {
       return _evalCustomCurve(p);
     }
@@ -1212,7 +1242,7 @@ class SettingsService extends ChangeNotifier {
     for (final key in prefs.getKeys().where((key) => key.startsWith(prefix))) {
       final value = prefs.readDouble(key);
       if (value != null && value.isFinite && value > 0) {
-        _toolThickness[key.substring(prefix.length)] = value;
+        _toolThickness[key.substring(prefix.length)] = value.clamp(0.0, 500.0);
       }
     }
     const opacityPrefix = 'tool_opacity_';
@@ -1252,8 +1282,12 @@ class SettingsService extends ChangeNotifier {
     _exportFormat = prefs.readString('export_format');
     _makingExportFormat = prefs.readString('making_export_format');
     _exportPreset = prefs.readString('export_preset');
-    _exportCustomFps = prefs.readInt('export_custom_fps');
-    _exportSizeSharePermille = prefs.readInt('export_size_share_permille');
+    _exportCustomFps = prefs.readInt('export_custom_fps')?.clamp(12, 60);
+    final savedShare = prefs.readInt('export_size_share_permille');
+    _exportSizeSharePermille =
+        savedShare != null && savedShare > 0 && savedShare <= 1000
+        ? savedShare
+        : null;
     _exportQuality = prefs.readString('export_quality');
     _pushNotificationsEnabled =
         prefs.readBool('push_notifications_enabled') ?? true;
@@ -1267,8 +1301,10 @@ class SettingsService extends ChangeNotifier {
     // 0以下は取り消しの上限として使えない（負の数は起動を止めていた）。
     // 未設定と同じに扱い、保存は書き換えない。
     final savedUndoLimit = prefs.readInt('undo_limit');
+    // A damaged huge limit is effectively unlimited history (memory);
+    // the offered choices top out at 200, allow generous headroom only.
     _undoLimit = savedUndoLimit != null && savedUndoLimit > 0
-        ? savedUndoLimit
+        ? savedUndoLimit.clamp(1, 1000)
         : 50;
     // An unlisted retention (say 1 day from a damaged transfer) would
     // permanently delete trashed works at the next sweep; only the
@@ -1640,9 +1676,9 @@ class SettingsService extends ChangeNotifier {
   Future<void> setUndoLimit(int limit) async {
     // 0以下は受け付けない（設定の引き継ぎの壊れた値を保存しない）。
     if (limit < 1) return;
-    _undoLimit = limit;
+    _undoLimit = limit.clamp(1, 1000);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('undo_limit', limit);
+    await prefs.setInt('undo_limit', _undoLimit);
     notifyListeners();
   }
 

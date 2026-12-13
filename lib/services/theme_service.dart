@@ -842,8 +842,9 @@ class ThemeService extends ChangeNotifier {
   }
 
   void renamePreset(String id, String name) {
+    if (name.trim().isEmpty) return;
     final preset = _presets.where((entry) => entry.id == id).firstOrNull;
-    if (preset != null) savePreset(preset.copyWith(name: name));
+    if (preset != null) savePreset(preset.copyWith(name: name.trim()));
   }
 
   void resetPresetColors(String id) {
@@ -868,6 +869,13 @@ class ThemeService extends ChangeNotifier {
 
   /// テーマプリセットの並び替え（「並び替え | ドラッグで順序変更」）。
   void reorder(int oldIndex, int newIndex) {
+    // The list may have shrunk while a drag was in flight.
+    if (oldIndex < 0 ||
+        oldIndex >= _presets.length ||
+        newIndex < 0 ||
+        newIndex > _presets.length) {
+      return;
+    }
     if (newIndex > oldIndex) newIndex -= 1;
     final item = _presets.removeAt(oldIndex);
     _presets.insert(newIndex, item);

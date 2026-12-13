@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data' show BytesBuilder;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -59,6 +60,28 @@ class FontService extends ChangeNotifier {
   static const _prefsKey = 'user_fonts';
   static const _nextIdKey = 'user_font_next_id';
 
+  /// Largest font file taken in (the catalog's largest is about 59MB).
+  /// A download or shared bundle beyond this is not a font this app
+  /// offered, and reading it whole would exhaust memory on low-end
+  /// devices.
+  static const int maxFontBytes = 96 * 1024 * 1024;
+
+  /// A stored file name is a plain name inside the Fonts folder, never
+  /// a path: a shared bundle or damaged save naming `../../x` must not
+  /// write or delete outside that folder.
+  static String? _safeFileName(String fileName) {
+    final base = fileName.split(RegExp(r'[\\/]')).last.trim();
+    if (base.isEmpty || base == '.' || base == '..') return null;
+    final lower = base.toLowerCase();
+    if (!lower.endsWith('.ttf') && !lower.endsWith('.otf')) return null;
+    return base;
+  }
+
+  File? _fontFile(Directory dir, FontAsset font) {
+    final safe = _safeFileName(font.fileName);
+    return safe == null ? null : File('${dir.path}/$safe');
+  }
+
   Future<Directory> _fontsDir() async {
     final base = await appDocumentsDirectory();
     final dir = Directory('${base.path}/niarim/Fonts');
@@ -72,10 +95,23 @@ class FontService extends ChangeNotifier {
       _counter = (prefs.readInt(_nextIdKey) ?? 0).clamp(0, 1 << 53);
       final raw = prefs.readString(_prefsKey);
       if (raw != null) {
-        final list = jsonDecode(raw) as List<dynamic>;
-        _fonts.addAll(
-          list.map((e) => FontAsset.fromJson(e as Map<String, dynamic>)),
-        );
+        // One damaged entry must not lose every other font (it used to
+        // throw here and skip registration for the whole list).
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          final seen = <String>{};
+          for (final entry in decoded) {
+            try {
+              if (entry is! Map<String, dynamic>) continue;
+              final font = FontAsset.fromJson(entry);
+              if (_safeFileName(font.fileName) == null) continue;
+              if (!seen.add(font.id)) continue;
+              _fonts.add(font);
+            } catch (_) {
+              continue;
+            }
+          }
+        }
         for (final f in _fonts) {
           final n = int.tryParse(f.id.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
           if (n >= _counter) _counter = n + 1;
@@ -85,8 +121,8 @@ class FontService extends ChangeNotifier {
       // 1件が破損していても他のフォントの登録は継続する。
       final dir = await _fontsDir();
       for (final font in _fonts) {
-        final file = File('${dir.path}/${font.fileName}');
-        if (!file.existsSync()) continue;
+        final file = _fontFile(dir, font);
+        if (file == null || !file.existsSync()) continue;
         try {
           await _registerFont(font, file);
         } catch (_) {
@@ -163,6 +199,11 @@ class FontService extends ChangeNotifier {
   Future<FontAsset?> addFont(String sourcePath, String displayName) async {
     final ext = sourcePath.split('.').last.toLowerCase();
     if (ext != 'ttf' && ext != 'otf') return null;
+    try {
+      if (await File(sourcePath).length() > maxFontBytes) return null;
+    } catch (_) {
+      return null;
+    }
     final dir = await _fontsDir();
     final id = 'Font${(_counter++).toString().padLeft(4, '0')}';
     final fileName = '$id.$ext';
@@ -197,8 +238,8 @@ class FontService extends ChangeNotifier {
   /// フォントファイルの生データを取得する（プロジェクト共有時のフォント同梱に使用）。
   Future<Uint8List?> readFontBytes(FontAsset asset) async {
     final dir = await _fontsDir();
-    final file = File('${dir.path}/${asset.fileName}');
-    if (!file.existsSync()) return null;
+    final file = _fontFile(dir, asset);
+    if (file == null || !file.existsSync()) return null;
     return file.readAsBytes();
   }
 
@@ -216,14 +257,19 @@ class FontService extends ChangeNotifier {
     String? licenseNotice,
   }) async {
     if (_fonts.any((f) => f.id == id)) return;
+    if (bytes.isEmpty || bytes.length > maxFontBytes) return;
+    // 受け取ったファイル名はフォルダの外を指すことがある（共有ファイルは
+    // 他の人が作る）。名前だけを取り、TTF/OTF以外は受け取らない。
+    final safeName = _safeFileName(fileName);
+    if (safeName == null) return;
     // 別のフォントが同じファイル名を使っていれば（配布元の別のフォルダに同じ
     // 名前のファイルがある書体）、IDを付けた名前で保存する。上書きすると
     // 先に入れたフォントのファイルが入れ替わる。受け取ったファイルのIDは
     // 英数字だけにしてから付ける（フォルダの外を指す名前にしない）。
-    final lower = fileName.toLowerCase();
+    final lower = safeName.toLowerCase();
     final storedName = _fonts.any((f) => f.fileName.toLowerCase() == lower)
-        ? '${id.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_')}_$fileName'
-        : fileName;
+        ? '${id.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_')}_$safeName'
+        : safeName;
     final dir = await _fontsDir();
     final destFile = File('${dir.path}/$storedName');
     try {
@@ -278,16 +324,36 @@ class FontService extends ChangeNotifier {
     return download;
   }
 
-  Future<void> _download(DownloadableFontEntry entry) async {
-    final http.Response response;
+  /// Reads [url] whole, giving up past [limit] bytes instead of
+  /// holding an unbounded response in memory.
+  static Future<Uint8List?> _readCapped(Uri url, int limit) async {
+    final client = http.Client();
     try {
-      response = await http
-          .get(Uri.parse(entry.sourceUrl))
+      final response = await client
+          .send(http.Request('GET', url))
           .timeout(const Duration(seconds: 30));
+      if (response.statusCode != 200) return null;
+      final builder = BytesBuilder(copy: false);
+      await for (final chunk in response.stream.timeout(
+        const Duration(seconds: 30),
+      )) {
+        builder.add(chunk);
+        if (builder.length > limit) return null;
+      }
+      return builder.takeBytes();
+    } finally {
+      client.close();
+    }
+  }
+
+  Future<void> _download(DownloadableFontEntry entry) async {
+    final Uint8List? body;
+    try {
+      body = await _readCapped(Uri.parse(entry.sourceUrl), maxFontBytes);
     } catch (_) {
       throw const FontDownloadException(FontDownloadFailure.network);
     }
-    if (response.statusCode != 200 || response.bodyBytes.isEmpty) {
+    if (body == null || body.isEmpty) {
       throw const FontDownloadException(FontDownloadFailure.unavailable);
     }
     try {
@@ -295,7 +361,7 @@ class FontService extends ChangeNotifier {
         id: entry.id,
         displayName: entry.displayName,
         fileName: entry.fileName,
-        bytes: response.bodyBytes,
+        bytes: body,
         licenseNotice: await _readCatalogLicense(entry),
       );
     } catch (_) {
@@ -324,10 +390,8 @@ class FontService extends ChangeNotifier {
       return null;
     }
     try {
-      final response = await http
-          .get(Uri.parse(entry.sourceUrl))
-          .timeout(const Duration(seconds: 10));
-      if (response.statusCode == 200 && listEquals(response.bodyBytes, bytes)) {
+      final body = await _readCapped(Uri.parse(entry.sourceUrl), bytes.length);
+      if (body != null && listEquals(body, bytes)) {
         final notice = await _readCatalogLicense(entry);
         if (notice != null) {
           final index = _fonts.indexWhere((asset) => asset.id == font.id);
@@ -411,8 +475,8 @@ class FontService extends ChangeNotifier {
 
   Future<void> renameFont(String id, String newName) async {
     final idx = _fonts.indexWhere((f) => f.id == id);
-    if (idx < 0) return;
-    _fonts[idx] = _fonts[idx].copyWith(displayName: newName);
+    if (idx < 0 || newName.trim().isEmpty) return;
+    _fonts[idx] = _fonts[idx].copyWith(displayName: newName.trim());
     await _persist();
     notifyListeners();
   }
@@ -454,8 +518,12 @@ class FontService extends ChangeNotifier {
     final font = _fonts.removeAt(idx);
     try {
       final dir = await _fontsDir();
-      final file = File('${dir.path}/${font.fileName}');
-      if (file.existsSync()) {
+      final file = _fontFile(dir, font);
+      // Another font may point at the same file; keep it for that one.
+      final shared = _fonts.any(
+        (f) => _safeFileName(f.fileName) == _safeFileName(font.fileName),
+      );
+      if (file != null && !shared && file.existsSync()) {
         await file.delete();
         // 容量削減の画面が覚えている集計結果は、消す前のもの。
         StorageInfoService().invalidate();

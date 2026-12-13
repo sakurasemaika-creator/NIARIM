@@ -111,6 +111,11 @@ class PerformanceService extends ChangeNotifier {
         (e) => e.name == savedDefault,
         orElse: () => QualityLevel.medium,
       );
+      // The reset target is a shipped preset, never "custom" itself
+      // (copying custom onto itself would silently do nothing).
+      if (_defaultPreset == QualityLevel.custom) {
+        _defaultPreset = QualityLevel.medium;
+      }
     } else {
       // 初回のみ：現在の判定結果をデフォルトとして記録
       _defaultPreset = _qualityLevel == QualityLevel.custom
@@ -125,12 +130,23 @@ class PerformanceService extends ChangeNotifier {
       _customTiltEnabled = prefs.readBool('custom_tilt') ?? false;
       _customShowPrev = prefs.readBool('custom_show_prev') ?? true;
       _customShowNext = prefs.readBool('custom_show_next') ?? true;
-      _customOnionSkinPrev = prefs.readInt('custom_onion_prev') ?? 3;
-      _customOnionSkinNext = prefs.readInt('custom_onion_next') ?? 3;
+      // Damaged values outside the sliders' ranges would put a slider
+      // value out of range and ask for hundreds of onion frames.
+      _customOnionSkinPrev = (prefs.readInt('custom_onion_prev') ?? 3).clamp(
+        1,
+        10,
+      );
+      _customOnionSkinNext = (prefs.readInt('custom_onion_next') ?? 3).clamp(
+        1,
+        10,
+      );
       _customSaveMode = (prefs.readString('custom_save_mode') == 'tree')
           ? SaveMode.tree
           : SaveMode.slot;
-      _customSlotCount = prefs.readInt('custom_slot_count') ?? 10;
+      _customSlotCount = (prefs.readInt('custom_slot_count') ?? 10).clamp(
+        1,
+        20,
+      );
     } else {
       // 初回のみ：判定されたプリセット値をカスタム初期値としてコピー
       _copyPresetValues(_defaultPreset);
@@ -164,15 +180,13 @@ class PerformanceService extends ChangeNotifier {
   }
 
   void setCustomOnionSkinPrev(int prev) {
-    assert(prev >= 1 && prev <= 10);
-    _customOnionSkinPrev = prev;
+    _customOnionSkinPrev = prev.clamp(1, 10);
     _saveCustomSettings();
     notifyListeners();
   }
 
   void setCustomOnionSkinNext(int next) {
-    assert(next >= 1 && next <= 10);
-    _customOnionSkinNext = next;
+    _customOnionSkinNext = next.clamp(1, 10);
     _saveCustomSettings();
     notifyListeners();
   }
@@ -184,7 +198,7 @@ class PerformanceService extends ChangeNotifier {
   }
 
   void setCustomSlotCount(int count) {
-    _customSlotCount = count;
+    _customSlotCount = count.clamp(1, 20);
     _saveCustomSettings();
     notifyListeners();
   }

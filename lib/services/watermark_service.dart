@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:archive/archive.dart' show getCrc32;
+import 'package:characters/characters.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -105,6 +106,12 @@ class WatermarkService extends ChangeNotifier {
     int outlineColor = 0xFFFFFFFF,
     double outlineWidth = 3,
   }) async {
+    double finite(double value, double fallback) =>
+        value.isFinite ? value : fallback;
+    shadowOffsetX = finite(shadowOffsetX, 4);
+    shadowOffsetY = finite(shadowOffsetY, 4);
+    shadowBlur = finite(shadowBlur, 6);
+    outlineWidth = finite(outlineWidth, 3);
     final id = 'wm_${DateTime.now().millisecondsSinceEpoch}_${_counter++}';
     final asset = WatermarkAsset(
       id: id,
@@ -129,8 +136,12 @@ class WatermarkService extends ChangeNotifier {
   }
 
   /// 文字の透かしの名前（文字の先頭12文字）。
-  static String textNameOf(String text) =>
-      text.length > 12 ? '${text.substring(0, 12)}…' : text;
+  static String textNameOf(String text) {
+    // Count characters, not UTF-16 units: cutting at 12 units could
+    // split an emoji's surrogate pair and leave a broken character.
+    final characters = text.characters;
+    return characters.length > 12 ? '${characters.take(12)}…' : text;
+  }
 
   /// 文字の透かし[existing]の文字を[text]にしたときの名前。名前は文字から
   /// 作るが、引き継ぎで足した複製（文字から作った名前に「 (コピー)」を
@@ -166,8 +177,11 @@ class WatermarkService extends ChangeNotifier {
     final shared = _assets.any((a) => a.id != id && a.fileName == fileName);
     if (fileName != null && !shared) {
       final dir = await _watermarksDir();
-      final file = File('${dir.path}/$fileName');
-      if (file.existsSync()) await file.delete();
+      // A stored name is a plain file name in this folder, never a
+      // path out of it.
+      final base = fileName.split(RegExp(r'[\\/]')).last;
+      final file = File('${dir.path}/$base');
+      if (base.isNotEmpty && file.existsSync()) await file.delete();
     }
     _assets.removeAt(idx);
     await _persist();
@@ -320,7 +334,9 @@ class WatermarkService extends ChangeNotifier {
     final asset = _assets.where((a) => a.id == id).firstOrNull;
     if (asset == null || asset.fileName == null) return null;
     final dir = await _watermarksDir();
-    final file = File('${dir.path}/${asset.fileName}');
+    final base = asset.fileName!.split(RegExp(r'[\\/]')).last;
+    if (base.isEmpty) return null;
+    final file = File('${dir.path}/$base');
     return file.existsSync() ? file.path : null;
   }
 }
