@@ -10470,7 +10470,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rewardUnlockLoading => '잔액 확인 중…';
 
   @override
-  String get rewardUnlockPaused => '보관 중·남은 초';
+  String get rewardUnlockRedeeming => '교환 중…';
+
+  @override
+  String get rewardUnlockPaused => '보관 중(남은 시간이 그대로 유지됩니다)';
 
   @override
   String get rewardUnlockActiveUntil => '만료 시각';
@@ -10574,8 +10577,7 @@ class AppLocalizationsKo extends AppLocalizations {
       '광고 재고와 AdMob 제한에 따라 실제 재생 횟수는 다릅니다.';
 
   @override
-  String get rewardUnlockRedemptionSuccess =>
-      '교환이 완료되어 서버에서 Premium 만료일을 업데이트했습니다.';
+  String get rewardUnlockRedemptionSuccess => '교환이 완료되어 서버에서 만료일이 업데이트되었습니다.';
 
   @override
   String get rewardUnlockRedemptionUncertain =>

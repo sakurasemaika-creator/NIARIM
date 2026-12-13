@@ -79,6 +79,19 @@ function individualInput(requestId: string, targets = ["toneCurve", "levelAdjust
     priceVersion: COIN_BENEFIT_PRICE_VERSION, requestId,
   };
 }
+async function seedWallet(id: string, balanceCoins: number) {
+  await localDdb.send(new PutCommand({
+    TableName: table,
+    Item: { ...Keys.user(id), itemType: "USER", membershipTier: "free" },
+  }));
+  await localDdb.send(new PutCommand({
+    TableName: table,
+    Item: {
+      ...Keys.coinWallet(id), itemType: "COIN_WALLET",
+      balanceCoins, redeemedCoins: 0,
+    },
+  }));
+}
 
 describe.skipIf(process.env.NIARIM_DYNAMODB_LOCAL_TESTS !== "1")(
   "real coin redemption transactions on disposable DynamoDB Local", () => {
@@ -342,7 +355,10 @@ describe.skipIf(process.env.NIARIM_DYNAMODB_LOCAL_TESTS !== "1")(
         ExpressionAttributeValues: { ":balance": 500000 },
       }));
       const before = new Map<string, number>();
-      for (const [target, days] of [["toneCurve", 3], ["levelAdjustment", 5]] as const) {
+      // All Ads (a bundle, not a single benefit) moves past Premium too.
+      for (const [target, days] of [
+        ["toneCurve", 3], ["levelAdjustment", 5], ["allAds", 4],
+      ] as const) {
         const end = Date.now() + days * 86_400_000;
         await localDdb.send(new PutCommand({ TableName: table, Item: {
           ...Keys.rewardEntitlement(owner, target),
@@ -369,6 +385,96 @@ describe.skipIf(process.env.NIARIM_DYNAMODB_LOCAL_TESTS !== "1")(
       expect(premium?.activeSinceEpochMs).toBe(result.activeSinceEpochMs);
       expect((await get(Keys.user(owner)))?.coinPremiumExpiresAtEpochMs)
         .toBe(result.expiresAtEpochMs);
+    }, 30_000);
+
+    it("a balance of exactly the price redeems and leaves zero", async () => {
+      const id = "N" + "d".repeat(32);
+      const price = finalBenefitCostCoins("toneCurve", "week", 1);
+      await seedWallet(id, price);
+      const reply = await redeemIndividualCoins(
+        id, individualInput(randomUUID(), ["toneCurve"]));
+      expect(JSON.parse(reply.body ?? "{}")).toMatchObject({
+        redeemed: true, duplicate: false, costCoins: price,
+      });
+      const wallet = await get(Keys.coinWallet(id));
+      expect(wallet?.balanceCoins).toBe(0);
+      expect(wallet?.redeemedCoins).toBe(price);
+      expect((await get(Keys.rewardEntitlement(id, "toneCurve")))?.status)
+        .toBe("active");
+    }, 30_000);
+
+    it("one Opal short of the price charges and grants nothing", async () => {
+      const id = "N" + "e".repeat(32);
+      const price = finalBenefitCostCoins("toneCurve", "week", 1);
+      await seedWallet(id, price - 1);
+      const requestId = randomUUID();
+      await expect(redeemIndividualCoins(
+        id, individualInput(requestId, ["toneCurve"]),
+      )).rejects.toMatchObject({ code: "REDEMPTION_STATE_CHANGED" });
+      expect((await get(Keys.coinWallet(id)))?.balanceCoins).toBe(price - 1);
+      expect(await get(Keys.rewardEntitlement(id, "toneCurve")))
+        .toBeUndefined();
+      expect(await get(Keys.coinTransaction(id, "redeem-" + requestId)))
+        .toBeUndefined();
+    }, 30_000);
+
+    it("the same requestId at the same moment debits exactly once", async () => {
+      const id = "N" + "f".repeat(32);
+      const price = finalBenefitCostCoins("toneCurve", "week", 1);
+      await seedWallet(id, price * 2);
+      const requestId = randomUUID();
+      const input = individualInput(requestId, ["toneCurve"]);
+      const results = await Promise.allSettled([
+        redeemIndividualCoins(id, input),
+        redeemIndividualCoins(id, input),
+      ]);
+      // One commits; the other either sees the receipt (duplicate) or is
+      // told the state changed. It must never debit a second time.
+      const bodies = results
+        .filter((r): r is PromiseFulfilledResult<Awaited<
+          ReturnType<typeof redeemIndividualCoins>>> =>
+          r.status === "fulfilled")
+        .map(r => JSON.parse(r.value.body ?? "{}"));
+      expect(bodies.length).toBeGreaterThanOrEqual(1);
+      expect(bodies.filter(b => b.duplicate === false)).toHaveLength(1);
+      for (const body of bodies) {
+        expect(body).toMatchObject({ redeemed: true, costCoins: price });
+      }
+      for (const r of results) {
+        if (r.status === "rejected") {
+          expect(r.reason).toMatchObject({ code: "REDEMPTION_STATE_CHANGED" });
+        }
+      }
+      expect((await get(Keys.coinWallet(id)))?.balanceCoins).toBe(price);
+      // A later retry of the same requestId is the duplicate receipt.
+      const retry = await redeemIndividualCoins(id, input);
+      expect(JSON.parse(retry.body ?? "{}")).toMatchObject({
+        redeemed: true, duplicate: true, costCoins: price,
+      });
+      expect((await get(Keys.coinWallet(id)))?.balanceCoins).toBe(price);
+    }, 30_000);
+
+    it("different requestIds at the same moment cannot overspend", async () => {
+      const id = "N" + "g".repeat(32);
+      const price = finalBenefitCostCoins("toneCurve", "week", 1);
+      // Exactly one of the two exchanges is affordable.
+      await seedWallet(id, price);
+      const ids = [randomUUID(), randomUUID()];
+      const results = await Promise.allSettled(ids.map(requestId =>
+        redeemIndividualCoins(id, individualInput(requestId, ["toneCurve"]))));
+      const fulfilled = results.filter(r => r.status === "fulfilled");
+      const rejected = results.filter(r => r.status === "rejected");
+      expect(fulfilled).toHaveLength(1);
+      expect(rejected).toHaveLength(1);
+      expect((rejected[0] as PromiseRejectedResult).reason)
+        .toMatchObject({ code: "REDEMPTION_STATE_CHANGED" });
+      expect((await get(Keys.coinWallet(id)))?.balanceCoins).toBe(0);
+      // Exactly one receipt exists: the losing request left nothing behind.
+      const receipts = await Promise.all(ids.map(requestId =>
+        get(Keys.coinTransaction(id, "redeem-" + requestId))));
+      expect(receipts.filter(Boolean)).toHaveLength(1);
+      expect((await get(Keys.rewardEntitlement(id, "toneCurve")))?.status)
+        .toBe("active");
     }, 30_000);
 
   },

@@ -11149,7 +11149,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get rewardUnlockLoading => 'Chargement du solde…';
 
   @override
-  String get rewardUnlockPaused => 'Temps conservé (secondes)';
+  String get rewardUnlockRedeeming => 'Échange en cours…';
+
+  @override
+  String get rewardUnlockPaused => 'En pause (le temps restant est conservé)';
 
   @override
   String get rewardUnlockActiveUntil => 'Valable jusqu’au';

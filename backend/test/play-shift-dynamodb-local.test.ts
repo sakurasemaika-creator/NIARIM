@@ -107,6 +107,7 @@ describe.skipIf(process.env.NIARIM_DYNAMODB_LOCAL_TESTS !== "1")(
       const now = Date.now();
       const premiumEnd = now + 10 * DAY;
       const toneEnd = now + 3 * DAY;
+      const allAdsEnd = now + 4 * DAY;
       await localDdb.send(new PutCommand({ TableName: table, Item: {
         ...Keys.user(owner), itemType: "USER", membershipTier: "free",
         coinPremiumExpiresAtEpochMs: premiumEnd,
@@ -114,6 +115,8 @@ describe.skipIf(process.env.NIARIM_DYNAMODB_LOCAL_TESTS !== "1")(
       for (const [target, end, since] of [
         ["fullPremium", premiumEnd, now - DAY],
         ["toneCurve", toneEnd, now - 2 * DAY],
+        // All Ads is a bundle, not a single benefit: it moves too.
+        ["allAds", allAdsEnd, now - DAY],
         ["canvasAds", now - DAY, now - 8 * DAY],
       ] as const) {
         await localDdb.send(new PutCommand({ TableName: table, Item: {
@@ -136,6 +139,8 @@ describe.skipIf(process.env.NIARIM_DYNAMODB_LOCAL_TESTS !== "1")(
       expect(premium?.expiresAtEpochMs).toBe(premiumEnd + covered);
       expect(premium?.activeSinceEpochMs).toBe(now - DAY);
       expect(tone?.expiresAtEpochMs).toBe(toneEnd + covered);
+      expect((await get(Keys.rewardEntitlement(owner, "allAds")))?.expiresAtEpochMs)
+        .toBe(allAdsEnd + covered);
       // Already ended: not moved.
       expect(canvas?.expiresAtEpochMs).toBe(now - DAY);
       const user = await get(Keys.user(owner));
@@ -155,6 +160,8 @@ describe.skipIf(process.env.NIARIM_DYNAMODB_LOCAL_TESTS !== "1")(
         .toBe(premiumEnd + covered + (renewed - firstEnd));
       expect((await get(Keys.rewardEntitlement(owner, "toneCurve")))?.expiresAtEpochMs)
         .toBe(toneEnd + covered + (renewed - firstEnd));
+      expect((await get(Keys.rewardEntitlement(owner, "allAds")))?.expiresAtEpochMs)
+        .toBe(allAdsEnd + covered + (renewed - firstEnd));
       expect((await get(Keys.user(owner)))?.playShiftedUntilEpochMs).toBe(renewed);
     }, 30_000);
   },

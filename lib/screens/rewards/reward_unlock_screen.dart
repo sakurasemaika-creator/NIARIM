@@ -92,6 +92,11 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
   int _walletRequest = 0;
   bool _rewardBusy = false;
   bool _redeemBusy = false;
+
+  /// The debit request itself is in flight (after the confirmation): the
+  /// redeem button shows its spinner only then, not while the quote loads
+  /// or the confirmation dialog waits for the user.
+  bool _redeemInFlight = false;
   Map<String, dynamic>? _officialPremiumQuote;
   Map<String, dynamic>? _officialAnnualPremiumQuote;
 
@@ -580,6 +585,7 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
     }
     setState(() {
       _redeemBusy = true;
+      _redeemInFlight = true;
       _rememberCombination(accountId, const [
         CoinUnlockTarget.fullPremium,
       ], chosenDuration);
@@ -615,7 +621,12 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
         );
       }
     } finally {
-      if (mounted) setState(() => _redeemBusy = false);
+      if (mounted) {
+        setState(() {
+          _redeemBusy = false;
+          _redeemInFlight = false;
+        });
+      }
     }
   }
 
@@ -673,12 +684,15 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
       final cost = l10n.coinAmount(amount);
       final now = DateTime.now();
       final last = context.read<PremiumService>().activeCoinPremiumExpiry;
-      final projected = currentDuration.previewExpiry(
-        last != null && last.isAfter(now) ? last : now,
-      );
-      final overlapMessage = last != null && last.isAfter(now)
-          ? l10n.rewardUnlockRedeemExtendNotice(projected.toLocal())
-          : l10n.rewardUnlockRedeemExpiryNotice(projected.toLocal());
+      final projected = _projection(now).bought.first.end;
+      // The single benefits (All Ads included) it moves past its time,
+      // explained the same way as the monthly/annual confirmation.
+      final overlapMessage = [
+        last != null && last.isAfter(now)
+            ? l10n.rewardUnlockRedeemExtendNotice(projected.toLocal())
+            : l10n.rewardUnlockRedeemExpiryNotice(projected.toLocal()),
+        ..._projectionLines(now).skip(1),
+      ].join('\n\n');
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
@@ -705,11 +719,12 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
           context.read<GoogleAuthService>().account?.id != accountId) {
         return;
       }
-      setState(
-        () => _rememberCombination(accountId, const [
+      setState(() {
+        _redeemInFlight = true;
+        _rememberCombination(accountId, const [
           CoinUnlockTarget.fullPremium,
-        ], currentDuration),
-      );
+        ], currentDuration);
+      });
       final response = await const CoinRedemptionAttemptStore().redeem(
         api: api,
         accountId: accountId,
@@ -722,11 +737,13 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
         return;
       }
       if (response['redeemed'] == true) {
+        // Show the expiry the server granted, like the other exchanges.
+        final done = _redeemedText(response, t['redemptionSuccess']);
         await _loadWallet(accountId);
         if (!mounted) return;
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: messageText(t['redemptionSuccess'])));
+        ).showSnackBar(SnackBar(content: messageText(done)));
       }
     } catch (error) {
       if (mounted) {
@@ -740,7 +757,12 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
         );
       }
     } finally {
-      if (mounted) setState(() => _redeemBusy = false);
+      if (mounted) {
+        setState(() {
+          _redeemBusy = false;
+          _redeemInFlight = false;
+        });
+      }
     }
   }
 
@@ -829,7 +851,10 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
           context.read<GoogleAuthService>().account?.id != accountId) {
         return;
       }
-      setState(() => _rememberCombination(accountId, chosen, selectedDuration));
+      setState(() {
+        _redeemInFlight = true;
+        _rememberCombination(accountId, chosen, selectedDuration);
+      });
       final result = await const IndividualCoinRedemptionAttemptStore().redeem(
         api: api,
         accountId: accountId,
@@ -862,7 +887,12 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
         );
       }
     } finally {
-      if (mounted) setState(() => _redeemBusy = false);
+      if (mounted) {
+        setState(() {
+          _redeemBusy = false;
+          _redeemInFlight = false;
+        });
+      }
     }
   }
 
@@ -1911,7 +1941,30 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
                               : canRedeem && individualOffer
                               ? _redeemSelectedBenefits
                               : null,
-                          child: messageText(t['redeem']),
+                          // While the debit itself runs, the button shows
+                          // a spinner and says so, announced as a live
+                          // region so it is not only a greyed-out button.
+                          child: _redeemInFlight
+                              ? Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Flexible(
+                                      child: Semantics(
+                                        liveRegion: true,
+                                        child: messageText(t['redeeming']),
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : messageText(t['redeem']),
                         ),
                         if (opalsShort > 0) ...[
                           const SizedBox(height: 12),

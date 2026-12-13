@@ -10412,7 +10412,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rewardUnlockLoading => '残高を確認中…';
 
   @override
-  String get rewardUnlockPaused => '保管中・残り秒数';
+  String get rewardUnlockRedeeming => '交換中…';
+
+  @override
+  String get rewardUnlockPaused => '保管中（残りの時間はそのまま残ります）';
 
   @override
   String get rewardUnlockActiveUntil => '利用期限';

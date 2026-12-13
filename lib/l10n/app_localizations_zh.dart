@@ -10274,7 +10274,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rewardUnlockLoading => '正在查询余额…';
 
   @override
-  String get rewardUnlockPaused => '保存的剩余秒数';
+  String get rewardUnlockRedeeming => '正在兑换…';
+
+  @override
+  String get rewardUnlockPaused => '已暂停（剩余时间会保留）';
 
   @override
   String get rewardUnlockActiveUntil => '有效期至';
@@ -10377,7 +10380,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rewardUnlockRewardQuotaCaution => '广告库存和 AdMob 频次限制可能影响实际播放次数。';
 
   @override
-  String get rewardUnlockRedemptionSuccess => '兑换完成。已从服务器更新 Premium 权益期限。';
+  String get rewardUnlockRedemptionSuccess => '兑换完成。已从服务器更新到期日。';
 
   @override
   String get rewardUnlockRedemptionUncertain => '无法确认兑换结果。重试将检查同一笔交易。';
@@ -22751,7 +22754,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get rewardUnlockLoading => '正在查詢餘額…';
 
   @override
-  String get rewardUnlockPaused => '保留的剩餘秒數';
+  String get rewardUnlockRedeeming => '正在兌換…';
+
+  @override
+  String get rewardUnlockPaused => '已暫停（剩餘時間會保留）';
 
   @override
   String get rewardUnlockActiveUntil => '有效期限';
@@ -22854,7 +22860,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get rewardUnlockRewardQuotaCaution => '廣告庫存和 AdMob 頻率上限可能影響實際播放次數。';
 
   @override
-  String get rewardUnlockRedemptionSuccess => '兌換完成。已從伺服器更新 Premium 到期日。';
+  String get rewardUnlockRedemptionSuccess => '兌換完成。已從伺服器更新到期日。';
 
   @override
   String get rewardUnlockRedemptionUncertain => '無法確認兌換結果。重試將檢查同一筆交易。';

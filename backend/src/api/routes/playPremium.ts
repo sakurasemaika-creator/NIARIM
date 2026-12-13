@@ -15,8 +15,7 @@ import {
   evaluatePlaySubscription, playSubscriptionState, queryGooglePlaySubscription,
   playWorkloadIdentityConfig, type PlayProductId,
 } from "../../lib/playVerification";
-import { INDIVIDUAL_BENEFITS } from "../../lib/coinBenefitProposal";
-import { movedPast } from "../../lib/entitlementSchedule";
+import { coveredBy, movedPast } from "../../lib/entitlementSchedule";
 
 const VALIDATION_LEASE_MS = 15 * 60_000;
 /** The production purchase-verification path is disabled by default. */
@@ -226,9 +225,11 @@ async function recordVerification(
     for (const row of page.Items ?? []) {
       const target = typeof row.sk === "string"
         ? row.sk.slice("ENTITLEMENT#".length) : "";
+      // Every Opal entitlement the subscription covers: Full Premium, the
+      // single benefits and All Ads (coveredBy lists the latter two).
       if (row.itemType !== "REWARD_ENTITLEMENT" || row.status !== "active" ||
           !(target === "fullPremium" ||
-            (INDIVIDUAL_BENEFITS as readonly string[]).includes(target)) ||
+            (coveredBy("fullPremium") as readonly string[]).includes(target)) ||
           !Number.isSafeInteger(row.expiresAtEpochMs)) {
         continue;
       }

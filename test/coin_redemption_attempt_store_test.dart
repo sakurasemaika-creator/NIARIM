@@ -144,6 +144,45 @@ void main() {
     },
   );
 
+  test(
+    'corrupt pending metadata stops instead of issuing a new UUID',
+    () async {
+      // Same rule as the single-benefit store: an unreadable saved request
+      // may already have debited coins, so no new request may be sent and
+      // the corrupt value is not silently overwritten.
+      for (final corrupt in [
+        'not json',
+        '["a","list"]',
+        '{"requestId":"not-a-uuid","version":"v1"}',
+        '{"requestId":"123e4567-e89b-42d3-a456-426614174000","version":""}',
+        '{"version":"v1"}',
+        '{"requestId":42,"version":"v1"}',
+      ]) {
+        SharedPreferences.setMockInitialValues({
+          'pending_coin_redemption_full_premium_v1_account': corrupt,
+        });
+        final api = _FakeRedemptionApi();
+        const store = CoinRedemptionAttemptStore();
+        await expectLater(
+          store.redeem(
+            api: api,
+            accountId: 'account',
+            serverPriceVersion: 'v1-premium-month',
+          ),
+          throwsStateError,
+          reason: corrupt,
+        );
+        expect(api.attemptedIds, isEmpty, reason: corrupt);
+        final prefs = await SharedPreferences.getInstance();
+        expect(
+          prefs.getString('pending_coin_redemption_full_premium_v1_account'),
+          corrupt,
+          reason: corrupt,
+        );
+      }
+    },
+  );
+
   test('unsupported Premium periods never send redemption requests', () async {
     final api = _FakeRedemptionApi();
     const store = CoinRedemptionAttemptStore();

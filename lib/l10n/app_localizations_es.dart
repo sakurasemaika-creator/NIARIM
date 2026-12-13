@@ -11125,7 +11125,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get rewardUnlockLoading => 'Consultando saldo…';
 
   @override
-  String get rewardUnlockPaused => 'Tiempo guardado (segundos)';
+  String get rewardUnlockRedeeming => 'Canjeando…';
+
+  @override
+  String get rewardUnlockPaused => 'En pausa (se conserva el tiempo restante)';
 
   @override
   String get rewardUnlockActiveUntil => 'Válido hasta';
@@ -11244,7 +11247,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get rewardUnlockRedemptionSuccess =>
-      'Canje completado. La vigencia Premium se actualizó desde el servidor.';
+      'Canje completado. La fecha de vencimiento se actualizó desde el servidor.';
 
   @override
   String get rewardUnlockRedemptionUncertain =>

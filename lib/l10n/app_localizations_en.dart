@@ -10953,6 +10953,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rewardUnlockLoading => 'Loading balance…';
 
   @override
+  String get rewardUnlockRedeeming => 'Redeeming…';
+
+  @override
   String get rewardUnlockPaused => 'On hold (remaining time is kept)';
 
   @override

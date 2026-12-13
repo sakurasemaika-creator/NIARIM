@@ -18,7 +18,7 @@ vi.mock("../src/lib/auth", () => ({
   getUser: vi.fn(async () => ({ itemType: "USER", membershipTier: "free" })),
 }));
 import {
-  addPeriod, movedPast, plannedSpan, wallDay,
+  addPeriod, coveredBy, coveringOf, movedPast, plannedSpan, wallDay,
 } from "../src/lib/entitlementSchedule";
 import { redeemIndividualCoins } from "../src/lib/individualCoinRedemption";
 import { redeemCoins } from "../src/api/routes/coinRedemption";
@@ -114,6 +114,54 @@ describe("the schedule", () => {
     });
     // One that ends before the covering time starts is left alone.
     expect(movedPast({ expiresAtEpochMs: now - 1 }, now, WEEK)).toBeNull();
+  });
+
+  it("Full Premium covers All Ads as well as every single benefit", () => {
+    // Regression: INDIVIDUAL_BENEFITS alone omits the All Ads bundle, so
+    // its time left used to run down during Full Premium / Play Premium.
+    expect(coveredBy("fullPremium")).toContain("allAds");
+    expect(coveredBy("fullPremium")).toContain("toneCurve");
+    expect(coveredBy("fullPremium")).toContain("canvasAds");
+    expect(coveredBy("fullPremium")).not.toContain("fullPremium");
+    expect(coveringOf("allAds")).toEqual(["fullPremium"]);
+    expect(coveredBy("allAds")).toEqual([
+      "projectListAds", "canvasAds", "timelineAds", "processingAds",
+    ]);
+  });
+
+  it("expiry exactly at the boundary is not still running", () => {
+    // A covered entitlement ending exactly when the covering time starts
+    // has nothing left to move.
+    expect(movedPast({ expiresAtEpochMs: now }, now, WEEK)).toBeNull();
+    expect(movedPast(
+      { expiresAtEpochMs: now + 1, activeSinceEpochMs: now - DAY },
+      now, WEEK,
+    )?.expiresAtEpochMs).toBe(now + 1 + WEEK);
+    // Buying more at the exact moment the current run ends starts a new
+    // run now (the old start/anchor are not carried over).
+    expect(plannedSpan({
+      now,
+      current: {
+        expiresAtEpochMs: now, activeSinceEpochMs: now - 30 * DAY,
+        monthAnchorDay: 31,
+      },
+      coveringEnds: [], duration: "week", quantity: 1, offsetMinutes: JST,
+    })).toEqual({
+      start: now, expiresAtEpochMs: now + WEEK, activeSinceEpochMs: now,
+    });
+    // A covering entitlement ending exactly now no longer defers the start,
+    // and one ending 1ms later defers it by exactly that millisecond.
+    expect(plannedSpan({
+      now, coveringEnds: [now], duration: "week", quantity: 1,
+      offsetMinutes: JST,
+    }).start).toBe(now);
+    expect(plannedSpan({
+      now, coveringEnds: [now + 1], duration: "week", quantity: 1,
+      offsetMinutes: JST,
+    })).toMatchObject({
+      start: now + 1, expiresAtEpochMs: now + 1 + WEEK,
+      activeSinceEpochMs: now + 1,
+    });
   });
 });
 
@@ -211,6 +259,8 @@ describe("exchanges follow the schedule", () => {
     withRows(rowsOf({
       toneCurve: { expiresAtEpochMs: now + 2 * DAY, activeSinceEpochMs: now - DAY },
       canvasAds: { expiresAtEpochMs: now + 4 * DAY },
+      // All Ads is a bundle, not a single benefit: it moves too.
+      allAds: { expiresAtEpochMs: now + 6 * DAY, activeSinceEpochMs: now - DAY },
       watermark: { expiresAtEpochMs: now - DAY },
     }));
     process.env.COIN_REDEMPTION_ENABLED = "true";
@@ -231,7 +281,10 @@ describe("exchanges follow the schedule", () => {
     expect(gained).toBe(WEEK);
     expect(body.movedByTarget).toEqual({
       toneCurve: now + 2 * DAY + WEEK, canvasAds: now + 4 * DAY + WEEK,
+      allAds: now + 6 * DAY + WEEK,
     });
+    expect(updateOf("allAds")?.ExpressionAttributeValues![":expiry"])
+      .toBe(now + 6 * DAY + WEEK);
     expect(updateOf("watermark")).toBeUndefined();
   });
 });

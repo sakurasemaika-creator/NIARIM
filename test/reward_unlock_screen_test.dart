@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -82,6 +84,8 @@ class _ExchangeApi extends CommunityApi {
   int balance = 600000;
   final redemptions = <String>[];
   final entitlements = <Map<String, Object>>[];
+  Completer<Map<String, dynamic>>? flexibleGate;
+  int? flexibleExpiryMs;
 
   @override
   Future<Map<String, dynamic>> myRewardState() async => {
@@ -147,6 +151,44 @@ class _ExchangeApi extends CommunityApi {
     expect(priceVersion, CoinBenefitPriceCatalog.version);
     _redeem('fullPremium', 550000, const Duration(days: 365));
     return {'redeemed': true};
+  }
+
+  @override
+  Future<Map<String, dynamic>> flexiblePremiumCoinQuote({
+    required String duration,
+    required int quantity,
+  }) async {
+    expect(duration, 'hour');
+    expect(quantity, 1);
+    final amount = CoinBenefitPriceCatalog.cost(
+      CoinUnlockTarget.fullPremium,
+      const CoinUnlockDuration(1, CoinDurationUnit.hour),
+    );
+    return {
+      'enabled': true,
+      'priceCoins': amount,
+      'catalogPriceCoins': amount,
+      'priceVersion': CoinBenefitPriceCatalog.version,
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>> redeemFlexiblePremiumCoins({
+    required String duration,
+    required int quantity,
+    required String requestId,
+    required String priceVersion,
+  }) {
+    expect(duration, 'hour');
+    expect(quantity, 1);
+    expect(priceVersion, CoinBenefitPriceCatalog.version);
+    redemptions.add('flexibleFullPremium');
+    final gate = flexibleGate;
+    if (gate != null) return gate.future;
+    return Future.value({
+      'redeemed': true,
+      'expiresAtEpochMs': flexibleExpiryMs,
+    });
   }
 
   void _redeem(String feature, int price, Duration duration) {
@@ -510,4 +552,131 @@ void main() {
       auth.dispose();
     },
   );
+
+  testWidgets('flexible Premium confirmation explains moved benefits, shows a '
+      'spinner while redeeming and the expiry on success', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final client = NiarimApiClient(baseUrl: 'https://example.invalid');
+    final api = _ExchangeApi(client);
+    final now = DateTime.now();
+    // Running single benefits (All Ads included) move past the bought
+    // hour; the confirmation must say so, like the monthly one does.
+    api.entitlements.addAll([
+      {
+        'feature': 'toneCurve',
+        'status': 'active',
+        'expiresAtEpochMs': now
+            .add(const Duration(days: 2))
+            .millisecondsSinceEpoch,
+      },
+      {
+        'feature': 'allAds',
+        'status': 'active',
+        'expiresAtEpochMs': now
+            .add(const Duration(days: 3))
+            .millisecondsSinceEpoch,
+      },
+    ]);
+    final expiry = now.add(const Duration(hours: 1));
+    api.flexibleExpiryMs = expiry.millisecondsSinceEpoch;
+    api.flexibleGate = Completer<Map<String, dynamic>>();
+    final auth = _RewardAuth();
+    final premium = PremiumService()..bindGoogleAuth(auth);
+    final community = CommunityService(api: api);
+    final settings = SettingsService();
+    addTearDown(client.close);
+    addTearDown(community.dispose);
+    addTearDown(settings.dispose);
+    addTearDown(auth.dispose);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<PremiumService>.value(value: premium),
+          ChangeNotifierProvider<SettingsService>.value(value: settings),
+          ChangeNotifierProvider<GoogleAuthService>.value(value: auth),
+          ChangeNotifierProvider<CommunityService>.value(value: community),
+        ],
+        child: const MaterialApp(
+          locale: Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: RewardUnlockScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final labels = lookupAppLocalizations(const Locale('en'));
+    final fullPremium = find.byKey(const ValueKey('rewardFeature_fullPremium'));
+    final redeem = find.byKey(const Key('rewardRedeemButton'));
+    final list = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(fullPremium, 250, scrollable: list);
+    await tester.pumpAndSettle();
+    await tester.tap(fullPremium);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(redeem, 250, scrollable: list);
+    await tester.pumpAndSettle();
+    await tester.tap(redeem);
+    await tester.pumpAndSettle();
+
+    final dialog = find.byType(AlertDialog);
+    expect(dialog, findsOneWidget);
+    expect(
+      find.descendant(
+        of: dialog,
+        matching: find.textContaining(labels.rewardUnlockToneCurve),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: dialog,
+        matching: find.textContaining(labels.rewardUnlockAllAds),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.descendant(of: dialog, matching: find.byType(FilledButton)),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // While the debit is in flight: spinner, live-region label, disabled.
+    expect(api.redemptions, ['flexibleFullPremium']);
+    expect(
+      find.descendant(
+        of: redeem,
+        matching: find.byType(CircularProgressIndicator),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text(labels.rewardUnlockRedeeming), findsOneWidget);
+    final semantics = tester.getSemantics(
+      find.text(labels.rewardUnlockRedeeming),
+    );
+    expect(semantics.flagsCollection.isLiveRegion, isTrue);
+    expect(tester.widget<OutlinedButton>(redeem).onPressed, isNull);
+
+    api.flexibleGate!.complete({
+      'redeemed': true,
+      'expiresAtEpochMs': api.flexibleExpiryMs,
+    });
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    // Success names the expiry the server granted.
+    expect(
+      find.textContaining(labels.rewardUnlockRedemptionSuccess),
+      findsOneWidget,
+    );
+    expect(find.textContaining('available until'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: redeem,
+        matching: find.byType(CircularProgressIndicator),
+      ),
+      findsNothing,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    premium.dispose();
+  });
 }

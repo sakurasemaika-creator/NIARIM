@@ -20,6 +20,7 @@ class RewardUnlockLabels {
     'missionTitle' => _l10n.rewardUnlockMissionTitle,
     'missionSubtitle' => _l10n.rewardUnlockMissionSubtitle,
     'loading' => _l10n.rewardUnlockLoading,
+    'redeeming' => _l10n.rewardUnlockRedeeming,
     'paused' => _l10n.rewardUnlockPaused,
     'activeUntil' => _l10n.rewardUnlockActiveUntil,
     'subscriptionBenefit' => _l10n.rewardUnlockSubscriptionBenefit,

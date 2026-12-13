@@ -18522,10 +18522,16 @@ abstract class AppLocalizations {
   /// **'残高を確認中…'**
   String get rewardUnlockLoading;
 
+  /// No description provided for @rewardUnlockRedeeming.
+  ///
+  /// In ja, this message translates to:
+  /// **'交換中…'**
+  String get rewardUnlockRedeeming;
+
   /// No description provided for @rewardUnlockPaused.
   ///
   /// In ja, this message translates to:
-  /// **'保管中・残り秒数'**
+  /// **'保管中（残りの時間はそのまま残ります）'**
   String get rewardUnlockPaused;
 
   /// No description provided for @rewardUnlockActiveUntil.

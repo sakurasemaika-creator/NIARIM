@@ -44,7 +44,10 @@ export function parseUtcOffsetMinutes(value: unknown): number | null {
 
 /** The entitlements [covering] covers (not itself). */
 export function coveredBy(covering: ScheduledEntitlement): ScheduledEntitlement[] {
-  if (covering === "fullPremium") return [...INDIVIDUAL_BENEFITS];
+  // INDIVIDUAL_BENEFITS is the single benefits only: All Ads is a bundle of
+  // its own, and Full Premium covers it too, so its time left moves past
+  // Full Premium like every single benefit's.
+  if (covering === "fullPremium") return [...INDIVIDUAL_BENEFITS, "allAds"];
   if (covering === "allAds") return [...AD_PLACEMENT_BENEFITS];
   return [];
 }

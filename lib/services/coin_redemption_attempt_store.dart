@@ -60,21 +60,28 @@ class CoinRedemptionAttemptStore {
     String version = serverPriceVersion;
     final raw = prefs.readString(key);
     if (raw != null) {
+      // A saved request that cannot be read back may already have debited
+      // coins. Like the single-benefit store, stop here instead of issuing
+      // a new UUID, which could charge the wallet a second time. The
+      // corrupt value is left in place so nothing is silently abandoned.
       try {
         final saved = jsonDecode(raw) as Map<String, dynamic>;
         final savedId = saved['requestId'];
         final savedVersion = saved['version'];
-        if (savedId is String &&
-            RegExp(
+        if (savedId is! String ||
+            !RegExp(
               r'^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$',
-            ).hasMatch(savedId) &&
-            savedVersion is String &&
-            savedVersion.isNotEmpty) {
-          requestId = savedId;
-          version = savedVersion;
+            ).hasMatch(savedId) ||
+            savedVersion is! String ||
+            savedVersion.isEmpty) {
+          throw StateError('Corrupt unresolved redemption metadata');
         }
-      } on Object {
-        // Corrupt local metadata grants no extra currency.
+        requestId = savedId;
+        version = savedVersion;
+      } on FormatException {
+        throw StateError('Unreadable unresolved coin redemption request');
+      } on TypeError {
+        throw StateError('Unreadable unresolved coin redemption request');
       }
     }
     requestId ??= _newUuid();
