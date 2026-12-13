@@ -653,24 +653,68 @@ class _CommunityScreenState extends State<CommunityScreen>
     _loadSavedSearches();
   }
 
+  /// A stored history/saved entry with only the fields the plaza reads,
+  /// each of the type it expects. Entries written by an older build (or
+  /// damaged in storage) with, say, a number where the name belongs used
+  /// to crash the list on its `as String?` casts; unreadable fields fall
+  /// back to "not specified" and an entry with no query at all is dropped.
+  static Map<String, dynamic>? _sanitizeSearchEntry(
+    Map<dynamic, dynamic> raw,
+  ) {
+    String text(String key) => raw[key] is String ? raw[key] as String : '';
+    final query = text('query');
+    // A saved entry may hold filters only (empty query); drop just the
+    // entries with neither a query nor a name to show.
+    if (query.trim().isEmpty && text('name').trim().isEmpty) return null;
+    num? number(String key) => raw[key] is num ? raw[key] as num : null;
+    return {
+      'name': text('name').isEmpty ? query : text('name'),
+      'query': query,
+      'tagMode': raw['tagMode'] == true,
+      'exactTag': raw['exactTag'] == true,
+      if (raw['orientation'] is String) 'orientation': raw['orientation'],
+      if (raw['videoType'] is num) 'videoType': raw['videoType'],
+      for (final key in const [
+        'dateFilter',
+        'durationMode',
+        'upToMinutes',
+        'minimumMinutes',
+        'maximumMinutes',
+        'minimumViews',
+        'minimumBookmarks',
+      ])
+        if (number(key) != null) key: number(key),
+      if (raw['dateStart'] is String) 'dateStart': raw['dateStart'],
+      if (raw['dateEnd'] is String) 'dateEnd': raw['dateEnd'],
+    };
+  }
+
   Future<void> _loadSavedSearches() async {
     final account = _searchAccount;
     try {
       final prefs = await SharedPreferences.getInstance();
       List<Map<String, dynamic>> read(String key) {
-        final raw =
-            prefs.readString('$key.$account') ??
-            (account == 'guest' && key == _savedSearchesKey
-                ? prefs.readString(key)
-                : null);
-        if (raw == null) return [];
-        final decoded = jsonDecode(raw);
-        if (decoded is! List) return [];
-        return decoded
-            .whereType<Map>()
-            .take(10)
-            .map((item) => Map<String, dynamic>.from(item))
-            .toList();
+        // One unreadable list (broken JSON, a value of the wrong type)
+        // must not take the other list down with it.
+        try {
+          final raw =
+              prefs.readString('$key.$account') ??
+              (account == 'guest' && key == _savedSearchesKey
+                  ? prefs.readString(key)
+                  : null);
+          if (raw == null) return [];
+          final decoded = jsonDecode(raw);
+          if (decoded is! List) return [];
+          return decoded
+              .whereType<Map>()
+              .map(_sanitizeSearchEntry)
+              .whereType<Map<String, dynamic>>()
+              .take(10)
+              .toList();
+        } catch (error) {
+          debugPrint('Community search data could not be read: $error');
+          return [];
+        }
       }
 
       final saved = read(_savedSearchesKey);
@@ -689,24 +733,32 @@ class _CommunityScreenState extends State<CommunityScreen>
     }
   }
 
+  // The account and the payload are taken before the first await: if the
+  // account switches while preferences load, the list that was current
+  // must still land under its own account, never the next one's.
   Future<void> _persistSavedSearches() async {
+    final key = '$_savedSearchesKey.$_searchAccount';
+    final payload = jsonEncode(_savedSearches);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      '$_savedSearchesKey.$_searchAccount',
-      jsonEncode(_savedSearches),
-    );
+    await prefs.setString(key, payload);
   }
 
   Future<void> _persistSearchHistory() async {
+    final key = '$_historyKey.$_searchAccount';
+    final payload = jsonEncode(_searchHistory);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      '$_historyKey.$_searchAccount',
-      jsonEncode(_searchHistory),
-    );
+    await prefs.setString(key, payload);
   }
 
   Future<void> _runSearch() async {
     final query = _searchController.text.trim();
+    final account = _searchAccount;
+    // The history entry is the search as run: taking the snapshot after
+    // the refresh would record whatever the field holds by then (the
+    // viewer may already be typing the next query).
+    final snapshot = query.isEmpty
+        ? null
+        : _currentSearchSnapshot(query, query: query);
     setState(() {
       _searchQuery = query;
       _draftQuery = query;
@@ -720,8 +772,10 @@ class _CommunityScreenState extends State<CommunityScreen>
         exact: _tagExactMatch,
       );
     }
-    if (query.isEmpty) return;
-    final snapshot = _currentSearchSnapshot(query);
+    // Leaving the plaza (or switching account) during the refresh must
+    // not setState on a dead screen or file this account's history
+    // under the next account.
+    if (snapshot == null || !mounted || account != _searchAccount) return;
     setState(() {
       // A repeated identical query is moved to the top.
       _searchHistory.removeWhere(
@@ -754,12 +808,13 @@ class _CommunityScreenState extends State<CommunityScreen>
 
   Future<void> _confirmDeleteSavedSearch(int index) async {
     if (index < 0 || index >= _savedSearches.length) return;
+    final entry = _savedSearches[index];
     final l10n = AppLocalizations.of(context)!;
     final yes = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(l10n.communityDeleteSavedSearchConfirm),
-        content: Text(_savedSearches[index]['name'] as String? ?? ''),
+        content: Text(entry['name'] as String? ?? ''),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -773,7 +828,12 @@ class _CommunityScreenState extends State<CommunityScreen>
         ],
       ),
     );
-    if (yes == true && mounted) await _deleteSavedSearch(index);
+    // Delete the entry the dialog showed: the list may have moved (or
+    // been cleared by an account switch) while it was open.
+    if (yes == true && mounted) {
+      final at = _savedSearches.indexOf(entry);
+      if (at != -1) await _deleteSavedSearch(at);
+    }
   }
 
   /// 表示フィルターの今の値（保存した検索条件と、覚えておく表示フィルターに
@@ -790,9 +850,9 @@ class _CommunityScreenState extends State<CommunityScreen>
     'minimumBookmarks': _minimumBookmarks,
   };
 
-  Map<String, dynamic> _currentSearchSnapshot(String name) => {
+  Map<String, dynamic> _currentSearchSnapshot(String name, {String? query}) => {
     'name': name,
-    'query': _searchController.text.trim(),
+    'query': query ?? _searchController.text.trim(),
     'tagMode': _tagSearchMode,
     'exactTag': _tagExactMatch,
     'orientation': _side.name,
@@ -897,6 +957,7 @@ class _CommunityScreenState extends State<CommunityScreen>
       ).showSnackBar(SnackBar(content: Text(l10n.communitySavedSearchLimit)));
       return;
     }
+    final account = _searchAccount;
     final controller = TextEditingController(text: _searchController.text);
     final name = await showDialog<String>(
       context: context,
@@ -930,7 +991,16 @@ class _CommunityScreenState extends State<CommunityScreen>
     );
     await Future<void>.delayed(const Duration(milliseconds: 300));
     controller.dispose();
-    if (!mounted || name == null || name.isEmpty) return;
+    // An account switch while naming clears the list; the criteria typed
+    // under the old account must not be saved into the new one. The
+    // 10-entry limit is checked again for the same reason.
+    if (!mounted ||
+        name == null ||
+        name.isEmpty ||
+        account != _searchAccount ||
+        _savedSearches.length >= 10) {
+      return;
+    }
     setState(() => _savedSearches.add(_currentSearchSnapshot(name)));
     await _persistSavedSearches();
   }
@@ -943,11 +1013,12 @@ class _CommunityScreenState extends State<CommunityScreen>
 
   Future<void> _confirmDeleteHistory(int index) async {
     if (index < 0 || index >= _searchHistory.length) return;
+    final entry = _searchHistory[index];
     final approved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(CommunityPlazaLabels.of(dialogContext).deleteHistory),
-        content: Text(_searchHistory[index]['query'] as String? ?? ''),
+        content: Text(entry['query'] as String? ?? ''),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -960,8 +1031,10 @@ class _CommunityScreenState extends State<CommunityScreen>
         ],
       ),
     );
-    if (approved != true || !mounted || index >= _searchHistory.length) return;
-    setState(() => _searchHistory.removeAt(index));
+    if (approved != true || !mounted) return;
+    final at = _searchHistory.indexOf(entry);
+    if (at == -1) return;
+    setState(() => _searchHistory.removeAt(at));
     await _persistSearchHistory();
   }
 
@@ -1201,10 +1274,14 @@ class _CommunityScreenState extends State<CommunityScreen>
       r'-?"[^"]+"|-?\S+',
     ).allMatches(query).map((m) => m.group(0)!).toList();
     bool matches(CommunityWork work, String raw) {
-      final term = raw.replaceAll('"', '').replaceFirst(RegExp(r'^#'), '');
+      final term = raw.replaceAll('"', '').replaceFirst(RegExp(r'^[#＃]+'), '');
       if (term.isEmpty) return false;
       final matchesTag = work.tags.any((tag) {
-        final tagName = tag.toLowerCase().replaceFirst(RegExp(r'^[#＃]'), '');
+        final tagName = tag
+            .trim()
+            .toLowerCase()
+            .replaceFirst(RegExp(r'^[#＃\s]+'), '')
+            .trim();
         return _tagExactMatch ? tagName == term : tagName.contains(term);
       });
       if (_tagSearchMode) return matchesTag;

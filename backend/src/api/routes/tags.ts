@@ -3,6 +3,7 @@ import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import { ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
 import { GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys } from "../../lib/dynamo";
+import { graphemeLength } from "../../lib/textLength";
 import { authenticate } from "../../lib/auth";
 import {
   badRequest,
@@ -172,7 +173,7 @@ function parseBody(raw: string | undefined): TagAction {
   if (!body.tag || typeof body.tag !== "string" || !body.tag.trim()) {
     badRequest("tagは必須です");
   }
-  if (body.tag.trim().length > MAX_TAG_LENGTH) {
+  if (graphemeLength(body.tag.trim()) > MAX_TAG_LENGTH) {
     badRequest(`タグは${MAX_TAG_LENGTH}文字以内にしてください`, "TAG_TOO_LONG");
   }
   if (
@@ -185,7 +186,7 @@ function parseBody(raw: string | undefined): TagAction {
   if (body.action === "rename") {
     if (typeof body.newTag !== "string" || !body.newTag.trim()) badRequest("newTagは必須です");
     const newTag = body.newTag.trim();
-    if (newTag.length > MAX_TAG_LENGTH) {
+    if (graphemeLength(newTag) > MAX_TAG_LENGTH) {
       badRequest(`タグは${MAX_TAG_LENGTH}文字以内にしてください`, "TAG_TOO_LONG");
     }
     return { action: "rename", tag, newTag };

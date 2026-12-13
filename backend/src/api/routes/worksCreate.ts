@@ -9,6 +9,7 @@ import {
   TransactWriteCommand,
 } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys } from "../../lib/dynamo";
+import { graphemeLength } from "../../lib/textLength";
 import { authenticate, cacheChannelInfo, getUser } from "../../lib/auth";
 import { postingMembershipTier } from "../../lib/postingTier";
 import { releasePostQuota, reservePostQuota } from "../../lib/quota";
@@ -441,11 +442,11 @@ function parseBody(raw: string | undefined): CreateWorkRequestBody {
   const body = parseJsonObject(raw);
   if (body.title !== undefined &&
       (typeof body.title !== "string" ||
-       !body.title.trim() || body.title.trim().length > 100)) {
+       !body.title.trim() || graphemeLength(body.title.trim()) > 100)) {
     badRequest("作品タイトルは1〜100文字で入力してください", "INVALID_TITLE");
   }
   if (body.description !== undefined &&
-      (typeof body.description !== "string" || body.description.length > 2000)) {
+      (typeof body.description !== "string" || graphemeLength(body.description) > 2000)) {
     badRequest("概要欄は2000文字以内で入力してください", "INVALID_DESCRIPTION");
   }
   if (

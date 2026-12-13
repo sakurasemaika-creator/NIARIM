@@ -153,7 +153,7 @@ function searchTerms(query: string): SearchTerm[] {
     const negative = raw.startsWith("-") && raw.length > 1;
     return {
       negative,
-      term: (negative ? raw.slice(1) : raw).replace(/"/g, "").replace(/^#/, ""),
+      term: (negative ? raw.slice(1) : raw).replace(/"/g, "").replace(/^[#\uFF03]+/, ""),
     };
   });
 }
@@ -173,7 +173,7 @@ function matchesSearch(
   let unknown = false;
   for (const { negative, term } of terms) {
     const foundTag = (work.tags ?? []).some((tag) => {
-      const normalized = tag.toLowerCase().replace(/^[#＃]/, "");
+      const normalized = tag.trim().toLowerCase().replace(/^[#＃\s]+/, "").trim();
       return exact ? normalized === term : normalized.includes(term);
     });
     let found: boolean | undefined;

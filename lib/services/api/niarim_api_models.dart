@@ -136,7 +136,7 @@ class ApiWork {
     youtubeMadeForKids: json['youtubeMadeForKids'] == true,
     youtubeAgeRestricted: json['youtubeAgeRestricted'] == true,
     authorBlockedByViewer: json['authorBlockedByViewer'] == true,
-    youtubePrivacyStatus: json['youtubePrivacyStatus'] as String?,
+    youtubePrivacyStatus: _nullableString(json['youtubePrivacyStatus']),
     scheduledPublishAt: _nullableDateTime(json['scheduledPublishAt']),
     youtubeGoneAt: _nullableDateTime(json['youtubeGoneAt']),
     projectFps: _int(json['projectFps']),
@@ -198,8 +198,8 @@ class ApiUserRef {
 
   factory ApiUserRef.fromJson(Map<String, dynamic> json) => ApiUserRef(
     niarimUserId: _string(json['niarimUserId']),
-    channelName: json['channelName'] as String?,
-    channelAvatarUrl: json['channelAvatarUrl'] as String?,
+    channelName: _nullableString(json['channelName']),
+    channelAvatarUrl: _nullableString(json['channelAvatarUrl']),
     bookmarkedAt: json['bookmarkedAt'] == null
         ? null
         : _dateTime(json['bookmarkedAt']),
@@ -219,7 +219,7 @@ class ApiWorkPage {
 
   factory ApiWorkPage.fromJson(Map<String, dynamic> json) => ApiWorkPage(
     works: _works(json['works']),
-    nextCursor: json['nextCursor'] as String?,
+    nextCursor: _nullableString(json['nextCursor']),
   );
 }
 
@@ -241,11 +241,11 @@ class ApiRankingPage {
   factory ApiRankingPage.fromJson(Map<String, dynamic> json) => ApiRankingPage(
     period: _string(json['period']),
     works: _works(json['works']),
-    nextCursor: json['nextCursor'] as String?,
+    nextCursor: _nullableString(json['nextCursor']),
     computedAt: json['computedAt'] == null
         ? null
         : _dateTime(json['computedAt']),
-    windowId: json['windowId'] as String?,
+    windowId: _nullableString(json['windowId']),
   );
 }
 
@@ -263,9 +263,9 @@ class ApiMyWorks {
   });
 
   factory ApiMyWorks.fromJson(Map<String, dynamic> json) => ApiMyWorks(
-    authorId: json['authorId'] as String?,
+    authorId: _nullableString(json['authorId']),
     works: _works(json['works']),
-    nextCursor: json['nextCursor'] as String?,
+    nextCursor: _nullableString(json['nextCursor']),
   );
 }
 
@@ -308,18 +308,16 @@ class ApiRepostPage {
   });
 
   factory ApiRepostPage.fromJson(Map<String, dynamic> json) => ApiRepostPage(
-    reposts: (json['reposts'] as List? ?? const [])
+    reposts: _list(json['reposts'])
         .whereType<Map<String, dynamic>>()
         .map(ApiRepost.fromJson)
         .toList(),
-    nextCursor: json['nextCursor'] as String?,
+    nextCursor: _nullableString(json['nextCursor']),
     reposterName: switch (json['channelName']) {
       final String name when name.isNotEmpty => name,
       _ => null,
     },
-    hiddenWorkKeys: {
-      ...(json['hiddenWorkKeys'] as List? ?? const []).whereType<String>(),
-    },
+    hiddenWorkKeys: {..._list(json['hiddenWorkKeys']).whereType<String>()},
   );
 }
 
@@ -464,12 +462,18 @@ class ApiPostReservation {
   const ApiPostReservation({required this.reservationId, this.expiresAt});
 }
 
-List<ApiWork> _works(Object? raw) => (raw as List? ?? const [])
+// A field of an unexpected type (an older/newer server, a damaged reply)
+// reads as absent instead of crashing the whole list on a cast.
+List<dynamic> _list(Object? raw) => raw is List ? raw : const [];
+
+List<ApiWork> _works(Object? raw) => _list(raw)
     .whereType<Map<String, dynamic>>()
     .map(ApiWork.fromJson)
     .toList();
 
 String _string(Object? raw) => raw is String ? raw : '';
+
+String? _nullableString(Object? raw) => raw is String ? raw : null;
 
 int _int(Object? raw) {
   if (raw is int) return raw;
@@ -487,7 +491,7 @@ int? _nullableInt(Object? raw) {
 }
 
 List<String> _stringList(Object? raw) =>
-    (raw as List? ?? const []).whereType<String>().toList();
+    _list(raw).whereType<String>().toList();
 
 DateTime _dateTime(Object? raw) {
   if (raw is String) {

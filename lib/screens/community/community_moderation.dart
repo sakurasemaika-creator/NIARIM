@@ -225,7 +225,7 @@ class _CommunityReportDialogState extends State<_CommunityReportDialog> {
           child: Text(l10n.commonCancel),
         ),
         FilledButton(
-          onPressed: _reason.isEmpty || _reason.length > 1000
+          onPressed: _reason.isEmpty || _reason.characters.length > 1000
               ? null
               : () => Navigator.pop(context, _reason),
           child: Text(l10n.communityReportSend),

@@ -17,7 +17,11 @@ CommunityFieldCopyError? copyCommunityFieldText({
   bool youtubeDescription = false,
 }) {
   final text = source.text;
-  if (text.length > maxLength) return CommunityFieldCopyError.tooLong;
+  // Grapheme clusters, as the fields' maxLength counts: an emoji title
+  // the field accepts must copy, not fail as "too long" in UTF-16 units.
+  if (text.characters.length > maxLength) {
+    return CommunityFieldCopyError.tooLong;
+  }
   if (youtubeDescription &&
       (utf8.encode(text).length > 5000 ||
           text.contains('<') ||

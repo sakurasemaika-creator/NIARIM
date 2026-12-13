@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:characters/characters.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -1201,10 +1202,12 @@ class CommunityService extends ChangeNotifier {
         entry,
   ];
 
-  /// A tag as compared for muting: a leading # (ASCII or full-width) is not
-  /// part of it, so 「#作画」 mutes the tag 「作画」.
+  /// A tag as compared for muting: leading # signs (ASCII or full-width)
+  /// and the spaces around them are not part of it, so 「#作画」,
+  /// 「＃ 作画」 and 「# #作画」 all mute the tag 「作画」. (Stripping the
+  /// # without trimming again left 「 作画」, which never matched.)
   static String _tagKey(String tag) =>
-      tag.trim().toLowerCase().replaceFirst(RegExp(r'^[#＃]+'), '');
+      tag.trim().toLowerCase().replaceFirst(RegExp(r'^[#＃\s]+'), '').trim();
 
   Future<void> setMutedWords(Iterable<String> values) async {
     await contentFiltersReady;
@@ -2384,9 +2387,11 @@ class CommunityService extends ChangeNotifier {
       throw StateError('Only the poster can edit $workId');
     }
     final trimmedTitle = title.trim();
+    // Counted in grapheme clusters, as the input fields' maxLength and
+    // the server do: 60 emoji are 60 characters, not 120 UTF-16 units.
     if (trimmedTitle.isEmpty ||
-        trimmedTitle.length > 100 ||
-        description.length > 2000) {
+        trimmedTitle.characters.length > 100 ||
+        description.characters.length > 2000) {
       throw ArgumentError('Invalid NIARIM work metadata');
     }
     final revision = _accountRevision;
@@ -2498,6 +2503,7 @@ class CommunityService extends ChangeNotifier {
     final trimmed = tag.trim();
     final current = byId(workId);
     if (trimmed.isEmpty ||
+        trimmed.characters.length > 30 ||
         current == null ||
         current.tags.contains(trimmed) ||
         current.tags.length >= maxTagsPerWork) {
@@ -2525,7 +2531,7 @@ class CommunityService extends ChangeNotifier {
     final work = byId(workId);
     if (work == null ||
         name.isEmpty ||
-        name.length > 30 ||
+        name.characters.length > 30 ||
         !work.tags.contains(tag) ||
         work.tags.contains(name) ||
         (work.lockedTags.contains(tag) && !isOwnWork(work))) {

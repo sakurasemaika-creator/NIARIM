@@ -321,7 +321,7 @@ class _CommunityWorkSettingsScreenState
     final next = tag?.trim();
     if (!mounted || next == null || next.isEmpty || next == original) return;
     if (service.byId(work.id)?.tags.contains(next) == true) return;
-    if (next.length > 30) return;
+    if (next.characters.length > 30) return;
     if (original == null &&
         work.tags.length >= CommunityService.maxTagsPerWork) {
       _showError(

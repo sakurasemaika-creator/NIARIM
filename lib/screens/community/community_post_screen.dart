@@ -272,6 +272,10 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
   bool _isNiarimPublished = true;
   bool _containsGenerativeAiImageOrVideo = false;
   bool _busy = false;
+  // _busyが立つ前の確認（動画の読み取り・同意・縦横の読み取り）の間も
+  // 投稿を二重に始めないための印。連打で2本の投稿が並行すると、同じ
+  // 動画が2回アップロードされ、予約も2件取られてしまう。
+  bool _submitInFlight = false;
   bool _restoringPending = true;
 
   /// 入力の初期状態（保留の復元と初期動画の反映が終わった時点）。
@@ -633,7 +637,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
 
   Future<void> _discardPendingUpload() async {
     final videoId = _youtubeVideoId;
-    if (_busy || videoId == null) return;
+    if (_busy || _submitInFlight || videoId == null) return;
     final l10n = AppLocalizations.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -654,7 +658,11 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
         ],
       ),
     );
-    if (!mounted || confirmed != true || _busy || _youtubeVideoId != videoId) {
+    if (!mounted ||
+        confirmed != true ||
+        _busy ||
+        _submitInFlight ||
+        _youtubeVideoId != videoId) {
       return;
     }
     setState(() => _busy = true);
@@ -1274,7 +1282,21 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
   }
 
   Future<void> _submit() async {
-    if (_busy || _restoringPending || _registrationClosed != null) return;
+    if (_submitInFlight ||
+        _busy ||
+        _restoringPending ||
+        _registrationClosed != null) {
+      return;
+    }
+    setState(() => _submitInFlight = true);
+    try {
+      await _submitOnce();
+    } finally {
+      if (mounted) setState(() => _submitInFlight = false);
+    }
+  }
+
+  Future<void> _submitOnce() async {
     _revealErrors = true;
     _revealedError = null;
     final file = _videoFile;
@@ -1333,13 +1355,13 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
     if (_youtubeVideoId == null &&
         file != null &&
         !await _videoLooksPlayable(file)) {
-      if (!mounted) return;
+      if (!mounted || _busy) return;
       setState(
         () => _error = const _PostFailure(_PostFailureKind.unreadableVideo),
       );
       return;
     }
-    if (!mounted) return;
+    if (!mounted || _busy) return;
 
     final auth = context.read<GoogleAuthService>();
     final community = context.read<CommunityService>();
@@ -1359,7 +1381,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
 
     // Agreement to the Terms and the Privacy Policy comes before the Google
     // sign-in and the upload.
-    if (!await ensureLegalConsent(context) || !mounted) return;
+    if (!await ensureLegalConsent(context) || !mounted || _busy) return;
 
     // 動画の縦横を読み終えてから送り始める（入力の誤りは上で先に出す）。
     if (_orientationChecking) {
@@ -2343,7 +2365,9 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton(
-                      onPressed: _busy ? null : _discardPendingUpload,
+                      onPressed: _busy || _submitInFlight
+                          ? null
+                          : _discardPendingUpload,
                       child: Text(l10n.communityPostDiscardPending),
                     ),
                   ),
@@ -2441,14 +2465,17 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
                     child: registrationClosed
                         ? FilledButton.icon(
                             key: const Key('communityPostDiscardClosedButton'),
-                            onPressed: _busy ? null : _discardPendingUpload,
+                            onPressed: _busy || _submitInFlight
+                                ? null
+                                : _discardPendingUpload,
                             style: barButtonStyle,
                             icon: const Icon(Icons.close),
                             label: Text(l10n.communityPostDiscardPending),
                           )
                         : FilledButton.icon(
                             key: const Key('communityPostSubmitButton'),
-                            onPressed: _busy || _restoringPending
+                            onPressed:
+                                _busy || _submitInFlight || _restoringPending
                                 ? null
                                 : _submit,
                             style: barButtonStyle,
