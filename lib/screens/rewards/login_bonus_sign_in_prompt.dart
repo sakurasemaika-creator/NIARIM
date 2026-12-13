@@ -15,8 +15,27 @@ const String kLoginBonusSignInInviteShownKey =
 /// のお誘い。真なら「Googleでログイン」、偽なら「ログインしない」
 /// （閉じたときも偽）。ログイン自体はここでは行わない。呼び出し側が
 /// [connectGoogleAccount]へ進む。
+bool _loginBonusInviteOpen = false;
+
 Future<bool> showLoginBonusSignInInvite(BuildContext context) async {
+  if (_loginBonusInviteOpen) return false;
+  _loginBonusInviteOpen = true;
+  try {
+    return await _showLoginBonusSignInInvite(context);
+  } finally {
+    _loginBonusInviteOpen = false;
+  }
+}
+
+Future<bool> _showLoginBonusSignInInvite(BuildContext context) async {
   final l10n = AppLocalizations.of(context)!;
+  var answered = false;
+  void answer(BuildContext dialogContext, bool value) {
+    if (answered) return;
+    answered = true;
+    Navigator.pop(dialogContext, value);
+  }
+
   return await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
@@ -26,12 +45,12 @@ Future<bool> showLoginBonusSignInInvite(BuildContext context) async {
           actions: [
             TextButton(
               key: const Key('loginBonusSignInInviteSkip'),
-              onPressed: () => Navigator.pop(dialogContext, false),
+              onPressed: () => answer(dialogContext, false),
               child: Text(l10n.loginBonusSignInInviteSkip),
             ),
             FilledButton(
               key: const Key('loginBonusSignInInviteSignIn'),
-              onPressed: () => Navigator.pop(dialogContext, true),
+              onPressed: () => answer(dialogContext, true),
               child: Text(l10n.loginBonusSignInInviteSignIn),
             ),
           ],

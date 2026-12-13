@@ -11,9 +11,33 @@ import 'community_error_text.dart';
 /// で何ができるか。この端末でログインを使えないときはその理由）。「Google
 /// アカウントを連携」を押したら真。作品広場を見るだけ・「自分の投稿」を
 /// 開くだけでは出さない。
+bool _confirmingGoogleSignIn = false;
+
 Future<bool> confirmGoogleSignIn(BuildContext context) async {
+  // A second press while the explanation is up must not stack a
+  // second copy (closing one would leave the other, for an account
+  // state that may already have changed).
+  if (_confirmingGoogleSignIn) return false;
+  _confirmingGoogleSignIn = true;
+  try {
+    return await _confirmGoogleSignIn(context);
+  } finally {
+    _confirmingGoogleSignIn = false;
+  }
+}
+
+Future<bool> _confirmGoogleSignIn(BuildContext context) async {
   final l10n = AppLocalizations.of(context)!;
   final auth = context.read<GoogleAuthService>();
+  // One answer only: a double tap on a button while the dialog is
+  // closing must not pop the screen underneath as well.
+  var answered = false;
+  void answer(BuildContext dialogContext, bool value) {
+    if (answered) return;
+    answered = true;
+    Navigator.pop(dialogContext, value);
+  }
+
   // SDK未対応の端末（Linuxなど）では、未設定のときと同じく連携できない
   // 旨を案内し、連携ボタンを無効にする。
   final signInAvailable = auth.isConfigured && !auth.googleSignInUnsupported;
@@ -47,14 +71,14 @@ Future<bool> confirmGoogleSignIn(BuildContext context) async {
                 FilledButton.icon(
                   key: const Key('communityGoogleSignInPromptConnect'),
                   onPressed: signInAvailable
-                      ? () => Navigator.pop(dialogContext, true)
+                      ? () => answer(dialogContext, true)
                       : null,
                   icon: const Icon(Icons.account_circle_outlined),
                   label: Text(l10n.communitySignInPromptConnect),
                 ),
                 const SizedBox(height: 8),
                 TextButton(
-                  onPressed: () => Navigator.pop(dialogContext, false),
+                  onPressed: () => answer(dialogContext, false),
                   child: Text(l10n.commonCancel),
                 ),
               ],

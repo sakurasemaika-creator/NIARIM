@@ -46,49 +46,60 @@ class CommunityPlazaMenuButton extends StatelessWidget {
   }
 }
 
+bool _plazaMenuOpen = false;
+
 Future<void> showCommunityPlazaMenu(
   BuildContext context, {
   required VoidCallback onMyWorks,
   required VoidCallback onMuteSettings,
   required VoidCallback onBlockedUsers,
-}) {
-  return showDialog<void>(
-    context: context,
-    builder: (dialogContext) => Align(
-      alignment: Alignment.topRight,
-      child: Padding(
-        padding: EdgeInsets.only(
-          top: MediaQuery.paddingOf(dialogContext).top + 52,
-          right: 12,
-          left: 12,
-          bottom: 12,
-        ),
-        child: Material(
-          key: const Key('communityPlazaMenu'),
-          borderRadius: BorderRadius.circular(24),
-          clipBehavior: Clip.antiAlias,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: 340,
-              // 高さの小さい画面（分割表示など）でも負にならないようにする。
-              // 負のmaxHeightは非正規化の制約として例外になる。
-              maxHeight:
-                  (MediaQuery.sizeOf(dialogContext).height -
-                          MediaQuery.paddingOf(dialogContext).top -
-                          76)
-                      .clamp(0.0, double.infinity),
-            ),
-            child: _PlazaMenuBody(
-              parentContext: context,
-              onMyWorks: onMyWorks,
-              onMuteSettings: onMuteSettings,
-              onBlockedUsers: onBlockedUsers,
+}) async {
+  // A double tap on the menu button must not stack two menus (closing
+  // one would reveal the other, possibly showing the previous
+  // account after a switch).
+  if (_plazaMenuOpen) return;
+  _plazaMenuOpen = true;
+  try {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Align(
+        alignment: Alignment.topRight,
+        child: Padding(
+          padding: EdgeInsets.only(
+            top: MediaQuery.paddingOf(dialogContext).top + 52,
+            right: 12,
+            left: 12,
+            bottom: 12,
+          ),
+          child: Material(
+            key: const Key('communityPlazaMenu'),
+            borderRadius: BorderRadius.circular(24),
+            clipBehavior: Clip.antiAlias,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: 340,
+                // 高さの小さい画面（分割表示など）でも負にならないようにする。
+                // 負のmaxHeightは非正規化の制約として例外になる。
+                maxHeight:
+                    (MediaQuery.sizeOf(dialogContext).height -
+                            MediaQuery.paddingOf(dialogContext).top -
+                            76)
+                        .clamp(0.0, double.infinity),
+              ),
+              child: _PlazaMenuBody(
+                parentContext: context,
+                onMyWorks: onMyWorks,
+                onMuteSettings: onMuteSettings,
+                onBlockedUsers: onBlockedUsers,
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  } finally {
+    _plazaMenuOpen = false;
+  }
 }
 
 class _PlazaMenuBody extends StatefulWidget {
@@ -109,6 +120,7 @@ class _PlazaMenuBody extends StatefulWidget {
 }
 
 class _PlazaMenuBodyState extends State<_PlazaMenuBody> {
+  bool _switchDialogOpen = false;
   int? _balance;
   String? _balanceAccountId;
 
@@ -136,6 +148,19 @@ class _PlazaMenuBodyState extends State<_PlazaMenuBody> {
   }
 
   Future<void> _switchAccount() async {
+    // A double tap on the account row must not stack two switch
+    // dialogs: the lower one would still name the previous account
+    // after a switch, and answering it could switch again.
+    if (_switchDialogOpen) return;
+    _switchDialogOpen = true;
+    try {
+      await _switchAccountOnce();
+    } finally {
+      _switchDialogOpen = false;
+    }
+  }
+
+  Future<void> _switchAccountOnce() async {
     final l10n = AppLocalizations.of(context)!;
     final auth = context.read<GoogleAuthService?>();
     final account = auth?.account;
@@ -146,6 +171,7 @@ class _PlazaMenuBodyState extends State<_PlazaMenuBody> {
     final name = account?.displayName?.trim().isNotEmpty == true
         ? account!.displayName!.trim()
         : (account?.email ?? '');
+    var answered = false;
     final add = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -179,7 +205,14 @@ class _PlazaMenuBodyState extends State<_PlazaMenuBody> {
             const SizedBox(height: 8),
             OutlinedButton.icon(
               key: const Key('communityPlazaAddAccountButton'),
-              onPressed: () => Navigator.of(dialogContext).pop(true),
+              onPressed: () {
+                // One answer only: a double tap while the dialog is
+                // closing must not also pop the menu underneath (the
+                // code below pops it once, on purpose).
+                if (answered) return;
+                answered = true;
+                Navigator.of(dialogContext).pop(true);
+              },
               icon: const Icon(Icons.add),
               label: Text(l10n.communityPlazaMenuAddAccount),
             ),

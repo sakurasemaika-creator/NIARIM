@@ -30,6 +30,7 @@ class MembershipBenefitsScreen extends StatefulWidget {
 }
 
 class _MembershipBenefitsScreenState extends State<MembershipBenefitsScreen> {
+  bool _accountActionBusy = false;
   String? _owner;
   CommunityApi? _api;
   Future<Map<String, dynamic>>? _state;
@@ -302,9 +303,34 @@ class _MembershipBenefitsScreenState extends State<MembershipBenefitsScreen> {
                 child: OutlinedButton.icon(
                   key: const Key('membershipSignOutButton'),
                   icon: const Icon(Icons.logout_outlined),
-                  onPressed: () async {
-                    await context.read<GoogleAuthService>().signOut();
-                  },
+                  // Disabled while an account action runs: a double
+                  // tap used to start a second sign-out, which the
+                  // auth service refuses with an unhandled error.
+                  onPressed: _accountActionBusy
+                      ? null
+                      : () async {
+                          // Checked synchronously, not only through
+                          // the disabled state: a second tap can be
+                          // delivered before the rebuild that
+                          // disables the button.
+                          if (_accountActionBusy) return;
+                          _accountActionBusy = true;
+                          setState(() {});
+                          final auth = context.read<GoogleAuthService>();
+                          final messenger = ScaffoldMessenger.of(context);
+                          final busyText = l10n.communityGoogleAccountBusy;
+                          try {
+                            await auth.signOut();
+                          } catch (error) {
+                            debugPrint('Sign-out failed: $error');
+                            messenger.showSnackBar(
+                              SnackBar(content: Text(busyText)),
+                            );
+                          } finally {
+                            _accountActionBusy = false;
+                            if (mounted) setState(() {});
+                          }
+                        },
                   label: messageText(l10n.membershipSignOut),
                 ),
               ),
@@ -317,15 +343,29 @@ class _MembershipBenefitsScreenState extends State<MembershipBenefitsScreen> {
                   key: const Key('membershipDeleteAccountButton'),
                   icon: const Icon(Icons.person_remove_outlined),
                   style: warningFilledButtonStyle(context),
-                  onPressed: () async {
-                    final confirmed = await showDialog<bool>(
-                      context: context,
-                      builder: (_) => const AccountDeletionConfirmDialog(),
-                    );
-                    if (confirmed == true && context.mounted) {
-                      await openAccountDeletionPage(context);
-                    }
-                  },
+                  // Disabled while an account action runs, so a
+                  // double tap cannot stack two deletion dialogs
+                  // (confirming both would open the page twice).
+                  onPressed: _accountActionBusy
+                      ? null
+                      : () async {
+                          if (_accountActionBusy) return;
+                          _accountActionBusy = true;
+                          setState(() {});
+                          try {
+                            final confirmed = await showDialog<bool>(
+                              context: context,
+                              builder: (_) =>
+                                  const AccountDeletionConfirmDialog(),
+                            );
+                            if (confirmed == true && context.mounted) {
+                              await openAccountDeletionPage(context);
+                            }
+                          } finally {
+                            _accountActionBusy = false;
+                            if (mounted) setState(() {});
+                          }
+                        },
                   label: messageText(l10n.membershipDeleteAccount),
                 ),
               ),

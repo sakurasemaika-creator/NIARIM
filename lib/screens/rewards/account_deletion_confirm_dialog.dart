@@ -123,7 +123,11 @@ class _AccountDeletionConfirmDialogState
               overflowSpacing: 8,
               children: [
                 TextButton(
-                  onPressed: () => Navigator.of(context).pop(false),
+                  onPressed: () {
+                    if (_closing) return;
+                    _closing = true;
+                    Navigator.of(context).pop(false);
+                  },
                   child: Text(
                     l10n.commonCancel,
                     style: TextStyle(shadows: cancelLabelShadows(context)),

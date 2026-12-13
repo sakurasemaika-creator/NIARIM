@@ -27,8 +27,9 @@ class AuthSessionGrant {
 /// Exchanges a Google ID token for a NIARIM session. Bound from
 /// app_bootstrap once the API client exists; the auth service itself does
 /// not know the API base URL.
-typedef AuthSessionExchanger =
-    Future<AuthSessionGrant> Function(String googleIdToken);
+typedef AuthSessionExchanger = Future<AuthSessionGrant> Function(
+  String googleIdToken,
+);
 
 /// Revokes a NIARIM session on the backend (explicit logout).
 typedef AuthSessionRevoker = Future<void> Function(String sessionToken);
@@ -37,13 +38,12 @@ typedef AuthSessionRevoker = Future<void> Function(String sessionToken);
 /// Google SDK account (after a restart). Injectable for tests; the default
 /// asks the platform implementation for the remembered account by id and
 /// email, so no account chooser is involved.
-typedef RememberedYoutubeTokenProvider =
-    Future<String?> Function(
-      List<String> scopes, {
-      required String accountId,
-      required String email,
-      required bool promptIfNecessary,
-    });
+typedef RememberedYoutubeTokenProvider = Future<String?> Function(
+  List<String> scopes, {
+  required String accountId,
+  required String email,
+  required bool promptIfNecessary,
+});
 
 /// Where the NIARIM session is kept between launches. Injectable for
 /// tests; the default is the platform secure storage (Android Keystore).
@@ -254,6 +254,18 @@ class GoogleAuthService extends ChangeNotifier {
   Future<void>? _sessionEstablishment;
   String? _sessionEstablishmentAccountId;
   DateTime? _lastSessionAttemptAt;
+
+  /// Session-store mutations run one at a time, in the order they were
+  /// requested. Without this, a slow write of the previous account's
+  /// session could land after logout's (or a switch's) clear and
+  /// resurrect that account on the next launch.
+  Future<void> _sessionStoreChain = Future<void>.value();
+
+  /// An ACCOUNT_ERASED answer that arrived while another account
+  /// operation (a YouTube consent, a sign-in) was running. Applied as
+  /// soon as that operation finishes, unless the account has changed
+  /// meanwhile (then the token no longer matches and it is dropped).
+  String? _pendingErasedToken;
 
   Future<void>? _initialization;
   bool _initialized = false;
@@ -496,7 +508,13 @@ class GoogleAuthService extends ChangeNotifier {
       );
       _session = session;
       try {
-        await _sessionStore.write(session.encode());
+        await _queueSessionStoreOp(() async {
+          // Signed out or switched while this write was queued: the
+          // stored value must stay cleared (or the new account's), so
+          // a stale session never comes back on the next launch.
+          if (!identical(_session, session) || _signedOutByUser) return;
+          await _sessionStore.write(session.encode());
+        });
       } on Object catch (error) {
         // The session still works for this process; persistence retries
         // on the next sign-in.
@@ -508,9 +526,16 @@ class GoogleAuthService extends ChangeNotifier {
     }
   }
 
+  Future<void> _queueSessionStoreOp(Future<void> Function() operation) {
+    final run = _sessionStoreChain.then((_) => operation());
+    // A failed mutation must not wedge the ones queued after it.
+    _sessionStoreChain = run.then((_) {}, onError: (Object _) {});
+    return run;
+  }
+
   Future<void> _clearStoredSession({String? revokeToken}) async {
     try {
-      await _sessionStore.clear();
+      await _queueSessionStoreOp(_sessionStore.clear);
     } on Object catch (error) {
       debugPrint('Could not clear the stored login session: $error');
     }
@@ -569,15 +594,20 @@ class GoogleAuthService extends ChangeNotifier {
     final user = _googleAccount;
     if (user == null) return null;
     await _ensureSession();
+    // Signed out or switched while establishing: this request was made
+    // for the previous account, so it gets no credential at all rather
+    // than the new account's.
+    if (_account?.id != user.id) return null;
     if (_session != null) return _session!.sessionToken;
     final original = user.authentication.idToken;
     final token = await _freshGoogleIdToken(user);
     if (token != null && token != original) {
       // Renewal produced a token the failed establishment did not have.
       await _ensureSession(force: true);
+      if (_account?.id != user.id) return null;
       if (_session != null) return _session!.sessionToken;
     }
-    return token;
+    return _account?.id == user.id ? token : null;
   }
 
   /// A Google ID token for [user], renewing it with lightweight
@@ -603,11 +633,20 @@ class GoogleAuthService extends ChangeNotifier {
       final user = _googleAccount;
       if (user != null && user.id == session.googleAccountId) {
         await _ensureSession(force: true);
+        if (_account?.id != user.id) return null;
         if (_session != null) return _session!.sessionToken;
         return _freshGoogleIdToken(user);
       }
-      _googleAccount = null;
-      _setIdentity(null);
+      // Only end the sign-in that was refused. If the user switched to
+      // another account while the stored session was being cleared,
+      // that new sign-in is not this refusal's to end, and the refused
+      // request must not be resent under it either.
+      if (_account?.id == session.googleAccountId) {
+        if (_googleAccount?.id == session.googleAccountId) {
+          _googleAccount = null;
+        }
+        _setIdentity(null);
+      }
       return null;
     }
     final user = _googleAccount;
@@ -615,8 +654,9 @@ class GoogleAuthService extends ChangeNotifier {
     final current = user.authentication.idToken;
     if (current == rejected) {
       final renewed = await _renewBackendIdToken(user);
-      if (renewed == null) return null;
+      if (renewed == null || _account?.id != user.id) return null;
       await _ensureSession(force: true);
+      if (_account?.id != user.id) return null;
       return _session?.sessionToken ?? renewed;
     }
     // Parallel requests might both have sent the same old token. Reuse the
@@ -788,12 +828,16 @@ class GoogleAuthService extends ChangeNotifier {
         // that account's consent, never an account chooser, and never
         // switches accounts. Failure is surfaced; the repair path is an
         // explicit logout and sign-in.
-        return _rememberedYoutubeTokenProvider(
+        final token = await _rememberedYoutubeTokenProvider(
           scopes,
           accountId: identity.id,
           email: identity.email,
           promptIfNecessary: promptIfNecessary,
         );
+        // The consent may have taken a while; if the account changed
+        // meanwhile, this token belongs to the previous account and
+        // must not be handed to a caller now acting for the new one.
+        return _account?.id == identity.id ? token : null;
       }
       if (!promptIfNecessary) return null;
       user = await _signInInteractivelyInternal();
@@ -805,7 +849,7 @@ class GoogleAuthService extends ChangeNotifier {
     if (authorization == null && promptIfNecessary) {
       authorization = await user.authorizationClient.authorizeScopes(scopes);
     }
-    return authorization?.accessToken;
+    return _account?.id == user.id ? authorization?.accessToken : null;
   });
 
   static Future<String?> _platformRememberedYoutubeToken(
@@ -853,7 +897,15 @@ class GoogleAuthService extends ChangeNotifier {
   Future<void> signOutDeletedAccount(String token) async {
     await _backendTokenRefresh;
     final identity = _account;
-    if (_disposed || identity == null || authOperationInProgress) return;
+    if (_disposed || identity == null) return;
+    if (_authOperationInProgress) {
+      // Dropping this would leave the erased account signed in (and
+      // its stored session ready to restore it on the next launch)
+      // until some later request happened to be refused again. Hold
+      // it and apply it when the running operation finishes.
+      _pendingErasedToken = token;
+      return;
+    }
     final isSessionToken = _session?.sessionToken == token;
     if (!isSessionToken &&
         _googleAccount?.authentication.idToken != token &&
@@ -904,6 +956,11 @@ class GoogleAuthService extends ChangeNotifier {
     } finally {
       _authOperationInProgress = false;
       notifyListeners();
+      final erased = _pendingErasedToken;
+      if (erased != null && !_disposed) {
+        _pendingErasedToken = null;
+        unawaited(signOutDeletedAccount(erased));
+      }
     }
   }
 

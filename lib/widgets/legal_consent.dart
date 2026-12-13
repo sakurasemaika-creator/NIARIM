@@ -66,8 +66,23 @@ Future<bool> ensureLegalConsent(BuildContext context) async {
 
 /// The question itself: what is asked and why, links to read both
 /// documents, and "Cancel" / "Agree and continue".
-class LegalConsentDialog extends StatelessWidget {
+class LegalConsentDialog extends StatefulWidget {
   const LegalConsentDialog({super.key});
+
+  @override
+  State<LegalConsentDialog> createState() => _LegalConsentDialogState();
+}
+
+class _LegalConsentDialogState extends State<LegalConsentDialog> {
+  bool _answered = false;
+
+  void _answer(bool value) {
+    // One answer only: a double tap while the dialog is closing must
+    // not pop the screen underneath as well.
+    if (_answered) return;
+    _answered = true;
+    Navigator.pop(context, value);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -111,12 +126,12 @@ class LegalConsentDialog extends StatelessWidget {
       actions: [
         TextButton(
           key: const Key('legalConsentCancel'),
-          onPressed: () => Navigator.pop(context, false),
+          onPressed: () => _answer(false),
           child: Text(l10n.commonCancel),
         ),
         FilledButton(
           key: const Key('legalConsentAgree'),
-          onPressed: () => Navigator.pop(context, true),
+          onPressed: () => _answer(true),
           child: Text(l10n.legalConsentAgree),
         ),
       ],

@@ -145,12 +145,27 @@ class NiarimApiClient {
     var transientAttempts = 0;
     var authRetryUsed = false;
     String? refreshedToken;
+    // The credential the first attempt went out with. A retry (after a
+    // lost response, or the one authorised resend) belongs to that
+    // account: if the user signed out or switched accounts while the
+    // request was in flight or backing off, the token provider now
+    // answers for somebody else, and resending would carry the first
+    // account's write (a posted work, a post reservation, a visibility
+    // change) out under the second account, or hand the second
+    // account's data to a caller still acting for the first. Stop
+    // instead; the caller can retry as the current account.
+    String? firstToken;
+    var firstAttempt = true;
 
     while (true) {
       final token =
           bearerToken ?? (authenticated ? await _tokenProvider() : null);
-      // A queued retry belongs to the session that made the original request.
-      if (refreshedToken != null && token != refreshedToken) {
+      if (firstAttempt) {
+        firstAttempt = false;
+        firstToken = token;
+      } else if (refreshedToken != null
+          ? token != refreshedToken
+          : token != firstToken) {
         throw lastError!;
       }
       try {
