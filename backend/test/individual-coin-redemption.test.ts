@@ -113,7 +113,10 @@ describe("fail closed individual benefit redemption",()=>{
   });
   it.each([
     ["canvasAds", ["allAds", "fullPremium"]],
-    ["allAds", ["fullPremium"]],
+    // All Ads also guards the placements it covers as read: one bought
+    // after this read must not run under All Ads unmoved.
+    ["allAds", ["fullPremium", "projectListAds", "canvasAds",
+      "timelineAds", "processingAds"]],
   ] as const)("checks what covers %s, unchanged, in the debit transaction", async (
     target, covering,
   ) => {

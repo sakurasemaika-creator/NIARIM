@@ -66,7 +66,9 @@ describe("independently gated annual Premium redemption",()=>{
       redeemed:true,costCoins:550000,duplicate:false,
     });
     const tx=send.mock.calls.find(([c])=>c instanceof TransactWriteCommand)?.[0] as TransactWriteCommand;
-    expect(tx.input.TransactItems).toHaveLength(5);
+    // Receipt, wallet, entitlement, user, history, plus a guard on each
+    // of the 11 covered entitlements as read (none exist here).
+    expect(tx.input.TransactItems).toHaveLength(16);
     expect(tx.input.TransactItems?.[0].Put?.Item?.months).toBe(12);
     expect(tx.input.TransactItems?.[1].Update?.ExpressionAttributeValues?.[":minus"])
       .toBe(-550000);

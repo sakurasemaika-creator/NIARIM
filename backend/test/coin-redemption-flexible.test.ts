@@ -79,7 +79,9 @@ describe("flexible Full Premium duration redemption",()=>{
       command instanceof TransactWriteCommand)?.[0] as TransactWriteCommand;
     expect(tx).toBeDefined();
     const writes=tx.input.TransactItems!;
-    expect(writes).toHaveLength(5);
+    // Receipt, wallet, entitlement, user, history, plus a guard on each
+    // of the 11 covered entitlements as read (none exist here).
+    expect(writes).toHaveLength(16);
     expect(writes[0].Put?.Item?.duration).toBe("hour");
     expect(writes[0].Put?.Item?.quantity).toBe(2);
     expect(writes[1].Update?.ExpressionAttributeValues?.[":minus"]).toBe(-18380);

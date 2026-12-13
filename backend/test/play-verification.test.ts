@@ -104,7 +104,10 @@ describe("Google Play purchase verification", () => {
       ([command]) => command instanceof TransactWriteCommand,
     )?.[0] as TransactWriteCommand;
     expect(tx).toBeInstanceOf(TransactWriteCommand);
-    expect(tx.input.TransactItems).toHaveLength(2);
+    // Token and user updates, plus a guard on each of the 12 covered
+    // Opal entitlements as read (none exist here), so an exchange
+    // committing after the read cannot slip an unshifted benefit in.
+    expect(tx.input.TransactItems).toHaveLength(14);
     const tokenUpdate = tx.input.TransactItems![0].Update;
     expect(tokenUpdate?.Key?.pk).toMatch(/^PLAY_PURCHASE#[a-f0-9]{64}$/);
     expect(tokenUpdate?.ConditionExpression).toContain("niarimUserId = :owner");
@@ -150,7 +153,8 @@ describe("Google Play purchase verification", () => {
     const tx = send.mock.calls.find(
       ([command]) => command instanceof TransactWriteCommand,
     )?.[0] as TransactWriteCommand;
-    const moves = tx.input.TransactItems!.slice(2).map(item => item.Update!);
+    const moves = tx.input.TransactItems!.slice(2)
+      .map(item => item.Update).filter(update => update !== undefined);
     expect(moves.map(m => m.Key!.sk)).toEqual(["ENTITLEMENT#fullPremium"]);
     const moved = moves[0].ExpressionAttributeValues![":expiry"] as number;
     // Ten days left, kept past the subscription's end.

@@ -234,4 +234,40 @@ void main() {
     expect((await second)['redeemed'], true);
     expect(api.attemptedIds, hasLength(1));
   });
+
+  test('switching accounts before the send debits neither account', () async {
+    // The request carries the signed-in account's token, taken when sent:
+    // a switch while the saved request was written must stop the send,
+    // keep the request for the confirming account, and reuse its UUID
+    // when that account confirms again.
+    final api = _FakeRedemptionApi();
+    const store = CoinRedemptionAttemptStore();
+    await expectLater(
+      store.redeem(
+        api: api,
+        accountId: 'accountA',
+        serverPriceVersion: 'v1-premium-month',
+        stillSignedIn: () => false,
+      ),
+      throwsStateError,
+    );
+    expect(api.attemptedIds, isEmpty);
+    final prefs = await SharedPreferences.getInstance();
+    expect(
+      prefs.getString('pending_coin_redemption_full_premium_v1_accountA'),
+      isNotNull,
+    );
+    final result = await store.redeem(
+      api: api,
+      accountId: 'accountA',
+      serverPriceVersion: 'v1-premium-month',
+      stillSignedIn: () => true,
+    );
+    expect(result['redeemed'], true);
+    expect(api.attemptedIds, hasLength(1));
+    expect(
+      prefs.getString('pending_coin_redemption_full_premium_v1_accountA'),
+      isNull,
+    );
+  });
 }

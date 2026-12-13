@@ -75,6 +75,7 @@ class IndividualCoinRedemptionAttemptStore {
     required String duration,
     required int quantity,
     required String serverPriceVersion,
+    bool Function()? stillSignedIn,
   }) async {
     if (accountId.isEmpty ||
         targets.isEmpty ||
@@ -97,6 +98,9 @@ class IndividualCoinRedemptionAttemptStore {
       throw StateError('Unresolved coin redemption request');
     }
     final completer = Completer<Map<String, dynamic>>();
+    // A failure with no second screen joined must not surface as an
+    // unhandled asynchronous error; joined callers still see it.
+    completer.future.ignore();
     _inFlight[accountId] = (signature: signature, future: completer.future);
     try {
       final result = await _redeem(
@@ -107,6 +111,7 @@ class IndividualCoinRedemptionAttemptStore {
         duration: duration,
         quantity: quantity,
         serverPriceVersion: serverPriceVersion,
+        stillSignedIn: stillSignedIn,
       );
       completer.complete(result);
       return result;
@@ -128,6 +133,7 @@ class IndividualCoinRedemptionAttemptStore {
     required String duration,
     required int quantity,
     required String serverPriceVersion,
+    bool Function()? stillSignedIn,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     final key = _key(accountId);
@@ -146,9 +152,8 @@ class IndividualCoinRedemptionAttemptStore {
         final savedId = existing['requestId'];
         final savedVersion = existing['priceVersion'];
         if (savedId is! String ||
-            !RegExp(
-              r'^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$',
-            ).hasMatch(savedId) ||
+            !RegExp(r'^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$')
+                .hasMatch(savedId) ||
             savedVersion is! String ||
             savedVersion.isEmpty) {
           throw StateError('Corrupt unresolved redemption metadata');
@@ -173,6 +178,13 @@ class IndividualCoinRedemptionAttemptStore {
       }),
     );
     if (!saved) throw StateError('Cannot persist redemption request');
+    // The request carries the signed-in account's token, taken when it is
+    // sent: switching accounts while the saved request was written must
+    // not debit the account switched to. The saved request stays for the
+    // account that confirmed the exchange.
+    if (stillSignedIn != null && !stillSignedIn()) {
+      throw StateError('Account changed before the redemption was sent');
+    }
     try {
       final result = await api.redeemSelectedBenefitCoins(
         targets: targets,

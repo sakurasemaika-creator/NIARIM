@@ -222,40 +222,64 @@ async function recordVerification(
       },
       ConsistentRead: true,
     }));
+    const rows = new Map<string, Record<string, unknown>>();
     for (const row of page.Items ?? []) {
-      const target = typeof row.sk === "string"
-        ? row.sk.slice("ENTITLEMENT#".length) : "";
-      // Every Opal entitlement the subscription covers: Full Premium, the
-      // single benefits and All Ads (coveredBy lists the latter two).
-      if (row.itemType !== "REWARD_ENTITLEMENT" || row.status !== "active" ||
-          !(target === "fullPremium" ||
-            (coveredBy("fullPremium") as readonly string[]).includes(target)) ||
-          !Number.isSafeInteger(row.expiresAtEpochMs)) {
-        continue;
+      if (typeof row.sk === "string") {
+        rows.set(row.sk.slice("ENTITLEMENT#".length), row);
       }
-      const since = row.activeSinceEpochMs;
-      const moved = movedPast({
-        expiresAtEpochMs: row.expiresAtEpochMs as number,
+    }
+    // Every Opal entitlement the subscription covers: Full Premium, the
+    // single benefits and All Ads (coveredBy lists the latter two).
+    for (const target of ["fullPremium", ...coveredBy("fullPremium")]) {
+      const row = rows.get(target);
+      const movable = row?.itemType === "REWARD_ENTITLEMENT" &&
+        (row.status === "active" || row.status === undefined) &&
+        Number.isSafeInteger(row.expiresAtEpochMs);
+      const since = row?.activeSinceEpochMs;
+      const moved = movable ? movedPast({
+        expiresAtEpochMs: row!.expiresAtEpochMs as number,
         ...(Number.isSafeInteger(since)
           ? { activeSinceEpochMs: since as number } : {}),
-      }, coveredFrom, gained);
-      if (moved === null) continue;
+      }, coveredFrom, gained) : null;
+      if (moved === null) {
+        // Not moved as read: it must still be as read when this commits.
+        // An exchange committing after the read above (the Play term not
+        // yet recorded, so it was allowed) would otherwise create a
+        // benefit that runs down under the subscription unshifted; the
+        // cancelled transaction is retried and shifts it then.
+        moves.push({ ConditionCheck: {
+          TableName: tableName(),
+          Key: Keys.rewardEntitlement(niarimUserId, target),
+          ConditionExpression: row === undefined
+            ? "attribute_not_exists(itemType)"
+            : Number.isSafeInteger(row.expiresAtEpochMs)
+              ? "expiresAtEpochMs = :expiry"
+              : "attribute_exists(itemType)",
+          ...(row !== undefined &&
+              Number.isSafeInteger(row.expiresAtEpochMs)
+            ? { ExpressionAttributeValues: {
+                ":expiry": row.expiresAtEpochMs,
+              } } : {}),
+        } });
+        continue;
+      }
       if (target === "fullPremium") coinPremiumExpiry = moved.expiresAtEpochMs;
       moves.push({
         Update: {
           TableName: tableName(),
           Key: Keys.rewardEntitlement(niarimUserId, target),
-          UpdateExpression: "SET expiresAtEpochMs = :expiry" +
+          UpdateExpression: "SET expiresAtEpochMs = :expiry, #status = :active" +
             (moved.activeSinceEpochMs === undefined
               ? "" : ", activeSinceEpochMs = :since"),
           ConditionExpression:
-            "itemType = :type AND #status = :active AND " +
+            "itemType = :type AND " +
+            "(attribute_not_exists(#status) OR #status = :active) AND " +
             "expiresAtEpochMs = :oldExpiry",
           ExpressionAttributeNames: { "#status": "status" },
           ExpressionAttributeValues: {
             ":type": "REWARD_ENTITLEMENT", ":active": "active",
             ":expiry": moved.expiresAtEpochMs,
-            ":oldExpiry": row.expiresAtEpochMs,
+            ":oldExpiry": row!.expiresAtEpochMs,
             ...(moved.activeSinceEpochMs === undefined
               ? {} : { ":since": moved.activeSinceEpochMs }),
           },

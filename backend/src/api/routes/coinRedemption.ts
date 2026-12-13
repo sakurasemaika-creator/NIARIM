@@ -201,28 +201,49 @@ export async function redeemCoins(event: APIGatewayProxyEventV2) {
   // what they had left past it (the owner's decision, 2026-12-01).
   const movedByTarget: Record<string, number> = {};
   const moves: object[] = [];
+  const coveredGuards: object[] = [];
   for (const covered of coveredBy("fullPremium")) {
     const span = spanOf(covered);
-    if (span === undefined || rows.get(covered)?.status !== "active") continue;
-    const moved = movedPast(span, planned.start,
-      planned.expiresAtEpochMs - planned.start);
-    if (moved === null) continue;
+    const moved = span === undefined ||
+        (rows.get(covered)?.status !== "active" &&
+         rows.get(covered)?.status !== undefined)
+      ? null
+      : movedPast(span, planned.start,
+          planned.expiresAtEpochMs - planned.start);
+    if (moved === null) {
+      // Not moved as read: it must still be as read when the debit
+      // commits. A single benefit bought after this read (its exchange
+      // committing first) would otherwise run under Full Premium and be
+      // consumed without ever being moved past it.
+      coveredGuards.push({ ConditionCheck: {
+        TableName: tableName(),
+        Key: Keys.rewardEntitlement(auth.niarimUserId, covered),
+        ConditionExpression: span === undefined
+          ? "attribute_not_exists(itemType)"
+          : "expiresAtEpochMs = :expiry",
+        ...(span === undefined ? {} : { ExpressionAttributeValues: {
+          ":expiry": span.expiresAtEpochMs,
+        } }),
+      } });
+      continue;
+    }
     movedByTarget[covered] = moved.expiresAtEpochMs;
     moves.push({
       Update: {
         TableName: tableName(),
         Key: Keys.rewardEntitlement(auth.niarimUserId, covered),
-        UpdateExpression: "SET expiresAtEpochMs = :expiry" +
+        UpdateExpression: "SET expiresAtEpochMs = :expiry, #status = :active" +
           (moved.activeSinceEpochMs === undefined
             ? "" : ", activeSinceEpochMs = :since"),
         ConditionExpression:
-          "itemType = :type AND #status = :active AND " +
+          "itemType = :type AND " +
+          "(attribute_not_exists(#status) OR #status = :active) AND " +
           "expiresAtEpochMs = :oldExpiry",
         ExpressionAttributeNames: { "#status": "status" },
         ExpressionAttributeValues: {
           ":type": "REWARD_ENTITLEMENT", ":active": "active",
           ":expiry": moved.expiresAtEpochMs,
-          ":oldExpiry": span.expiresAtEpochMs,
+          ":oldExpiry": span!.expiresAtEpochMs,
           ...(moved.activeSinceEpochMs === undefined
             ? {} : { ":since": moved.activeSinceEpochMs }),
         },
@@ -322,6 +343,7 @@ export async function redeemCoins(event: APIGatewayProxyEventV2) {
           },
         },
         ...moves,
+        ...coveredGuards,
         {
           Put: {
             TableName: tableName(),

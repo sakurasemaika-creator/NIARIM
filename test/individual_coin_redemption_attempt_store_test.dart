@@ -59,6 +59,7 @@ Future<Map<String, dynamic>> _redeem(
   List<String> targets = const ['toneCurve'],
   String duration = 'hour',
   int quantity = 1,
+  bool Function()? stillSignedIn,
 }) => const IndividualCoinRedemptionAttemptStore().redeem(
   api: api,
   accountId: 'account',
@@ -66,6 +67,7 @@ Future<Map<String, dynamic>> _redeem(
   duration: duration,
   quantity: quantity,
   serverPriceVersion: 'v-current',
+  stillSignedIn: stillSignedIn,
 );
 
 void main() {
@@ -187,5 +189,20 @@ void main() {
     expect((await first)['redeemed'], true);
     expect((await second)['redeemed'], true);
     expect(api.attemptedIds, hasLength(1));
+  });
+
+  test('switching accounts before the send debits neither account', () async {
+    final api = _FakeSelectedApi();
+    await expectLater(
+      _redeem(api, stillSignedIn: () => false),
+      throwsStateError,
+    );
+    expect(api.attemptedIds, isEmpty);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(_key), isNotNull);
+    final result = await _redeem(api, stillSignedIn: () => true);
+    expect(result['redeemed'], true);
+    expect(api.attemptedIds, hasLength(1));
+    expect(prefs.getString(_key), isNull);
   });
 }

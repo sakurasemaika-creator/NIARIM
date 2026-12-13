@@ -237,7 +237,9 @@ export async function redeemIndividualCoins(
     const coveringEnds:number[]=[];
     for (const covering of coveringOf(target as ScheduledEntitlement)) {
       const span=spanOf(covering);
-      if (span!==undefined && rows.get(covering)?.status==="active") {
+      if (span!==undefined &&
+          (rows.get(covering)?.status==="active" ||
+           rows.get(covering)?.status===undefined)) {
         coveringEnds.push(span.expiresAtEpochMs);
       }
       guard(covering);
@@ -254,10 +256,20 @@ export async function redeemIndividualCoins(
     // What this benefit covers keeps the time it had left after this one.
     for (const covered of coveredBy(target as ScheduledEntitlement)) {
       const span=spanOf(covered);
-      if (span===undefined||rows.get(covered)?.status!=="active") continue;
-      const moved=movedPast(span,planned.start,
-        planned.expiresAtEpochMs-planned.start);
-      if (moved===null) continue;
+      const moved=span===undefined||
+          (rows.get(covered)?.status!=="active" &&
+           rows.get(covered)?.status!==undefined)
+        ? null
+        : movedPast(span,planned.start,
+            planned.expiresAtEpochMs-planned.start);
+      if (moved===null) {
+        // Not moved as read: it must still be as read when the debit
+        // commits. A placement bought after this read (its own exchange
+        // committing first) would otherwise run under All Ads and be
+        // consumed without ever being moved past it.
+        guard(covered);
+        continue;
+      }
       movedByTarget[covered]=moved.expiresAtEpochMs;
       update(covered,moved,span,false);
     }

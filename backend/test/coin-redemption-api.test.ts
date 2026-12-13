@@ -135,7 +135,9 @@ describe("fail-closed one-month full Premium coin redemption", () => {
     const tx = send.mock.calls.find(([x]) => x instanceof TransactWriteCommand)?.[0] as TransactWriteCommand;
     expect(tx).toBeInstanceOf(TransactWriteCommand);
     const rows = tx.input.TransactItems!;
-    expect(rows).toHaveLength(5);
+    // Receipt, wallet, entitlement, user, history, plus a guard on each
+    // of the 11 covered entitlements as read (none exist here).
+    expect(rows).toHaveLength(16);
     expect(rows[0].Put?.Item?.pk).toBe("USER#Nverified-account");
     expect(rows[1].Update?.Key?.sk).toBe("COIN_WALLET");
     expect(rows[1].Update?.ConditionExpression).toContain("balanceCoins >= :price");
@@ -149,8 +151,11 @@ describe("fail-closed one-month full Premium coin redemption", () => {
     expect(rows[3].Update?.ConditionExpression).toContain("playPremiumExpiresAtEpochMs");
     expect(rows[3].Update?.ConditionExpression)
       .not.toContain("playPremiumVerifiedUntilEpochMs");
-    expect(rows[4].Put?.Item?.source).toBe("coin-redemption");
-    expect(rows[4].Put?.Item?.deltaCoins).toBe(-55000);
+    // The 11 covered-entitlement guards sit before the history row.
+    expect(rows.slice(4, 15).every(row =>
+      row.ConditionCheck?.Key?.sk?.startsWith("ENTITLEMENT#"))).toBe(true);
+    expect(rows[15].Put?.Item?.source).toBe("coin-redemption");
+    expect(rows[15].Put?.Item?.deltaCoins).toBe(-55000);
   });
 
   it("extends an existing coin-funded Premium without mixing an active Play purchase", async () => {

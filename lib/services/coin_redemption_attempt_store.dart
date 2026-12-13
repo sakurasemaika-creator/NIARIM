@@ -54,6 +54,7 @@ class CoinRedemptionAttemptStore {
     int months = 1,
     String? duration,
     int? quantity,
+    bool Function()? stillSignedIn,
   }) async {
     final unit = duration ?? 'month';
     final amount = quantity ?? months;
@@ -76,6 +77,9 @@ class CoinRedemptionAttemptStore {
       throw StateError('Unresolved coin redemption request');
     }
     final completer = Completer<Map<String, dynamic>>();
+    // A failure with no second screen joined must not surface as an
+    // unhandled asynchronous error; joined callers still see it.
+    completer.future.ignore();
     _inFlight[accountId] = (signature: signature, future: completer.future);
     try {
       final result = await _redeem(
@@ -84,6 +88,7 @@ class CoinRedemptionAttemptStore {
         serverPriceVersion: serverPriceVersion,
         unit: unit,
         amount: amount,
+        stillSignedIn: stillSignedIn,
       );
       completer.complete(result);
       return result;
@@ -103,6 +108,7 @@ class CoinRedemptionAttemptStore {
     required String serverPriceVersion,
     required String unit,
     required int amount,
+    bool Function()? stillSignedIn,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     final key = _key(accountId, unit, amount);
@@ -119,9 +125,8 @@ class CoinRedemptionAttemptStore {
         final savedId = saved['requestId'];
         final savedVersion = saved['version'];
         if (savedId is! String ||
-            !RegExp(
-              r'^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$',
-            ).hasMatch(savedId) ||
+            !RegExp(r'^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$')
+                .hasMatch(savedId) ||
             savedVersion is! String ||
             savedVersion.isEmpty) {
           throw StateError('Corrupt unresolved redemption metadata');
@@ -141,6 +146,13 @@ class CoinRedemptionAttemptStore {
       jsonEncode({'requestId': requestId, 'version': version}),
     );
     if (!stored) throw StateError('Cannot persist the redemption request');
+    // The request carries the signed-in account's token, taken when it is
+    // sent: switching accounts while the saved request was written must
+    // not debit the account switched to. The saved request stays for the
+    // account that confirmed the exchange.
+    if (stillSignedIn != null && !stillSignedIn()) {
+      throw StateError('Account changed before the redemption was sent');
+    }
 
     try {
       final response = unit == 'month' && (amount == 1 || amount == 12)
