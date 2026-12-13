@@ -555,8 +555,10 @@ class FilterService extends ChangeNotifier {
     // Sliders and other quick edits keep their usual write timing. Wait for
     // them before saving a named snapshot, and hold later writes until its
     // success or failure has been reflected in the service.
-    final write = Future.wait<void>([?_lastStateWrite, ?_pendingPresetWrite])
-        .then((_) => _saveSettingsPreset(source, name, overwrite: overwrite));
+    final write = Future.wait<void>([
+      ?_lastStateWrite,
+      ?_pendingPresetWrite,
+    ]).then((_) => _saveSettingsPreset(source, name, overwrite: overwrite));
     late final Future<void> settled;
     settled = _settled(write).whenComplete(() {
       if (identical(_pendingPresetWrite, settled)) _pendingPresetWrite = null;
