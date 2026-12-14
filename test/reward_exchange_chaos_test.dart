@@ -110,11 +110,10 @@ void main() {
       final premium = PremiumService()..bindGoogleAuth(auth);
       final community = CommunityService(api: api);
       final settings = SettingsService();
-      addTearDown(client.close);
-      addTearDown(community.dispose);
-      addTearDown(settings.dispose);
-      addTearDown(auth.dispose);
-      addTearDown(premium.dispose);
+      // Services are disposed at the end of the test body, not in
+      // addTearDown: PremiumService holds a coin-benefit expiry timer
+      // (toneCurve ends in two days) that flutter_test checks for
+      // before tear-downs run.
       await tester.pumpWidget(
         MultiProvider(
           providers: [
@@ -250,6 +249,11 @@ void main() {
         findsOneWidget,
       );
       await tester.pumpWidget(const SizedBox.shrink());
+      premium.dispose();
+      settings.dispose();
+      community.dispose();
+      auth.dispose();
+      client.close();
     },
   );
 }

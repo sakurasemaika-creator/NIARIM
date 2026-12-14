@@ -269,11 +269,28 @@ class HomeClipboardHarness {
   /// 一覧の上に重なるので、文字の大きい韓国語・中国語（行の高さが
   /// 大きく、知らせが背高になる）では、フォルダのカードの名前の真ん中が
   /// 知らせの下に入って押せなかった。カードを押す前に閉じる。
+  ///
+  /// 1回隠すだけでは足りない。切り取りの知らせが出ている間にゴミ箱へ
+  /// 移すと、ゴミ箱の知らせは後から出てきて（順番待ち・保存の完了待ち）、
+  /// 隠した切り取りの知らせと入れ替わってカードを覆い直す（韓国語・
+  /// 中国語の文字2倍でフォルダを開けず、貼り付け先がルートになって
+  /// 結果の件数が変わっていた）。順番待ちも含めて下げ、知らせが
+  /// 無くなるまで繰り返す。本物の読み書きの完了で後から来る知らせも
+  /// 拾えるよう、settleIoを挟む。
   Future<void> dismissNotice() async {
-    ScaffoldMessenger.of(
-      tester.element(find.byType(HomeScreen)),
-    ).hideCurrentSnackBar();
-    await settle();
+    for (var i = 0; i < 20; i++) {
+      ScaffoldMessenger.of(
+        tester.element(find.byType(HomeScreen)),
+      ).clearSnackBars();
+      await settleIo(2);
+      await settle();
+      if (find.byType(SnackBar).evaluate().isEmpty) return;
+    }
+    expect(
+      find.byType(SnackBar),
+      findsNothing,
+      reason: 'the notice never went away',
+    );
   }
 
   Future<void> showTab(int index) async {

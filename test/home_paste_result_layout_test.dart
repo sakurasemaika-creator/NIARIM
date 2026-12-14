@@ -53,6 +53,11 @@ void main() {
           file.renameSync('${file.path}.aside');
           Directory(file.path).createSync();
           File('${file.path}/keep').writeAsStringSync('x');
+          // ゴミ箱の知らせが出るまで待ってから閉じる（出る前に閉じると、
+          // 後から出た知らせがフォルダのカードを覆い、開けなくなる）。
+          await home.waitFor(
+            () => home.snackText() == home.l10n.homeMovedToTrashSnackbar(1),
+          );
           await home.dismissNotice();
           await tester.tap(home.card('box'));
           await home.settleIo(3);
