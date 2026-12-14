@@ -15,6 +15,12 @@ on:
     branches: [dev_branch]
     paths:
       - ".github/workflows/flutter-readiness-full-check.yml"
+      - "lib/l10n/**"
+      - "lib/config/font_fallback.dart"
+      - "assets/fonts/**"
+      - "tool/build_fallback_fonts.py"
+      - "pubspec.yaml"
+      - "pubspec.lock"
       - "scripts/verify_google_play_merged_manifest.py"
       - "android/app/build.gradle.kts"
       - "android/app/src/main/AndroidManifest.xml"
