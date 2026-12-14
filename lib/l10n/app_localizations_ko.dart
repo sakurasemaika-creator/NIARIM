@@ -1781,7 +1781,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get helpGrievanceOfficerDesc =>
-      '작품 광장의 작품·댓글 등 콘텐츠에 대한 고충은 앱 내 신고 기능을 이용하거나, 고충 처리 담당자 Mizuki Nakura(名倉瑞月)에게 support@miranima-studio.com으로 이메일을 보내 주세요. 대상 작품명 또는 URL과 고충 사유를 적어 주세요. 접수 후 24시간 이내에 접수 확인을 하고, 7일 이내에 처리 결과를 알려 드립니다.';
+      '작품 광장의 작품·댓글 등 콘텐츠에 대한 고충은 앱 내 신고 기능을 이용하거나, 고충 처리 담당자 Mizuki Nakura에게 support@miranima-studio.com으로 이메일을 보내 주세요. 대상 작품명 또는 URL과 고충 사유를 적어 주세요. 접수 후 24시간 이내에 접수 확인을 하고, 7일 이내에 처리 결과를 알려 드립니다.';
 
   @override
   String get helpWatermarkEntryTitle => '워터마크';
@@ -6865,7 +6865,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get privacyPolicyArt1Body =>
-      '본 개인정보처리방침(이하 “본 방침”이라 합니다)은 본 앱 “NIARIM”(이하 “본 앱”이라 합니다)에서의 정보 취급에 대해 정하는 것입니다. 본 방침에서 “개발자”란 본 앱의 제공자를 말합니다. 개발자는 Mizuki Nakura(名倉瑞月)입니다. 개발자의 주소는 제9조의 창구로 요청하시면 지체 없이 알려 드립니다. 본 앱의 전반적인 이용 조건에 대해서는 별도로 “이용약관·라이선스” 화면을 확인해 주십시오.';
+      '본 개인정보처리방침(이하 “본 방침”이라 합니다)은 본 앱 “NIARIM”(이하 “본 앱”이라 합니다)에서의 정보 취급에 대해 정하는 것입니다. 본 방침에서 “개발자”란 본 앱의 제공자를 말합니다. 개발자는 Mizuki Nakura입니다. 개발자의 주소는 제9조의 창구로 요청하시면 지체 없이 알려 드립니다. 본 앱의 전반적인 이용 조건에 대해서는 별도로 “이용약관·라이선스” 화면을 확인해 주십시오.';
 
   @override
   String get privacyPolicyArt2Title => '제2조(본 앱이 취득하지 않는 데이터)';
