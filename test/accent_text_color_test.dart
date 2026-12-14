@@ -84,7 +84,15 @@ void main() {
       ]) {
         expect(style.foregroundColor!.resolve({}), text);
       }
-      expect(theme.snackBarTheme.actionTextColor, text);
+      // トーストは「YouTubeでみる」ボタンと同じカラーリング（2026-12-14）：
+      // 下地は差し色、文・操作ボタン・閉じるボタンはボタンの文字色。
+      expect(theme.snackBarTheme.backgroundColor, preset.accentColor);
+      expect(
+        theme.snackBarTheme.contentTextStyle?.color,
+        preset.buttonTextColor,
+      );
+      expect(theme.snackBarTheme.actionTextColor, preset.buttonTextColor);
+      expect(theme.snackBarTheme.closeIconColor, preset.buttonTextColor);
       // 塗り（下線・FAB）は差し色のまま。
       expect(theme.tabBarTheme.indicatorColor, preset.accentColor);
       expect(theme.colorScheme.primary, preset.accentColor);

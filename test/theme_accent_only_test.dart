@@ -92,9 +92,11 @@ void main() {
     };
   }
 
-  // 差し色の役目：塗り（primary）と、差し色から作る淡い色。
+  // 差し色の役目：塗り（primary）と、差し色から作る淡い色。トースト
+  // （SnackBar）の下地も「YouTubeでみる」ボタンと同じ差し色（2026-12-14）。
   const accentRoles = {
     'primary',
+    'snackBar',
     'primaryContainer',
     'primaryFixed',
     'primaryFixedDim',

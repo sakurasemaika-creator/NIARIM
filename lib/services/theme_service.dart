@@ -1377,7 +1377,13 @@ class ThemeService extends ChangeNotifier {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: popupColor,
+        // アプリ内全てのトーストは、「YouTubeでみる」ボタン（FilledButton）
+        // と同じカラーリングにする（所有者の指定、2026-12-14）。下地は
+        // 差し色（colorScheme.primary＝accentColorをパネルの上で不透明化
+        // した色）、文字はボタンの文字色（colorScheme.onPrimary＝
+        // buttonTextColor）。固定のピンクは直書きせずテーマから引くので、
+        // カスタムテーマでもそのテーマのボタンと同じ色になる。
+        backgroundColor: accentColor,
         // Target only the heavy black SnackBar shadow without flattening
         // unrelated raised surfaces or other dialogs.
         elevation: 0,
@@ -1390,16 +1396,13 @@ class ThemeService extends ChangeNotifier {
         // （textTheme.bodyMedium＝白光明朝）を土台にして色だけ上書きする。
         // 操作ボタン（「元に戻す」等）はlabelLargeで描かれ、小さく、
         // くらむぼんの太字だと潰れるので白光明朝のまま（ユーザー指定）。
-        // 下地はポップアップの色（メニューの背景色）なので、文はメニューの
-        // 文字色（本文の文字色だと、メニューを暗く・本文の文字を暗くした
-        // テーマで読めなかった）。閉じるボタンも同じ。
-        contentTextStyle: textTheme.bodyMedium?.copyWith(color: menuForeground),
-        closeIconColor: menuForeground,
-        // 操作ボタン（「元に戻す」等）の色。Material3の既定は暗い下地向けの
-        // inversePrimaryで、このアプリのSnackBarは下地がポップアップの色
-        // （明るいテーマでは白に近い）なので、ほとんど見えなかった。
-        // ダイアログの文字ボタンと同じ色にする。
-        actionTextColor: accentText,
+        // 下地は差し色なので、文・閉じるボタン・操作ボタンはすべて
+        // 「YouTubeでみる」ボタンと同じボタンの文字色にする。
+        contentTextStyle: textTheme.bodyMedium?.copyWith(
+          color: preset.buttonTextColor,
+        ),
+        closeIconColor: preset.buttonTextColor,
+        actionTextColor: preset.buttonTextColor,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radius),
         ),
