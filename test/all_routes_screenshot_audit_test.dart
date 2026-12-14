@@ -40,7 +40,12 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('全主要ルートを本番Routerで巡回し実画面PNGとFlutter例外を監査する', (tester) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({
+      // This is a layout and route audit, not a first-use tutorial test.
+      // Suppress the transparent first-use barrier so screenshots show the
+      // actual toolbar/panel controls instead of a coach mark covering them.
+      firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
+    });
     FilePicker.platform = _FakeFilePicker();
     final tempDir = Directory.systemTemp.createTempSync('niarim_all_routes_');
     const pathChannel = MethodChannel('plugins.flutter.io/path_provider');
