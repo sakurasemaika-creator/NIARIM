@@ -1819,6 +1819,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Rankings are based on the number of new bookmarks added during each period. Daily runs from 00:00 to 24:00 Japan time, weekly from Monday 00:00 to Sunday 24:00, monthly from 00:00 on the 1st to 24:00 on the last day of the month, and yearly from 00:00 on January 1 to 24:00 on December 31. Rankings update in real time as bookmarks are added, and are finalized at the end of each period. Missions are judged using these finalized rankings. All-time is the total number of bookmarks ever received, and recommendations are counted all-time only.';
 
   @override
+  String get helpGrievanceOfficerTitle => 'Grievance Officer';
+
+  @override
+  String get helpGrievanceOfficerDesc =>
+      'For complaints about works, comments, or other content in the Work Plaza, use the in-app report feature or email the Grievance Officer, Mizuki Nagura, at support@miranima-studio.com. Please include the title or URL of the work and the reason for your complaint. We will acknowledge receipt within 24 hours and let you know the outcome within 7 days.';
+
+  @override
   String get helpWatermarkEntryTitle => 'Watermark';
 
   @override
@@ -7127,7 +7134,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyPolicyArt1Body =>
-      'This Privacy Policy (the “Policy”) sets out how information is handled in the app “NIARIM” (the “App”). In this Policy, the “developer” means the provider of the App. Upon request to the contact point in Article 9, the developer will promptly provide its name and address. For the general terms of use of the App, please refer separately to the “Terms & Licenses” screen.';
+      'This Privacy Policy (the “Policy”) sets out how information is handled in the app “NIARIM” (the “App”). In this Policy, the “developer” means the provider of the App. The developer is Mizuki Nagura. Upon request to the contact point in Article 9, the developer will promptly provide its address. For the general terms of use of the App, please refer separately to the “Terms & Licenses” screen.';
 
   @override
   String get privacyPolicyArt2Title =>

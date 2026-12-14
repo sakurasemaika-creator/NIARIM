@@ -3267,6 +3267,18 @@ abstract class AppLocalizations {
   /// **'ランキングは、その期間に新しく付いたブックマークの数で順位が決まります。デイリーは日本時間の0時から24時、週間は月曜0時から日曜24時、月間は1日0時から月末24時、年間は1月1日0時から12月31日24時までです。期間中はブックマークが付くたびに順位が入れ替わり、期間が終わった時点の順位で確定します。ミッションの判定も、この確定した順位で行います。累計は全期間のブックマーク数の合計で、おすすめ数は累計のみです。'**
   String get helpRankingPeriodDesc;
 
+  /// No description provided for @helpGrievanceOfficerTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'苦情担当者（Grievance Officer）'**
+  String get helpGrievanceOfficerTitle;
+
+  /// No description provided for @helpGrievanceOfficerDesc.
+  ///
+  /// In ja, this message translates to:
+  /// **'作品広場の投稿・コメントなどに関する苦情は、アプリ内の通報機能、または苦情担当者 Mizuki Nagura（名倉瑞月）宛てに support@miranima-studio.com へメールでお知らせください。対象の作品名またはURLと、苦情の理由を書いてください。受付から24時間以内に受付確認を行い、7日以内に対応結果をお知らせします。'**
+  String get helpGrievanceOfficerDesc;
+
   /// No description provided for @helpWatermarkEntryTitle.
   ///
   /// In ja, this message translates to:
@@ -12252,7 +12264,7 @@ abstract class AppLocalizations {
   /// No description provided for @privacyPolicyArt1Body.
   ///
   /// In ja, this message translates to:
-  /// **'このプライバシーポリシー（以下「本ポリシー」といいます。）は、本アプリ「NIARIM」（以下「本アプリ」といいます。）における情報の取扱いについて定めるものです。本ポリシーにおいて「開発者」とは、本アプリの提供者をいいます。開発者の氏名または名称および住所は、第9条の窓口へご請求いただければ遅滞なくお知らせします。本アプリの利用条件全般については別途「利用規約・ライセンス」画面をご確認ください。'**
+  /// **'このプライバシーポリシー（以下「本ポリシー」といいます。）は、本アプリ「NIARIM」（以下「本アプリ」といいます。）における情報の取扱いについて定めるものです。本ポリシーにおいて「開発者」とは、本アプリの提供者をいいます。開発者はMizuki Nagura（名倉瑞月）です。開発者の住所は、第9条の窓口へご請求いただければ遅滞なくお知らせします。本アプリの利用条件全般については別途「利用規約・ライセンス」画面をご確認ください。'**
   String get privacyPolicyArt1Body;
 
   /// No description provided for @privacyPolicyArt2Title.

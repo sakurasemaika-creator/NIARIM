@@ -1849,6 +1849,14 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les classements sont basés sur le nombre de nouveaux favoris ajoutés pendant chaque période. Le classement quotidien va de 00 h 00 à 24 h 00 (heure du Japon), l’hebdomadaire du lundi 00 h 00 au dimanche 24 h 00, le mensuel du 1er à 00 h 00 au dernier jour du mois à 24 h 00, et l’annuel du 1er janvier à 00 h 00 au 31 décembre à 24 h 00. Les classements évoluent en temps réel à chaque nouveau favori et sont figés à la fin de chaque période. Les missions sont jugées sur ces classements finaux. Le total cumule tous les favoris reçus, et les reposts ne sont comptées qu’en total.';
 
   @override
+  String get helpGrievanceOfficerTitle =>
+      'Responsable des réclamations (Grievance Officer)';
+
+  @override
+  String get helpGrievanceOfficerDesc =>
+      'Pour toute réclamation concernant une œuvre, un commentaire ou un autre contenu de la Galerie des œuvres, utilisez la fonction de signalement dans l’application ou écrivez à la responsable des réclamations, Mizuki Nagura, à support@miranima-studio.com. Indiquez le titre ou l’URL de l’œuvre et le motif de votre réclamation. Nous accuserons réception sous 24 heures et vous communiquerons le résultat sous 7 jours.';
+
+  @override
   String get helpWatermarkEntryTitle => 'Filigrane';
 
   @override
@@ -7242,7 +7250,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get privacyPolicyArt1Body =>
-      'La présente politique de confidentialité (la « Politique ») décrit la manière dont les informations sont traitées dans l’application « NIARIM » (l’« Application »). Dans la présente Politique, le « développeur » désigne le fournisseur de l’Application. Sur demande adressée au point de contact de l’article 9, le développeur communique sans délai son nom et son adresse. Pour les conditions générales d’utilisation de l’Application, veuillez vous référer séparément à l’écran « Conditions et licences ».';
+      'La présente politique de confidentialité (la « Politique ») décrit la manière dont les informations sont traitées dans l’application « NIARIM » (l’« Application »). Dans la présente Politique, le « développeur » désigne le fournisseur de l’Application. Le développeur est Mizuki Nagura. Sur demande adressée au point de contact de l’article 9, le développeur communique sans délai son adresse. Pour les conditions générales d’utilisation de l’Application, veuillez vous référer séparément à l’écran « Conditions et licences ».';
 
   @override
   String get privacyPolicyArt2Title =>

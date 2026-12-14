@@ -552,6 +552,12 @@ class _HelpScreenState extends State<HelpScreen>
       description: l10n.helpRankingPeriodDesc,
       category: l10n.helpCategoryCommunity,
     ),
+    _HelpEntry(
+      topicKey: '苦情担当者',
+      title: l10n.helpGrievanceOfficerTitle,
+      description: l10n.helpGrievanceOfficerDesc,
+      category: l10n.helpCategoryCommunity,
+    ),
 
     // ── プレミアム ──────────────────────────────────────────
     _HelpEntry(

@@ -1744,6 +1744,13 @@ class AppLocalizationsZh extends AppLocalizations {
       '排行榜按每个期间内新增的收藏数决定名次。每日为日本时间0时至24时，每周为周一0时至周日24时，每月为1日0时至月末24时，每年为1月1日0时至12月31日24时。期间内每新增一个收藏，名次都会实时变化，并在期间结束时确定最终名次。任务判定也以这一最终名次为准。累计为全部期间的收藏总数，推荐数只有累计。';
 
   @override
+  String get helpGrievanceOfficerTitle => '投诉处理负责人（Grievance Officer）';
+
+  @override
+  String get helpGrievanceOfficerDesc =>
+      '如对作品广场中的作品、评论等内容有投诉，请使用应用内的举报功能，或发送邮件至投诉处理负责人 Mizuki Nagura（名倉瑞月）：support@miranima-studio.com。请写明作品名称或URL以及投诉理由。我们将在收到后24小时内确认受理，并在7天内告知处理结果。';
+
+  @override
   String get helpWatermarkEntryTitle => '水印';
 
   @override
@@ -6738,7 +6745,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get privacyPolicyArt1Body =>
-      '本隐私政策（以下称“本政策”）规定了本应用“NIARIM”（以下称“本应用”）中信息的处理方式。本政策中的“开发者”是指本应用的提供者。如通过第9条所述窗口提出请求，开发者将及时告知其姓名或名称及地址。有关本应用使用条件的整体内容，请另行参阅“使用条款、许可”页面。';
+      '本隐私政策（以下称“本政策”）规定了本应用“NIARIM”（以下称“本应用”）中信息的处理方式。本政策中的“开发者”是指本应用的提供者。开发者为 Mizuki Nagura（名倉瑞月）。如通过第9条所述窗口提出请求，开发者将及时告知其地址。有关本应用使用条件的整体内容，请另行参阅“使用条款、许可”页面。';
 
   @override
   String get privacyPolicyArt2Title => '第2条（本应用不会获取的数据）';
@@ -14325,6 +14332,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '排行榜依每個期間內新增的書籤數決定名次。每日為日本時間0時至24時，每週為週一0時至週日24時，每月為1日0時至月末24時，每年為1月1日0時至12月31日24時。期間內每新增一個書籤，名次都會即時變化，並在期間結束時確定最終名次。任務判定也以這一最終名次為準。累計為全部期間的書籤總數，推薦數只有累計。';
 
   @override
+  String get helpGrievanceOfficerTitle => '申訴處理負責人（Grievance Officer）';
+
+  @override
+  String get helpGrievanceOfficerDesc =>
+      '如對作品廣場中的作品、留言等內容有申訴，請使用應用程式內的檢舉功能，或寄送電子郵件至申訴處理負責人 Mizuki Nagura（名倉瑞月）：support@miranima-studio.com。請寫明作品名稱或URL以及申訴理由。我們將在收到後24小時內確認受理，並在7天內告知處理結果。';
+
+  @override
   String get helpWatermarkEntryTitle => '浮水印';
 
   @override
@@ -19319,7 +19333,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get privacyPolicyArt1Body =>
-      '本隱私權政策（以下稱「本政策」）規定本應用程式「NIARIM」（以下稱「本應用程式」）就資訊之處理方式。本政策所稱「開發者」，係指本應用程式之提供者。如透過第9條所述窗口提出請求，開發者將及時告知其姓名或名稱及地址。關於本應用程式使用條件之整體內容，請另行參閱「使用條款、授權」畫面。';
+      '本隱私權政策（以下稱「本政策」）規定本應用程式「NIARIM」（以下稱「本應用程式」）就資訊之處理方式。本政策所稱「開發者」，係指本應用程式之提供者。開發者為 Mizuki Nagura（名倉瑞月）。如透過第9條所述窗口提出請求，開發者將及時告知其地址。關於本應用程式使用條件之整體內容，請另行參閱「使用條款、授權」畫面。';
 
   @override
   String get privacyPolicyArt2Title => '第2條（本應用程式不蒐集之資料）';

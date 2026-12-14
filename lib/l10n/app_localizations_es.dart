@@ -1856,6 +1856,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'Las clasificaciones se basan en el número de marcadores nuevos añadidos en cada periodo. La diaria va de 00:00 a 24:00 (hora de Japón), la semanal del lunes 00:00 al domingo 24:00, la mensual del día 1 a las 00:00 al último día del mes a las 24:00, y la anual del 1 de enero a las 00:00 al 31 de diciembre a las 24:00. Las clasificaciones cambian en tiempo real con cada marcador nuevo y se fijan al final de cada periodo. Las misiones se juzgan con estas clasificaciones finales. El total suma todos los marcadores recibidos, y las recomendaciones solo se cuentan en el total.';
 
   @override
+  String get helpGrievanceOfficerTitle =>
+      'Responsable de reclamaciones (Grievance Officer)';
+
+  @override
+  String get helpGrievanceOfficerDesc =>
+      'Para reclamaciones sobre obras, comentarios u otros contenidos de la Plaza de obras, usa la función de denuncia de la aplicación o escribe a la responsable de reclamaciones, Mizuki Nagura, a support@miranima-studio.com. Indica el título o la URL de la obra y el motivo de tu reclamación. Confirmaremos la recepción en un plazo de 24 horas y te comunicaremos el resultado en un plazo de 7 días.';
+
+  @override
   String get helpWatermarkEntryTitle => 'Marca de agua';
 
   @override
@@ -7242,7 +7250,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get privacyPolicyArt1Body =>
-      'Esta política de privacidad (la «Política») describe el tratamiento de la información en la aplicación «NIARIM» (la «Aplicación»). En esta Política, el «desarrollador» es el proveedor de la Aplicación. Previa solicitud al punto de contacto del artículo 9, el desarrollador comunicará sin demora su nombre y su dirección. Para conocer las condiciones generales de uso de la Aplicación, consulte por separado la pantalla «Términos y licencias».';
+      'Esta política de privacidad (la «Política») describe el tratamiento de la información en la aplicación «NIARIM» (la «Aplicación»). En esta Política, el «desarrollador» es el proveedor de la Aplicación. El desarrollador es Mizuki Nagura. Previa solicitud al punto de contacto del artículo 9, el desarrollador comunicará sin demora su dirección. Para conocer las condiciones generales de uso de la Aplicación, consulte por separado la pantalla «Términos y licencias».';
 
   @override
   String get privacyPolicyArt2Title =>
