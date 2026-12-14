@@ -1279,6 +1279,7 @@ void main() {
     _Op(
       'moveText',
       (c) async {
+        c.notes['moveText.done'] = null;
         if (!await openTextEditor(c, c.textId)) return;
         await c.tester.tap(
           find.widgetWithText(ChoiceChip, c.l10n.timelineEditSectionTransform),
@@ -1315,6 +1316,7 @@ void main() {
     _Op(
       'deleteText',
       (c) async {
+        c.notes['deleteText.done'] = null;
         if (!await openTextEditor(c, c.textId)) return;
         await c.tester.tap(
           find.descendant(
@@ -1343,6 +1345,7 @@ void main() {
     _Op(
       'stackOrder',
       (c) async {
+        c.notes['stack.moved'] = null;
         await tapTooltip(c, c.l10n.timelineStackOrderTitle);
         final panel = find.byType(TimelineStackOrderPanel);
         if (panel.evaluate().isEmpty) {
