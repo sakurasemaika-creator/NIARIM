@@ -249,47 +249,47 @@ void main() {
           expect(find.text('1/12'), findsOneWidget);
           expect(find.text('1.0s'), findsOneWidget);
           if (!desktopViewport) {
-          final current = tester.getRect(
-            find.byKey(const Key('projectDetailCurrentSeconds')),
-          );
-          final counter = tester.getRect(
-            find.byKey(const Key('projectDetailFrameCounter')),
-          );
-          final preview = tester.getRect(
-            find.byKey(const Key('projectDetailPreviewArea')),
-          );
-          final loop = tester.getRect(
-            find.byKey(const Key('projectDetailLoopButton')),
-          );
-          final share = tester.getRect(find.byIcon(Icons.ios_share));
-          final total = tester.getRect(
-            find.byKey(const Key('projectDetailTotalSeconds')),
-          );
-          expect(counter.left, greaterThanOrEqualTo(preview.left));
-          expect(counter.bottom, lessThanOrEqualTo(preview.bottom));
-          expect(counter.center.dy, greaterThan(preview.center.dy));
-          expect(loop.left, greaterThan(share.left));
-          expect((loop.center.dy - share.center.dy).abs(), lessThan(22));
-          final cells = [
-            current.center.dx,
-            tester.getRect(find.byIcon(Icons.skip_previous)).center.dx,
-            tester.getRect(find.byIcon(Icons.fast_rewind)).center.dx,
-            tester.getRect(find.byIcon(Icons.play_arrow)).center.dx,
-            tester.getRect(find.byIcon(Icons.fast_forward)).center.dx,
-            tester.getRect(find.byIcon(Icons.skip_next)).center.dx,
-            total.center.dx,
-          ];
-          final gaps = [
-            for (var i = 1; i < cells.length; i++) cells[i] - cells[i - 1],
-          ];
-          // The five buttons keep their 48px press area and spacing;
-          // the narrower time labels flank them symmetrically, and
-          // play stays centred between the two time labels.
-          for (final gap in gaps.sublist(1, 5)) {
-            expect(gap, closeTo(48, 3));
-          }
-          expect(gaps.first, closeTo(gaps.last, 3));
-          expect(gaps.first, lessThan(gaps[1]));
+            final current = tester.getRect(
+              find.byKey(const Key('projectDetailCurrentSeconds')),
+            );
+            final counter = tester.getRect(
+              find.byKey(const Key('projectDetailFrameCounter')),
+            );
+            final preview = tester.getRect(
+              find.byKey(const Key('projectDetailPreviewArea')),
+            );
+            final loop = tester.getRect(
+              find.byKey(const Key('projectDetailLoopButton')),
+            );
+            final share = tester.getRect(find.byIcon(Icons.ios_share));
+            final total = tester.getRect(
+              find.byKey(const Key('projectDetailTotalSeconds')),
+            );
+            expect(counter.left, greaterThanOrEqualTo(preview.left));
+            expect(counter.bottom, lessThanOrEqualTo(preview.bottom));
+            expect(counter.center.dy, greaterThan(preview.center.dy));
+            expect(loop.left, greaterThan(share.left));
+            expect((loop.center.dy - share.center.dy).abs(), lessThan(22));
+            final cells = [
+              current.center.dx,
+              tester.getRect(find.byIcon(Icons.skip_previous)).center.dx,
+              tester.getRect(find.byIcon(Icons.fast_rewind)).center.dx,
+              tester.getRect(find.byIcon(Icons.play_arrow)).center.dx,
+              tester.getRect(find.byIcon(Icons.fast_forward)).center.dx,
+              tester.getRect(find.byIcon(Icons.skip_next)).center.dx,
+              total.center.dx,
+            ];
+            final gaps = [
+              for (var i = 1; i < cells.length; i++) cells[i] - cells[i - 1],
+            ];
+            // The five buttons keep their 48px press area and spacing;
+            // the narrower time labels flank them symmetrically, and
+            // play stays centred between the two time labels.
+            for (final gap in gaps.sublist(1, 5)) {
+              expect(gap, closeTo(48, 3));
+            }
+            expect(gaps.first, closeTo(gaps.last, 3));
+            expect(gaps.first, lessThan(gaps[1]));
           }
           final loopButton = find.byKey(const Key('projectDetailLoopButton'));
           final activeIcon = tester.widget<Icon>(
