@@ -858,6 +858,10 @@ void main() {
     _Op(
       'createProject',
       (c) async {
+        // Do not let a prior successful invocation satisfy this invocation's
+        // postcondition when the add control is unavailable in the current UI.
+        c.notes['create.count'] = null;
+        c.notes['create.in'] = null;
         final add = find.byTooltip(c.l10n.commonAdd);
         if (add.hitTestable().evaluate().isEmpty) {
           c.log.add('createProject: no ＋ here');
