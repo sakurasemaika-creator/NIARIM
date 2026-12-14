@@ -7609,6 +7609,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get communityWorkHiddenByMuteMessage => '이 사용자를 숨겨서 이 작품이 표시되지 않습니다';
 
   @override
+  String get communityBookmarkAddedMessage => '이 작품을 북마크했습니다';
+
+  @override
+  String get communityBookmarkRemovedMessage => '북마크를 해제했습니다';
+
+  @override
+  String get communityRecommendAddedMessage => '이 작품을 추천했습니다';
+
+  @override
+  String get communityRecommendRemovedMessage => '추천을 해제했습니다';
+
+  @override
   String get communityEditFailed =>
       '변경 사항을 저장하지 못했습니다. 연결 상태를 확인하고 다시 시도해 주세요.';
 

@@ -1027,10 +1027,8 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
     final bookmarkLabel = isBookmarked
         ? l10n.communityWorkDetailBookmarkRemove
         : l10n.communityWorkDetailBookmarkAdd;
-    void toggleBookmark() => _reportFailedEdit(
-      communityService,
-      communityService.toggleBookmark(work.id),
-    );
+    void toggleBookmark() =>
+        reportCommunityBookmarkToggle(context, communityService, work.id);
     final isAuthorSelf = isOwner;
     final isReposted = communityService.isRepostedBySelf(work.id);
     final canAddTag = work.tags.length < CommunityService.maxTagsPerWork;
@@ -1401,9 +1399,10 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
           );
           final repostButton = outlinedActionButton(
             style: communityToggleButtonStyle(context, done: isReposted),
-            onPressed: () => _reportFailedEdit(
+            onPressed: () => reportCommunityRecommendToggle(
+              context,
               communityService,
-              communityService.toggleRepost(work.id),
+              work.id,
             ),
             icon: Icons.repeat,
             label: repostLabel,

@@ -2491,10 +2491,10 @@ class _CommunityScreenState extends State<CommunityScreen>
                                   bookmarkedIds: bookmarkedIds,
                                   onTapWork: (w) => _openWork(w, listed),
                                   onToggleBookmark: (w) =>
-                                      reportFailedCommunityEdit(
+                                      reportCommunityBookmarkToggle(
                                         context,
                                         communityService,
-                                        communityService.toggleBookmark(w.id),
+                                        w.id,
                                       ),
                                   onTapAuthor: _openAuthorWorks,
                                   bottomPadding: 88,
@@ -2969,12 +2969,10 @@ class _CommunityScreenState extends State<CommunityScreen>
                                     onTapWork: (w) =>
                                         _openRankingPreview(w, ranked),
                                     onToggleBookmark: (work) =>
-                                        reportFailedCommunityEdit(
+                                        reportCommunityBookmarkToggle(
                                           context,
                                           communityService,
-                                          communityService.toggleBookmark(
-                                            work.id,
-                                          ),
+                                          work.id,
                                         ),
                                     onTapAuthor: _openAuthorWorks,
                                     bottomPadding: 88,
@@ -2993,10 +2991,10 @@ class _CommunityScreenState extends State<CommunityScreen>
                                     _openRankingPreview(work, ranked);
                                   },
                                   onToggleBookmark: (w) =>
-                                      reportFailedCommunityEdit(
+                                      reportCommunityBookmarkToggle(
                                         context,
                                         communityService,
-                                        communityService.toggleBookmark(w.id),
+                                        w.id,
                                       ),
                                   onTapAuthor: _openAuthorWorks,
                                   bottomPadding: 88,
@@ -3076,10 +3074,10 @@ class _CommunityScreenState extends State<CommunityScreen>
                                   bookmarkedIds: bookmarkedIds,
                                   onTapWork: (w) => _openWork(w, listed),
                                   onToggleBookmark: (w) =>
-                                      reportFailedCommunityEdit(
+                                      reportCommunityBookmarkToggle(
                                         context,
                                         communityService,
-                                        communityService.toggleBookmark(w.id),
+                                        w.id,
                                       ),
                                   onTapAuthor: _openAuthorWorks,
                                   repostedByNames: repostedByNames,
@@ -3124,10 +3122,10 @@ class _CommunityScreenState extends State<CommunityScreen>
                                     bookmarkedIds: bookmarkedIds,
                                     onTapWork: (w) => _openWork(w, listed),
                                     onToggleBookmark: (w) =>
-                                        reportFailedCommunityEdit(
+                                        reportCommunityBookmarkToggle(
                                           context,
                                           communityService,
-                                          communityService.toggleBookmark(w.id),
+                                          w.id,
                                         ),
                                     onTapAuthor: _openAuthorWorks,
                                     bottomPadding: 88,

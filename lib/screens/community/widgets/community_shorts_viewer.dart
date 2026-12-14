@@ -54,11 +54,8 @@ void openCommunityVerticalMode(
         initialWorkId: start.id,
         ownerView: ownerView,
         bookmarkedIds: communityService.bookmarkedIds,
-        onToggleBookmark: (w) => reportFailedCommunityEdit(
-          context,
-          communityService,
-          communityService.toggleBookmark(w.id),
-        ),
+        onToggleBookmark: (w) =>
+            reportCommunityBookmarkToggle(context, communityService, w.id),
       ),
     ),
   );
@@ -270,10 +267,10 @@ class _CommunityShortsScreenState extends State<CommunityShortsScreen> {
                 onEndBehaviorChanged: _setEndBehavior,
                 isCurrentPage: index == _currentIndex,
                 isBookmarked: communityService.isBookmarked(work.id),
-                onToggleBookmark: () => reportFailedCommunityEdit(
+                onToggleBookmark: () => reportCommunityBookmarkToggle(
                   context,
                   communityService,
-                  communityService.toggleBookmark(work.id),
+                  work.id,
                 ),
                 onPlaybackEnded: (onLoopCurrent) => _handlePlaybackEnded(
                   index,
@@ -1080,11 +1077,8 @@ class _ShortsActions extends StatelessWidget {
       tooltip: reposted
           ? l10n.communityRepostedButton
           : l10n.communityRepostButton,
-      onPressed: () => reportFailedCommunityEdit(
-        context,
-        service,
-        service.toggleRepost(work.id),
-      ),
+      onPressed: () =>
+          reportCommunityRecommendToggle(context, service, work.id),
     );
     final commentsItem = _ShortsAction(
       key: const Key('communityShortsComments'),

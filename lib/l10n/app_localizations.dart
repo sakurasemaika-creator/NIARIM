@@ -13629,6 +13629,30 @@ abstract class AppLocalizations {
   /// **'このユーザーをミュートしているため、この作品は表示されません'**
   String get communityWorkHiddenByMuteMessage;
 
+  /// No description provided for @communityBookmarkAddedMessage.
+  ///
+  /// In ja, this message translates to:
+  /// **'この作品をブックマークしました'**
+  String get communityBookmarkAddedMessage;
+
+  /// No description provided for @communityBookmarkRemovedMessage.
+  ///
+  /// In ja, this message translates to:
+  /// **'ブックマークを解除しました'**
+  String get communityBookmarkRemovedMessage;
+
+  /// No description provided for @communityRecommendAddedMessage.
+  ///
+  /// In ja, this message translates to:
+  /// **'この作品をおすすめしました'**
+  String get communityRecommendAddedMessage;
+
+  /// No description provided for @communityRecommendRemovedMessage.
+  ///
+  /// In ja, this message translates to:
+  /// **'おすすめを解除しました'**
+  String get communityRecommendRemovedMessage;
+
   /// No description provided for @communityEditFailed.
   ///
   /// In ja, this message translates to:

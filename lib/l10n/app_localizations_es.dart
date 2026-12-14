@@ -8044,6 +8044,19 @@ class AppLocalizationsEs extends AppLocalizations {
       'Esta obra no se muestra porque ocultaste a este creador';
 
   @override
+  String get communityBookmarkAddedMessage => 'Marcaste esta obra';
+
+  @override
+  String get communityBookmarkRemovedMessage =>
+      'Quitaste esta obra de tus marcadores';
+
+  @override
+  String get communityRecommendAddedMessage => 'Recomendaste esta obra';
+
+  @override
+  String get communityRecommendRemovedMessage => 'Retiraste tu recomendación';
+
+  @override
   String get communityEditFailed =>
       'No se pudo guardar el cambio. Comprueba la conexión e inténtalo de nuevo.';
 

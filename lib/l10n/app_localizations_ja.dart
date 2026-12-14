@@ -7568,6 +7568,18 @@ class AppLocalizationsJa extends AppLocalizations {
       'このユーザーをミュートしているため、この作品は表示されません';
 
   @override
+  String get communityBookmarkAddedMessage => 'この作品をブックマークしました';
+
+  @override
+  String get communityBookmarkRemovedMessage => 'ブックマークを解除しました';
+
+  @override
+  String get communityRecommendAddedMessage => 'この作品をおすすめしました';
+
+  @override
+  String get communityRecommendRemovedMessage => 'おすすめを解除しました';
+
+  @override
   String get communityEditFailed => '変更を保存できませんでした。通信状態を確認して、もう一度お試しください。';
 
   @override

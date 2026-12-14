@@ -452,10 +452,10 @@ class _CommunityBookmarkedTabState extends State<CommunityBookmarkedTab> {
                             start: work,
                           )
                         : context.read<CommunityPreviewService>().show(work),
-                    onToggleBookmark: (work) => reportFailedCommunityEdit(
+                    onToggleBookmark: (work) => reportCommunityBookmarkToggle(
                       context,
                       service,
-                      service.toggleBookmark(work.id),
+                      work.id,
                     ),
                   ),
                   if (pageFooter != null ||

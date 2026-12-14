@@ -7484,6 +7484,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityWorkHiddenByMuteMessage => '你已隐藏这位用户，因此不显示此作品';
 
   @override
+  String get communityBookmarkAddedMessage => '已收藏这部作品';
+
+  @override
+  String get communityBookmarkRemovedMessage => '已取消收藏这部作品';
+
+  @override
+  String get communityRecommendAddedMessage => '已推荐这部作品';
+
+  @override
+  String get communityRecommendRemovedMessage => '已取消推荐这部作品';
+
+  @override
   String get communityEditFailed => '无法保存更改。请检查连接后重试。';
 
   @override
@@ -20070,6 +20082,18 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get communityWorkHiddenByMuteMessage => '你已隱藏這位使用者，因此不顯示此作品';
+
+  @override
+  String get communityBookmarkAddedMessage => '已收藏這部作品';
+
+  @override
+  String get communityBookmarkRemovedMessage => '已取消收藏這部作品';
+
+  @override
+  String get communityRecommendAddedMessage => '已推薦這部作品';
+
+  @override
+  String get communityRecommendRemovedMessage => '已取消推薦這部作品';
 
   @override
   String get communityEditFailed => '無法儲存變更。請檢查網路連線後再試一次。';

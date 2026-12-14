@@ -8046,6 +8046,22 @@ class AppLocalizationsFr extends AppLocalizations {
       'Cette œuvre n’est pas affichée, car vous avez masqué ce créateur';
 
   @override
+  String get communityBookmarkAddedMessage =>
+      'Vous avez ajouté cette œuvre à vos favoris';
+
+  @override
+  String get communityBookmarkRemovedMessage =>
+      'Vous avez retiré cette œuvre de vos favoris';
+
+  @override
+  String get communityRecommendAddedMessage =>
+      'Vous avez recommandé cette œuvre';
+
+  @override
+  String get communityRecommendRemovedMessage =>
+      'Vous avez retiré votre recommandation';
+
+  @override
   String get communityEditFailed =>
       'Impossible d’enregistrer la modification. Vérifiez votre connexion et réessayez.';
 

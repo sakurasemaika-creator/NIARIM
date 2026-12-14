@@ -549,11 +549,8 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
       );
     }
 
-    void toggleBookmark(CommunityWork work) => reportFailedCommunityEdit(
-      context,
-      communityService,
-      communityService.toggleBookmark(work.id),
-    );
+    void toggleBookmark(CommunityWork work) =>
+        reportCommunityBookmarkToggle(context, communityService, work.id);
     // 縦画面の側では、押した作品から縦画面モードで開き、上下に送ると
     // その一覧の前後の作品へ移る（広場と同じ。別のボタンは置かない）。
     void openWork(CommunityWork work, List<CommunityWork> shown) =>

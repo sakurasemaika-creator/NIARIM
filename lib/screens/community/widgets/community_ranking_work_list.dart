@@ -100,11 +100,8 @@ class CommunityRankingWorkList extends StatelessWidget {
                 () => onTapWork(works[i]),
               ),
               onBookmarkToggle: () => onToggleBookmark(works[i]),
-              onRepostToggle: () => reportFailedCommunityEdit(
-                context,
-                service,
-                service.toggleRepost(works[i].id),
-              ),
+              onRepostToggle: () =>
+                  reportCommunityRecommendToggle(context, service, works[i].id),
               onAuthorTap: () => onTapAuthor(works[i]),
               onVisibilityToggle: communityWorkVisibilityAction(
                 context,

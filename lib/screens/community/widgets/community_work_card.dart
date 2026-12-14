@@ -927,11 +927,8 @@ class CommunityWorkGrid extends StatelessWidget {
               () => onTapWork(work),
             ),
             onBookmarkToggle: () => onToggleBookmark(work),
-            onRepostToggle: () => reportFailedCommunityEdit(
-              context,
-              service,
-              service.toggleRepost(work.id),
-            ),
+            onRepostToggle: () =>
+                reportCommunityRecommendToggle(context, service, work.id),
             onAuthorTap: onTapAuthor == null ? null : () => onTapAuthor!(work),
             onVisibilityToggle: communityWorkVisibilityAction(
               context,
@@ -975,11 +972,8 @@ class CommunityWorkGrid extends StatelessWidget {
             () => onTapWork(work),
           ),
           onBookmarkToggle: () => onToggleBookmark(work),
-          onRepostToggle: () => reportFailedCommunityEdit(
-            context,
-            service,
-            service.toggleRepost(work.id),
-          ),
+          onRepostToggle: () =>
+              reportCommunityRecommendToggle(context, service, work.id),
           onAuthorTap: onTapAuthor == null ? null : () => onTapAuthor!(work),
           compactActions: viewSize == CollectionViewSize.small,
           rankNumber: rankNumbers?[work.id],

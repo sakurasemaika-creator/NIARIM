@@ -7908,6 +7908,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'This work is hidden because you muted this creator';
 
   @override
+  String get communityBookmarkAddedMessage => 'You bookmarked this work';
+
+  @override
+  String get communityBookmarkRemovedMessage =>
+      'You removed this work from your bookmarks';
+
+  @override
+  String get communityRecommendAddedMessage => 'You recommended this work';
+
+  @override
+  String get communityRecommendRemovedMessage =>
+      'You removed your recommendation';
+
+  @override
   String get communityEditFailed =>
       'Couldn’t save the change. Check your connection and try again.';
 
