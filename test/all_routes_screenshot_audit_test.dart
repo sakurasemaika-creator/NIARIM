@@ -211,7 +211,10 @@ void main() {
     await capture('01_home');
 
     final context = tester.element(find.byType(MaterialApp).first);
-    final actualLocale = Localizations.localeOf(context);
+    final appWidget = tester.widget<MaterialApp>(
+      find.byType(MaterialApp).first,
+    );
+    final actualLocale = appWidget.locale!;
     expect(
       context.read<SettingsService>().language,
       auditLanguage,
