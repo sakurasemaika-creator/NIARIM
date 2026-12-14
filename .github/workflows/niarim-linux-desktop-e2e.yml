@@ -146,6 +146,11 @@ jobs:
             flutter test integration_test/all_routes_desktop_test.dart -d linux \
               --reporter expanded \
               --dart-define=NIARIM_ROUTE_AUDIT_DESKTOP=true \
+              --dart-define=NIARIM_ROUTE_AUDIT_LANGUAGE=ja \
+              --dart-define=NIARIM_ROUTE_AUDIT_CASE=linux-desktop-ja \
+              --dart-define=NIARIM_ROUTE_AUDIT_WIDTH=1280 \
+              --dart-define=NIARIM_ROUTE_AUDIT_HEIGHT=900 \
+              --dart-define=NIARIM_ROUTE_AUDIT_PIXEL_RATIO=1 \
               2>&1 | tee "$RUN_DIR/flutter-linux-routes.log"
           echo "Linux desktop integration and all-routes screenshot audits finished."
       - name: Upload real-app screenshots, server assertions, and logs
