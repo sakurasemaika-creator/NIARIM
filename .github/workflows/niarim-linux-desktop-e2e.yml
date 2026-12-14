@@ -1,0 +1,126 @@
+name: NIARIM Linux desktop end-to-end and visual audit
+
+on:
+  push:
+    branches: [dev_branch]
+    paths:
+      - ".github/workflows/niarim-linux-desktop-e2e.yml"
+      - "integration_test/**"
+      - "backend/test/e2e/**"
+      - "backend/src/**"
+      - "lib/**"
+      - "linux/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: niarim-linux-desktop-e2e-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  linux-work-plaza-e2e:
+    name: Real Linux app · Work Plaza A00–A27
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    services:
+      dynamodb:
+        image: amazon/dynamodb-local:latest
+        ports:
+          - 8701:8000
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev_branch
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.2"
+          channel: stable
+          cache: true
+      - name: Install Linux desktop and media dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev \
+            libstdc++-12-dev libsecret-1-dev libjsoncpp-dev \
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+            gstreamer1.0-plugins-good gstreamer1.0-plugins-bad \
+            ffmpeg openssl xvfb
+          flutter config --enable-linux-desktop
+      - name: Restore locked app dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+      - name: Start the isolated production-handler backend on DynamoDB Local
+        shell: bash
+        run: |
+          set -euo pipefail
+          RUN_DIR=/tmp/niarim-plaza-e2e/run
+          HOME_DIR=/tmp/niarim-plaza-e2e/home
+          mkdir -p "$RUN_DIR" "$HOME_DIR/.config" "$HOME_DIR/Documents"
+          printf 'XDG_DOCUMENTS_DIR="%s/Documents"\nXDG_DOWNLOAD_DIR="%s/Documents"\nXDG_PICTURES_DIR="%s/Documents"\n' "$HOME_DIR" "$HOME_DIR" "$HOME_DIR" > "$HOME_DIR/.config/user-dirs.dirs"
+          rm -rf "$HOME_DIR/.local/share/com.niarim.niarim"
+          cd backend
+          NIARIM_PLAZA_E2E_DYNAMODB=http://127.0.0.1:8701 \
+          NIARIM_PLAZA_E2E_DIR="$RUN_DIR" \
+            npx ts-node --transpile-only test/e2e/serve.ts > "$RUN_DIR/server.log" 2>&1 &
+          SERVER_PID=$!
+          cd ..
+          cleanup() {
+            kill -TERM "$SERVER_PID" 2>/dev/null || true
+            wait "$SERVER_PID" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          ready=false
+          for attempt in $(seq 1 120); do
+            if [[ -s "$RUN_DIR/plaza.json" ]]; then
+              ready=true
+              break
+            fi
+            if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+              cat "$RUN_DIR/server.log"
+              echo "::error::Local NIARIM backend exited before it became ready."
+              exit 1
+            fi
+            sleep 1
+          done
+          if [[ "$ready" != true ]]; then
+            cat "$RUN_DIR/server.log"
+            echo "::error::Local NIARIM backend did not become ready within 120 seconds."
+            exit 1
+          fi
+          echo "Local backend is ready:"
+          cat "$RUN_DIR/plaza.json"
+          H="$HOME_DIR"
+          D="$RUN_DIR"
+          xvfb-run -a -s "-screen 0 1280x900x24" env \
+            HOME="$H" XDG_DATA_HOME="$H/.local/share" \
+            flutter test integration_test/plaza_e2e_test.dart -d linux \
+              --reporter expanded \
+              --dart-define=NIARIM_API_BASE_URL=https://127.0.0.1:8711 \
+              --dart-define=NIARIM_GOOGLE_CLIENT_ID=niarim-local-e2e.apps.googleusercontent.com \
+              --dart-define=NIARIM_PLAZA_E2E_DIR="$D" \
+              2>&1 | tee "$RUN_DIR/flutter-linux-e2e.log"
+          echo "Linux desktop integration test finished."
+      - name: Upload real-app screenshots, server assertions, and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-desktop-work-plaza-e2e-${{ github.sha }}
+          path: |
+            /tmp/niarim-plaza-e2e/run/captures/
+            /tmp/niarim-plaza-e2e/run/captures.json
+            /tmp/niarim-plaza-e2e/run/server.log
+            /tmp/niarim-plaza-e2e/run/flutter-linux-e2e.log
+          if-no-files-found: warn
+          retention-days: 14
