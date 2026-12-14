@@ -176,5 +176,57 @@ jobs:
             /tmp/niarim-plaza-e2e/run/flutter-linux-e2e.log
             /tmp/niarim-plaza-e2e/run/flutter-linux-routes.log
             build/all-route-screenshots/
+            build/linux/x64/debug/bundle/
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Package Flutter SDK and local dependencies for this container
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y zstd
+          mkdir -p /tmp/niarim-local-flutter
+          tar --zstd -cf /tmp/niarim-local-flutter/flutter-sdk.tar.zst \
+            -C "$(dirname "$FLUTTER_ROOT")" "$(basename "$FLUTTER_ROOT")"
+          tar --zstd -cf /tmp/niarim-local-flutter/pub-cache.tar.zst \
+            -C "$HOME" .pub-cache
+          tar --zstd \
+            --exclude=.git \
+            --exclude=.dart_tool \
+            --exclude=build \
+            --exclude=node_modules \
+            --exclude=.gradle \
+            -cf /tmp/niarim-local-flutter/niarim-source.tar.zst \
+            -C "$GITHUB_WORKSPACE" .
+          {
+            echo "commit=$(git rev-parse HEAD)"
+            echo "flutter=$(flutter --version | head -n 1)"
+            echo "dart=$(dart --version 2>&1)"
+            du -h /tmp/niarim-local-flutter/*.tar.zst
+            sha256sum /tmp/niarim-local-flutter/*.tar.zst
+          } | tee /tmp/niarim-local-flutter/MANIFEST.txt
+
+      - name: Upload Flutter SDK only (split artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: niarim-flutter-sdk-${{ github.sha }}
+          path: /tmp/niarim-local-flutter/flutter-sdk.tar.zst
+          if-no-files-found: warn
+          retention-days: 1
+          compression-level: 0
+
+      - name: Upload source and dependency cache (split artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: niarim-flutter-source-cache-${{ github.sha }}
+          path: |
+            /tmp/niarim-local-flutter/pub-cache.tar.zst
+            /tmp/niarim-local-flutter/niarim-source.tar.zst
+            /tmp/niarim-local-flutter/MANIFEST.txt
+          if-no-files-found: warn
+          retention-days: 1
+          compression-level: 0
