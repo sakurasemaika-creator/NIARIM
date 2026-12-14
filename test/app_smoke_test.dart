@@ -1948,6 +1948,17 @@ void main() {
       find.descendant(of: dialog, matching: find.byType(TextField)),
       newTag,
     );
+    // OKは入力できるタグのときだけ押せる。enterTextはフレームを進めない
+    // ので、押す前に1フレーム進めてOKを有効にする（実機では入力の次の
+    // フレームで有効になり、指がOKへ移る間に間に合う）。
+    await tester.pump();
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('communityAddTagOk')))
+          .onPressed,
+      isNotNull,
+      reason: 'タグを入れたらOKが押せる',
+    );
     await tester.tap(find.widgetWithText(FilledButton, l10n.commonOk));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull, reason: 'タグ追加で例外');

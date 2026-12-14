@@ -50,4 +50,28 @@ void main() {
     expect(handle.result(), isFalse);
     expect(find.byKey(const Key('loginBonusSignInInviteDialog')), findsNothing);
   });
+
+  // 答えられないまま画面ごと取り除かれても、次に開けること。
+  // （showDialogのFutureが完了しないため、連打ガードが残り続けると
+  // その後二度と出せなくなる。）
+  testWidgets('invite opens again after being removed unanswered', (
+    tester,
+  ) async {
+    await pumpInvite(tester);
+    expect(
+      find.byKey(const Key('loginBonusSignInInviteDialog')),
+      findsOneWidget,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    final handle = await pumpInvite(tester);
+    expect(
+      find.byKey(const Key('loginBonusSignInInviteDialog')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('loginBonusSignInInviteSkip')));
+    await tester.pumpAndSettle();
+    expect(handle.result(), isFalse);
+    expect(find.byKey(const Key('loginBonusSignInInviteDialog')), findsNothing);
+  });
 }

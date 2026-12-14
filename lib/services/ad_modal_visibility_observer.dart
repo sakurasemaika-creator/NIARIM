@@ -39,6 +39,11 @@ class AdModalVisibilityObserver extends NavigatorObserver {
   }
 
   void _update() {
+    // A modal whose Navigator is gone (the app tree was rebuilt or torn
+    // down with a dialog open) never gets its didPop/didRemove. Keeping it
+    // would hide the floating preview and the banner for good, so drop
+    // routes that are no longer attached to a Navigator.
+    _modals.removeWhere((route) => route.navigator == null);
     final processing = _tasks.values.whereType<PopupRoute<dynamic>>().toSet();
     isModalVisible.value = _modals.isNotEmpty;
     hidesBanner.value = _modals.any((route) => !processing.contains(route));

@@ -1282,7 +1282,8 @@ class _HomeScreenState extends State<HomeScreen>
     // タブの項目名をアイコンの横に並べられる幅ならタブの高さは 48px、
     // 並べられない幅（390pxなど）では項目名をアイコンの下に出す縦並びに
     // して 56px にする。11px の名前も入らない狭い幅ではアイコンのみで
-    // 48px に戻る（1px単位の改善提案、2026-12-03）。
+    // 48px に戻る（1px単位の改善提案、2026-12-03）。PCは検索欄
+    // （48px＋余白）が同じ段に入るので常に 56px（_homeTabBarHeight）。
     final tabLabels = [
       l10n.homeTabProjects,
       l10n.homeTabWorks,
@@ -1604,12 +1605,17 @@ class _HomeScreenState extends State<HomeScreen>
                                           onPressed: _closeProjectSearch,
                                         ).tooltipsBelowTabs(inTabRow: true),
                                   isDense: true,
-                                  // タブの段（48px）の中に収める。高さを
-                                  // 決めないと欄が52px＋余白8pxで段を
-                                  // 60pxに押し広げ、上部バーが44pxに
+                                  // 押せる大きさ48px以上にする（40pxでは
+                                  // 検索欄も中の閉じるボタンも48×48の
+                                  // 決まりに足りなかった）。タブの段は
+                                  // PCでは56pxにして、上下4pxずつの
+                                  // 余白を保つ（[_homeTabBarHeight]）。
+                                  // 高さを決めないと欄が52px＋余白8pxで
+                                  // 段を60pxに押し広げ、上部バーが44pxに
                                   // 潰れて表示切替セグメントの下が切れた。
                                   constraints: const BoxConstraints(
-                                    maxHeight: 40,
+                                    minHeight: 48,
+                                    maxHeight: 48,
                                   ),
                                   contentPadding: EdgeInsets.zero,
                                   border: const OutlineInputBorder(
@@ -4332,7 +4338,7 @@ class _TooltipsBelowTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // タブの列の高さに合わせる（横並び・アイコンのみは 48px、
-    // 縦並びは 56px）。ボタンは上部バーの縦の真ん中にあり、
+    // 縦並びとPCは 56px）。ボタンは上部バーの縦の真ん中にあり、
     // その下にタブの列が続く。
     final l10n = AppLocalizations.of(context)!;
     final tabLabels = [
@@ -5071,12 +5077,17 @@ _HomeTabLabelLayout _homeTabLabelLayout(
 }
 
 /// [_homeTabLabelLayout]のときのタブの列の高さ（AppBar の bottom）。
-/// 縦並びだけ 56px、横並びとアイコンのみは今までどおり 48px。
+/// 縦並びは 56px、横並びとアイコンのみは 48px。PCでは常設の検索欄
+/// （押せる大きさ48px＋上下の余白4pxずつ）が同じ段に入るので、
+/// 横並び・アイコンのみでも 56px にする。
 double _homeTabBarHeight(
   BuildContext context,
   List<String> labels,
   double width,
-) => _homeTabLabelLayout(context, labels, width) == _HomeTabLabelLayout.stacked
+) =>
+    _homeTabLabelLayout(context, labels, width) ==
+            _HomeTabLabelLayout.stacked ||
+        isPcLayout(context)
     ? 56.0
     : 48.0;
 
@@ -5210,8 +5221,12 @@ class _HomeTabBar extends StatelessWidget {
           constraints.maxWidth,
         );
         // 横向きの短い画面でもタブは48px（40pxだと押せる大きさに
-        // 足りなかった）。
-        final tabHeight = layout == _HomeTabLabelLayout.stacked ? 54.0 : 48.0;
+        // 足りなかった）。PCでは段が56px（検索欄48px＋余白）なので、
+        // 下線2pxを引いた54pxにして下線を段の下端にそろえる。
+        final tabHeight =
+            layout == _HomeTabLabelLayout.stacked || isPcLayout(context)
+            ? 54.0
+            : 48.0;
         return TabBar(
           controller: controller,
           isScrollable: false,

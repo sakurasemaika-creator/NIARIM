@@ -71,7 +71,16 @@ void main() {
         'lib/engine/niapro_serializer.dart',
       ).readAsStringSync();
       expect(source, contains("'videoVolume': l.videoVolume"));
-      expect(source, contains("(j['videoVolume'] as num?)?.toDouble() ?? 1.0"));
+      // Reading goes through _finiteValue, not a bare num cast: a missing
+      // key (older saves), a non-numeric value, or NaN/infinity (1e999 in
+      // a hand-edited file) all take the 1.0 default, and a finite value
+      // is clamped to the 0..1 range the slider writes.
+      expect(
+        source,
+        contains(
+          "videoVolume: _finiteValue(j['videoVolume'], 1.0, min: 0, max: 1)",
+        ),
+      );
     },
   );
 }

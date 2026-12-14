@@ -147,9 +147,9 @@ class WorkspaceSettingsScreen extends StatelessWidget {
                               index: entry.key,
                               child: Icon(
                                 Icons.drag_handle,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
                               ),
                             ),
                             controlAffinity: ListTileControlAffinity.leading,

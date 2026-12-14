@@ -156,6 +156,15 @@ class NiarimApiClient {
     // instead; the caller can retry as the current account.
     String? firstToken;
     var firstAttempt = true;
+    // The next attempt is the one authorised resend after a 401 (below),
+    // whose whole point is to go out with a re-evaluated token, so the
+    // account-switch guard in the loop must not reject it for differing from
+    // [firstToken]. A token from the refresher was already checked to
+    // belong to the same account there, so the provider must still be
+    // answering with exactly that token; without a refresher, the
+    // re-evaluated token becomes the credential any later transient
+    // retry is compared against.
+    var authResendPending = false;
 
     while (true) {
       final token =
@@ -163,9 +172,13 @@ class NiarimApiClient {
       if (firstAttempt) {
         firstAttempt = false;
         firstToken = token;
-      } else if (refreshedToken != null
-          ? token != refreshedToken
-          : token != firstToken) {
+      } else if (authResendPending) {
+        authResendPending = false;
+        if (refreshedToken != null && token != refreshedToken) {
+          throw lastError!;
+        }
+        firstToken = token;
+      } else if (token != firstToken) {
         throw lastError!;
       }
       try {
@@ -201,6 +214,7 @@ class NiarimApiClient {
             }
           }
           authRetryUsed = true;
+          authResendPending = true;
           lastError = e;
           continue;
         }

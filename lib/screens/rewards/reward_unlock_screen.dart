@@ -1209,6 +1209,20 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
         starts['fullPremium'] = result['activeSinceEpochMs'] as int;
       }
     }
+    // Benefits the bought time pushed back (a tone-curve period covered
+    // by Full Premium, say) moved too: name their new ends as well, or
+    // the completion text hides that the exchange lengthened them.
+    if (result['movedByTarget'] is Map) {
+      for (final e in (result['movedByTarget'] as Map).entries) {
+        if (e.key is String && e.value is num) {
+          final movedEnd = (e.value as num).toInt();
+          final known = ends[e.key as String];
+          if (known == null || movedEnd > known) {
+            ends[e.key as String] = movedEnd;
+          }
+        }
+      }
+    }
     final lines = [done];
     for (final e in ends.entries) {
       final end = DateTime.fromMillisecondsSinceEpoch(e.value);

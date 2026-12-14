@@ -253,7 +253,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: l10n.settingsPerformanceTitle,
         group: _SettingsGroup.general,
         subtitle: l10n.settingsPerformanceSubtitle,
-        keywords: '品質 タイルキャッシュ 低品質 中品質 高品質 カスタム オニオンスキン 傾き検知 undo ゴミ箱 削除 performance quality cache',
+        keywords:
+            '品質 タイルキャッシュ 低品質 中品質 高品質 カスタム オニオンスキン 傾き検知 undo ゴミ箱 削除 performance quality cache',
         onTap: () => context.push('/settings/performance'),
         detail: () => const PerformanceSettingsScreen(),
       ),
@@ -280,7 +281,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: l10n.settingsPenTitle,
         group: _SettingsGroup.drawing,
         subtitle: l10n.settingsPenSubtitle,
-        keywords: '筆圧 傾き ペンボタン 筆圧カーブ 手ぶれ補正 手振れ 補正 スムージング pen pressure tilt stabilization smoothing',
+        keywords:
+            '筆圧 傾き ペンボタン 筆圧カーブ 手ぶれ補正 手振れ 補正 スムージング pen pressure tilt stabilization smoothing',
         onTap: () => context.push('/settings/pen'),
         detail: () => const PenSettingsScreen(),
       ),
@@ -369,7 +371,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: l10n.storageScreenTitle,
         group: _SettingsGroup.data,
         subtitle: l10n.settingsStorageSubtitle,
-        keywords: '容量 空き容量 ストレージ 整理 ゴミ箱を空にする 全データを削除 初期化 リセット storage space erase reset',
+        keywords:
+            '容量 空き容量 ストレージ 整理 ゴミ箱を空にする 全データを削除 初期化 リセット storage space erase reset',
         onTap: () => context.push('/storage'),
         detail: () => const StorageScreen(),
       ),

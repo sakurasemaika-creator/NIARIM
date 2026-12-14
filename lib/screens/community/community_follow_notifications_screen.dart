@@ -166,7 +166,7 @@ class _CommunityFollowNotificationsScreenState
         _nextPage = data['nextCursor'] as String?;
       });
     } catch (error) {
-      if (current()) {
+      if (mounted && current()) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -206,7 +206,7 @@ class _CommunityFollowNotificationsScreenState
         _feedFuture = Future.value({...page, 'sync': sync});
       });
     } catch (error) {
-      if (current()) {
+      if (mounted && current()) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(

@@ -233,7 +233,9 @@ void main() {
         await settleRoute();
         if (entry.name == '03_project_detail') {
           // 12 frames at 12fps: frame counter inside preview,
-          // loop next to Share, seven equally spaced transport cells.
+          // loop next to Share. Transport buttons get twice the share of
+          // the time labels (d183f90), so the five buttons stay 48px apart
+          // and the time labels sit closer in, symmetrically.
           expect(find.text('0.0s'), findsOneWidget);
           expect(find.text('1/12'), findsOneWidget);
           expect(find.text('1.0s'), findsOneWidget);
@@ -270,9 +272,15 @@ void main() {
           final gaps = [
             for (var i = 1; i < cells.length; i++) cells[i] - cells[i - 1],
           ];
-          for (final gap in gaps) {
-            expect(gap, closeTo(gaps.first, 3));
+          // The five buttons keep their 48px press area and spacing;
+          // the narrower time labels flank them symmetrically, and
+          // play stays centred between the two time labels.
+          for (final gap in gaps.sublist(1, 5)) {
+            expect(gap, closeTo(48, 3));
           }
+          expect(gaps.first, closeTo(gaps.last, 3));
+          expect(gaps.first, lessThan(gaps[1]));
+          expect(cells[3], closeTo((cells.first + cells.last) / 2, 3));
           final loopButton = find.byKey(const Key('projectDetailLoopButton'));
           final activeIcon = tester.widget<Icon>(
             find.descendant(

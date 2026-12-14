@@ -444,7 +444,7 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
         _loadedExtraPage = true;
       });
     } catch (_) {
-      if (current()) {
+      if (mounted && current()) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: messageText(

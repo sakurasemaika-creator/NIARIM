@@ -272,6 +272,12 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
   bool _isNiarimPublished = true;
   bool _containsGenerativeAiImageOrVideo = false;
   bool _busy = false;
+
+  /// A submit is between the tap and [_busy] (the playable check, the
+  /// legal-consent dialog, the orientation read). The button is disabled
+  /// and a second tap is refused for the whole span, not only once the
+  /// upload itself starts.
+  bool _submitInFlight = false;
   bool _restoringPending = true;
 
   /// 入力の初期状態（保留の復元と初期動画の反映が終わった時点）。
@@ -1282,6 +1288,25 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
   }
 
   Future<void> _submit() async {
+    if (_busy ||
+        _submitInFlight ||
+        _restoringPending ||
+        _registrationClosed != null) {
+      return;
+    }
+    // Set synchronously, before any await: a second tap during the
+    // consent dialog (or any other pre-upload check) must not start a
+    // second post. The rebuild disables the submit button at once.
+    setState(() => _submitInFlight = true);
+    try {
+      await _submitChecked();
+    } finally {
+      _submitInFlight = false;
+      if (mounted) setState(() {});
+    }
+  }
+
+  Future<void> _submitChecked() async {
     if (_busy || _restoringPending || _registrationClosed != null) return;
     _revealErrors = true;
     _revealedError = null;
@@ -2469,7 +2494,8 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
                           )
                         : FilledButton.icon(
                             key: const Key('communityPostSubmitButton'),
-                            onPressed: _busy || _restoringPending
+                            onPressed:
+                                _busy || _submitInFlight || _restoringPending
                                 ? null
                                 : _submit,
                             style: barButtonStyle,

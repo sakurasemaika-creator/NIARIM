@@ -27,9 +27,8 @@ class AuthSessionGrant {
 /// Exchanges a Google ID token for a NIARIM session. Bound from
 /// app_bootstrap once the API client exists; the auth service itself does
 /// not know the API base URL.
-typedef AuthSessionExchanger = Future<AuthSessionGrant> Function(
-  String googleIdToken,
-);
+typedef AuthSessionExchanger =
+    Future<AuthSessionGrant> Function(String googleIdToken);
 
 /// Revokes a NIARIM session on the backend (explicit logout).
 typedef AuthSessionRevoker = Future<void> Function(String sessionToken);
@@ -38,12 +37,13 @@ typedef AuthSessionRevoker = Future<void> Function(String sessionToken);
 /// Google SDK account (after a restart). Injectable for tests; the default
 /// asks the platform implementation for the remembered account by id and
 /// email, so no account chooser is involved.
-typedef RememberedYoutubeTokenProvider = Future<String?> Function(
-  List<String> scopes, {
-  required String accountId,
-  required String email,
-  required bool promptIfNecessary,
-});
+typedef RememberedYoutubeTokenProvider =
+    Future<String?> Function(
+      List<String> scopes, {
+      required String accountId,
+      required String email,
+      required bool promptIfNecessary,
+    });
 
 /// Where the NIARIM session is kept between launches. Injectable for
 /// tests; the default is the platform secure storage (Android Keystore).

@@ -577,8 +577,9 @@ class AutofillPresetService extends ChangeNotifier {
       }
       // 別の設定として足す（新しい設定のIDと、それに合わせたパーツのID）。
       final copy = withFreePartIds(
-        unmarked(asNew(incoming))
-            .copyWithNewId(id: freshPresetId(), isFavorite: false),
+        unmarked(
+          asNew(incoming),
+        ).copyWithNewId(id: freshPresetId(), isFavorite: false),
         _presets.length,
         receivedPartIds,
       );

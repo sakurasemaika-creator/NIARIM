@@ -164,7 +164,12 @@ describe.skipIf(!endpoint)("Work Plaza posting, quota and no deletion (local sta
     const base = { youtubeVideoId: v, youtubeAccessToken: a.youtubeToken, reservationId: r.json.reservationId };
     expect(await a.post("/works", { ...base, scheduledPublishAt: new Date(Date.now() + 40 * 60_000).toISOString() }))
       .toMatchObject({ status: 400, json: { code: "SCHEDULE_MISMATCH" } });
+    // A time that is not YouTube's schedule (here: effectively now, not
+    // the reserved +30 minutes) is a mismatch, and a malformed date is
+    // invalid; neither registers the work.
     expect(await a.post("/works", { ...base, scheduledPublishAt: new Date(Date.now() + 10_000).toISOString() }))
+      .toMatchObject({ status: 400, json: { code: "SCHEDULE_MISMATCH" } });
+    expect(await a.post("/works", { ...base, scheduledPublishAt: "2027-02-31T00:00:00.000Z" }))
       .toMatchObject({ status: 400, json: { code: "INVALID_SCHEDULE" } });
     const ok = await a.post("/works", { ...base, scheduledPublishAt: at });
     expect(ok.status).toBe(201);

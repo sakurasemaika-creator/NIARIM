@@ -66,6 +66,19 @@ void main() {
   Future<bool?> savedFirstLaunch() async =>
       (await SharedPreferences.getInstance()).getBool('first_launch');
 
+  // 初回起動の使い方を終えると（「はじめる」でも「スキップ」でも）、
+  // ログインボーナスのログインのお誘いが1度だけ出る。開いたまま次の
+  // テストへ持ち越さないよう、ここで「ログインしない」で閉じる。
+  Future<void> dismissLoginBonusInvite(WidgetTester tester) async {
+    expect(
+      find.byKey(const Key('loginBonusSignInInviteDialog')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('loginBonusSignInInviteSkip')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('loginBonusSignInInviteDialog')), findsNothing);
+  }
+
   testWidgets('first launch: the illustrated guide opens and Start on the '
       'last page closes it for good', (tester) async {
     await openApp(tester, firstLaunch: true);
@@ -83,6 +96,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(guide, findsNothing);
     expect(await savedFirstLaunch(), isFalse);
+    await dismissLoginBonusInvite(tester);
     appRouter.go('/');
     await tester.pumpAndSettle();
     appRouter.go('/home');
@@ -122,6 +136,7 @@ void main() {
     expect(ja.tutorialPage6Step1, contains(ja.helpScreenTitle));
     await tester.tap(find.byKey(const Key('tutorialStart')));
     await tester.pumpAndSettle();
+    await dismissLoginBonusInvite(tester);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
