@@ -336,6 +336,31 @@ void main() {
       await _back(tester);
       await _settle(tester, seconds: 2);
 
+      // ---- Claim the login bonus that is deliberately presented on the
+      // first signed-in visit to the plaza. The dialog is non-dismissible:
+      // a tap on a work card must never pass through and lose the claim.
+      await _waitFor(tester, find.byKey(const Key('loginBonusEntryDialog')));
+      await shots.take('14a-login-bonus-entry');
+      await _tap(tester, find.byKey(const Key('loginBonusEntryClaim')));
+      await _waitFor(tester, find.byKey(const Key('opalEarnedDialog')));
+      await backendSays(() async {
+        final status = await plaza.api(
+          'GET',
+          '/me/login-bonus',
+          sub: user.sub,
+          email: user.email,
+        );
+        return (status.json as Map)['dailyClaimed'] == true;
+      });
+      await shots.take('14b-login-bonus-earned');
+      await _tap(tester, find.byKey(const Key('opalEarnedClose')));
+      await _settle(tester);
+      expect(
+        find.byKey(const Key('loginBonusEntryDialog')),
+        findsNothing,
+        reason: 'the login-bonus entry dialog must be dismissed before work actions',
+      );
+
       // ---- The plaza as a signed-in reader: the other person's work.
       await _waitFor(tester, find.text('Rainy Street Loop'));
       await shots.take('14-plaza-latest-signed-in');
