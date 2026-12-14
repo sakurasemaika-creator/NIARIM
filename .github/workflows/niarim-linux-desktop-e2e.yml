@@ -133,6 +133,7 @@ jobs:
           cat "$RUN_DIR/plaza.json"
           H="$HOME_DIR"
           D="$RUN_DIR"
+          export H D RUNNER_HOME
           dbus-run-session -- bash -lc '
             export HOME="$H"
             export XDG_DATA_HOME="$H/.local/share"
