@@ -133,18 +133,21 @@ jobs:
           cat "$RUN_DIR/plaza.json"
           H="$HOME_DIR"
           D="$RUN_DIR"
-          export H D RUNNER_HOME
+          export H D RUN_DIR RUNNER_HOME
           dbus-run-session -- bash -lc '
+            set -uo pipefail
             export HOME="$H"
             export XDG_DATA_HOME="$H/.local/share"
             export PUB_CACHE="$RUNNER_HOME/.pub-cache"
             eval "$(gnome-keyring-daemon --start --components=secrets)"
+            set +e
             xvfb-run -a -s "-screen 0 1280x900x24" flutter test integration_test/plaza_e2e_test.dart -d linux \
               --reporter expanded \
               --dart-define=NIARIM_API_BASE_URL=https://127.0.0.1:8711 \
               --dart-define=NIARIM_GOOGLE_CLIENT_ID=niarim-local-e2e.apps.googleusercontent.com \
               --dart-define=NIARIM_PLAZA_E2E_DIR="$D" \
               2>&1 | tee "$RUN_DIR/flutter-linux-e2e.log"
+            plaza_status=$?
             xvfb-run -a -s "-screen 0 1280x900x24" flutter test integration_test/all_routes_desktop_test.dart -d linux \
               --reporter expanded \
               --dart-define=NIARIM_ROUTE_AUDIT_DESKTOP=true \
@@ -154,6 +157,11 @@ jobs:
               --dart-define=NIARIM_ROUTE_AUDIT_HEIGHT=900 \
               --dart-define=NIARIM_ROUTE_AUDIT_PIXEL_RATIO_PERMILLE=1000 \
               2>&1 | tee "$RUN_DIR/flutter-linux-routes.log"
+            route_status=$?
+            if [[ "$plaza_status" -ne 0 || "$route_status" -ne 0 ]]; then
+              echo "Plaza E2E exit: $plaza_status; route audit exit: $route_status"
+              exit 1
+            fi
           '
           echo "Linux desktop integration and all-routes screenshot audits finished."
       - name: Upload real-app screenshots, server assertions, and logs
