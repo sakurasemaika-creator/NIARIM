@@ -499,7 +499,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 ? null
                 : () => _createNiashare(context, projectService, project),
           ),
-          // Keep the loop control directly beside Share.
+          // Keep Loop directly after Share in the responsive action order.
           _loopQuickAction(),
         ],
       ),
@@ -1153,7 +1153,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         : scheme.onSurfaceVariant;
   }
 
-  /// The loop is the fifth quick action, directly beside Share.
+  /// The loop follows Share in the quick-action order. The responsive grid may\n  /// wrap it to the next row when translated labels need more width.
   _QuickAction _loopQuickAction() {
     final l10n = AppLocalizations.of(context)!;
     return _QuickAction(
