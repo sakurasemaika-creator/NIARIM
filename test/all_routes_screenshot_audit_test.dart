@@ -17,6 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/cut_controls.dart';
 import 'helpers/load_app_fonts.dart';
+import 'helpers/first_use_tooltips.dart';
 
 class _FakeFilePicker extends FilePicker {
   @override
