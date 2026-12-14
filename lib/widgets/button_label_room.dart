@@ -10,7 +10,9 @@ double buttonLabelRoom(BuildContext context) =>
 
 /// 塗り・枠・文字・浮きのボタンのテーマに渡す、ラベルの上下の余白
 /// （[ButtonStyle.foregroundBuilder]）。[minHeight]はそのテーマのボタンの
-/// 最小の高さ。
+/// 最小の高さ。[room]を渡すと、字の描かれる所から取る余白を
+/// [buttonLabelRoom]の代わりにその値にする（空の表示が浮かぶボタンの
+/// 上に入らないとき、字が枠を越えない分だけ残して詰める）。
 ///
 /// Material 3のボタンは上下の余白が0で、ボタンはラベルの行の高さぴったり
 /// までしか伸びない。くらむぼんは行の高さが字の大きさと同じ（1em）で、
@@ -22,11 +24,14 @@ double buttonLabelRoom(BuildContext context) =>
 /// [buttonLabelRoom]を取る（行の端から取ると、字と枠の間が3〜6pxしか残らな
 /// かった）。1行のラベルは余白を取らず、ボタンの高さも見た目も変わらない
 /// （行の中で小さくしたボタン、行の高い韓国語・中国語の書体の1行も同じ）。
-ButtonLayerBuilder buttonLabelRoomBuilder({required double minHeight}) =>
+ButtonLayerBuilder buttonLabelRoomBuilder({
+  required double minHeight,
+  double? room,
+}) =>
     (context, states, child) => child == null
     ? const SizedBox.shrink()
     : _ButtonLabelRoom(
-        room: buttonLabelRoom(context),
+        room: room ?? buttonLabelRoom(context),
         // 机の上の端末（密度compact）では、ボタンの最小の高さが8px低い。
         minHeight:
             minHeight + Theme.of(context).visualDensity.baseSizeAdjustment.dy,

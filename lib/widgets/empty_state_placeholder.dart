@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../config/accent_text_theme.dart';
 import '../config/font_fallback.dart';
 import '../utils/line_break.dart';
+import 'button_label_room.dart';
 import 'keep_together_text.dart';
 
 /// Centers an empty state in the space after its header. When the contents
@@ -143,17 +144,10 @@ class EmptyStatePlaceholder extends StatelessWidget {
   static double _badgeGap(double badge) =>
       badge >= 88 ? 16 : (badge > 0 ? 8 : 0);
 
-  /// 自分でスクロールする（高さの分かる）ときに、高さ[maxHeight]・幅
-  /// [maxWidth]に入る一番大きな印の段（88・56・無し）。文の高さは描くときと
-  /// 同じ書式・文字の倍率で測る。どれも入らなければ印を出さない（文が
-  /// スクロールせずに見える所を広く取る）。
-  double _badgeThatFits(
-    BuildContext context,
-    double maxWidth,
-    double maxHeight,
-    ColorScheme scheme,
-  ) {
-    final texts = _textsHeight(context, maxWidth, scheme);
+  /// 高さ[maxHeight]に入る一番大きな印の段（88・56・無し）。[texts]は
+  /// [_textsHeight]で測った文の高さ。どれも入らなければ印を出さない
+  /// （文がスクロールせずに見える所を広く取る）。
+  double _badgeThatFits(double texts, double maxHeight) {
     for (final badge in const [88.0, 56.0]) {
       if (_padding(badge).vertical +
               EmptyStateIcon.sizeFor(badge) +
@@ -170,16 +164,19 @@ class EmptyStatePlaceholder extends StatelessWidget {
   /// か。入らないときは、操作のボタンを見出しのすぐ下（案内の上）に置く
   /// （案内の後に置くと、大きな文字で「検索をやめる」が画面の下・浮かぶ
   /// ボタンの下へ押し出され、スクロールしないと押せなかった）。
-  bool _actionFirst(
-    BuildContext context,
-    double maxWidth,
-    double maxHeight,
-    ColorScheme scheme,
-  ) =>
+  bool _actionFirst(double texts, double maxHeight) =>
       action != null &&
       hint != null &&
-      _padding(0).vertical + _textsHeight(context, maxWidth, scheme) >
-          maxHeight;
+      _padding(0).vertical + texts > maxHeight;
+
+  /// 印を出さなくても見出し・案内・操作のボタンが高さ[maxHeight]に入らない
+  /// か（[texts]は[_textsHeight]）。入らないときは上下の余白と間を詰め、
+  /// ボタンのラベルの上下の余白も字が枠を越えない分だけにする
+  /// （320x568・文字2倍・下の帯48pxのスペイン語の空のホームは、見出し
+  /// 2行と「Nuevo proyecto」2行のボタンだけで浮かぶ＋ボタンの上の空きを
+  /// 使い切り、通常の余白のままだとボタンの下が＋の下に入った）。
+  bool _tight(double texts, double maxHeight) =>
+      _padding(0).vertical + texts > maxHeight;
 
   /// 見出し・案内・操作のボタンを並べた高さ（幅[maxWidth]、印は除く）。
   double _textsHeight(
@@ -228,8 +225,13 @@ class EmptyStatePlaceholder extends StatelessWidget {
     ColorScheme scheme,
     double badge, {
     bool actionFirst = false,
+    bool tight = false,
   }) => Padding(
-    padding: _padding(badge),
+    // 詰めるときは上下の余白を取らない（入るときは真ん中寄せで上下に
+    // 空きが付き、下は浮かぶボタンの分の空きが続く）。
+    padding: tight
+        ? const EdgeInsets.symmetric(horizontal: 24)
+        : _padding(badge),
     child: Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -248,19 +250,19 @@ class EmptyStatePlaceholder extends StatelessWidget {
           ),
         ),
         if (actionFirst && action != null) ...[
-          const SizedBox(height: 16),
-          _action(),
+          SizedBox(height: tight ? 8 : 16),
+          _action(context, tight: tight),
         ],
         if (hint != null) ...[
-          SizedBox(height: actionFirst ? 16 : 8),
+          SizedBox(height: tight ? 4 : (actionFirst ? 16 : 8)),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: _maxTextWidth),
             child: _centredText(context, hint!, _hintStyle(scheme)),
           ),
         ],
         if (!actionFirst && action != null) ...[
-          const SizedBox(height: 16),
-          _action(),
+          SizedBox(height: tight ? 8 : 16),
+          _action(context, tight: tight),
         ],
       ],
     ),
@@ -269,10 +271,44 @@ class EmptyStatePlaceholder extends StatelessWidget {
   /// 操作のボタン。文と同じ幅（[_maxTextWidth]）までで止める
   /// （幅いっぱいに伸びるボタンの並びが、PC幅で画面の端まで
   /// 伸びて相方と釣り合わなかった。フォント管理の空の一覧）。
-  Widget _action() => ConstrainedBox(
-    constraints: const BoxConstraints(maxWidth: _maxTextWidth),
-    child: action,
-  );
+  Widget _action(BuildContext context, {required bool tight}) {
+    final constrained = ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: _maxTextWidth),
+      child: action,
+    );
+    if (!tight) return constrained;
+    // 詰めるときは、折り返したラベルの上下の余白を字が枠を越えない分
+    // （[buttonLabelRoomBuilder]のroom 0）だけにする。最小の高さは
+    // テーマのまま（押せる所は狭くならない）。
+    ButtonStyle tightStyle(ButtonStyle? base, double minHeight) =>
+        (base ?? const ButtonStyle()).copyWith(
+          foregroundBuilder: buttonLabelRoomBuilder(
+            minHeight: minHeight,
+            room: 0,
+          ),
+        );
+    return FilledButtonTheme(
+      data: FilledButtonThemeData(
+        style: tightStyle(FilledButtonTheme.of(context).style, 48),
+      ),
+      child: OutlinedButtonTheme(
+        data: OutlinedButtonThemeData(
+          style: tightStyle(OutlinedButtonTheme.of(context).style, 48),
+        ),
+        child: ElevatedButtonTheme(
+          data: ElevatedButtonThemeData(
+            style: tightStyle(ElevatedButtonTheme.of(context).style, 40),
+          ),
+          child: TextButtonTheme(
+            data: TextButtonThemeData(
+              style: tightStyle(TextButtonTheme.of(context).style, 44),
+            ),
+            child: constrained,
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -282,24 +318,23 @@ class EmptyStatePlaceholder extends StatelessWidget {
     if (!scrollable) {
       var badge = screenBadge;
       var actionFirst = false;
+      var tight = false;
       if (fitIn case final size?) {
-        final fits = _badgeThatFits(
-          context,
-          size.width,
-          size.height - clearance,
-          scheme,
-        );
+        final texts = _textsHeight(context, size.width, scheme);
+        final fits = _badgeThatFits(texts, size.height - clearance);
         if (fits < badge) badge = fits;
-        actionFirst = _actionFirst(
-          context,
-          size.width,
-          size.height - clearance,
-          scheme,
-        );
+        actionFirst = _actionFirst(texts, size.height - clearance);
+        tight = _tight(texts, size.height - clearance);
       }
       return Padding(
         padding: EdgeInsets.only(bottom: clearance),
-        child: _content(context, scheme, badge, actionFirst: actionFirst),
+        child: _content(
+          context,
+          scheme,
+          badge,
+          actionFirst: actionFirst,
+          tight: tight,
+        ),
       );
     }
     return LayoutBuilder(
@@ -308,20 +343,13 @@ class EmptyStatePlaceholder extends StatelessWidget {
         // 大きさより大きくはしない）。
         var badge = screenBadge;
         var actionFirst = false;
+        var tight = false;
         if (constraints.hasBoundedHeight && constraints.hasBoundedWidth) {
-          final fits = _badgeThatFits(
-            context,
-            constraints.maxWidth,
-            constraints.maxHeight - clearance,
-            scheme,
-          );
+          final texts = _textsHeight(context, constraints.maxWidth, scheme);
+          final fits = _badgeThatFits(texts, constraints.maxHeight - clearance);
           if (fits < badge) badge = fits;
-          actionFirst = _actionFirst(
-            context,
-            constraints.maxWidth,
-            constraints.maxHeight - clearance,
-            scheme,
-          );
+          actionFirst = _actionFirst(texts, constraints.maxHeight - clearance);
+          tight = _tight(texts, constraints.maxHeight - clearance);
         }
         return SingleChildScrollView(
           child: ConstrainedBox(
@@ -335,7 +363,13 @@ class EmptyStatePlaceholder extends StatelessWidget {
             ),
             child: Padding(
               padding: EdgeInsets.only(bottom: clearance),
-              child: _content(context, scheme, badge, actionFirst: actionFirst),
+              child: _content(
+                context,
+                scheme,
+                badge,
+                actionFirst: actionFirst,
+                tight: tight,
+              ),
             ),
           ),
         );
