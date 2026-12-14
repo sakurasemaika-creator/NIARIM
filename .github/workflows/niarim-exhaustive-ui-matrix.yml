@@ -84,23 +84,23 @@ jobs:
           - name: phone-320x740
             width: 320
             height: 740
-            pixel_ratio: 1
+            pixel_ratio_permille: 1000
           - name: phone-390x844
             width: 390
             height: 844
-            pixel_ratio: 2
+            pixel_ratio_permille: 2000
           - name: tablet-600x960
             width: 600
             height: 960
-            pixel_ratio: 1.5
+            pixel_ratio_permille: 1500
           - name: tablet-800x1024
             width: 800
             height: 1024
-            pixel_ratio: 1
+            pixel_ratio_permille: 1000
           - name: desktop-1280x900
             width: 1280
             height: 900
-            pixel_ratio: 1
+            pixel_ratio_permille: 1000
     steps:
       - uses: actions/checkout@v4
         with:
@@ -120,7 +120,7 @@ jobs:
             --dart-define=NIARIM_ROUTE_AUDIT_CASE=${{ matrix.viewport.name }}-${{ matrix.language }} \
             --dart-define=NIARIM_ROUTE_AUDIT_WIDTH=${{ matrix.viewport.width }} \
             --dart-define=NIARIM_ROUTE_AUDIT_HEIGHT=${{ matrix.viewport.height }} \
-            --dart-define=NIARIM_ROUTE_AUDIT_PIXEL_RATIO=${{ matrix.viewport.pixel_ratio }}
+            --dart-define=NIARIM_ROUTE_AUDIT_PIXEL_RATIO_PERMILLE=${{ matrix.viewport.pixel_ratio_permille }}
       - name: Upload viewport and language screenshots
         if: always()
         uses: actions/upload-artifact@v4
