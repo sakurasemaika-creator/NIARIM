@@ -547,6 +547,10 @@ void main() {
           return;
         }
         c.notes['newFolder.in'] = c.list?.currentFolderId;
+        c.notes['newFolder.beforeIds'] = c.service.folders
+            .where((f) => f.name == 'NEW')
+            .map((f) => f.id)
+            .toSet();
         await tapF(c, add.hitTestable());
         await c.tester.tap(find.text(c.l10n.homeAddSheetNewFolder).last);
         await settle(c, 3);
@@ -557,18 +561,30 @@ void main() {
         await c.tester.enterText(field.first, 'NEW');
         await c.tester.pump();
         await c.tester.testTextInput.receiveAction(TextInputAction.done);
-        await c.waitUntil(() => c.service.folders.any((f) => f.name == 'NEW'));
+        final beforeIds =
+            c.notes['newFolder.beforeIds'] as Set<String>;
+        await c.waitUntil(
+          () => c.service.folders.any(
+            (f) => f.name == 'NEW' && !beforeIds.contains(f.id),
+          ),
+        );
         await settle(c, 2);
         c.notes['newFolder'] = true;
       },
       check: (c, b, a) {
         if (c.notes['newFolder'] != true) return;
-        final f = c.service.folders.where((f) => f.name == 'NEW').toList();
-        if (f.length != 1) {
-          c.problem('新規フォルダ made ${f.length} folders "NEW"');
-        } else if (f.single.parentFolderId != c.notes['newFolder.in']) {
+        final beforeIds =
+            c.notes['newFolder.beforeIds'] as Set<String>;
+        final created = c.service.folders
+            .where((f) => f.name == 'NEW' && !beforeIds.contains(f.id))
+            .toList();
+        if (created.length != 1) {
           c.problem(
-            'the new folder is in ${f.single.parentFolderId}, the list showed '
+            '新規フォルダ made ${created.length} folders "NEW" in this operation',
+          );
+        } else if (created.single.parentFolderId != c.notes['newFolder.in']) {
+          c.problem(
+            'the new folder is in ${created.single.parentFolderId}, the list showed '
             '${c.notes['newFolder.in']}',
           );
         }
