@@ -335,8 +335,28 @@ void main() {
             expect(counter.left, greaterThanOrEqualTo(preview.left));
             expect(counter.bottom, lessThanOrEqualTo(preview.bottom));
             expect(counter.center.dy, greaterThan(preview.center.dy));
-            expect(loop.left, greaterThan(share.left));
-            expect((loop.center.dy - share.center.dy).abs(), lessThan(22));
+            final viewport = tester.view.physicalSize /
+                tester.view.devicePixelRatio;
+            // Quick actions use a responsive 3/2/1-column Wrap. On narrow
+            // screens (and with long CJK labels), Loop can be on the next
+            // row rather than the same row as Share; its reading order,
+            // visibility, separation, and hit target must remain valid.
+            expect(loop.left, greaterThanOrEqualTo(0));
+            expect(loop.right, lessThanOrEqualTo(viewport.width));
+            expect(loop.top, greaterThanOrEqualTo(0));
+            expect(loop.bottom, lessThanOrEqualTo(viewport.height));
+            expect(share.left, greaterThanOrEqualTo(0));
+            expect(share.right, lessThanOrEqualTo(viewport.width));
+            expect(loop.overlaps(share), isFalse);
+            final followsShare =
+                loop.top >= share.bottom - 1 ||
+                ((loop.top - share.top).abs() < 1 &&
+                    loop.left >= share.right - 1);
+            expect(followsShare, isTrue);
+            expect(loop.width, greaterThanOrEqualTo(48));
+            expect(loop.height, greaterThanOrEqualTo(48));
+            expect(share.width, greaterThanOrEqualTo(48));
+            expect(share.height, greaterThanOrEqualTo(48));
             final cells = [
               current.center.dx,
               tester.getRect(find.byIcon(Icons.skip_previous)).center.dx,
