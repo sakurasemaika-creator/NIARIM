@@ -356,7 +356,16 @@ void main() {
               expect(gap, closeTo(48, 3));
             }
             expect(gaps.first, closeTo(gaps.last, 3));
-            expect(gaps.first, lessThan(gaps[1]));
+            final previousButton = tester.getRect(
+              find.byIcon(Icons.skip_previous),
+            );
+            final nextButton = tester.getRect(find.byIcon(Icons.skip_next));
+            // Wider tablets may give the edge time labels more room than a
+            // 48px button gap. What matters is that neither label overlaps
+            // the first/last transport icon, while the button hit targets
+            // themselves retain their 48px spacing.
+            expect(current.right, lessThanOrEqualTo(previousButton.left));
+            expect(total.left, greaterThanOrEqualTo(nextButton.right));
           }
           final loopButton = find.byKey(const Key('projectDetailLoopButton'));
           final activeIcon = tester.widget<Icon>(
