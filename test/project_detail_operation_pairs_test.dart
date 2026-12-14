@@ -339,6 +339,7 @@ void main() {
     _Op(
       'rename',
       (c) async {
+        c.notes['renamed'] = null;
         final want = c.work!.name == 'workZ' ? 'workY' : 'workZ';
         await menuItem(c, c.l10n.commonRename);
         if (find.byType(Dialog).evaluate().isEmpty) {
@@ -372,6 +373,7 @@ void main() {
     _Op(
       'tags',
       (c) async {
+        c.notes['tagged'] = null;
         await tapF(c, quickAction(c.l10n.projectDetailTagsQuickAction));
         if (find.byType(Dialog).evaluate().isEmpty) {
           c.problem('the tags dialog did not open');
@@ -404,6 +406,7 @@ void main() {
     _Op(
       'untag',
       (c) async {
+        c.notes['untagged'] = null;
         if (!c.work!.tags.contains('tagB')) {
           c.log.add('untag: no tagB');
           return;
@@ -446,6 +449,7 @@ void main() {
     _Op(
       'folder',
       (c) async {
+        c.notes['folder'] = null;
         final box = c.service.folders
             .where((f) => f.id == c.ids['Box'])
             .firstOrNull;
@@ -493,6 +497,7 @@ void main() {
     _Op(
       'favorite',
       (c) async {
+        c.notes['fav'] = null;
         final was = c.work!.isFavorite;
         final label = was
             ? c.l10n.projectDetailFavoriteRegistered
@@ -557,6 +562,7 @@ void main() {
     _Op(
       'making',
       (c) async {
+        c.notes['making'] = null;
         final was = c.work!.makingEnabled;
         await tapF(
           c,
@@ -746,6 +752,7 @@ void main() {
     _Op(
       'undo',
       (c) async {
+        c.notes['undone'] = null;
         final button = inDetail(find.byTooltip(c.l10n.commonUndo));
         if (button.evaluate().isEmpty || !c.undo.canUndoFor(c.workId)) {
           c.log.add('undo: nothing to undo');
