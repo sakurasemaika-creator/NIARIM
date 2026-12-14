@@ -101,6 +101,12 @@ Future<void> _reportCommunityToggle(
         // so the fade in/out always applies instead of depending on the
         // ambient theme: a fixed SnackBar only grows in height and pops.
         behavior: SnackBarBehavior.floating,
+        // 下部の操作列より上に出す。縦画面モードの下部3行（タイトル・
+        // 投稿者・操作＝106px）と重なると、知らせが出ている2秒間
+        // 閉じる・ブックマーク・フォローが押せなかった（SnackBarの面は
+        // hitTestBehaviorを変えても下へ通らない）。作品広場・詳細でも
+        // 下端の操作を塞がない同じ高さにする。
+        margin: const EdgeInsets.fromLTRB(15, 5, 15, 118),
       ),
     );
     return;

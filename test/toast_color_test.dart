@@ -145,7 +145,7 @@ void main() {
           find
               .descendant(
                 of: find.byType(SnackBar),
-                matching: find.byType(Text),
+                matching: find.bySubtype<Text>(),
               )
               .first,
         );

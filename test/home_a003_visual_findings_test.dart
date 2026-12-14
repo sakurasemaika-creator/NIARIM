@@ -1268,7 +1268,7 @@ void main() {
     await home.close();
   });
 
-  testWidgets('自作テーマ（暗いメニュー）のシート・ダイアログ・知らせ・入力欄の文字は、メニューの文字色で書く', (
+  testWidgets('自作テーマ（暗いメニュー）のシート・ダイアログ・入力欄の文字はメニューの文字色、知らせの文字はボタンの文字色で書く', (
     tester,
   ) async {
     final home = _Home(tester);
@@ -1281,11 +1281,11 @@ void main() {
     final ink = _customTheme.menuTextColor;
     final l10n = home.l10n;
     final wrong = <String, List<String>>{};
-    void check(String what, Finder scope) {
+    void check(String what, Finder scope, {Color? inkOverride}) {
       expect(scope, findsWidgets, reason: '$what not open');
       final found = _notInInk(
         scope.first,
-        ink,
+        inkOverride ?? ink,
         accents: {
           _customTheme.accentColor,
           _customTheme.effectiveAccentTextColor,
@@ -1351,12 +1351,20 @@ void main() {
       await home.frames(4);
     }
     await home.frames(10);
-    check('trash notice', find.byType(SnackBar));
+    // 知らせ（トースト）の下地は差し色で、文はボタンの文字色
+    // （所有者の指定、2026-12-14）。メニューの文字色ではない。
+    check(
+      'trash notice',
+      find.byType(SnackBar),
+      inkOverride: _customTheme.buttonTextColor,
+    );
 
     expect(
       wrong,
       isEmpty,
-      reason: 'text on menu surfaces not in menuTextColor $ink',
+      reason:
+          'text on menu surfaces not in menuTextColor $ink '
+          '(the trash notice in buttonTextColor ${_customTheme.buttonTextColor})',
     );
     await home.close();
   });

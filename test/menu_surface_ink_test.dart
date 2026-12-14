@@ -1,8 +1,8 @@
-// メニューの色の面（ダイアログ・ボトムシート・知らせ・入力欄の下地）に書く
+// メニューの色の面（ダイアログ・ボトムシート・入力欄の下地）に書く
 // 文字・アイコンが、本文の文字色ではなくメニューの文字色で書かれることの見張り。
 //
 // テーマ・外観では本文の文字色とメニューの背景色・文字色を別々に選べる。
-// メニューを暗く・本文の文字を暗くしたテーマで、ダイアログ・シート・知らせ・
+// メニューを暗く・本文の文字を暗くしたテーマで、ダイアログ・シート・
 // 入力欄の文字が暗い下地に暗い字で書かれ、読めなかった（A003の3周目）。
 // 組み込みのテーマは本文とメニューの文字色が同じなので見た目は変わらない。
 import 'package:flutter/material.dart';
@@ -226,7 +226,10 @@ void main() {
     );
   });
 
-  testWidgets('知らせの文と閉じるボタンはメニューの文字色、操作ボタンは差し色の文字色', (tester) async {
+  // 知らせ（トースト）はメニューの色の面ではない：下地は差し色で、文・
+  // 閉じるボタン・操作ボタンはすべて「YouTubeでみる」ボタンと同じ
+  // ボタンの文字色（所有者の指定、2026-12-14）。
+  testWidgets('知らせの文・閉じるボタン・操作ボタンはボタンの文字色', (tester) async {
     final themes = await _themes(_darkMenu);
     addTearDown(themes.dispose);
     await _pump(
@@ -250,7 +253,7 @@ void main() {
     );
     await tester.tap(find.text('notify'));
     await tester.pumpAndSettle();
-    final ink = _darkMenu.menuTextColor;
+    final ink = _darkMenu.buttonTextColor;
     expect(_painted(tester, find.text('notice body')), ink);
     expect(
       _painted(
@@ -262,7 +265,7 @@ void main() {
       ),
       ink,
     );
-    expect(_painted(tester, find.text('undo')), _darkMenu.accentTextColor);
+    expect(_painted(tester, find.text('undo')), ink);
   });
 
   testWidgets('画面の入力欄（メニューの色で塗る）の文字・ヒント・アイコンはメニューの文字色', (tester) async {
