@@ -19,7 +19,7 @@ permissions:
 
 concurrency:
   group: niarim-linux-desktop-e2e-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   linux-work-plaza-e2e:
@@ -61,6 +61,31 @@ jobs:
       - name: Install backend dependencies
         working-directory: backend
         run: npm ci
+      - name: Wait for DynamoDB Local
+        working-directory: backend
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import { DynamoDBClient, ListTablesCommand } from "@aws-sdk/client-dynamodb";
+          const client = new DynamoDBClient({
+            endpoint: "http://127.0.0.1:8701",
+            region: "ap-northeast-1",
+            maxAttempts: 1,
+            credentials: { accessKeyId: "local", secretAccessKey: "local" },
+          });
+          for (let attempt = 1; attempt <= 60; attempt++) {
+            try {
+              await client.send(new ListTablesCommand({}), { abortSignal: AbortSignal.timeout(2000) });
+              console.log("DynamoDB Local is ready.");
+              await client.destroy();
+              process.exit(0);
+            } catch {
+              await new Promise((resolve) => setTimeout(resolve, 1000));
+            }
+          }
+          await client.destroy();
+          throw new Error("DynamoDB Local did not become ready.");
+          NODE
       - name: Start the isolated production-handler backend on DynamoDB Local
         shell: bash
         run: |
@@ -70,10 +95,11 @@ jobs:
           mkdir -p "$RUN_DIR" "$HOME_DIR/.config" "$HOME_DIR/Documents"
           printf 'XDG_DOCUMENTS_DIR="%s/Documents"\nXDG_DOWNLOAD_DIR="%s/Documents"\nXDG_PICTURES_DIR="%s/Documents"\n' "$HOME_DIR" "$HOME_DIR" "$HOME_DIR" > "$HOME_DIR/.config/user-dirs.dirs"
           rm -rf "$HOME_DIR/.local/share/com.niarim.niarim"
+          RUNNER_HOME="$HOME"
           cd backend
           NIARIM_PLAZA_E2E_DYNAMODB=http://127.0.0.1:8701 \
           NIARIM_PLAZA_E2E_DIR="$RUN_DIR" \
-            npx ts-node --transpile-only test/e2e/serve.ts > "$RUN_DIR/server.log" 2>&1 &
+            ./node_modules/.bin/ts-node --transpile-only test/e2e/serve.ts > "$RUN_DIR/server.log" 2>&1 &
           SERVER_PID=$!
           cd ..
           cleanup() {
@@ -104,7 +130,7 @@ jobs:
           H="$HOME_DIR"
           D="$RUN_DIR"
           xvfb-run -a -s "-screen 0 1280x900x24" env \
-            HOME="$H" XDG_DATA_HOME="$H/.local/share" \
+            HOME="$H" XDG_DATA_HOME="$H/.local/share" PUB_CACHE="$RUNNER_HOME/.pub-cache" \
             flutter test integration_test/plaza_e2e_test.dart -d linux \
               --reporter expanded \
               --dart-define=NIARIM_API_BASE_URL=https://127.0.0.1:8711 \
