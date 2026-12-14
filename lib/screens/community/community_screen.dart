@@ -2021,7 +2021,13 @@ class _CommunityScreenState extends State<CommunityScreen>
                     onPressed: toggleDirection,
                   ),
                 if (tab != 2)
-                  pc ? _tileSizeSegment(l10n) : _tileSizeButton(l10n),
+                  // 検索タブはモード切替と検索ボタンも同じ行にあるため、
+                  // 1024px級では英語等の長い表示切替セグメントが溢れる
+                  // （enで75px溢れを再監査で確認）。狭いPC幅の検索タブ
+                  // だけボタン形式へ落とす。
+                  (pc && !(tab == 3 && screenWidth < 1240))
+                      ? _tileSizeSegment(l10n)
+                      : _tileSizeButton(l10n),
                 const Spacer(),
                 if (tab == 3) ...[
                   Tooltip(
