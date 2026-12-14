@@ -8,6 +8,8 @@ on:
       - "tool/run_operation_pair_matrix.py"
       - "test/*_operation_pairs_test.dart"
       - "test/all_routes_screenshot_audit_test.dart"
+      - "integration_test/all_routes_desktop_test.dart"
+      - "test/all_routes_screenshot_audit_test.dart"
       - "test/helpers/**"
       - "lib/screens/**"
       - "lib/widgets/**"
