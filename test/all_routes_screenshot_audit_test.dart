@@ -400,6 +400,10 @@ void main() {
         await capture(entry.name);
       } catch (e) {
         failures.add('${entry.name}: navigation failed: $e');
+        // A failed assertion must not erase the evidence for the screen that
+        // triggered it. Keep a dedicated PNG so viewport-specific layout
+        // regressions can be reviewed without rerunning the whole route list.
+        await capture('${entry.name}_failed');
       }
     }
 
