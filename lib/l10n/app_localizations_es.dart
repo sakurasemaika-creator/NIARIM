@@ -1862,7 +1862,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpGrievanceOfficerDesc =>
-      'Para reclamaciones sobre obras, comentarios u otros contenidos de la Plaza de obras, usa la función de denuncia de la aplicación o escribe a la responsable de reclamaciones, Mizuki Nagura, a support@miranima-studio.com. Indica el título o la URL de la obra y el motivo de tu reclamación. Confirmaremos la recepción en un plazo de 24 horas y te comunicaremos el resultado en un plazo de 7 días.';
+      'Para reclamaciones sobre obras, comentarios u otros contenidos de la Plaza de obras, usa la función de denuncia de la aplicación o escribe a la responsable de reclamaciones, Mizuki Nakura, a support@miranima-studio.com. Indica el título o la URL de la obra y el motivo de tu reclamación. Confirmaremos la recepción en un plazo de 24 horas y te comunicaremos el resultado en un plazo de 7 días.';
 
   @override
   String get helpWatermarkEntryTitle => 'Marca de agua';
@@ -7249,7 +7249,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get privacyPolicyArt1Body =>
-      'Esta política de privacidad (la «Política») describe el tratamiento de la información en la aplicación «NIARIM» (la «Aplicación»). En esta Política, el «desarrollador» es el proveedor de la Aplicación. El desarrollador es Mizuki Nagura. Previa solicitud al punto de contacto del artículo 9, el desarrollador comunicará sin demora su dirección. Para conocer las condiciones generales de uso de la Aplicación, consulte por separado la pantalla «Términos y licencias».';
+      'Esta política de privacidad (la «Política») describe el tratamiento de la información en la aplicación «NIARIM» (la «Aplicación»). En esta Política, el «desarrollador» es el proveedor de la Aplicación. El desarrollador es Mizuki Nakura. Previa solicitud al punto de contacto del artículo 9, el desarrollador comunicará sin demora su dirección. Para conocer las condiciones generales de uso de la Aplicación, consulte por separado la pantalla «Términos y licencias».';
 
   @override
   String get privacyPolicyArt2Title =>

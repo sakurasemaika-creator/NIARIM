@@ -1774,7 +1774,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get helpGrievanceOfficerDesc =>
-      '作品広場の投稿・コメントなどに関する苦情は、アプリ内の通報機能、または苦情担当者 Mizuki Nagura（名倉瑞月）宛てに support@miranima-studio.com へメールでお知らせください。対象の作品名またはURLと、苦情の理由を書いてください。受付から24時間以内に受付確認を行い、7日以内に対応結果をお知らせします。';
+      '作品広場の投稿・コメントなどに関する苦情は、アプリ内の通報機能、または苦情担当者 Mizuki Nakura（名倉瑞月）宛てに support@miranima-studio.com へメールでお知らせください。対象の作品名またはURLと、苦情の理由を書いてください。受付から24時間以内に受付確認を行い、7日以内に対応結果をお知らせします。';
 
   @override
   String get helpWatermarkEntryTitle => 'ウォーターマーク';
@@ -6828,7 +6828,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get privacyPolicyArt1Body =>
-      'このプライバシーポリシー（以下「本ポリシー」といいます。）は、本アプリ「NIARIM」（以下「本アプリ」といいます。）における情報の取扱いについて定めるものです。本ポリシーにおいて「開発者」とは、本アプリの提供者をいいます。開発者はMizuki Nagura（名倉瑞月）です。開発者の住所は、第9条の窓口へご請求いただければ遅滞なくお知らせします。本アプリの利用条件全般については別途「利用規約・ライセンス」画面をご確認ください。';
+      'このプライバシーポリシー（以下「本ポリシー」といいます。）は、本アプリ「NIARIM」（以下「本アプリ」といいます。）における情報の取扱いについて定めるものです。本ポリシーにおいて「開発者」とは、本アプリの提供者をいいます。開発者はMizuki Nakura（名倉瑞月）です。開発者の住所は、第9条の窓口へご請求いただければ遅滞なくお知らせします。本アプリの利用条件全般については別途「利用規約・ライセンス」画面をご確認ください。';
 
   @override
   String get privacyPolicyArt2Title => '第2条（本アプリが取得しないデータ）';

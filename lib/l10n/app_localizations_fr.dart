@@ -1855,7 +1855,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpGrievanceOfficerDesc =>
-      'Pour toute réclamation concernant une œuvre, un commentaire ou un autre contenu de la Galerie des œuvres, utilisez la fonction de signalement dans l’application ou écrivez à la responsable des réclamations, Mizuki Nagura, à support@miranima-studio.com. Indiquez le titre ou l’URL de l’œuvre et le motif de votre réclamation. Nous accuserons réception sous 24 heures et vous communiquerons le résultat sous 7 jours.';
+      'Pour toute réclamation concernant une œuvre, un commentaire ou un autre contenu de la Galerie des œuvres, utilisez la fonction de signalement dans l’application ou écrivez à la responsable des réclamations, Mizuki Nakura, à support@miranima-studio.com. Indiquez le titre ou l’URL de l’œuvre et le motif de votre réclamation. Nous accuserons réception sous 24 heures et vous communiquerons le résultat sous 7 jours.';
 
   @override
   String get helpWatermarkEntryTitle => 'Filigrane';
@@ -7251,7 +7251,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get privacyPolicyArt1Body =>
-      'La présente politique de confidentialité (la « Politique ») décrit la manière dont les informations sont traitées dans l’application « NIARIM » (l’« Application »). Dans la présente Politique, le « développeur » désigne le fournisseur de l’Application. Le développeur est Mizuki Nagura. Sur demande adressée au point de contact de l’article 9, le développeur communique sans délai son adresse. Pour les conditions générales d’utilisation de l’Application, veuillez vous référer séparément à l’écran « Conditions et licences ».';
+      'La présente politique de confidentialité (la « Politique ») décrit la manière dont les informations sont traitées dans l’application « NIARIM » (l’« Application »). Dans la présente Politique, le « développeur » désigne le fournisseur de l’Application. Le développeur est Mizuki Nakura. Sur demande adressée au point de contact de l’article 9, le développeur communique sans délai son adresse. Pour les conditions générales d’utilisation de l’Application, veuillez vous référer séparément à l’écran « Conditions et licences ».';
 
   @override
   String get privacyPolicyArt2Title =>

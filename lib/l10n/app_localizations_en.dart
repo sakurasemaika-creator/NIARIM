@@ -1824,7 +1824,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpGrievanceOfficerDesc =>
-      'For complaints about works, comments, or other content in the Work Plaza, use the in-app report feature or email the Grievance Officer, Mizuki Nagura, at support@miranima-studio.com. Please include the title or URL of the work and the reason for your complaint. We will acknowledge receipt within 24 hours and let you know the outcome within 7 days.';
+      'For complaints about works, comments, or other content in the Work Plaza, use the in-app report feature or email the Grievance Officer, Mizuki Nakura, at support@miranima-studio.com. Please include the title or URL of the work and the reason for your complaint. We will acknowledge receipt within 24 hours and let you know the outcome within 7 days.';
 
   @override
   String get helpWatermarkEntryTitle => 'Watermark';
@@ -7133,7 +7133,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyPolicyArt1Body =>
-      'This Privacy Policy (the “Policy”) sets out how information is handled in the app “NIARIM” (the “App”). In this Policy, the “developer” means the provider of the App. The developer is Mizuki Nagura. Upon request to the contact point in Article 9, the developer will promptly provide its address. For the general terms of use of the App, please refer separately to the “Terms & Licenses” screen.';
+      'This Privacy Policy (the “Policy”) sets out how information is handled in the app “NIARIM” (the “App”). In this Policy, the “developer” means the provider of the App. The developer is Mizuki Nakura. Upon request to the contact point in Article 9, the developer will promptly provide its address. For the general terms of use of the App, please refer separately to the “Terms & Licenses” screen.';
 
   @override
   String get privacyPolicyArt2Title =>

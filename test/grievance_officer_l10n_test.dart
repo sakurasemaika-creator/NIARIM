@@ -13,7 +13,7 @@ void main() {
               as Map<String, dynamic>;
       final desc = data['helpGrievanceOfficerDesc'] as String;
       expect(data['helpGrievanceOfficerTitle'], isNotEmpty, reason: locale);
-      expect(desc, contains('Mizuki Nagura'), reason: locale);
+      expect(desc, contains('Mizuki Nakura'), reason: locale);
       expect(desc, contains('support@miranima-studio.com'), reason: locale);
       expect(desc, contains('24'), reason: locale);
       expect(desc, contains('7'), reason: locale);
