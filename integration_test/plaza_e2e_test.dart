@@ -509,20 +509,14 @@ void main() {
       await _waitFor(tester, _detailButton(Icons.flag_outlined));
       await shots.take('25b-author-unmuted');
 
-      // ---- Delete the own work.
-      for (
-        var i = 0;
-        i < 4 &&
-            find
-                .byKey(const Key('communityMyWorksButton'))
-                .hitTestable()
-                .evaluate()
-                .isEmpty;
-        i++
-      ) {
-        await _back(tester);
-      }
-      await _tap(tester, find.byKey(const Key('communityMyWorksButton')));
+      // ---- Return to the plaza, then open My Works from its current menu.
+      // The old standalone communityMyWorksButton was removed; My Works now
+      // lives in the plaza overflow menu, just as in the initial posting flow.
+      await _back(tester);
+      await _waitFor(tester, find.byKey(const Key('communityPlazaMenuButton')));
+      await _tap(tester, find.byKey(const Key('communityPlazaMenuButton')));
+      await _tap(tester, find.byKey(const Key('communityPlazaMenuMyWorks')));
+      await _waitFor(tester, find.byKey(const Key('communityMyWorksPostButton')));
       await _settle(tester, seconds: 2);
       await _tap(
         tester,
