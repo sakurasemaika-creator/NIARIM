@@ -58,10 +58,11 @@ void main() {
       'NIARIM_ROUTE_AUDIT_HEIGHT',
       defaultValue: 760,
     );
-    const auditPixelRatio = double.fromEnvironment(
-      'NIARIM_ROUTE_AUDIT_PIXEL_RATIO',
-      defaultValue: 1,
+    const auditPixelRatioPermille = int.fromEnvironment(
+      'NIARIM_ROUTE_AUDIT_PIXEL_RATIO_PERMILLE',
+      defaultValue: 1000,
     );
+    final auditPixelRatio = auditPixelRatioPermille / 1000;
     const desktopViewport =
         bool.fromEnvironment('NIARIM_ROUTE_AUDIT_DESKTOP') ||
         auditWidth >= 1024;
