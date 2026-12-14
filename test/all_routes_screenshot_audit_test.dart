@@ -12,6 +12,7 @@ import 'package:niarim/router.dart';
 import 'package:niarim/screens/settings/widget_artwork_picker_screen.dart';
 import 'package:niarim/services/community_service.dart';
 import 'package:niarim/services/project_service.dart';
+import 'package:niarim/services/settings_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -41,7 +42,35 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('全主要ルートを本番Routerで巡回し実画面PNGとFlutter例外を監査する', (tester) async {
+    const auditLanguage = String.fromEnvironment(
+      'NIARIM_ROUTE_AUDIT_LANGUAGE',
+      defaultValue: 'ja',
+    );
+    const auditCase = String.fromEnvironment(
+      'NIARIM_ROUTE_AUDIT_CASE',
+      defaultValue: 'default',
+    );
+    const auditWidth = int.fromEnvironment(
+      'NIARIM_ROUTE_AUDIT_WIDTH',
+      defaultValue: 360,
+    );
+    const auditHeight = int.fromEnvironment(
+      'NIARIM_ROUTE_AUDIT_HEIGHT',
+      defaultValue: 760,
+    );
+    const auditPixelRatio = double.fromEnvironment(
+      'NIARIM_ROUTE_AUDIT_PIXEL_RATIO',
+      defaultValue: 1,
+    );
+    const desktopViewport = bool.fromEnvironment(
+      'NIARIM_ROUTE_AUDIT_DESKTOP',
+    ) || auditWidth >= 1024;
+    if (!SettingsService.languageChoices.contains(auditLanguage)) {
+      throw ArgumentError.value(auditLanguage, 'NIARIM_ROUTE_AUDIT_LANGUAGE');
+    }
     SharedPreferences.setMockInitialValues({
+      'language': auditLanguage,
+      'first_launch': false,
       // This is a layout and route audit, not a first-use tutorial test.
       // Suppress the transparent first-use barrier so screenshots show the
       // actual toolbar/panel controls instead of a coach mark covering them.
@@ -58,11 +87,11 @@ void main() {
       if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
     });
 
-    const desktopViewport = bool.fromEnvironment('NIARIM_ROUTE_AUDIT_DESKTOP');
-    tester.view.physicalSize = desktopViewport
-        ? const Size(1280, 900)
-        : const Size(1080, 2280);
-    tester.view.devicePixelRatio = desktopViewport ? 1 : 3;
+    tester.view.physicalSize = Size(
+      auditWidth * auditPixelRatio,
+      auditHeight * auditPixelRatio,
+    );
+    tester.view.devicePixelRatio = auditPixelRatio;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
@@ -115,7 +144,8 @@ void main() {
     );
     await settleRoute();
 
-    final out = Directory('build/all-route-screenshots')
+    final safeCase = auditCase.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+    final out = Directory('build/all-route-screenshots/$safeCase')
       ..createSync(recursive: true);
     final failures = <String>[];
 
@@ -181,6 +211,20 @@ void main() {
     await capture('01_home');
 
     final context = tester.element(find.byType(MaterialApp).first);
+    final actualLocale = Localizations.localeOf(context);
+    expect(
+      context.read<SettingsService>().language,
+      auditLanguage,
+      reason: 'The requested audit language must be active.',
+    );
+    expect(
+      actualLocale.languageCode,
+      auditLanguage == 'zh_Hant' ? 'zh' : auditLanguage,
+      reason: 'MaterialApp must render in the requested locale.',
+    );
+    if (auditLanguage == 'zh_Hant') {
+      expect(actualLocale.scriptCode, 'Hant');
+    }
     final ps = context.read<ProjectService>();
     final p = await tester.runAsync(
       () => ps.createProject(
@@ -207,8 +251,22 @@ void main() {
       (name: '08_save_tree', route: '/save-tree/${project.id}'),
       (name: '09_autofill_presets', route: '/autofill-presets'),
       (name: '10_community', route: '/community'),
-      if (workId != null)
-        (name: '11_community_work', route: '/community/work/$workId'),
+      (
+        name: '10b_community_notifications',
+        route: '/community/notifications',
+      ),
+      (
+        name: '10c_community_my_works',
+        route: '/community/my-works',
+      ),
+      (
+        name: '10d_community_notification_settings',
+        route: '/settings/notifications',
+      ),
+      (
+        name: '11_community_work',
+        route: '/community/work/${workId ?? 'auditwork01'}',
+      ),
       (name: '12_premium', route: '/premium'),
       (name: '12b_rewards', route: '/rewards'),
       (name: '12c_earn_coins', route: '/earn-coins'),
