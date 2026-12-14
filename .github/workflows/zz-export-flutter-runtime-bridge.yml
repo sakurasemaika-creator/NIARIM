@@ -74,11 +74,23 @@ jobs:
             sha256sum /tmp/flutter-runtime-bridge/*.tar.zst
           } | tee /tmp/flutter-runtime-bridge/MANIFEST.txt
 
-      - name: Upload one-day local runtime bridge
+      - name: Upload pinned Flutter SDK only
         uses: actions/upload-artifact@v4
         with:
-          name: niarim-flutter-runtime-bridge-${{ github.sha }}
-          path: /tmp/flutter-runtime-bridge/
+          name: niarim-flutter-sdk-${{ github.sha }}
+          path: /tmp/flutter-runtime-bridge/flutter-sdk.tar.zst
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Upload NIARIM source and pub cache
+        uses: actions/upload-artifact@v4
+        with:
+          name: niarim-flutter-source-cache-${{ github.sha }}
+          path: |
+            /tmp/flutter-runtime-bridge/pub-cache.tar.zst
+            /tmp/flutter-runtime-bridge/niarim-source.tar.zst
+            /tmp/flutter-runtime-bridge/MANIFEST.txt
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
