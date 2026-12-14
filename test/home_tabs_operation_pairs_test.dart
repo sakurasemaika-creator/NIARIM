@@ -839,6 +839,7 @@ void main() {
     _Op(
       'works.move',
       (c) async {
+        c.notes['wmoved'] = null;
         final folder = c.workFolder(c.ids['Clips']!);
         if (folder == null) {
           c.log.add('works.move: Clips is gone');
@@ -877,6 +878,7 @@ void main() {
     _Op(
       'works.trash',
       (c) async {
+        c.notes['wtrashed'] = null;
         if (await workMenuItem(c, 'alpha', c.l10n.homeMoveToTrash) == null) {
           return;
         }
@@ -1060,6 +1062,7 @@ void main() {
     _Op(
       'works.trashFolder',
       (c) async {
+        c.notes['wftrashed'] = null;
         await showTab(c, 1);
         final id = c.ids['Clips']!;
         final menu = find.byKey(ValueKey('collectionFolderMenu_$id'));
@@ -1221,6 +1224,7 @@ void main() {
     _Op(
       'recv.trash',
       (c) async {
+        c.notes['rtrashed'] = null;
         await showTab(c, 2);
         await ensureReceived(c);
         final id = c.ids['recvA']!;
@@ -1329,6 +1333,7 @@ void main() {
     _Op(
       'trash.restoreProject',
       (c) async {
+        c.notes['trestored'] = null;
         await showTab(c, 3);
         final id = c.ids['old']!;
         final button = find.byKey(ValueKey('trash-restore-$id'));
@@ -1351,6 +1356,7 @@ void main() {
     _Op(
       'trash.restoreFile',
       (c) async {
+        c.notes['tfrestored'] = null;
         await showTab(c, 3);
         final id = await trashEntryId(c, 'delta.gif');
         final button = find.byKey(ValueKey('trash-restore-local-$id'));
