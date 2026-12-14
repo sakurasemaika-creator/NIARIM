@@ -58,9 +58,7 @@ void main() {
       if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
     });
 
-    const desktopViewport = bool.fromEnvironment(
-      'NIARIM_ROUTE_AUDIT_DESKTOP',
-    );
+    const desktopViewport = bool.fromEnvironment('NIARIM_ROUTE_AUDIT_DESKTOP');
     tester.view.physicalSize = desktopViewport
         ? const Size(1280, 900)
         : const Size(1080, 2280);
