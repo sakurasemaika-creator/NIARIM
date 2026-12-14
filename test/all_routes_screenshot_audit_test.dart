@@ -307,9 +307,7 @@ void main() {
       (name: '28_settings_workspace', route: '/settings/workspace'),
       (name: '29_help', route: '/help'),
       (name: '30_tips', route: '/tips'),
-      (name: '31_shared', route: '/shared'),
       (name: '32_storage', route: '/storage'),
-      (name: '33_trash', route: '/trash'),
       (name: '34_settings_error_log', route: '/settings/error-log'),
     ];
 
