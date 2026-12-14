@@ -837,85 +837,92 @@ void main() {
     await loadAppFonts(tester);
     debugDisableShadows = false;
     addTearDown(() => debugDisableShadows = true);
-    const locales = [
-      Locale('ja'),
-      Locale('en'),
-      Locale('es'),
-      Locale('fr'),
-      Locale('ko'),
-      Locale('zh'),
-      Locale('zh', 'Hant'),
-    ];
-    const widths = [320.0, 360.0, 390.0, 834.0, 1024.0, 1440.0];
-    for (final locale in locales) {
-      for (final width in widths) {
-        final h = _Harness(tester, locale: locale);
-        await h.open(
-          const RewardUnlockScreen(),
-          size: Size(width, width > 600 ? 900 : 844),
-        );
-        expect(
-          tester.takeException(),
-          isNull,
-          reason: 'S1 ${locale.toLanguageTag()} ${width.round()}',
-        );
-        if (width == 320 || width == 1440) {
-          await h.capture('s1_${locale.toLanguageTag()}_${width.round()}');
-        }
-        await h.close();
-      }
-      // Landscape phone and the other two screens at the narrowest and
-      // a PC width, per language.
-      for (final (name, screen, size) in <(String, Widget, Size)>[
-        ('s1land', const RewardUnlockScreen(), const Size(844, 390)),
-        ('s4', const MembershipBenefitsScreen(), const Size(320, 700)),
-        ('s4pc', const MembershipBenefitsScreen(), const Size(1440, 900)),
-        ('s5', const PremiumScreen(), const Size(320, 700)),
-        ('s5pc', const PremiumScreen(), const Size(1440, 900)),
-      ]) {
-        final h = _Harness(tester, locale: locale);
-        await h.open(screen, size: size);
-        expect(
-          tester.takeException(),
-          isNull,
-          reason: '$name ${locale.toLanguageTag()} ${size.width.round()}',
-        );
-        await h.capture('${name}_${locale.toLanguageTag()}');
-        await h.close();
-      }
-    }
-    // Boundary ±1 for the longest languages on S1 and S5.
-    for (final locale in [const Locale('ja'), const Locale('fr')]) {
-      for (final width in [
-        319.0,
-        321.0,
-        359.0,
-        361.0,
-        389.0,
-        391.0,
-        833.0,
-        835.0,
-        1023.0,
-        1025.0,
-        1439.0,
-        1441.0,
-      ]) {
-        for (final screen in [
-          const RewardUnlockScreen(),
-          const PremiumScreen(),
-        ]) {
+    // Restore inside the test body: the framework checks painting debug
+    // variables before addTearDown callbacks run, so relying on the
+    // tearDown alone leaves debugDisableShadows changed at that check.
+    try {
+      const locales = [
+        Locale('ja'),
+        Locale('en'),
+        Locale('es'),
+        Locale('fr'),
+        Locale('ko'),
+        Locale('zh'),
+        Locale('zh', 'Hant'),
+      ];
+      const widths = [320.0, 360.0, 390.0, 834.0, 1024.0, 1440.0];
+      for (final locale in locales) {
+        for (final width in widths) {
           final h = _Harness(tester, locale: locale);
-          await h.open(screen, size: Size(width, 844));
+          await h.open(
+            const RewardUnlockScreen(),
+            size: Size(width, width > 600 ? 900 : 844),
+          );
           expect(
             tester.takeException(),
             isNull,
-            reason:
-                '${screen.runtimeType} ${locale.toLanguageTag()} '
-                '${width.round()}',
+            reason: 'S1 ${locale.toLanguageTag()} ${width.round()}',
           );
+          if (width == 320 || width == 1440) {
+            await h.capture('s1_${locale.toLanguageTag()}_${width.round()}');
+          }
+          await h.close();
+        }
+        // Landscape phone and the other two screens at the narrowest and
+        // a PC width, per language.
+        for (final (name, screen, size) in <(String, Widget, Size)>[
+          ('s1land', const RewardUnlockScreen(), const Size(844, 390)),
+          ('s4', const MembershipBenefitsScreen(), const Size(320, 700)),
+          ('s4pc', const MembershipBenefitsScreen(), const Size(1440, 900)),
+          ('s5', const PremiumScreen(), const Size(320, 700)),
+          ('s5pc', const PremiumScreen(), const Size(1440, 900)),
+        ]) {
+          final h = _Harness(tester, locale: locale);
+          await h.open(screen, size: size);
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: '$name ${locale.toLanguageTag()} ${size.width.round()}',
+          );
+          await h.capture('${name}_${locale.toLanguageTag()}');
           await h.close();
         }
       }
+      // Boundary ±1 for the longest languages on S1 and S5.
+      for (final locale in [const Locale('ja'), const Locale('fr')]) {
+        for (final width in [
+          319.0,
+          321.0,
+          359.0,
+          361.0,
+          389.0,
+          391.0,
+          833.0,
+          835.0,
+          1023.0,
+          1025.0,
+          1439.0,
+          1441.0,
+        ]) {
+          for (final screen in [
+            const RewardUnlockScreen(),
+            const PremiumScreen(),
+          ]) {
+            final h = _Harness(tester, locale: locale);
+            await h.open(screen, size: Size(width, 844));
+            expect(
+              tester.takeException(),
+              isNull,
+              reason:
+                  '${screen.runtimeType} ${locale.toLanguageTag()} '
+                  '${width.round()}',
+            );
+            await h.close();
+          }
+        }
+      }
+    } finally {
+      debugDisableShadows = true;
     }
   });
 }
