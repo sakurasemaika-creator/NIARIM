@@ -1164,7 +1164,7 @@ void main() {
     });
   });
 
-  group('the entrance is unchanged', () {
+  group('the entrance fades in', () {
     Future<List<(double?, double?)>> entrance(
       WidgetTester tester, {
       required bool central,
@@ -1180,15 +1180,29 @@ void main() {
       return frames;
     }
 
-    testWidgets('same opacity and height on every frame', (tester) async {
-      final plain = await entrance(tester, central: false);
+    testWidgets('opacity rises gradually instead of popping', (tester) async {
+      // 素のSnackBarは約50msで一気に濃くなる。こちらはkToastFadeIn
+      // かけて少しずつ濃くなる（所有者の指摘、2026-12-14）。
       final ours = await entrance(tester, central: true);
-      expect(ours, plain);
-      expect(ours.last.$1, 1.0);
+      final opacities = ours.map((frame) => frame.$1 ?? 0.0).toList();
+      expect(opacities.last, 1.0);
+      expect(
+        opacities.where((o) => o > 0.05 && o < 0.95).length,
+        greaterThanOrEqualTo(5),
+        reason: '$opacities',
+      );
+      for (var i = 1; i < opacities.length; i++) {
+        expect(opacities[i], greaterThanOrEqualTo(opacities[i - 1] - 1e-9));
+        expect(
+          opacities[i] - opacities[i - 1],
+          lessThan(0.5),
+          reason: 'opacity jumped at frame $i: $opacities',
+        );
+      }
     });
 
     for (final (after, what) in [
-      (80, 'before it is visible'),
+      (80, 'while it is fading in'),
       (120, 'while it is appearing'),
       (200, 'opaque but still growing'),
     ]) {
@@ -1224,8 +1238,10 @@ void main() {
         }
         final sizes = [heightBefore, ...heights.whereType<double>()];
         for (var i = 1; i < sizes.length; i++) {
-          // 高さが1フレームで大きく跳ばない（出てくる動きの続きだけ）。
-          expect((sizes[i] - sizes[i - 1]).abs(), lessThanOrEqualTo(8.0));
+          // 高さが1フレームで大きく跳ばない（出てくる動きの続きだけ。
+          // フェードイン途中で消すと、薄くなりながら高さが伸び切る分だけ
+          // 9px弱跳ぶ）。
+          expect((sizes[i] - sizes[i - 1]).abs(), lessThanOrEqualTo(9.0));
         }
       });
     }

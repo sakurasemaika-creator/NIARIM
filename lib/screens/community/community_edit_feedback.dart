@@ -97,6 +97,10 @@ Future<void> _reportCommunityToggle(
         key: toastKey,
         content: Text(successMessage(l10n)),
         duration: const Duration(seconds: 2),
+        // Floating like every other toast (the theme's shape), stated here
+        // so the fade in/out always applies instead of depending on the
+        // ambient theme: a fixed SnackBar only grows in height and pops.
+        behavior: SnackBarBehavior.floating,
       ),
     );
     return;

@@ -45,6 +45,14 @@ const Duration kToastMaxLifetime = Duration(seconds: 5);
 /// 出てくるのにかかる時間（SnackBarの既定のまま）。
 const Duration kToastEntrance = Duration(milliseconds: 250);
 
+/// 出てくるときに少しずつ濃くなる時間（[kToastEntrance]のうち）。
+///
+/// Flutterの既定は250msのうち約50msで不透明度が0から1へ上がるので
+/// 「突然出る」と見える（所有者の指摘、2026-12-14）。残りの50msは
+/// 高さが伸び切る時間として残し、不透明度はこの時間かけて上げる
+/// （[_ToastAnimation.entranceOpacity]）。
+const Duration kToastFadeIn = Duration(milliseconds: 200);
+
 /// 消えるときに少しずつ薄くなる時間。
 ///
 /// 60Hzで24フレーム、1フレームに約4%ずつ薄くなる。Flutterの既定は
@@ -106,6 +114,7 @@ Widget toastContentOf(SnackBar snackBar) {
 ///   まま。時間は出切ったときから数えるので、出てくる前・出てくる途中に
 ///   アプリが裏へ回ったり描画が止まったりしても、見ないうちには消えない
 ///   （戻って出切ってから数える）。
+/// * 出てくるときは[kToastFadeIn]かけて少しずつ濃くなる（突然出ない）。
 /// * 消えるときは[kToastFadeOut]（新しい知らせへの入れ替えは
 ///   [kToastFadeOutWhenReplaced]）かけて少しずつ薄くなる（時間切れ・操作
 ///   ボタン・`hideCurrentSnackBar`・`removeCurrentSnackBar`・
@@ -394,7 +403,7 @@ class AppToastMessengerState extends ScaffoldMessengerState {
       return;
     }
     final entrance = _entrance!;
-    final shown = _ToastAnimation.drawnOpacity.transform(entrance.value);
+    final shown = _ToastAnimation.entranceOpacity(entrance.value);
     if (shown <= 0.0) {
       // まだ見えていない。
       _removeSoon(reason);
@@ -708,8 +717,9 @@ class _Toast extends SnackBar {
   }
 }
 
-/// SnackBarへ渡すアニメーション。出るときは基底クラスのアニメーションの
-/// まま、消えるときは[_exit]の値どおりの不透明度で描かれる値を返す。
+/// SnackBarへ渡すアニメーション。出てくるときは[entranceOpacity]の
+/// 不透明度で描かれる値を返し、消えるときは[_exit]の値どおりの不透明度で
+/// 描かれる値を返す。
 ///
 /// Material 3の浮かぶSnackBarは、アニメーションの値を
 /// `Interval(0.4, 0.6, curve: Curves.easeInCirc)`へ通した不透明度で描かれ
@@ -745,19 +755,18 @@ class _ToastAnimation extends Animation<double>
     curve: Curves.easeInCirc,
   );
 
-  bool get _leaving => _exit.value < 1.0 && !_entrance.isDismissed;
-
-  @override
-  AnimationStatus get status {
-    if (_retired) return AnimationStatus.dismissed;
-    return _leaving ? AnimationStatus.reverse : _entrance.status;
+  /// 出てくるアニメーションの進み具合（0.0〜1.0、[kToastEntrance]）に
+  /// 対して見せたい不透明度。[kToastFadeIn]かけて少しずつ濃くなり、
+  /// 残りは濃いまま高さが伸び切る。
+  static double entranceOpacity(double progress) {
+    final fadeIn = kToastFadeIn.inMilliseconds / kToastEntrance.inMilliseconds;
+    if (progress >= fadeIn) return 1.0;
+    if (progress <= 0.0) return 0.0;
+    return Curves.easeInOut.transform(progress / fadeIn);
   }
 
-  @override
-  double get value {
-    if (_retired) return 0.0;
-    if (!_leaving) return _entrance.value;
-    final opacity = _exit.value;
+  /// [drawnOpacity]で[opacity]の濃さに描かれるアニメーションの値。
+  static double _valueForOpacity(double opacity) {
     // 単調に増える曲線なので、二分法で逆算する。
     var low = 0.4;
     var high = 0.6;
@@ -770,6 +779,31 @@ class _ToastAnimation extends Animation<double>
       }
     }
     return high;
+  }
+
+  bool get _leaving => _exit.value < 1.0 && !_entrance.isDismissed;
+
+  @override
+  AnimationStatus get status {
+    if (_retired) return AnimationStatus.dismissed;
+    return _leaving ? AnimationStatus.reverse : _entrance.status;
+  }
+
+  @override
+  double get value {
+    if (_retired) return 0.0;
+    if (_leaving) return _valueForOpacity(_exit.value);
+    final progress = _entrance.value;
+    if (progress <= 0.0 || progress >= 1.0) return progress;
+    final fadeIn = kToastFadeIn.inMilliseconds / kToastEntrance.inMilliseconds;
+    if (progress < fadeIn) {
+      // 薄いうちは、不透明度が[entranceOpacity]どおりになる値を渡す
+      // （素の値のままだと、約50msで一気に濃くなる）。
+      return _valueForOpacity(entranceOpacity(progress));
+    }
+    // 濃くなり切った後は、高さが伸び切るまで値を1.0へ進める
+    // （不透明度は0.6以上で1.0のまま）。
+    return 0.6 + 0.4 * (progress - fadeIn) / (1.0 - fadeIn);
   }
 
   void _changed() {

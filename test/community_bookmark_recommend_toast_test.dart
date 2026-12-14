@@ -6,6 +6,8 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -259,6 +261,90 @@ void main() {
     expect(find.text('この作品をおすすめしました'), findsNothing);
     expect(find.text('変更を保存できませんでした。通信状態を確認して、もう一度お試しください。'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('the toast fades in and out instead of popping', (tester) async {
+    await loadAppFonts(tester);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await pumpDetail(tester);
+
+    double? opacityOf(String text) {
+      final finder = find.text(text);
+      if (finder.evaluate().isEmpty) return null;
+      var opacity = 1.0;
+      tester.element(finder.first).visitAncestorElements((element) {
+        final widget = element.widget;
+        if (widget is FadeTransition) opacity *= widget.opacity.value;
+        if (widget is Opacity) opacity *= widget.opacity;
+        return true;
+      });
+      return opacity;
+    }
+
+    await tester.ensureVisible(find.byTooltip('ブックマーク'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('ブックマーク'));
+    // 出てくる途中：突然1.0にならず、中間の濃さを何フレームか通る。
+    final fadingIn = <double>[];
+    for (var frame = 0; frame < 30; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      final opacity = opacityOf('この作品をブックマークしました');
+      if (opacity != null) fadingIn.add(opacity);
+      if (frame == 6) await capture(tester, 'detail_bookmarked_fade_in_ja');
+      if (opacity == 1.0) break;
+    }
+    expect(fadingIn.last, 1.0, reason: '$fadingIn');
+    expect(
+      fadingIn.where((o) => o > 0.05 && o < 0.95).length,
+      greaterThanOrEqualTo(3),
+      reason: 'fade-in frames: $fadingIn',
+    );
+    for (var i = 1; i < fadingIn.length; i++) {
+      expect(fadingIn[i], greaterThanOrEqualTo(fadingIn[i - 1] - 1e-9));
+      expect(
+        fadingIn[i] - fadingIn[i - 1],
+        lessThan(0.5),
+        reason: 'opacity jumped at frame $i: $fadingIn',
+      );
+    }
+
+    // 2秒表示の後、消えるときも中間の濃さを通って薄くなる。
+    // マウスが知らせの上に残っていると保持されるので、離しておく。
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.moveTo(const Offset(10, 10));
+    for (var step = 0; step < 20; step++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    final fadingOut = <double>[];
+    for (var frame = 0; frame < 100; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      final opacity = opacityOf('この作品をブックマークしました');
+      if (opacity == null) break;
+      fadingOut.add(opacity);
+      if (opacity < 0.7 && opacity > 0.3) {
+        await capture(tester, 'detail_bookmarked_fade_out_ja');
+      }
+    }
+    expect(
+      fadingOut.where((o) => o > 0.05 && o < 0.95).length,
+      greaterThanOrEqualTo(3),
+      reason: 'fade-out frames: $fadingOut',
+    );
+    expect(
+      find.text('この作品をブックマークしました'),
+      findsNothing,
+      reason: 'fade-out frames: $fadingOut',
+    );
+    for (var i = 1; i < fadingOut.length; i++) {
+      expect(fadingOut[i], lessThanOrEqualTo(fadingOut[i - 1] + 1e-9));
+      expect(
+        fadingOut[i - 1] - fadingOut[i],
+        lessThan(0.5),
+        reason: 'opacity dropped at frame $i: $fadingOut',
+      );
+    }
     await tester.pumpAndSettle();
   });
 
