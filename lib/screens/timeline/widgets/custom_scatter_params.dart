@@ -13,6 +13,8 @@ import '../../../services/shared_asset_card_service.dart';
 import '../../../widgets/labeled_slider.dart';
 import '../../../utils/file_failure_reason.dart';
 import '../../../widgets/name_entry_dialog.dart';
+import '../../../widgets/typing_dialog_inset.dart';
+import '../../canvas/widgets/color_picker_panel.dart';
 
 /// The parameter rows of the custom-scatter effect filter: the picture,
 /// every motion value, named presets on this device and share cards.
@@ -21,15 +23,24 @@ class CustomScatterParams extends StatelessWidget {
     super.key,
     required this.settings,
     required this.onChanged,
-    required this.colorRow,
+    this.colorRow,
+    this.name,
+    this.onNameChanged,
   });
 
   final CustomScatterSettings settings;
   final ValueChanged<CustomScatterSettings> onChanged;
 
-  /// The effect-colour row (the star's colour), built by the sheet so it
-  /// shares the other effects' colour picker.
-  final Widget colorRow;
+  /// The effect-colour row (the star's colour). When null the row is
+  /// built here and writes [CustomScatterSettings.colorArgb], so the
+  /// colour rides along in presets and share cards.
+  final Widget? colorRow;
+
+  /// The name this scatter goes by (a saved entry or the applied
+  /// instance), so a share card carries it and reading one back
+  /// restores it. Null while creating a new one unnamed.
+  final String? name;
+  final ValueChanged<String>? onNameChanged;
 
   Widget _slider(
     String label,
@@ -38,6 +49,8 @@ class CustomScatterParams extends StatelessWidget {
     double max,
     ValueChanged<double> update, {
     String Function(double)? format,
+    bool enabled = true,
+    Widget? labelTrailing,
   }) {
     var preview = value.clamp(min, max).toDouble();
     return StatefulBuilder(
@@ -45,18 +58,89 @@ class CustomScatterParams extends StatelessWidget {
         final shown = format?.call(preview) ?? preview.round().toString();
         return LabeledSlider(
           label: label,
+          labelTrailing: labelTrailing,
           value: preview,
           min: min,
           max: max,
           divisions: (max - min).round(),
           sliderLabel: shown,
           valueText: shown,
-          onChanged: (next) => setPreview(() => preview = next),
-          onChangeEnd: (next) {
-            if (next != value) update(next);
-          },
+          onChanged: enabled
+              ? (next) => setPreview(() => preview = next)
+              : null,
+          onChangeEnd: enabled
+              ? (next) {
+                  if (next != value) update(next);
+                }
+              : null,
         );
       },
+    );
+  }
+
+  /// The ON/OFF beside a slider's label. Off keeps the slider's value
+  /// stored (greyed out) instead of forcing it to 0, so switching back
+  /// on restores the motion exactly.
+  Widget _toggle(
+    String key,
+    bool on,
+    ValueChanged<bool> update, {
+    String? label,
+  }) {
+    final sw = Switch(
+      key: ValueKey(key),
+      value: on,
+      onChanged: update,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    );
+    if (label == null) return sw;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(label, style: const TextStyle(fontSize: 13)),
+        const SizedBox(width: 6),
+        sw,
+      ],
+    );
+  }
+
+  Widget _ownColorRow(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return InkWell(
+      key: const ValueKey('scatterColorRow'),
+      onTap: () => showDialog<void>(
+        context: context,
+        builder: (ctx) => Dialog(
+          insetPadding: typingDialogInsetPadding(ctx),
+          backgroundColor: Colors.transparent,
+          child: ColorPickerPanel(
+            currentColor: Color(settings.colorArgb),
+            onColorChanged: (c) =>
+                onChanged(settings.copyWith(colorArgb: c.toARGB32())),
+            onClose: () => Navigator.of(ctx).pop(),
+          ),
+        ),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Row(
+          children: [
+            Text(l10n.timelineColorLabel, style: const TextStyle(fontSize: 13)),
+            const SizedBox(width: 8),
+            Container(
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(
+                color: Color(settings.colorArgb),
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.outline,
+                ),
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -155,6 +239,7 @@ class CustomScatterParams extends StatelessWidget {
       if (confirmed != true || !context.mounted) return;
     }
     await CustomScatterPresetService.save(trimmed, settings);
+    onNameChanged?.call(trimmed);
   }
 
   Future<void> _loadPreset(BuildContext context) async {
@@ -198,19 +283,22 @@ class CustomScatterParams extends StatelessWidget {
         ],
       ),
     );
-    if (chosen != null && context.mounted) onChanged(chosen.settings);
+    if (chosen != null && context.mounted) {
+      onChanged(chosen.settings);
+      onNameChanged?.call(chosen.name);
+    }
   }
 
   Future<void> _exportCard(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
+    final cardName = (name == null || name!.trim().isEmpty)
+        ? l10n.timelineEffectTypeCustomScatter
+        : name!.trim();
     await SharedAssetCardService.exportSettings(
       context,
       kind: CustomScatterPresetService.shareCardKind,
-      name: l10n.timelineEffectTypeCustomScatter,
-      settings: {
-        'name': l10n.timelineEffectTypeCustomScatter,
-        'settings': settings.toJson(),
-      },
+      name: cardName,
+      settings: {'name': cardName, 'settings': settings.toJson()},
     );
   }
 
@@ -232,7 +320,11 @@ class CustomScatterParams extends StatelessWidget {
         throw const FormatException('Not a custom-scatter share card');
       }
       if (context.mounted) {
-        onChanged(CustomScatterPreset.fromJson(decoded).settings);
+        final preset = CustomScatterPreset.fromJson(decoded);
+        onChanged(preset.settings);
+        if (preset.name.trim().isNotEmpty) {
+          onNameChanged?.call(preset.name.trim());
+        }
       }
     } catch (error) {
       // A card of another kind or a plain picture: the settings stay as
@@ -326,7 +418,7 @@ class CustomScatterParams extends StatelessWidget {
               errorBuilder: (_, _, _) => const SizedBox.shrink(),
             ),
           ),
-        colorRow,
+        colorRow ?? _ownColorRow(context),
         _slider(
           l10n.timelineEffectScatterDensity,
           s.density,
@@ -340,6 +432,13 @@ class CustomScatterParams extends StatelessWidget {
           0,
           100,
           (v) => onChanged(s.copyWith(speed: v)),
+          enabled: s.moveOn,
+          labelTrailing: _toggle(
+            'scatterMoveSwitch',
+            s.moveOn,
+            (v) => onChanged(s.copyWith(moveEnabled: v ? 1 : 0)),
+            label: l10n.timelineEffectScatterMove,
+          ),
         ),
         _slider(
           l10n.timelineEffectFlowDirectionLabel,
@@ -348,6 +447,7 @@ class CustomScatterParams extends StatelessWidget {
           180,
           (v) => onChanged(s.copyWith(direction: v)),
           format: deg,
+          enabled: s.moveOn,
         ),
         _slider(
           l10n.timelineEffectScatterRandomness,
@@ -356,6 +456,12 @@ class CustomScatterParams extends StatelessWidget {
           100,
           (v) => onChanged(s.copyWith(randomness: v)),
           format: pct,
+          enabled: s.randomnessOn,
+          labelTrailing: _toggle(
+            'scatterRandomnessSwitch',
+            s.randomnessOn,
+            (v) => onChanged(s.copyWith(randomnessEnabled: v ? 1 : 0)),
+          ),
         ),
         _slider(
           l10n.timelineEffectScatterSway,
@@ -364,6 +470,12 @@ class CustomScatterParams extends StatelessWidget {
           100,
           (v) => onChanged(s.copyWith(sway: v)),
           format: pct,
+          enabled: s.swayOn,
+          labelTrailing: _toggle(
+            'scatterSwaySwitch',
+            s.swayOn,
+            (v) => onChanged(s.copyWith(swayEnabled: v ? 1 : 0)),
+          ),
         ),
         _slider(
           l10n.timelineEffectSizeLabel,
@@ -380,6 +492,12 @@ class CustomScatterParams extends StatelessWidget {
           100,
           (v) => onChanged(s.copyWith(sizeVariation: v)),
           format: pct,
+          enabled: s.sizeVariationOn,
+          labelTrailing: _toggle(
+            'scatterSizeVariationSwitch',
+            s.sizeVariationOn,
+            (v) => onChanged(s.copyWith(sizeVariationEnabled: v ? 1 : 0)),
+          ),
         ),
         _slider(
           l10n.timelineEffectScatterRotation,
@@ -395,6 +513,12 @@ class CustomScatterParams extends StatelessWidget {
           -100,
           100,
           (v) => onChanged(s.copyWith(rotationSpeed: v)),
+          enabled: s.rotationOn,
+          labelTrailing: _toggle(
+            'scatterRotationSwitch',
+            s.rotationOn,
+            (v) => onChanged(s.copyWith(rotationEnabled: v ? 1 : 0)),
+          ),
         ),
         _slider(
           l10n.timelineEffectScatterOpacity,
@@ -411,6 +535,12 @@ class CustomScatterParams extends StatelessWidget {
           100,
           (v) => onChanged(s.copyWith(twinkle: v)),
           format: pct,
+          enabled: s.twinkleOn,
+          labelTrailing: _toggle(
+            'scatterTwinkleSwitch',
+            s.twinkleOn,
+            (v) => onChanged(s.copyWith(twinkleEnabled: v ? 1 : 0)),
+          ),
         ),
         _slider(
           l10n.timelineEffectScatterTwinkleSpeed,
@@ -419,6 +549,7 @@ class CustomScatterParams extends StatelessWidget {
           100,
           (v) => onChanged(s.copyWith(twinkleSpeed: v)),
           format: pct,
+          enabled: s.twinkleOn,
         ),
         _slider(
           l10n.timelineEffectScatterAreaWidth,
@@ -427,6 +558,12 @@ class CustomScatterParams extends StatelessWidget {
           200,
           (v) => onChanged(s.copyWith(areaWidth: v)),
           format: pct,
+          enabled: s.areaOn,
+          labelTrailing: _toggle(
+            'scatterAreaSwitch',
+            s.areaOn,
+            (v) => onChanged(s.copyWith(areaEnabled: v ? 1 : 0)),
+          ),
         ),
         _slider(
           l10n.timelineEffectScatterAreaHeight,
@@ -435,6 +572,7 @@ class CustomScatterParams extends StatelessWidget {
           200,
           (v) => onChanged(s.copyWith(areaHeight: v)),
           format: pct,
+          enabled: s.areaOn,
         ),
         _slider(
           l10n.timelineEffectScatterAreaCenterX,
@@ -443,6 +581,7 @@ class CustomScatterParams extends StatelessWidget {
           100,
           (v) => onChanged(s.copyWith(areaCenterX: v)),
           format: pct,
+          enabled: s.areaOn,
         ),
         _slider(
           l10n.timelineEffectScatterAreaCenterY,
@@ -451,6 +590,7 @@ class CustomScatterParams extends StatelessWidget {
           100,
           (v) => onChanged(s.copyWith(areaCenterY: v)),
           format: pct,
+          enabled: s.areaOn,
         ),
         _slider(
           l10n.timelineEffectScatterLifetime,
@@ -458,6 +598,12 @@ class CustomScatterParams extends StatelessWidget {
           0,
           600,
           (v) => onChanged(s.copyWith(lifetime: v)),
+          enabled: s.lifetimeOn,
+          labelTrailing: _toggle(
+            'scatterLifetimeSwitch',
+            s.lifetimeOn,
+            (v) => onChanged(s.copyWith(lifetimeEnabled: v ? 1 : 0)),
+          ),
         ),
         _slider(
           l10n.timelineEffectScatterGravity,
@@ -465,6 +611,12 @@ class CustomScatterParams extends StatelessWidget {
           -100,
           100,
           (v) => onChanged(s.copyWith(gravity: v)),
+          enabled: s.moveOn && s.gravityOn,
+          labelTrailing: _toggle(
+            'scatterGravitySwitch',
+            s.gravityOn,
+            (v) => onChanged(s.copyWith(gravityEnabled: v ? 1 : 0)),
+          ),
         ),
         _slider(
           l10n.timelineEffectScatterWind,
@@ -472,6 +624,12 @@ class CustomScatterParams extends StatelessWidget {
           -100,
           100,
           (v) => onChanged(s.copyWith(wind: v)),
+          enabled: s.moveOn && s.windOn,
+          labelTrailing: _toggle(
+            'scatterWindSwitch',
+            s.windOn,
+            (v) => onChanged(s.copyWith(windEnabled: v ? 1 : 0)),
+          ),
         ),
         _slider(
           l10n.timelineEffectScatterHueShift,
@@ -480,6 +638,12 @@ class CustomScatterParams extends StatelessWidget {
           100,
           (v) => onChanged(s.copyWith(hueShift: v)),
           format: pct,
+          enabled: s.hueOn,
+          labelTrailing: _toggle(
+            'scatterHueSwitch',
+            s.hueOn,
+            (v) => onChanged(s.copyWith(hueEnabled: v ? 1 : 0)),
+          ),
         ),
         _slider(
           l10n.timelineEffectScatterColorVariation,
@@ -488,6 +652,7 @@ class CustomScatterParams extends StatelessWidget {
           100,
           (v) => onChanged(s.copyWith(colorVariation: v)),
           format: pct,
+          enabled: s.hueOn,
         ),
         SwitchListTile(
           key: const ValueKey('scatterFlip'),
@@ -538,6 +703,135 @@ class CustomScatterParams extends StatelessWidget {
               onPressed: () => _importCard(context),
             ),
           ],
+        ),
+      ],
+    );
+  }
+}
+
+/// The screen for making a custom scatter: every parameter, then Apply.
+/// Applying asks whether to save the custom content (a name is required
+/// there); saved, it joins the effect filter list as its own entry and
+/// can be picked again from there. Editing a saved entry saves over it
+/// without applying it to the scene.
+class CustomScatterEditorDialog extends StatefulWidget {
+  const CustomScatterEditorDialog({
+    super.key,
+    required this.initialSettings,
+    this.initialName,
+    required this.onApply,
+  });
+
+  final CustomScatterSettings initialSettings;
+
+  /// The saved entry being edited, or null when making a new one.
+  final String? initialName;
+
+  /// Called with the name and settings once the user has named and
+  /// saved them (new) or saved over the entry (editing). The caller
+  /// applies a new one to the scene; an edited entry is only stored.
+  final Future<void> Function(String name, CustomScatterSettings settings)
+  onApply;
+
+  @override
+  State<CustomScatterEditorDialog> createState() =>
+      _CustomScatterEditorDialogState();
+}
+
+class _CustomScatterEditorDialogState extends State<CustomScatterEditorDialog> {
+  late CustomScatterSettings _settings = widget.initialSettings;
+  String? _name;
+
+  @override
+  void initState() {
+    super.initState();
+    _name = widget.initialName;
+  }
+
+  bool get _editing => widget.initialName != null;
+
+  Future<void> _apply() async {
+    final l10n = AppLocalizations.of(context)!;
+    if (_editing) {
+      await widget.onApply(widget.initialName!, _settings);
+      if (mounted) Navigator.pop(context);
+      return;
+    }
+    // Applying asks to save the custom content, and a name is required:
+    // the name dialog cannot be confirmed empty, and cancelling it
+    // returns here without applying.
+    String? entered;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => NameEntryDialog(
+        title: l10n.timelineEffectScatterSavePromptTitle,
+        labelText: l10n.filterSettingsName,
+        hint: Text(
+          l10n.timelineEffectScatterSavePromptHint,
+          style: const TextStyle(fontSize: 12),
+        ),
+        initialName: _name ?? '',
+        confirmLabel: l10n.timelineEffectScatterSaveAndApply,
+        cancelLabel: l10n.commonCancel,
+        onSubmit: (name) async => entered = name,
+      ),
+    );
+    if (entered == null || entered!.trim().isEmpty || !mounted) return;
+    final name = entered!.trim();
+    final existing = await CustomScatterPresetService.load();
+    if (!mounted) return;
+    if (existing.any((preset) => preset.name == name)) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: Text(l10n.filterSettingsOverwriteTitle),
+          content: Text(l10n.filterSettingsOverwriteBody(name)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              key: const ValueKey('scatter-editor-overwrite-confirm'),
+              onPressed: () => Navigator.pop(dialog, true),
+              child: Text(l10n.saveTreeOverwriteAction),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
+    await widget.onApply(name, _settings);
+    if (mounted) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AlertDialog(
+      title: Text(
+        _editing ? widget.initialName! : l10n.timelineEffectTypeCustomScatter,
+      ),
+      content: SizedBox(
+        width: 420,
+        child: SingleChildScrollView(
+          child: CustomScatterParams(
+            settings: _settings,
+            name: _name,
+            onNameChanged: (name) => setState(() => _name = name),
+            onChanged: (settings) => setState(() => _settings = settings),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.commonCancel),
+        ),
+        FilledButton(
+          key: const ValueKey('scatterEditorApply'),
+          onPressed: _apply,
+          child: Text(_editing ? l10n.commonSave : l10n.commonApply),
         ),
       ],
     );

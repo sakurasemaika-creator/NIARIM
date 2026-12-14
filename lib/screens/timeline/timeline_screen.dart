@@ -107,6 +107,8 @@ import '../canvas/widgets/canvas_icon_button.dart';
 import '../canvas/widgets/layer_keyframe_sheet.dart' show KeyframeEasingChoices;
 import '../canvas/widgets/color_picker_panel.dart';
 import '../../widgets/confirm_delete.dart';
+import '../../models/custom_scatter_settings.dart';
+import '../../services/custom_scatter_preset_service.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/preview_view_mode.dart';
 import '../../widgets/dispose_on_unmount.dart';
@@ -13439,12 +13441,18 @@ class _EffectFilterSheet extends StatelessWidget {
                 else if (e.type == EffectFilterType.customScatter)
                   CustomScatterParams(
                     settings: e.scatter,
-                    onChanged: (scatter) =>
-                        _update(context, e.copyWith(scatter: scatter)),
-                    colorRow: _effectColorRow(
+                    name: e.name,
+                    onNameChanged: (name) => _edit(
                       context,
-                      l10n.timelineColorLabel,
-                      e,
+                      e.id,
+                      (latest) => latest.copyWith(name: name),
+                    ),
+                    onChanged: (scatter) => _update(
+                      context,
+                      e.copyWith(
+                        scatter: scatter,
+                        fadeColor: Color(scatter.colorArgb),
+                      ),
                     ),
                   )
                 else
@@ -14797,149 +14805,308 @@ class _EffectFilterSheet extends StatelessWidget {
         _ => e,
       };
 
-  void _showAddEffectDialog(BuildContext context) {
+  /// A new effect instance of [type] with its starting values, spanning
+  /// twelve frames from the current one. A saved custom scatter passes
+  /// its [name] and [scatter] settings.
+  EffectFilterInstance _newEffect(
+    EffectFilterType type, {
+    String? name,
+    CustomScatterSettings? scatter,
+  }) {
+    return _withMotionDefaults(
+      EffectFilterInstance(
+        id: 'effect_${DateTime.now().microsecondsSinceEpoch}',
+        type: type,
+        name: name,
+        scatter: scatter ?? const CustomScatterSettings(),
+        startFrame: currentFrame,
+        endFrame: (currentFrame + 11).clamp(0, totalFrames - 1),
+        param1: switch (type) {
+          EffectFilterType.fadeIn || EffectFilterType.fadeOut => 12.0,
+          EffectFilterType.colorAdjust => 0.0,
+          EffectFilterType.threshold => 128.0,
+          EffectFilterType.pixelate => 8.0,
+          EffectFilterType.auroraHologram => 60.0,
+          EffectFilterType.inkPool => 12.0,
+          EffectFilterType.vhsNoise => 35.0,
+          EffectFilterType.toneCurve =>
+            ToneCurvePreset.highContrast.index.toDouble(),
+          EffectFilterType.levels => 16.0,
+          EffectFilterType.sharpen => 50.0,
+          EffectFilterType.unsharpMask => 4.0,
+          EffectFilterType.vignette => 40.0,
+          EffectFilterType.watercolorBorder => 10.0,
+          EffectFilterType.monitor => kMonitorDefaultSize,
+          _ => 5.0,
+        },
+        param2: type == EffectFilterType.rain
+            ? 10.0
+            : type == EffectFilterType.colorAdjust
+            ? 0.0
+            : type == EffectFilterType.pixelate
+            ? 8.0
+            : type == EffectFilterType.auroraHologram
+            ? 0.0
+            : type == EffectFilterType.inkPool
+            ? 6.0
+            : type == EffectFilterType.vhsNoise
+            ? 35.0
+            : type == EffectFilterType.toneCurve
+            ? 100.0
+            : type == EffectFilterType.levels
+            ? 240.0
+            : type == EffectFilterType.unsharpMask
+            ? 1.0
+            : type == EffectFilterType.watercolorBorder
+            ? 40.0
+            : type == EffectFilterType.monitor
+            ? kMonitorDefaultDistance
+            : 50.0,
+        param3: type == EffectFilterType.vhsNoise
+            ? 35.0
+            : type == EffectFilterType.monitor
+            ? kMonitorDefaultGlow
+            : type == EffectFilterType.levels
+            ? 1.0
+            : type == EffectFilterType.colorAdjust ||
+                  type == EffectFilterType.auroraHologram
+            ? 0.0
+            : 2.0,
+        param4: type == EffectFilterType.vhsNoise
+            ? 25.0
+            : type == EffectFilterType.watercolorBorder
+            ? 2.0
+            : type == EffectFilterType.monitor
+            ? kMonitorDefaultVignette
+            : 0.0,
+        param5: type == EffectFilterType.monitor
+            ? kMonitorDefaultFlicker
+            : 255.0,
+        fadeColor: type == EffectFilterType.monochrome
+            ? const Color(0xFFFFFFFF)
+            : type == EffectFilterType.customScatter
+            ? Color(scatter?.colorArgb ?? 0xFFFFC94A)
+            : const Color(0xFF000000),
+      ),
+    );
+  }
+
+  /// The add list: the built-in effects, and under カスタム散らし the
+  /// custom scatters the user saved, each as its own entry. Only those
+  /// saved entries carry a three-dot menu (duplicate, edit, delete,
+  /// rename); built-in effects cannot be renamed or deleted from here.
+  Future<void> _showAddEffectDialog(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
     final ps = context.read<ProjectService>();
-    showDialog(
+    var saved = await CustomScatterPresetService.load();
+    if (!context.mounted) return;
+    await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.timelineAddFilterDialogTitle),
-        content: SizedBox(
-          width: 280,
-          child: ListView(
-            shrinkWrap: true,
-            children: kSelectableEffectFilterTypes
-                .map(
-                  (type) => ListTile(
-                    leading: Icon(_typeIcons[type]),
-                    title: Text(_typeLabel(l10n, type)),
-                    trailing: _effectLocked(context, type)
-                        ? const Icon(Icons.lock_outline, size: 18)
-                        : null,
-                    onTap: () {
-                      if (_effectLocked(context, type)) {
-                        // Close the list first: the banner opens above it.
-                        Navigator.pop(ctx);
-                        _mayAddEffect(context, type);
-                        return;
-                      }
-                      ps.addEffectFilter(
-                        projectId,
-                        sceneId,
-                        _withMotionDefaults(
-                          EffectFilterInstance(
-                            id: 'effect_${DateTime.now().microsecondsSinceEpoch}',
-                            type: type,
-                            startFrame: currentFrame,
-                            endFrame: (currentFrame + 11).clamp(
-                              0,
-                              totalFrames - 1,
-                            ),
-                            // 雨の「速さ」は既定値50だとスライダー上限(40)を超えるため上書きする。
-                            // 色調調整は彩度・明度・コントラストとも既定値0（変化なし）から
-                            // 始める（他のフィルターと違い既定値5.0/50.0のままだと追加直後に
-                            // 見た目が変わってしまうため）。二値化のparam1は閾値（0〜255）
-                            // なので既定128（中間）から始める。ドット絵のparam1は
-                            // モザイクブロックサイズ（px）なので既定8から始める。
-                            param1: switch (type) {
-                              // A new fade uses 12 frames by default; its
-                              // active range slider can be shortened or extended.
-                              EffectFilterType.fadeIn ||
-                              EffectFilterType.fadeOut => 12.0,
-                              EffectFilterType.colorAdjust => 0.0,
-                              EffectFilterType.threshold => 128.0,
-                              EffectFilterType.pixelate => 8.0,
-                              // オーロラホログラムのparam1はフィルター強度
-                              // （0〜100）なので、効果がはっきり見える60から始める。
-                              EffectFilterType.auroraHologram => 60.0,
-                              EffectFilterType.inkPool => 12.0,
-                              EffectFilterType.vhsNoise => 35.0,
-                              // トーンカーブは「明暗を強く」、レベル補正は
-                              // 入力の黒16から、シャープは強さ50、アンシャープ
-                              // マスクは半径4、周辺減光は範囲40%から始める。
-                              EffectFilterType.toneCurve =>
-                                ToneCurvePreset.highContrast.index.toDouble(),
-                              EffectFilterType.levels => 16.0,
-                              EffectFilterType.sharpen => 50.0,
-                              EffectFilterType.unsharpMask => 4.0,
-                              EffectFilterType.vignette => 40.0,
-                              // 水彩境界は範囲10pxから。
-                              EffectFilterType.watercolorBorder => 10.0,
-                              EffectFilterType.monitor => kMonitorDefaultSize,
-                              _ => 5.0,
-                            },
-                            // ドット絵のparam2は色数（2〜32）なので既定8から始める。
-                            // オーロラホログラムのparam2は明度（-100〜100）なので
-                            // 既定0（変化なし）から始める。
-                            param2: type == EffectFilterType.rain
-                                ? 10.0
-                                : type == EffectFilterType.colorAdjust
-                                ? 0.0
-                                : type == EffectFilterType.pixelate
-                                ? 8.0
-                                : type == EffectFilterType.auroraHologram
-                                ? 0.0
-                                : type == EffectFilterType.inkPool
-                                ? 6.0
-                                : type == EffectFilterType.vhsNoise
-                                ? 35.0
-                                // トーンカーブの強さ100%、レベル補正の入力の白
-                                // 240、アンシャープマスクの量1.0、周辺減光の
-                                // 濃さ50。
-                                : type == EffectFilterType.toneCurve
-                                ? 100.0
-                                : type == EffectFilterType.levels
-                                ? 240.0
-                                : type == EffectFilterType.unsharpMask
-                                ? 1.0
-                                // 水彩境界の縁の濃さ40。
-                                : type == EffectFilterType.watercolorBorder
-                                ? 40.0
-                                : type == EffectFilterType.monitor
-                                ? kMonitorDefaultDistance
-                                : 50.0,
-                            // オーロラホログラムのparam3は彩度（-100〜100）なので
-                            // 既定0（変化なし）から始める。
-                            param3: type == EffectFilterType.vhsNoise
-                                ? 35.0
-                                : type == EffectFilterType.monitor
-                                ? kMonitorDefaultGlow
-                                // レベル補正のガンマは1.0（変化なし）から。
-                                : type == EffectFilterType.levels
-                                ? 1.0
-                                : type == EffectFilterType.colorAdjust ||
-                                      type == EffectFilterType.auroraHologram
-                                ? 0.0
-                                : 2.0,
-                            // 水彩境界のぼかし幅2px。
-                            param4: type == EffectFilterType.vhsNoise
-                                ? 25.0
-                                : type == EffectFilterType.watercolorBorder
-                                ? 2.0
-                                : type == EffectFilterType.monitor
-                                ? kMonitorDefaultVignette
-                                : 0.0,
-                            // モニター風のparam5はちらつき（0〜100）。
-                            param5: type == EffectFilterType.monitor
-                                ? kMonitorDefaultFlicker
-                                : 255.0,
-                            // 単色化の色（fadeColorスロットを流用）：既定は白＝通常の
-                            // グレースケール。fadeフィルター自体の既定色は黒のままにする。
-                            fadeColor: type == EffectFilterType.monochrome
-                                ? const Color(0xFFFFFFFF)
-                                : type == EffectFilterType.customScatter
-                                ? const Color(0xFFFFC94A)
-                                : const Color(0xFF000000),
-                          ),
-                        ),
-                      );
-                      Navigator.pop(ctx);
-                    },
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          Future<void> refreshSaved() async {
+            saved = await CustomScatterPresetService.load();
+            if (ctx.mounted) setDialogState(() {});
+          }
+
+          Future<void> savedMenuAction(
+            String action,
+            CustomScatterPreset preset,
+          ) async {
+            switch (action) {
+              case 'duplicate':
+                await CustomScatterPresetService.save(
+                  numberedCopyName(l10n, preset.name, {
+                    for (final p in saved) p.name,
+                  }),
+                  preset.settings,
+                );
+              case 'edit':
+                await showDialog<void>(
+                  context: ctx,
+                  builder: (_) => CustomScatterEditorDialog(
+                    initialSettings: preset.settings,
+                    initialName: preset.name,
+                    onApply: (name, settings) =>
+                        CustomScatterPresetService.save(name, settings),
                   ),
-                )
-                .toList(),
-          ),
-        ),
+                );
+              case 'delete':
+                if (await confirmDelete(ctx, itemName: preset.name)) {
+                  await CustomScatterPresetService.delete(preset.name);
+                }
+              case 'rename':
+                String? entered;
+                await showDialog<void>(
+                  context: ctx,
+                  builder: (_) => NameEntryDialog(
+                    title: l10n.commonRename,
+                    initialName: preset.name,
+                    confirmLabel: l10n.commonChange,
+                    cancelLabel: l10n.commonCancel,
+                    onSubmit: (name) async => entered = name,
+                  ),
+                );
+                if (entered != null &&
+                    entered!.trim().isNotEmpty &&
+                    entered!.trim() != preset.name &&
+                    ctx.mounted) {
+                  final to = entered!.trim();
+                  var proceed = true;
+                  if (saved.any((p) => p.name == to)) {
+                    proceed =
+                        await showDialog<bool>(
+                          context: ctx,
+                          builder: (dialog) => AlertDialog(
+                            title: Text(l10n.filterSettingsOverwriteTitle),
+                            content: Text(l10n.filterSettingsOverwriteBody(to)),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(dialog, false),
+                                child: Text(l10n.commonCancel),
+                              ),
+                              FilledButton(
+                                onPressed: () => Navigator.pop(dialog, true),
+                                child: Text(l10n.saveTreeOverwriteAction),
+                              ),
+                            ],
+                          ),
+                        ) ??
+                        false;
+                  }
+                  if (proceed) {
+                    await CustomScatterPresetService.rename(preset.name, to);
+                  }
+                }
+            }
+            await refreshSaved();
+          }
+
+          Widget savedTile(CustomScatterPreset preset) {
+            return ListTile(
+              key: ValueKey('scatterSaved-${preset.name}'),
+              leading: const Icon(Icons.auto_awesome),
+              title: Text(preset.name),
+              subtitle: Text(_typeLabel(l10n, EffectFilterType.customScatter)),
+              trailing: PopupMenuButton<String>(
+                key: ValueKey('scatterSavedMenu-${preset.name}'),
+                icon: const Icon(Icons.more_vert, size: 20),
+                onSelected: (action) => savedMenuAction(action, preset),
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 'duplicate',
+                    child: ListTile(
+                      leading: const Icon(Icons.copy, size: 18),
+                      title: Text(l10n.themeDuplicateAction),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'edit',
+                    child: ListTile(
+                      leading: const Icon(Icons.edit_outlined, size: 18),
+                      title: Text(l10n.commonEdit),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'rename',
+                    child: ListTile(
+                      leading: const Icon(
+                        Icons.drive_file_rename_outline,
+                        size: 18,
+                      ),
+                      title: Text(l10n.commonRename),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: ListTile(
+                      leading: const Icon(Icons.delete_outline, size: 18),
+                      title: Text(l10n.commonDelete),
+                    ),
+                  ),
+                ],
+              ),
+              onTap: () {
+                ps.addEffectFilter(
+                  projectId,
+                  sceneId,
+                  _newEffect(
+                    EffectFilterType.customScatter,
+                    name: preset.name,
+                    scatter: preset.settings,
+                  ),
+                );
+                Navigator.pop(ctx);
+              },
+            );
+          }
+
+          return AlertDialog(
+            title: Text(l10n.timelineAddFilterDialogTitle),
+            content: SizedBox(
+              width: 320,
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final type in kSelectableEffectFilterTypes) ...[
+                    ListTile(
+                      leading: Icon(_typeIcons[type]),
+                      title: Text(_typeLabel(l10n, type)),
+                      trailing: _effectLocked(context, type)
+                          ? const Icon(Icons.lock_outline, size: 18)
+                          : null,
+                      onTap: () async {
+                        if (_effectLocked(context, type)) {
+                          Navigator.pop(ctx);
+                          _mayAddEffect(context, type);
+                          return;
+                        }
+                        if (type == EffectFilterType.customScatter) {
+                          // Making a custom scatter is its own screen;
+                          // applying there asks to save it under a name,
+                          // and only then is it added to the scene and
+                          // to this list.
+                          Navigator.pop(ctx);
+                          if (!context.mounted) return;
+                          await showDialog<void>(
+                            context: context,
+                            builder: (_) => CustomScatterEditorDialog(
+                              initialSettings: const CustomScatterSettings(),
+                              onApply: (name, settings) async {
+                                await CustomScatterPresetService.save(
+                                  name,
+                                  settings,
+                                );
+                                ps.addEffectFilter(
+                                  projectId,
+                                  sceneId,
+                                  _newEffect(
+                                    EffectFilterType.customScatter,
+                                    name: name,
+                                    scatter: settings,
+                                  ),
+                                );
+                              },
+                            ),
+                          );
+                          return;
+                        }
+                        ps.addEffectFilter(
+                          projectId,
+                          sceneId,
+                          _newEffect(type),
+                        );
+                        Navigator.pop(ctx);
+                      },
+                    ),
+                    if (type == EffectFilterType.customScatter)
+                      for (final preset in saved) savedTile(preset),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }

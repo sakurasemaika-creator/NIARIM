@@ -2181,8 +2181,20 @@ class NiaproSerializer {
           },
           pixelDither: m['pixelDither'] as bool? ?? true,
           fadeIn: m['fadeIn'] == true,
+          // Projects saved before the star colour rode in the scatter
+          // settings keep it in fadeColor alone; adopt it so the colour
+          // row and presets show the colour actually drawn.
           scatter: m['scatter'] is Map
-              ? CustomScatterSettings.fromJson(m['scatter'] as Map)
+              ? () {
+                  final parsed = CustomScatterSettings.fromJson(
+                    m['scatter'] as Map,
+                  );
+                  return (m['scatter'] as Map).containsKey('colorArgb')
+                      ? parsed
+                      : parsed.copyWith(
+                          colorArgb: m['fadeColor'] as int? ?? 0xFFFFC94A,
+                        );
+                }()
               : const CustomScatterSettings(),
         );
       }).toList();

@@ -31,6 +31,18 @@ class CustomScatterSettings {
     this.blendAdd = 0,
     this.seed = 0,
     this.imageBase64,
+    this.colorArgb = 0xFFFFC94A,
+    this.moveEnabled = 1,
+    this.randomnessEnabled = 1,
+    this.swayEnabled = 1,
+    this.twinkleEnabled = 1,
+    this.rotationEnabled = 1,
+    this.sizeVariationEnabled = 1,
+    this.areaEnabled = 1,
+    this.lifetimeEnabled = 1,
+    this.gravityEnabled = 1,
+    this.windEnabled = 1,
+    this.hueEnabled = 1,
   });
 
   /// How many copies are on the frame at once. 1 means exactly one.
@@ -106,6 +118,50 @@ class CustomScatterSettings {
   /// star drawn in the effect's colour.
   final String? imageBase64;
 
+  /// The built-in star's colour (ARGB). It rides with the settings so a
+  /// preset or share card restores the exact same state; the effect
+  /// instance's fadeColor mirrors it for drawing.
+  final int colorArgb;
+
+  // ON/OFF for each motion ingredient (1 = on, 0 = off, like flipRandom).
+  // Turning one off keeps its slider value, so turning it back on brings
+  // the motion back exactly as it was; a slider at 0 loses the value.
+  // Old saved data has none of these keys and reads as all on, which is
+  // the behaviour it was saved with.
+
+  /// Travel in [direction] at [speed]. Off: copies stay where they
+  /// spawned (sway, twinkle and spin still work in place; gravity and
+  /// wind do not drag them away either).
+  final double moveEnabled;
+  final double randomnessEnabled;
+  final double swayEnabled;
+  final double twinkleEnabled;
+
+  /// Spin at [rotationSpeed]; the starting [rotation] still applies.
+  final double rotationEnabled;
+  final double sizeVariationEnabled;
+
+  /// Spawn inside the area below; off means the whole frame.
+  final double areaEnabled;
+  final double lifetimeEnabled;
+  final double gravityEnabled;
+  final double windEnabled;
+
+  /// Hue turn and per-copy hue spread together.
+  final double hueEnabled;
+
+  bool get moveOn => moveEnabled >= 0.5;
+  bool get randomnessOn => randomnessEnabled >= 0.5;
+  bool get swayOn => swayEnabled >= 0.5;
+  bool get twinkleOn => twinkleEnabled >= 0.5;
+  bool get rotationOn => rotationEnabled >= 0.5;
+  bool get sizeVariationOn => sizeVariationEnabled >= 0.5;
+  bool get areaOn => areaEnabled >= 0.5;
+  bool get lifetimeOn => lifetimeEnabled >= 0.5;
+  bool get gravityOn => gravityEnabled >= 0.5;
+  bool get windOn => windEnabled >= 0.5;
+  bool get hueOn => hueEnabled >= 0.5;
+
   CustomScatterSettings copyWith({
     double? density,
     double? speed,
@@ -133,6 +189,18 @@ class CustomScatterSettings {
     double? seed,
     String? imageBase64,
     bool clearImage = false,
+    int? colorArgb,
+    double? moveEnabled,
+    double? randomnessEnabled,
+    double? swayEnabled,
+    double? twinkleEnabled,
+    double? rotationEnabled,
+    double? sizeVariationEnabled,
+    double? areaEnabled,
+    double? lifetimeEnabled,
+    double? gravityEnabled,
+    double? windEnabled,
+    double? hueEnabled,
   }) {
     return CustomScatterSettings(
       density: density ?? this.density,
@@ -160,6 +228,18 @@ class CustomScatterSettings {
       blendAdd: blendAdd ?? this.blendAdd,
       seed: seed ?? this.seed,
       imageBase64: clearImage ? null : (imageBase64 ?? this.imageBase64),
+      colorArgb: colorArgb ?? this.colorArgb,
+      moveEnabled: moveEnabled ?? this.moveEnabled,
+      randomnessEnabled: randomnessEnabled ?? this.randomnessEnabled,
+      swayEnabled: swayEnabled ?? this.swayEnabled,
+      twinkleEnabled: twinkleEnabled ?? this.twinkleEnabled,
+      rotationEnabled: rotationEnabled ?? this.rotationEnabled,
+      sizeVariationEnabled: sizeVariationEnabled ?? this.sizeVariationEnabled,
+      areaEnabled: areaEnabled ?? this.areaEnabled,
+      lifetimeEnabled: lifetimeEnabled ?? this.lifetimeEnabled,
+      gravityEnabled: gravityEnabled ?? this.gravityEnabled,
+      windEnabled: windEnabled ?? this.windEnabled,
+      hueEnabled: hueEnabled ?? this.hueEnabled,
     );
   }
 
@@ -189,6 +269,18 @@ class CustomScatterSettings {
     'blendAdd': blendAdd,
     'seed': seed,
     if (imageBase64 != null) 'imageBase64': imageBase64,
+    'colorArgb': colorArgb,
+    'moveEnabled': moveEnabled,
+    'randomnessEnabled': randomnessEnabled,
+    'swayEnabled': swayEnabled,
+    'twinkleEnabled': twinkleEnabled,
+    'rotationEnabled': rotationEnabled,
+    'sizeVariationEnabled': sizeVariationEnabled,
+    'areaEnabled': areaEnabled,
+    'lifetimeEnabled': lifetimeEnabled,
+    'gravityEnabled': gravityEnabled,
+    'windEnabled': windEnabled,
+    'hueEnabled': hueEnabled,
   };
 
   /// The longest stored picture kept when reading: the picker shrinks the
@@ -241,6 +333,107 @@ class CustomScatterSettings {
               image.length <= maxImageBase64Length
           ? image
           : null,
+      colorArgb: json['colorArgb'] is num && (json['colorArgb'] as num).isFinite
+          ? (json['colorArgb'] as num).round().clamp(0, 0xFFFFFFFF)
+          : d.colorArgb,
+      moveEnabled: num_('moveEnabled', d.moveEnabled, 0, 1),
+      randomnessEnabled: num_('randomnessEnabled', d.randomnessEnabled, 0, 1),
+      swayEnabled: num_('swayEnabled', d.swayEnabled, 0, 1),
+      twinkleEnabled: num_('twinkleEnabled', d.twinkleEnabled, 0, 1),
+      rotationEnabled: num_('rotationEnabled', d.rotationEnabled, 0, 1),
+      sizeVariationEnabled: num_(
+        'sizeVariationEnabled',
+        d.sizeVariationEnabled,
+        0,
+        1,
+      ),
+      areaEnabled: num_('areaEnabled', d.areaEnabled, 0, 1),
+      lifetimeEnabled: num_('lifetimeEnabled', d.lifetimeEnabled, 0, 1),
+      gravityEnabled: num_('gravityEnabled', d.gravityEnabled, 0, 1),
+      windEnabled: num_('windEnabled', d.windEnabled, 0, 1),
+      hueEnabled: num_('hueEnabled', d.hueEnabled, 0, 1),
     );
   }
+
+  @override
+  bool operator ==(Object other) =>
+      other is CustomScatterSettings &&
+      other.density == density &&
+      other.speed == speed &&
+      other.randomness == randomness &&
+      other.twinkle == twinkle &&
+      other.twinkleSpeed == twinkleSpeed &&
+      other.sway == sway &&
+      other.direction == direction &&
+      other.size == size &&
+      other.sizeVariation == sizeVariation &&
+      other.rotation == rotation &&
+      other.rotationSpeed == rotationSpeed &&
+      other.opacity == opacity &&
+      other.areaWidth == areaWidth &&
+      other.areaHeight == areaHeight &&
+      other.areaCenterX == areaCenterX &&
+      other.areaCenterY == areaCenterY &&
+      other.lifetime == lifetime &&
+      other.gravity == gravity &&
+      other.wind == wind &&
+      other.hueShift == hueShift &&
+      other.colorVariation == colorVariation &&
+      other.flipRandom == flipRandom &&
+      other.blendAdd == blendAdd &&
+      other.seed == seed &&
+      other.imageBase64 == imageBase64 &&
+      other.colorArgb == colorArgb &&
+      other.moveEnabled == moveEnabled &&
+      other.randomnessEnabled == randomnessEnabled &&
+      other.swayEnabled == swayEnabled &&
+      other.twinkleEnabled == twinkleEnabled &&
+      other.rotationEnabled == rotationEnabled &&
+      other.sizeVariationEnabled == sizeVariationEnabled &&
+      other.areaEnabled == areaEnabled &&
+      other.lifetimeEnabled == lifetimeEnabled &&
+      other.gravityEnabled == gravityEnabled &&
+      other.windEnabled == windEnabled &&
+      other.hueEnabled == hueEnabled;
+
+  @override
+  int get hashCode => Object.hashAll([
+    density,
+    speed,
+    randomness,
+    twinkle,
+    twinkleSpeed,
+    sway,
+    direction,
+    size,
+    sizeVariation,
+    rotation,
+    rotationSpeed,
+    opacity,
+    areaWidth,
+    areaHeight,
+    areaCenterX,
+    areaCenterY,
+    lifetime,
+    gravity,
+    wind,
+    hueShift,
+    colorVariation,
+    flipRandom,
+    blendAdd,
+    seed,
+    imageBase64,
+    colorArgb,
+    moveEnabled,
+    randomnessEnabled,
+    swayEnabled,
+    twinkleEnabled,
+    rotationEnabled,
+    sizeVariationEnabled,
+    areaEnabled,
+    lifetimeEnabled,
+    gravityEnabled,
+    windEnabled,
+    hueEnabled,
+  ]);
 }

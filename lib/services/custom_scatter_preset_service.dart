@@ -98,6 +98,27 @@ class CustomScatterPresetService {
     });
   }
 
+  /// Renames the preset [from] to [to], keeping its place in the list.
+  /// A preset already called [to] is replaced (the caller confirms the
+  /// overwrite first), so the list never holds two of one name.
+  static Future<void> rename(String from, String to) {
+    if (to.trim().isEmpty || from == to) return Future<void>.value();
+    return _serialized(() async {
+      final stored = await _loadForWrite();
+      if (stored == null) return;
+      final index = stored.indexWhere((p) => p.name == from);
+      if (index < 0) return;
+      final presets = [...stored]
+        ..removeWhere((p) => p.name == to && p.name != from);
+      final at = presets.indexWhere((p) => p.name == from);
+      presets[at] = CustomScatterPreset(
+        name: to,
+        settings: stored[index].settings,
+      );
+      await _write(presets);
+    });
+  }
+
   static Future<void> delete(String name) {
     return _serialized(() async {
       final stored = await _loadForWrite();
