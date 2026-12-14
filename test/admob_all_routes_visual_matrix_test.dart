@@ -283,7 +283,9 @@ void main() {
             final loop = tester.getRect(
               find.byKey(const Key('projectDetailLoopButton')),
             );
-            final share = tester.getRect(find.byIcon(Icons.ios_share));
+            final share = tester.getRect(
+              find.byKey(const Key('projectDetailShareAction')),
+            );
             final total = tester.getRect(
               find.byKey(const Key('projectDetailTotalSeconds')),
             );
