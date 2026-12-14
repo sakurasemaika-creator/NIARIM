@@ -899,7 +899,16 @@ void main() {
 
   Future<_DCtx> open(WidgetTester tester) async {
     appRouter.go('/home');
-    final home = await HomeClipboardHarness.open(tester);
+    final home = await HomeClipboardHarness.open(
+      tester,
+      language: Platform.environment['PAIRS_LANG'] ?? 'ja',
+      size: Size(
+        double.tryParse(Platform.environment['PAIRS_WIDTH'] ?? '') ?? 800,
+        double.tryParse(Platform.environment['PAIRS_HEIGHT'] ?? '') ?? 900,
+      ),
+      textScale:
+          double.tryParse(Platform.environment['PAIRS_SCALE'] ?? '') ?? 1,
+    );
     final c = _DCtx(home);
     const share = MethodChannel('dev.fluttercommunity.plus/share');
     final messenger =

@@ -406,6 +406,10 @@ final double? _variantWidth = double.tryParse(
 final double? _variantTextScale = double.tryParse(
   Platform.environment['PAIRS_SCALE'] ?? '',
 );
+final double? _variantHeight = double.tryParse(
+  Platform.environment['PAIRS_HEIGHT'] ?? '',
+);
+final String _variantLanguage = Platform.environment['PAIRS_LANG'] ?? 'ja';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -420,7 +424,7 @@ void main() {
     SharedPreferences.setMockInitialValues({
       firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
       'first_launch': false,
-      'language': 'ja',
+      'language': _variantLanguage,
     });
   });
 
@@ -2579,13 +2583,13 @@ void main() {
       SharedPreferences.setMockInitialValues({
         firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
         'first_launch': false,
-        'language': 'ja',
+        'language': _variantLanguage,
         'force_pc_mode': 1,
       });
     }
     tester.view.physicalSize = desktop
         ? const Size(1280, 800)
-        : Size(_variantWidth ?? 390, 844);
+        : Size(_variantWidth ?? 390, _variantHeight ?? 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);

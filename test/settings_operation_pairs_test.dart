@@ -256,7 +256,7 @@ void main() {
     SharedPreferences.setMockInitialValues({
       firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
       'first_launch': false,
-      'language': 'ja',
+      'language': Platform.environment['PAIRS_LANG'] ?? 'ja',
     });
   });
 
@@ -1229,8 +1229,18 @@ void main() {
   // ─── The fixture ──────────────────────────────────────────────────────
 
   Future<_SCtx> open(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.physicalSize = Size(
+      double.tryParse(Platform.environment['PAIRS_WIDTH'] ?? '') ?? 800,
+      double.tryParse(Platform.environment['PAIRS_HEIGHT'] ?? '') ?? 1000,
+    );
     tester.view.devicePixelRatio = 1;
+    final textScale = double.tryParse(
+      Platform.environment['PAIRS_SCALE'] ?? '',
+    );
+    if (textScale != null) {
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    }
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final c = _SCtx(tester, root, picker);

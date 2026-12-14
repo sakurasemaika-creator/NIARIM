@@ -1074,7 +1074,10 @@ void main() {
     final home = await HomeClipboardHarness.open(
       tester,
       language: Platform.environment['PAIRS_LANG'] ?? 'ja',
-      size: Size(width ?? 800, 900),
+      size: Size(
+        width ?? 800,
+        double.tryParse(Platform.environment['PAIRS_HEIGHT'] ?? '') ?? 900,
+      ),
       textScale:
           double.tryParse(Platform.environment['PAIRS_SCALE'] ?? '') ?? 1,
     );

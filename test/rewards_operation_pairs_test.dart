@@ -1234,11 +1234,21 @@ void main() {
   Future<_RCtx> open(WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({
       'first_launch': false,
-      'language': 'ja',
+      'language': Platform.environment['PAIRS_LANG'] ?? 'ja',
       firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
     });
-    tester.view.physicalSize = const Size(412, 915);
+    tester.view.physicalSize = Size(
+      double.tryParse(Platform.environment['PAIRS_WIDTH'] ?? '') ?? 412,
+      double.tryParse(Platform.environment['PAIRS_HEIGHT'] ?? '') ?? 915,
+    );
     tester.view.devicePixelRatio = 1;
+    final textScale = double.tryParse(
+      Platform.environment['PAIRS_SCALE'] ?? '',
+    );
+    if (textScale != null) {
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    }
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final server = _Server();

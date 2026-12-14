@@ -1965,7 +1965,7 @@ void main() {
   Future<_TCtx> open(WidgetTester tester, {bool held = false}) async {
     tester.view.physicalSize = Size(
       double.tryParse(Platform.environment['PAIRS_WIDTH'] ?? '') ?? 390,
-      844,
+      double.tryParse(Platform.environment['PAIRS_HEIGHT'] ?? '') ?? 844,
     );
     final textScale = double.tryParse(
       Platform.environment['PAIRS_SCALE'] ?? '',

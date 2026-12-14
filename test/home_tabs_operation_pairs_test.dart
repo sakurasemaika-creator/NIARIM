@@ -1667,6 +1667,13 @@ void main() {
     const files = ['alpha', 'beta', 'gamma', 'delta'];
     final home = await HomeClipboardHarness.open(
       tester,
+      language: Platform.environment['PAIRS_LANG'] ?? 'ja',
+      size: Size(
+        double.tryParse(Platform.environment['PAIRS_WIDTH'] ?? '') ?? 800,
+        double.tryParse(Platform.environment['PAIRS_HEIGHT'] ?? '') ?? 900,
+      ),
+      textScale:
+          double.tryParse(Platform.environment['PAIRS_SCALE'] ?? '') ?? 1,
       exports: [for (final f in files) '$f.gif'],
       beforeBoot: (documents) {
         for (final f in files) {

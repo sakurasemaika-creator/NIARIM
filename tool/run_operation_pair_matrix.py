@@ -52,6 +52,18 @@ NARROW_A_OPERATIONS = {
 }
 COMMUNITY_TABS = ["tabNew", "tabRanking", "tabFollowing", "tabSearch", "tabBookmarks"]
 
+# Focused interaction-sequence smoke passes across supported locales and
+# logical viewport sizes. The exhaustive A→B matrix remains in the suite's
+# default configuration; these profiles catch responsive/l10n regressions in
+# high-risk guard sequences without multiplying every pair by every profile.
+PROFILE_SMOKES = [
+    ("phone-320-ja", {"PAIRS_WIDTH": "320", "PAIRS_HEIGHT": "740", "PAIRS_LANG": "ja", "PAIRS_SCALE": "1"}),
+    ("phone-390-en", {"PAIRS_WIDTH": "390", "PAIRS_HEIGHT": "844", "PAIRS_LANG": "en", "PAIRS_SCALE": "1.25"}),
+    ("tablet-600-zh-hant", {"PAIRS_WIDTH": "600", "PAIRS_HEIGHT": "960", "PAIRS_LANG": "zh_Hant", "PAIRS_SCALE": "1.5"}),
+    ("tablet-800-ko", {"PAIRS_WIDTH": "800", "PAIRS_HEIGHT": "1024", "PAIRS_LANG": "ko", "PAIRS_SCALE": "1.25"}),
+    ("desktop-1280-fr", {"PAIRS_WIDTH": "1280", "PAIRS_HEIGHT": "900", "PAIRS_LANG": "fr", "PAIRS_SCALE": "1"}),
+]
+
 
 def operation_names(relative_path: str) -> list[str]:
     source = (ROOT / relative_path).read_text(encoding="utf-8")
@@ -162,6 +174,15 @@ def main() -> int:
             relative_path, "random-20-sequences",
             {"PAIRS_SEQ": "20", "PAIRS_SEQ_LEN": "10", "PAIRS_SEED": seed},
             index,
+        ) and ok
+
+    # Every suite reruns its built-in guard pairs under multiple responsive
+    # layouts, scripts, and locale fonts. The normal full pair matrix has
+    # already exercised every ordered pair at the default configuration.
+    for profile_name, profile_values in PROFILE_SMOKES:
+        index += 1
+        ok = run_case(
+            relative_path, f"profile-{profile_name}", profile_values, index
         ) and ok
 
     return 0 if ok else 1

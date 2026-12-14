@@ -252,7 +252,10 @@ void main() {
 
   // ─── What the plaza shows ──────────────────────────────────────────────
 
-  final screenWidth = 412.0;
+  final screenWidth =
+      double.tryParse(Platform.environment['PAIRS_WIDTH'] ?? '') ?? 412.0;
+  final screenHeight =
+      double.tryParse(Platform.environment['PAIRS_HEIGHT'] ?? '') ?? 915.0;
 
   /// The cards of the current tab: (work, bookmarked, muted, widget finder).
   List<({CommunityWork work, bool bookmarked, bool muted, Finder at})> cards(
@@ -1538,11 +1541,18 @@ void main() {
   Future<_CCtx> open(WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({
       'first_launch': false,
-      'language': 'ja',
+      'language': Platform.environment['PAIRS_LANG'] ?? 'ja',
       firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
     });
-    tester.view.physicalSize = Size(screenWidth, 915);
+    tester.view.physicalSize = Size(screenWidth, screenHeight);
     tester.view.devicePixelRatio = 1;
+    final textScale = double.tryParse(
+      Platform.environment['PAIRS_SCALE'] ?? '',
+    );
+    if (textScale != null) {
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    }
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     appRouter.go('/');
