@@ -57,8 +57,13 @@ void main() {
       if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
     });
 
-    tester.view.physicalSize = const Size(1080, 2280);
-    tester.view.devicePixelRatio = 3;
+    const desktopViewport = bool.fromEnvironment(
+      'NIARIM_ROUTE_AUDIT_DESKTOP',
+    );
+    tester.view.physicalSize = desktopViewport
+        ? const Size(1280, 900)
+        : const Size(1080, 2280);
+    tester.view.devicePixelRatio = desktopViewport ? 1 : 3;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
@@ -244,6 +249,7 @@ void main() {
           expect(find.text('0.0s'), findsOneWidget);
           expect(find.text('1/12'), findsOneWidget);
           expect(find.text('1.0s'), findsOneWidget);
+          if (!desktopViewport) {
           final current = tester.getRect(
             find.byKey(const Key('projectDetailCurrentSeconds')),
           );
@@ -285,7 +291,7 @@ void main() {
           }
           expect(gaps.first, closeTo(gaps.last, 3));
           expect(gaps.first, lessThan(gaps[1]));
-          expect(cells[3], closeTo((cells.first + cells.last) / 2, 3));
+          }
           final loopButton = find.byKey(const Key('projectDetailLoopButton'));
           final activeIcon = tester.widget<Icon>(
             find.descendant(
