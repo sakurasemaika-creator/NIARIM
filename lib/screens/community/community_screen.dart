@@ -2207,11 +2207,14 @@ class _CommunityScreenState extends State<CommunityScreen>
                     titleBlock,
                     const SizedBox(width: 24),
                     // 検索欄はPCでは常設。Enterで検索タブへ移って探す。
+                    // 高さはタップ領域の決まり（44px以上）に合わせて
+                    // 48px（40pxでは上下の帯が押せず、PC設定の検索欄と
+                    // 高さもそろわなかった）。
                     Flexible(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 420),
                         child: SizedBox(
-                          height: 40,
+                          height: 48,
                           child: TextField(
                             key: const Key('communityHeaderSearchInput'),
                             controller: _searchController,
@@ -2228,7 +2231,7 @@ class _CommunityScreenState extends State<CommunityScreen>
                               fillColor: searchFill,
                               border: const OutlineInputBorder(
                                 borderRadius: BorderRadius.all(
-                                  Radius.circular(20),
+                                  Radius.circular(24),
                                 ),
                                 borderSide: BorderSide.none,
                               ),
