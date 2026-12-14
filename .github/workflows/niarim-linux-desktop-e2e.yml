@@ -34,7 +34,7 @@ jobs:
       dynamodb:
         image: amazon/dynamodb-local:latest
         ports:
-          - 8701:8000
+          - 8000:8000
     steps:
       - uses: actions/checkout@v4
         with:
@@ -58,7 +58,7 @@ jobs:
             libstdc++-12-dev libsecret-1-dev libjsoncpp-dev libjson-glib-dev \
             libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
             gstreamer1.0-plugins-good gstreamer1.0-plugins-bad \
-            ffmpeg openssl xvfb
+            ffmpeg imagemagick openssl xvfb dbus-x11 gnome-keyring
           flutter config --enable-linux-desktop
       - name: Restore locked app dependencies
         run: flutter pub get --enforce-lockfile
@@ -69,27 +69,27 @@ jobs:
         working-directory: backend
         shell: bash
         run: |
-          node --input-type=module <<'NODE'
-          import { DynamoDBClient, ListTablesCommand } from "@aws-sdk/client-dynamodb";
-          const client = new DynamoDBClient({
-            endpoint: "http://127.0.0.1:8701",
-            region: "ap-northeast-1",
-            maxAttempts: 1,
-            credentials: { accessKeyId: "local", secretAccessKey: "local" },
-          });
-          for (let attempt = 1; attempt <= 60; attempt++) {
-            try {
+          set -euo pipefail
+          for attempt in $(seq 1 30); do
+            if timeout 5s node --input-type=module -e '
+              import { DynamoDBClient, ListTablesCommand } from "@aws-sdk/client-dynamodb";
+              const client = new DynamoDBClient({
+                endpoint: "http://127.0.0.1:8000",
+                region: "ap-northeast-1",
+                maxAttempts: 1,
+                credentials: { accessKeyId: "local", secretAccessKey: "local" },
+              });
               await client.send(new ListTablesCommand({}), { abortSignal: AbortSignal.timeout(2000) });
-              console.log("DynamoDB Local is ready.");
               await client.destroy();
-              process.exit(0);
-            } catch {
-              await new Promise((resolve) => setTimeout(resolve, 1000));
-            }
-          }
-          await client.destroy();
-          throw new Error("DynamoDB Local did not become ready.");
-          NODE
+            ' >/dev/null 2>&1; then
+              echo "DynamoDB Local ListTables API is ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::DynamoDB Local did not become ready."
+          docker ps -a || true
+          exit 1
       - name: Start the isolated production-handler backend on DynamoDB Local
         shell: bash
         run: |
@@ -101,7 +101,7 @@ jobs:
           rm -rf "$HOME_DIR/.local/share/com.niarim.niarim"
           RUNNER_HOME="$HOME"
           cd backend
-          NIARIM_PLAZA_E2E_DYNAMODB=http://127.0.0.1:8701 \
+          NIARIM_PLAZA_E2E_DYNAMODB=http://127.0.0.1:8000 \
           NIARIM_PLAZA_E2E_DIR="$RUN_DIR" \
             ./node_modules/.bin/ts-node --transpile-only test/e2e/serve.ts > "$RUN_DIR/server.log" 2>&1 &
           SERVER_PID=$!
@@ -133,17 +133,18 @@ jobs:
           cat "$RUN_DIR/plaza.json"
           H="$HOME_DIR"
           D="$RUN_DIR"
-          xvfb-run -a -s "-screen 0 1280x900x24" env \
-            HOME="$H" XDG_DATA_HOME="$H/.local/share" PUB_CACHE="$RUNNER_HOME/.pub-cache" \
-            flutter test integration_test/plaza_e2e_test.dart -d linux \
+          dbus-run-session -- bash -lc '
+            export HOME="$H"
+            export XDG_DATA_HOME="$H/.local/share"
+            export PUB_CACHE="$RUNNER_HOME/.pub-cache"
+            eval "$(gnome-keyring-daemon --start --components=secrets)"
+            xvfb-run -a -s "-screen 0 1280x900x24" flutter test integration_test/plaza_e2e_test.dart -d linux \
               --reporter expanded \
               --dart-define=NIARIM_API_BASE_URL=https://127.0.0.1:8711 \
               --dart-define=NIARIM_GOOGLE_CLIENT_ID=niarim-local-e2e.apps.googleusercontent.com \
               --dart-define=NIARIM_PLAZA_E2E_DIR="$D" \
               2>&1 | tee "$RUN_DIR/flutter-linux-e2e.log"
-          xvfb-run -a -s "-screen 0 1280x900x24" env \
-            HOME="$H" XDG_DATA_HOME="$H/.local/share" PUB_CACHE="$RUNNER_HOME/.pub-cache" \
-            flutter test integration_test/all_routes_desktop_test.dart -d linux \
+            xvfb-run -a -s "-screen 0 1280x900x24" flutter test integration_test/all_routes_desktop_test.dart -d linux \
               --reporter expanded \
               --dart-define=NIARIM_ROUTE_AUDIT_DESKTOP=true \
               --dart-define=NIARIM_ROUTE_AUDIT_LANGUAGE=ja \
@@ -152,6 +153,7 @@ jobs:
               --dart-define=NIARIM_ROUTE_AUDIT_HEIGHT=900 \
               --dart-define=NIARIM_ROUTE_AUDIT_PIXEL_RATIO_PERMILLE=1000 \
               2>&1 | tee "$RUN_DIR/flutter-linux-routes.log"
+          '
           echo "Linux desktop integration and all-routes screenshot audits finished."
       - name: Upload real-app screenshots, server assertions, and logs
         if: always()
