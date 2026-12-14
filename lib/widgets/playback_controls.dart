@@ -179,10 +179,14 @@ class PlaybackTransportBar extends StatelessWidget {
       // shrinking them.
       return Wrap(alignment: WrapAlignment.center, children: buttons);
     }
-    Widget time(Widget? child) => Expanded(
-      child: Center(
+    Widget time(Widget? child, Alignment alignment) => Flexible(
+      flex: 1,
+      fit: FlexFit.loose,
+      child: Align(
+        alignment: alignment,
+        widthFactor: 1,
         child: child == null
-            ? null
+            ? const SizedBox.shrink()
             : FittedBox(fit: BoxFit.scaleDown, child: child),
       ),
     );
@@ -197,9 +201,9 @@ class PlaybackTransportBar extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          time(currentTime),
+          time(currentTime, Alignment.centerRight),
           for (final button in buttons) Flexible(flex: 2, child: button),
-          time(totalTime),
+          time(totalTime, Alignment.centerLeft),
         ],
       ),
     );
