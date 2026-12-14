@@ -235,7 +235,8 @@ void main() {
         if (w is! Text) return false;
         // Collection tiles use Text.rich: the visible string is shortened,
         // while the complete spoken name is carried by TextSpan.semanticsLabel.
-        final spoken = w.semanticsLabel ??
+        final spoken =
+            w.semanticsLabel ??
             w.textSpan?.toPlainText(includeSemanticsLabels: true) ??
             w.data;
         return spoken == name;
@@ -243,20 +244,19 @@ void main() {
       // The sliver does not build the shared folder tile until it reaches
       // the viewport; this matters at the intentionally short 320x220 size.
       final folderCard = find.byKey(const ValueKey('collectionFolder_saved'));
-      final sharedScroll = find.descendant(
-        of: find.byType(SharedScreen),
-        matching: find.byType(Scrollable),
-      ).first;
+      final sharedScroll = find
+          .descendant(
+            of: find.byType(SharedScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first;
       await tester.scrollUntilVisible(
         folderCard,
         180,
         scrollable: sharedScroll,
       );
       // Measure the visible tile surface, not the text's shortened paint box.
-      final target = find.ancestor(
-        of: text,
-        matching: find.byType(Card),
-      ).first;
+      final target = find.ancestor(of: text, matching: find.byType(Card)).first;
       final rect = tester.getRect(target);
       expect(rect.width, lessThanOrEqualTo(size.width));
       expect(rect.height, greaterThanOrEqualTo(48));
