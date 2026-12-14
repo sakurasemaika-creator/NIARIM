@@ -8,6 +8,12 @@ on:
     branches: [dev_branch]
     paths:
       - ".github/workflows/plaza-e2e-local.yml"
+      - "backend/src/**"
+      - "backend/test/e2e/**"
+      - "backend/test/plaza-e2e-*.test.ts"
+      - "backend/test/plaza-ranking-*.test.ts"
+      - "backend/package.json"
+      - "backend/package-lock.json"
 
 permissions:
   contents: read
