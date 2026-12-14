@@ -39,9 +39,9 @@ const _effectFilterFragments = <String, List<String>>{
 };
 
 Map<String, String> _values(String locale) {
-  final data = json.decode(
-    File('lib/l10n/app_$locale.arb').readAsStringSync(),
-  ) as Map<String, dynamic>;
+  final data =
+      json.decode(File('lib/l10n/app_$locale.arb').readAsStringSync())
+          as Map<String, dynamic>;
   return {
     for (final MapEntry(:key, :value) in data.entries)
       if (!key.startsWith('@') && value is String) key: value,
