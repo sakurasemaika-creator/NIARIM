@@ -240,10 +240,12 @@ void main() {
             w.data;
         return spoken == name;
       });
-      // Folder tiles use a GestureDetector rather than an InkWell.
-      final target = find
-          .ancestor(of: text, matching: find.byType(GestureDetector))
-          .first;
+      // Measure the visible tile surface. Folder captions are inside
+      // the Card; the input handler is an outer gesture/focus wrapper.
+      final target = find.ancestor(
+        of: text,
+        matching: find.byType(Card),
+      ).first;
       final rect = tester.getRect(target);
       expect(rect.width, lessThanOrEqualTo(size.width));
       expect(rect.height, greaterThanOrEqualTo(48));
