@@ -6856,11 +6856,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get timelineEffectScatterSavePromptTitle =>
-      'Enregistrer ce contenu personnalisé\u202f?';
+      'Enregistrer ce contenu personnalisé ?';
 
   @override
   String get timelineEffectScatterSavePromptHint =>
-      'Donnez-lui un nom\xa0: il rejoindra la liste des filtres d’effet, prêt à choisir la prochaine fois.';
+      'Donnez-lui un nom : il rejoindra la liste des filtres d’effet, prêt à choisir la prochaine fois.';
 
   @override
   String get timelineEffectScatterSaveAndApply => 'Enregistrer et appliquer';
