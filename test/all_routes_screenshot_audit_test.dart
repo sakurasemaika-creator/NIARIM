@@ -257,14 +257,8 @@ void main() {
       (name: '08_save_tree', route: '/save-tree/${project.id}'),
       (name: '09_autofill_presets', route: '/autofill-presets'),
       (name: '10_community', route: '/community'),
-      (
-        name: '10b_community_notifications',
-        route: '/community/notifications',
-      ),
-      (
-        name: '10c_community_my_works',
-        route: '/community/my-works',
-      ),
+      (name: '10b_community_notifications', route: '/community/notifications'),
+      (name: '10c_community_my_works', route: '/community/my-works'),
       (
         name: '10d_community_notification_settings',
         route: '/settings/notifications',
