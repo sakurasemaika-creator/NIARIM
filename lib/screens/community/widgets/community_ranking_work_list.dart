@@ -19,6 +19,7 @@ import '../../../widgets/keep_together_text.dart';
 import '../../../widgets/layout_room.dart';
 import '../../canvas/widgets/canvas_icon_button.dart';
 import 'community_thumbnail_placeholder.dart';
+import 'community_toggle_colors.dart';
 import 'community_work_card.dart'
     show
         CommunityCardVeil,
@@ -431,14 +432,17 @@ class CommunityRankingWorkCard extends StatelessWidget {
   }
 
   Widget _menu(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final t = CommunityPlazaLabels.of(context);
     final message = isMuted || isBlocked ? t.unmuteWork : t.muteWork;
+    // 三点リーダは未ブックマークの丸の色にそろえる。
+    final colors = communityToggleColors(context, done: false);
     return CollectionActionFrame(
+      fillColor: colors.background,
+      borderColor: colors.border,
       child: PopupMenuButton<String>(
         key: ValueKey('communityRankingMenu-${work.id}'),
         tooltip: message,
-        icon: Icon(Icons.more_vert, color: scheme.onSurface),
+        icon: Icon(Icons.more_vert, color: colors.foreground),
         iconSize: CollectionActionFrame.glyphSize,
         padding: EdgeInsets.zero,
         constraints: const BoxConstraints(minWidth: 180),
@@ -452,8 +456,10 @@ class CommunityRankingWorkCard extends StatelessWidget {
 
   Widget _bookmark(BuildContext context, {bool large = false}) {
     final l10n = AppLocalizations.of(context)!;
-    final scheme = Theme.of(context).colorScheme;
+    final colors = communityToggleColors(context, done: isBookmarked);
     return CollectionActionFrame(
+      fillColor: colors.background,
+      borderColor: colors.border,
       child: IconButton(
         key: ValueKey('community-bookmark-${work.id}'),
         tooltip: isBookmarked
@@ -461,7 +467,7 @@ class CommunityRankingWorkCard extends StatelessWidget {
             : l10n.communityWorkDetailBookmarkAdd,
         icon: Icon(
           isBookmarked ? Icons.bookmark : Icons.bookmark_border,
-          color: scheme.onSurfaceVariant,
+          color: colors.foreground,
         ),
         iconSize: CollectionActionFrame.glyphSize,
         constraints: const BoxConstraints.tightFor(
@@ -478,8 +484,10 @@ class CommunityRankingWorkCard extends StatelessWidget {
   // （所有者の指示、2026-12-10）。
   Widget _repost(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final scheme = Theme.of(context).colorScheme;
+    final colors = communityToggleColors(context, done: isReposted);
     return CollectionActionFrame(
+      fillColor: colors.background,
+      borderColor: colors.border,
       child: Semantics(
         button: true,
         label: isReposted
@@ -491,10 +499,7 @@ class CommunityRankingWorkCard extends StatelessWidget {
           tooltip: isReposted
               ? l10n.communityRepostedButton
               : l10n.communityRepostButton,
-          icon: Icon(
-            Icons.repeat,
-            color: isReposted ? scheme.primary : scheme.onSurfaceVariant,
-          ),
+          icon: Icon(Icons.repeat, color: colors.foreground),
           iconSize: CollectionActionFrame.glyphSize,
           constraints: const BoxConstraints.tightFor(
             width: CollectionActionFrame.extent,

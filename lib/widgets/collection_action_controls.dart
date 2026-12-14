@@ -19,7 +19,12 @@ import '../screens/canvas/widgets/canvas_icon_button.dart';
 /// [Positioned] 4px from a card's corner does); two frames side by side go in
 /// a [CollectionActionRow], which shares the gap between them.
 class CollectionActionFrame extends StatelessWidget {
-  const CollectionActionFrame({super.key, required this.child});
+  const CollectionActionFrame({
+    super.key,
+    required this.child,
+    this.fillColor,
+    this.borderColor,
+  });
 
   static const double extent = 40;
 
@@ -35,6 +40,14 @@ class CollectionActionFrame extends StatelessWidget {
   static const double glyphSize = 16;
 
   final Widget child;
+
+  /// 丸の塗りと枠を呼び出し側で決めるときの色（作品広場のブックマーク／
+  /// おすすめの済・未の反転と、その横の三点リーダ）。どちらかを与えたら
+  /// 外側の輪（[haloColor]）は描かない：反転の色そのものが下地との境目に
+  /// なるのに、黒っぽい／白っぽい輪がもう1重付くと、並ぶ丸の色がそろって
+  /// 見えないため。既定（両方null）は今までどおりカードの色＋縁取り＋輪。
+  final Color? fillColor;
+  final Color? borderColor;
 
   /// The opacity of the outer ring (see [haloColor]).
   static const double haloOpacity = 0.8;
@@ -72,20 +85,27 @@ class CollectionActionFrame extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(
-              color: haloColor(scheme),
+              color: fillColor == null && borderColor == null
+                  ? haloColor(scheme)
+                  : Colors.transparent,
               width: haloWidth,
               strokeAlign: BorderSide.strokeAlignOutside,
             ),
           ),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: Theme.of(context).cardTheme.color ?? scheme.surface,
+              color:
+                  fillColor ??
+                  Theme.of(context).cardTheme.color ??
+                  scheme.surface,
               shape: BoxShape.circle,
               border: Border.all(
-                color: CanvasIconButton.outlineColor(
-                  scheme.onSurfaceVariant,
-                  scheme,
-                ),
+                color:
+                    borderColor ??
+                    CanvasIconButton.outlineColor(
+                      scheme.onSurfaceVariant,
+                      scheme,
+                    ),
                 width: 1.25,
               ),
             ),

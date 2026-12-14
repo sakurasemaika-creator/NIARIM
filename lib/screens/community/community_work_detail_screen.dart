@@ -43,6 +43,7 @@ import 'package:intl/intl.dart';
 import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/first_that_fits.dart';
 import '../../widgets/typing_dialog_inset.dart';
+import 'widgets/community_toggle_colors.dart';
 import 'widgets/community_work_counts.dart';
 import '../../widgets/drag_handle_bar.dart';
 import '../../widgets/fallback_back_button.dart';
@@ -1032,7 +1033,6 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
     );
     final isAuthorSelf = isOwner;
     final isReposted = communityService.isRepostedBySelf(work.id);
-    final repostAccent = isReposted ? AccentTextTheme.of(context) : null;
     final canAddTag = work.tags.length < CommunityService.maxTagsPerWork;
     final maxPreviewHeight = _maxPreviewHeight(work);
     final previewHeight = (_previewHeight ?? _defaultPreviewHeightFor(work))
@@ -1389,19 +1389,18 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
             1 => short,
             _ => null,
           };
+          // ブックマーク・おすすめは済・未で色を反転する（未＝テーマ背景色＋
+          // アクセントの文字・アイコン・枠、済＝アクセント背景＋ボタンの
+          // 文字色。community_toggle_colors.dart）。段階・並びによらない。
           final bookmarkButton = outlinedActionButton(
+            style: communityToggleButtonStyle(context, done: isBookmarked),
             icon: bookmarkIcon,
             label: bookmarkLabel,
             displayLabel: displayLabel(bookmarkLabel, bookmarkShortLabel),
             onPressed: toggleBookmark,
           );
           final repostButton = outlinedActionButton(
-            style: isReposted
-                ? OutlinedButton.styleFrom(
-                    foregroundColor: repostAccent,
-                    side: BorderSide(color: repostAccent!),
-                  )
-                : null,
+            style: communityToggleButtonStyle(context, done: isReposted),
             onPressed: () => _reportFailedEdit(
               communityService,
               communityService.toggleRepost(work.id),

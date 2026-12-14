@@ -20,6 +20,7 @@ import 'package:provider/provider.dart';
 
 import '../../../models/community_work.dart';
 import 'community_thumbnail_placeholder.dart';
+import 'community_toggle_colors.dart';
 import 'community_work_counts.dart';
 import 'community_ranking_work_list.dart'
     show CommunityRankBadge, CommunityRankingLayout, CommunityRankingWorkCard;
@@ -183,6 +184,11 @@ class CommunityWorkCard extends StatelessWidget {
     final sheet = menuSurfaceScheme(context);
     final textColor = sheet.onSurface;
     final detailColor = sheet.onSurfaceVariant;
+    // ブックマーク・おすすめの丸は済・未で色を反転し、三点リーダは未の色に
+    // そろえる（community_toggle_colors.dart）。
+    final bookmarkColors = communityToggleColors(context, done: isBookmarked);
+    final repostColors = communityToggleColors(context, done: isReposted);
+    final menuColors = communityToggleColors(context, done: false);
     final obscured = isUnavailable || isMuted || isBlocked;
     final author = work.authorName.trim().isEmpty
         ? l10n.communityCreatorLabel
@@ -517,6 +523,8 @@ class CommunityWorkCard extends StatelessWidget {
                           // 置くと、その箱が丸の外の帯を押しても断る）。
                           if (!obscured && !blockedRevealed)
                             CollectionActionFrame(
+                              fillColor: bookmarkColors.background,
+                              borderColor: bookmarkColors.border,
                               child: Semantics(
                                 button: true,
                                 label: isBookmarked
@@ -541,7 +549,7 @@ class CommunityWorkCard extends StatelessWidget {
                                     isBookmarked
                                         ? Icons.bookmark
                                         : Icons.bookmark_border,
-                                    color: detailColor,
+                                    color: bookmarkColors.foreground,
                                   ),
                                 ),
                               ),
@@ -554,6 +562,8 @@ class CommunityWorkCard extends StatelessWidget {
                           // 横並びで出す（所有者の指示、2026-12-10）。
                           if (!obscured && !blockedRevealed)
                             CollectionActionFrame(
+                              fillColor: repostColors.background,
+                              borderColor: repostColors.border,
                               child: Semantics(
                                 button: true,
                                 label: isReposted
@@ -574,9 +584,7 @@ class CommunityWorkCard extends StatelessWidget {
                                   onPressed: onRepostToggle,
                                   icon: Icon(
                                     Icons.repeat,
-                                    color: isReposted
-                                        ? Theme.of(context).colorScheme.primary
-                                        : detailColor,
+                                    color: repostColors.foreground,
                                   ),
                                 ),
                               ),
@@ -585,6 +593,8 @@ class CommunityWorkCard extends StatelessWidget {
                             const CollectionActionGap(),
                           if (onMuteToggle != null)
                             CollectionActionFrame(
+                              fillColor: menuColors.background,
+                              borderColor: menuColors.border,
                               child: PopupMenuButton<String>(
                                 key: ValueKey('communityMuteMenu-${work.id}'),
                                 padding: EdgeInsets.zero,
@@ -594,7 +604,10 @@ class CommunityWorkCard extends StatelessWidget {
                                         context,
                                       ).unmuteWork
                                     : CommunityPlazaLabels.of(context).muteWork,
-                                icon: Icon(Icons.more_vert, color: textColor),
+                                icon: Icon(
+                                  Icons.more_vert,
+                                  color: menuColors.foreground,
+                                ),
                                 onSelected: (_) => onMuteToggle!(),
                                 itemBuilder: (_) => [
                                   PopupMenuItem(
