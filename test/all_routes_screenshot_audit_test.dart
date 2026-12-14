@@ -199,6 +199,7 @@ void main() {
     final routes = <({String name, String route})>[
       (name: '02_new_project', route: '/new-project'),
       (name: '03_project_detail', route: '/project/${project.id}'),
+      (name: '03b_making', route: '/making/${project.id}'),
       (name: '04_canvas', route: '/canvas/${project.id}'),
       (name: '05_timeline', route: '/timeline/${project.id}'),
       (name: '06_materials', route: '/materials/${project.id}'),
@@ -209,6 +210,18 @@ void main() {
       if (workId != null)
         (name: '11_community_work', route: '/community/work/$workId'),
       (name: '12_premium', route: '/premium'),
+      (name: '12b_rewards', route: '/rewards'),
+      (name: '12c_earn_coins', route: '/earn-coins'),
+      (name: '12d_membership', route: '/membership'),
+      (
+        name: '12e_creator_missions',
+        route: '/creator-missions',
+      ),
+      if (workId != null)
+        (
+          name: '12f_creator_missions_for_work',
+          route: '/creator-missions?workId=$workId',
+        ),
       (name: '13_settings', route: '/settings'),
       (name: '14_settings_bucket', route: '/settings/bucket'),
       (name: '15_settings_fonts', route: '/settings/fonts'),
