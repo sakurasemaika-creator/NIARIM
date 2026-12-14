@@ -822,6 +822,7 @@ void main() {
     _Op(
       'textEdit',
       (c) async {
+        c.notes['textEdit.locked'] = false;
         await tapToolbar(c, find.byIcon(Icons.text_fields));
         c.notes['textEdit.layer'] = c.area.currentLayerId;
         final textId = fixtureText(c);
@@ -1272,6 +1273,7 @@ void main() {
     _Op(
       'switchLayer',
       (c) async {
+        c.notes['switchLayer.done'] = false;
         await openLayerPanel(c);
         final row = find.descendant(
           of: find.byType(LayerPanel),
@@ -1407,6 +1409,7 @@ void main() {
     _Op(
       'reorderLayer',
       (c) async {
+        c.notes['reorderLayer.single'] = false;
         final id = c.area.currentLayerId!;
         c.notes['reorderLayer.id'] = id;
         c.notes['reorderLayer.frame'] = c.area.currentFrame;
