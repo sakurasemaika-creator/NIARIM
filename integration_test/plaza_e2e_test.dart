@@ -111,8 +111,10 @@ void main() {
       await _waitFor(tester, find.text('Rainy Street Loop'));
       await shots.take('01-plaza-latest-signed-out');
 
-      // ---- My works -> post: confirm sign-in, agree, sign in.
-      await _tap(tester, find.byKey(const Key('communityMyWorksButton')));
+      // ---- My works -> post: open the current plaza menu, then My works.
+      // The former standalone header button was moved into the overflow menu.
+      await _tap(tester, find.byKey(const Key('communityPlazaMenuButton')));
+      await _tap(tester, find.byKey(const Key('communityPlazaMenuMyWorks')));
       await _settle(tester);
       await _tap(tester, find.byKey(const Key('communityMyWorksPostButton')));
       await _waitFor(
