@@ -5838,10 +5838,7 @@ class _HomeCollectionSortHeader extends StatelessWidget {
             children: [
               Align(alignment: Alignment.centerLeft, child: leading!),
               const SizedBox(height: 4),
-              Align(
-                alignment: Alignment.centerRight,
-                child: sortControl,
-              ),
+              Align(alignment: Alignment.centerRight, child: sortControl),
             ],
           );
         }
