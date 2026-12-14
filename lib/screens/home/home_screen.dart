@@ -5816,21 +5816,48 @@ class _HomeCollectionSortHeader extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     key: const Key('homeCollectionSortHeader'),
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-    child: Row(
-      children: [
-        if (leading != null) ...[leading!, const SizedBox(width: 8)],
-        Expanded(
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: SortModeControl(
-              sortByName: sortByName,
-              sortAscending: sortAscending,
-              onSortByNameChanged: onSortByNameChanged,
-              onToggleDirection: onToggleDirection,
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final sortControl = SortModeControl(
+          sortByName: sortByName,
+          sortAscending: sortAscending,
+          onSortByNameChanged: onSortByNameChanged,
+          onToggleDirection: onToggleDirection,
+        );
+
+        // On a phone the translated Favorites chip can use the whole row at
+        // large text scales. Keeping the sort buttons beside it then pushes
+        // the second child outside the viewport. Give the controls separate
+        // rows when the available width is below a phone-sized threshold.
+        if (leading != null &&
+            constraints.hasBoundedWidth &&
+            constraints.maxWidth < 400) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Align(alignment: Alignment.centerLeft, child: leading!),
+              const SizedBox(height: 4),
+              Align(
+                alignment: Alignment.centerRight,
+                child: sortControl,
+              ),
+            ],
+          );
+        }
+
+        return Row(
+          children: [
+            if (leading != null) ...[leading!, const SizedBox(width: 8)],
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: sortControl,
+              ),
             ),
-          ),
-        ),
-      ],
+          ],
+        );
+      },
     ),
   );
 }
