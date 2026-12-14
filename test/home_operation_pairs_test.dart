@@ -575,8 +575,7 @@ void main() {
       },
       check: (c, b, a) {
         if (c.notes['newFolder'] != true) return;
-        final beforeIds =
-            c.notes['newFolder.beforeIds'] as Set<String>;
+        final beforeIds = c.notes['newFolder.beforeIds'] as Set<String>;
         final folderName = c.notes['newFolder.name'] as String;
         final created = c.service.folders
             .where((f) => f.name == folderName && !beforeIds.contains(f.id))

@@ -532,6 +532,19 @@ void main() {
   Finder inToolbar(Finder f) =>
       find.descendant(of: find.byType(ToolbarWidget), matching: f);
 
+  /// Undo and Redo live in the canvas top bar, not in the drawing-tool bar.
+  /// Prefer the PC button's stable key; on compact layouts find the same icon
+  /// without depending on the translated tooltip text.
+  Finder canvasTopBarButton(IconData icon) {
+    final key = icon == Icons.undo
+        ? const ValueKey('pcCanvasUndo')
+        : const ValueKey('pcCanvasRedo');
+    final pcButton = find.byKey(key);
+    return pcButton.evaluate().isNotEmpty
+        ? pcButton
+        : find.byIcon(icon).first;
+  }
+
   /// Leaves the selection tool (its window's ×) when it hides the tool bar,
   /// as a user must to pick another tool on a phone.
   Future<void> reachToolbar(_Ctx c) async {
@@ -1633,7 +1646,7 @@ void main() {
       'undo',
       (c) async {
         c.notes['undo.count'] = c.undo.undoCount;
-        await c.tester.tap(inToolbar(find.byIcon(Icons.undo)).first);
+        await c.tester.tap(canvasTopBarButton(Icons.undo));
         await settle(c, 4);
       },
       check: (c, b, a) {
@@ -1704,7 +1717,7 @@ void main() {
       'redo',
       (c) async {
         c.notes['redo.count'] = c.undo.redoCount;
-        await c.tester.tap(inToolbar(find.byIcon(Icons.redo)).first);
+        await c.tester.tap(canvasTopBarButton(Icons.redo));
         await settle(c, 4);
       },
       check: (c, b, a) {
@@ -2538,8 +2551,8 @@ void main() {
   }
 
   Future<void> undoAll(_Ctx c, _Snap start, _Snap afterProbe) async {
-    final undoButton = inToolbar(find.byIcon(Icons.undo)).first;
-    final redoButton = inToolbar(find.byIcon(Icons.redo)).first;
+    final undoButton = canvasTopBarButton(Icons.undo);
+    final redoButton = canvasTopBarButton(Icons.redo);
     var steps = 0;
     while (c.undo.canUndo && steps < 30) {
       await c.tester.tap(undoButton);
@@ -2784,14 +2797,14 @@ void main() {
         if (probed != null) {
           final (beforeProbe, afterProbe) = probed;
           if (!c.currentRefuses) {
-            await c.tester.tap(inToolbar(find.byIcon(Icons.undo)).first);
+            await c.tester.tap(canvasTopBarButton(Icons.undo));
             await settle(c, 3);
             final once = c.snap();
             final d = once.differences(beforeProbe);
             if (d.isNotEmpty) {
               c.problem('one 取り消し after the probe left: $d');
             }
-            await c.tester.tap(inToolbar(find.byIcon(Icons.redo)).first);
+            await c.tester.tap(canvasTopBarButton(Icons.redo));
             await settle(c, 3);
             final again = c.snap().differences(afterProbe);
             if (again.isNotEmpty) {
@@ -2922,13 +2935,13 @@ void main() {
         if (probed != null) {
           final (beforeProbe, afterProbe) = probed;
           if (!c.currentRefuses) {
-            await c.tester.tap(inToolbar(find.byIcon(Icons.undo)).first);
+            await c.tester.tap(canvasTopBarButton(Icons.undo));
             await settle(c, 3);
             final d = c.snap().differences(beforeProbe);
             if (d.isNotEmpty) {
               c.problem('one 取り消し after the probe left: $d');
             }
-            await c.tester.tap(inToolbar(find.byIcon(Icons.redo)).first);
+            await c.tester.tap(canvasTopBarButton(Icons.redo));
             await settle(c, 3);
             final again = c.snap().differences(afterProbe);
             if (again.isNotEmpty) {
