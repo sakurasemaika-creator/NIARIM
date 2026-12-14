@@ -125,7 +125,14 @@ class UndoManager extends ChangeNotifier {
     final history = _stacksFor(projectId ?? _projectId);
     if (history.undo.isEmpty) return null;
     final action = history.undo.removeLast();
-    action.undo();
+    try {
+      action.undo();
+    } catch (_) {
+      // 失敗した操作を履歴から消すと、直せば戻せるはずの変更が
+      // 二度と取り消せなくなる。元の場所へ戻して再試行できるようにする。
+      history.undo.add(action);
+      rethrow;
+    }
     history.redo.add(action);
     final frame = action.frameForHistory(redo: false);
     _lastChange = (projectId: projectId ?? _projectId, frame: frame);
@@ -137,8 +144,18 @@ class UndoManager extends ChangeNotifier {
     final history = _stacksFor(projectId ?? _projectId);
     if (history.redo.isEmpty) return null;
     final action = history.redo.removeLast();
-    action.redo();
+    try {
+      action.redo();
+    } catch (_) {
+      history.redo.add(action);
+      rethrow;
+    }
     history.undo.add(action);
+    // 上限を縮めた後にやり直しを連打しても、履歴が上限を超えて
+    // 膨らまないようにする（pushと同じく最古から落とす）。
+    while (history.undo.length > _maxUndoCount) {
+      history.undo.removeAt(0);
+    }
     final frame = action.frameForHistory(redo: true);
     _lastChange = (projectId: projectId ?? _projectId, frame: frame);
     notifyListeners();
