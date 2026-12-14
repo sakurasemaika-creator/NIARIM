@@ -658,12 +658,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   children: [
                     FitOrHideTitle(l10n.settingsScreenTitle),
                     const SizedBox(width: 24),
-                    // 検索欄はPCでは常設。
+                    // 検索欄はPCでは常設。高さはタップ領域の決まり
+                    // （44px以上）に合わせて48px（40pxでは上下の
+                    // 帯が押せず、ほかの検索欄と高さもそろわなかった）。
                     Flexible(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 420),
                         child: SizedBox(
-                          height: 40,
+                          height: 48,
                           child: TextField(
                             key: const Key('settingsSearchInput'),
                             controller: _searchController,
@@ -674,7 +676,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               isDense: true,
                               border: const OutlineInputBorder(
                                 borderRadius: BorderRadius.all(
-                                  Radius.circular(20),
+                                  Radius.circular(24),
                                 ),
                               ),
                               contentPadding: const EdgeInsets.symmetric(
