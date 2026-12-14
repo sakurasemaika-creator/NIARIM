@@ -483,6 +483,10 @@ void main() {
     _Op(
       'duplicate',
       (c) async {
+        // A random chain may invoke duplicate more than once. Clear the
+        // previous invocation's result before a later no-op (for example,
+        // when the target card is filtered out) can leave it stale.
+        c.notes['dup.done'] = false;
         final id = c.ids['apple']!;
         c.notes['dup.count'] = c.service.projects.length;
         if (!await openMenuOf(c, id)) return;
@@ -531,6 +535,9 @@ void main() {
     _Op(
       'createFolder',
       (c) async {
+        // A repeated operation in a random chain must not reuse the previous
+        // invocation's success marker if this invocation cannot open the form.
+        c.notes['newFolder'] = false;
         final add = find.byTooltip(c.l10n.commonAdd);
         if (add.hitTestable().evaluate().isEmpty) {
           c.log.add('createFolder: no ＋ here');
