@@ -9,6 +9,7 @@ import 'package:niarim/screens/community/widgets/community_youtube_player.dart';
 import 'package:niarim/services/community_preview_service.dart';
 import 'package:niarim/services/community_service.dart';
 import 'package:niarim/services/theme_service.dart';
+import 'package:niarim/widgets/collection_action_controls.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'community_header_quality_test.dart' as quality;
@@ -56,6 +57,7 @@ void main() {
           menuBgColor: const Color(0xFFFFE5B7),
           panelBgColor: const Color(0xFFEAF1D5),
           accentColor: const Color(0xFF9C4AB5),
+          accentTextColor: const Color(0xFF7A2E8F),
           selectionColor: const Color(0xFFD65F31),
         ),
         AppThemePreset.defaultDark.copyWith(
@@ -67,6 +69,7 @@ void main() {
           menuBgColor: const Color(0xFF23354A),
           panelBgColor: const Color(0xFF1C2833),
           accentColor: const Color(0xFF78AFC5),
+          accentTextColor: const Color(0xFFBFE3F2),
           selectionColor: const Color(0xFFC681A6),
         ),
       ]) {
@@ -118,15 +121,29 @@ void main() {
               .color,
           preset.menuBgColor,
         );
-        final bookmark = tester.widget<IconButton>(
-          find.descendant(of: card, matching: find.byType(IconButton)).first,
+        // Bookmark/recommend in the not-done state: the menu background
+        // fills the circle and the configured accent text colour (kept
+        // distinct from both the accent and the menu text above) draws
+        // the icon and its border. The tile's three-dot menu takes the
+        // same not-done colours instead of a neutral dark mark.
+        final circles = find.descendant(
+          of: card,
+          matching: find.byType(CollectionActionFrame),
         );
-        // The card is the menu background: its marks take the menu text
-        // (the body text colour was nearly invisible on it, DISC193).
-        expect(
-          (bookmark.icon as Icon).color,
-          preset.menuTextColor.withValues(alpha: 0.7),
-        );
+        expect(circles, findsNWidgets(3));
+        final glyphs = <IconData>{};
+        for (var i = 0; i < 3; i++) {
+          final circle = circles.at(i);
+          final frame = tester.widget<CollectionActionFrame>(circle);
+          expect(frame.fillColor, preset.menuBgColor);
+          expect(frame.borderColor, preset.effectiveAccentTextColor);
+          final icon = tester.widget<Icon>(
+            find.descendant(of: circle, matching: find.byType(Icon)),
+          );
+          glyphs.add(icon.icon!);
+          expect(icon.color, preset.effectiveAccentTextColor);
+        }
+        expect(glyphs, {Icons.bookmark_border, Icons.repeat, Icons.more_vert});
         // The floating preview can cover the plaza's expanded search header.
         // Move it by its grip before operating the underlying menu.
         final drag = find.descendant(
