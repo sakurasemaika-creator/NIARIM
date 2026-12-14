@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1744,7 +1745,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpEffectFilterDesc =>
-      'Un effet visuel (flou, correction des couleurs, lueur, pixellisation, etc.) que vous pouvez appliquer à une scène ou une image. Utilisez-le lorsque vous voulez ajuster l’apparence globale de l’écran comme une touche de mise en scène, sans changer le dessin fait main lui-même. Parmi les filtres de dessin, Courbe de tons (un préréglage et son intensité), Niveaux, Netteté, Masque flou, Vignettage (couleur, étendue et densité), Bord aquarelle et Écran de moniteur existent aussi en filtres d’effet, pour appliquer le même effet à plusieurs images d’un coup. Avec le « Scintillement » d’Écran de moniteur, une bande lumineuse descend lentement sur l’écran et la luminosité vacille légèrement (une même image a toujours le même aspect). Le filtre pixel art permet aussi de choisir un mode de couleur (sans limite, couleurs spécifiées, nombre de couleurs spécifié, ou choix depuis une palette). Quand les couleurs sont limitées, les zones dont aucune couleur permise n’est proche sont faites de deux ou trois couleurs permises selon un motif régulier (tramage) qui reste en place d’une image à l’autre ; les contours restent nets. Le tramage peut être désactivé pour remplir chaque point de la couleur la plus proche. Plusieurs filtres d’effet peuvent être superposés, et ils s’appliquent dans l’ordre où ils apparaissent sur la timeline. Glisser pour réorganiser la liste des filtres change aussi l’ordre réellement appliqué à l’écran. Un filtre d’effet qui applique un bruit façon grain de pellicule, en le faisant changer image par image. Intensité, quantité (densité du bruit) et taille du grain se règlent avec des curseurs. Revenir à la même image reproduit le même grain (pas de scintillement en scrubbing), tandis que la lecture donne l’impression que le grain bouge. Un filtre d’effet qui fait tomber de la pluie à l’écran. Intensité (nombre de gouttes), vitesse, taille des gouttes et angle du vent se règlent avec des curseurs. Chaque goutte continue de tomber à une vitesse constante à mesure que l’image avance, pour un mouvement de pluie naturel. Le bruit animé existe en plusieurs types (grain de pellicule, neige télé, bruit coloré, vieux film et glitch numérique). Il y a aussi un brouillard qui dérive en changeant de forme, de la neige, des pétales ou des confettis qui tombent avec de la profondeur, des scintillements qui montent en clignotant et une brume de chaleur qui fait onduler l’image. Leur mouvement dépend du numéro de l’image, donc une même image a toujours le même aspect. Avec la Dispersion personnalisée, choisissez une image et réglez densité, vitesse, direction, aléatoire, scintillement, balancement, taille, rotation, zone, durée de vie, gravité, vent et couleur. Les réglages se sauvegardent par nom et se partagent par carte. Coupez le déplacement pour garder les exemplaires sur place, avec seulement balancement et scintillement. Enregistré sous un nom à l’application, il rejoint la liste des filtres d’effet.';
+      'Un effet visuel (flou, correction des couleurs, lueur, pixellisation, etc.) que vous pouvez appliquer à une scène ou une image. Utilisez-le lorsque vous voulez ajuster l’apparence globale de l’écran comme une touche de mise en scène, sans changer le dessin fait main lui-même. Parmi les filtres de dessin, Courbe de tons (un préréglage et son intensité), Niveaux, Netteté, Masque flou, Vignettage (couleur, étendue et densité), Bord aquarelle et Écran de moniteur existent aussi en filtres d’effet, pour appliquer le même effet à plusieurs images d’un coup. Avec le « Scintillement » d’Écran de moniteur, une bande lumineuse descend lentement sur l’écran et la luminosité vacille légèrement (une même image a toujours le même aspect). Le filtre pixel art permet aussi de choisir un mode de couleur (sans limite, couleurs spécifiées, nombre de couleurs spécifié, ou choix depuis une palette). Quand les couleurs sont limitées, les zones dont aucune couleur permise n’est proche sont faites de deux ou trois couleurs permises selon un motif régulier (tramage) qui reste en place d’une image à l’autre ; les contours restent nets. Le tramage peut être désactivé pour remplir chaque point de la couleur la plus proche. Plusieurs filtres d’effet peuvent être superposés, et ils s’appliquent dans l’ordre où ils apparaissent sur la timeline. Glisser pour réorganiser la liste des filtres change aussi l’ordre réellement appliqué à l’écran. Un filtre d’effet qui applique un bruit façon grain de pellicule, en le faisant changer image par image. Intensité, quantité (densité du bruit) et taille du grain se règlent avec des curseurs. Revenir à la même image reproduit le même grain (pas de scintillement en scrubbing), tandis que la lecture donne l’impression que le grain bouge. Un filtre d’effet qui fait tomber de la pluie à l’écran. Intensité (nombre de gouttes), vitesse, taille des gouttes et angle du vent se règlent avec des curseurs. Chaque goutte continue de tomber à une vitesse constante à mesure que l’image avance, pour un mouvement de pluie naturel. Le bruit animé existe en plusieurs types (grain de pellicule, neige télé, bruit coloré, vieux film et glitch numérique). Il y a aussi un brouillard qui dérive en changeant de forme, de la neige, des pétales ou des confettis qui tombent avec de la profondeur, des scintillements qui montent en clignotant et une brume de chaleur qui fait onduler l’image. Leur mouvement dépend du numéro de l’image, donc une même image a toujours le même aspect. Avec la Dispersion personnalisée, choisissez une image et réglez densité, vitesse, direction, aléatoire, scintillement, balancement, taille, rotation, zone, durée de vie, gravité, vent et couleur. Les réglages se sauvegardent par nom et se partagent par carte. Coupez le déplacement pour garder les exemplaires sur place, avec seulement balancement et scintillement. Enregistré sous un nom à l’application, il rejoint la liste des filtres d’effet. Chaque réglage peut être activé ou désactivé, et sa valeur est conservée quand il est désactivé. Les éléments enregistrés peuvent être dupliqués, modifiés, renommés ou supprimés depuis leur menu dans la liste.';
 
   @override
   String get helpEndCardTitle => 'Marque de fin';
@@ -10396,9 +10397,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String projectListUpdatedOn(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Modifié le $dateString';
@@ -10406,9 +10406,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String projectListFolderCreatedOn(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Créé le $dateString';
@@ -11199,9 +11198,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipExpiresAt(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Valable jusqu’au $expiryString';
@@ -11209,9 +11207,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipCoinExpiresAt(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Débloqué avec des opales · Valable jusqu’au $expiryString';
@@ -12277,9 +12274,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String rewardUnlockRedeemExtendNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Vous profitez déjà des avantages Premium. L’échange devrait les prolonger jusqu’au $expiryString. Continuer ?';
@@ -12287,9 +12283,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String rewardUnlockRedeemExpiryNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Expiration après l’échange (estimation) : $expiryString';
@@ -12297,9 +12292,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String rewardUnlockReviewPlayPremiumUntil(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Vous êtes abonné Premium (jusqu’au $expiryString).';
@@ -12311,9 +12305,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String rewardUnlockReviewCoinPremiumUntil(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Vous profitez des avantages Premium (jusqu’au $expiryString).';
@@ -12331,9 +12324,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String rewardUnlockReviewItem(String benefit, DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit : nouvelle expiration estimée au $expiryString';
@@ -12350,13 +12342,11 @@ class AppLocalizationsFr extends AppLocalizations {
     DateTime start,
     DateTime expiry,
   ) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit : du $startString au $expiryString (commence à la fin de l’avantage en cours)';
@@ -12368,13 +12358,11 @@ class AppLocalizationsFr extends AppLocalizations {
     DateTime before,
     DateTime after,
   ) {
-    final intl.DateFormat beforeDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat beforeDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String beforeString = beforeDateFormat.format(before);
-    final intl.DateFormat afterDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat afterDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String afterString = afterDateFormat.format(after);
 
     return '$benefit : jusqu’au $beforeString → jusqu’au $afterString';
@@ -12386,9 +12374,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String rewardUnlockRedeemedUntil(String benefit, DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit : disponible jusqu’au $expiryString';
@@ -12400,13 +12387,11 @@ class AppLocalizationsFr extends AppLocalizations {
     DateTime start,
     DateTime expiry,
   ) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit : disponible du $startString au $expiryString';
@@ -12414,13 +12399,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipPeriod(DateTime start, DateTime expiry) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Du $startString au $expiryString';
@@ -12428,13 +12411,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipWaiting(DateTime start, DateTime expiry) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Du $startString au $expiryString (commence à la fin de l’avantage en cours)';
@@ -12451,9 +12432,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String premiumCoinPremiumPausesNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Votre Premium obtenu avec des opales dure jusqu’au $expiryString. Si vous vous abonnez sur Google Play, il est suspendu pendant l’abonnement et reprend ensuite pour le temps qu’il lui restait.';
@@ -12592,9 +12572,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String homeExportedWorkMetadata(DateTime date, String size) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return '$dateString · $size';
@@ -12718,14 +12697,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String shareCardWrongKind(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
-      'brush':
-          'Ceci est une carte de pinceau. Importez-la depuis la liste des pinceaux.',
-      'tone':
-          'Ceci est une carte de trame. Importez-la depuis la liste des trames.',
-      'stamp':
-          'Ceci est une carte de tampon. Importez-la depuis la liste des tampons.',
-      'other':
-          'Cette carte ne peut pas être importée depuis cette liste. Importez-la depuis la liste du type indiqué sur la carte.',
+      'brush': 'Ceci est une carte de pinceau. Importez-la depuis la liste des pinceaux.',
+      'tone': 'Ceci est une carte de trame. Importez-la depuis la liste des trames.',
+      'stamp': 'Ceci est une carte de tampon. Importez-la depuis la liste des tampons.',
+      'other': 'Cette carte ne peut pas être importée depuis cette liste. Importez-la depuis la liste du type indiqué sur la carte.',
     });
     return '$_temp0';
   }
@@ -12799,9 +12774,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String communityMyWorksStatusScheduled(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Programmé • $dateString';
@@ -12809,9 +12783,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String communityMyWorksStatusScheduledHidden(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Programmé • $dateString • Masqué sur la Place des œuvres';
@@ -12985,9 +12958,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String communityPostScheduleAt(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Publication prévue : $dateString';
@@ -13678,9 +13650,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String opalGiftClaimUntil(DateTime deadline) {
-    final intl.DateFormat deadlineDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat deadlineDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String deadlineString = deadlineDateFormat.format(deadline);
 
     return 'À recevoir jusqu’au $deadlineString';

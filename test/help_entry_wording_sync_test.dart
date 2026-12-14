@@ -22,10 +22,26 @@ const _removedFragments = <String, List<String>>{
   'zh_Hant': ['三條橫線', '右下角的＋按鈕'],
 };
 
+/// 演出フィルターヘルプ（entry46）に最新仕様が入っている見張り。
+/// カスタム散らしのオン・オフと、保存一覧のメニュー操作。
+const _effectFilterFragments = <String, List<String>>{
+  'ja': ['カスタム散らし', '各項目はオン・オフでき', '複製・編集・名前の変更・削除'],
+  'en': [
+    'custom scatter',
+    'switched on or off',
+    'duplicated, edited, renamed or deleted',
+  ],
+  'es': ['activar o desactivar', 'duplicar, editar, renombrar o eliminar'],
+  'fr': ['activé ou désactivé', 'dupliqués, modifiés, renommés ou supprimés'],
+  'ko': ['켜고 끌 수 있으며', '복제·편집·이름 변경·삭제'],
+  'zh': ['开启或关闭', '复制、编辑、重命名或删除'],
+  'zh_Hant': ['開啟或關閉', '複製、編輯、重新命名或刪除'],
+};
+
 Map<String, String> _values(String locale) {
-  final data =
-      json.decode(File('lib/l10n/app_$locale.arb').readAsStringSync())
-          as Map<String, dynamic>;
+  final data = json.decode(
+    File('lib/l10n/app_$locale.arb').readAsStringSync(),
+  ) as Map<String, dynamic>;
   return {
     for (final MapEntry(:key, :value) in data.entries)
       if (!key.startsWith('@') && value is String) key: value,
@@ -45,6 +61,15 @@ void main() {
             reason: '$locale $key に旧文言が残っています: $text',
           );
         }
+      }
+    }
+  });
+
+  test('演出フィルターヘルプにカスタム散らしの最新仕様がある', () {
+    for (final locale in _locales) {
+      final text = _values(locale)['helpEffectFilterDesc']!;
+      for (final fragment in _effectFilterFragments[locale]!) {
+        expect(text, contains(fragment), reason: '$locale: $fragment');
       }
     }
   });

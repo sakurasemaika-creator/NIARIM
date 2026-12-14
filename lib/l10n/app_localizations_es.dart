@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1750,7 +1751,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpEffectFilterDesc =>
-      'Un efecto visual (desenfoque, corrección de color, resplandor, pixelado, etc.) que puedes aplicar a una escena o fotograma. Úsalo cuando quieras ajustar el aspecto general de la pantalla como un toque de dirección, sin cambiar el dibujo hecho a mano en sí. De los filtros de dibujo, Curva de tonos (un ajuste predefinido y su fuerza), Niveles, Enfoque, Máscara de enfoque, Viñeta (color, alcance y densidad), Borde de acuarela y Pantalla de monitor también son filtros de efecto, para aplicar el mismo efecto a muchos fotogramas a la vez. Con el «Parpadeo» de Pantalla de monitor, una franja brillante baja lentamente por la pantalla y el brillo vacila un poco (el mismo fotograma siempre se ve igual). El filtro de pixel art también permite elegir un modo de color (sin límite, especificar colores, especificar el número de colores o elegir desde una paleta). Cuando los colores están limitados, las zonas a las que ningún color permitido se acerca se forman con dos o tres colores permitidos en un patrón regular (tramado) que no se mueve de un fotograma a otro; los bordes se mantienen nítidos. El tramado se puede desactivar para rellenar cada punto con el color más cercano. Se pueden apilar varios filtros de efecto, y se aplican en el orden en que aparecen en la línea de tiempo. Arrastrar para reordenar la lista de filtros también cambia el orden en que se aplican realmente en pantalla. Un filtro de efecto que aplica un ruido tipo grano de película, cambiándolo fotograma a fotograma. La intensidad, la cantidad (densidad del ruido) y el tamaño del grano se pueden ajustar con controles deslizantes. Volver al mismo fotograma reproduce el mismo grano (sin parpadeo al desplazarte), mientras que al reproducir el grano parece moverse. Un filtro de efecto que muestra lluvia cayendo por la pantalla. La intensidad (número de gotas), la velocidad, el tamaño de gota y el ángulo del viento se pueden ajustar con controles deslizantes. Cada gota sigue cayendo a velocidad constante conforme avanza el fotograma, dando un movimiento de lluvia natural. El ruido animado tiene varios tipos (grano de película, estática de TV, ruido de color, película antigua y fallo digital). También hay niebla que avanza cambiando de forma, nieve, pétalos o confeti que caen con profundidad, destellos que suben y parpadean, y ondas de calor que hacen temblar la imagen. Su movimiento depende del número de fotograma, así que el mismo fotograma siempre se ve igual. Con Dispersión personalizada eliges una imagen y ajustas densidad, velocidad, dirección, aleatoriedad, parpadeo, balanceo, tamaño, giro, área, vida, gravedad, viento y color. Los ajustes se guardan con nombre y se comparten con tarjetas. Desactiva el movimiento para que se queden en su sitio, solo con balanceo y parpadeo. Al aplicar y guardar con nombre, se añade a la lista de filtros de efecto.';
+      'Un efecto visual (desenfoque, corrección de color, resplandor, pixelado, etc.) que puedes aplicar a una escena o fotograma. Úsalo cuando quieras ajustar el aspecto general de la pantalla como un toque de dirección, sin cambiar el dibujo hecho a mano en sí. De los filtros de dibujo, Curva de tonos (un ajuste predefinido y su fuerza), Niveles, Enfoque, Máscara de enfoque, Viñeta (color, alcance y densidad), Borde de acuarela y Pantalla de monitor también son filtros de efecto, para aplicar el mismo efecto a muchos fotogramas a la vez. Con el «Parpadeo» de Pantalla de monitor, una franja brillante baja lentamente por la pantalla y el brillo vacila un poco (el mismo fotograma siempre se ve igual). El filtro de pixel art también permite elegir un modo de color (sin límite, especificar colores, especificar el número de colores o elegir desde una paleta). Cuando los colores están limitados, las zonas a las que ningún color permitido se acerca se forman con dos o tres colores permitidos en un patrón regular (tramado) que no se mueve de un fotograma a otro; los bordes se mantienen nítidos. El tramado se puede desactivar para rellenar cada punto con el color más cercano. Se pueden apilar varios filtros de efecto, y se aplican en el orden en que aparecen en la línea de tiempo. Arrastrar para reordenar la lista de filtros también cambia el orden en que se aplican realmente en pantalla. Un filtro de efecto que aplica un ruido tipo grano de película, cambiándolo fotograma a fotograma. La intensidad, la cantidad (densidad del ruido) y el tamaño del grano se pueden ajustar con controles deslizantes. Volver al mismo fotograma reproduce el mismo grano (sin parpadeo al desplazarte), mientras que al reproducir el grano parece moverse. Un filtro de efecto que muestra lluvia cayendo por la pantalla. La intensidad (número de gotas), la velocidad, el tamaño de gota y el ángulo del viento se pueden ajustar con controles deslizantes. Cada gota sigue cayendo a velocidad constante conforme avanza el fotograma, dando un movimiento de lluvia natural. El ruido animado tiene varios tipos (grano de película, estática de TV, ruido de color, película antigua y fallo digital). También hay niebla que avanza cambiando de forma, nieve, pétalos o confeti que caen con profundidad, destellos que suben y parpadean, y ondas de calor que hacen temblar la imagen. Su movimiento depende del número de fotograma, así que el mismo fotograma siempre se ve igual. Con Dispersión personalizada eliges una imagen y ajustas densidad, velocidad, dirección, aleatoriedad, parpadeo, balanceo, tamaño, giro, área, vida, gravedad, viento y color. Los ajustes se guardan con nombre y se comparten con tarjetas. Desactiva el movimiento para que se queden en su sitio, solo con balanceo y parpadeo. Al aplicar y guardar con nombre, se añade a la lista de filtros de efecto. Cada ajuste se puede activar o desactivar y conserva su valor al desactivarlo. Los elementos guardados se pueden duplicar, editar, renombrar o eliminar desde su menú en la lista.';
 
   @override
   String get helpEndCardTitle => 'Marca final';
@@ -4510,8 +4511,7 @@ class AppLocalizationsEs extends AppLocalizations {
       locale: localeName,
       other:
           'También envía los $count ajustes de relleno automático que usa este proyecto. Quien lo reciba puede elegir los colores y ejecutar el relleno automático sin volver a asignar las partes.',
-      one:
-          'También envía el ajuste de relleno automático que usa este proyecto. Quien lo reciba puede elegir los colores y ejecutar el relleno automático sin volver a asignar las partes.',
+      one: 'También envía el ajuste de relleno automático que usa este proyecto. Quien lo reciba puede elegir los colores y ejecutar el relleno automático sin volver a asignar las partes.',
     );
     return '$_temp0';
   }
@@ -5885,8 +5885,7 @@ class AppLocalizationsEs extends AppLocalizations {
       locale: localeName,
       other:
           '$count capas de relleno automático no tienen parte, así que no se rellenaron. Elige una con «Asignar parte» en el menú de cada capa.',
-      one:
-          '1 capa de relleno automático no tiene parte, así que no se rellenó. Elige una con «Asignar parte» en el menú de la capa.',
+      one: '1 capa de relleno automático no tiene parte, así que no se rellenó. Elige una con «Asignar parte» en el menú de la capa.',
     );
     return '$_temp0';
   }
@@ -10376,9 +10375,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String projectListUpdatedOn(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Actualizado el $dateString';
@@ -10386,9 +10384,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String projectListFolderCreatedOn(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Creada el $dateString';
@@ -10424,8 +10421,7 @@ class AppLocalizationsEs extends AppLocalizations {
       locale: localeName,
       other:
           'No se pudieron leer $count elementos guardados. Sus datos originales se conservan y la app intentará leerlos de nuevo la próxima vez que se inicie.',
-      one:
-          'No se pudo leer 1 elemento guardado. Sus datos originales se conservan y la app intentará leerlo de nuevo la próxima vez que se inicie.',
+      one: 'No se pudo leer 1 elemento guardado. Sus datos originales se conservan y la app intentará leerlo de nuevo la próxima vez que se inicie.',
     );
     return '$_temp0';
   }
@@ -11174,9 +11170,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipExpiresAt(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Válido hasta el $expiryString';
@@ -11184,9 +11179,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipCoinExpiresAt(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Activado con ópalos · Válido hasta el $expiryString';
@@ -12223,9 +12217,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String rewardUnlockRedeemExtendNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Ya usas las ventajas Premium. Al canjear, se prevé ampliarlas hasta el $expiryString. ¿Continuar?';
@@ -12233,9 +12226,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String rewardUnlockRedeemExpiryNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Vigencia tras el canje (estimada): $expiryString';
@@ -12243,9 +12235,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String rewardUnlockReviewPlayPremiumUntil(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Eres miembro Premium (hasta el $expiryString).';
@@ -12257,9 +12248,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String rewardUnlockReviewCoinPremiumUntil(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Estás usando las ventajas Premium (hasta el $expiryString).';
@@ -12277,9 +12267,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String rewardUnlockReviewItem(String benefit, DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit: nueva vigencia estimada hasta el $expiryString';
@@ -12296,13 +12285,11 @@ class AppLocalizationsEs extends AppLocalizations {
     DateTime start,
     DateTime expiry,
   ) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit: del $startString al $expiryString (empieza cuando termina la ventaja que estás usando)';
@@ -12314,13 +12301,11 @@ class AppLocalizationsEs extends AppLocalizations {
     DateTime before,
     DateTime after,
   ) {
-    final intl.DateFormat beforeDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat beforeDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String beforeString = beforeDateFormat.format(before);
-    final intl.DateFormat afterDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat afterDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String afterString = afterDateFormat.format(after);
 
     return '$benefit: ahora hasta el $beforeString → hasta el $afterString';
@@ -12332,9 +12317,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String rewardUnlockRedeemedUntil(String benefit, DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit: disponible hasta el $expiryString';
@@ -12346,13 +12330,11 @@ class AppLocalizationsEs extends AppLocalizations {
     DateTime start,
     DateTime expiry,
   ) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit: disponible del $startString al $expiryString';
@@ -12360,13 +12342,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipPeriod(DateTime start, DateTime expiry) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Del $startString al $expiryString';
@@ -12374,13 +12354,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipWaiting(DateTime start, DateTime expiry) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Del $startString al $expiryString (empieza cuando termina la ventaja que estás usando)';
@@ -12397,9 +12375,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String premiumCoinPremiumPausesNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Tu Premium canjeado con ópalos dura hasta el $expiryString. Si te suscribes en Google Play, tu Premium de ópalos se detiene mientras estés suscrito y continúa después con el tiempo que le quedaba.';
@@ -12538,9 +12515,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String homeExportedWorkMetadata(DateTime date, String size) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return '$dateString · $size';
@@ -12664,14 +12640,12 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String shareCardWrongKind(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
-      'brush':
-          'Esta es una tarjeta de pincel. Impórtala desde la lista de pinceles.',
+      'brush': 'Esta es una tarjeta de pincel. Impórtala desde la lista de pinceles.',
       'tone':
           'Esta es una tarjeta de trama. Impórtala desde la lista de tramas.',
       'stamp':
           'Esta es una tarjeta de sello. Impórtala desde la lista de sellos.',
-      'other':
-          'Esta tarjeta no se puede importar desde esta lista. Impórtala desde la lista del tipo que muestra la tarjeta.',
+      'other': 'Esta tarjeta no se puede importar desde esta lista. Impórtala desde la lista del tipo que muestra la tarjeta.',
     });
     return '$_temp0';
   }
@@ -12746,9 +12720,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String communityMyWorksStatusScheduled(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Programado • $dateString';
@@ -12756,9 +12729,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String communityMyWorksStatusScheduledHidden(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Programado • $dateString • Oculto en la Plaza de Obras';
@@ -12929,9 +12901,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String communityPostScheduleAt(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Se publicará: $dateString';
@@ -13619,9 +13590,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String opalGiftClaimUntil(DateTime deadline) {
-    final intl.DateFormat deadlineDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat deadlineDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String deadlineString = deadlineDateFormat.format(deadline);
 
     return 'Recíbelo antes del $deadlineString';
