@@ -8,6 +8,8 @@ on:
       - "integration_test/**"
       - "test/all_routes_screenshot_audit_test.dart"
       - "test/helpers/**"
+      - "test/all_routes_screenshot_audit_test.dart"
+      - "test/helpers/**"
       - "backend/test/e2e/**"
       - "backend/src/**"
       - "lib/**"
