@@ -564,8 +564,7 @@ void main() {
         await c.tester.enterText(field.first, folderName);
         await c.tester.pump();
         await c.tester.testTextInput.receiveAction(TextInputAction.done);
-        final beforeIds =
-            c.notes['newFolder.beforeIds'] as Set<String>;
+        final beforeIds = c.notes['newFolder.beforeIds'] as Set<String>;
         final created = await c.waitUntil(
           () => c.service.folders.any(
             (f) => f.name == folderName && !beforeIds.contains(f.id),
