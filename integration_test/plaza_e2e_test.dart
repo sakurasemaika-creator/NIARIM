@@ -391,9 +391,12 @@ void main() {
                   as Map)['authorId'])
               as String;
       await backendSays(() async {
+        // The API intentionally exposes only the authenticated owner's
+        // saved works at /me/bookmarks; there is no public endpoint for
+        // reading another user's bookmark collection.
         final bookmarks = await plaza.api(
           'GET',
-          '/users/$appUserId/bookmarks',
+          '/me/bookmarks',
           sub: user.sub,
           email: user.email,
         );
