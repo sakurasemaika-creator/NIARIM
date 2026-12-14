@@ -137,7 +137,12 @@ jobs:
               --dart-define=NIARIM_GOOGLE_CLIENT_ID=niarim-local-e2e.apps.googleusercontent.com \
               --dart-define=NIARIM_PLAZA_E2E_DIR="$D" \
               2>&1 | tee "$RUN_DIR/flutter-linux-e2e.log"
-          echo "Linux desktop integration test finished."
+          xvfb-run -a -s "-screen 0 1280x900x24" env \
+            HOME="$H" XDG_DATA_HOME="$H/.local/share" PUB_CACHE="$RUNNER_HOME/.pub-cache" \
+            flutter test integration_test/all_routes_desktop_test.dart -d linux \
+              --reporter expanded \
+              2>&1 | tee "$RUN_DIR/flutter-linux-routes.log"
+          echo "Linux desktop integration and all-routes screenshot audits finished."
       - name: Upload real-app screenshots, server assertions, and logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -148,5 +153,7 @@ jobs:
             /tmp/niarim-plaza-e2e/run/captures.json
             /tmp/niarim-plaza-e2e/run/server.log
             /tmp/niarim-plaza-e2e/run/flutter-linux-e2e.log
+            /tmp/niarim-plaza-e2e/run/flutter-linux-routes.log
+            build/all-route-screenshots/
           if-no-files-found: warn
           retention-days: 14
