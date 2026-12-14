@@ -1,0 +1,84 @@
+name: Temporary Flutter runtime bridge
+
+on:
+  push:
+    branches: [dev_branch]
+    paths:
+      - ".github/workflows/zz-export-flutter-runtime-bridge.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: niarim-flutter-runtime-bridge
+  cancel-in-progress: false
+
+jobs:
+  export:
+    name: Export pinned Flutter SDK and NIARIM dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout current dev_branch
+        uses: actions/checkout@v4
+        with:
+          ref: dev_branch
+          persist-credentials: false
+
+      - name: Install pinned Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.2"
+          channel: stable
+          cache: true
+
+      - name: Restore exact NIARIM dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Record runtime sizes
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Flutter: $(flutter --version | head -n 1)"
+          echo "Dart: $(dart --version 2>&1)"
+          echo "FLUTTER_ROOT=$FLUTTER_ROOT"
+          du -sh "$FLUTTER_ROOT" "$HOME/.pub-cache" "$GITHUB_WORKSPACE"
+          df -h /
+
+      - name: Package SDK, pub cache, and exact source snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y zstd
+          mkdir -p /tmp/flutter-runtime-bridge
+          tar --zstd -cf /tmp/flutter-runtime-bridge/flutter-sdk.tar.zst \
+            -C "$(dirname "$FLUTTER_ROOT")" "$(basename "$FLUTTER_ROOT")"
+          tar --zstd -cf /tmp/flutter-runtime-bridge/pub-cache.tar.zst \
+            -C "$HOME" .pub-cache
+          tar --zstd \
+            --exclude=.git \
+            --exclude=.dart_tool \
+            --exclude=build \
+            --exclude=node_modules \
+            --exclude=.gradle \
+            -cf /tmp/flutter-runtime-bridge/niarim-source.tar.zst \
+            -C "$GITHUB_WORKSPACE" .
+          {
+            echo "commit=$(git rev-parse HEAD)"
+            echo "flutter=$(flutter --version | head -n 1)"
+            echo "dart=$(dart --version 2>&1)"
+            echo "platform=$(uname -a)"
+            echo "flutter_root=$FLUTTER_ROOT"
+            du -h /tmp/flutter-runtime-bridge/*.tar.zst
+            sha256sum /tmp/flutter-runtime-bridge/*.tar.zst
+          } | tee /tmp/flutter-runtime-bridge/MANIFEST.txt
+
+      - name: Upload one-day local runtime bridge
+        uses: actions/upload-artifact@v4
+        with:
+          name: niarim-flutter-runtime-bridge-${{ github.sha }}
+          path: /tmp/flutter-runtime-bridge/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
