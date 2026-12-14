@@ -240,8 +240,19 @@ void main() {
             w.data;
         return spoken == name;
       });
-      // Measure the visible tile surface. Folder captions are inside
-      // the Card; the input handler is an outer gesture/focus wrapper.
+      // The sliver does not build the shared folder tile until it reaches
+      // the viewport; this matters at the intentionally short 320x220 size.
+      final folderCard = find.byKey(const ValueKey('collectionFolder_saved'));
+      final sharedScroll = find.descendant(
+        of: find.byType(SharedScreen),
+        matching: find.byType(Scrollable),
+      ).first;
+      await tester.scrollUntilVisible(
+        folderCard,
+        180,
+        scrollable: sharedScroll,
+      );
+      // Measure the visible tile surface, not the text's shortened paint box.
       final target = find.ancestor(
         of: text,
         matching: find.byType(Card),
