@@ -231,9 +231,15 @@ void main() {
       // Tiled captions show the name on up to two lines and shorten names
       // longer than 16 full-width characters; the full name stays the
       // spoken label.
-      final text = find.byWidgetPredicate(
-        (w) => w is Text && (w.semanticsLabel ?? w.data) == name,
-      );
+      final text = find.byWidgetPredicate((w) {
+        if (w is! Text) return false;
+        // Collection tiles use Text.rich: the visible string is shortened,
+        // while the complete spoken name is carried by TextSpan.semanticsLabel.
+        final spoken = w.semanticsLabel ??
+            w.textSpan?.toPlainText(includeSemanticsLabels: true) ??
+            w.data;
+        return spoken == name;
+      });
       final target = find
           .ancestor(of: text, matching: find.byType(InkWell))
           .first;
