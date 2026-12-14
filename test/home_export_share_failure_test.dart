@@ -399,6 +399,27 @@ void main() {
           );
           final before = env.file.readAsBytesSync();
           failure = MissingPluginException('Synthetic unsupported share');
+          // On the short profile the header can push the only row past the
+          // list's cache extent (Korean at 390x220, text scale 2), so the
+          // row is not built until the user scrolls. Scroll the Works list
+          // the way a user would instead of assuming the row already exists.
+          // The last vertical scrollable is the Works list; on PC the first
+          // one is the navigation rail.
+          await tester.scrollUntilVisible(
+            find.byKey(const Key('exportedWorkMoreMenu')),
+            100,
+            scrollable: find
+                .descendant(
+                  of: find.byType(HomeScreen),
+                  matching: find.byWidgetPredicate(
+                    (w) =>
+                        w is Scrollable &&
+                        w.axisDirection == AxisDirection.down,
+                  ),
+                )
+                .last,
+          );
+          await tester.pumpAndSettle();
           await share(tester, find.byKey(const Key('exportedWorkMoreMenu')));
           expect(find.text(env.l10n.communityErrorUnsupported), findsOneWidget);
           expect(tester.takeException(), isNull, reason: '$language/$size/row');
