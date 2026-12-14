@@ -335,8 +335,8 @@ void main() {
             expect(counter.left, greaterThanOrEqualTo(preview.left));
             expect(counter.bottom, lessThanOrEqualTo(preview.bottom));
             expect(counter.center.dy, greaterThan(preview.center.dy));
-            final viewport = tester.view.physicalSize /
-                tester.view.devicePixelRatio;
+            final viewport =
+                tester.view.physicalSize / tester.view.devicePixelRatio;
             // Quick actions use a responsive 3/2/1-column Wrap. On narrow
             // screens (and with long CJK labels), Loop can be on the next
             // row rather than the same row as Share; its reading order,
