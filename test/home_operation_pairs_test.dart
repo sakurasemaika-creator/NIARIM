@@ -462,6 +462,9 @@ void main() {
     _Op(
       'favorite',
       (c) async {
+        // A skipped invocation must not inherit the previous toggle's
+        // expected starting value.
+        c.notes['fav.was'] = null;
         final id = c.ids['cherry']!;
         final star = find.byKey(ValueKey('collectionFavorite_$id'));
         if (star.hitTestable().evaluate().isEmpty) {
