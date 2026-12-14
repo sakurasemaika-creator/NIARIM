@@ -1633,7 +1633,7 @@ void main() {
       'undo',
       (c) async {
         c.notes['undo.count'] = c.undo.undoCount;
-        await c.tester.tap(find.byTooltip('取り消し').first);
+        await c.tester.tap(inToolbar(find.byIcon(Icons.undo)).first);
         await settle(c, 4);
       },
       check: (c, b, a) {
@@ -1704,7 +1704,7 @@ void main() {
       'redo',
       (c) async {
         c.notes['redo.count'] = c.undo.redoCount;
-        await c.tester.tap(find.byTooltip('やり直し').first);
+        await c.tester.tap(inToolbar(find.byIcon(Icons.redo)).first);
         await settle(c, 4);
       },
       check: (c, b, a) {
@@ -2538,8 +2538,8 @@ void main() {
   }
 
   Future<void> undoAll(_Ctx c, _Snap start, _Snap afterProbe) async {
-    final undoButton = find.byTooltip('取り消し').first;
-    final redoButton = find.byTooltip('やり直し').first;
+    final undoButton = inToolbar(find.byIcon(Icons.undo)).first;
+    final redoButton = inToolbar(find.byIcon(Icons.redo)).first;
     var steps = 0;
     while (c.undo.canUndo && steps < 30) {
       await c.tester.tap(undoButton);
@@ -2784,14 +2784,14 @@ void main() {
         if (probed != null) {
           final (beforeProbe, afterProbe) = probed;
           if (!c.currentRefuses) {
-            await c.tester.tap(find.byTooltip('取り消し').first);
+            await c.tester.tap(inToolbar(find.byIcon(Icons.undo)).first);
             await settle(c, 3);
             final once = c.snap();
             final d = once.differences(beforeProbe);
             if (d.isNotEmpty) {
               c.problem('one 取り消し after the probe left: $d');
             }
-            await c.tester.tap(find.byTooltip('やり直し').first);
+            await c.tester.tap(inToolbar(find.byIcon(Icons.redo)).first);
             await settle(c, 3);
             final again = c.snap().differences(afterProbe);
             if (again.isNotEmpty) {
@@ -2922,13 +2922,13 @@ void main() {
         if (probed != null) {
           final (beforeProbe, afterProbe) = probed;
           if (!c.currentRefuses) {
-            await c.tester.tap(find.byTooltip('取り消し').first);
+            await c.tester.tap(inToolbar(find.byIcon(Icons.undo)).first);
             await settle(c, 3);
             final d = c.snap().differences(beforeProbe);
             if (d.isNotEmpty) {
               c.problem('one 取り消し after the probe left: $d');
             }
-            await c.tester.tap(find.byTooltip('やり直し').first);
+            await c.tester.tap(inToolbar(find.byIcon(Icons.redo)).first);
             await settle(c, 3);
             final again = c.snap().differences(afterProbe);
             if (again.isNotEmpty) {
