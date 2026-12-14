@@ -546,9 +546,12 @@ void main() {
           c.log.add('createFolder: no ＋ here');
           return;
         }
+        final folderRun = (c.notes['newFolder.run'] as int? ?? 0) + 1;
+        c.notes['newFolder.run'] = folderRun;
+        final folderName = 'NEW_$folderRun';
+        c.notes['newFolder.name'] = folderName;
         c.notes['newFolder.in'] = c.list?.currentFolderId;
         c.notes['newFolder.beforeIds'] = c.service.folders
-            .where((f) => f.name == 'NEW')
             .map((f) => f.id)
             .toSet();
         await tapF(c, add.hitTestable());
@@ -558,29 +561,30 @@ void main() {
           of: find.byType(Dialog),
           matching: find.byType(TextField),
         );
-        await c.tester.enterText(field.first, 'NEW');
+        await c.tester.enterText(field.first, folderName);
         await c.tester.pump();
         await c.tester.testTextInput.receiveAction(TextInputAction.done);
         final beforeIds =
             c.notes['newFolder.beforeIds'] as Set<String>;
-        await c.waitUntil(
+        final created = await c.waitUntil(
           () => c.service.folders.any(
-            (f) => f.name == 'NEW' && !beforeIds.contains(f.id),
+            (f) => f.name == folderName && !beforeIds.contains(f.id),
           ),
         );
         await settle(c, 2);
-        c.notes['newFolder'] = true;
+        c.notes['newFolder'] = created;
       },
       check: (c, b, a) {
         if (c.notes['newFolder'] != true) return;
         final beforeIds =
             c.notes['newFolder.beforeIds'] as Set<String>;
+        final folderName = c.notes['newFolder.name'] as String;
         final created = c.service.folders
-            .where((f) => f.name == 'NEW' && !beforeIds.contains(f.id))
+            .where((f) => f.name == folderName && !beforeIds.contains(f.id))
             .toList();
         if (created.length != 1) {
           c.problem(
-            '新規フォルダ made ${created.length} folders "NEW" in this operation',
+            '新規フォルダ made ${created.length} folders "$folderName" in this operation',
           );
         } else if (created.single.parentFolderId != c.notes['newFolder.in']) {
           c.problem(
