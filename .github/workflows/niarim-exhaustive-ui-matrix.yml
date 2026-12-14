@@ -93,6 +93,10 @@ jobs:
             width: 600
             height: 960
             pixel_ratio: 1.5
+          - name: tablet-800x1024
+            width: 800
+            height: 1024
+            pixel_ratio: 1
           - name: desktop-1280x900
             width: 1280
             height: 900
