@@ -9,8 +9,10 @@ on:
       - "test/*_operation_pairs_test.dart"
       - "test/all_routes_screenshot_audit_test.dart"
       - "integration_test/all_routes_desktop_test.dart"
-      - "test/all_routes_screenshot_audit_test.dart"
       - "test/helpers/**"
+      - "lib/router.dart"
+      - "lib/app.dart"
+      - "lib/l10n/**"
       - "lib/screens/**"
       - "lib/widgets/**"
       - "lib/services/**"
@@ -69,10 +71,32 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-  all-routes-visual-audit:
-    name: All route screenshots and layout audit
+  all-routes-viewport-language-matrix:
+    name: "All routes · ${{ matrix.viewport.name }} · ${{ matrix.language }}"
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        language: [ja, en, ko, zh, zh_Hant, fr, es]
+        viewport:
+          - name: phone-320x740
+            width: 320
+            height: 740
+            pixel_ratio: 1
+          - name: phone-390x844
+            width: 390
+            height: 844
+            pixel_ratio: 2
+          - name: tablet-600x960
+            width: 600
+            height: 960
+            pixel_ratio: 1.5
+          - name: desktop-1280x900
+            width: 1280
+            height: 900
+            pixel_ratio: 1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -85,16 +109,19 @@ jobs:
           cache: true
       - name: Restore locked Flutter dependencies
         run: flutter pub get --enforce-lockfile
-      - name: Capture every primary route and detect clipped controls
-        run: flutter test test/all_routes_screenshot_audit_test.dart --reporter expanded
-      - name: Upload full route screenshots
+      - name: Capture all routes, inspect clipped controls, and assert active locale
+        run: |
+          flutter test test/all_routes_screenshot_audit_test.dart --reporter expanded \
+            --dart-define=NIARIM_ROUTE_AUDIT_LANGUAGE=${{ matrix.language }} \
+            --dart-define=NIARIM_ROUTE_AUDIT_CASE=${{ matrix.viewport.name }}-${{ matrix.language }} \
+            --dart-define=NIARIM_ROUTE_AUDIT_WIDTH=${{ matrix.viewport.width }} \
+            --dart-define=NIARIM_ROUTE_AUDIT_HEIGHT=${{ matrix.viewport.height }} \
+            --dart-define=NIARIM_ROUTE_AUDIT_PIXEL_RATIO=${{ matrix.viewport.pixel_ratio }}
+      - name: Upload viewport and language screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: all-route-screenshots-${{ github.sha }}
-          path: |
-            build/all-route-screenshots/
-            build/visual/
-            build/visual-reaudit/
+          name: all-routes-${{ matrix.viewport.name }}-${{ matrix.language }}-${{ github.sha }}
+          path: build/all-route-screenshots/${{ matrix.viewport.name }}-${{ matrix.language }}/
           if-no-files-found: warn
           retention-days: 14
