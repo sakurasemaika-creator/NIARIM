@@ -19,23 +19,25 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libsecret-1-0
+          sudo apt-get install -y --no-install-recommends libsecret-1-0 libgles2
 
       - name: Collect the runtime library and verify its dependencies
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p /tmp/niarim-linux-runtime/lib
-          library="$(ldconfig -p | awk '$1 == "libsecret-1.so.0" { print $NF; exit }')"
-          test -n "$library"
-          cp -L "$library" /tmp/niarim-linux-runtime/lib/libsecret-1.so.0
-          ldd /tmp/niarim-linux-runtime/lib/libsecret-1.so.0 | tee /tmp/niarim-linux-runtime/ldd.txt
+          for soname in libsecret-1.so.0 libGLESv2.so.2; do
+            library="$(ldconfig -p | awk -v name="$soname" '$1 == name { print $NF; exit }')"
+            test -n "$library"
+            cp -L "$library" "/tmp/niarim-linux-runtime/lib/$soname"
+            ldd "/tmp/niarim-linux-runtime/lib/$soname" | tee -a /tmp/niarim-linux-runtime/ldd.txt
+          done
           if grep -q 'not found' /tmp/niarim-linux-runtime/ldd.txt; then
-            echo "::error::libsecret has missing runtime dependencies."
+            echo "::error::A GUI runtime library has missing dependencies."
             exit 1
           fi
-          sha256sum /tmp/niarim-linux-runtime/lib/libsecret-1.so.0 | tee /tmp/niarim-linux-runtime/SHA256.txt
-          dpkg-query -W libsecret-1-0 | tee /tmp/niarim-linux-runtime/package.txt
+          sha256sum /tmp/niarim-linux-runtime/lib/* | tee /tmp/niarim-linux-runtime/SHA256.txt
+          dpkg-query -W libsecret-1-0 libgles2 | tee /tmp/niarim-linux-runtime/package.txt
 
       - name: Upload the Linux GUI runtime library
         uses: actions/upload-artifact@v4
