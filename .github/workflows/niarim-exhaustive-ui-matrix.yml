@@ -1,0 +1,97 @@
+name: NIARIM exhaustive UI interaction matrix
+
+on:
+  push:
+    branches: [dev_branch]
+    paths:
+      - ".github/workflows/niarim-exhaustive-ui-matrix.yml"
+      - "tool/run_operation_pair_matrix.py"
+      - "test/*_operation_pairs_test.dart"
+      - "test/helpers/**"
+      - "lib/screens/**"
+      - "lib/widgets/**"
+      - "lib/services/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: niarim-exhaustive-ui-matrix-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  operation-pairs:
+    name: "All operation pairs · ${{ matrix.test_file }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        test_file:
+          - test/canvas_operation_pairs_test.dart
+          - test/timeline_operation_pairs_test.dart
+          - test/home_operation_pairs_test.dart
+          - test/community_operation_pairs_test.dart
+          - test/home_tabs_operation_pairs_test.dart
+          - test/project_detail_operation_pairs_test.dart
+          - test/rewards_operation_pairs_test.dart
+          - test/settings_operation_pairs_test.dart
+          - test/export_save_operation_pairs_test.dart
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev_branch
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.2"
+          channel: stable
+          cache: true
+      - name: Install system FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Restore locked Flutter dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Run every ordered operation pair and supported stress mode
+        run: python3 tool/run_operation_pair_matrix.py "${{ matrix.test_file }}"
+      - name: Upload operation-pair logs and evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: operation-pairs-${{ strategy.job-index }}-${{ github.sha }}
+          path: build/operation-pair-matrix/
+          if-no-files-found: warn
+          retention-days: 14
+
+  all-routes-visual-audit:
+    name: All route screenshots and layout audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev_branch
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.2"
+          channel: stable
+          cache: true
+      - name: Restore locked Flutter dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Capture every primary route and detect clipped controls
+        run: flutter test test/all_routes_screenshot_audit_test.dart --reporter expanded
+      - name: Upload full route screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: all-route-screenshots-${{ github.sha }}
+          path: |
+            build/all-route-screenshots/
+            build/visual/
+            build/visual-reaudit/
+          if-no-files-found: warn
+          retention-days: 14
