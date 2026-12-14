@@ -62,9 +62,9 @@ void main() {
       'NIARIM_ROUTE_AUDIT_PIXEL_RATIO',
       defaultValue: 1,
     );
-    const desktopViewport = bool.fromEnvironment(
-      'NIARIM_ROUTE_AUDIT_DESKTOP',
-    ) || auditWidth >= 1024;
+    const desktopViewport =
+        bool.fromEnvironment('NIARIM_ROUTE_AUDIT_DESKTOP') ||
+        auditWidth >= 1024;
     if (!SettingsService.languageChoices.contains(auditLanguage)) {
       throw ArgumentError.value(auditLanguage, 'NIARIM_ROUTE_AUDIT_LANGUAGE');
     }
