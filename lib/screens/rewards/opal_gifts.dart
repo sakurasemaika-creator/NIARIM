@@ -206,10 +206,19 @@ class _OpalCouponDialogState extends State<OpalCouponDialog> {
       _busy = true;
       _error = null;
     });
-    final owner = context.read<GoogleAuthService>().account?.id;
+    final auth = context.read<GoogleAuthService>();
+    final owner = auth.account?.id;
     final requestId = _pendingRequestId!;
-    Future<Map<String, dynamic>> redeem() =>
-        widget.api.redeemCoupon(code: code, requestId: requestId);
+    Future<Map<String, dynamic>> redeem() {
+      // The request carries the signed-in account's token, taken when
+      // it is sent: switching accounts while the journal waited must
+      // not credit the account switched to.
+      if (auth.account?.id != owner) {
+        throw StateError('Account changed before the coupon was sent');
+      }
+      return widget.api.redeemCoupon(code: code, requestId: requestId);
+    }
+
     try {
       const sources = {OpalCreditSource.coupon};
       final result = owner == null
@@ -332,6 +341,8 @@ class _OpalGiftActionsState extends State<OpalGiftActions> {
   String? _accountId;
   int _unclaimed = 0;
   int _request = 0;
+  bool _couponOpen = false;
+  bool _presentsOpen = false;
 
   @override
   void initState() {
@@ -374,12 +385,30 @@ class _OpalGiftActionsState extends State<OpalGiftActions> {
   }
 
   Future<void> _openPresents() async {
-    await Navigator.of(context).push(
-      adMockMaterialPageRoute<void>(
-        builder: (_) => const OpalPresentBoxScreen(),
-      ),
-    );
+    // Once per opening: a second activation in the same frame must
+    // not stack a second present box (claiming in both, and so on).
+    if (_presentsOpen) return;
+    _presentsOpen = true;
+    try {
+      await Navigator.of(context).push(
+        adMockMaterialPageRoute<void>(
+          builder: (_) => const OpalPresentBoxScreen(),
+        ),
+      );
+    } finally {
+      _presentsOpen = false;
+    }
     if (mounted) _refresh();
+  }
+
+  Future<void> _openCoupon() async {
+    if (_couponOpen) return;
+    _couponOpen = true;
+    try {
+      await showOpalCouponDialog(context);
+    } finally {
+      _couponOpen = false;
+    }
   }
 
   @override
@@ -402,7 +431,7 @@ class _OpalGiftActionsState extends State<OpalGiftActions> {
         TextButton.icon(
           key: const Key('opalCouponButton'),
           icon: const Icon(Icons.confirmation_number_outlined),
-          onPressed: () => showOpalCouponDialog(context),
+          onPressed: _openCoupon,
           label: label(l10n.opalCouponEnter),
         ),
         Semantics(
@@ -483,16 +512,24 @@ class _OpalPresentBoxScreenState extends State<OpalPresentBoxScreen> {
     if (api == null) return;
     final l10n = appLocalizationsOf(context);
     final messenger = ScaffoldMessenger.maybeOf(context);
-    final owner = context.read<GoogleAuthService>().account?.id;
+    final auth = context.read<GoogleAuthService>();
+    final owner = auth.account?.id;
     setState(() => _claiming.add(present.id));
     try {
       const sources = {OpalCreditSource.present};
+      Future<Map<String, dynamic>> claim() {
+        if (auth.account?.id != owner) {
+          throw StateError('Account changed before the claim was sent');
+        }
+        return api.claimPresent(present.id);
+      }
+
       final result = owner == null
-          ? await api.claimPresent(present.id)
+          ? await claim()
           : await OpalCreditJournal.instance.claim(
               owner,
               sources,
-              () => api.claimPresent(present.id),
+              claim,
               (answer) => [
                 if (newlyPaidCoins(answer) case final coins?)
                   OpalCreditTrace(sources: sources, coins: coins),

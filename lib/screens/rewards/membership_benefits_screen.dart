@@ -31,6 +31,7 @@ class MembershipBenefitsScreen extends StatefulWidget {
 
 class _MembershipBenefitsScreenState extends State<MembershipBenefitsScreen> {
   bool _accountActionBusy = false;
+  bool _premiumPushOpen = false;
   String? _owner;
   CommunityApi? _api;
   Future<Map<String, dynamic>>? _state;
@@ -285,7 +286,17 @@ class _MembershipBenefitsScreenState extends State<MembershipBenefitsScreen> {
                 // プレミアムへ進むボタンの印は、プレミアムの画面・案内の
                 // ダイアログと同じ（以前は「情報」の印だった）。
                 icon: const Icon(Icons.workspace_premium_outlined),
-                onPressed: () => context.push('/premium'),
+                // Once per opening: a second activation in the same
+                // frame must not stack a second premium screen.
+                onPressed: () async {
+                  if (_premiumPushOpen) return;
+                  _premiumPushOpen = true;
+                  try {
+                    await context.push('/premium');
+                  } finally {
+                    _premiumPushOpen = false;
+                  }
+                },
                 // 1字だけの行を作らない：日本語は最後の語（「詳しく見る」）を
                 // 途中で折らず（320pxで「…詳しく見 / る」と折れた）、韓国語の
                 // 語も途中で折らない（「보 / 기」）。

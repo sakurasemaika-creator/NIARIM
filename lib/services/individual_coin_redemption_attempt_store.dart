@@ -35,20 +35,61 @@ const coinRedemptionRefusedBeforeDebit = {
   'ENTITLEMENT_INVALID',
 };
 
-/// A requestId is persisted before any coin-consuming network request.
-/// On timeout it MUST be replayed with identical selections and price version.
-class IndividualCoinRedemptionAttemptStore {
-  const IndividualCoinRedemptionAttemptStore();
+/// The debit request now running for an account, shared by both
+/// redemption routes. Two exchange screens can be open at once (one
+/// pushed over the other), and each keeps its own busy flag: without
+/// this, confirming on both minted two request UUIDs and debited twice
+/// for one exchange. The routes share it because a Full Premium debit
+/// and a single-benefit debit overlap: running both at once charges
+/// for time the Full Premium already covers.
+class CoinRedemptionInFlight {
+  CoinRedemptionInFlight._();
 
-  /// The debit request now running for an account, by account id. Two
-  /// exchange screens can be open at once (one pushed over the other),
-  /// and each keeps its own busy flag: without this, confirming on both
-  /// minted two request UUIDs and debited twice for one exchange.
   static final Map<
     String,
     ({String signature, Future<Map<String, dynamic>> future})
   >
-  _inFlight = {};
+  _running = {};
+
+  /// Runs [body] as the account's one running debit. The same exchange
+  /// confirmed again joins the running request; a different one must
+  /// wait for its answer, because it may already have debited.
+  static Future<Map<String, dynamic>> run(
+    String accountId,
+    String signature,
+    Future<Map<String, dynamic>> Function() body,
+  ) async {
+    // Registered before the first await, so a second call in the same
+    // moment joins or is refused instead of minting its own UUID.
+    final running = _running[accountId];
+    if (running != null) {
+      if (running.signature == signature) return running.future;
+      throw StateError('Unresolved coin redemption request');
+    }
+    final completer = Completer<Map<String, dynamic>>();
+    // A failure with no second screen joined must not surface as an
+    // unhandled asynchronous error; joined callers still see it.
+    completer.future.ignore();
+    _running[accountId] = (signature: signature, future: completer.future);
+    try {
+      final result = await body();
+      completer.complete(result);
+      return result;
+    } catch (error, stack) {
+      completer.completeError(error, stack);
+      rethrow;
+    } finally {
+      if (identical(_running[accountId]?.future, completer.future)) {
+        _running.remove(accountId);
+      }
+    }
+  }
+}
+
+/// A requestId is persisted before any coin-consuming network request.
+/// On timeout it MUST be replayed with identical selections and price version.
+class IndividualCoinRedemptionAttemptStore {
+  const IndividualCoinRedemptionAttemptStore();
 
   static String _key(String accountId) =>
       'pending_coin_individual_redemption_v1_$accountId';
@@ -87,23 +128,10 @@ class IndividualCoinRedemptionAttemptStore {
       throw ArgumentError('Invalid coin redemption request');
     }
     final canonical = targets.join(',');
-    // Registered before the first await, so a second call in the same
-    // moment joins this request instead of minting its own UUID. A
-    // different selection while one is running must wait for its
-    // answer: it may already have debited.
-    final signature = '$canonical/$duration/$quantity';
-    final running = _inFlight[accountId];
-    if (running != null) {
-      if (running.signature == signature) return running.future;
-      throw StateError('Unresolved coin redemption request');
-    }
-    final completer = Completer<Map<String, dynamic>>();
-    // A failure with no second screen joined must not surface as an
-    // unhandled asynchronous error; joined callers still see it.
-    completer.future.ignore();
-    _inFlight[accountId] = (signature: signature, future: completer.future);
-    try {
-      final result = await _redeem(
+    return CoinRedemptionInFlight.run(
+      accountId,
+      'individual/$canonical/$duration/$quantity',
+      () => _redeem(
         api: api,
         accountId: accountId,
         targets: targets,
@@ -112,17 +140,8 @@ class IndividualCoinRedemptionAttemptStore {
         quantity: quantity,
         serverPriceVersion: serverPriceVersion,
         stillSignedIn: stillSignedIn,
-      );
-      completer.complete(result);
-      return result;
-    } catch (error, stack) {
-      completer.completeError(error, stack);
-      rethrow;
-    } finally {
-      if (identical(_inFlight[accountId]?.future, completer.future)) {
-        _inFlight.remove(accountId);
-      }
-    }
+      ),
+    );
   }
 
   Future<Map<String, dynamic>> _redeem({

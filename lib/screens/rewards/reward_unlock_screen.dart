@@ -93,6 +93,20 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
   bool _rewardBusy = false;
   bool _redeemBusy = false;
 
+  /// A dialog or sheet of this screen is open: activating its button
+  /// again in the same frame (a fast double tap is delivered before
+  /// the overlay covers the button) must not stack a second one. Two
+  /// stacked confirmations could each be confirmed in turn and debit
+  /// twice for one exchange.
+  bool _reviewOpen = false;
+  bool _durationSheetOpen = false;
+  bool _historyOpen = false;
+  bool _confirmOpen = false;
+
+  /// A pushed screen (membership, earning) is being opened: a second
+  /// activation in the same frame must not push it twice.
+  bool _pushOpen = false;
+
   /// The debit request itself is in flight (after the confirmation): the
   /// redeem button shows its spinner only then, not while the quote loads
   /// or the confirmation dialog waits for the user.
@@ -187,6 +201,22 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
     _rememberChoice();
     _lastAccountId = id;
     _walletRequest++;
+    // The choice was the previous account's: the next account starts
+    // with nothing chosen, like opening the tab again, and an overlay
+    // showing the previous account's prices, dates or history closes
+    // instead of staying confirmable by whoever signed in next.
+    _selected.clear();
+    _duration = _defaultDuration;
+    if (_reviewOpen || _durationSheetOpen || _historyOpen || _confirmOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        // Only while an overlay is still the top route: if it was
+        // already confirmed or dismissed, this screen is current and
+        // popping would leave the screen itself.
+        if (mounted && ModalRoute.of(context)?.isCurrent == false) {
+          Navigator.of(context).pop();
+        }
+      });
+    }
     // 会員・特典の権利はここでは消さない。アカウントが替わったときはアプリ全体
     // （app_bootstrapのfollowSignedInAccount）が消して読み直す。以前はこの画面を
     // 開くたび（最初の呼び出しも「替わった」と数えた）に消していて、読み込みに
@@ -263,6 +293,7 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
   void _onTabChanged() {
     final tabs = _tabs;
     if (!mounted || tabs == null || tabs.index == widget.tabIndex) return;
+    if (_redeemBusy) return;
     if (SchedulerBinding.instance.schedulerPhase ==
         SchedulerPhase.persistentCallbacks) {
       SchedulerBinding.instance.addPostFrameCallback((_) => _onTabChanged());
@@ -300,6 +331,7 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
   }
 
   void _restoreLastCombination() {
+    if (_redeemBusy) return;
     final last = _lastCombination;
     if (last == null) return;
     final restorable = _restorable(last);
@@ -327,6 +359,7 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
   }
 
   void _setDuration(CoinUnlockDuration duration) {
+    if (_redeemBusy) return;
     setState(() => _duration = duration);
   }
 
@@ -405,22 +438,28 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
     }
   }
 
-  void _showCoinHistory() {
+  Future<void> _showCoinHistory() async {
+    if (_historyOpen || _redeemBusy) return;
     final auth = context.read<GoogleAuthService>();
     final owner = auth.account?.id;
     final api = context.read<CommunityService>().api;
     if (owner == null || api == null) return;
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => CoinHistorySheet(
-        ownerId: owner,
-        accountChanges: auth,
-        currentAccountId: () => auth.account?.id,
-        fetchPage: ({String? cursor, int limit = 20}) =>
-            api.myCoinHistory(cursor: cursor, limit: limit),
-      ),
-    );
+    _historyOpen = true;
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (_) => CoinHistorySheet(
+          ownerId: owner,
+          accountChanges: auth,
+          currentAccountId: () => auth.account?.id,
+          fetchPage: ({String? cursor, int limit = 20}) =>
+              api.myCoinHistory(cursor: cursor, limit: limit),
+        ),
+      );
+    } finally {
+      _historyOpen = false;
+    }
   }
 
   Future<void> _watchRewardedAd() async {
@@ -554,6 +593,13 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
     ].join('\n\n');
     final period = coinUnlockDurationLabel(l10n, _duration);
     final amount = l10n.coinAmount(price);
+    final auth = context.read<GoogleAuthService>();
+    // Busy from before the dialog: a second activation in the same
+    // frame must not stack a second confirmation for the same
+    // exchange, and the choice is frozen while it waits.
+    setState(() => _redeemBusy = true);
+    _confirmOpen = true;
+    var answered = false;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -568,23 +614,32 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
+            onPressed: () {
+              if (answered) return;
+              answered = true;
+              Navigator.pop(ctx, false);
+            },
             child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
+            onPressed: () {
+              if (answered) return;
+              answered = true;
+              Navigator.pop(ctx, true);
+            },
             child: messageText(t['redeem']),
           ),
         ],
       ),
     );
+    _confirmOpen = false;
     if (confirmed != true ||
         !mounted ||
         context.read<GoogleAuthService>().account?.id != accountId) {
+      if (mounted) setState(() => _redeemBusy = false);
       return;
     }
     setState(() {
-      _redeemBusy = true;
       _redeemInFlight = true;
       _rememberCombination(accountId, const [
         CoinUnlockTarget.fullPremium,
@@ -596,6 +651,7 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
         accountId: accountId,
         serverPriceVersion: priceVersion,
         months: months,
+        stillSignedIn: () => auth.account?.id == accountId,
       );
       if (!mounted ||
           context.read<GoogleAuthService>().account?.id != accountId) {
@@ -693,6 +749,8 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
             : l10n.rewardUnlockRedeemExpiryNotice(projected.toLocal()),
         ..._projectionLines(now).skip(1),
       ].join('\n\n');
+      _confirmOpen = true;
+      var answered = false;
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
@@ -704,16 +762,25 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(dialog, false),
+              onPressed: () {
+                if (answered) return;
+                answered = true;
+                Navigator.pop(dialog, false);
+              },
               child: Text(MaterialLocalizations.of(dialog).cancelButtonLabel),
             ),
             FilledButton(
-              onPressed: () => Navigator.pop(dialog, true),
+              onPressed: () {
+                if (answered) return;
+                answered = true;
+                Navigator.pop(dialog, true);
+              },
               child: messageText(t['redeem']),
             ),
           ],
         ),
       );
+      _confirmOpen = false;
       if (confirmed != true ||
           !mounted ||
           context.read<GoogleAuthService>().account?.id != accountId) {
@@ -725,12 +792,14 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
           CoinUnlockTarget.fullPremium,
         ], currentDuration);
       });
+      final auth = context.read<GoogleAuthService>();
       final response = await const CoinRedemptionAttemptStore().redeem(
         api: api,
         accountId: accountId,
         serverPriceVersion: version,
         duration: unit,
         quantity: quantity,
+        stillSignedIn: () => auth.account?.id == accountId,
       );
       if (!mounted ||
           context.read<GoogleAuthService>().account?.id != accountId) {
@@ -825,6 +894,8 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
       final amount = l10n.coinAmount(price);
       // When each one runs (and which running ones move past it).
       final selectedLabels = _projectionLines(DateTime.now()).join('\n');
+      _confirmOpen = true;
+      var answered = false;
       final confirm = await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
@@ -836,16 +907,25 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(dialog, false),
+              onPressed: () {
+                if (answered) return;
+                answered = true;
+                Navigator.pop(dialog, false);
+              },
               child: Text(MaterialLocalizations.of(dialog).cancelButtonLabel),
             ),
             FilledButton(
-              onPressed: () => Navigator.pop(dialog, true),
+              onPressed: () {
+                if (answered) return;
+                answered = true;
+                Navigator.pop(dialog, true);
+              },
               child: messageText(labels['redeem']),
             ),
           ],
         ),
       );
+      _confirmOpen = false;
       if (confirm != true ||
           !mounted ||
           context.read<GoogleAuthService>().account?.id != accountId) {
@@ -855,6 +935,7 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
         _redeemInFlight = true;
         _rememberCombination(accountId, chosen, selectedDuration);
       });
+      final auth = context.read<GoogleAuthService>();
       final result = await const IndividualCoinRedemptionAttemptStore().redeem(
         api: api,
         accountId: accountId,
@@ -862,6 +943,7 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
         duration: duration,
         quantity: count,
         serverPriceVersion: version,
+        stillSignedIn: () => auth.account?.id == accountId,
       );
       if (!mounted ||
           context.read<GoogleAuthService>().account?.id != accountId) {
@@ -971,6 +1053,7 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
   }
 
   void _toggle(CoinUnlockTarget target) {
+    if (_redeemBusy) return;
     setState(() {
       if (!_selected.add(target)) {
         _selected.remove(target);
@@ -1127,7 +1210,20 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
   /// ends, and which running ones move past it. The server decides the
   /// actual times when exchanging.
   Future<void> _reviewSelections() async {
-    if (_selected.isEmpty) return;
+    if (_selected.isEmpty || _reviewOpen) return;
+    // During Play Premium the redeem button itself opens the review
+    // (that path is not busy yet); while a quote or debit runs, the
+    // review must not open under the coming confirmation.
+    if (_redeemBusy) return;
+    _reviewOpen = true;
+    try {
+      await _reviewSelectionsOnce();
+    } finally {
+      _reviewOpen = false;
+    }
+  }
+
+  Future<void> _reviewSelectionsOnce() async {
     final t = RewardUnlockLabels.of(context);
     final l10n = AppLocalizations.of(context)!;
     final premium = context.read<PremiumService>();
@@ -1166,6 +1262,7 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
     final total = l10n.coinAmount(referenceTotal);
     lines.add(l10n.rewardUnlockReviewFixedTotal(total));
     if (!mounted) return;
+    var answered = false;
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -1175,7 +1272,11 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
         actions: [
           FilledButton(
             key: const Key('rewardOverlapReviewClose'),
-            onPressed: () => Navigator.pop(ctx),
+            onPressed: () {
+              if (answered) return;
+              answered = true;
+              Navigator.pop(ctx);
+            },
             child: Text(MaterialLocalizations.of(ctx).okButtonLabel),
           ),
         ],
@@ -1240,6 +1341,16 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
   }
 
   Future<void> _chooseDuration(RewardUnlockLabels t) async {
+    if (_durationSheetOpen || _redeemBusy) return;
+    _durationSheetOpen = true;
+    try {
+      await _chooseDurationOnce(t);
+    } finally {
+      _durationSheetOpen = false;
+    }
+  }
+
+  Future<void> _chooseDurationOnce(RewardUnlockLabels t) async {
     final l10n = AppLocalizations.of(context)!;
     final groups = <(String, List<CoinUnlockDuration>)>[
       (
@@ -1319,6 +1430,8 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
                                   )
                                 : null,
                             onTap: () {
+                              if (_durationSheetOpen == false) return;
+                              _durationSheetOpen = false;
                               _setDuration(option);
                               Navigator.of(sheetContext).pop();
                             },
@@ -1586,7 +1699,17 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
     if (widget.embedded && tabs != null) {
       tabs.animateTo(tab);
     } else {
-      context.push(route);
+      _pushOnce(route);
+    }
+  }
+
+  Future<void> _pushOnce(String route) async {
+    if (_pushOpen) return;
+    _pushOpen = true;
+    try {
+      await context.push(route);
+    } finally {
+      _pushOpen = false;
     }
   }
 
@@ -1938,7 +2061,7 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
                         OutlinedButton.icon(
                           key: const Key('rewardOverlapPreviewButton'),
                           icon: const Icon(Icons.fact_check_outlined),
-                          onPressed: _selected.isNotEmpty
+                          onPressed: _selected.isNotEmpty && !_redeemBusy
                               ? _reviewSelections
                               : null,
                           label: messageText(l10n.rewardUnlockReviewButton),
@@ -2023,14 +2146,14 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               TextButton(
-                onPressed: () => context.push('/membership'),
+                onPressed: () => _pushOnce('/membership'),
                 style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
                 child: Text(nav['membership']),
               ),
             ],
             if (earn && !widget.embedded)
               OutlinedButton.icon(
-                onPressed: () => context.push('/rewards'),
+                onPressed: () => _pushOnce('/rewards'),
                 icon: const Icon(Icons.redeem_outlined),
                 label: messageText(nav['exchange']),
               ),

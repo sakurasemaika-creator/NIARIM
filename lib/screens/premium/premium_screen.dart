@@ -33,6 +33,15 @@ class PremiumScreen extends StatefulWidget {
 class _PremiumScreenState extends State<PremiumScreen> {
   final _planHeading = FocusNode(skipTraversal: true);
 
+  /// One dialog / external page / restore at a time: a second
+  /// activation in the same frame must not stack a second cancel
+  /// confirmation (confirming both reported a failure after the
+  /// first had already cancelled), open the subscription page
+  /// twice, or restore twice and report twice.
+  bool _cancelDialogOpen = false;
+  bool _manageOpen = false;
+  bool _restoreBusy = false;
+
   @override
   void dispose() {
     _planHeading.dispose();
@@ -331,24 +340,34 @@ class _PremiumScreenState extends State<PremiumScreen> {
         const SizedBox(height: 16),
         Center(
           child: TextButton(
-            onPressed: premium.storeAvailable && !premium.purchasePending
+            onPressed:
+                premium.storeAvailable &&
+                    !premium.purchasePending &&
+                    !_restoreBusy
                 ? () async {
-                    final result = await premium.restorePlayPurchase();
-                    final message = switch (result) {
-                      PlayRestoreResult.restored =>
-                        l10n.premiumRestoredSnackbar,
-                      PlayRestoreResult.nothingFound =>
-                        l10n.premiumRestoreNothingFound,
-                      PlayRestoreResult.signInRequired =>
-                        l10n.premiumRestoreSignInRequired,
-                      PlayRestoreResult.storeUnavailable =>
-                        l10n.premiumErrorStoreUnavailable,
-                      PlayRestoreResult.failed => l10n.premiumRestoreFailed,
-                    };
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(
-                        context,
-                      ).showSnackBar(SnackBar(content: messageText(message)));
+                    if (_restoreBusy) return;
+                    setState(() => _restoreBusy = true);
+                    try {
+                      final result = await premium.restorePlayPurchase();
+                      final message = switch (result) {
+                        PlayRestoreResult.restored =>
+                          l10n.premiumRestoredSnackbar,
+                        PlayRestoreResult.nothingFound =>
+                          l10n.premiumRestoreNothingFound,
+                        PlayRestoreResult.signInRequired =>
+                          l10n.premiumRestoreSignInRequired,
+                        PlayRestoreResult.storeUnavailable =>
+                          l10n.premiumErrorStoreUnavailable,
+                        PlayRestoreResult.failed => l10n.premiumRestoreFailed,
+                      };
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(
+                          context,
+                        ).showSnackBar(SnackBar(content: messageText(message)));
+                      }
+                    } finally {
+                      _restoreBusy = false;
+                      if (mounted) setState(() {});
                     }
                   }
                 : null,
@@ -427,29 +446,45 @@ class _PremiumScreenState extends State<PremiumScreen> {
     BuildContext context,
     PremiumService premium,
   ) async {
+    if (_cancelDialogOpen) return;
     final l10n = AppLocalizations.of(context)!;
     final expiry = premium.nextRenewalDate;
     if (expiry == null) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.premiumCancelDialogTitle),
-        content: messageText(
-          l10n.premiumCancelDialogBody(_formatDate(l10n, expiry)),
+    _cancelDialogOpen = true;
+    var answered = false;
+    final bool? confirmed;
+    try {
+      confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(l10n.premiumCancelDialogTitle),
+          content: messageText(
+            l10n.premiumCancelDialogBody(_formatDate(l10n, expiry)),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                if (answered) return;
+                answered = true;
+                Navigator.pop(ctx, false);
+              },
+              child: Text(l10n.premiumCancelDialogBack),
+            ),
+            FilledButton(
+              key: const Key('premiumCancelSubscriptionConfirmButton'),
+              onPressed: () {
+                if (answered) return;
+                answered = true;
+                Navigator.pop(ctx, true);
+              },
+              child: Text(l10n.premiumCancelDialogConfirm),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(l10n.premiumCancelDialogBack),
-          ),
-          FilledButton(
-            key: const Key('premiumCancelSubscriptionConfirmButton'),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(l10n.premiumCancelDialogConfirm),
-          ),
-        ],
-      ),
-    );
+      );
+    } finally {
+      _cancelDialogOpen = false;
+    }
     if (confirmed != true || !context.mounted) return;
     final result = await premium.cancelPlaySubscription();
     if (!context.mounted) return;
@@ -465,6 +500,19 @@ class _PremiumScreenState extends State<PremiumScreen> {
 
   /// Google Playの定期購入のページ（この商品を開く。分からなければ一覧）。
   Future<void> _openSubscriptionCenter(
+    BuildContext context,
+    String? productId,
+  ) async {
+    if (_manageOpen) return;
+    _manageOpen = true;
+    try {
+      await _openSubscriptionCenterOnce(context, productId);
+    } finally {
+      _manageOpen = false;
+    }
+  }
+
+  Future<void> _openSubscriptionCenterOnce(
     BuildContext context,
     String? productId,
   ) async {
