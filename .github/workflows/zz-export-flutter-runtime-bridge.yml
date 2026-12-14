@@ -74,11 +74,49 @@ jobs:
             sha256sum /tmp/flutter-runtime-bridge/*.tar.zst
           } | tee /tmp/flutter-runtime-bridge/MANIFEST.txt
 
-      - name: Upload pinned Flutter SDK only
+      - name: Split Flutter SDK archive into transport-sized parts
+        shell: bash
+        run: |
+          set -euo pipefail
+          split -b 450m -d -a 3 \
+            /tmp/flutter-runtime-bridge/flutter-sdk.tar.zst \
+            /tmp/flutter-runtime-bridge/flutter-sdk.part.
+          ls -lh /tmp/flutter-runtime-bridge/flutter-sdk.part.*
+          sha256sum /tmp/flutter-runtime-bridge/flutter-sdk.part.* \
+            | tee /tmp/flutter-runtime-bridge/SDK_PARTS_SHA256.txt
+
+      - name: Upload Flutter SDK part 000
         uses: actions/upload-artifact@v4
         with:
-          name: niarim-flutter-sdk-${{ github.sha }}
-          path: /tmp/flutter-runtime-bridge/flutter-sdk.tar.zst
+          name: niarim-flutter-sdk-part-000-${{ github.sha }}
+          path: /tmp/flutter-runtime-bridge/flutter-sdk.part.000
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Upload Flutter SDK part 001
+        uses: actions/upload-artifact@v4
+        with:
+          name: niarim-flutter-sdk-part-001-${{ github.sha }}
+          path: /tmp/flutter-runtime-bridge/flutter-sdk.part.001
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Upload Flutter SDK part 002
+        uses: actions/upload-artifact@v4
+        with:
+          name: niarim-flutter-sdk-part-002-${{ github.sha }}
+          path: /tmp/flutter-runtime-bridge/flutter-sdk.part.002
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Upload Flutter SDK part 003
+        uses: actions/upload-artifact@v4
+        with:
+          name: niarim-flutter-sdk-part-003-${{ github.sha }}
+          path: /tmp/flutter-runtime-bridge/flutter-sdk.part.003
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
