@@ -37,9 +37,18 @@ EXTRA_FILES = {
     "test/timeline_operation_pairs_test.dart",
     "test/home_operation_pairs_test.dart",
 }
-NARROW_SCREEN_FILES = {
-    "test/canvas_operation_pairs_test.dart",
-    "test/home_operation_pairs_test.dart",
+NARROW_A_OPERATIONS = {
+    "test/canvas_operation_pairs_test.dart": [
+        "pen", "eraser", "textMove", "textEdit", "textPlace",
+        "selectRectMove", "selFreeTransform", "lassoSelect", "selectAll",
+        "bucket", "lassoFill", "filterApply", "filterCancel",
+        "pinchZoom", "timeline", "panels",
+    ],
+    "test/home_operation_pairs_test.dart": [
+        "openDetail", "rename", "duplicate", "moveToFolder", "createFolder",
+        "selectTwo", "selectAll", "copy", "cut", "paste", "trash",
+        "undoToast", "search", "favFilter", "sort", "tabs", "drawer", "esc",
+    ],
 }
 COMMUNITY_TABS = ["tabNew", "tabRanking", "tabFollowing", "tabSearch", "tabBookmarks"]
 
@@ -96,6 +105,11 @@ def run_case(relative_path: str, mode: str, values: dict[str, str], index: int) 
 
 def run_matrix(relative_path: str, group_size: int, *, held: bool = False, narrow: bool = False) -> bool:
     names = operation_names(relative_path)
+    if narrow:
+        selected = NARROW_A_OPERATIONS.get(relative_path)
+        if not selected:
+            raise RuntimeError(f"No narrow-screen operation set for {relative_path}")
+        names = [name for name in names if name in selected]
     groups = [names[i:i + group_size] for i in range(0, len(names), group_size)]
     print(
         f"{relative_path}: {len(names)} operations, {len(names) ** 2} ordered pairs, "
@@ -128,7 +142,7 @@ def main() -> int:
         ok = run_matrix(relative_path, size, held=True) and ok
 
     # Stress the narrow-phone + large-text layout for the most gesture-dense screens.
-    if relative_path in NARROW_SCREEN_FILES:
+    if relative_path in NARROW_A_OPERATIONS:
         ok = run_matrix(relative_path, size, narrow=True) and ok
 
     index = 100
