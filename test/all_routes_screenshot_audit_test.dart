@@ -272,10 +272,7 @@ void main() {
       (name: '12b_rewards', route: '/rewards'),
       (name: '12c_earn_coins', route: '/earn-coins'),
       (name: '12d_membership', route: '/membership'),
-      (
-        name: '12e_creator_missions',
-        route: '/creator-missions',
-      ),
+      (name: '12e_creator_missions', route: '/creator-missions'),
       if (workId != null)
         (
           name: '12f_creator_missions_for_work',
