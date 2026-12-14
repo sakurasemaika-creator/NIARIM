@@ -241,6 +241,7 @@ void main() {
     final workId = community.works.isEmpty ? null : community.works.first.id;
 
     final routes = <({String name, String route})>[
+      (name: '01b_home_works', route: '/home?tab=works'),
       (name: '02_new_project', route: '/new-project'),
       (name: '03_project_detail', route: '/project/${project.id}'),
       (name: '03b_making', route: '/making/${project.id}'),
