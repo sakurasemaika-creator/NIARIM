@@ -541,11 +541,13 @@ void main() {
         // A repeated operation in a random chain must not reuse the previous
         // invocation's success marker if this invocation cannot open the form.
         c.notes['newFolder'] = false;
+        c.notes['newFolder.attempted'] = false;
         final add = find.byTooltip(c.l10n.commonAdd);
         if (add.hitTestable().evaluate().isEmpty) {
           c.log.add('createFolder: no ＋ here');
           return;
         }
+        c.notes['newFolder.attempted'] = true;
         final folderRun = (c.notes['newFolder.run'] as int? ?? 0) + 1;
         c.notes['newFolder.run'] = folderRun;
         final folderName = 'NEW_$folderRun';
@@ -574,6 +576,11 @@ void main() {
         c.notes['newFolder'] = created;
       },
       check: (c, b, a) {
+        if (c.notes['newFolder.attempted'] == true &&
+            c.notes['newFolder'] != true) {
+          c.problem('submitting a new folder did not create it');
+          return;
+        }
         if (c.notes['newFolder'] != true) return;
         final beforeIds = c.notes['newFolder.beforeIds'] as Set<String>;
         final folderName = c.notes['newFolder.name'] as String;
