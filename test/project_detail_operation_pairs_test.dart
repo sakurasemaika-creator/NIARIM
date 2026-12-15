@@ -169,8 +169,7 @@ void main() {
       // inside a word. Compare the visible text after removing that layout
       // character rather than requiring the raw Text.data to equal the label.
       matching: find.byWidgetPredicate(
-        (w) =>
-            w is Text && (w.data ?? '').replaceAll('\u2060', '') == label,
+        (w) => w is Text && (w.data ?? '').replaceAll('\u2060', '') == label,
       ),
     ),
   );
