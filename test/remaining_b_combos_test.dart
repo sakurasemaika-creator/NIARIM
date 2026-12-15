@@ -78,6 +78,7 @@ Widget _app(CommunityService service, Widget home, Locale locale) {
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      debugShowCheckedModeBanner: false,
       home: RepaintBoundary(key: _boundaryKey, child: home),
     ),
   );
