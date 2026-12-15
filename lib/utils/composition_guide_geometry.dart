@@ -51,8 +51,12 @@ Map<String, Offset> compositionGuideHandlePositions(
 }) {
   final width = ruler.settings.guideWidth ?? 800;
   final height = ruler.settings.guideHeight ?? 500;
-  Offset world(Offset local) =>
-      ruler.position + _rotateGuideOffset(local, ruler.rotation);
+  Offset world(Offset local) {
+    final mirrored = ruler.settings.flipHorizontal
+        ? Offset(-local.dx, local.dy)
+        : local;
+    return ruler.position + _rotateGuideOffset(mirrored, ruler.rotation);
+  }
   return {
     'move': ruler.position,
     'rotate': world(Offset(0, -height / 2 - rotateHandleGap)),
@@ -93,10 +97,13 @@ Ruler compositionGuideWithHandleAt(
   final signX = right ? 1.0 : -1.0;
   final signY = bottom ? 1.0 : -1.0;
   final opposite = Offset(-signX * width / 2, -signY * height / 2);
-  final dragged = _rotateGuideOffset(
+  var dragged = _rotateGuideOffset(
     canvasPosition - ruler.position,
     -ruler.rotation,
   );
+  if (ruler.settings.flipHorizontal) {
+    dragged = Offset(-dragged.dx, dragged.dy);
+  }
   final delta = dragged - opposite;
 
   double newWidth;
