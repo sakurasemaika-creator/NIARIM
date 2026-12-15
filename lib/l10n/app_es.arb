@@ -4650,5 +4650,11 @@
   "brushRandomSaturationJitterLabel": "Variación de saturación",
   "brushRandomBrightnessJitterLabel": "Variación de brillo",
   "brushPressureResponseCurveLabel": "Curva de respuesta a la presión",
-  "brushPressureResponseCurveHint": "Arrastra los tres puntos interiores para ajustar la respuesta del pincel a la presión."
+  "brushPressureResponseCurveHint": "Arrastra los tres puntos interiores para ajustar la respuesta del pincel a la presión.",
+  "brushSurfaceTextureTitle": "Textura de superficie",
+  "brushSurfaceTextureHelp": "Usa una imagen en escala de grises como textura del papel. Las zonas oscuras reducen la tinta y las blancas conservan el color.",
+  "brushSurfaceTextureAddButton": "Añadir imagen de textura",
+  "brushSurfaceTextureRemoveButton": "Quitar textura",
+  "brushSurfaceTextureStrengthLabel": "Intensidad de textura",
+  "brushSurfaceTextureScaleLabel": "Escala de textura"
 }
