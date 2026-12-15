@@ -2406,6 +2406,7 @@
   "timelineClipSelectDoneButton": "完成",
   "timelineClipOverlapDialogTitle": "与现有片段重叠",
   "timelineClipOverlapDialogBody": "粘贴位置与现有片段重叠，要如何放置？",
+  "timelineClipPasteTooLong": "所选片段组无法放入目标场景。请先延长场景，再粘贴。",
   "timelineClipOverlapPlaceBefore": "放在前面",
   "timelineClipOverlapPlaceAfter": "放在后面",
   "timelineClipOverlapPlaceNewRow": "重叠放置（新增一行）",
