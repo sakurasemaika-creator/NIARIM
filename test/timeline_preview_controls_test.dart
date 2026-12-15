@@ -963,6 +963,111 @@ void main() {
     expect(tester.widget<ChoiceChip>(chip).selected, isTrue);
   });
 
+  for (final language in [
+    'ja',
+    'en',
+    'es',
+    'fr',
+    'ko',
+    'zh',
+    'zh_Hant',
+  ]) {
+    for (final screen in [const Size(320, 740), const Size(390, 844)]) {
+      testWidgets(
+        'Undo/Redo reveal the selected far scene chip ($language ${screen.width.toInt()}px)',
+        (tester) async {
+          final captureKey = GlobalKey();
+          late String targetSceneId;
+          final id = await openTimeline(
+            tester,
+            project: const Size(160, 90),
+            screen: screen,
+            pc: false,
+            fraction: .4,
+            language: language,
+            captureKey: captureKey,
+            setUpProject: (projects, id) {
+              // Put the selected scene well beyond the first viewport. The
+              // final addFrame is an undoable edit whose HistoryFrame points
+              // to this distant scene, unlike a metadata-only rename.
+              for (var index = 0; index < 11; index++) {
+                projects.addScene(id);
+              }
+              final target = projects.scenesOf(id).last;
+              targetSceneId = target.id;
+              projects.addFrame(id, targetSceneId);
+            },
+          );
+          final timeline = find.byType(TimelineScreen);
+          final l10n = AppLocalizations.of(tester.element(timeline))!;
+          final tabs = find.byKey(const ValueKey('timelineSceneTabsList'));
+          expect(tabs, findsOneWidget);
+
+          Future<void> expectSelectedChip(String phase) async {
+            await pumpRealAsync(tester, const Duration(milliseconds: 500));
+            final chip = find.byKey(
+              ValueKey('timelineSceneChip-$targetSceneId'),
+            );
+            expect(chip, findsOneWidget, reason: '$phase ($language, $screen)');
+            expect(
+              tester.widget<ChoiceChip>(chip).selected,
+              isTrue,
+              reason: '$phase should select the scene shown in the preview',
+            );
+            final hittable = chip.hitTestable();
+            expect(
+              hittable,
+              findsOneWidget,
+              reason: '$phase must reveal the real chip, not leave it clipped',
+            );
+            final chipRect = tester.getRect(chip);
+            final viewport = tester.getRect(tabs);
+            expect(
+              chipRect.left,
+              greaterThanOrEqualTo(viewport.left - 0.5),
+              reason: '$phase chip left edge must be inside the strip',
+            );
+            expect(
+              chipRect.right,
+              lessThanOrEqualTo(viewport.right + 0.5),
+              reason: '$phase chip right edge must be inside the strip',
+            );
+            expect(tester.takeException(), isNull, reason: '$phase');
+          }
+
+          // Undo the last-frame insertion: history moves the preview to the
+          // scene at the far end, even though the first scene was initially
+          // selected when the route opened.
+          await tester.tap(find.byTooltip(l10n.commonUndo).first);
+          await expectSelectedChip('after Undo');
+          await _captureTimelinePreview(
+            tester,
+            captureKey,
+            'scene-reveal-$language-${screen.width.toInt()}-undo',
+          );
+
+          await tester.tap(find.byTooltip(l10n.commonRedo).first);
+          await expectSelectedChip('after Redo');
+          await _captureTimelinePreview(
+            tester,
+            captureKey,
+            'scene-reveal-$language-${screen.width.toInt()}-redo',
+          );
+
+          expect(
+            tester
+                .element(timeline)
+                .read<ProjectService>()
+                .frameCount(id, targetSceneId),
+            2,
+            reason: 'Redo should restore the edit on the same distant scene',
+          );
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
+
   testWidgets('scene copies number old and new names in the scene menu', (
     tester,
   ) async {
