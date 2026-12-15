@@ -4648,5 +4648,7 @@
   "brushRandomPositionYLabel": "Variación de posición vertical",
   "brushRandomHueJitterLabel": "Variación del matiz",
   "brushRandomSaturationJitterLabel": "Variación de saturación",
-  "brushRandomBrightnessJitterLabel": "Variación de brillo"
+  "brushRandomBrightnessJitterLabel": "Variación de brillo",
+  "brushPressureResponseCurveLabel": "Curva de respuesta a la presión",
+  "brushPressureResponseCurveHint": "Arrastra los tres puntos interiores para ajustar la respuesta del pincel a la presión."
 }
