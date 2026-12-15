@@ -369,6 +369,100 @@ void main() {
     },
   );
 
+  testWidgets(
+    'a pending resumable upload is restored when the source file still matches',
+    (tester) async {
+      final directory = await Directory.systemTemp.createTemp(
+        'niarim_upload_resume_valid_',
+      );
+      addTearDown(() => directory.delete(recursive: true));
+      final file = File('${directory.path}/source.mp4');
+      await file.writeAsBytes([1, 2, 3, 4]);
+      await file.setLastModified(DateTime.utc(2026, 12, 1));
+      final stat = await file.stat();
+      const sessionUri =
+          'https://www.googleapis.com/upload/youtube/v3/videos?upload_id=test';
+
+      SharedPreferences.setMockInitialValues({
+        'community.pendingUpload.sessionUri': sessionUri,
+        'community.pendingUpload.sessionFileSize': stat.size,
+        'community.pendingUpload.sessionFileModifiedMicros':
+            stat.modified.microsecondsSinceEpoch,
+        'community.pendingUpload.videoPath': file.path,
+        'community.pendingUpload.googleAccountId': 'resume-test-account',
+        'community.pendingUpload.googleAccountEmail': 'resume@example.invalid',
+        'community.pendingUpload.title': '再開する作品',
+        'community.pendingUpload.youtubeTitle': 'YouTube title',
+        'community.pendingUpload.containsSyntheticMedia': false,
+        'community.pendingUpload.selfDeclaredMadeForKids': false,
+      });
+
+      await pumpPostFixture(tester);
+      final l10n = lookupAppLocalizations(const Locale('ja'));
+      expect(find.text(l10n.communityPostStatusPendingRestored), findsOneWidget);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('community.pendingUpload.sessionUri'), sessionUri);
+      expect(
+        prefs.getInt('community.pendingUpload.sessionFileModifiedMicros'),
+        stat.modified.microsecondsSinceEpoch,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'a same-size replacement file discards the old resumable session',
+    (tester) async {
+      final directory = await Directory.systemTemp.createTemp(
+        'niarim_upload_resume_changed_',
+      );
+      addTearDown(() => directory.delete(recursive: true));
+      final file = File('${directory.path}/source.mp4');
+      await file.writeAsBytes([1, 2, 3, 4]);
+      await file.setLastModified(DateTime.utc(2026, 12, 1));
+      final originalStat = await file.stat();
+
+      // Replace the file in place without changing its byte length.
+      await file.writeAsBytes([9, 8, 7, 6]);
+      await file.setLastModified(DateTime.utc(2026, 12, 2));
+      final replacementStat = await file.stat();
+      expect(replacementStat.size, originalStat.size);
+      expect(
+        replacementStat.modified.microsecondsSinceEpoch,
+        isNot(originalStat.modified.microsecondsSinceEpoch),
+      );
+
+      SharedPreferences.setMockInitialValues({
+        'community.pendingUpload.sessionUri':
+            'https://www.googleapis.com/upload/youtube/v3/videos?upload_id=stale',
+        'community.pendingUpload.sessionFileSize': originalStat.size,
+        'community.pendingUpload.sessionFileModifiedMicros':
+            originalStat.modified.microsecondsSinceEpoch,
+        'community.pendingUpload.videoPath': file.path,
+        'community.pendingUpload.googleAccountId': 'resume-test-account',
+        'community.pendingUpload.googleAccountEmail': 'resume@example.invalid',
+        'community.pendingUpload.title': '差し替えられた作品',
+        'community.pendingUpload.youtubeTitle': 'YouTube title',
+      });
+
+      await pumpPostFixture(tester);
+      final l10n = lookupAppLocalizations(const Locale('ja'));
+      expect(
+        find.text(l10n.communityPostStatusPendingRestored),
+        findsNothing,
+      );
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+      expect(prefs.getString('community.pendingUpload.sessionUri'), isNull);
+      expect(prefs.getInt('community.pendingUpload.sessionFileSize'), isNull);
+      expect(
+        prefs.getInt('community.pendingUpload.sessionFileModifiedMicros'),
+        isNull,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   test('recovery and idempotent replies re-send the chosen AI flag', () {
     final source = File(
       'lib/screens/community/community_post_screen.dart',
