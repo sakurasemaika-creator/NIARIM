@@ -6088,6 +6088,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get timelineClipOverlapDialogBody =>
       '붙여넣을 위치가 기존 클립과 겹칩니다. 어떻게 배치할까요?';
 
+  /// In en, this message translates to:
+  /// **'선택한 클립 묶음이 대상 장면에 들어가지 않습니다. 먼저 장면 길이를 늘린 후 붙여 넣어 주세요.'**
+  @override
+  String get timelineClipPasteTooLong =>
+      '선택한 클립 묶음이 대상 장면에 들어가지 않습니다. 먼저 장면 길이를 늘린 후 붙여 넣어 주세요.';
+
   @override
   String get timelineClipOverlapPlaceBefore => '앞에 배치';
 
