@@ -276,13 +276,9 @@ async function refreshCountsOnOpen(
   const commentCount = parseCount(statistics?.commentCount);
   const kidsChanged = madeForKids !== (work.youtubeMadeForKids ?? false);
   const ageChanged = ageRestricted !== (work.youtubeAgeRestricted ?? false);
-  if (
-    viewCount === undefined &&
-    likeCount === undefined &&
-    commentCount === undefined &&
-    !kidsChanged &&
-    !ageChanged
-  ) return;
+  const returned =
+    viewCount !== undefined || likeCount !== undefined || commentCount !== undefined;
+  if (!returned && !kidsChanged && !ageChanged) return;
 
   const observedMs = Date.parse(observedAt);
   const storedMs = work.lastFetchedAt ? Date.parse(work.lastFetchedAt) : NaN;
@@ -294,10 +290,9 @@ async function refreshCountsOnOpen(
   ];
   const filled = observed.some(([fresh, stored]) => fresh !== undefined && stored === undefined);
   const changed = observed.some(([fresh, stored]) => fresh !== undefined && stored !== undefined && fresh !== stored);
-  const returned =
-    viewCount !== undefined || likeCount !== undefined || commentCount !== undefined;
+  const removed = returned && observed.some(([fresh, stored]) => fresh === undefined && stored !== undefined);
   const refreshClock = returned && ageMs >= 24 * 60 * 60 * 1000;
-  if (!filled && !changed && !refreshClock && !kidsChanged && !ageChanged) return;
+  if (!filled && !changed && !removed && !refreshClock && !kidsChanged && !ageChanged) return;
 
   // lastFetchedAt is the source-observation time. Do not advance it to the
   // write time, which could make an older cached answer appear newer.
@@ -315,10 +310,10 @@ async function refreshCountsOnOpen(
       ["commentCount", ":comments", commentCount, work.commentCount],
     ];
     for (const [field, name, fresh, stored] of counts) {
-      if (fresh !== undefined) {
+      if (fresh !== undefined && fresh !== stored) {
         setParts.push(field + " = " + name);
         values[name] = fresh;
-      } else if (stored !== undefined) {
+      } else if (fresh === undefined && stored !== undefined) {
         removeParts.push(field);
       }
     }
