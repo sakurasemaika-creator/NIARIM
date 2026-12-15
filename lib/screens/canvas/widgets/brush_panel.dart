@@ -10,6 +10,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../l10n/creative_preset_labels.dart';
 import '../../../models/brush.dart';
 import '../../../models/brush_random_settings.dart';
+import '../../../widgets/brush_pressure_curve_editor.dart';
 import '../../../services/brush_service.dart';
 import '../../../services/export_share_service.dart';
 import '../../../services/shared_asset_card_service.dart';
@@ -874,6 +875,32 @@ class _BrushSettingsSheetState extends State<_BrushSettingsSheet> {
           l10n: l10n,
         ),
         _pressureMixingOnTile(l10n),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Text(
+            l10n.brushPressureResponseCurveLabel,
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+          child: Text(
+            l10n.brushPressureResponseCurveHint,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          child: BrushPressureCurveEditor(
+            key: const ValueKey('brush-pressure-response-curve'),
+            curve: _brush.pressureCurve,
+            onChanged: (curve) => setState(
+              () => _brush = _brush.copyWith(pressureCurve: curve),
+            ),
+          ),
+        ),
       ],
     );
     final pressureOff = _settingsSection(
