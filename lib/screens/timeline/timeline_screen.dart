@@ -10954,8 +10954,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final batchLength = copied
         .map((c) => c.startFrame - anchor + c.lengthFrames)
         .reduce((a, b) => a > b ? a : b);
-    final maxAnchor = (_totalFrames - batchLength).clamp(0, 1 << 30);
-    final pasteAnchor = _currentFrame.clamp(0, maxAnchor);
+    final maxAnchor = (_totalFrames - batchLength).clamp(0, 1 << 30).toInt();
+    final pasteAnchor = _currentFrame.clamp(0, maxAnchor).toInt();
     final targets = <String, int>{
       for (final c in copied) c.id: pasteAnchor + (c.startFrame - anchor),
     };
@@ -10998,15 +10998,14 @@ class _TimelineScreenState extends State<TimelineScreen> {
           final earliestConflictStart = conflicts
               .map((c) => c.start)
               .reduce((a, b) => a < b ? a : b);
-          batchAnchor = (earliestConflictStart - batchLength).clamp(
-            0,
-            maxAnchor,
-          );
+          batchAnchor = (earliestConflictStart - batchLength)
+              .clamp(0, maxAnchor)
+              .toInt();
         } else if (strategy == 'after') {
           final latestConflictEnd = conflicts
               .map((c) => c.end)
               .reduce((a, b) => a > b ? a : b);
-          batchAnchor = latestConflictEnd.clamp(0, maxAnchor);
+          batchAnchor = latestConflictEnd.clamp(0, maxAnchor).toInt();
         } else if (strategy == 'newRow') {
           final ps = context.read<ProjectService>();
           final newRowsByType = <_ClipTrackType, int>{};
