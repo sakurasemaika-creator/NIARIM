@@ -4634,5 +4634,19 @@
     }
   },
   "communityPlazaMenuPremiumCheck": "Vérifier l’état du contrat",
-  "communityPlazaMenuMuteSettingsSub": "Mots, tags et utilisateurs"
+  "communityPlazaMenuMuteSettingsSub": "Mots, tags et utilisateurs",
+  "brushDynamicsTitle": "Dynamique d’inclinaison et de vitesse",
+  "brushDynamicsTiltSize": "Réponse de la taille à l’inclinaison",
+  "brushDynamicsTiltOpacity": "Réponse de l’opacité à l’inclinaison",
+  "brushDynamicsSpeedSize": "Réponse de la taille à la vitesse",
+  "brushDynamicsSpeedOpacity": "Réponse de l’opacité à la vitesse",
+  "brushDynamicsSpeedReference": "Vitesse de référence",
+  "brushDualTitle": "Pinceau double",
+  "brushDualPath": "Image de pointe secondaire",
+  "brushDualOff": "Désactivé",
+  "brushDualScale": "Échelle de la pointe secondaire",
+  "brushDualAngle": "Angle de la pointe secondaire",
+  "brushDualBlend": "Combinaison des pointes",
+  "brushStrokeBlendMode": "Mode de fusion du trait",
+  "brushStrokeBlendModeHelp": "Appliqué aux traits classiques. L’aquarelle et l’huile conservent leur propre mélange."
 }

@@ -4686,5 +4686,19 @@
     }
   },
   "communityPlazaMenuPremiumCheck": "Check contract status",
-  "communityPlazaMenuMuteSettingsSub": "Words, tags and users"
+  "communityPlazaMenuMuteSettingsSub": "Words, tags and users",
+  "brushDynamicsTitle": "Tilt and speed dynamics",
+  "brushDynamicsTiltSize": "Size response to pen tilt",
+  "brushDynamicsTiltOpacity": "Opacity response to pen tilt",
+  "brushDynamicsSpeedSize": "Size response to drawing speed",
+  "brushDynamicsSpeedOpacity": "Opacity response to drawing speed",
+  "brushDynamicsSpeedReference": "Speed reference",
+  "brushDualTitle": "Dual brush",
+  "brushDualPath": "Secondary tip image",
+  "brushDualOff": "Off",
+  "brushDualScale": "Secondary tip scale",
+  "brushDualAngle": "Secondary tip angle",
+  "brushDualBlend": "Secondary tip combination",
+  "brushStrokeBlendMode": "Stroke blend mode",
+  "brushStrokeBlendModeHelp": "Applied to ordinary brush strokes. Watercolor and oil keep their own paint mixing."
 }

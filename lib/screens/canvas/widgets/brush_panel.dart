@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import '../../../engine/brush_texture_cache.dart';
+
 import 'package:niarim/services/theme_service.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +11,8 @@ import '../../../config/signal_colors.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../l10n/creative_preset_labels.dart';
 import '../../../models/brush.dart';
+import '../../../models/brush_random_settings.dart';
+import '../../../widgets/brush_pressure_curve_editor.dart';
 import '../../../services/brush_service.dart';
 import '../../../services/export_share_service.dart';
 import '../../../services/shared_asset_card_service.dart';
@@ -26,6 +30,7 @@ import 'panel_close_bar.dart';
 import 'color_picker_panel.dart';
 import 'brush_extension_settings.dart';
 import 'brush_tip_settings.dart';
+import 'brush_surface_texture_settings.dart';
 import '../../../config/font_fallback.dart';
 import '../../../utils/duplicate_name.dart';
 import '../../../utils/reorder_index.dart';
@@ -733,6 +738,29 @@ class _BrushSettingsSheetState extends State<_BrushSettingsSheet> {
     );
   }
 
+  Future<void> _addSurfaceTexture() async {
+    final selected = await FilePicker.platform.pickFiles(
+      type: FileType.image,
+      allowMultiple: false,
+    );
+    if (selected == null || !mounted) return;
+    final source = selected.files.single.path;
+    if (source == null || source.isEmpty) return;
+    final service = context.read<BrushService>();
+    final paths = await service.importBrushImages([source]);
+    if (!mounted || paths.isEmpty) return;
+    await preloadBrushTextures(paths, mode: BrushImageInkMode.dark);
+    if (!mounted) return;
+    setState(
+      () => _brush = _brush.copyWith(
+        surfaceTexturePath: paths.single,
+        surfaceTextureStrength: _brush.surfaceTextureStrength == 0
+            ? 50
+            : _brush.surfaceTextureStrength,
+      ),
+    );
+  }
+
   Future<void> _showOutlineColorPicker() async {
     await showDialog<void>(
       context: context,
@@ -873,6 +901,32 @@ class _BrushSettingsSheetState extends State<_BrushSettingsSheet> {
           l10n: l10n,
         ),
         _pressureMixingOnTile(l10n),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Text(
+            l10n.brushPressureResponseCurveLabel,
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+          child: Text(
+            l10n.brushPressureResponseCurveHint,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          child: BrushPressureCurveEditor(
+            key: const ValueKey('brush-pressure-response-curve'),
+            curve: _brush.pressureCurve,
+            onChanged: (curve) => setState(
+              () => _brush = _brush.copyWith(pressureCurve: curve),
+            ),
+          ),
+        ),
       ],
     );
     final pressureOff = _settingsSection(
@@ -1038,6 +1092,129 @@ class _BrushSettingsSheetState extends State<_BrushSettingsSheet> {
         ],
       ),
       penPressureEnabled ? pressureOff : pressureOn,
+      _settingsSection(
+        key: const Key('brush-settings-random-variation'),
+        title: l10n.brushRandomVariationTitle,
+        initiallyExpanded: false,
+        children: [
+          LabeledSlider(
+            key: const ValueKey('brush-random-size-jitter'),
+            label: l10n.brushRandomSizeJitterLabel,
+            value: _brush.randomSettings.sizeJitter.toDouble(),
+            min: 0,
+            max: 100,
+            divisions: 100,
+            padding: _sliderPadding,
+            valueText: '${_brush.randomSettings.sizeJitter}%',
+            onChanged: (value) => setState(() => _brush = _brush.copyWith(
+              randomSettings: _brush.randomSettings.copyWith(sizeJitter: value.round()),
+            )),
+          ),
+          LabeledSlider(
+            key: const ValueKey('brush-random-opacity-jitter'),
+            label: l10n.brushRandomOpacityJitterLabel,
+            value: _brush.randomSettings.opacityJitter.toDouble(),
+            min: 0,
+            max: 100,
+            divisions: 100,
+            padding: _sliderPadding,
+            valueText: '${_brush.randomSettings.opacityJitter}%',
+            onChanged: (value) => setState(() => _brush = _brush.copyWith(
+              randomSettings: _brush.randomSettings.copyWith(opacityJitter: value.round()),
+            )),
+          ),
+          LabeledSlider(
+            key: const ValueKey('brush-random-rotation-jitter'),
+            label: l10n.brushRandomRotationJitterLabel,
+            value: _brush.randomSettings.rotationJitter.toDouble(),
+            min: 0,
+            max: 180,
+            divisions: 180,
+            padding: _sliderPadding,
+            valueText: '${_brush.randomSettings.rotationJitter}°',
+            onChanged: (value) => setState(() => _brush = _brush.copyWith(
+              randomSettings: _brush.randomSettings.copyWith(rotationJitter: value.round()),
+            )),
+          ),
+          LabeledSlider(
+            key: const ValueKey('brush-random-position-x-jitter'),
+            label: l10n.brushRandomPositionXLabel,
+            value: _brush.randomSettings.positionXJitter.toDouble(),
+            min: 0,
+            max: 100,
+            divisions: 100,
+            padding: _sliderPadding,
+            valueText: '${_brush.randomSettings.positionXJitter}%',
+            onChanged: (value) => setState(() => _brush = _brush.copyWith(
+              randomSettings: _brush.randomSettings.copyWith(positionXJitter: value.round()),
+            )),
+          ),
+          LabeledSlider(
+            key: const ValueKey('brush-random-position-y-jitter'),
+            label: l10n.brushRandomPositionYLabel,
+            value: _brush.randomSettings.positionYJitter.toDouble(),
+            min: 0,
+            max: 100,
+            divisions: 100,
+            padding: _sliderPadding,
+            valueText: '${_brush.randomSettings.positionYJitter}%',
+            onChanged: (value) => setState(() => _brush = _brush.copyWith(
+              randomSettings: _brush.randomSettings.copyWith(positionYJitter: value.round()),
+            )),
+          ),
+          LabeledSlider(
+            key: const ValueKey('brush-random-hue-jitter'),
+            label: l10n.brushRandomHueJitterLabel,
+            value: _brush.randomSettings.hueJitter.toDouble(),
+            min: 0,
+            max: 180,
+            divisions: 180,
+            padding: _sliderPadding,
+            valueText: '${_brush.randomSettings.hueJitter}°',
+            onChanged: (value) => setState(() => _brush = _brush.copyWith(
+              randomSettings: _brush.randomSettings.copyWith(hueJitter: value.round()),
+            )),
+          ),
+          LabeledSlider(
+            key: const ValueKey('brush-random-saturation-jitter'),
+            label: l10n.brushRandomSaturationJitterLabel,
+            value: _brush.randomSettings.saturationJitter.toDouble(),
+            min: 0,
+            max: 100,
+            divisions: 100,
+            padding: _sliderPadding,
+            valueText: '${_brush.randomSettings.saturationJitter}%',
+            onChanged: (value) => setState(() => _brush = _brush.copyWith(
+              randomSettings: _brush.randomSettings.copyWith(saturationJitter: value.round()),
+            )),
+          ),
+          LabeledSlider(
+            key: const ValueKey('brush-random-brightness-jitter'),
+            label: l10n.brushRandomBrightnessJitterLabel,
+            value: _brush.randomSettings.brightnessJitter.toDouble(),
+            min: 0,
+            max: 100,
+            divisions: 100,
+            padding: _sliderPadding,
+            valueText: '${_brush.randomSettings.brightnessJitter}%',
+            onChanged: (value) => setState(() => _brush = _brush.copyWith(
+              randomSettings: _brush.randomSettings.copyWith(brightnessJitter: value.round()),
+            )),
+          ),
+        ],
+      ),
+      _settingsSection(
+        key: const Key('brush-settings-surface-texture'),
+        title: l10n.brushSurfaceTextureTitle,
+        initiallyExpanded: false,
+        children: [
+          BrushSurfaceTextureSettings(
+            brush: _brush,
+            onChanged: (value) => setState(() => _brush = value),
+            onAddImage: _addSurfaceTexture,
+          ),
+        ],
+      ),
       _settingsSection(
         key: const Key('brush-settings-tip'),
         title: l10n.brushTipSettingsTitle,

@@ -1178,12 +1178,18 @@ class BrushService extends ChangeNotifier {
 
   Future<Brush> _migrateUserBrushImages(Brush brush) async {
     final existing = brush.resolvedCustomImagePaths;
-    if (existing.isEmpty) return prepareBrushTip(brush);
     final migrated = await Future.wait(existing.map(migrateCreativeImage));
-    if (listEquals(existing, migrated)) return brush;
+    final surface = brush.surfaceTexturePath;
+    final migratedSurface = surface == null
+        ? null
+        : await migrateCreativeImage(surface);
+    if (listEquals(existing, migrated) && surface == migratedSurface) {
+      return existing.isEmpty ? prepareBrushTip(brush) : brush;
+    }
     final json = brush.toJson()
       ..['customImagePath'] = migrated.length == 1 ? migrated.first : null
-      ..['customImagePaths'] = migrated;
+      ..['customImagePaths'] = migrated
+      ..['surfaceTexturePath'] = migratedSurface;
     return Brush.fromJson(json);
   }
 
@@ -1192,10 +1198,18 @@ class BrushService extends ChangeNotifier {
   /// 前（選択時・作成時・復元時）に済ませておく必要がある（失敗しても
   /// キャッシュが空のままフォールバックされるだけなので待たない）。
   void _preloadTextureIfNeeded(Brush? brush) {
-    final paths = brush?.resolvedCustomImagePaths ?? const <String>[];
+    if (brush == null) return;
+    final paths = brush.resolvedCustomImagePaths;
     if (paths.isNotEmpty) {
       // ignore: unawaited_futures
-      preloadBrushTextures(paths, mode: brush!.imageInkMode);
+      preloadBrushTextures(paths, mode: brush.imageInkMode);
+    }
+    final surface = brush.surfaceTexturePath;
+    if (surface != null) {
+      // Surface maps use their luminance as a relief mask, independently of
+      // the brush tip's selected ink mode.
+      // ignore: unawaited_futures
+      preloadBrushTextures([surface], mode: BrushImageInkMode.dark);
     }
   }
 
@@ -1517,6 +1531,12 @@ class BrushService extends ChangeNotifier {
         json['customImagePath'] = local.customImagePath;
         json['customImagePaths'] = local.customImagePaths;
       }
+      if (local != null &&
+          definition == null &&
+          !await _hasSurfaceTextureFile(brush) &&
+          await _hasSurfaceTextureFile(local)) {
+        json['surfaceTexturePath'] = local.surfaceTexturePath;
+      }
       resolved.add(await prepareBrushTip(Brush.fromJson(json)));
     }
 
@@ -1524,6 +1544,7 @@ class BrushService extends ChangeNotifier {
     // 画像は置いた場所ではなく中身で比べる。
     final images = await TransferImageDigests.read([
       for (final b in [..._brushes, ...resolved]) ...b.resolvedCustomImagePaths,
+      for (final b in [..._brushes, ...resolved]) b.surfaceTexturePath,
     ]);
     Map<String, dynamic> withoutOrganization(Brush b) => b.toJson()
       ..remove('id')
@@ -1533,9 +1554,11 @@ class BrushService extends ChangeNotifier {
       ..remove('folderId')
       ..remove('customImagePath')
       ..remove('customImagePaths')
+      ..remove('surfaceTexturePath')
       ..['images'] = [
         for (final path in b.resolvedCustomImagePaths) images.of(path),
-      ];
+      ]
+      ..['surfaceTextureImage'] = images.of(b.surfaceTexturePath);
     final where = placed ?? <String, String>{};
     // 前の読み込みでもう1台の版を足した複製（足した後でこの端末で太さ・
     // 不透明度・名前を変えた複製を、この端末で作った自分の複製と取り違えずに
@@ -1626,6 +1649,22 @@ class BrushService extends ChangeNotifier {
         if (!exists) return false;
       }
       return true;
+    } on UnsupportedError {
+      return false;
+    } on FileSystemException {
+      return false;
+    }
+  }
+
+  /// Surface relief is a separate asset from the nib image.
+  static Future<bool> _hasSurfaceTextureFile(Brush brush) async {
+    final path = brush.surfaceTexturePath;
+    if (path == null || path.isEmpty) return false;
+    try {
+      if (path.startsWith('assets/')) {
+        return await readCreativeImageSource(path) != null;
+      }
+      return await File(path).exists();
     } on UnsupportedError {
       return false;
     } on FileSystemException {
@@ -2002,7 +2041,8 @@ class BrushService extends ChangeNotifier {
   /// ZIP-style file export remains the lossless route for all brushes.
   String? exportBrushQrPayload(String id, {int maxChars = 900}) {
     final brush = _brushes.firstWhere((b) => b.id == id);
-    if (brush.resolvedCustomImagePaths.any((path) => path != _roundTip)) {
+    if (brush.surfaceTexturePath != null ||
+        brush.resolvedCustomImagePaths.any((path) => path != _roundTip)) {
       return null;
     }
     final data = Map<String, dynamic>.from(brush.toJson())
@@ -2041,7 +2081,8 @@ class BrushService extends ChangeNotifier {
     if (decoded is! Map<String, dynamic> ||
         decoded['customImagePath'] != null ||
         (decoded['customImagePaths'] is List &&
-            (decoded['customImagePaths'] as List).isNotEmpty)) {
+            (decoded['customImagePaths'] as List).isNotEmpty) ||
+        decoded['surfaceTexturePath'] != null) {
       throw const FormatException('Brush QR data is invalid');
     }
     final incoming = Brush.fromJson(decoded);
@@ -2056,7 +2097,8 @@ class BrushService extends ChangeNotifier {
           ..['folderId'] = null
           ..['isFavorite'] = false
           ..['customImagePath'] = null
-          ..['customImagePaths'] = <String>[],
+          ..['customImagePaths'] = <String>[]
+          ..['surfaceTexturePath'] = null,
       ),
     );
     addBrush(imported);
@@ -2094,6 +2136,16 @@ class BrushService extends ChangeNotifier {
       final name = 'images/${index.toString().padLeft(3, '0')}.$ext';
       encoder.addArchiveFile(ArchiveFile(name, bytes.length, bytes));
     }
+    final surfacePath = brush.surfaceTexturePath;
+    if (surfacePath != null) {
+      final surfaceBytes = await readCreativeImageSource(surfacePath);
+      if (surfaceBytes != null) {
+        final ext = surfacePath.split('.').last;
+        encoder.addArchiveFile(
+          ArchiveFile('surface-texture.$ext', surfaceBytes.length, surfaceBytes),
+        );
+      }
+    }
     encoder.close();
     return File(filePath);
   }
@@ -2121,6 +2173,9 @@ class BrushService extends ChangeNotifier {
             .where((f) => f.isFile && f.name.startsWith('images/'))
             .toList()
           ..sort((a, b) => a.name.compareTo(b.name));
+    final surfaceFile = archive.files
+        .where((f) => f.isFile && f.name.startsWith('surface-texture.'))
+        .firstOrNull;
     final legacyImageFile = archive.files
         .where((f) => f.isFile && f.name.startsWith('image.'))
         .firstOrNull;
@@ -2147,6 +2202,18 @@ class BrushService extends ChangeNotifier {
         );
       }
     }
+    String? restoredSurfacePath;
+    if (surfaceFile != null) {
+      final dir = imagesDirectory == null
+          ? await _brushesDir()
+          : (Directory(imagesDirectory)..createSync(recursive: true));
+      final ext = surfaceFile.name.split('.').last;
+      restoredSurfacePath = await restoreCreativeImage(
+        surfaceFile.content as List<int>,
+        '${dir.path}/${id}_surface',
+        ext,
+      );
+    }
     // 元端末固有のID・フォルダ・画像パスだけ差し替え、それ以外の
     // rotation/density/scatter/fade/edgeJitter/pixelColor等は全て保持する。
     final restoredJson = Map<String, dynamic>.from(imported.toJson())
@@ -2155,7 +2222,8 @@ class BrushService extends ChangeNotifier {
       ..['customImagePath'] = newImagePaths.length == 1
           ? newImagePaths.first
           : null
-      ..['customImagePaths'] = newImagePaths;
+      ..['customImagePaths'] = newImagePaths
+      ..['surfaceTexturePath'] = restoredSurfacePath;
     final brush = await prepareBrushTip(Brush.fromJson(restoredJson));
     addBrush(brush);
     return brush;

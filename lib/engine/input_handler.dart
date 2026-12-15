@@ -7,6 +7,7 @@ import 'drawing_engine.dart';
 class InputHandler {
   bool _isStylusActive = false;
   InputType _lastInputType = InputType.touch;
+  final Map<int, ({double x, double y, int timeUs})> _lastPointerSamples = {};
 
   InputType get lastInputType => _lastInputType;
   bool get isStylusActive => _isStylusActive;
@@ -33,13 +34,26 @@ class InputHandler {
     double Function(double)? pressureCurve,
   }) {
     final type = _lastInputType; // classifyInput()は呼び出し元で既に実行済み
+    if (event is PointerDownEvent) _lastPointerSamples.remove(event.pointer);
+    final position = event.localPosition;
+    final nowUs = event.timeStamp.inMicroseconds;
+    final previous = _lastPointerSamples[event.pointer];
+    var speed = 0.0;
+    if (previous != null && nowUs > previous.timeUs) {
+      final elapsedSeconds = (nowUs - previous.timeUs) / 1000000.0;
+      final dx = position.dx - previous.x;
+      final dy = position.dy - previous.y;
+      speed = (math.sqrt(dx * dx + dy * dy) / elapsedSeconds).clamp(0.0, 10000.0).toDouble();
+    }
+    _lastPointerSamples[event.pointer] = (x:position.dx,y:position.dy,timeUs:nowUs);
     // A mouse has no hardware pressure; some desktop backends report zero.
     final rawPressure = event.kind == PointerDeviceKind.mouse
         ? 1.0
         : event.pressure.clamp(0.0, 1.0);
     return StrokePoint(
-      x: event.localPosition.dx,
-      y: event.localPosition.dy,
+      x: position.dx,
+      y: position.dy,
+      speed: speed,
       pressure: pressureCurve != null
           ? pressureCurve(rawPressure)
           : rawPressure,
@@ -55,6 +69,7 @@ class InputHandler {
   }) => palmRejectionEnabled && type == InputType.touch && _isStylusActive;
 
   void onPointerUp(PointerEvent event) {
+    _lastPointerSamples.remove(event.pointer);
     if (event.kind == PointerDeviceKind.stylus ||
         event.kind == PointerDeviceKind.invertedStylus) {
       _isStylusActive = false;
@@ -63,6 +78,7 @@ class InputHandler {
 
   void onStylusUp() {
     _isStylusActive = false;
+    _lastPointerSamples.clear();
   }
 
   bool shouldDraw(PointerEvent event, {required bool hasStylusSupport}) {

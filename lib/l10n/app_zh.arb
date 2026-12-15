@@ -4634,5 +4634,19 @@
     }
   },
   "communityPlazaMenuPremiumCheck": "查看合约状态",
-  "communityPlazaMenuMuteSettingsSub": "词语、标签和用户"
+  "communityPlazaMenuMuteSettingsSub": "词语、标签和用户",
+  "brushDynamicsTitle": "倾斜与绘画速度动态",
+  "brushDynamicsTiltSize": "笔倾斜对大小的影响",
+  "brushDynamicsTiltOpacity": "笔倾斜对不透明度的影响",
+  "brushDynamicsSpeedSize": "绘画速度对大小的影响",
+  "brushDynamicsSpeedOpacity": "绘画速度对不透明度的影响",
+  "brushDynamicsSpeedReference": "速度参考值",
+  "brushDualTitle": "双重笔刷",
+  "brushDualPath": "副笔尖图像",
+  "brushDualOff": "关闭",
+  "brushDualScale": "副笔尖缩放",
+  "brushDualAngle": "副笔尖角度",
+  "brushDualBlend": "副笔尖合成",
+  "brushStrokeBlendMode": "笔画混合模式",
+  "brushStrokeBlendModeHelp": "应用于普通笔刷笔画。水彩和油画仍使用各自的颜料混合方式。"
 }

@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../models/brush.dart';
+import '../../../models/brush_dynamics_settings.dart';
+import '../../../models/layer.dart';
+import '../../../utils/blend_mode_label.dart';
 import '../../../widgets/labeled_slider.dart';
 import '../../../widgets/menu_surface.dart';
 
@@ -292,6 +295,106 @@ class BrushTipSettings extends StatelessWidget {
             ),
           ),
         ],
+        const Divider(height: 16, indent: 16, endIndent: 16),
+        Padding(padding: _inset, child: Text(l.brushDynamicsTitle, style: Theme.of(context).textTheme.titleSmall)),
+        _number(l.brushDynamicsTiltSize, brush.dynamicsSettings.tiltSizeStrength.toDouble(), -100, 100,
+          (v) => onChanged(brush.copyWith(dynamicsSettings: brush.dynamicsSettings.copyWith(tiltSizeStrength: v.round())))),
+        _number(l.brushDynamicsTiltOpacity, brush.dynamicsSettings.tiltOpacityStrength.toDouble(), -100, 100,
+          (v) => onChanged(brush.copyWith(dynamicsSettings: brush.dynamicsSettings.copyWith(tiltOpacityStrength: v.round())))),
+        _number(l.brushDynamicsSpeedSize, brush.dynamicsSettings.speedSizeStrength.toDouble(), -100, 100,
+          (v) => onChanged(brush.copyWith(dynamicsSettings: brush.dynamicsSettings.copyWith(speedSizeStrength: v.round())))),
+        _number(l.brushDynamicsSpeedOpacity, brush.dynamicsSettings.speedOpacityStrength.toDouble(), -100, 100,
+          (v) => onChanged(brush.copyWith(dynamicsSettings: brush.dynamicsSettings.copyWith(speedOpacityStrength: v.round())))),
+        _number(l.brushDynamicsSpeedReference, brush.dynamicsSettings.speedReference, 100, 5000,
+          (v) => onChanged(brush.copyWith(dynamicsSettings: brush.dynamicsSettings.copyWith(speedReference: v))),
+          suffix: ' px/s'),
+        if (paths.length > 1) ...[
+          const Divider(height: 16, indent: 16, endIndent: 16),
+          Padding(padding: _inset, child: Text(l.brushDualTitle, style: Theme.of(context).textTheme.titleSmall)),
+          Padding(
+            padding: _inset,
+            child: MenuSurface(
+              child: DropdownButtonFormField<String?>(
+                key: const Key('brush-dual-path'),
+                initialValue: paths.contains(brush.dualBrushPath) ? brush.dualBrushPath : null,
+                isExpanded: true,
+                decoration: InputDecoration(labelText: l.brushDualPath),
+                items: [
+                  DropdownMenuItem<String?>(value: null, child: Text(l.brushDualOff)),
+                  for (final path in paths)
+                    DropdownMenuItem<String?>(
+                      value: path,
+                      child: Text(path.split('/').last, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ),
+                ],
+                onChanged: (value) => onChanged(brush.copyWith(
+                  dualBrushPath: value, clearDualBrush: value == null,
+                )),
+              ),
+            ),
+          ),
+          if (brush.dualBrushPath != null) ...[
+            _number(l.brushDualScale, brush.dualBrushScale, 0.1, 4,
+              (v) => onChanged(brush.copyWith(dualBrushScale: v)), suffix: '×'),
+            _number(l.brushDualAngle, brush.dualBrushAngle, -180, 180,
+              (v) => onChanged(brush.copyWith(dualBrushAngle: v)), suffix: '°'),
+            Padding(
+              padding: _inset,
+              child: MenuSurface(
+                child: DropdownButtonFormField<BrushDualBlendMode>(
+                  key: ValueKey('brush-dual-mode-${brush.dualBrushBlendMode.name}'),
+                  initialValue: brush.dualBrushBlendMode,
+                  isExpanded: true,
+                  decoration: InputDecoration(labelText: l.brushDualBlend),
+                  items: [
+                    for (final mode in BrushDualBlendMode.values)
+                      DropdownMenuItem(
+                        value: mode,
+                        child: Text(blendModeLabel(l, switch (mode) {
+                          BrushDualBlendMode.multiply => LayerBlendMode.multiply,
+                          BrushDualBlendMode.screen => LayerBlendMode.screen,
+                          BrushDualBlendMode.darken => LayerBlendMode.darken,
+                          BrushDualBlendMode.lighten => LayerBlendMode.lighten,
+                          BrushDualBlendMode.addition => LayerBlendMode.addition,
+                          BrushDualBlendMode.subtract => LayerBlendMode.subtract,
+                          BrushDualBlendMode.difference => LayerBlendMode.difference,
+                        })),
+                      ),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) onChanged(brush.copyWith(dualBrushBlendMode: value));
+                  },
+                ),
+              ),
+            ),
+          ],
+        ],
+        const Divider(height: 16, indent: 16, endIndent: 16),
+        Padding(
+          padding: _inset,
+          child: MenuSurface(
+            child: DropdownButtonFormField<LayerBlendMode>(
+              key: ValueKey('brush-stroke-blend-${brush.strokeBlendMode.name}'),
+              initialValue: brush.strokeBlendMode,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: l.brushStrokeBlendMode,
+                helperText: l.brushStrokeBlendModeHelp,
+                helperMaxLines: 3,
+              ),
+              items: [
+                for (final mode in LayerBlendMode.values)
+                  DropdownMenuItem(
+                    value: mode,
+                    child: Text(blendModeLabel(l, mode), maxLines: 2, overflow: TextOverflow.ellipsis),
+                  ),
+              ],
+              onChanged: (mode) {
+                if (mode != null) onChanged(brush.copyWith(strokeBlendMode: mode));
+              },
+            ),
+          ),
+        ),
       ],
     );
   }

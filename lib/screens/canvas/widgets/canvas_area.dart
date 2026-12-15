@@ -2109,6 +2109,7 @@ class CanvasAreaState extends State<CanvasArea> {
       tiltX: 0,
       tiltY: 0,
       inputType: raw.inputType,
+      speed: raw.speed,
     );
   }
 
@@ -5821,6 +5822,7 @@ class CanvasAreaState extends State<CanvasArea> {
       tiltX: _flipH ? -screen.tiltX : screen.tiltX,
       tiltY: _flipV ? -screen.tiltY : screen.tiltY,
       inputType: screen.inputType,
+      speed: screen.speed / _canvasToScreenScale,
     );
   }
 

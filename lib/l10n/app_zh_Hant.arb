@@ -4634,5 +4634,19 @@
     }
   },
   "communityPlazaMenuPremiumCheck": "查看合約狀態",
-  "communityPlazaMenuMuteSettingsSub": "詞語、標籤和使用者"
+  "communityPlazaMenuMuteSettingsSub": "詞語、標籤和使用者",
+  "brushDynamicsTitle": "傾斜與繪圖速度動態",
+  "brushDynamicsTiltSize": "筆傾斜對大小的影響",
+  "brushDynamicsTiltOpacity": "筆傾斜對不透明度的影響",
+  "brushDynamicsSpeedSize": "繪圖速度對大小的影響",
+  "brushDynamicsSpeedOpacity": "繪圖速度對不透明度的影響",
+  "brushDynamicsSpeedReference": "速度參考值",
+  "brushDualTitle": "雙重筆刷",
+  "brushDualPath": "副筆尖圖像",
+  "brushDualOff": "關閉",
+  "brushDualScale": "副筆尖縮放",
+  "brushDualAngle": "副筆尖角度",
+  "brushDualBlend": "副筆尖合成",
+  "brushStrokeBlendMode": "筆畫混合模式",
+  "brushStrokeBlendModeHelp": "套用於一般筆刷筆畫。水彩與油畫仍使用各自的顏料混合方式。"
 }

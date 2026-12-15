@@ -70,6 +70,32 @@ void blendRgbOver(
   out[2] = bb + (out[2] - bb) * w;
 }
 
+ 
+/// Composites a straight-RGB source over a premultiplied RGBA backdrop pixel.
+void blendPremultipliedPixel(
+  Uint8List pixels, int offset, int red, int green, int blue,
+  int sourceAlpha, LayerBlendMode mode, Float64List scratch,
+) {
+  if (sourceAlpha <= 0) return;
+  final backdropAlpha = pixels[offset + 3] / 255.0;
+  final sourceWeight = sourceAlpha / 255.0;
+  final backdropRed = backdropAlpha > 0 ? pixels[offset] / 255.0 / backdropAlpha : 0.0;
+  final backdropGreen = backdropAlpha > 0 ? pixels[offset + 1] / 255.0 / backdropAlpha : 0.0;
+  final backdropBlue = backdropAlpha > 0 ? pixels[offset + 2] / 255.0 / backdropAlpha : 0.0;
+  blendRgb(mode, backdropRed, backdropGreen, backdropBlue,
+    red.clamp(0,255)/255.0, green.clamp(0,255)/255.0, blue.clamp(0,255)/255.0, scratch);
+  int outputChannel(int channel, int source, double blended) {
+    final value = pixels[offset + channel] * (1-sourceWeight) +
+        source * sourceWeight * (1-backdropAlpha) +
+        blended * 255.0 * sourceWeight * backdropAlpha;
+    return value.round().clamp(0,255);
+  }
+  pixels[offset] = outputChannel(0,red,scratch[0]);
+  pixels[offset+1] = outputChannel(1,green,scratch[1]);
+  pixels[offset+2] = outputChannel(2,blue,scratch[2]);
+  pixels[offset+3] = ((sourceWeight + backdropAlpha*(1-sourceWeight))*255.0).round().clamp(0,255);
+}
+
 /// One channel of a separable blend mode (see [blendRgb]). The
 /// non-separable modes (hue, saturation, color, luminosity) are not
 /// per-channel; for them this returns the source.

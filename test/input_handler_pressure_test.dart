@@ -25,4 +25,27 @@ void main() {
     handler.classifyInput(pen);
     expect(handler.toStrokePoint(pen).pressure, closeTo(0.3, 1e-9));
   });
+  test('pointer speed is computed from timestamped pointer positions', () {
+    final handler = InputHandler();
+    const down = PointerDownEvent(
+      pointer: 7,
+      position: Offset(0, 0),
+      timeStamp: Duration(milliseconds: 100),
+      kind: PointerDeviceKind.stylus,
+    );
+    const move = PointerMoveEvent(
+      pointer: 7,
+      position: Offset(30, 40),
+      timeStamp: Duration(milliseconds: 120),
+      kind: PointerDeviceKind.stylus,
+    );
+    handler.classifyInput(down);
+    expect(handler.toStrokePoint(down).speed, 0);
+    handler.classifyInput(move);
+    expect(handler.toStrokePoint(move).speed, closeTo(2500, 0.01));
+    handler.onPointerUp(const PointerUpEvent(pointer: 7));
+    handler.classifyInput(move);
+    expect(handler.toStrokePoint(move).speed, 0);
+  });
+
 }

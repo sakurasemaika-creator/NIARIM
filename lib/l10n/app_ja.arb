@@ -8300,5 +8300,19 @@
     }
   },
   "communityPlazaMenuPremiumCheck": "契約状態を確認",
-  "communityPlazaMenuMuteSettingsSub": "ワード・タグ・ユーザー"
+  "communityPlazaMenuMuteSettingsSub": "ワード・タグ・ユーザー",
+  "brushDynamicsTitle": "傾き・描画速度による変化",
+  "brushDynamicsTiltSize": "ペンの傾きによるサイズ変化",
+  "brushDynamicsTiltOpacity": "ペンの傾きによる不透明度変化",
+  "brushDynamicsSpeedSize": "描画速度によるサイズ変化",
+  "brushDynamicsSpeedOpacity": "描画速度による不透明度変化",
+  "brushDynamicsSpeedReference": "速度変化の基準",
+  "brushDualTitle": "デュアルブラシ",
+  "brushDualPath": "副ブラシ画像",
+  "brushDualOff": "使用しない",
+  "brushDualScale": "副ブラシのサイズ",
+  "brushDualAngle": "副ブラシの角度",
+  "brushDualBlend": "副ブラシの合成",
+  "brushStrokeBlendMode": "ストロークの合成モード",
+  "brushStrokeBlendModeHelp": "通常のブラシ描画に適用します。水彩・油彩の混色はそれぞれの設定を優先します。"
 }

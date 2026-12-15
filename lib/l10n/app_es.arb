@@ -4634,5 +4634,19 @@
     }
   },
   "communityPlazaMenuPremiumCheck": "Consultar el estado del contrato",
-  "communityPlazaMenuMuteSettingsSub": "Palabras, etiquetas y usuarios"
+  "communityPlazaMenuMuteSettingsSub": "Palabras, etiquetas y usuarios",
+  "brushDynamicsTitle": "Dinámica de inclinación y velocidad",
+  "brushDynamicsTiltSize": "Respuesta del tamaño a la inclinación",
+  "brushDynamicsTiltOpacity": "Respuesta de la opacidad a la inclinación",
+  "brushDynamicsSpeedSize": "Respuesta del tamaño a la velocidad",
+  "brushDynamicsSpeedOpacity": "Respuesta de la opacidad a la velocidad",
+  "brushDynamicsSpeedReference": "Velocidad de referencia",
+  "brushDualTitle": "Pincel doble",
+  "brushDualPath": "Imagen de punta secundaria",
+  "brushDualOff": "Desactivado",
+  "brushDualScale": "Escala de la punta secundaria",
+  "brushDualAngle": "Ángulo de la punta secundaria",
+  "brushDualBlend": "Combinación de puntas",
+  "brushStrokeBlendMode": "Modo de fusión del trazo",
+  "brushStrokeBlendModeHelp": "Se aplica a los trazos normales. La acuarela y el óleo conservan su propia mezcla de pintura."
 }

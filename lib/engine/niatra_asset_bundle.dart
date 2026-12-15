@@ -36,6 +36,7 @@ class NiatraAssetBundle {
   static const _version = 1;
   static const _embeddedImageKey = 'embeddedImagePath';
   static const _embeddedImagesKey = 'embeddedImagePaths';
+  static const _embeddedSurfaceTextureKey = 'embeddedSurfaceTexturePath';
 
   /// 既存 [NiatraSerializer.export] が作ったZIPへカスタム画像を追加し、
   /// ブラシ／トーン／スタンプのJSONを各モデルの完全なtoJson()へ置き換える。
@@ -96,6 +97,15 @@ class NiatraAssetBundle {
             json['customImagePaths'] = <String>[];
           }
         }
+        await _embedImage(
+          output,
+          json,
+          sourcePath: model.surfaceTexturePath,
+          category: 'BrushSurfaces',
+          index: i,
+          pathKey: 'surfaceTexturePath',
+          embeddedPathKey: _embeddedSurfaceTextureKey,
+        );
         items.add(json);
       }
       data['brushes'] = items;
@@ -203,6 +213,7 @@ class NiatraAssetBundle {
         for (final raw in data.raw[key] as List? ?? const []) {
           final item = raw as Map<String, dynamic>;
           addReference(item[_embeddedImageKey]);
+          addReference(item[_embeddedSurfaceTextureKey]);
           for (final path in item[_embeddedImagesKey] as List? ?? const []) {
             addReference(path);
           }
@@ -285,6 +296,7 @@ class NiatraAssetBundle {
         written,
         used: {
           for (final b in brush.brushes) ...b.resolvedCustomImagePaths,
+          for (final b in brush.brushes) ?b.surfaceTexturePath,
           for (final t in tone.tones) ?t.texturePath,
           for (final s in stamp.stamps) ?s.imagePath,
           for (final p in autofillPresets?.presets ?? const <AutofillPreset>[])
@@ -344,6 +356,17 @@ class NiatraAssetBundle {
             );
             json['customImagePaths'] = <String>[];
           }
+          json['surfaceTexturePath'] = await _restoreImage(
+            data,
+            json,
+            basePath: basePath,
+            written: written,
+            category: 'BrushSurfaces',
+            stem: '${_fileStem(id)}_surface',
+            pathKey: 'surfaceTexturePath',
+            embeddedPathKey: _embeddedSurfaceTextureKey,
+            existingPath: existing?.surfaceTexturePath,
+          );
         }
         brushes.add(Brush.fromJson(json));
       }
@@ -601,6 +624,7 @@ class NiatraAssetBundle {
     required String category,
     required int index,
     required String pathKey,
+    String embeddedPathKey = _embeddedImageKey,
   }) async {
     if (sourcePath == null || sourcePath.isEmpty) return;
     try {
@@ -609,7 +633,7 @@ class NiatraAssetBundle {
       final ext = _safeExtension(sourcePath);
       final archivePath = 'CreativeAssets/$category/$index.$ext';
       archive.addFile(ArchiveFile(archivePath, bytes.length, bytes));
-      json[_embeddedImageKey] = archivePath;
+      json[embeddedPathKey] = archivePath;
       // 元端末の絶対パスを別端末へ持ち越さない。
       json[pathKey] = null;
     } on UnsupportedError {
@@ -628,8 +652,9 @@ class NiatraAssetBundle {
     required String stem,
     required String pathKey,
     String? existingPath,
+    String embeddedPathKey = _embeddedImageKey,
   }) async {
-    final embeddedPath = json[_embeddedImageKey] as String?;
+    final embeddedPath = json[embeddedPathKey] as String?;
     if (embeddedPath != null) {
       if (basePath == null) return null;
       final entry = data.archive.findFile(embeddedPath);
@@ -641,7 +666,10 @@ class NiatraAssetBundle {
       final (
         bytes,
         restoredExtension,
-      ) = category == 'Brushes' || category == 'Tones' || category == 'Stamps'
+      ) = category == 'Brushes' ||
+              category == 'BrushSurfaces' ||
+              category == 'Tones' ||
+              category == 'Stamps'
           ? await normalizeRestoredCreativeImage(source, extension)
           : (source, extension);
       return _writeOrReuse(

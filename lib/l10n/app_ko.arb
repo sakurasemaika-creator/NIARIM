@@ -4634,5 +4634,19 @@
     }
   },
   "communityPlazaMenuPremiumCheck": "계약 상태 확인",
-  "communityPlazaMenuMuteSettingsSub": "단어·태그·사용자"
+  "communityPlazaMenuMuteSettingsSub": "단어·태그·사용자",
+  "brushDynamicsTitle": "기울기 및 그리기 속도 반응",
+  "brushDynamicsTiltSize": "펜 기울기에 따른 크기 변화",
+  "brushDynamicsTiltOpacity": "펜 기울기에 따른 불투명도 변화",
+  "brushDynamicsSpeedSize": "그리기 속도에 따른 크기 변화",
+  "brushDynamicsSpeedOpacity": "그리기 속도에 따른 불투명도 변화",
+  "brushDynamicsSpeedReference": "속도 기준값",
+  "brushDualTitle": "듀얼 브러시",
+  "brushDualPath": "보조 브러시 이미지",
+  "brushDualOff": "사용 안 함",
+  "brushDualScale": "보조 브러시 크기",
+  "brushDualAngle": "보조 브러시 각도",
+  "brushDualBlend": "보조 브러시 합성",
+  "brushStrokeBlendMode": "스트로크 혼합 모드",
+  "brushStrokeBlendModeHelp": "일반 브러시 스트로크에 적용됩니다. 수채화와 유화는 자체 물감 혼합 방식을 유지합니다."
 }
