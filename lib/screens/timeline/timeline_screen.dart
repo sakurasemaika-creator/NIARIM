@@ -5654,17 +5654,27 @@ class _TimelineScreenState extends State<TimelineScreen> {
       // Manual scrolling remains untouched while the selected scene is
       // already close to the centre of the visible strip.
       if ((target - position.pixels).abs() < selectedWidth / 2) return;
-      // The measured widths above put the selected item in the cache
-      // region. Once it is built, use its real RenderObject bounds as a
-      // second pass: ChoiceChip padding, the sibling menu target and the
-      // warning hit area can differ slightly from the measured label width.
-      // This prevents Undo/Redo or a copied scene from leaving the preview on
-      // a scene whose chip is still clipped just beyond the strip.
+      final rowContext = _sceneTabRowKeys[sceneId]?.currentContext;
+      if (rowContext != null) {
+        // The selected row is already built (usually just clipped at an edge):
+        // use its actual bounds rather than estimating the chip's padding.
+        unawaited(
+          Scrollable.ensureVisible(
+            rowContext,
+            alignment: 0.5,
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+          ),
+        );
+        return;
+      }
+      // A scene far beyond the ListView cache is not built yet. Estimate its
+      // position to bring it into the cache, then correct with its real bounds.
       unawaited(
         _sceneTabsScrollController
             .animateTo(
               target,
-              duration: const Duration(milliseconds: 180),
+              duration: const Duration(milliseconds: 160),
               curve: Curves.easeOut,
             )
             .then((_) {
@@ -5674,13 +5684,13 @@ class _TimelineScreenState extends State<TimelineScreen> {
                     _isSceneCursorActive) {
                   return;
                 }
-                final rowContext = _sceneTabRowKeys[sceneId]?.currentContext;
-                if (rowContext == null) return;
+                final builtRow = _sceneTabRowKeys[sceneId]?.currentContext;
+                if (builtRow == null) return;
                 unawaited(
                   Scrollable.ensureVisible(
-                    rowContext,
+                    builtRow,
                     alignment: 0.5,
-                    duration: const Duration(milliseconds: 120),
+                    duration: const Duration(milliseconds: 80),
                     curve: Curves.easeOut,
                   ),
                 );
