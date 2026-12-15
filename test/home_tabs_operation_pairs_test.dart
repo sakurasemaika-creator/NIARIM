@@ -601,6 +601,60 @@ void main() {
     return result;
   }
 
+  /// The tab's own vertical list (not the TabBarView, not a chip row).
+  ScrollableState? tabList(_TCtx c) {
+    ScrollableState? main;
+    var best = -1.0;
+    for (final e in find.byType(Scrollable).evaluate()) {
+      if (e is! StatefulElement) continue;
+      final state = e.state;
+      if (state is! ScrollableState) continue;
+      final position = state.position;
+      if (position.axis != Axis.vertical ||
+          !position.hasContentDimensions) {
+        continue;
+      }
+      if (position.viewportDimension > best) {
+        best = position.viewportDimension;
+        main = state;
+      }
+    }
+    return main;
+  }
+
+  /// Every id the tab lists, gathered over the whole scroll extent. On a
+  /// narrow screen (or a long language) the header alone can push the
+  /// first rows below the fold and a lazy list builds only what is near
+  /// the viewport, so reading the built rows once reads an empty or
+  /// partial tab. The filter chips the expectation reads live in that
+  /// header too, so the gathering starts (and ends) at the top.
+  Future<Set<String>> collectShownIds(_TCtx c, int tab) async {
+    final ids = <String>{};
+    final list = tabList(c);
+    if (list == null) return shownIds(c, tab);
+    final position = list.position;
+    position.jumpTo(0);
+    await settle(c, 1);
+    ids.addAll(shownIds(c, tab));
+    for (var i = 0; i < 40; i++) {
+      if (!position.hasContentDimensions ||
+          position.pixels >= position.maxScrollExtent - 1) {
+        break;
+      }
+      final next = position.pixels + position.viewportDimension * 0.75;
+      position.jumpTo(
+        next > position.maxScrollExtent ? position.maxScrollExtent : next,
+      );
+      await settle(c, 1);
+      ids.addAll(shownIds(c, tab));
+    }
+    if (position.hasContentDimensions && position.pixels != 0) {
+      position.jumpTo(0);
+      await settle(c, 1);
+    }
+    return ids;
+  }
+
   /// The tab [tab] shows what the data says (waiting a little for a list
   /// that reads the files again).
   Future<void> expectTabShown(_TCtx c, int tab, String when) async {
@@ -618,9 +672,10 @@ void main() {
       3 => expectedTrash(c),
       _ => Future.value(null),
     };
+    await waitLoaded(c);
+    var have = await collectShownIds(c, tab);
     var want = await expected();
     if (want == null) return;
-    var have = shownIds(c, tab);
     if (Platform.environment['PAIRS_DEBUG'] != null) {
       c.log.add(
         '(tab $tab: want ${want.map((id) => _describe(c, id)).toList()} have ${have.map((id) => _describe(c, id)).toList()})',
@@ -628,8 +683,9 @@ void main() {
     }
     for (var i = 0; i < 25 && !_setEq(want!, have); i++) {
       await settle(c, 1);
+      have = await collectShownIds(c, tab);
       want = await expected();
-      have = shownIds(c, tab);
+      if (want == null) return;
     }
     if (want != null && !_setEq(want, have)) {
       String names(Iterable<String> ids) =>
@@ -641,7 +697,7 @@ void main() {
     }
   }
 
-  void expectSelection(_TCtx c, String when) {
+  Future<void> expectSelection(_TCtx c, String when) async {
     final s = scope(c);
     if (s == null) return;
     if (!s.active) {
@@ -652,7 +708,7 @@ void main() {
     }
     final tab = currentTab(c);
     if (tab != null && tab != 0) {
-      final shown = shownIds(c, tab);
+      final shown = await collectShownIds(c, tab);
       final hidden = s.selectedIds.difference(shown);
       if (hidden.isNotEmpty) {
         c.problem(
@@ -693,7 +749,7 @@ void main() {
     if (!c.onHome) return;
     final tab = currentTab(c);
     if (tab != null) await expectTabShown(c, tab, when);
-    expectSelection(c, when);
+    await expectSelection(c, when);
   }
 
   void expectNothingLost(_TCtx c, Map<String, String> start, String when) {
@@ -2053,8 +2109,14 @@ Future<void> _pasteHere(_TCtx c) async {
         }
       case 'workFolder' when tab == 1 && clips != null:
         final made = c.works.folders.length - folderCount;
+        // The copy mark is localised (" (copy)", "（副本）", …): the new
+        // folder's name starts with the copied folder's name, whatever
+        // mark follows it.
         final named = c.works.folders.where(
-          (f) => f.id != clips.id && f.name.startsWith('${clips.name} ('),
+          (f) =>
+              f.id != clips.id &&
+              f.name != clips.name &&
+              f.name.startsWith(clips.name),
         );
         if (made != 1 || named.isEmpty) {
           c.problem(
