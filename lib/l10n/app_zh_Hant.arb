@@ -4650,5 +4650,11 @@
   "brushRandomSaturationJitterLabel": "飽和度抖動",
   "brushRandomBrightnessJitterLabel": "亮度抖動",
   "brushPressureResponseCurveLabel": "筆壓反應曲線",
-  "brushPressureResponseCurveHint": "拖曳中間的三個控制點，調整筆刷對筆壓的反應。"
+  "brushPressureResponseCurveHint": "拖曳中間的三個控制點，調整筆刷對筆壓的反應。",
+  "brushSurfaceTextureTitle": "表面材質",
+  "brushSurfaceTextureHelp": "使用灰階圖片作為紙張紋理。較暗區域會減少墨跡，白色區域保留所選顏色。",
+  "brushSurfaceTextureAddButton": "新增材質圖片",
+  "brushSurfaceTextureRemoveButton": "移除材質",
+  "brushSurfaceTextureStrengthLabel": "材質強度",
+  "brushSurfaceTextureScaleLabel": "材質縮放"
 }
