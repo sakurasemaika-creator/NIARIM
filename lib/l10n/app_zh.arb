@@ -4648,5 +4648,7 @@
   "brushRandomPositionYLabel": "垂直位置抖动",
   "brushRandomHueJitterLabel": "色相抖动",
   "brushRandomSaturationJitterLabel": "饱和度抖动",
-  "brushRandomBrightnessJitterLabel": "亮度抖动"
+  "brushRandomBrightnessJitterLabel": "亮度抖动",
+  "brushPressureResponseCurveLabel": "压感响应曲线",
+  "brushPressureResponseCurveHint": "拖动中间的三个控制点，调整画笔对压力的响应。"
 }
