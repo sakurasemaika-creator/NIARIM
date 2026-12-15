@@ -7,7 +7,7 @@ vi.mock("../src/lib/dynamo", async (original) => ({
   ddb: { send },
 }));
 import {
-  PLAYBACK_COUNTS_WRITE_INTERVAL_MS, clearPlaybackStatusCacheForTest, getPlaybackStatus,
+  clearPlaybackStatusCacheForTest, getPlaybackStatus,
 } from "../src/api/routes/worksPlaybackStatus";
 
 const body = (reply: any) => JSON.parse(reply.body ?? "{}");
@@ -158,7 +158,10 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 const updates = () =>
   send.mock.calls
@@ -406,7 +409,7 @@ describe("playback-status on-open statistics refresh", () => {
   });
 });
 
-describe("playback-status on-open writes are limited", () => {
+describe("playback-status on-open writes", () => {
   const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
   // Only the work's own writes (the quota budget also writes now and then).
   const updates = () =>
@@ -419,25 +422,16 @@ describe("playback-status on-open writes are limited", () => {
     statistics,
   });
 
-  it("does not save counts that keep changing more often than the interval", async () => {
-    // A popular work: every open sees a higher view count.
+  it("saves changed counts immediately even when the previous save was only minutes ago", async () => {
     currentWork = makeWork({ lastFetchedAt: minutesAgo(3) });
-    for (const views of ["101", "102", "103"]) {
-      clearPlaybackStatusCacheForTest();
-      answer({ viewCount: views, likeCount: "5", commentCount: "2" });
-      const res = await getPlaybackStatus("abcdefghijk");
-      // The screen still gets the fresh count.
-      expect(body(res).viewCount).toBe(Number(views));
-    }
-    expect(updates()).toHaveLength(0);
-  });
-
-  it("saves changed counts once the interval has passed", async () => {
-    currentWork = makeWork({ lastFetchedAt: new Date(Date.now() - PLAYBACK_COUNTS_WRITE_INTERVAL_MS - 1_000).toISOString() });
-    answer({ viewCount: "150", likeCount: "5", commentCount: "2" });
-    await getPlaybackStatus("abcdefghijk");
+    answer({ viewCount: "101", likeCount: "5", commentCount: "2" });
+    const res = await getPlaybackStatus("abcdefghijk");
+    expect(body(res).viewCount).toBe(101);
     expect(updates()).toHaveLength(1);
-    expect(updates()[0].input.ExpressionAttributeValues).toMatchObject({ ":views": 150 });
+    expect(updates()[0].input.ExpressionAttributeValues).toMatchObject({ ":views": 101 });
+    expect(updates()[0].input.ConditionExpression).toContain(
+      "lastFetchedAt < :observedAt",
+    );
   });
 
   it("does not write for counts YouTube does not return (hidden likes, no view count)", async () => {
@@ -470,20 +464,36 @@ describe("playback-status on-open writes are limited", () => {
     currentWork = makeWork({ lastFetchedAt: seen });
     answer({ viewCount: "150", likeCount: "5", commentCount: "2" });
     await getPlaybackStatus("abcdefghijk");
-    expect(updates()[0].input.ConditionExpression).toBe("itemType = :type AND lastFetchedAt = :seen");
-    expect(updates()[0].input.ExpressionAttributeValues).toMatchObject({ ":seen": seen });
+    expect(updates()[0].input.ConditionExpression).toContain(
+      "lastFetchedAt < :observedAt",
+    );
+    expect(Date.parse(updates()[0].input.ExpressionAttributeValues[":observedAt"] as string))
+      .toBeGreaterThan(Date.parse(seen));
   });
 
-  it("two instances with different cached answers do not take turns writing", async () => {
-    // Instance A saved 105 a moment ago; instance B still holds an answer
-    // of 100 for a few minutes. B's opens see a change but do not write.
-    currentWork = makeWork({ viewCount: 105, lastFetchedAt: minutesAgo(0.5) });
-    for (let open = 0; open < 3; open++) {
-      clearPlaybackStatusCacheForTest();
-      answer({ viewCount: "100", likeCount: "5", commentCount: "2" });
-      await getPlaybackStatus("abcdefghijk");
-    }
+  it("does not let a five-minute cached answer overwrite newer stored counts", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const start = new Date("2026-12-15T00:00:00.000Z");
+    vi.setSystemTime(start);
+    currentWork = makeWork({
+      viewCount: 100,
+      lastFetchedAt: new Date(start.getTime() - 60_000).toISOString(),
+    });
+    // Populate this Lambda's cache with the older observation.
+    answer({ viewCount: "100", likeCount: "5", commentCount: "2" });
+    await getPlaybackStatus("abcdefghijk");
     expect(updates()).toHaveLength(0);
+
+    // Simulate another Lambda saving a later observation while this one still
+    // has the five-minute cache.
+    vi.setSystemTime(new Date(start.getTime() + 60_000));
+    currentWork = makeWork({
+      viewCount: 105,
+      lastFetchedAt: new Date(start.getTime() + 30_000).toISOString(),
+    });
+    const res = await getPlaybackStatus("abcdefghijk");
+    expect(updates()).toHaveLength(0);
+    expect(body(res).viewCount).toBe(105);
   });
 
   it("ignores a write another instance won (the condition failed)", async () => {
