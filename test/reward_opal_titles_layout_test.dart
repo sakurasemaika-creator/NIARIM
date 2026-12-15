@@ -70,7 +70,11 @@ class _OpalMember extends PremiumService {
   @override
   DateTime? get activeCoinPremiumExpiry => until;
   @override
-  void applyServerCoinPremiumExpiry(DateTime? expiresAt, {String? accountId}) {}
+  void applyServerCoinPremiumExpiry(
+    DateTime? expiresAt, {
+    String? accountId,
+    DateTime? startsAt,
+  }) {}
 }
 
 http.Response _json(Object data) => http.Response(

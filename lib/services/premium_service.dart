@@ -331,10 +331,18 @@ class PremiumService extends ChangeNotifier {
   // Only the authenticated backend may provide coin-purchased Premium.
   // The last verified answer is kept to its end on this device.
   DateTime? _serverCoinPremiumExpiresAt;
+  // When the current coin Premium run starts (in the future while it
+  // waits behind what covers it); null for runs that already started
+  // before starts were recorded.
+  DateTime? _serverCoinPremiumStartsAt;
   String? _serverCoinPremiumOwnerId;
   Timer? _coinPremiumExpiryTimer;
   // Single benefits from the server, for one account, each to its end.
   final Map<String, DateTime> _serverCoinBenefitExpiries = {};
+  // Start of each benefit's current run, when the server gave one: a
+  // benefit bought while a covering one runs waits until that ends,
+  // and must not unlock anything before its own start.
+  final Map<String, DateTime> _serverCoinBenefitStarts = {};
   String? _serverCoinBenefitOwner;
   GoogleAuthService? _boundGoogleAuth;
   String? _lastGoogleAccountId;
@@ -395,9 +403,11 @@ class PremiumService extends ChangeNotifier {
   void _forgetAllRights() {
     _coinPremiumExpiryTimer?.cancel();
     _serverCoinPremiumExpiresAt = null;
+    _serverCoinPremiumStartsAt = null;
     _serverCoinPremiumOwnerId = null;
     _coinFeatureExpiryTimer?.cancel();
     _serverCoinBenefitExpiries.clear();
+    _serverCoinBenefitStarts.clear();
     _serverCoinBenefitOwner = null;
     _invalidatePlayPremium(forget: false);
     _savedAccount = null;
@@ -406,13 +416,46 @@ class PremiumService extends ChangeNotifier {
 
   bool get hasCoinPremium {
     final expiresAt = _serverCoinPremiumExpiresAt;
-    if (expiresAt == null || !expiresAt.isAfter(DateTime.now())) return false;
+    final now = DateTime.now();
+    if (expiresAt == null || !expiresAt.isAfter(now)) return false;
+    final startsAt = _serverCoinPremiumStartsAt;
+    if (startsAt != null && startsAt.isAfter(now)) return false;
     final account = _entitledAccountId;
     return account != null && _serverCoinPremiumOwnerId == account;
   }
 
+  void _scheduleCoinPremiumTimer() {
+    _coinPremiumExpiryTimer?.cancel();
+    final expiresAt = _serverCoinPremiumExpiresAt;
+    if (expiresAt == null) return;
+    final now = DateTime.now();
+    final startsAt = _serverCoinPremiumStartsAt;
+    // Wake at the start (a waiting run turns on by itself) and at the
+    // end (it turns off), whichever comes first.
+    final wake = startsAt != null && startsAt.isAfter(now)
+        ? startsAt
+        : expiresAt;
+    if (!wake.isAfter(now)) return;
+    _coinPremiumExpiryTimer = Timer(wake.difference(now), () {
+      if (_serverCoinPremiumExpiresAt != null &&
+          !_serverCoinPremiumExpiresAt!.isAfter(DateTime.now())) {
+        _serverCoinPremiumExpiresAt = null;
+        _serverCoinPremiumStartsAt = null;
+        _serverCoinPremiumOwnerId = null;
+        _saveVerified();
+      } else {
+        _scheduleCoinPremiumTimer();
+      }
+      notifyListeners();
+    });
+  }
+
   /// Only an account-matched, authenticated API response may update expiry.
-  void applyServerCoinPremiumExpiry(DateTime? expiresAt, {String? accountId}) {
+  void applyServerCoinPremiumExpiry(
+    DateTime? expiresAt, {
+    String? accountId,
+    DateTime? startsAt,
+  }) {
     final auth = _boundGoogleAuth;
     // A full Premium grant must never be installed without a bound,
     // authenticated owner, even if a caller passes a future expiry.
@@ -425,17 +468,13 @@ class PremiumService extends ChangeNotifier {
     // A server answer for another account than the signed-in one is not
     // this account's (a slow request after switching).
     if (accountId != null && auth?.account?.id != accountId) return;
-    _coinPremiumExpiryTimer?.cancel();
     _serverCoinPremiumExpiresAt = expiresAt;
+    _serverCoinPremiumStartsAt =
+        expiresAt == null || startsAt == null || !startsAt.isBefore(expiresAt)
+        ? null
+        : startsAt;
     _serverCoinPremiumOwnerId = expiresAt == null ? null : accountId;
-    if (expiresAt != null && expiresAt.isAfter(DateTime.now())) {
-      _coinPremiumExpiryTimer = Timer(expiresAt.difference(DateTime.now()), () {
-        _serverCoinPremiumExpiresAt = null;
-        _serverCoinPremiumOwnerId = null;
-        _saveVerified();
-        notifyListeners();
-      });
-    }
+    _scheduleCoinPremiumTimer();
     if (accountId != null) _savedAccount = accountId;
     _saveVerified();
     notifyListeners();
@@ -465,6 +504,7 @@ class PremiumService extends ChangeNotifier {
   }) {
     if (_boundGoogleAuth?.account?.id != accountId) return;
     _serverCoinBenefitExpiries.clear();
+    _serverCoinBenefitStarts.clear();
     _serverCoinBenefitOwner = accountId;
     final now = DateTime.now();
     for (final row in entitlements ?? const <dynamic>[]) {
@@ -480,6 +520,12 @@ class PremiumService extends ChangeNotifier {
       _serverCoinBenefitExpiries[name] = DateTime.fromMillisecondsSinceEpoch(
         millis,
       );
+      final since = row['activeSinceEpochMs'];
+      if (since is int && since < millis) {
+        _serverCoinBenefitStarts[name] = DateTime.fromMillisecondsSinceEpoch(
+          since,
+        );
+      }
     }
     _scheduleCoinFeatureExpiry();
     _savedAccount = accountId;
@@ -490,13 +536,19 @@ class PremiumService extends ChangeNotifier {
   void _scheduleCoinFeatureExpiry() {
     _coinFeatureExpiryTimer?.cancel();
     final now = DateTime.now();
-    final next = _serverCoinBenefitExpiries.values
-        .where((date) => date.isAfter(now))
-        .fold<DateTime?>(
-          null,
-          (earliest, date) =>
-              earliest == null || date.isBefore(earliest) ? date : earliest,
-        );
+    // Wake at the next start as well as the next end, so a waiting
+    // benefit turns on at its start without a reload.
+    final next =
+        [
+              ..._serverCoinBenefitExpiries.values,
+              ..._serverCoinBenefitStarts.values,
+            ]
+            .where((date) => date.isAfter(now))
+            .fold<DateTime?>(
+              null,
+              (earliest, date) =>
+                  earliest == null || date.isBefore(earliest) ? date : earliest,
+            );
     if (next == null) return;
     _coinFeatureExpiryTimer = Timer(next.difference(now), () {
       _scheduleCoinFeatureExpiry();
@@ -511,7 +563,10 @@ class PremiumService extends ChangeNotifier {
     final account = _entitledAccountId;
     if (account == null || account != _serverCoinBenefitOwner) return false;
     final expiry = _serverCoinBenefitExpiries[benefit];
-    return expiry != null && DateTime.now().isBefore(expiry);
+    if (expiry == null) return false;
+    final now = DateTime.now();
+    final start = _serverCoinBenefitStarts[benefit];
+    return (start == null || !start.isAfter(now)) && now.isBefore(expiry);
   }
 
   // ---- リリース記念キャンペーン（所有者の決定、2026-12-07） ----
@@ -693,6 +748,12 @@ class PremiumService extends ChangeNotifier {
         for (final e in _serverCoinBenefitExpiries.entries)
           if (e.value.isAfter(now)) e.key: e.value.millisecondsSinceEpoch,
     };
+    final benefitStarts = {
+      if (_serverCoinBenefitOwner == account)
+        for (final e in _serverCoinBenefitStarts.entries)
+          if (benefits.containsKey(e.key))
+            e.key: e.value.millisecondsSinceEpoch,
+    };
     final keep =
         account != null &&
         (play != null ||
@@ -704,7 +765,13 @@ class PremiumService extends ChangeNotifier {
             'play': ?play,
             if (coin != null && coin.isAfter(now))
               'coinPremium': coin.millisecondsSinceEpoch,
+            if (coin != null &&
+                coin.isAfter(now) &&
+                _serverCoinPremiumStartsAt != null)
+              'coinPremiumStartsAt':
+                  _serverCoinPremiumStartsAt!.millisecondsSinceEpoch,
             'benefits': benefits,
+            if (benefitStarts.isNotEmpty) 'benefitStarts': benefitStarts,
           })
         : null;
     _savedWrites = _savedWrites.then((_) async {
@@ -761,15 +828,12 @@ class PremiumService extends ChangeNotifier {
     final coin = saved['coinPremium'];
     if (coin is int && coin > now) {
       _serverCoinPremiumExpiresAt = DateTime.fromMillisecondsSinceEpoch(coin);
+      final coinStart = saved['coinPremiumStartsAt'];
+      _serverCoinPremiumStartsAt = coinStart is int && coinStart < coin
+          ? DateTime.fromMillisecondsSinceEpoch(coinStart)
+          : null;
       _serverCoinPremiumOwnerId = account;
-      _coinPremiumExpiryTimer = Timer(
-        _serverCoinPremiumExpiresAt!.difference(DateTime.now()),
-        () {
-          _serverCoinPremiumExpiresAt = null;
-          _serverCoinPremiumOwnerId = null;
-          notifyListeners();
-        },
-      );
+      _scheduleCoinPremiumTimer();
     }
     final benefits = saved['benefits'];
     if (benefits is Map) {
@@ -780,6 +844,19 @@ class PremiumService extends ChangeNotifier {
             (e.value as int) > now) {
           _serverCoinBenefitExpiries[e.key as String] =
               DateTime.fromMillisecondsSinceEpoch(e.value as int);
+        }
+      }
+      final starts = saved['benefitStarts'];
+      if (starts is Map) {
+        for (final e in starts.entries) {
+          final expiry = _serverCoinBenefitExpiries[e.key];
+          if (e.key is String &&
+              expiry != null &&
+              e.value is int &&
+              (e.value as int) < expiry.millisecondsSinceEpoch) {
+            _serverCoinBenefitStarts[e.key as String] =
+                DateTime.fromMillisecondsSinceEpoch(e.value as int);
+          }
         }
       }
       if (_serverCoinBenefitExpiries.isNotEmpty) {

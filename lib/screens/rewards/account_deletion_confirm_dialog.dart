@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/signal_colors.dart';
 import '../../l10n/app_localizations.dart';
+import '../../services/google_auth_service.dart';
 import '../../widgets/app_toast_messenger.dart';
 import '../../widgets/icon_notice.dart';
 import '../../widgets/keep_together_text.dart';
@@ -15,7 +17,12 @@ import '../settings/widgets/erase_all_dialog.dart';
 /// ページを開く（削除そのものはサイト側の手続き）。`true`で閉じたら
 /// 手続きページを開いてよい。
 class AccountDeletionConfirmDialog extends StatefulWidget {
-  const AccountDeletionConfirmDialog({super.key});
+  const AccountDeletionConfirmDialog({super.key, this.owner});
+
+  /// The account whose deletion is being confirmed: the dialog closes
+  /// if another one signs in, so the typed word can never confirm the
+  /// deletion procedure for the account switched to.
+  final String? owner;
 
   /// 削除のボタン（`FilledButton`）のキー。
   static const confirmKey = Key('accountDeletionConfirm');
@@ -32,6 +39,19 @@ class _AccountDeletionConfirmDialogState
     extends State<AccountDeletionConfirmDialog> {
   final _controller = TextEditingController();
   bool _closing = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final owner = widget.owner;
+    if (owner == null || _closing) return;
+    if (context.watch<GoogleAuthService>().account?.id != owner) {
+      _closing = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Navigator.of(context).pop(false);
+      });
+    }
+  }
 
   @override
   void dispose() {

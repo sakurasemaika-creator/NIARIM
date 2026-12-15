@@ -59,7 +59,11 @@ class _Member extends PremiumService {
   @override
   DateTime? get activeCoinPremiumExpiry => coinUntil;
   @override
-  void applyServerCoinPremiumExpiry(DateTime? expiresAt, {String? accountId}) {}
+  void applyServerCoinPremiumExpiry(
+    DateTime? expiresAt, {
+    String? accountId,
+    DateTime? startsAt,
+  }) {}
 }
 
 /// Google Playの会員ではなく、オパールで交換した全機能だけを利用中の状態
@@ -74,7 +78,11 @@ class _OpalOnlyMember extends PremiumService {
   @override
   DateTime? get activeCoinPremiumExpiry => opalUntil;
   @override
-  void applyServerCoinPremiumExpiry(DateTime? expiresAt, {String? accountId}) {}
+  void applyServerCoinPremiumExpiry(
+    DateTime? expiresAt, {
+    String? accountId,
+    DateTime? startsAt,
+  }) {}
 }
 
 http.Response _json(Object data) => http.Response(

@@ -73,7 +73,13 @@ class RewardUnlockScreen extends StatefulWidget {
 }
 
 class _RewardUnlockScreenState extends State<RewardUnlockScreen>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, AutomaticKeepAliveClientMixin {
+  // Inside the tab hub the page stays alive across tab switches: an
+  // exchange whose quote is loading when the user looks at another tab
+  // must still reach its confirmation, instead of the state being
+  // disposed and the operation vanishing without a word.
+  @override
+  bool get wantKeepAlive => widget.embedded;
   static const _defaultDuration = CoinUnlockDuration(1, CoinDurationUnit.hour);
   CoinUnlockDuration _duration = _defaultDuration;
   final Set<CoinUnlockTarget> _selected = {};
@@ -84,6 +90,7 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
   SharedPreferences? _prefs;
   TabController? _tabs;
   final _restoreFocus = FocusNode(debugLabel: 'rewardRestoreLastCombination');
+  final _scroll = ScrollController();
   final _durationFocus = FocusNode(debugLabel: 'rewardDuration');
   GoogleAuthService? _authService;
   String? _lastAccountId;
@@ -292,7 +299,14 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
   /// with nothing chosen (what was chosen stays as the last combination).
   void _onTabChanged() {
     final tabs = _tabs;
-    if (!mounted || tabs == null || tabs.index == widget.tabIndex) return;
+    if (!mounted || tabs == null) return;
+    if (tabs.index == widget.tabIndex) {
+      // Back on this tab: the wallet may have moved while another tab
+      // was shown (a mission or ad credit), so read it again.
+      final id = _lastAccountId;
+      if (id != null && !_redeemBusy) _loadWallet(id);
+      return;
+    }
     if (_redeemBusy) return;
     if (SchedulerBinding.instance.schedulerPhase ==
         SchedulerPhase.persistentCallbacks) {
@@ -300,6 +314,9 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
       return;
     }
     _rememberChoice();
+    // The page is kept alive in the tab hub now, so starting again
+    // also means back at the top (the restore button lives there).
+    if (_scroll.hasClients) _scroll.jumpTo(0);
     if (_selected.isEmpty && _sameDuration(_duration, _defaultDuration)) {
       return;
     }
@@ -378,6 +395,7 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
       if (!isCurrent()) return;
       setState(() => _rewardState = state);
       DateTime? activeCoinPremium;
+      DateTime? activeCoinPremiumSince;
       for (final row in (state['entitlements'] as List? ?? const [])) {
         if (row is Map &&
             row['feature'] == 'fullPremium' &&
@@ -386,12 +404,17 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
           final ms = (row['expiresAtEpochMs'] as num).toInt();
           if (ms > DateTime.now().millisecondsSinceEpoch) {
             activeCoinPremium = DateTime.fromMillisecondsSinceEpoch(ms);
+            final since = row['activeSinceEpochMs'];
+            activeCoinPremiumSince = since is num
+                ? DateTime.fromMillisecondsSinceEpoch(since.toInt())
+                : null;
           }
         }
       }
       premium.applyServerCoinPremiumExpiry(
         activeCoinPremium,
         accountId: accountId,
+        startsAt: activeCoinPremiumSince,
       );
       premium.applyServerCoinBenefitEntitlements(
         state['entitlements'] as List<dynamic>?,
@@ -988,6 +1011,7 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
     _authService?.removeListener(_onAccountChanged);
     opalWalletRevision.removeListener(_onWalletCredited);
     _restoreFocus.dispose();
+    _scroll.dispose();
     _durationFocus.dispose();
     super.dispose();
   }
@@ -1715,6 +1739,7 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final t = RewardUnlockLabels.of(context);
     final l10n = AppLocalizations.of(context)!;
     final quote = _quote();
@@ -1780,6 +1805,7 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
       body: desktopCentered(
         context,
         ListView(
+          controller: _scroll,
           padding: const EdgeInsets.all(16),
           children: [
             // 交換のタブの見出しはタブ・画面の名前と同じなので出さない。

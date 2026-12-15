@@ -47,6 +47,7 @@ class _MembershipBenefitsScreenState extends State<MembershipBenefitsScreen> {
     // Refresh coin-purchased Premium from the authenticated entitlement list,
     // even if the user has never opened the separate exchange screen.
     DateTime? activeUntil;
+    DateTime? activeSince;
     for (final row in (result['entitlements'] as List? ?? const [])) {
       if (row is! Map ||
           row['feature'] != 'fullPremium' ||
@@ -57,10 +58,20 @@ class _MembershipBenefitsScreenState extends State<MembershipBenefitsScreen> {
       final date = DateTime.fromMillisecondsSinceEpoch(
         (row['expiresAtEpochMs'] as num).toInt(),
       );
-      if (date.isAfter(DateTime.now())) activeUntil = date;
+      if (date.isAfter(DateTime.now())) {
+        activeUntil = date;
+        final since = row['activeSinceEpochMs'];
+        activeSince = since is num
+            ? DateTime.fromMillisecondsSinceEpoch(since.toInt())
+            : null;
+      }
     }
     final premium = context.read<PremiumService>();
-    premium.applyServerCoinPremiumExpiry(activeUntil, accountId: owner);
+    premium.applyServerCoinPremiumExpiry(
+      activeUntil,
+      accountId: owner,
+      startsAt: activeSince,
+    );
     // The single benefits too, like the exchange screen: listing them
     // here without applying them left the features themselves stale
     // until another screen happened to refresh them.
@@ -364,12 +375,17 @@ class _MembershipBenefitsScreenState extends State<MembershipBenefitsScreen> {
                           _accountActionBusy = true;
                           setState(() {});
                           try {
+                            final deletionOwner = _owner;
                             final confirmed = await showDialog<bool>(
                               context: context,
-                              builder: (_) =>
-                                  const AccountDeletionConfirmDialog(),
+                              builder: (_) => AccountDeletionConfirmDialog(
+                                owner: deletionOwner,
+                              ),
                             );
-                            if (confirmed == true && context.mounted) {
+                            if (confirmed == true &&
+                                context.mounted &&
+                                context.read<GoogleAuthService>().account?.id ==
+                                    deletionOwner) {
                               await openAccountDeletionPage(context);
                             }
                           } finally {

@@ -103,7 +103,7 @@ Future<int?> showOpalCouponDialog(
   final owner = context.read<GoogleAuthService>().account?.id;
   final result = await showDialog<Map<String, dynamic>>(
     context: context,
-    builder: (_) => OpalCouponDialog(api: api, offer: offer),
+    builder: (_) => OpalCouponDialog(api: api, offer: offer, owner: owner),
   );
   if (result == null) return null;
   opalWalletRevision.value++;
@@ -158,9 +158,19 @@ Future<void> maybeOfferOpalCouponAfterSignIn(BuildContext context) async {
 /// Coupon code entry. Enter submits; a second press while sending does
 /// nothing; a retry after a lost response reuses the same request id.
 class OpalCouponDialog extends StatefulWidget {
-  const OpalCouponDialog({super.key, required this.api, this.offer = false});
+  const OpalCouponDialog({
+    super.key,
+    required this.api,
+    this.offer = false,
+    this.owner,
+  });
 
   final CommunityApi api;
+
+  /// The account the dialog was opened for: it closes if another one
+  /// signs in, so a code typed for one account is never submitted to
+  /// (and credited to) the account switched to.
+  final String? owner;
 
   /// The once-only offer after the first sign-in (different title, "Later").
   final bool offer;
@@ -172,6 +182,21 @@ class OpalCouponDialog extends StatefulWidget {
 class _OpalCouponDialogState extends State<OpalCouponDialog> {
   final _controller = TextEditingController();
   bool _busy = false;
+  bool _closing = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final owner = widget.owner;
+    if (owner == null || _closing) return;
+    if (context.watch<GoogleAuthService>().account?.id != owner) {
+      _closing = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Navigator.of(context).pop();
+      });
+    }
+  }
+
   String? _error;
   String? _pendingCode;
   String? _pendingRequestId;
@@ -207,7 +232,8 @@ class _OpalCouponDialogState extends State<OpalCouponDialog> {
       _error = null;
     });
     final auth = context.read<GoogleAuthService>();
-    final owner = auth.account?.id;
+    final owner = widget.owner ?? auth.account?.id;
+    if (auth.account?.id != owner) return;
     final requestId = _pendingRequestId!;
     Future<Map<String, dynamic>> redeem() {
       // The request carries the signed-in account's token, taken when
@@ -475,16 +501,55 @@ class _OpalPresentBoxScreenState extends State<OpalPresentBoxScreen> {
   bool _loading = true;
   bool _failed = false;
   final Set<String> _claiming = {};
+  GoogleAuthService? _auth;
+  String? _owner;
+  int _loadRequest = 0;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _auth = context.read<GoogleAuthService>()..addListener(_onAccount);
+      _owner = _auth?.account?.id;
+      _load();
+    });
+  }
+
+  @override
+  void dispose() {
+    _auth?.removeListener(_onAccount);
+    super.dispose();
+  }
+
+  /// The presents listed are the signed-in account's own: when another
+  /// account signs in, the previous one's titles and deadlines leave
+  /// at once and the box is read again for whoever is signed in now
+  /// (claiming a listed present would otherwise send the previous
+  /// account's present id with the new account's token).
+  void _onAccount() {
+    final id = _auth?.account?.id;
+    if (id == _owner) return;
+    _owner = id;
+    _loadRequest++;
+    setState(() {
+      _inbox = null;
+      _claiming.clear();
+      _failed = false;
+      _loading = id != null;
+    });
+    if (id != null) _load();
   }
 
   Future<void> _load() async {
     if (!mounted) return;
     final api = context.read<CommunityService>().api;
+    final owner = _owner ?? context.read<GoogleAuthService>().account?.id;
+    final request = ++_loadRequest;
+    bool isCurrent() =>
+        mounted &&
+        request == _loadRequest &&
+        context.read<GoogleAuthService>().account?.id == owner;
     setState(() {
       _loading = true;
       _failed = false;
@@ -492,13 +557,13 @@ class _OpalPresentBoxScreenState extends State<OpalPresentBoxScreen> {
     try {
       if (api == null) throw StateError('No backend');
       final inbox = OpalGiftInbox.fromJson(await api.myGifts());
-      if (!mounted) return;
+      if (!isCurrent()) return;
       setState(() {
         _inbox = inbox;
         _loading = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!isCurrent()) return;
       setState(() {
         _loading = false;
         _failed = true;
@@ -513,7 +578,8 @@ class _OpalPresentBoxScreenState extends State<OpalPresentBoxScreen> {
     final l10n = appLocalizationsOf(context);
     final messenger = ScaffoldMessenger.maybeOf(context);
     final auth = context.read<GoogleAuthService>();
-    final owner = auth.account?.id;
+    final owner = _owner ?? auth.account?.id;
+    if (auth.account?.id != owner) return;
     setState(() => _claiming.add(present.id));
     try {
       const sources = {OpalCreditSource.present};

@@ -397,6 +397,7 @@ Future<List<SingleChildWidget>> _buildAppProviders(
       final state = await api.myRewardState();
       if (googleAuthService.account?.id != accountId) return false;
       DateTime? expiresAt;
+      DateTime? startsAt;
       for (final raw in (state['entitlements'] as List? ?? const [])) {
         if (raw is Map &&
             raw['feature'] == 'fullPremium' &&
@@ -405,12 +406,17 @@ Future<List<SingleChildWidget>> _buildAppProviders(
           final value = (raw['expiresAtEpochMs'] as num).toInt();
           if (value > DateTime.now().millisecondsSinceEpoch) {
             expiresAt = DateTime.fromMillisecondsSinceEpoch(value);
+            final since = raw['activeSinceEpochMs'];
+            startsAt = since is num
+                ? DateTime.fromMillisecondsSinceEpoch(since.toInt())
+                : null;
           }
         }
       }
       premiumService.applyServerCoinPremiumExpiry(
         expiresAt,
         accountId: accountId,
+        startsAt: startsAt,
       );
       premiumService.applyServerCoinBenefitEntitlements(
         state['entitlements'] as List<dynamic>?,
