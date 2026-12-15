@@ -44,7 +44,11 @@ class RulerEngine {
     // Snap is independent from ruler visibility/existence. Keeping the active
     // ruler here lets its guide and handles remain usable while brush input is
     // temporarily freehand, then resume against the exact same ruler.
-    if (ruler == null || !ruler.snapEnabled) return point;
+    if (ruler == null ||
+        !ruler.snapEnabled ||
+        ruler.type.isCompositionGuide) {
+      return point;
+    }
     final settings = ruler.settings;
     return switch (ruler.type) {
       RulerType.line => _snapToLine(point),
@@ -67,6 +71,12 @@ class RulerEngine {
         settings.vanishingPoint3 ?? const Offset(960, 100),
       ]),
       RulerType.fisheyePerspective => _snapToFisheye(point, ruler),
+      RulerType.goldenSpiral ||
+      RulerType.phiGrid ||
+      RulerType.goldenTriangles ||
+      RulerType.ruleOfThirds ||
+      RulerType.diagonalMethod ||
+      RulerType.dynamicSymmetry => point,
     };
   }
 
@@ -152,7 +162,11 @@ class RulerEngine {
   /// The maximum radius bounds how far each chord can leave the guide.
   List<Offset> arcBetween(Offset from, Offset to) {
     final ruler = _activeRuler;
-    if (ruler == null || !ruler.snapEnabled) return const [];
+    if (ruler == null ||
+        !ruler.snapEnabled ||
+        ruler.type.isCompositionGuide) {
+      return const [];
+    }
     if (ruler.type == RulerType.fisheyePerspective) {
       final curve = _strokeCurve;
       final localCenter = curve?.center;
