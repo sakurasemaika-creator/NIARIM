@@ -540,7 +540,7 @@ void main() {
         of: find.byType(ColorAdjustSheet),
         matching: find.byType(Slider),
       );
-      expect(colorAdjustSliders, findsNWidgets(3));
+      expect(colorAdjustSliders, findsNWidgets(4));
       await tester.drag(colorAdjustSliders.first, const Offset(48, 0));
       await shot('13_mobile_color_adjust_menu_expanded');
       expect(
