@@ -19,7 +19,7 @@
 //
 // 何も指定しないと、見張りの組（[_guardPairs]）と、もう少し長い操作の並び
 // （chains：ゴミ箱・クリップボード・お気に入りをタブの間で受け渡す）を流す
-// （数分。並びだけはPAIRS_CHAIN=1）。全部の組はPAIRS_ALL=1（PAIRS_A・PAIRS_B・
+// （数分。並びだけはPAIRS_CHAIN=1（Linux統合テストではPAIRS_HOME_TABS_CHAIN=1））。全部の組はPAIRS_ALL=1（PAIRS_A・PAIRS_B・
 // PAIRS_ONLY＝a>b,…で絞れる。全部はPAIRS_AでAを6つずつに分け、1つずつ順に
 // 流す。1束216組で約30分、-j 1）。
 import 'dart:io';
@@ -1661,7 +1661,8 @@ void main() {
       onlyA == null &&
       onlyB == null &&
       only == null &&
-      Platform.environment['PAIRS_CHAIN'] == null;
+      Platform.environment['PAIRS_CHAIN'] == null &&
+      Platform.environment['PAIRS_HOME_TABS_CHAIN'] == null;
   final names = {for (final op in ops) op.name};
   for (final pair in _guardPairs) {
     if (!pair.split('>').every(names.contains)) {
@@ -1754,7 +1755,7 @@ void main() {
     return c;
   }
 
-  // ─── Chains (by default and PAIRS_CHAIN=1) ─────────────────────────────
+  // ─── Chains (by default and PAIRS_CHAIN=1 or PAIRS_HOME_TABS_CHAIN=1) ─────────────────────────────
   // A few longer runs of operations that pass a thing from one tab to
   // another and back (the trash, the clipboard, the favourite). The last
   // three found a bug (fixed on 2026-12-02): a works folder back from the
@@ -1850,7 +1851,9 @@ void main() {
     ['works.favFolder', 'works.trashFolder', 'undoToast'],
     ['works.favFolder', 'works.trashFolder', 'trash.restoreWorkFolder'],
   ];
-  final chainOnly = Platform.environment['PAIRS_CHAIN'] != null;
+  final chainOnly =
+      Platform.environment['PAIRS_CHAIN'] != null ||
+      Platform.environment['PAIRS_HOME_TABS_CHAIN'] != null;
   if (guard || chainOnly) {
     final byName = {
       for (final op in [...ops, ...chainOps]) op.name: op,
