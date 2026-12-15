@@ -3,9 +3,12 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../engine/smart_autofill_engine.dart';
+import '../../l10n/app_localizations.dart';
 import '../../models/autofill_preset.dart';
 
 /// Setup-time reference line art for an autofill preset.
@@ -16,8 +19,19 @@ import '../../models/autofill_preset.dart';
 /// single part outline has to close on its own), and a leader line runs
 /// from the tap point to the part name beside the image. Which part an
 /// unseeded area belongs to follows position first — adjacency to the
-/// seeded areas and relative placement — never an area-size ratio, so a
-/// shadow that grows or shrinks between scenes stays on the side it sits.
+/// seeded areas and relative placement; the measured size ratio only
+/// tips nearly-even cases, so a shadow that grows or shrinks between
+/// scenes stays on the side it sits.
+///
+/// Tapping a non-transparent pixel (a line, or a picture with no
+/// transparency at all) shows a speech bubble asking for a transparent
+/// area instead of placing a part. The image can be pinched, dragged,
+/// or moved and zoomed with the + / − / hand buttons so small areas
+/// stay easy to tap; leader lines and labels follow the view. With a
+/// mouse, pen tablet, or monitor attached: the wheel zooms at the
+/// cursor, right- or middle-drag moves, a pen tap places like a finger,
+/// and after tapping the image the keyboard zooms (+ / −), moves
+/// (arrow keys), resets (0), and toggles the hand (H).
 ///
 /// The decision reuses [SmartAutofillEngine] at its capped analysis size,
 /// so this preview stays light on low-end phones. Canvas-mode UI is not
@@ -30,6 +44,7 @@ class ReferenceImagePanel extends StatefulWidget {
     required this.partName,
     required this.onTapImage,
     required this.onTapPart,
+    this.onAreaRatios,
   });
 
   final String imagePath;
@@ -42,6 +57,11 @@ class ReferenceImagePanel extends StatefulWidget {
   /// Tap on a part name beside the image.
   final void Function(AutofillPart part) onTapPart;
 
+  /// Each placed part's measured share of the painted object, by part
+  /// id, reported after a repaint so the preset can store it as the
+  /// weak size-ratio clue.
+  final void Function(Map<String, double> ratios)? onAreaRatios;
+
   @override
   State<ReferenceImagePanel> createState() => _ReferenceImagePanelState();
 }
@@ -52,6 +72,29 @@ class _ReferenceImagePanelState extends State<ReferenceImagePanel> {
   int _imageWidth = 0;
   int _imageHeight = 0;
   String _signature = '';
+
+  /// Alpha of the reference image at preview resolution, for telling a
+  /// transparent tap from a tap on a line.
+  Uint8List? _alpha;
+  int _alphaWidth = 0;
+  int _alphaHeight = 0;
+
+  // View transform over the fitted image rect: pinch, drag, and the
+  // + / − / hand buttons all move these two values.
+  double _scale = 1;
+  Offset _offset = Offset.zero;
+  bool _panMode = false;
+  double _gestureStartScale = 1;
+  Offset _gestureStartOffset = Offset.zero;
+  Offset _gestureStartFocal = Offset.zero;
+
+  final FocusNode _focusNode = FocusNode();
+  int _dragButtons = 0;
+  Offset _dragLast = Offset.zero;
+
+  /// Where the speech bubble points, in panel coordinates, while shown.
+  Offset? _bubbleAt;
+  int _bubbleToken = 0;
 
   List<AutofillPart> get _placed => [
     for (final part in widget.parts)
@@ -81,13 +124,17 @@ class _ReferenceImagePanelState extends State<ReferenceImagePanel> {
       final codec = await ui.instantiateImageCodec(bytes);
       final frame = await codec.getNextFrame();
       final image = frame.image;
-      final painted = await _paint(image);
+      final boundary = await _boundaryOf(image);
+      final painted = await _paint(image, boundary);
       if (!mounted || signature != _signature) return;
       setState(() {
         _lineArt = image;
         _painted = painted;
         _imageWidth = image.width;
         _imageHeight = image.height;
+        _alpha = boundary.$3;
+        _alphaWidth = boundary.$1;
+        _alphaHeight = boundary.$2;
       });
     } catch (_) {
       if (mounted && signature == _signature) {
@@ -99,13 +146,9 @@ class _ReferenceImagePanelState extends State<ReferenceImagePanel> {
     }
   }
 
-  /// Paints each placed part's enclosed area in its colour. The boundary
-  /// is the reference line art's alpha; seeds are the tap points. The
-  /// engine's geodesic decision follows adjacency and relative position,
-  /// with no area-ratio term that could move a large shadow across.
-  Future<ui.Image?> _paint(ui.Image image) async {
-    final placed = _placed;
-    if (placed.isEmpty) return null;
+  /// The reference image's alpha at preview resolution: the boundary
+  /// map for painting, and the transparency test for taps.
+  Future<(int, int, Uint8List)> _boundaryOf(ui.Image image) async {
     final (width, height) = SmartAutofillEngine.analysisSize(
       image.width,
       image.height,
@@ -121,11 +164,26 @@ class _ReferenceImagePanelState extends State<ReferenceImagePanel> {
     );
     final small = await recorder.endRecording().toImage(width, height);
     final rgba = await small.toByteData(format: ui.ImageByteFormat.rawRgba);
-    if (rgba == null) return null;
     final boundary = Uint8List(width * height);
-    for (var i = 0; i < boundary.length; i++) {
-      boundary[i] = rgba.getUint8(i * 4 + 3);
+    if (rgba != null) {
+      for (var i = 0; i < boundary.length; i++) {
+        boundary[i] = rgba.getUint8(i * 4 + 3);
+      }
     }
+    return (width, height, boundary);
+  }
+
+  /// Paints each placed part's enclosed area in its colour. The boundary
+  /// is the reference line art's alpha; seeds are the tap points. The
+  /// engine's geodesic decision follows adjacency and relative position
+  /// first, with the size ratio only as a capped bonus.
+  Future<ui.Image?> _paint(
+    ui.Image image,
+    (int, int, Uint8List) boundaryData,
+  ) async {
+    final placed = _placed;
+    if (placed.isEmpty) return null;
+    final (width, height, boundary) = boundaryData;
     final result = SmartAutofillEngine.decide(
       SmartAutofillInput(
         width: width,
@@ -145,6 +203,15 @@ class _ReferenceImagePanelState extends State<ReferenceImagePanel> {
         ],
       ),
     );
+    final objectArea = result.labelAreas
+        .skip(1)
+        .fold<int>(0, (sum, area) => sum + area);
+    if (objectArea > 0) {
+      widget.onAreaRatios?.call({
+        for (var i = 0; i < placed.length; i++)
+          placed[i].id: result.labelAreas[i + 1] / objectArea,
+      });
+    }
     final pixels = Uint8List(width * height * 4);
     for (var i = 0; i < result.labels.length; i++) {
       final label = result.labels[i];
@@ -167,6 +234,166 @@ class _ReferenceImagePanelState extends State<ReferenceImagePanel> {
     return frame.image;
   }
 
+  /// The fitted image rect under the current zoom/pan view.
+  Rect _viewRect(Rect fitted) {
+    final width = fitted.width * _scale;
+    final height = fitted.height * _scale;
+    return Rect.fromLTWH(
+      fitted.center.dx - width / 2 + _offset.dx,
+      fitted.center.dy - height / 2 + _offset.dy,
+      width,
+      height,
+    );
+  }
+
+  Offset _clampOffset(Offset offset, Size area) => Offset(
+    offset.dx.clamp(-area.width, area.width),
+    offset.dy.clamp(-area.height, area.height),
+  );
+
+  void _zoomBy(double factor, Size area) {
+    setState(() {
+      _scale = (_scale * factor).clamp(1.0, 8.0);
+      _offset = _scale <= 1 ? Offset.zero : _clampOffset(_offset, area);
+    });
+  }
+
+  /// Zoom keeping the image point under [focal] (mouse wheel) in place.
+  void _zoomAt(double factor, Offset focal, Rect fitted, Size area) {
+    setState(() {
+      final next = (_scale * factor).clamp(1.0, 8.0);
+      if (next == _scale) return;
+      final centre = fitted.center + _offset;
+      _offset = next <= 1
+          ? Offset.zero
+          : _clampOffset(
+              focal - fitted.center - (focal - centre) * (next / _scale),
+              area,
+            );
+      _scale = next;
+    });
+  }
+
+  KeyEventResult _onKey(KeyEvent event, Size area) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    final key = event.logicalKey;
+    const step = 24.0;
+    if (key == LogicalKeyboardKey.equal ||
+        key == LogicalKeyboardKey.add ||
+        key == LogicalKeyboardKey.numpadAdd) {
+      _zoomBy(1.25, area);
+    } else if (key == LogicalKeyboardKey.minus ||
+        key == LogicalKeyboardKey.numpadSubtract) {
+      _zoomBy(1 / 1.25, area);
+    } else if (key == LogicalKeyboardKey.digit0 ||
+        key == LogicalKeyboardKey.numpad0) {
+      setState(() {
+        _scale = 1;
+        _offset = Offset.zero;
+      });
+    } else if (key == LogicalKeyboardKey.keyH) {
+      setState(() => _panMode = !_panMode);
+    } else if (key == LogicalKeyboardKey.escape) {
+      setState(() {
+        _panMode = false;
+        _bubbleAt = null;
+      });
+    } else if (key == LogicalKeyboardKey.arrowLeft ||
+        key == LogicalKeyboardKey.arrowRight ||
+        key == LogicalKeyboardKey.arrowUp ||
+        key == LogicalKeyboardKey.arrowDown) {
+      setState(() {
+        _offset = _clampOffset(
+          _offset +
+              Offset(
+                key == LogicalKeyboardKey.arrowLeft
+                    ? step
+                    : key == LogicalKeyboardKey.arrowRight
+                    ? -step
+                    : 0,
+                key == LogicalKeyboardKey.arrowUp
+                    ? step
+                    : key == LogicalKeyboardKey.arrowDown
+                    ? -step
+                    : 0,
+              ),
+          area,
+        );
+      });
+    } else {
+      return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  /// Alpha (0 transparent .. 255 opaque) at normalized image coords.
+  int _alphaAt(double x, double y) {
+    final alpha = _alpha;
+    if (alpha == null || _alphaWidth == 0 || _alphaHeight == 0) return 0;
+    final px = (x * (_alphaWidth - 1)).round().clamp(0, _alphaWidth - 1);
+    final py = (y * (_alphaHeight - 1)).round().clamp(0, _alphaHeight - 1);
+    return alpha[py * _alphaWidth + px];
+  }
+
+  void _showBubble(Offset at) {
+    final token = ++_bubbleToken;
+    setState(() => _bubbleAt = at);
+    Future<void>.delayed(const Duration(milliseconds: 2600), () {
+      if (mounted && token == _bubbleToken) {
+        setState(() => _bubbleAt = null);
+      }
+    });
+  }
+
+  void _handleTap(Offset local, Rect rect) {
+    // Until the image (and its alpha) has loaded, a tap cannot be
+    // told apart from a tap on a line, so it places nothing.
+    if (_panMode || rect.width == 0 || _alpha == null) return;
+    final x = (local.dx - rect.left) / rect.width;
+    final y = (local.dy - rect.top) / rect.height;
+    if (x < 0 || x > 1 || y < 0 || y > 1) return;
+    // A line (or a picture with no transparency) is not a place a part
+    // can be set: ask for a transparent area with a speech bubble.
+    if (_alphaAt(x, y) >= 64) {
+      _showBubble(local);
+      return;
+    }
+    setState(() => _bubbleAt = null);
+    widget.onTapImage(x, y);
+  }
+
+  Widget _viewButton({
+    required String keyName,
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onPressed,
+    bool selected = false,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: selected ? scheme.primaryContainer : scheme.surface,
+      shape: const CircleBorder(),
+      elevation: 2,
+      child: IconButton(
+        key: ValueKey(keyName),
+        tooltip: tooltip,
+        iconSize: 18,
+        constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+        padding: EdgeInsets.zero,
+        onPressed: onPressed,
+        icon: Icon(icon),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final placed = _placed;
@@ -177,57 +404,197 @@ class _ReferenceImagePanelState extends State<ReferenceImagePanel> {
             ? 0.0
             : math.min(132.0, constraints.maxWidth * 0.34);
         final imageArea = Size(constraints.maxWidth - labelWidth, height);
-        final rect = _containRect(imageArea);
+        final rect = _viewRect(_containRect(imageArea));
         final labelTops = _labelTops(placed, rect, height);
+        final l10n = AppLocalizations.of(context);
         return SizedBox(
           height: height,
           child: Stack(
             children: [
               Positioned.fromRect(
                 rect: Rect.fromLTWH(0, 0, imageArea.width, height),
-                child: GestureDetector(
-                  key: const ValueKey('autofill-reference-image'),
-                  behavior: HitTestBehavior.opaque,
-                  onTapDown: (details) {
-                    if (rect.width == 0) return;
-                    final x =
-                        (details.localPosition.dx - rect.left) / rect.width;
-                    final y =
-                        (details.localPosition.dy - rect.top) / rect.height;
-                    if (x < 0 || x > 1 || y < 0 || y > 1) return;
-                    widget.onTapImage(x, y);
-                  },
-                  child: CustomPaint(
-                    painter: _CheckerPainter(
-                      Theme.of(context).colorScheme.surfaceContainerHighest,
-                    ),
-                    child: Stack(
-                      children: [
-                        if (_painted != null)
-                          Positioned.fromRect(
-                            rect: rect,
-                            child: RawImage(
-                              image: _painted,
-                              fit: BoxFit.fill,
-                              filterQuality: FilterQuality.none,
+                child: ClipRect(
+                  child: Focus(
+                    focusNode: _focusNode,
+                    onKeyEvent: (node, event) => _onKey(event, imageArea),
+                    child: Listener(
+                      onPointerSignal: (event) {
+                        if (event is PointerScrollEvent) {
+                          _zoomAt(
+                            event.scrollDelta.dy < 0 ? 1.15 : 1 / 1.15,
+                            event.localPosition,
+                            _containRect(imageArea),
+                            imageArea,
+                          );
+                        }
+                      },
+                      onPointerDown: (event) {
+                        _focusNode.requestFocus();
+                        // Right- or middle-drag moves the view, as on a
+                        // desktop canvas; a pen tip or finger tap places.
+                        if (event.buttons &
+                                (kSecondaryMouseButton | kMiddleMouseButton) !=
+                            0) {
+                          _dragButtons = event.buttons;
+                          _dragLast = event.localPosition;
+                        }
+                      },
+                      onPointerMove: (event) {
+                        if (_dragButtons == 0) return;
+                        setState(() {
+                          _offset = _clampOffset(
+                            _offset + (event.localPosition - _dragLast),
+                            imageArea,
+                          );
+                        });
+                        _dragLast = event.localPosition;
+                      },
+                      onPointerUp: (_) => _dragButtons = 0,
+                      onPointerCancel: (_) => _dragButtons = 0,
+                      child: MouseRegion(
+                        cursor: _panMode
+                            ? SystemMouseCursors.grab
+                            : SystemMouseCursors.precise,
+                        child: GestureDetector(
+                          key: const ValueKey('autofill-reference-image'),
+                          behavior: HitTestBehavior.opaque,
+                          onTapUp: (details) =>
+                              _handleTap(details.localPosition, rect),
+                          onScaleStart: (details) {
+                            _gestureStartScale = _scale;
+                            _gestureStartOffset = _offset;
+                            _gestureStartFocal = details.localFocalPoint;
+                          },
+                          onScaleUpdate: (details) {
+                            setState(() {
+                              _scale = (_gestureStartScale * details.scale)
+                                  .clamp(1.0, 8.0);
+                              _offset = _scale <= 1
+                                  ? Offset.zero
+                                  : _clampOffset(
+                                      _gestureStartOffset +
+                                          (details.localFocalPoint -
+                                              _gestureStartFocal),
+                                      imageArea,
+                                    );
+                            });
+                          },
+                          child: CustomPaint(
+                            painter: _CheckerPainter(
+                              Theme.of(
+                                context,
+                              ).colorScheme.surfaceContainerHighest,
+                            ),
+                            child: Stack(
+                              children: [
+                                if (_painted != null)
+                                  Positioned.fromRect(
+                                    rect: rect,
+                                    child: RawImage(
+                                      image: _painted,
+                                      fit: BoxFit.fill,
+                                      filterQuality: FilterQuality.none,
+                                    ),
+                                  ),
+                                Positioned.fromRect(
+                                  rect: rect,
+                                  child: _lineArt == null
+                                      ? Image.file(
+                                          File(widget.imagePath),
+                                          fit: BoxFit.fill,
+                                          errorBuilder: (_, _, _) => const Icon(
+                                            Icons.broken_image_outlined,
+                                          ),
+                                        )
+                                      : RawImage(
+                                          image: _lineArt,
+                                          fit: BoxFit.fill,
+                                        ),
+                                ),
+                              ],
                             ),
                           ),
-                        Positioned.fromRect(
-                          rect: rect,
-                          child: _lineArt == null
-                              ? Image.file(
-                                  File(widget.imagePath),
-                                  fit: BoxFit.fill,
-                                  errorBuilder: (_, _, _) =>
-                                      const Icon(Icons.broken_image_outlined),
-                                )
-                              : RawImage(image: _lineArt, fit: BoxFit.fill),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              // Zoom and move controls, beside pinch and drag: + and −
+              // zoom, the hand toggles move-only mode so a drag never
+              // places a part by accident.
+              Positioned(
+                left: 8,
+                bottom: 8,
+                child: Row(
+                  children: [
+                    _viewButton(
+                      keyName: 'autofill-reference-zoom-in',
+                      icon: Icons.add,
+                      tooltip: l10n?.autofillReferenceZoomIn ?? 'Zoom in',
+                      onPressed: () => _zoomBy(1.4, imageArea),
+                    ),
+                    const SizedBox(width: 6),
+                    _viewButton(
+                      keyName: 'autofill-reference-zoom-out',
+                      icon: Icons.remove,
+                      tooltip: l10n?.autofillReferenceZoomOut ?? 'Zoom out',
+                      onPressed: () => _zoomBy(1 / 1.4, imageArea),
+                    ),
+                    const SizedBox(width: 6),
+                    _viewButton(
+                      keyName: 'autofill-reference-pan',
+                      icon: Icons.pan_tool_outlined,
+                      tooltip: l10n?.autofillReferencePan ?? 'Move',
+                      selected: _panMode,
+                      onPressed: () => setState(() => _panMode = !_panMode),
+                    ),
+                  ],
+                ),
+              ),
+              if (_bubbleAt != null)
+                Positioned(
+                  left: (_bubbleAt!.dx - 90).clamp(4.0, imageArea.width - 184),
+                  top: (_bubbleAt!.dy - 64).clamp(4.0, height - 56),
+                  width: 180,
+                  child: IgnorePointer(
+                    child: Column(
+                      children: [
+                        Material(
+                          key: const ValueKey(
+                            'autofill-reference-transparent-bubble',
+                          ),
+                          color: Theme.of(context).colorScheme.inverseSurface,
+                          borderRadius: BorderRadius.circular(10),
+                          elevation: 4,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 7,
+                            ),
+                            child: Text(
+                              l10n?.autofillReferenceTapTransparent ??
+                                  'Please tap a transparent area',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onInverseSurface,
+                              ),
+                            ),
+                          ),
+                        ),
+                        CustomPaint(
+                          size: const Size(14, 8),
+                          painter: _BubbleTailPainter(
+                            Theme.of(context).colorScheme.inverseSurface,
+                          ),
                         ),
                       ],
                     ),
                   ),
                 ),
-              ),
               // Leader lines from each tap point to its name beside the
               // image, with a dot on the tap point.
               Positioned.fill(
@@ -401,4 +768,24 @@ class _LeaderPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_LeaderPainter oldDelegate) => true;
+}
+
+class _BubbleTailPainter extends CustomPainter {
+  const _BubbleTailPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width / 2, size.height)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_BubbleTailPainter oldDelegate) =>
+      oldDelegate.color != color;
 }

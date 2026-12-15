@@ -4702,5 +4702,9 @@
   "autofillReferenceImageHint": "Carga un dibujo con fondo transparente y toca dónde está cada parte. La zona tocada se pinta con el color de esa parte y el nombre aparece junto a la imagen.",
   "autofillReferenceImageLoad": "Cargar dibujo de referencia",
   "autofillReferenceImageChange": "Cambiar dibujo de referencia",
-  "autofillReferenceImageRemove": "Quitar dibujo de referencia"
+  "autofillReferenceImageRemove": "Quitar dibujo de referencia",
+  "autofillReferenceTapTransparent": "Toca una zona transparente",
+  "autofillReferenceZoomIn": "Acercar",
+  "autofillReferenceZoomOut": "Alejar",
+  "autofillReferencePan": "Mover"
 }

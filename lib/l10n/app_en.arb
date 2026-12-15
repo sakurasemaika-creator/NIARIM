@@ -4754,5 +4754,9 @@
   "autofillReferenceImageHint": "Load line art with a transparent background and tap where each part is. The tapped area is painted in that part's colour, with the part name beside the image.",
   "autofillReferenceImageLoad": "Load reference line art",
   "autofillReferenceImageChange": "Change reference line art",
-  "autofillReferenceImageRemove": "Remove reference line art"
+  "autofillReferenceImageRemove": "Remove reference line art",
+  "autofillReferenceTapTransparent": "Please tap a transparent area",
+  "autofillReferenceZoomIn": "Zoom in",
+  "autofillReferenceZoomOut": "Zoom out",
+  "autofillReferencePan": "Move"
 }

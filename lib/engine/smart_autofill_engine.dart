@@ -42,6 +42,7 @@ class SmartAutofillInput {
     this.previousShiftY = 0,
     this.priorCost = 56,
     this.joinGaps = true,
+    this.expectedAreaRatios,
   });
 
   final int width;
@@ -65,6 +66,14 @@ class SmartAutofillInput {
 
   /// Close small gaps in the combined line art before deciding.
   final bool joinGaps;
+
+  /// Each label's expected share (0..1) of the whole object, from the
+  /// reference setup; 0 or missing means unknown. Position — adjacency
+  /// and relative placement — decides first: this only tips an area
+  /// whose positional evidence is nearly even, and its bonus is capped
+  /// so it can never override clear adjacency. A shadow that grows
+  /// between scenes therefore stays on the side it sits.
+  final Float32List? expectedAreaRatios;
 }
 
 class SmartAutofillResult {
@@ -423,7 +432,8 @@ abstract final class SmartAutofillEngine {
     // Internal lines (hair bundles, folds) split a part into enclosed
     // areas; crossing two of them must not hand the far area to the
     // background outside the outline. Adjacency — the longest shared
-    // boundary with a known area — decides, never an area-size ratio, so
+    // boundary with a known area — decides first; the expected size
+    // ratio only adds a capped bonus where adjacency is nearly even, so
     // a shadow that changes size stays on the side it sits. Areas with
     // conflicting seeds keep the geodesic decision above.
     {
@@ -431,10 +441,12 @@ abstract final class SmartAutofillEngine {
       final compLabel = <int>[];
       final compBorder = <bool>[];
       final compHasPrior = <bool>[];
+      final compArea = <int>[];
       final compStack = Int32List(pixels);
       for (var start = 0; start < pixels; start++) {
         if (boundary[start] >= 160 || comp[start] >= 0) continue;
         final id = compLabel.length;
+        var area = 0;
         var label = -1;
         var border = false;
         var hasPrior = false;
@@ -443,6 +455,7 @@ abstract final class SmartAutofillEngine {
         comp[start] = id;
         while (top > 0) {
           final pixel = compStack[--top];
+          area++;
           if (reachable[pixel] != 0) border = true;
           if (previous != null &&
               previous.length == pixels &&
@@ -470,6 +483,7 @@ abstract final class SmartAutofillEngine {
         compLabel.add(border && label < 0 ? 0 : label);
         compBorder.add(border);
         compHasPrior.add(hasPrior);
+        compArea.add(area);
       }
       // Shared boundary length between areas separated by line pixels.
       final shared = <int, int>{};
@@ -499,6 +513,33 @@ abstract final class SmartAutofillEngine {
         neighbours.putIfAbsent(a, () => []).add((b, length));
         neighbours.putIfAbsent(b, () => []).add((a, length));
       });
+      // Size ratio as a capped bonus on positional evidence. The bonus
+      // is at most +15%, so a candidate whose adjacency (or geodesic
+      // share) is more than 15% stronger always wins: position first,
+      // ratio only where position alone is nearly even.
+      final ratios = input.expectedAreaRatios;
+      var objectArea = 0;
+      final knownArea = Int32List(labelCount);
+      for (var id = 0; id < compLabel.length; id++) {
+        if (compBorder[id]) continue;
+        objectArea += compArea[id];
+        final label = compLabel[id];
+        if (label > 0 && label < labelCount) knownArea[label] += compArea[id];
+      }
+      double ratioFactor(int id, int label) {
+        if (ratios == null || label <= 0 || label >= ratios.length) return 1;
+        final expected = ratios[label];
+        if (expected <= 0 || objectArea <= 0) return 1;
+        final projected = (knownArea[label] + compArea[id]) / objectArea;
+        final closeness =
+            1 -
+            math.min(
+              1.0,
+              (projected - expected).abs() / math.max(expected, 0.05),
+            );
+        return 1 + 0.15 * closeness;
+      }
+
       // What the geodesic decision already made of each area. An area it
       // gave to a part keeps that part: adjacency length alone would hand
       // the far hair bundle to the skin below the longer fringe line.
@@ -513,15 +554,19 @@ abstract final class SmartAutofillEngine {
       for (var id = 0; id < compLabel.length; id++) {
         if (compLabel[id] >= 0 || compHasPrior[id]) continue;
         var bestLabel = 0;
-        var bestCount = geodesicCounts[id * 64] ?? 0;
+        var bestScore = (geodesicCounts[id * 64] ?? 0).toDouble();
         for (var label = 1; label < labelCount; label++) {
           final count = geodesicCounts[id * 64 + label] ?? 0;
-          if (count > bestCount) {
-            bestCount = count;
+          final score = count * ratioFactor(id, label);
+          if (score > bestScore) {
+            bestScore = score;
             bestLabel = label;
           }
         }
-        if (bestLabel != 0) compLabel[id] = bestLabel;
+        if (bestLabel != 0) {
+          compLabel[id] = bestLabel;
+          if (!compBorder[id]) knownArea[bestLabel] += compArea[id];
+        }
       }
       var progressed = true;
       while (progressed) {
@@ -531,7 +576,7 @@ abstract final class SmartAutofillEngine {
           // decision (it may hold several parts merged into one outline).
           if (compLabel[id] >= 0 || compHasPrior[id]) continue;
           var bestLabel = -1;
-          var bestLength = 0;
+          var bestScore = 0.0;
           var backgroundLength = 0;
           for (final (other, length)
               in neighbours[id] ?? const <(int, int)>[]) {
@@ -542,14 +587,22 @@ abstract final class SmartAutofillEngine {
               // its outline; that alone must not claim it. Background
               // only wins when no part sits beside the area.
               if (length > backgroundLength) backgroundLength = length;
-            } else if (length > bestLength) {
-              bestLength = length;
-              bestLabel = otherLabel;
+            } else {
+              // Same part beside the area along several stretches counts
+              // once at its longest stretch, with the capped ratio bonus.
+              final score = length * ratioFactor(id, otherLabel);
+              if (score > bestScore) {
+                bestScore = score;
+                bestLabel = otherLabel;
+              }
             }
           }
           if (bestLabel < 0 && backgroundLength > 0) bestLabel = 0;
           if (bestLabel >= 0) {
             compLabel[id] = bestLabel;
+            if (bestLabel > 0 && !compBorder[id]) {
+              knownArea[bestLabel] += compArea[id];
+            }
             progressed = true;
           }
         }

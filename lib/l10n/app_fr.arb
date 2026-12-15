@@ -4702,5 +4702,9 @@
   "autofillReferenceImageHint": "Chargez un dessin au fond transparent et touchez l'emplacement de chaque partie. La zone touchée est peinte dans la couleur de la partie, avec son nom à côté de l'image.",
   "autofillReferenceImageLoad": "Charger un dessin de référence",
   "autofillReferenceImageChange": "Changer le dessin de référence",
-  "autofillReferenceImageRemove": "Retirer le dessin de référence"
+  "autofillReferenceImageRemove": "Retirer le dessin de référence",
+  "autofillReferenceTapTransparent": "Touchez une zone transparente",
+  "autofillReferenceZoomIn": "Zoomer",
+  "autofillReferenceZoomOut": "Dézoomer",
+  "autofillReferencePan": "Déplacer"
 }

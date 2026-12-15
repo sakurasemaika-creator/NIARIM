@@ -22431,6 +22431,30 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'参考用の線画を外す'**
   String get autofillReferenceImageRemove;
+
+  /// No description provided for @autofillReferenceTapTransparent.
+  ///
+  /// In ja, this message translates to:
+  /// **'透過部分をタップしてください'**
+  String get autofillReferenceTapTransparent;
+
+  /// No description provided for @autofillReferenceZoomIn.
+  ///
+  /// In ja, this message translates to:
+  /// **'拡大する'**
+  String get autofillReferenceZoomIn;
+
+  /// No description provided for @autofillReferenceZoomOut.
+  ///
+  /// In ja, this message translates to:
+  /// **'縮小する'**
+  String get autofillReferenceZoomOut;
+
+  /// No description provided for @autofillReferencePan.
+  ///
+  /// In ja, this message translates to:
+  /// **'移動する'**
+  String get autofillReferencePan;
 }
 
 class _AppLocalizationsDelegate

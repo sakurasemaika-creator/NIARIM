@@ -1427,6 +1427,7 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
                 x: part.referenceX!,
                 y: part.referenceY!,
               ),
+              onAreaRatios: _onReferenceAreaRatios,
             ),
           Row(
             children: [
@@ -1449,7 +1450,11 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
                       referenceImagePath: null,
                       parts: [
                         for (final part in _preset.parts)
-                          part.copyWith(referenceX: null, referenceY: null),
+                          part.copyWith(
+                            referenceX: null,
+                            referenceY: null,
+                            referenceAreaRatio: null,
+                          ),
                       ],
                     ),
                   ),
@@ -1463,6 +1468,25 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
         ],
       ),
     );
+  }
+
+  /// Measured part shares from the reference preview, stored as the
+  /// weak size-ratio clue. Saved only when a share actually moved, so
+  /// repainting the preview does not rewrite the preset each time.
+  void _onReferenceAreaRatios(Map<String, double> ratios) {
+    var changed = false;
+    final parts = [
+      for (final part in _preset.parts)
+        if (ratios.containsKey(part.id) &&
+            ((part.referenceAreaRatio ?? -1) - ratios[part.id]!).abs() > 0.005)
+          () {
+            changed = true;
+            return part.copyWith(referenceAreaRatio: ratios[part.id]);
+          }()
+        else
+          part,
+    ];
+    if (changed) _save(_preset.copyWith(parts: parts));
   }
 
   Future<void> _pickReferenceImage() async {

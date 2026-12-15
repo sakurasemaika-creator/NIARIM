@@ -12903,4 +12903,16 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get autofillReferenceImageRemove => '参考用の線画を外す';
+
+  @override
+  String get autofillReferenceTapTransparent => '透過部分をタップしてください';
+
+  @override
+  String get autofillReferenceZoomIn => '拡大する';
+
+  @override
+  String get autofillReferenceZoomOut => '縮小する';
+
+  @override
+  String get autofillReferencePan => '移動する';
 }

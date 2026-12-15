@@ -4702,5 +4702,9 @@
   "autofillReferenceImageHint": "载入背景透明的线稿，点按每个部件所在的位置。点按的区域会涂上该部件的颜色，旁边会显示部件名称。",
   "autofillReferenceImageLoad": "载入参考线稿",
   "autofillReferenceImageChange": "更换参考线稿",
-  "autofillReferenceImageRemove": "移除参考线稿"
+  "autofillReferenceImageRemove": "移除参考线稿",
+  "autofillReferenceTapTransparent": "请点按透明部分",
+  "autofillReferenceZoomIn": "放大",
+  "autofillReferenceZoomOut": "缩小",
+  "autofillReferencePan": "移动"
 }

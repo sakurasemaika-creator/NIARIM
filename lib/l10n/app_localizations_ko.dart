@@ -12975,4 +12975,16 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get autofillReferenceImageRemove => '참고용 선화 제거';
+
+  @override
+  String get autofillReferenceTapTransparent => '투명한 부분을 탭해 주세요';
+
+  @override
+  String get autofillReferenceZoomIn => '확대';
+
+  @override
+  String get autofillReferenceZoomOut => '축소';
+
+  @override
+  String get autofillReferencePan => '이동';
 }

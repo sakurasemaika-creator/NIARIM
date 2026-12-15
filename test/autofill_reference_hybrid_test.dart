@@ -2,7 +2,9 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/engine/smart_autofill_engine.dart';
 import 'package:niarim/engine/smart_autofill_runner.dart';
@@ -23,6 +25,7 @@ void main() {
             color: 0xFFFFD5B0,
             referenceX: 0.5,
             referenceY: 0.3,
+            referenceAreaRatio: 0.42,
           ),
         ],
       );
@@ -30,11 +33,13 @@ void main() {
       expect(restored.referenceImagePath, '/device/reference.png');
       expect(restored.parts.single.referenceX, 0.5);
       expect(restored.parts.single.referenceY, 0.3);
+      expect(restored.parts.single.referenceAreaRatio, 0.42);
 
       final shared = AutofillPreset.fromJson(preset.toSharedJson());
       expect(shared.referenceImagePath, isNull);
       expect(shared.parts.single.referenceX, isNull);
       expect(shared.parts.single.referenceY, isNull);
+      expect(shared.parts.single.referenceAreaRatio, isNull);
       // The same preset received back still counts as already held.
       expect(preset.holdsSharedContentOf(shared), isTrue);
     });
@@ -136,13 +141,87 @@ void main() {
     });
   });
 
+  group('size ratio only tips nearly-even position', () {
+    // Three boxes in a row: A | M | B. M is unseeded; its positional
+    // evidence is the geodesic share from the A and B seeds.
+    SmartAutofillResult run({
+      required double seedAx,
+      required double seedBx,
+      Float32List? ratios,
+    }) {
+      const width = 160;
+      const height = 100;
+      final boundary = Uint8List(width * height);
+      void hline(int y) {
+        for (var x = 10; x <= 130; x++) {
+          boundary[y * width + x] = 255;
+        }
+      }
+
+      void vline(int x) {
+        for (var y = 20; y <= 80; y++) {
+          boundary[y * width + x] = 255;
+        }
+      }
+
+      hline(20);
+      hline(80);
+      for (final x in [10, 50, 90, 130]) {
+        vline(x);
+      }
+      return SmartAutofillEngine.decide(
+        SmartAutofillInput(
+          width: width,
+          height: height,
+          boundary: boundary,
+          labelCount: 3,
+          expectedAreaRatios: ratios,
+          seeds: [
+            SmartAutofillSeed(
+              label: 1,
+              points: Float32List.fromList([seedAx, 50]),
+              radius: 1.5,
+            ),
+            SmartAutofillSeed(
+              label: 2,
+              points: Float32List.fromList([seedBx, 50]),
+              radius: 1.5,
+            ),
+          ],
+        ),
+      );
+    }
+
+    int middle(SmartAutofillResult r) => r.labels[50 * 160 + 70];
+
+    test('even position: the ratio tips the middle box to B', () {
+      // Seeds equidistant from the middle box; B is expected to be most
+      // of the object and A only a sliver, so the capped bonus decides.
+      final result = run(
+        seedAx: 20,
+        seedBx: 120,
+        ratios: Float32List.fromList([0, 0.05, 0.66]),
+      );
+      expect(middle(result), 2);
+    });
+
+    test('clear adjacency is never overridden by the ratio', () {
+      // The A seed sits right beside the middle box, B far away: even a
+      // ratio strongly favouring B must not move it across.
+      final result = run(
+        seedAx: 45,
+        seedBx: 125,
+        ratios: Float32List.fromList([0, 0.05, 0.66]),
+      );
+      expect(middle(result), 1);
+    });
+  });
+
   testWidgets('tapped area paints and name sits beside the image', (
     tester,
   ) async {
     // A transparent line drawing: one closed box in the middle.
-    final file = File(
-      '${Directory.systemTemp.path}/niarim_reference_test.png',
-    );
+    final file = File('${Directory.systemTemp.path}/niarim_reference_test.png');
     await tester.runAsync(() async {
       final recorder = ui.PictureRecorder();
       final canvas = Canvas(recorder);
@@ -160,35 +239,42 @@ void main() {
 
     double? tappedX;
     double? tappedY;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: ReferenceImagePanel(
-            imagePath: file.path,
-            parts: const [
-              AutofillPart(
-                id: 'face',
-                name: '顔',
-                color: 0xFFFF0000,
-                referenceX: 0.5,
-                referenceY: 0.5,
-              ),
-            ],
-            partName: (part) => part.name,
-            onTapImage: (x, y) {
-              tappedX = x;
-              tappedY = y;
-            },
-            onTapPart: (_) {},
+    await tester.runAsync(() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ReferenceImagePanel(
+              imagePath: file.path,
+              parts: const [
+                AutofillPart(
+                  id: 'face',
+                  name: '顔',
+                  color: 0xFFFF0000,
+                  referenceX: 0.5,
+                  referenceY: 0.5,
+                ),
+              ],
+              partName: (part) => part.name,
+              onTapImage: (x, y) {
+                tappedX = x;
+                tappedY = y;
+              },
+              onTapPart: (_) {},
+            ),
           ),
         ),
-      ),
-    );
-    // Real file/image decoding needs real async time.
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 300)),
-    );
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 800));
+    });
     await tester.pump();
+    // Real file/image decoding needs real async time, interleaved
+    // with frames so codec callbacks can land.
+    for (var i = 0; i < 30; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump();
+    }
 
     // The part name is beside the image, on a leader line from the tap.
     expect(find.text('顔'), findsOneWidget);
@@ -204,5 +290,89 @@ void main() {
     await tester.pump();
     expect(tappedX, closeTo(0.5, 0.05));
     expect(tappedY, closeTo(0.5, 0.05));
+
+    // Tapping a non-transparent line shows the speech bubble instead of
+    // placing a part. The box edge is at image x = 0.25.
+    tappedX = null;
+    final fittedWidth = 284.0;
+    final fittedLeft = (imageBox.width - fittedWidth) / 2;
+    await tester.tapAt(
+      Offset(imageBox.left + fittedLeft + fittedWidth * 0.25, 150),
+    );
+    await tester.pump();
+    expect(
+      find.byKey(const ValueKey('autofill-reference-transparent-bubble')),
+      findsOneWidget,
+    );
+    expect(tappedX, isNull);
+
+    // The + button zooms; the centre still maps to the image centre.
+    await tester.tap(find.byKey(const ValueKey('autofill-reference-zoom-in')));
+    await tester.pump();
+    await tester.tapAt(imageBox.center);
+    await tester.pump();
+    expect(tappedX, closeTo(0.5, 0.05));
+    expect(tappedY, closeTo(0.5, 0.05));
+
+    // The hand button toggles move-only mode: taps place nothing, and
+    // a drag moves the view without placing either.
+    await tester.tap(find.byKey(const ValueKey('autofill-reference-pan')));
+    await tester.pump();
+    tappedX = null;
+    await tester.tapAt(imageBox.center);
+    await tester.pump();
+    expect(tappedX, isNull);
+    await tester.drag(
+      find.byKey(const ValueKey('autofill-reference-image')),
+      const Offset(60, 30),
+    );
+    await tester.pump();
+    expect(tappedX, isNull);
+
+    // Hand off again and zoom back out with the − button.
+    await tester.tap(find.byKey(const ValueKey('autofill-reference-pan')));
+    await tester.tap(find.byKey(const ValueKey('autofill-reference-zoom-out')));
+    await tester.pump();
+    await tester.tapAt(imageBox.center);
+    await tester.pump();
+    expect(tappedX, isNotNull);
+    // Mouse wheel zooms at the cursor, right-drag moves the view, and
+    // the keyboard zooms and resets — pen-tablet / monitor operation.
+    await tester.sendEventToBinding(
+      PointerScrollEvent(
+        position: imageBox.center,
+        scrollDelta: const Offset(0, -120),
+      ),
+    );
+    await tester.pump();
+    tappedX = null;
+    await tester.tapAt(imageBox.center);
+    await tester.pump();
+    expect(tappedX, closeTo(0.5, 0.05));
+
+    final rightDrag = await tester.startGesture(
+      imageBox.center,
+      buttons: kSecondaryMouseButton,
+      kind: PointerDeviceKind.mouse,
+    );
+    await rightDrag.moveBy(const Offset(50, 0));
+    await rightDrag.up();
+    await tester.pump();
+    tappedX = null;
+    await tester.tapAt(imageBox.center);
+    await tester.pump();
+    // The view moved right, so the centre now shows a point left of
+    // the image centre.
+    expect(tappedX, lessThan(0.45));
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit0);
+    await tester.pump();
+    tappedX = null;
+    await tester.tapAt(imageBox.center);
+    await tester.pump();
+    expect(tappedX, closeTo(0.5, 0.05));
+
+    // Let the speech-bubble timer finish.
+    await tester.pump(const Duration(seconds: 3));
   });
 }

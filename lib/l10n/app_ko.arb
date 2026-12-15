@@ -4702,5 +4702,9 @@
   "autofillReferenceImageHint": "배경이 투명한 선화를 불러와 각 파츠의 위치를 탭하세요. 탭한 영역이 해당 파츠 색으로 칠해지고 옆에 파츠 이름이 표시됩니다.",
   "autofillReferenceImageLoad": "참고용 선화 불러오기",
   "autofillReferenceImageChange": "참고용 선화 바꾸기",
-  "autofillReferenceImageRemove": "참고용 선화 제거"
+  "autofillReferenceImageRemove": "참고용 선화 제거",
+  "autofillReferenceTapTransparent": "투명한 부분을 탭해 주세요",
+  "autofillReferenceZoomIn": "확대",
+  "autofillReferenceZoomOut": "축소",
+  "autofillReferencePan": "이동"
 }

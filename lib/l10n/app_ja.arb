@@ -8368,5 +8368,9 @@
   "autofillReferenceImageHint": "背景が透明な線画を読み込んで、パーツの場所をタップしてください。タップした場所がそのパーツの色で塗られ、横にパーツ名が出ます。",
   "autofillReferenceImageLoad": "参考用の線画を読み込む",
   "autofillReferenceImageChange": "参考用の線画を変える",
-  "autofillReferenceImageRemove": "参考用の線画を外す"
+  "autofillReferenceImageRemove": "参考用の線画を外す",
+  "autofillReferenceTapTransparent": "透過部分をタップしてください",
+  "autofillReferenceZoomIn": "拡大する",
+  "autofillReferenceZoomOut": "縮小する",
+  "autofillReferencePan": "移動する"
 }

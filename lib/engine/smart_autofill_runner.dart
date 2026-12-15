@@ -169,9 +169,10 @@ smartAutofillStrokesToEngine(
 
 /// Weak prior seeds from where each part was tapped on the preset's
 /// reference line art. Position is the first clue for an unseeded part —
-/// which parts it sits beside and above/below — and no area-size ratio is
-/// consulted, so a shadow that changes size between scenes is not moved
-/// across by its size. Priced well above hand-placed seed strokes and the
+/// which parts it sits beside and above/below; the measured size ratio
+/// is only a capped bonus in the engine, so a shadow that changes size
+/// between scenes is not moved across by its size. Priced well above
+/// hand-placed seed strokes and the
 /// carried previous-frame decision, so real line art and explicit seeds
 /// always win; parts that already have a seed stroke get none.
 List<SmartAutofillSeed> smartAutofillReferenceSeeds(
@@ -194,6 +195,17 @@ List<SmartAutofillSeed> smartAutofillReferenceSeeds(
         initialCost: 96,
       ),
 ];
+
+/// Expected part shares of the whole object from the reference setup,
+/// indexed by label (0 = background, unknown). The engine uses these
+/// only as a capped bonus where position is nearly even.
+Float32List smartAutofillExpectedAreaRatios(List<AutofillPart> parts) {
+  final ratios = Float32List(parts.length + 1);
+  for (var i = 0; i < parts.length; i++) {
+    ratios[i + 1] = parts[i].referenceAreaRatio ?? 0;
+  }
+  return ratios;
+}
 
 /// The combined boundary map of [referenceLayers] at the analysis size, and
 /// the preview picture of the same layers. The caller owns the image.
@@ -442,6 +454,7 @@ Future<SmartAutofillRunReport> runSmartAutofill({
             previousLabels: previous?.labels,
             previousShiftX: shiftX,
             previousShiftY: shiftY,
+            expectedAreaRatios: smartAutofillExpectedAreaRatios(parts),
           ),
         );
         if (isAnchor) {

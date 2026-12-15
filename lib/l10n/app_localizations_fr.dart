@@ -14101,4 +14101,16 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get autofillReferenceImageRemove => 'Retirer le dessin de référence';
+
+  @override
+  String get autofillReferenceTapTransparent => 'Touchez une zone transparente';
+
+  @override
+  String get autofillReferenceZoomIn => 'Zoomer';
+
+  @override
+  String get autofillReferenceZoomOut => 'Dézoomer';
+
+  @override
+  String get autofillReferencePan => 'Déplacer';
 }

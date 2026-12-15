@@ -12739,6 +12739,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get autofillReferenceImageRemove => '移除参考线稿';
+
+  @override
+  String get autofillReferenceTapTransparent => '请点按透明部分';
+
+  @override
+  String get autofillReferenceZoomIn => '放大';
+
+  @override
+  String get autofillReferenceZoomOut => '缩小';
+
+  @override
+  String get autofillReferencePan => '移动';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -25479,4 +25491,16 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get autofillReferenceImageRemove => '移除參考線稿';
+
+  @override
+  String get autofillReferenceTapTransparent => '請點按透明部分';
+
+  @override
+  String get autofillReferenceZoomIn => '放大';
+
+  @override
+  String get autofillReferenceZoomOut => '縮小';
+
+  @override
+  String get autofillReferencePan => '移動';
 }
