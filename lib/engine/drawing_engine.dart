@@ -1664,7 +1664,7 @@ class DrawingEngine {
     final random = brush.randomSettings;
     double randomSigned() => _scatterRng.nextDouble() * 2.0 - 1.0;
     final dynamics = brush.dynamicsSettings;
-    final tiltInput = math.sqrt(tiltX * tiltX + tiltY * tiltY).clamp(0.0, 1.0).toDouble();
+    final tiltInput = normalizeStylusTiltInput(tiltX, tiltY);
     final speedInput = (speed / dynamics.speedReference).clamp(0.0, 1.0).toDouble();
     var size = brush.size * resolvedPressure.sizeScale *
         (1 + tiltInput * dynamics.tiltSizeStrength / 100).clamp(0.01, 2.0).toDouble() *
@@ -1937,6 +1937,7 @@ class DrawingEngine {
           surfaceTextureStrength: brush.surfaceTextureStrength,
           surfaceTextureScale: brush.surfaceTextureScale,
           colorOverride: stampColor,
+          carriesPaint: true,
         );
       }
       return;
@@ -2144,6 +2145,7 @@ class DrawingEngine {
           fadeAlong: fadeAlong,
           bristles: bristles,
           colorOverride: stampColor,
+          carriesPaint: true,
           surfaceTexture: surfaceTexture,
           surfaceTextureStrength: brush.surfaceTextureStrength,
           surfaceTextureScale: brush.surfaceTextureScale,
@@ -2330,6 +2332,7 @@ class DrawingEngine {
     bool hollowSquare = false,
     double hollowSquareInnerRatio = 0.5,
     ui.Color? colorOverride,
+    bool carriesPaint = false,
     String coverageNamespace = 'legacy',
     double coverageCap = 1.0,
     bool behindExisting = false,
@@ -2436,7 +2439,9 @@ class DrawingEngine {
         ? _oilMixerFor(paintRgb, mixingBrightnessCorrection)
         : null;
     // 縁取りは選択色の毛が運ぶ絵の具を使わない。
-    final carries = colorOverride == null;
+    // Randomized per-dab colours are still brush paint. Only decorative
+    // overrides such as the outline colour disable oil-paint pickup.
+    final carries = colorOverride == null || carriesPaint;
     // 格子に置く形で、ざらつき・傾きの濃淡・覆いの上限が効かないときは、
     // 形のどの画素も同じ不透明度で塗る。
     final uniformAlpha =

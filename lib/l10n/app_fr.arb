@@ -4524,7 +4524,13 @@
   "filterSettingsSaved": "Réglages du filtre enregistrés",
   "filterSettingsOverwriteTitle": "Des réglages portent déjà ce nom",
   "filterSettingsOverwriteBody": "« {name} » est déjà enregistré. L’écraser avec les réglages actuels ? Les réglages enregistrés avant seront perdus.",
-  "@filterSettingsOverwriteBody": {"placeholders": {"name": {"type": "String"}}},
+  "@filterSettingsOverwriteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "makingRecordProject": "Capturer le processus de ce projet",
   "makingRecordProjectHint": "Désactivé par défaut. Une fois activé, seules les parties modifiées sont enregistrées à chaque trait, annulation ou rétablissement. Utilise le stockage de l’appareil.",
   "makingStartFrame": "Image de début",
@@ -4648,5 +4654,22 @@
   "brushDualAngle": "Angle de la pointe secondaire",
   "brushDualBlend": "Combinaison des pointes",
   "brushStrokeBlendMode": "Mode de fusion du trait",
-  "brushStrokeBlendModeHelp": "Appliqué aux traits classiques. L’aquarelle et l’huile conservent leur propre mélange."
+  "brushStrokeBlendModeHelp": "Appliqué aux traits classiques. L’aquarelle et l’huile conservent leur propre mélange.",
+  "brushPressureResponseCurveLabel": "Courbe de réponse à la pression",
+  "brushPressureResponseCurveHint": "Faites glisser les points pour définir l'effet de la pression du stylet sur le pinceau.",
+  "brushRandomVariationTitle": "Variation aléatoire",
+  "brushRandomSizeJitterLabel": "Variation de taille",
+  "brushRandomOpacityJitterLabel": "Variation d’opacité",
+  "brushRandomRotationJitterLabel": "Variation de rotation",
+  "brushRandomPositionXLabel": "Décalage horizontal aléatoire",
+  "brushRandomPositionYLabel": "Décalage vertical aléatoire",
+  "brushRandomHueJitterLabel": "Variation de teinte",
+  "brushRandomSaturationJitterLabel": "Variation de saturation",
+  "brushRandomBrightnessJitterLabel": "Variation de luminosité",
+  "brushSurfaceTextureTitle": "Texture de surface",
+  "brushSurfaceTextureHelp": "Utilisez une image de texture pour moduler l’encrage indépendamment de la pointe du pinceau.",
+  "brushSurfaceTextureAddButton": "Ajouter une texture",
+  "brushSurfaceTextureRemoveButton": "Supprimer la texture",
+  "brushSurfaceTextureStrengthLabel": "Intensité de la texture",
+  "brushSurfaceTextureScaleLabel": "Échelle de la texture"
 }

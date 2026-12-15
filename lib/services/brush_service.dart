@@ -2122,12 +2122,21 @@ class BrushService extends ChangeNotifier {
   /// テストではpath_providerを介さず実`.niabrush`をround-tripできる。
   Future<File> exportBrushToPath(String id, String filePath) async {
     final brush = _brushes.firstWhere((b) => b.id == id);
+    final imagePaths = brush.resolvedCustomImagePaths;
+    final dualBrushImageIndex = brush.dualBrushPath == null
+        ? -1
+        : imagePaths.indexOf(brush.dualBrushPath);
+    final exportJson = Map<String, dynamic>.from(brush.toJson())
+      ..['dualBrushPath'] = null
+      ..remove('dualBrushImageIndex');
+    if (dualBrushImageIndex >= 0) {
+      exportJson['dualBrushImageIndex'] = dualBrushImageIndex;
+    }
     final encoder = ZipFileEncoder();
     encoder.create(filePath);
     encoder.addArchiveFile(
-      ArchiveFile(_bundleDataFile, 0, utf8.encode(jsonEncode(brush.toJson()))),
+      ArchiveFile(_bundleDataFile, 0, utf8.encode(jsonEncode(exportJson))),
     );
-    final imagePaths = brush.resolvedCustomImagePaths;
     for (var index = 0; index < imagePaths.length; index++) {
       final imagePath = imagePaths[index];
       final bytes = await readCreativeImageSource(imagePath);
@@ -2162,6 +2171,7 @@ class BrushService extends ChangeNotifier {
     final json =
         jsonDecode(utf8.decode(dataFile.content as List<int>))
             as Map<String, dynamic>;
+    final importedDualBrushImageIndex = json['dualBrushImageIndex'];
     final imported = Brush.fromJson(json);
     var epoch = DateTime.now().microsecondsSinceEpoch;
     var id = 'Brush$epoch';
@@ -2182,6 +2192,13 @@ class BrushService extends ChangeNotifier {
     final imageFiles = variantFiles.isNotEmpty
         ? variantFiles
         : <ArchiveFile>[?legacyImageFile];
+    final originalImagePaths = imported.resolvedCustomImagePaths;
+    final dualBrushSourceIndex = importedDualBrushImageIndex is num
+        ? importedDualBrushImageIndex.toInt()
+        : imported.dualBrushPath == null
+        ? -1
+        : originalImagePaths.indexOf(imported.dualBrushPath);
+    final restoredImagePathsBySourceIndex = <int, String>{};
     final newImagePaths = <String>[];
     if (imageFiles.isNotEmpty) {
       final dir = imagesDirectory == null
@@ -2193,13 +2210,15 @@ class BrushService extends ChangeNotifier {
         final suffix = imageFiles.length == 1
             ? ''
             : '_${index.toString().padLeft(3, '0')}';
-        newImagePaths.add(
-          await restoreCreativeImage(
-            imageFile.content as List<int>,
-            '${dir.path}/$id$suffix',
-            ext,
-          ),
+        final imageName = imageFile.name.split('/').last;
+        final sourceIndex = int.tryParse(imageName.split('.').first) ?? index;
+        final restoredPath = await restoreCreativeImage(
+          imageFile.content as List<int>,
+          '${dir.path}/$id$suffix',
+          ext,
         );
+        newImagePaths.add(restoredPath);
+        restoredImagePathsBySourceIndex[sourceIndex] = restoredPath;
       }
     }
     String? restoredSurfacePath;
@@ -2223,6 +2242,10 @@ class BrushService extends ChangeNotifier {
           ? newImagePaths.first
           : null
       ..['customImagePaths'] = newImagePaths
+      ..['dualBrushPath'] = dualBrushSourceIndex >= 0
+          ? restoredImagePathsBySourceIndex[dualBrushSourceIndex]
+          : null
+      ..remove('dualBrushImageIndex')
       ..['surfaceTexturePath'] = restoredSurfacePath;
     final brush = await prepareBrushTip(Brush.fromJson(restoredJson));
     addBrush(brush);

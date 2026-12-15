@@ -7873,7 +7873,13 @@
   "filterSettingsSaved": "フィルター設定を保存しました",
   "filterSettingsOverwriteTitle": "同じ名前の設定があります",
   "filterSettingsOverwriteBody": "「{name}」は既に保存されています。今の設定で上書きしますか？前に保存した内容は消えます。",
-  "@filterSettingsOverwriteBody": {"placeholders": {"name": {"type": "String"}}},
+  "@filterSettingsOverwriteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "makingRecordProject": "この作品のメイキングを記録",
   "@makingRecordProject": {
     "description": "メイキング・読み上げ：この作品のメイキングを記録"
@@ -8314,5 +8320,22 @@
   "brushDualAngle": "副ブラシの角度",
   "brushDualBlend": "副ブラシの合成",
   "brushStrokeBlendMode": "ストロークの合成モード",
-  "brushStrokeBlendModeHelp": "通常のブラシ描画に適用します。水彩・油彩の混色はそれぞれの設定を優先します。"
+  "brushStrokeBlendModeHelp": "通常のブラシ描画に適用します。水彩・油彩の混色はそれぞれの設定を優先します。",
+  "brushPressureResponseCurveLabel": "筆圧応答カーブ",
+  "brushPressureResponseCurveHint": "制御点を動かして、筆圧に対するブラシの変化を調整します。",
+  "brushRandomVariationTitle": "ランダム変化",
+  "brushRandomSizeJitterLabel": "サイズジッター",
+  "brushRandomOpacityJitterLabel": "不透明度ジッター",
+  "brushRandomRotationJitterLabel": "回転ジッター",
+  "brushRandomPositionXLabel": "位置ジッター（横）",
+  "brushRandomPositionYLabel": "位置ジッター（縦）",
+  "brushRandomHueJitterLabel": "色相ジッター",
+  "brushRandomSaturationJitterLabel": "彩度ジッター",
+  "brushRandomBrightnessJitterLabel": "明度ジッター",
+  "brushSurfaceTextureTitle": "表面テクスチャ",
+  "brushSurfaceTextureHelp": "ブラシ先端とは別に画像テクスチャを重ね、インクの乗り方を調整します。",
+  "brushSurfaceTextureAddButton": "テクスチャを追加",
+  "brushSurfaceTextureRemoveButton": "テクスチャを削除",
+  "brushSurfaceTextureStrengthLabel": "テクスチャの強さ",
+  "brushSurfaceTextureScaleLabel": "テクスチャの拡大率"
 }

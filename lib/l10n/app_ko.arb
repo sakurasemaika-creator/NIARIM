@@ -4524,7 +4524,13 @@
   "filterSettingsSaved": "필터 설정을 저장했습니다",
   "filterSettingsOverwriteTitle": "같은 이름의 설정이 있습니다",
   "filterSettingsOverwriteBody": "“{name}”은(는) 이미 저장되어 있습니다. 현재 설정으로 덮어쓸까요? 이전에 저장한 내용은 사라집니다.",
-  "@filterSettingsOverwriteBody": {"placeholders": {"name": {"type": "String"}}},
+  "@filterSettingsOverwriteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "makingRecordProject": "이 작품의 제작 과정 기록",
   "makingRecordProjectHint": "기본값은 꺼짐입니다. 켜면 그리기·실행 취소·다시 실행할 때마다 바뀐 부분만 기록합니다. 기기 저장 공간을 사용합니다.",
   "makingStartFrame": "시작 프레임",
@@ -4648,5 +4654,22 @@
   "brushDualAngle": "보조 브러시 각도",
   "brushDualBlend": "보조 브러시 합성",
   "brushStrokeBlendMode": "스트로크 혼합 모드",
-  "brushStrokeBlendModeHelp": "일반 브러시 스트로크에 적용됩니다. 수채화와 유화는 자체 물감 혼합 방식을 유지합니다."
+  "brushStrokeBlendModeHelp": "일반 브러시 스트로크에 적용됩니다. 수채화와 유화는 자체 물감 혼합 방식을 유지합니다.",
+  "brushPressureResponseCurveLabel": "필압 반응 곡선",
+  "brushPressureResponseCurveHint": "제어점을 움직여 펜 압력에 따른 브러시 반응을 조정하세요。",
+  "brushRandomVariationTitle": "무작위 변화",
+  "brushRandomSizeJitterLabel": "크기 지터",
+  "brushRandomOpacityJitterLabel": "불투명도 지터",
+  "brushRandomRotationJitterLabel": "회전 지터",
+  "brushRandomPositionXLabel": "가로 위치 지터",
+  "brushRandomPositionYLabel": "세로 위치 지터",
+  "brushRandomHueJitterLabel": "색조 지터",
+  "brushRandomSaturationJitterLabel": "채도 지터",
+  "brushRandomBrightnessJitterLabel": "밝기 지터",
+  "brushSurfaceTextureTitle": "표면 텍스처",
+  "brushSurfaceTextureHelp": "브러시 끝 모양과 별도로 이미지 텍스처를 적용해 잉크가 묻는 정도를 조절합니다.",
+  "brushSurfaceTextureAddButton": "텍스처 추가",
+  "brushSurfaceTextureRemoveButton": "텍스처 제거",
+  "brushSurfaceTextureStrengthLabel": "텍스처 강도",
+  "brushSurfaceTextureScaleLabel": "텍스처 배율"
 }

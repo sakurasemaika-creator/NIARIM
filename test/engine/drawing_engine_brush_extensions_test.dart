@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -148,6 +149,25 @@ void main() {
     b.endStroke();
     expect(pixel(a, 100, 55)[3], 0);
     expect(pixel(b, 100, 55)[3], greaterThan(0));
+  });
+
+  test('tilt size dynamics widen the brush at a 45-degree stylus tilt', () {
+    final responsive = brush().copyWith(
+      size: 12,
+      spacing: 1,
+      dynamicsSettings: const BrushDynamicsSettings(tiltSizeStrength: 100),
+    );
+    final engine = engineFor(responsive);
+    engine.beginStroke(
+      const StrokePoint(x: 64, y: 64, tiltY: math.pi / 4),
+      'layer',
+    );
+    engine.endStroke();
+
+    // Physical tilt stretches vertically here; the horizontal radius isolates
+    // the dynamic size change from 12 to 18 px.
+    expect(pixel(engine, 72, 64)[3], greaterThan(0));
+    expect(pixel(engine, 76, 64)[3], 0);
   });
 
   test('lateral repeat rasterizes symmetric normal-space columns', () {

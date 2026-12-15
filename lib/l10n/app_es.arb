@@ -4524,7 +4524,13 @@
   "filterSettingsSaved": "Ajustes del filtro guardados",
   "filterSettingsOverwriteTitle": "Ya existen ajustes con este nombre",
   "filterSettingsOverwriteBody": "«{name}» ya está guardado. ¿Sobrescribirlo con los ajustes actuales? Se perderán los ajustes guardados antes.",
-  "@filterSettingsOverwriteBody": {"placeholders": {"name": {"type": "String"}}},
+  "@filterSettingsOverwriteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "makingRecordProject": "Grabar el proceso de este proyecto",
   "makingRecordProjectHint": "Desactivado por defecto. Al activarlo, se guardan solo las partes que cambian cada vez que dibujas, deshaces o rehaces. Usa el almacenamiento del dispositivo.",
   "makingStartFrame": "Fotograma inicial",
@@ -4648,5 +4654,22 @@
   "brushDualAngle": "Ángulo de la punta secundaria",
   "brushDualBlend": "Combinación de puntas",
   "brushStrokeBlendMode": "Modo de fusión del trazo",
-  "brushStrokeBlendModeHelp": "Se aplica a los trazos normales. La acuarela y el óleo conservan su propia mezcla de pintura."
+  "brushStrokeBlendModeHelp": "Se aplica a los trazos normales. La acuarela y el óleo conservan su propia mezcla de pintura.",
+  "brushPressureResponseCurveLabel": "Curva de respuesta a la presión",
+  "brushPressureResponseCurveHint": "Arrastra los puntos para ajustar cómo la presión del lápiz modifica el pincel.",
+  "brushRandomVariationTitle": "Variación aleatoria",
+  "brushRandomSizeJitterLabel": "Variación de tamaño",
+  "brushRandomOpacityJitterLabel": "Variación de opacidad",
+  "brushRandomRotationJitterLabel": "Variación de rotación",
+  "brushRandomPositionXLabel": "Desplazamiento horizontal aleatorio",
+  "brushRandomPositionYLabel": "Desplazamiento vertical aleatorio",
+  "brushRandomHueJitterLabel": "Variación del tono",
+  "brushRandomSaturationJitterLabel": "Variación de saturación",
+  "brushRandomBrightnessJitterLabel": "Variación de brillo",
+  "brushSurfaceTextureTitle": "Textura de superficie",
+  "brushSurfaceTextureHelp": "Usa una imagen de textura para variar la cobertura de tinta independientemente de la punta.",
+  "brushSurfaceTextureAddButton": "Añadir textura",
+  "brushSurfaceTextureRemoveButton": "Quitar textura",
+  "brushSurfaceTextureStrengthLabel": "Intensidad de textura",
+  "brushSurfaceTextureScaleLabel": "Escala de textura"
 }

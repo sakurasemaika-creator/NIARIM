@@ -1,3 +1,13 @@
+import 'dart:math' as math;
+
+/// Converts Flutter's stylus tilt vector (radians, 0..pi/2) to a 0..1 input.
+/// The complete 90-degree range must be available before the response tops out.
+double normalizeStylusTiltInput(double tiltX, double tiltY) {
+  if (!tiltX.isFinite || !tiltY.isFinite) return 0.0;
+  final magnitude = math.sqrt(tiltX * tiltX + tiltY * tiltY);
+  return (magnitude / (math.pi / 2)).clamp(0.0, 1.0).toDouble();
+}
+
 /// Per-brush response to stylus tilt and drawing speed.
 enum BrushDualBlendMode { multiply, screen, darken, lighten, addition, subtract, difference }
 

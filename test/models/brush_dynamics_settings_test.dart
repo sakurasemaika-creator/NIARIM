@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/models/brush.dart';
 import 'package:niarim/models/brush_dynamics_settings.dart';
@@ -19,6 +21,13 @@ void main(){
   expect(restored.dynamicsSettings,original.dynamicsSettings);expect(restored.dualBrushPath,'tip-b.png');
   expect(restored.dualBrushScale,1.8);expect(restored.dualBrushAngle,-28);
   expect(restored.dualBrushBlendMode,BrushDualBlendMode.screen);expect(restored.strokeBlendMode,LayerBlendMode.multiply);
+ });
+ test('stylus tilt normalization uses the complete 0-90 degree range', () {
+  expect(normalizeStylusTiltInput(0, 0), 0);
+  expect(normalizeStylusTiltInput(math.pi / 4, 0), closeTo(0.5, 1e-9));
+  expect(normalizeStylusTiltInput(0, math.pi / 2), closeTo(1, 1e-9));
+  expect(normalizeStylusTiltInput(math.pi, 0), 1);
+  expect(normalizeStylusTiltInput(double.nan, 0), 0);
  });
  test('malformed dynamics restore neutral or clamp to supported ranges',(){
   expect(BrushDynamicsSettings.fromJson(null),BrushDynamicsSettings.defaults);
