@@ -2,6 +2,7 @@ import '../l10n/app_localizations.dart';
 import '../models/filter_def.dart';
 import '../services/filter_service.dart';
 import 'duplicate_name.dart';
+import 'value_filter_labels.dart';
 
 /// Built-ins use the app's language. Custom names are kept as entered, and
 /// copies use the localized copy suffix and number.
@@ -38,6 +39,7 @@ String _kindName(AppLocalizations l10n, FilterDef filter) {
     FilterKind.retroAnime => l10n.filterNameRetroAnime,
     FilterKind.crt => l10n.filterNameCrt,
     FilterKind.colorAdjust => l10n.filterNameColorAdjust,
+    FilterKind.value => valueFilterName(l10n.localeName),
     FilterKind.threshold => l10n.filterNameThreshold,
     FilterKind.fisheye => l10n.filterNameFisheye,
     FilterKind.chromaticAberration => l10n.filterNameChromaticAberration,
