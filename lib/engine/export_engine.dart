@@ -72,8 +72,9 @@ const int gifSizeWarningBytes = 10 * 1024 * 1024;
 /// チェックされ、キャンセルされていれば[ExportCancelledException]を
 /// 投げてループを打ち切る。ハードウェアエンコーダー（MediaCodec）・
 /// FFmpegセッションによる最終エンコード処理自体は安全に中断する手段が
-/// ないため、その段階でキャンセルされた場合は処理を最後まで実行した上で
-/// 呼び出し側（export_screen.dart）が出力ファイルを破棄する。
+/// ないため、その段階でキャンセルされた場合は処理を最後まで実行した上で、
+/// エンジンが出力ファイルを破棄して[ExportCancelledException]を投げる
+/// （破棄を呼び出し側の画面の生存に依存させない）。
 class ExportCancelToken {
   bool _cancelled = false;
   bool get isCancelled => _cancelled;
@@ -1157,6 +1158,11 @@ class ExportEngine {
             // The device could not encode the sound: the video is kept without it.
             audioLeftOut = audio.sources.length + audio.missing;
           }
+          // 最終エンコード中にキャンセルされていたら、出来たMP4を
+          // 作品として残さない（catchがpartialOutputを破棄する）。
+          if (cancelToken?.isCancelled == true) {
+            throw const ExportCancelledException();
+          }
           // 作品一覧が覚えている一覧を捨て、書き出した作品を次の一覧に入れる。
           ExportStorage.invalidate();
           return outputPath;
@@ -1564,6 +1570,10 @@ class ExportEngine {
             audio: audio,
             outputPath: outputPath,
           );
+          // 最終エンコード中にキャンセルされていたら残さない（MP4と同じ）。
+          if (cancelToken?.isCancelled == true) {
+            throw const ExportCancelledException();
+          }
           ExportStorage.invalidate();
           return outputPath;
         } catch (_) {
@@ -1735,6 +1745,10 @@ class ExportEngine {
             audio: audio,
             outputPath: outputPath,
           );
+          // 最終エンコード中にキャンセルされていたら残さない（MP4と同じ）。
+          if (cancelToken?.isCancelled == true) {
+            throw const ExportCancelledException();
+          }
           ExportStorage.invalidate();
           return outputPath;
         } catch (_) {

@@ -75,13 +75,49 @@ def operation_names(relative_path: str) -> list[str]:
     if end < 0:
         raise RuntimeError(f"Could not find the operation-pair section in {relative_path}")
     block = source[start:end]
-    names = re.findall(r"_Op\(\s*'([^']+)'", block)
+    # Operations are usually _Op('name', ...), but some suites generate
+    # operations from a tuple list, e.g.
+    #   for (final (name, target, confirm) in [
+    #     ('exchange', 'toneCurve', true), ...
+    #   ]) _Op(name, ...)
+    # Collect both forms in source order so generated operations are not
+    # silently dropped from the matrix batches.
+    found: list[tuple[int, str]] = [
+        (m.start(), m.group(1))
+        for m in re.finditer(r"_Op\(\s*'([^']+)'", block)
+    ]
+    # Ternary-generated pairs: _Op(horizontal ? 'viewFlipH' : 'viewFlipV', ...)
+    for ternary in re.finditer(
+        r"_Op\(\s*[A-Za-z_]\w*\s*\?\s*'([^']+)'\s*:\s*'([^']+)'", block
+    ):
+        found.append((ternary.start(), ternary.group(1)))
+        found.append((ternary.start(), ternary.group(2)))
+    for loop in re.finditer(
+        r"for\s*\(\s*final\s*\(\s*name\b[^)]*\)\s+in\s*\[(.*?)\]\s*\)",
+        block,
+        re.DOTALL,
+    ):
+        for entry in re.finditer(r"\(\s*'([^']+)'\s*,", loop.group(1)):
+            found.append((loop.start(1) + entry.start(), entry.group(1)))
+    names = [name for _, name in sorted(found)]
     if relative_path.endswith("community_operation_pairs_test.dart"):
         names = COMMUNITY_TABS + names
     # Preserve order while protecting the suite from accidentally duplicated names.
     result = list(dict.fromkeys(names))
     if not result:
         raise RuntimeError(f"No operation names parsed from {relative_path}")
+    # Guard pairs must name parsed operations; otherwise an operation form
+    # this parser does not understand would silently leave the matrix.
+    guard = re.search(r"_guardPairs\s*=\s*\{(.*?)\};", source, re.DOTALL)
+    if guard:
+        known = set(result)
+        for pair in re.findall(r"'([^'>]+)>([^']+)'", guard.group(1)):
+            missing = [name for name in pair if name not in known]
+            if missing:
+                raise RuntimeError(
+                    f"Guard pair {pair[0]}>{pair[1]} in {relative_path} names "
+                    f"operations the matrix parser did not find: {missing}"
+                )
     return result
 
 
