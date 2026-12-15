@@ -1887,7 +1887,8 @@ void main() {
     }
     if (clipCopy != null && copied == null) {
       // The app anchors a paste at the playhead, then shifts it left only
-      // when needed to keep the whole clip inside the scene.
+      // when needed to keep the whole clip inside the scene. This follows
+      // _pasteClipsAtCurrentFrame's maxStart = totalFrames - clipLength rule.
       final clipLength = c.notes['clipClip.lengthFrames'] as int?;
       final sceneLength = c.sceneOf(scene)?.frames.length;
       final frame = clipLength == null || sceneLength == null
