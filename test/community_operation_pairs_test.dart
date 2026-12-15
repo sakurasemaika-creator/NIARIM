@@ -1544,7 +1544,11 @@ void main() {
   final only = listFrom('PAIRS_ONLY');
   final runAll = Platform.environment['PAIRS_ALL'] != null;
   final guard =
-      !runAll && !sequenceOnly && onlyA == null && onlyB == null && only == null;
+      !runAll &&
+      !sequenceOnly &&
+      onlyA == null &&
+      onlyB == null &&
+      only == null;
   final names = {for (final op in ops) op.name};
   for (final pair in _guardPairs) {
     if (!pair.split('>').every(names.contains)) {
@@ -1625,7 +1629,7 @@ void main() {
           op.check?.call(c);
           expectConsistent(
             c,
-            'after step ${step + 1} (${op.name}) of random sequence $sequenceNumber',
+            'after step ${step + 1} ${op.name} in sequence $sequenceNumber',
           );
         }
         c.log.add('probe');
