@@ -15,7 +15,8 @@ double _linear(int value) {
 double _luminance(Uint8List rgba, int offset) {
   final alpha = rgba[offset + 3];
   if (alpha == 0) return 0;
-  int straight(int channel) => (channel * 255 / alpha).round().clamp(0, 255);
+  int straight(int channel) =>
+      (channel * 255 / alpha).round().clamp(0, 255).toInt();
   return 0.2126 * _linear(straight(rgba[offset])) +
       0.7152 * _linear(straight(rgba[offset + 1])) +
       0.0722 * _linear(straight(rgba[offset + 2]));
