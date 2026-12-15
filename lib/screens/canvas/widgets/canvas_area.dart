@@ -7822,6 +7822,14 @@ class _CanvasPainter extends CustomPainter {
         rotateHandle(c + _rotateOffset(Offset(0, -radius * sy), r.rotation), c);
       case RulerType.circle:
         break;
+      case RulerType.goldenSpiral ||
+      RulerType.phiGrid ||
+      RulerType.goldenTriangles ||
+      RulerType.ruleOfThirds ||
+      RulerType.diagonalMethod ||
+      RulerType.dynamicSymmetry:
+        // Composition guides are drawn by the overlay path above.
+        break;
     }
   }
 
