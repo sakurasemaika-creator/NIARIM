@@ -83,9 +83,13 @@ void main() {
     await tester.pumpAndSettle();
     final dualPath = find.byKey(const Key('brush-dual-path'));
     expect(dualPath, findsOneWidget);
+    await tester.ensureVisible(dualPath);
+    await tester.pumpAndSettle();
     await tester.tap(dualPath);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('bangs_01.png').last);
+    final imageOption = find.text('bangs_01.png').last;
+    expect(imageOption, findsOneWidget);
+    await tester.tap(imageOption);
     await tester.pumpAndSettle();
     expect(brush.dualBrushPath, 'assets/brushes/bangs_01.png');
     expect(find.byKey(const Key('brush-dual-mode-multiply')), findsOneWidget);
