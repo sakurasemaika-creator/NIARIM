@@ -180,18 +180,13 @@ void main() {
       RulerType.diagonalMethod,
       RulerType.dynamicSymmetry,
     ]) {
-      final size = compositionGuideInitialSize(type, 1200, 800);
+      final goldenLocked = compositionGuideLocksGoldenAspect(type);
       final ruler = Ruler(
         type: type,
         position: const Offset(108, 112),
         settings: RulerSettings(
-          guideWidth: size.width / (type == RulerType.goldenSpiral ||
-                  type == RulerType.phiGrid ||
-                  type == RulerType.goldenTriangles ||
-                  type == RulerType.dynamicSymmetry
-              ? 1
-              : 1),
-          guideHeight: size.height,
+          guideWidth: 200,
+          guideHeight: goldenLocked ? 200 / kGoldenRatio : 100,
         ),
       );
       final moved = compositionGuideWithHandleAt(
@@ -205,7 +200,7 @@ void main() {
       final left = moved.position.dx - moved.settings.guideWidth! / 2;
       final top = moved.position.dy - moved.settings.guideHeight! / 2;
       expect(left, closeTo(0, 1e-6), reason: type.name);
-      expect(top, closeTo(12, 1e-6), reason: type.name);
+      expect(top, closeTo(112 - (goldenLocked ? 200 / kGoldenRatio : 100) / 2, 1e-6), reason: type.name);
     }
   });
 
@@ -220,7 +215,7 @@ void main() {
     final resized = compositionGuideWithHandleAt(
       ruler,
       'resizeBR',
-      const Offset(1005, 600),
+      Offset(1005, 214.586 + 805 / kGoldenRatio),
       canvasWidth: 1000,
       canvasHeight: 800,
       snapTolerance: 10,
