@@ -4523,7 +4523,13 @@
   "filterSettingsSaved": "필터 설정을 저장했습니다",
   "filterSettingsOverwriteTitle": "같은 이름의 설정이 있습니다",
   "filterSettingsOverwriteBody": "“{name}”은(는) 이미 저장되어 있습니다. 현재 설정으로 덮어쓸까요? 이전에 저장한 내용은 사라집니다.",
-  "@filterSettingsOverwriteBody": {"placeholders": {"name": {"type": "String"}}},
+  "@filterSettingsOverwriteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "makingRecordProject": "이 작품의 제작 과정 기록",
   "makingRecordProjectHint": "기본값은 꺼짐입니다. 켜면 그리기·실행 취소·다시 실행할 때마다 바뀐 부분만 기록합니다. 기기 저장 공간을 사용합니다.",
   "makingStartFrame": "시작 프레임",
@@ -4633,5 +4639,14 @@
     }
   },
   "communityPlazaMenuPremiumCheck": "계약 상태 확인",
-  "communityPlazaMenuMuteSettingsSub": "단어·태그·사용자"
+  "communityPlazaMenuMuteSettingsSub": "단어·태그·사용자",
+  "brushRandomVariationTitle": "무작위 변화",
+  "brushRandomSizeJitterLabel": "크기 흔들림",
+  "brushRandomOpacityJitterLabel": "불투명도 흔들림",
+  "brushRandomRotationJitterLabel": "회전 흔들림",
+  "brushRandomPositionXLabel": "가로 위치 흔들림",
+  "brushRandomPositionYLabel": "세로 위치 흔들림",
+  "brushRandomHueJitterLabel": "색조 흔들림",
+  "brushRandomSaturationJitterLabel": "채도 흔들림",
+  "brushRandomBrightnessJitterLabel": "밝기 흔들림"
 }
