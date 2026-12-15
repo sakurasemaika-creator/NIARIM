@@ -97,6 +97,16 @@ class NiatraAssetBundle {
           );
           if (json.containsKey(_embeddedImageKey)) {
             json['customImagePaths'] = <String>[];
+            // A one-image brush uses embeddedImagePath rather than
+            // embeddedImagePaths. Preserve a dual-tip reference to that image.
+            if (model.dualBrushPath != null) {
+              if (model.dualBrushPath == imagePaths.firstOrNull) {
+                json[_embeddedDualBrushImageIndexKey] = 0;
+              } else {
+                json.remove(_embeddedDualBrushImageIndexKey);
+              }
+              json['dualBrushPath'] = null;
+            }
           }
         }
         await _embedImage(
@@ -369,9 +379,14 @@ class NiatraAssetBundle {
           final hasEmbeddedBrushImages = json.containsKey(_embeddedImagesKey);
           json.remove(_embeddedBrushImageIndexesKey);
           if (embeddedDualIndex is num) {
+            final sourceIndex = embeddedDualIndex.toInt();
             json['dualBrushPath'] =
-                restoredImagesBySourceIndex[embeddedDualIndex.toInt()];
-          } else if (hasEmbeddedBrushImages &&
+                restoredImagesBySourceIndex[sourceIndex] ??
+                (sourceIndex == 0 && json[_embeddedImageKey] is String
+                    ? json['customImagePath'] as String?
+                    : null);
+          } else if ((hasEmbeddedBrushImages ||
+                  json[_embeddedImageKey] is String) &&
               json['dualBrushPath'] is String) {
             // Older transfers did not store the dual-tip index. Avoid keeping
             // an absolute path that belongs to the exporting device.
