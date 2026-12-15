@@ -1883,8 +1883,8 @@ void main() {
         addTearDown(() => FlutterError.onError = onError);
         final c = await open(tester);
         var end = c.snap();
-        _Op? previous;
-        _WSnap? previousBefore;
+        final completed = <_Op>[];
+        final beforeStates = <_WSnap>[];
         for (var step = 0; step < sequence.length; step++) {
           final op = sequence[step];
           c.log.add('step ${step + 1}: ${op.name}');
@@ -1902,15 +1902,18 @@ void main() {
             c.notes.remove('beforeUndo');
           }
           op.check?.call(c, beforeStep, afterStep);
-          if (previous != null && !previous.lostBy.contains(op.name)) {
-            previous.lastingCheck?.call(c, previousBefore!, afterStep);
+          completed.add(op);
+          beforeStates.add(beforeStep);
+          for (final (i, earlier) in completed.indexed) {
+            final later = sequence
+                .skip(i + 1)
+                .take(step - i)
+                .map((op) => op.name);
+            if (!later.any(earlier.lostBy.contains)) {
+              earlier.lastingCheck?.call(c, beforeStates[i], afterStep);
+            }
           }
-          previous = op;
-          previousBefore = beforeStep;
           end = afterStep;
-        }
-        if (previous != null) {
-          previous.lastingCheck?.call(c, previousBefore!, end);
         }
         c.log.add('probe');
         final saveProbe = sequence.any(
