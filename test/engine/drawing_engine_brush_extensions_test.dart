@@ -112,6 +112,25 @@ void main() {
   });
 
 
+  test('stylus tilt independently changes brush size and opacity', () {
+    final neutral = brush().copyWith(size: 12, opacity: 40, spacing: 1);
+    final responsive = neutral.copyWith(
+      dynamicsSettings: const BrushDynamicsSettings(
+        tiltSizeStrength: 100,
+        tiltOpacityStrength: 100,
+      ),
+    );
+    final a = engineFor(neutral);
+    final b = engineFor(responsive);
+    a.beginStroke(const StrokePoint(x: 64, y: 64), 'layer');
+    a.endStroke();
+    b.beginStroke(const StrokePoint(x: 64, y: 64, tiltX: 1), 'layer');
+    b.endStroke();
+    expect(pixel(a, 64, 55)[3], 0);
+    expect(pixel(b, 64, 55)[3], greaterThan(0));
+    expect(pixel(b, 64, 64)[3], greaterThan(pixel(a, 64, 64)[3]));
+  });
+
   test('pixel-mode dabs retain drawing-speed dynamics', () {
     final neutral = brush().copyWith(size: 12, spacing: 1, pixelMode: true);
     final responsive = neutral.copyWith(
