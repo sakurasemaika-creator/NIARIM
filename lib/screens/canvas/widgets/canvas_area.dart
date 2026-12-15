@@ -7871,7 +7871,7 @@ class _CanvasPainter extends CustomPainter {
         final phi = (1 + math.sqrt(5)) / 2;
         final growth = math.log(phi) / (math.pi / 2);
         final centre = Offset(left + width * 0.56, top + height * 0.48);
-        final radius = math.min(width, height) * 0.48;
+        final radius = math.min(width, height).toDouble() * 0.48;
         final path = Path();
         const samples = 900;
         for (var i = 0; i <= samples; i++) {
