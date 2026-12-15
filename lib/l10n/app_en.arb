@@ -4700,5 +4700,7 @@
   "brushRandomPositionYLabel": "Vertical position jitter",
   "brushRandomHueJitterLabel": "Hue jitter",
   "brushRandomSaturationJitterLabel": "Saturation jitter",
-  "brushRandomBrightnessJitterLabel": "Brightness jitter"
+  "brushRandomBrightnessJitterLabel": "Brightness jitter",
+  "brushPressureResponseCurveLabel": "Pressure response curve",
+  "brushPressureResponseCurveHint": "Drag the three inner points to shape how the brush responds to pressure."
 }
