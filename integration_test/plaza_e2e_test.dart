@@ -358,7 +358,8 @@ void main() {
       expect(
         find.byKey(const Key('loginBonusEntryDialog')),
         findsNothing,
-        reason: 'the login-bonus entry dialog must be dismissed before work actions',
+        reason:
+            'the login-bonus entry dialog must be dismissed before work actions',
       );
 
       // ---- The plaza as a signed-in reader: the other person's work.
@@ -516,7 +517,10 @@ void main() {
       await _waitFor(tester, find.byKey(const Key('communityPlazaMenuButton')));
       await _tap(tester, find.byKey(const Key('communityPlazaMenuButton')));
       await _tap(tester, find.byKey(const Key('communityPlazaMenuMyWorks')));
-      await _waitFor(tester, find.byKey(const Key('communityMyWorksPostButton')));
+      await _waitFor(
+        tester,
+        find.byKey(const Key('communityMyWorksPostButton')),
+      );
       await _settle(tester, seconds: 2);
       await _tap(
         tester,
