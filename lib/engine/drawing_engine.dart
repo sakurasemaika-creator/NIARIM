@@ -1751,9 +1751,11 @@ class DrawingEngine {
     if (resolvedPressure.mixingMode == BrushMixingMode.watercolor &&
         !isEraser &&
         _watercolor == null) {
+      // Watercolour is one wash per stroke, so colour variation is sampled
+      // once when the wash is created rather than independently per dab.
       _watercolor = WatercolorStroke(
         layerId: layerId,
-        paint: _rgb24(currentColor),
+        paint: _rgb24(stampColor),
         brushSize: brush.size.toDouble(),
         water: resolvedPressure.mixingWater,
         pigment: resolvedPressure.mixingPigment,
