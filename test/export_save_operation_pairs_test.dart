@@ -1909,6 +1909,9 @@ void main() {
           previousBefore = beforeStep;
           end = afterStep;
         }
+        if (previous != null) {
+          previous.lastingCheck?.call(c, previousBefore!, end);
+        }
         c.log.add('probe');
         final saveProbe = sequence.any(
           (op) => op.name.startsWith('save') || op.name.startsWith('tl'),
