@@ -87,6 +87,11 @@ class RulerSettings {
   final double? radiusY;
   final bool flipHorizontal;
 
+  /// Composition-guide frame size in canvas pixels. These are independent of
+  /// the canvas so a guide can be positioned and transformed as an overlay.
+  final double? guideWidth;
+  final double? guideHeight;
+
   const RulerSettings({
     this.divisions,
     this.vanishingPoint1,
@@ -95,6 +100,8 @@ class RulerSettings {
     this.radiusX,
     this.radiusY,
     this.flipHorizontal = false,
+    this.guideWidth,
+    this.guideHeight,
   });
 
   RulerSettings copyWith({
@@ -105,6 +112,8 @@ class RulerSettings {
     double? radiusX,
     double? radiusY,
     bool? flipHorizontal,
+    double? guideWidth,
+    double? guideHeight,
   }) {
     return RulerSettings(
       divisions: divisions ?? this.divisions,
@@ -114,6 +123,8 @@ class RulerSettings {
       radiusX: radiusX ?? this.radiusX,
       radiusY: radiusY ?? this.radiusY,
       flipHorizontal: flipHorizontal ?? this.flipHorizontal,
+      guideWidth: guideWidth ?? this.guideWidth,
+      guideHeight: guideHeight ?? this.guideHeight,
     );
   }
 }
