@@ -7860,7 +7860,9 @@ class _CanvasPainter extends CustomPainter {
       final length2 = d.dx * d.dx + d.dy * d.dy;
       if (length2 <= 0) return a;
       final rel = point - a;
-      final t = ((rel.dx * d.dx + rel.dy * d.dy) / length2).clamp(0.0, 1.0);
+      final t = ((rel.dx * d.dx + rel.dy * d.dy) / length2)
+          .clamp(0.0, 1.0)
+          .toDouble();
       return a + d * t;
     }
     switch (ruler.type) {
