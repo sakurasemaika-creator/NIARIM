@@ -44,7 +44,7 @@ class BrushRandomSettings {
     brightnessJitter: _clamp(brightnessJitter ?? this.brightnessJitter, 0, 100),
   );
 
-  static int _clamp(int value, int min, int max) => value.clamp(min, max);
+  static int _clamp(int value, int min, int max) => value.clamp(min, max).toInt();
 
   Map<String, dynamic> toJson() => {
     'sizeJitter': sizeJitter,
@@ -62,7 +62,7 @@ class BrushRandomSettings {
     int read(String key, int max) {
       final raw = json[key];
       if (raw is! num || !raw.isFinite) return 0;
-      return raw.round().clamp(0, max);
+      return raw.round().clamp(0, max).toInt();
     }
     return BrushRandomSettings(
       sizeJitter: read('sizeJitter', 100),
