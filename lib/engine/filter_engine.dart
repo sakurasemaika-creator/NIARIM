@@ -289,6 +289,11 @@ Uint8List applyDrawFilterForFrameInIsolate(
       brightness: filter.caBrightness,
       contrast: filter.caContrast,
     ),
+    FilterKind.value => applyValueFilter(
+      data,
+      targetColor: filter.valueFilterColor,
+      amount: filter.strength,
+    ),
     FilterKind.threshold => engine.applyThreshold(
       data,
       width,
@@ -737,6 +742,71 @@ final Map<String, (Uint8List, int, int)?> _scatterSpriteCache = {};
   if (_scatterSpriteCache.length >= 4) _scatterSpriteCache.clear();
   _scatterSpriteCache[base64Png] = decoded;
   return decoded;
+}
+
+
+/// Match pixels to a target Rec.709 relative luminance while retaining their
+/// RGB chroma direction as far as the sRGB gamut allows. Calculations run in
+/// linear-light RGB. Alpha and transparent pixels are unchanged.
+Uint8List applyValueFilter(
+  Uint8List premultipliedRgba, {
+  required int targetColor,
+  double amount = 100,
+}) {
+  final mix = (amount / 100).clamp(0.0, 1.0);
+  if (mix <= 0) return Uint8List.fromList(premultipliedRgba);
+  final targetR = _valueSrgbToLinear((targetColor >> 16) & 0xFF);
+  final targetG = _valueSrgbToLinear((targetColor >> 8) & 0xFF);
+  final targetB = _valueSrgbToLinear(targetColor & 0xFF);
+  final targetY = 0.2126 * targetR + 0.7152 * targetG + 0.0722 * targetB;
+
+  return onStraightColour(premultipliedRgba, (straight) {
+    final out = Uint8List.fromList(straight);
+    for (var i = 0; i + 3 < straight.length; i += 4) {
+      if (straight[i + 3] == 0) continue;
+      final r = _valueSrgbToLinear(straight[i]);
+      final g = _valueSrgbToLinear(straight[i + 1]);
+      final b = _valueSrgbToLinear(straight[i + 2]);
+      final y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      final dr = r - y;
+      final dg = g - y;
+      final db = b - y;
+
+      // Retain the chroma vector's direction. Compress chroma only when
+      // required to fit the requested luminance inside linear sRGB.
+      var chromaScale = 1.0;
+      for (final delta in [dr, dg, db]) {
+        if (delta > 1e-12) {
+          chromaScale = math.min(chromaScale, (1 - targetY) / delta);
+        } else if (delta < -1e-12) {
+          chromaScale = math.min(chromaScale, targetY / -delta);
+        }
+      }
+      chromaScale = chromaScale.clamp(0.0, 1.0);
+      final mappedR = (targetY + dr * chromaScale).clamp(0.0, 1.0);
+      final mappedG = (targetY + dg * chromaScale).clamp(0.0, 1.0);
+      final mappedB = (targetY + db * chromaScale).clamp(0.0, 1.0);
+      out[i] = _valueLinearToSrgb(r + (mappedR - r) * mix);
+      out[i + 1] = _valueLinearToSrgb(g + (mappedG - g) * mix);
+      out[i + 2] = _valueLinearToSrgb(b + (mappedB - b) * mix);
+    }
+    return out;
+  });
+}
+
+double _valueSrgbToLinear(int channel) {
+  final value = channel / 255.0;
+  return value <= 0.04045
+      ? value / 12.92
+      : math.pow((value + 0.055) / 1.055, 2.4).toDouble();
+}
+
+int _valueLinearToSrgb(double channel) {
+  final value = channel.clamp(0.0, 1.0);
+  final encoded = value <= 0.0031308
+      ? 12.92 * value
+      : 1.055 * math.pow(value, 1 / 2.4) - 0.055;
+  return (encoded * 255).round().clamp(0, 255);
 }
 
 class FilterEngine {
