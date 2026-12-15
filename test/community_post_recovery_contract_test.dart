@@ -116,9 +116,17 @@ void main() {
       contains("key: const Key('communityPostUploadedMetadataNote')"),
     );
     expect(source, contains('CommunityWorkMetadataLabels.of(context).info'));
-    // The YouTube fields keep the old lock: editable only before upload.
+    // The YouTube fields stay locked once an upload session exists (its
+    // metadata is already fixed on YouTube's side) and after the upload.
     expect(
-      'enabled: !_busy && retainedVideoId == null,'.allMatches(source).length,
+      compact,
+      contains(
+        'final youtubeSideLocked = '
+        'retainedVideoId != null || _pendingSessionUri != null;',
+      ),
+    );
+    expect(
+      'enabled: !_busy && !youtubeSideLocked,'.allMatches(source).length,
       2,
     );
   });

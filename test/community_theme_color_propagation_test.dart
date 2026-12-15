@@ -10,6 +10,7 @@ import 'package:niarim/services/community_preview_service.dart';
 import 'package:niarim/services/community_service.dart';
 import 'package:niarim/services/theme_service.dart';
 import 'package:niarim/widgets/collection_action_controls.dart';
+import 'package:niarim/widgets/menu_surface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'community_header_quality_test.dart' as quality;
@@ -124,24 +125,35 @@ void main() {
         // Bookmark/recommend in the not-done state: the menu background
         // fills the circle and the configured accent text colour (kept
         // distinct from both the accent and the menu text above) draws
-        // the icon and its border. The tile's three-dot menu takes the
-        // same not-done colours instead of a neutral dark mark.
+        // the icon and its border. The tile's three-dot menu is neutral:
+        // the ordinary action frame (no fill/border of its own, so the
+        // card colour shows through) and the count text's menu-surface
+        // detail colour for the glyph.
         final circles = find.descendant(
           of: card,
           matching: find.byType(CollectionActionFrame),
         );
         expect(circles, findsNWidgets(3));
         final glyphs = <IconData>{};
+        final detailColor = menuSurfaceScheme(
+          tester.element(card),
+        ).onSurfaceVariant;
         for (var i = 0; i < 3; i++) {
           final circle = circles.at(i);
           final frame = tester.widget<CollectionActionFrame>(circle);
-          expect(frame.fillColor, preset.menuBgColor);
-          expect(frame.borderColor, preset.effectiveAccentTextColor);
           final icon = tester.widget<Icon>(
             find.descendant(of: circle, matching: find.byType(Icon)),
           );
           glyphs.add(icon.icon!);
-          expect(icon.color, preset.effectiveAccentTextColor);
+          if (icon.icon == Icons.more_vert) {
+            expect(frame.fillColor, isNull);
+            expect(frame.borderColor, isNull);
+            expect(icon.color, detailColor);
+          } else {
+            expect(frame.fillColor, preset.menuBgColor);
+            expect(frame.borderColor, preset.effectiveAccentTextColor);
+            expect(icon.color, preset.effectiveAccentTextColor);
+          }
         }
         expect(glyphs, {Icons.bookmark_border, Icons.repeat, Icons.more_vert});
         // The floating preview can cover the plaza's expanded search header.

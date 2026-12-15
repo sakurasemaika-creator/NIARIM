@@ -186,7 +186,8 @@ class CommunityWorkCard extends StatelessWidget {
     final detailColor = sheet.onSurfaceVariant;
     // ブックマーク・おすすめの丸だけ済・未で色を反転する
     // （community_toggle_colors.dart）。三点リーダは数の表示と同じ
-    // colorScheme.onSurfaceVariant と通常のアクション枠を使う。
+    // メニューの面のdetailColorと通常のアクション枠を使う（カードは
+    // メニューの背景色なので、用紙の文字色では読めないテーマがある）。
     final bookmarkColors = communityToggleColors(context, done: isBookmarked);
     final repostColors = communityToggleColors(context, done: isReposted);
     final obscured = isUnavailable || isMuted || isBlocked;
@@ -602,10 +603,7 @@ class CommunityWorkCard extends StatelessWidget {
                                         context,
                                       ).unmuteWork
                                     : CommunityPlazaLabels.of(context).muteWork,
-                                icon: Icon(
-                                  Icons.more_vert,
-                                  color: scheme.onSurfaceVariant,
-                                ),
+                                icon: Icon(Icons.more_vert, color: detailColor),
                                 onSelected: (_) => onMuteToggle!(),
                                 itemBuilder: (_) => [
                                   PopupMenuItem(

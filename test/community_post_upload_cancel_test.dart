@@ -68,7 +68,10 @@ void main() {
           return http.Response(
             '',
             200,
-            headers: {'location': 'https://example.invalid/upload'},
+            headers: {
+              'location':
+                  'https://www.googleapis.com/upload/youtube/v3/videos?upload_id=cancel-test',
+            },
           );
         }
         retryResponse.complete();
@@ -105,7 +108,10 @@ void main() {
           return http.Response(
             '',
             200,
-            headers: {'location': 'https://example.invalid/upload'},
+            headers: {
+              'location':
+                  'https://www.googleapis.com/upload/youtube/v3/videos?upload_id=cancel-test',
+            },
           );
         }
         puts++;
@@ -174,7 +180,10 @@ void main() {
                 return http.Response(
                   '',
                   200,
-                  headers: {'location': 'https://example.invalid/upload'},
+                  headers: {
+                    'location':
+                        'https://www.googleapis.com/upload/youtube/v3/videos?upload_id=cancel-test',
+                  },
                 );
               }
               return http.Response('{"id":"test-video"}', 200);
@@ -265,7 +274,10 @@ void main() {
             return http.StreamedResponse(
               const Stream.empty(),
               200,
-              headers: {'location': 'https://example.invalid/upload'},
+              headers: {
+                'location':
+                    'https://www.googleapis.com/upload/youtube/v3/videos?upload_id=cancel-test',
+              },
             );
           }
           final upload = request as http.AbortableRequest;

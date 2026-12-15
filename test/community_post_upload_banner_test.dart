@@ -126,7 +126,10 @@ void main() {
         return http.StreamedResponse(
           const Stream.empty(),
           200,
-          headers: {'location': 'https://example.invalid/upload'},
+          headers: {
+            'location':
+                'https://www.googleapis.com/upload/youtube/v3/videos?upload_id=banner-test',
+          },
         );
       }
       uploadStarted = true;

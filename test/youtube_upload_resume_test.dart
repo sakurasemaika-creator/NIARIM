@@ -80,81 +80,79 @@ void main() {
     },
   );
 
-  test(
-    'leaving mid-upload and resuming sends only the missing bytes',
-    () async {
-      final file = _video([0, 1, 2, 3]);
-      Uri? kept;
-      // First attempt: YouTube takes 2 of 4 bytes, then the app is left
-      // (cancelled from outside, as dispose does) during the retry wait.
-      final first = YoutubeUploadService(
-        httpClient: MockClient((request) async {
-          if (request.method == 'POST') {
-            return http.Response(
-              '',
-              200,
-              headers: {
-                'location':
-                    'https://www.googleapis.com/upload/youtube/v3/videos?upload_id=2',
-              },
-            );
-          }
+  test('leaving mid-upload and resuming sends only the missing bytes', () async {
+    final file = _video([0, 1, 2, 3]);
+    Uri? kept;
+    // First attempt: YouTube takes 2 of 4 bytes, then the app is left
+    // (cancelled from outside, as dispose does) during the retry wait.
+    final first = YoutubeUploadService(
+      httpClient: MockClient((request) async {
+        if (request.method == 'POST') {
           return http.Response(
             '',
-            308,
-            headers: {'range': 'bytes=0-1', 'retry-after': '120'},
+            200,
+            headers: {
+              'location':
+                  'https://www.googleapis.com/upload/youtube/v3/videos?upload_id=2',
+            },
           );
-        }),
-      );
-      addTearDown(first.close);
-      final cancellation = YoutubeUploadCancellation();
-      final attempt = expectLater(
-        first.uploadVideo(
-          file: file,
-          accessToken: 'test-token',
-          title: 'My film',
-          containsSyntheticMedia: false,
-          selfDeclaredMadeForKids: false,
-          cancellation: cancellation,
-          onSessionStarted: (sessionUri) async => kept = sessionUri,
-        ),
-        throwsA(isA<YoutubeUploadCancelled>()),
-      );
-      // Wait until the session exists and the first chunk was answered.
-      final deadline = DateTime.now().add(const Duration(seconds: 2));
-      while (kept == null && DateTime.now().isBefore(deadline)) {
-        await Future<void>.delayed(const Duration(milliseconds: 5));
-      }
-      if (kept == null) cancellation.cancel();
-      await attempt.timeout(const Duration(seconds: 3));
-      expect(kept, isNotNull, reason: 'the upload session was not persisted');
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      cancellation.cancel();
-      await attempt.timeout(const Duration(seconds: 3));
-
-      // A new service (the app restarted) resumes the kept session: it
-      // probes first, then sends bytes 2-3 only. No new session (POST),
-      // so no second upload quota and no duplicate video.
-      final requests = <String>[];
-      final second = YoutubeUploadService(
-        httpClient: MockClient((request) async {
-          requests.add('${request.method} ${request.headers['content-range']}');
-          if (request.headers['content-range'] == 'bytes */4') {
-            return http.Response('', 308, headers: {'range': 'bytes=0-1'});
-          }
-          return http.Response('{"id":"resumed-video"}', 200);
-        }),
-      );
-      addTearDown(second.close);
-      final result = await second.resumeUpload(
+        }
+        return http.Response(
+          '',
+          308,
+          headers: {'range': 'bytes=0-1', 'retry-after': '120'},
+        );
+      }),
+    );
+    addTearDown(first.close);
+    final cancellation = YoutubeUploadCancellation();
+    final attempt = expectLater(
+      first.uploadVideo(
         file: file,
         accessToken: 'test-token',
-        sessionUri: kept!,
-      );
-      expect(result.videoId, 'resumed-video');
-      expect(requests, ['PUT bytes */4', 'PUT bytes 2-3/4']);
-    },
-  );
+        title: 'My film',
+        containsSyntheticMedia: false,
+        selfDeclaredMadeForKids: false,
+        cancellation: cancellation,
+        onSessionStarted: (sessionUri) async => kept = sessionUri,
+      ),
+      throwsA(isA<YoutubeUploadCancelled>()),
+    );
+    // Wait until the session exists and the first chunk was answered.
+    final deadline = DateTime.now().add(const Duration(seconds: 2));
+    while (kept == null && DateTime.now().isBefore(deadline)) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    expect(kept, isNotNull, reason: 'the upload session was not persisted');
+    // The 308 moved the offset to byte 2; the next chunk is answered
+    // with the same range, so the upload sits in the retry wait.
+    // Leaving now (as dispose does) cancels out of that wait.
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    cancellation.cancel();
+    await attempt.timeout(const Duration(seconds: 3));
+
+    // A new service (the app restarted) resumes the kept session: it
+    // probes first, then sends bytes 2-3 only. No new session (POST),
+    // so no second upload quota and no duplicate video.
+    final requests = <String>[];
+    final second = YoutubeUploadService(
+      httpClient: MockClient((request) async {
+        requests.add('${request.method} ${request.headers['content-range']}');
+        if (request.headers['content-range'] == 'bytes */4') {
+          return http.Response('', 308, headers: {'range': 'bytes=0-1'});
+        }
+        return http.Response('{"id":"resumed-video"}', 200);
+      }),
+    );
+    addTearDown(second.close);
+    final result = await second.resumeUpload(
+      file: file,
+      accessToken: 'test-token',
+      sessionUri: kept!,
+    );
+    expect(result.videoId, 'resumed-video');
+    expect(requests, ['PUT bytes */4', 'PUT bytes 2-3/4']);
+  });
 
   test('a video finished while away comes back with nothing re-sent', () async {
     var puts = 0;

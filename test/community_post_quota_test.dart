@@ -153,7 +153,10 @@ class _Harness {
         return http.Response(
           '',
           200,
-          headers: {'location': 'https://upload.invalid/session'},
+          headers: {
+            'location':
+                'https://www.googleapis.com/upload/youtube/v3/videos?upload_id=quota-test',
+          },
         );
       }
       return http.Response('{"id":"$_videoId"}', 200);

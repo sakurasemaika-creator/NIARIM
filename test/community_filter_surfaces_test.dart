@@ -235,8 +235,18 @@ void main() {
 
     await tester.pumpWidget(postFixture());
     // CommunityPostScreen restores the pending upload from the same cached
-    // SharedPreferences future. Await it, then pump the state update.
+    // SharedPreferences future. Await it, then pump the state update. A
+    // kept resumable session also stats its source file (real I/O), and
+    // the restoring progress bar animates until that lands, so give the
+    // real event loop turns before settling.
     await tester.runAsync(() => SharedPreferences.getInstance());
+    for (var i = 0; i < 100; i++) {
+      await tester.pump();
+      if (find.byType(LinearProgressIndicator).evaluate().isEmpty) break;
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+    }
     await tester.pumpAndSettle();
     final formViewport = tester.renderObject<RenderBox>(
       find.byType(SingleChildScrollView),
@@ -372,14 +382,16 @@ void main() {
   testWidgets(
     'a pending resumable upload is restored when the source file still matches',
     (tester) async {
-      final directory = await Directory.systemTemp.createTemp(
+      // Synchronous file work: awaiting real I/O inside testWidgets'
+      // fake-async zone never completes.
+      final directory = Directory.systemTemp.createTempSync(
         'niarim_upload_resume_valid_',
       );
-      addTearDown(() => directory.delete(recursive: true));
+      addTearDown(() => directory.deleteSync(recursive: true));
       final file = File('${directory.path}/source.mp4');
-      await file.writeAsBytes([1, 2, 3, 4]);
-      await file.setLastModified(DateTime.utc(2026, 12, 1));
-      final stat = await file.stat();
+      file.writeAsBytesSync([1, 2, 3, 4]);
+      file.setLastModifiedSync(DateTime.utc(2026, 12, 1));
+      final stat = file.statSync();
       const sessionUri =
           'https://www.googleapis.com/upload/youtube/v3/videos?upload_id=test';
 
@@ -420,19 +432,21 @@ void main() {
   testWidgets('a same-size replacement file discards the old resumable session', (
     tester,
   ) async {
-    final directory = await Directory.systemTemp.createTemp(
+    // Synchronous file work: awaiting real I/O inside testWidgets'
+    // fake-async zone never completes.
+    final directory = Directory.systemTemp.createTempSync(
       'niarim_upload_resume_changed_',
     );
-    addTearDown(() => directory.delete(recursive: true));
+    addTearDown(() => directory.deleteSync(recursive: true));
     final file = File('${directory.path}/source.mp4');
-    await file.writeAsBytes([1, 2, 3, 4]);
-    await file.setLastModified(DateTime.utc(2026, 12, 1));
-    final originalStat = await file.stat();
+    file.writeAsBytesSync([1, 2, 3, 4]);
+    file.setLastModifiedSync(DateTime.utc(2026, 12, 1));
+    final originalStat = file.statSync();
 
     // Replace the file in place without changing its byte length.
-    await file.writeAsBytes([9, 8, 7, 6]);
-    await file.setLastModified(DateTime.utc(2026, 12, 2));
-    final replacementStat = await file.stat();
+    file.writeAsBytesSync([9, 8, 7, 6]);
+    file.setLastModifiedSync(DateTime.utc(2026, 12, 2));
+    final replacementStat = file.statSync();
     expect(replacementStat.size, originalStat.size);
     expect(
       replacementStat.modified.microsecondsSinceEpoch,
