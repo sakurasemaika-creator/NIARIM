@@ -11,7 +11,7 @@ void main() {
       ),
       'en': (
         name: 'Value Filter',
-        target: 'Target colour',
+        target: 'Target color',
         amount: 'Amount',
       ),
       'fr': (
