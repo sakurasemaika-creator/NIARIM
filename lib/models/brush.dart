@@ -93,6 +93,9 @@ class Brush {
   final double scatter;
   final BrushRandomSettings randomSettings;
   final BrushPressureCurve pressureCurve;
+  final String? surfaceTexturePath;
+  final int surfaceTextureStrength;
+  final double surfaceTextureScale;
 
   /// Fixed paper/charcoal granulation in percent (0 = smooth).
   final int grainStrength;
@@ -188,6 +191,9 @@ class Brush {
     this.scatter = 0.0,
     this.randomSettings = BrushRandomSettings.defaults,
     this.pressureCurve = BrushPressureCurve.defaults,
+    this.surfaceTexturePath,
+    this.surfaceTextureStrength = 0,
+    this.surfaceTextureScale = 1.0,
     this.grainStrength = 0,
     this.calligraphyAngle,
     this.nibWidthRatio = kDefaultNibWidthRatio,
@@ -286,6 +292,10 @@ class Brush {
     double? scatter,
     BrushRandomSettings? randomSettings,
     BrushPressureCurve? pressureCurve,
+    String? surfaceTexturePath,
+    bool clearSurfaceTexture = false,
+    int? surfaceTextureStrength,
+    double? surfaceTextureScale,
     int? grainStrength,
     double? calligraphyAngle,
     double? nibWidthRatio,
@@ -358,6 +368,11 @@ class Brush {
     scatter: scatter ?? this.scatter,
     randomSettings: randomSettings ?? this.randomSettings,
     pressureCurve: pressureCurve ?? this.pressureCurve,
+    surfaceTexturePath: clearSurfaceTexture
+        ? null
+        : surfaceTexturePath ?? this.surfaceTexturePath,
+    surfaceTextureStrength: (surfaceTextureStrength ?? this.surfaceTextureStrength).clamp(0, 100).toInt(),
+    surfaceTextureScale: _finiteOr(surfaceTextureScale, this.surfaceTextureScale, min: 0.05, max: 20),
     grainStrength: (grainStrength ?? this.grainStrength).clamp(0, 100),
     calligraphyAngle: clearCalligraphyAngle
         ? null
@@ -508,6 +523,9 @@ class Brush {
     // Appended to preserve the positional v1 brush QR schema for older codes.
     'randomSettings': randomSettings.toJson(),
     'pressureCurve': pressureCurve.toJson(),
+    'surfaceTexturePath': surfaceTexturePath,
+    'surfaceTextureStrength': surfaceTextureStrength,
+    'surfaceTextureScale': surfaceTextureScale,
   };
 
   factory Brush.fromJson(Map<String, dynamic> j) {
@@ -684,6 +702,11 @@ class Brush {
       dryBrush: _percentOrZero(j['dryBrush']),
       randomSettings: BrushRandomSettings.fromJson(j['randomSettings']),
       pressureCurve: BrushPressureCurve.fromJson(j['pressureCurve']),
+      surfaceTexturePath: j['surfaceTexturePath'] is String && (j['surfaceTexturePath'] as String).isNotEmpty
+          ? j['surfaceTexturePath'] as String
+          : null,
+      surfaceTextureStrength: _percentOrZero(j['surfaceTextureStrength']),
+      surfaceTextureScale: _finiteOr(j['surfaceTextureScale'], 1, min: 0.05, max: 20),
     );
   }
 }
