@@ -136,6 +136,7 @@ void main() {
           inUse,
           'brush-settings-effects',
           other,
+          'brush-settings-random-variation',
           'brush-settings-tip',
         ];
         // まとまりは一覧の子として順に並ぶ（後ろの方は送るまで作られないので、
@@ -159,6 +160,7 @@ void main() {
         expect(expanded(inUse), isTrue);
         expect(expanded('brush-settings-effects'), isTrue);
         expect(expanded(other), isFalse);
+        expect(expanded('brush-settings-random-variation'), isFalse);
         expect(expanded('brush-settings-tip'), isFalse);
         expect(find.text(l10n.brushSettingsStrokeSection), findsOneWidget);
 
