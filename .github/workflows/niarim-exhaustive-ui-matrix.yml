@@ -13,6 +13,7 @@ on:
       - "test/remaining_c_export_corrupt_test.dart"
       - "test/remaining_d_settings_help_theme_test.dart"
       - "test/remaining_a_combinations_test.dart"
+      - "test/reaudit_a_combinations_test.dart"
       - "test/shared_empty_folder_widget_test.dart"
       - "test/all_routes_screenshot_audit_test.dart"
       - "integration_test/all_routes_desktop_test.dart"
@@ -107,6 +108,33 @@ jobs:
         with:
           name: remaining-a-combinations-${{ github.sha }}
           path: build/remaining-a/
+          if-no-files-found: warn
+          retention-days: 14
+
+  reaudit-a-combinations:
+    name: Re-audit A · premium exchange, opal and account concurrency
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.2"
+          channel: stable
+          cache: true
+      - name: Restore locked Flutter dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Run premium, opal, reward and account re-audit combinations
+        run: flutter test --no-pub --reporter expanded test/reaudit_a_combinations_test.dart
+      - name: Upload re-audit A screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reaudit-a-combinations-${{ github.sha }}
+          path: build/reaudit-a/
           if-no-files-found: warn
           retention-days: 14
 

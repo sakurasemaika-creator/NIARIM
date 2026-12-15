@@ -1,4 +1,5 @@
 // Re-audit area A (2026-12-14): 2- and 3+-operation combinations of the
+// CI uploads representative screenshots from build/reaudit-a/.
 // benefit exchange, premium, opal balance boundaries, account switching
 // and connection loss/recovery. The simple one-operation patterns of the
 // ranked audit are not repeated; every test chains operations whose
