@@ -2,6 +2,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/painting.dart' show HSVColor;
+
 import '../models/brush.dart';
 import '../models/brush_pressure_resolver.dart';
 import 'bristle_marks.dart';
@@ -1597,11 +1599,20 @@ class DrawingEngine {
     final resolvedPressure = _resolvePressure(brush, pressure);
     // How firmly a dry medium is pressed into the paper tooth.
     final grainPressure = pressureEnabled ? pressure : 1.0;
+    final random = brush.randomSettings;
+    double randomSigned() => _scatterRng.nextDouble() * 2.0 - 1.0;
     var size = brush.size * resolvedPressure.sizeScale;
+    if (random.sizeJitter > 0) {
+      size *= (1 + randomSigned() * random.sizeJitter / 100).clamp(0.01, 2.0);
+    }
     // 縁取りペンの筆圧は全体の形だけを変え、不透明度には効かせない。
     var opacity =
         (brush.opacity / 100.0) *
         (brush.outlineEnabled ? 1.0 : resolvedPressure.opacityScale);
+    if (random.opacityJitter > 0) {
+      opacity *=
+          (1 + randomSigned() * random.opacityJitter / 100).clamp(0.0, 2.0);
+    }
 
     final strokeLength = strokeLengthOverride ?? _strokeDistance;
     _stampLength = strokeLength;
@@ -1689,11 +1700,20 @@ class DrawingEngine {
     var stampY = y;
     if (applyScatter && brush.scatter > 0.0) {
       final maxOffset = brush.scatter.clamp(0.0, 1.0) * size;
-      final offset = (_scatterRng.nextDouble() * 2.0 - 1.0) * maxOffset;
+      final offset = randomSigned() * maxOffset;
       final normal = pathAngle + math.pi / 2.0;
       stampX += math.cos(normal) * offset;
       stampY += math.sin(normal) * offset;
     }
+    if (random.positionXJitter > 0) {
+      stampX += randomSigned() * size * random.positionXJitter / 100;
+    }
+    if (random.positionYJitter > 0) {
+      stampY += randomSigned() * size * random.positionYJitter / 100;
+    }
+    final stampColor = resolvedPressure.mixingMode == BrushMixingMode.watercolor
+        ? currentColor
+        : _randomizedBrushColor(currentColor, random);
 
     final alphaInt = (opacity * 255).round().clamp(0, 255);
     if (alphaInt == 0) return;
@@ -1711,10 +1731,10 @@ class DrawingEngine {
         size / 2,
         direction: hasPathDirection ? pathAngle : null,
         stretch: resolvedPressure.mixingStretch,
-        paint: _rgb24(currentColor),
+        paint: _rgb24(stampColor),
         rate: resolvedPressure.mixingRate / 100,
         mixer: _oilMixerFor(
-          _rgb24(currentColor),
+          _rgb24(stampColor),
           resolvedPressure.mixingBrightnessCorrection,
         ),
       );
@@ -1742,7 +1762,10 @@ class DrawingEngine {
       final corners = _pixelDiameter(brush.size).isEven;
       final angle =
           (brush.calligraphyAngle ?? 0) * math.pi / 180 +
-          (brush.rotation ? pathAngle : 0);
+          (brush.rotation ? pathAngle : 0) +
+          (random.rotationJitter > 0
+              ? randomSigned() * random.rotationJitter * math.pi / 180
+              : 0);
       final centers = brush.lateralRepeatEnabled
           ? lateralCenters(
               center: ui.Offset(stampX, stampY),
@@ -1830,6 +1853,7 @@ class DrawingEngine {
           coverageNamespace: outline != null ? 'fill' : 'legacy',
           pixelMask: fillMask,
           fadeAlong: fadeAlong,
+          colorOverride: stampColor,
         );
       }
       return;
@@ -1886,6 +1910,13 @@ class DrawingEngine {
         scaleX: tilt.scaleX,
         scaleY: tilt.scaleY,
         angle: pathAngle + angleOffset,
+      );
+    }
+    if (random.rotationJitter > 0) {
+      tilt = (
+        scaleX: tilt.scaleX,
+        scaleY: tilt.scaleY,
+        angle: tilt.angle + randomSigned() * random.rotationJitter * math.pi / 180,
       );
     }
     final stylusTiltMagnitude = nibAngle == null && !brush.rotation
@@ -2019,9 +2050,36 @@ class DrawingEngine {
           coverageNamespace: usesExtensionRaster ? 'fill' : 'legacy',
           fadeAlong: fadeAlong,
           bristles: bristles,
+          colorOverride: stampColor,
         );
       }
     }
+  }
+
+  ui.Color _randomizedBrushColor(
+    ui.Color color,
+    BrushRandomSettings settings,
+  ) {
+    if (settings.hueJitter == 0 &&
+        settings.saturationJitter == 0 &&
+        settings.brightnessJitter == 0) {
+      return color;
+    }
+    double signed() => _scatterRng.nextDouble() * 2.0 - 1.0;
+    final hsv = HSVColor.fromColor(color);
+    final hue = settings.hueJitter == 0
+        ? hsv.hue
+        : (hsv.hue + signed() * settings.hueJitter + 360) % 360;
+    final saturation = (hsv.saturation +
+            signed() * settings.saturationJitter / 100)
+        .clamp(0.0, 1.0);
+    final value =
+        (hsv.value + signed() * settings.brightnessJitter / 100).clamp(0.0, 1.0);
+    return hsv
+        .withHue(hue)
+        .withSaturation(saturation)
+        .withValue(value)
+        .toColor();
   }
 
   double _sampleTipAlpha(
