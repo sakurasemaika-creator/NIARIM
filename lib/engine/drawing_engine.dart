@@ -1596,6 +1596,11 @@ class DrawingEngine {
   }) {
     if (currentBrush == null) return;
     final brush = currentBrush!;
+    final surfaceTexturePath = brush.surfaceTexturePath;
+    final surfaceTexture =
+        surfaceTexturePath != null && brush.surfaceTextureStrength > 0
+        ? getCachedBrushTexture(surfaceTexturePath, mode: BrushImageInkMode.dark)
+        : null;
 
     final resolvedPressure = _resolvePressure(brush, pressure);
     // How firmly a dry medium is pressed into the paper tooth.
@@ -1857,6 +1862,9 @@ class DrawingEngine {
           coverageNamespace: outline != null ? 'fill' : 'legacy',
           pixelMask: fillMask,
           fadeAlong: fadeAlong,
+          surfaceTexture: surfaceTexture,
+          surfaceTextureStrength: brush.surfaceTextureStrength,
+          surfaceTextureScale: brush.surfaceTextureScale,
           colorOverride: stampColor,
         );
       }
@@ -2055,9 +2063,39 @@ class DrawingEngine {
           fadeAlong: fadeAlong,
           bristles: bristles,
           colorOverride: stampColor,
+          surfaceTexture: surfaceTexture,
+          surfaceTextureStrength: brush.surfaceTextureStrength,
+          surfaceTextureScale: brush.surfaceTextureScale,
         );
       }
     }
+  }
+
+  /// The grayscale surface map repeats across the canvas, independent of
+  /// the brush tip. Dark source pixels remove ink; transparent/white pixels
+  /// leave the selected colour untouched.
+  double _sampleSurfaceTextureInk(
+    Uint8List texture,
+    double worldX,
+    double worldY,
+    double scale,
+  ) {
+    final safeScale = scale.isFinite ? scale.clamp(0.05, 20.0) : 1.0;
+    double wrap(double value) {
+      final mod = value % brushTextureSize;
+      return mod < 0 ? mod + brushTextureSize : mod;
+    }
+    final tx = wrap(worldX * safeScale);
+    final ty = wrap(worldY * safeScale);
+    final x0 = tx.floor(), y0 = ty.floor();
+    final x1 = (x0 + 1) % brushTextureSize;
+    final y1 = (y0 + 1) % brushTextureSize;
+    final fx = tx - x0, fy = ty - y0;
+    double at(int x, int y) =>
+        texture[(y * brushTextureSize + x) * 4 + 3] / 255.0;
+    final top = at(x0, y0) + (at(x1, y0) - at(x0, y0)) * fx;
+    final bottom = at(x0, y1) + (at(x1, y1) - at(x0, y1)) * fx;
+    return (top + (bottom - top) * fy).clamp(0.0, 1.0).toDouble();
   }
 
   ui.Color _randomizedBrushColor(
@@ -2206,6 +2244,9 @@ class DrawingEngine {
     PixelMask? pixelMask,
     _FadeAlong? fadeAlong,
     BristleMarks? bristles,
+    Uint8List? surfaceTexture,
+    int surfaceTextureStrength = 0,
+    double surfaceTextureScale = 1.0,
   }) {
     final paintColor = colorOverride ?? currentColor;
     final r = paintColor.r;
@@ -2306,7 +2347,8 @@ class DrawingEngine {
         pixelMask != null &&
             grainStrength <= 0 &&
             coverageCap >= 1.0 &&
-            !(stylusTiltMagnitude > 0.0001 && radius > 0)
+            !(stylusTiltMagnitude > 0.0001 && radius > 0) &&
+            (surfaceTexture == null || surfaceTextureStrength <= 0)
         ? _byte((alpha * 1.0).round())
         : -1;
 
@@ -2708,6 +2750,19 @@ class DrawingEngine {
                 } else {
                   pixelAlpha = _unit(radius + 0.5 - dist);
                 }
+              }
+
+              if (surfaceTexture != null &&
+                  surfaceTextureStrength > 0 &&
+                  pixelAlpha > 0) {
+                final ink = _sampleSurfaceTextureInk(
+                  surfaceTexture,
+                  worldX,
+                  worldY,
+                  surfaceTextureScale,
+                );
+                pixelAlpha *=
+                    (1 - ink * surfaceTextureStrength / 100).clamp(0.0, 1.0);
               }
 
               // Paper tooth for graphite, charcoal, gouache and pastel, fixed
