@@ -9,6 +9,14 @@ on:
       - '.github/scripts/complete_screen_space_fold_integration.py'
       - '.github/scripts/complete_mosaic_integration.py'
       - 'lib/models/brush.dart'
+      - 'lib/models/brush_random_settings.dart'
+      - 'lib/models/brush_pressure_curve.dart'
+      - 'lib/widgets/brush_pressure_curve_editor.dart'
+      - 'lib/screens/canvas/widgets/brush_surface_texture_settings.dart'
+      - 'lib/models/brush_random_settings.dart'
+      - 'lib/models/brush_pressure_curve.dart'
+      - 'lib/widgets/brush_pressure_curve_editor.dart'
+      - 'lib/screens/canvas/widgets/brush_surface_texture_settings.dart'
       - 'lib/models/brush_extension_defaults.dart'
       - 'lib/models/brush_presets_extension.dart'
       - 'lib/models/ruler.dart'
@@ -28,11 +36,21 @@ on:
       - 'lib/l10n/app_localizations_*.dart'
       - 'test/perceptual_color_mixer_test.dart'
       - 'test/tile_manager_test.dart'
+      - 'test/models/brush_random_settings_test.dart'
+      - 'test/models/brush_pressure_curve_test.dart'
+      - 'test/models/brush_pressure_resolver_test.dart'
+      - 'test/engine/drawing_engine_surface_texture_test.dart'
+      - 'test/brush_settings_sheet_layout_test.dart'
       - 'test/models/brush_extensions_test.dart'
       - 'test/models/brush_extension_defaults_test.dart'
       - 'test/models/brush_extension_presets_test.dart'
       - 'test/models/mosaic_filter_def_contract_test.dart'
       - 'test/services/brush_service_extension_presets_test.dart'
+      - 'test/models/brush_random_settings_test.dart'
+      - 'test/models/brush_pressure_curve_test.dart'
+      - 'test/models/brush_pressure_resolver_test.dart'
+      - 'test/engine/drawing_engine_surface_texture_test.dart'
+      - 'test/brush_settings_sheet_layout_test.dart'
       - 'test/engine/drawing_engine_brush_extensions_test.dart'
       - 'test/engine/brush_stroke_geometry_test.dart'
       - 'test/engine/drawing_engine_wave_fold_contract_test.dart'
@@ -87,6 +105,11 @@ jobs:
           flutter test test/models/brush_extension_presets_test.dart --reporter expanded
           flutter test test/models/mosaic_filter_def_contract_test.dart --reporter expanded
           flutter test test/services/brush_service_extension_presets_test.dart --reporter expanded
+          flutter test test/models/brush_random_settings_test.dart --reporter expanded
+          flutter test test/models/brush_pressure_curve_test.dart --reporter expanded
+          flutter test test/models/brush_pressure_resolver_test.dart --reporter expanded
+          flutter test test/engine/drawing_engine_surface_texture_test.dart --reporter expanded
+          flutter test test/brush_settings_sheet_layout_test.dart --reporter expanded
           flutter test test/engine/brush_stroke_geometry_test.dart --reporter expanded
           flutter test test/engine/drawing_engine_wave_fold_contract_test.dart --reporter expanded
           flutter test test/engine/brush_render_plan_test.dart --reporter expanded
@@ -99,4 +122,4 @@ jobs:
           if [ -f test/engine/noise_filter_distinction_test.dart ]; then flutter test test/engine/noise_filter_distinction_test.dart --reporter expanded; fi
           if [ -f test/engine/analog_filter_distinction_test.dart ]; then flutter test test/engine/analog_filter_distinction_test.dart --reporter expanded; fi
       - name: Targeted analyze
-        run: flutter analyze lib/models/brush.dart lib/models/brush_extension_defaults.dart lib/models/brush_presets_extension.dart lib/models/ruler.dart lib/models/filter_def.dart lib/services/brush_service.dart lib/services/filter_service.dart lib/engine/drawing_engine.dart lib/engine/tile_manager.dart lib/engine/perceptual_color_mixer.dart lib/engine/brush_stroke_geometry.dart lib/engine/brush_render_plan.dart lib/engine/ruler_engine.dart lib/engine/filter_engine.dart lib/engine/pixel_art_engine.dart lib/screens/canvas/widgets/filter_panel.dart lib/screens/canvas/widgets/brush_panel.dart lib/l10n/app_localizations_en.dart lib/l10n/app_localizations_es.dart lib/l10n/app_localizations_fr.dart lib/l10n/app_localizations_ja.dart lib/l10n/app_localizations_ko.dart lib/l10n/app_localizations_zh.dart test/perceptual_color_mixer_test.dart test/tile_manager_test.dart test/engine/drawing_engine_wave_fold_contract_test.dart --no-fatal-infos --no-fatal-warnings
+        run: flutter analyze lib/models/brush_random_settings.dart lib/models/brush_pressure_curve.dart lib/widgets/brush_pressure_curve_editor.dart lib/screens/canvas/widgets/brush_surface_texture_settings.dart test/models/brush_random_settings_test.dart test/models/brush_pressure_curve_test.dart test/models/brush_pressure_resolver_test.dart test/engine/drawing_engine_surface_texture_test.dart test/brush_settings_sheet_layout_test.dart lib/models/brush.dart lib/models/brush_extension_defaults.dart lib/models/brush_presets_extension.dart lib/models/ruler.dart lib/models/filter_def.dart lib/services/brush_service.dart lib/services/filter_service.dart lib/engine/drawing_engine.dart lib/engine/tile_manager.dart lib/engine/perceptual_color_mixer.dart lib/engine/brush_stroke_geometry.dart lib/engine/brush_render_plan.dart lib/engine/ruler_engine.dart lib/engine/filter_engine.dart lib/engine/pixel_art_engine.dart lib/screens/canvas/widgets/filter_panel.dart lib/screens/canvas/widgets/brush_panel.dart lib/l10n/app_localizations_en.dart lib/l10n/app_localizations_es.dart lib/l10n/app_localizations_fr.dart lib/l10n/app_localizations_ja.dart lib/l10n/app_localizations_ko.dart lib/l10n/app_localizations_zh.dart test/perceptual_color_mixer_test.dart test/tile_manager_test.dart test/engine/drawing_engine_wave_fold_contract_test.dart --no-fatal-infos --no-fatal-warnings
