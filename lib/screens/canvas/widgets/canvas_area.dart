@@ -5047,6 +5047,7 @@ class CanvasAreaState extends State<CanvasArea> {
   // vanishingPoint と同じ、export解像度基準）で計算する。
 
   String? _rulerHandleId;
+  Offset _rulerHandleGrabOffset = Offset.zero;
 
   // ─── フィルターのキャンバス上のつまみ ─────────────────────────────────
 
@@ -5639,6 +5640,9 @@ class CanvasAreaState extends State<CanvasArea> {
     }
     if (bestId == null) return false;
     _rulerHandleId = bestId;
+    _rulerHandleGrabOffset = ruler.type.isCompositionGuide
+        ? canvasPos - handles[bestId]!
+        : Offset.zero;
     return true;
   }
 
@@ -5646,11 +5650,18 @@ class CanvasAreaState extends State<CanvasArea> {
     final handleId = _rulerHandleId;
     final ruler = widget.activeRuler;
     if (handleId == null || ruler == null) return;
-    widget.onRulerChanged?.call(_rulerWithHandleAt(ruler, handleId, canvasPos));
+    widget.onRulerChanged?.call(
+      _rulerWithHandleAt(
+        ruler,
+        handleId,
+        canvasPos - _rulerHandleGrabOffset,
+      ),
+    );
   }
 
   void _handleRulerUp() {
     _rulerHandleId = null;
+    _rulerHandleGrabOffset = Offset.zero;
   }
 
   // ─── 座標変換 ─────────────────────────────────────────────────────────
