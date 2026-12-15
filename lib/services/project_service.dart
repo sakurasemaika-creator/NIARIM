@@ -2986,6 +2986,7 @@ class ProjectService extends ChangeNotifier {
   /// データから絵を作り直し、フォルダは絵を持たない）。
   static bool canFlipLayerPixels(LayerType type) =>
       type != LayerType.folder &&
+      type != LayerType.nullObject &&
       type != LayerType.text &&
       type != LayerType.watermark &&
       !isTimelineMaterialLayerType(type);

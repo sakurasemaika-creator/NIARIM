@@ -7219,6 +7219,38 @@ class AppLocalizationsFr extends AppLocalizations {
       'Glissez les points pour les valeurs, les poignées pour la courbe';
 
   @override
+  String get layerPanelMenuNullLayer => 'Calque nul (contrôle uniquement)';
+
+  @override
+  String layerPanelDefaultNullName(int n) {
+    return 'Nul $n';
+  }
+
+  @override
+  String get keyframePropertiesLabel => 'Ce que cette clé déplace';
+
+  @override
+  String get keyframePropertyPosition => 'Position';
+
+  @override
+  String get keyframePropertyAnchor => 'Centre';
+
+  @override
+  String get keyframePropertySkew => 'Inclinaison';
+
+  @override
+  String get filterKeyframeLabel => 'Images-clés de valeur';
+
+  @override
+  String filterKeyframeAddAtFrame(int n) {
+    return 'Enregistrer les valeurs à l\'image actuelle (F$n)';
+  }
+
+  @override
+  String get filterKeyframeHint =>
+      'Les valeurs entre les enregistrements sont reliées automatiquement. Modifier un curseur sur une image enregistrée met à jour cet enregistrement.';
+
+  @override
   String get keyframePathHint => 'Glissez les points pour les déplacer';
 
   @override

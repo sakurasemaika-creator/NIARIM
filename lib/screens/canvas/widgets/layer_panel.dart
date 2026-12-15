@@ -1333,11 +1333,12 @@ class _LayerPanelState extends State<LayerPanel> {
                                     widget.onEditTextLayer != null) {
                                   widget.onEditTextLayer!(layer);
                                 }
-                                // フォルダ行は描画対象になり得ないため、実際の描画先
+                                // フォルダ・ヌル行は描画対象になり得ないため、実際の描画先
                                 // レイヤーの切り替え通知からは除外する（グループ化用の
                                 // 見出し行としての選択ハイライトのみ）。
                                 if (!_isSelectionMode &&
-                                    layer.type != model.LayerType.folder) {
+                                    layer.type != model.LayerType.folder &&
+                                    layer.type != model.LayerType.nullObject) {
                                   widget.onLayerSelected?.call(layer.id);
                                 }
                               },
@@ -1679,6 +1680,11 @@ class _LayerPanelState extends State<LayerPanel> {
         Icons.folder,
         size: 12,
         color: ThemeService.activeColorScheme.tertiary,
+      ),
+      model.LayerType.nullObject => Icon(
+        Icons.control_camera,
+        size: 12,
+        color: ThemeService.activeAccentText,
       ),
       model.LayerType.text => Icon(
         Icons.text_fields,
@@ -2564,6 +2570,23 @@ class _LayerPanelState extends State<LayerPanel> {
                 _addAutofillLayer(context, model.LayerType.autoFill);
               },
             ),
+            Divider(),
+            ListTile(
+              key: const ValueKey('layerPanelAddNullLayer'),
+              leading: Icon(
+                Icons.control_camera,
+                color: ThemeService.activeAccentText,
+              ),
+              title: wordsText(context, l10n.layerPanelMenuNullLayer),
+              onTap: () {
+                Navigator.pop(ctx);
+                _addLayer(
+                  context,
+                  model.LayerType.nullObject,
+                  (n) => l10n.layerPanelDefaultNullName(n),
+                );
+              },
+            ),
             // テキストレイヤーはテキストツールからキャンバスタップで自動生成するため追加しない
           ],
         ),
@@ -2798,7 +2821,7 @@ class _LayerPanelState extends State<LayerPanel> {
       _selectedIndex = visible.indexWhere((layer) => layer.id == created.id);
       _selectedFolderId = type == model.LayerType.folder ? created.id : null;
     });
-    if (type != model.LayerType.folder) {
+    if (type != model.LayerType.folder && type != model.LayerType.nullObject) {
       widget.onLayerSelected?.call(created.id);
     }
   }

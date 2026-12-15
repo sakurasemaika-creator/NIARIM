@@ -143,6 +143,15 @@ class TimelineFrameRenderer {
           kf.rotation,
           kf.rotationX,
           kf.rotationY,
+          // 不透明度・縦横スケール・アンカー・スキューだけが変わる
+          // フレームでも、前の絵を使い回さない。
+          kf.opacity,
+          kf.effectiveScaleX,
+          kf.effectiveScaleY,
+          kf.anchorX,
+          kf.anchorY,
+          kf.skewX,
+          kf.skewY,
         ]);
       }
       final groupKf = _groupKeyframeOf(request, layer);
@@ -154,6 +163,13 @@ class TimelineFrameRenderer {
           groupKf.rotation,
           groupKf.rotationX,
           groupKf.rotationY,
+          groupKf.opacity,
+          groupKf.effectiveScaleX,
+          groupKf.effectiveScaleY,
+          groupKf.anchorX,
+          groupKf.anchorY,
+          groupKf.skewX,
+          groupKf.skewY,
         ]);
       }
     }

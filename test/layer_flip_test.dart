@@ -236,6 +236,7 @@ void main() {
       final flippable = ProjectService.canFlipLayerPixels(type);
       final ownData =
           type == LayerType.folder ||
+          type == LayerType.nullObject ||
           type == LayerType.text ||
           type == LayerType.watermark ||
           isTimelineMaterialLayerType(type);

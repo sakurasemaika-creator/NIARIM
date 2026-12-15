@@ -1910,6 +1910,8 @@ class NiaproSerializer {
             'fadeIn': e.fadeIn,
             if (e.type == EffectFilterType.customScatter)
               'scatter': e.scatter.toJson(),
+            if (e.keyframes.isNotEmpty)
+              'keyframes': e.keyframes.map((k) => k.toJson()).toList(),
           },
         )
         .toList(),
@@ -2211,6 +2213,12 @@ class NiaproSerializer {
                         );
                 }()
               : const CustomScatterSettings(),
+          keyframes: switch (m['keyframes']) {
+            final List list => [
+              for (final k in list.take(512)) ?FilterKeyframe.fromJson(k),
+            ]..sort((a, b) => a.frameIndex.compareTo(b.frameIndex)),
+            _ => const <FilterKeyframe>[],
+          },
         );
       }).toList();
       final audioJson = decoded['audioClips'] as List<dynamic>? ?? const [];

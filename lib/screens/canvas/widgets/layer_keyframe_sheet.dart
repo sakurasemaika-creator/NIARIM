@@ -36,6 +36,28 @@ String layerKeyframeEasingLabel(
   LayerKeyframeEasing.easeInBack => l10n.layerKeyframeEasingEaseInBack,
 };
 
+/// プロパティの組の表示名（分離キーのチップ・一覧で使う）。
+String layerKeyframePropertyGroupLabel(AppLocalizations l10n, String group) =>
+    switch (group) {
+      'position' => l10n.keyframePropertyPosition,
+      'scale' => l10n.layerKeyframeScaleLabel,
+      'rotation' => l10n.layerKeyframeRotationLabel,
+      'opacity' => l10n.layerKeyframeOpacityLabel,
+      'anchor' => l10n.keyframePropertyAnchor,
+      _ => l10n.keyframePropertySkew,
+    };
+
+/// そのキーが動かす組の名前（全プロパティのキーでは空）。
+List<String> layerKeyframePropertyGroupNames(
+  AppLocalizations l10n,
+  LayerKeyframe kf,
+) => [
+  if (kf.properties != null)
+    for (final entry in layerKeyframePropertyGroups.entries)
+      if (entry.value.any(kf.properties!.contains))
+        layerKeyframePropertyGroupLabel(l10n, entry.key),
+];
+
 /// "How it goes on to the next keyframe": the curves as chips. Layers,
 /// materials and the camera choose it the same way.
 class KeyframeEasingChoices extends StatelessWidget {
@@ -309,19 +331,37 @@ class _LayerKeyframeListSheetState extends State<_LayerKeyframeListSheet> {
         canvasWidth: widget.canvasWidth,
         canvasHeight: widget.canvasHeight,
         isNew: isNew,
-        occupiedFrameIndices: _keyframes.map((k) => k.frameIndex).toSet(),
+        occupiedKeys: _keyframes,
         confirmedOverwriteFrameIndex: confirmedOverwriteFrameIndex,
         onSave: (newKf) {
           setState(() {
-            _keyframes =
-                _keyframes
+            // 同じフレームでもプロパティが重ならない分離キーは残す。
+            // 重なる分だけ新しいキーへ置き換える（従来キーの残りは
+            // 分離キーとして残す）。
+            final kept = <LayerKeyframe>[];
+            for (final k in _keyframes) {
+              final isEdited =
+                  !isNew &&
+                  k.frameIndex == kf.frameIndex &&
+                  k.properties == kf.properties;
+              if (isEdited) continue;
+              if (k.frameIndex != newKf.frameIndex ||
+                  !k.overlapsProperties(newKf)) {
+                kept.add(k);
+              } else if (newKf.properties != null) {
+                final rest = LayerKeyframeProperty.values
                     .where(
-                      (k) =>
-                          (isNew || k.frameIndex != kf.frameIndex) &&
-                          k.frameIndex != newKf.frameIndex,
+                      (prop) =>
+                          k.hasProperty(prop) &&
+                          !newKf.properties!.contains(prop),
                     )
-                    .toList()
-                  ..add(newKf);
+                    .toSet();
+                if (rest.isNotEmpty) {
+                  kept.add(k.copyWith(properties: rest));
+                }
+              }
+            }
+            _keyframes = kept..add(newKf);
           });
           _persist();
         },
@@ -349,7 +389,10 @@ class _LayerKeyframeListSheetState extends State<_LayerKeyframeListSheet> {
     final beforePoint = undoManager?.historyPointFor(widget.projectId);
     setState(
       () => _keyframes = _keyframes
-          .where((k) => k.frameIndex != kf.frameIndex)
+          .where(
+            (k) =>
+                k.frameIndex != kf.frameIndex || k.properties != kf.properties,
+          )
           .toList(),
     );
     _persist();
@@ -640,7 +683,8 @@ class _LayerKeyframeListSheetState extends State<_LayerKeyframeListSheet> {
                           'X:${kf.x.round()} Y:${kf.y.round()} '
                           '${l10n.layerKeyframeScaleShort}:${kf.scale.toStringAsFixed(2)} '
                           '${l10n.layerKeyframeRotationShort}:${kf.rotation.round()}° '
-                          '${layerKeyframeEasingLabel(l10n, kf.easing)}',
+                          '${layerKeyframeEasingLabel(l10n, kf.easing)}'
+                          '${layerKeyframePropertyGroupNames(l10n, kf).isEmpty ? '' : ' · ${layerKeyframePropertyGroupNames(l10n, kf).join('・')}'}',
                           style: const TextStyle(fontSize: 12),
                         ),
                         onTap: () => _editKeyframe(kf, isNew: false),
@@ -704,7 +748,7 @@ class _LayerKeyframeEditSheet extends StatefulWidget {
   final ValueChanged<LayerKeyframe> onSave;
   final VoidCallback? onDelete;
   final bool isNew;
-  final Set<int> occupiedFrameIndices;
+  final List<LayerKeyframe> occupiedKeys;
   final int? confirmedOverwriteFrameIndex;
   const _LayerKeyframeEditSheet({
     required this.projects,
@@ -719,7 +763,7 @@ class _LayerKeyframeEditSheet extends StatefulWidget {
     required this.onSave,
     this.onDelete,
     required this.isNew,
-    required this.occupiedFrameIndices,
+    required this.occupiedKeys,
     this.confirmedOverwriteFrameIndex,
   });
 
@@ -855,6 +899,48 @@ class _LayerKeyframeEditSheetState extends State<_LayerKeyframeEditSheet> {
                   'F$frameNumber',
                   isInt: true,
                 ),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.keyframePropertiesLabel,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final entry in layerKeyframePropertyGroups.entries)
+                      FilterChip(
+                        key: ValueKey('keyframeProperty-${entry.key}'),
+                        label: Text(
+                          layerKeyframePropertyGroupLabel(l10n, entry.key),
+                        ),
+                        selected: entry.value.any(_kf.hasProperty),
+                        onSelected: (selected) {
+                          final current =
+                              _kf.properties ??
+                              LayerKeyframeProperty.values.toSet();
+                          final next = selected
+                              ? {...current, ...entry.value}
+                              : current.difference(entry.value);
+                          if (next.isEmpty) return;
+                          setState(
+                            () => _kf = _kf.copyWith(
+                              properties:
+                                  next.length ==
+                                      LayerKeyframeProperty.values.length
+                                  ? null
+                                  : next,
+                            ),
+                          );
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 4),
                 _row(
                   'X',
                   _kf.x,
@@ -863,6 +949,7 @@ class _LayerKeyframeEditSheetState extends State<_LayerKeyframeEditSheet> {
                   0,
                   (v) => setState(() => _kf = _kf.copyWith(x: v)),
                   _kf.x.round().toString(),
+                  enabled: _kf.hasProperty(LayerKeyframeProperty.x),
                 ),
                 _row(
                   'Y',
@@ -872,6 +959,7 @@ class _LayerKeyframeEditSheetState extends State<_LayerKeyframeEditSheet> {
                   0,
                   (v) => setState(() => _kf = _kf.copyWith(y: v)),
                   _kf.y.round().toString(),
+                  enabled: _kf.hasProperty(LayerKeyframeProperty.y),
                 ),
                 _row(
                   l10n.layerKeyframeScaleLabel,
@@ -889,6 +977,7 @@ class _LayerKeyframeEditSheetState extends State<_LayerKeyframeEditSheet> {
                   '${(_kf.scale * 100).round()}%',
                   isInt: false,
                   step: 0.05,
+                  enabled: _kf.hasProperty(LayerKeyframeProperty.scale),
                 ),
                 _row(
                   l10n.layerKeyframeRotationLabel,
@@ -898,6 +987,7 @@ class _LayerKeyframeEditSheetState extends State<_LayerKeyframeEditSheet> {
                   0,
                   (v) => setState(() => _kf = _kf.copyWith(rotation: v)),
                   '${_kf.rotation.round()}°',
+                  enabled: _kf.hasProperty(LayerKeyframeProperty.rotation),
                 ),
                 _row(
                   l10n.layerKeyframeScaleXLabel,
@@ -908,6 +998,7 @@ class _LayerKeyframeEditSheetState extends State<_LayerKeyframeEditSheet> {
                   (v) => setState(() => _kf = _kf.copyWith(scaleX: v)),
                   '${(_kf.effectiveScaleX * 100).round()}%',
                   step: 0.05,
+                  enabled: _kf.hasProperty(LayerKeyframeProperty.scaleX),
                 ),
                 _row(
                   l10n.layerKeyframeScaleYLabel,
@@ -918,6 +1009,7 @@ class _LayerKeyframeEditSheetState extends State<_LayerKeyframeEditSheet> {
                   (v) => setState(() => _kf = _kf.copyWith(scaleY: v)),
                   '${(_kf.effectiveScaleY * 100).round()}%',
                   step: 0.05,
+                  enabled: _kf.hasProperty(LayerKeyframeProperty.scaleY),
                 ),
                 _row(
                   l10n.layerKeyframeOpacityLabel,
@@ -927,6 +1019,7 @@ class _LayerKeyframeEditSheetState extends State<_LayerKeyframeEditSheet> {
                   0,
                   (v) => setState(() => _kf = _kf.copyWith(opacity: v / 100)),
                   '${(_kf.opacity * 100).round()}%',
+                  enabled: _kf.hasProperty(LayerKeyframeProperty.opacity),
                 ),
                 _row(
                   l10n.layerKeyframeAnchorXLabel,
@@ -936,6 +1029,7 @@ class _LayerKeyframeEditSheetState extends State<_LayerKeyframeEditSheet> {
                   0,
                   (v) => setState(() => _kf = _kf.copyWith(anchorX: v / 100)),
                   '${(_kf.anchorX * 100).round()}%',
+                  enabled: _kf.hasProperty(LayerKeyframeProperty.anchorX),
                 ),
                 _row(
                   l10n.layerKeyframeAnchorYLabel,
@@ -945,6 +1039,7 @@ class _LayerKeyframeEditSheetState extends State<_LayerKeyframeEditSheet> {
                   0,
                   (v) => setState(() => _kf = _kf.copyWith(anchorY: v / 100)),
                   '${(_kf.anchorY * 100).round()}%',
+                  enabled: _kf.hasProperty(LayerKeyframeProperty.anchorY),
                 ),
                 const SizedBox(height: 8),
                 KeyframeEasingChoices(
@@ -963,9 +1058,15 @@ class _LayerKeyframeEditSheetState extends State<_LayerKeyframeEditSheet> {
                 onPressed: () async {
                   final target = _kf.frameIndex;
                   final occupiedByOther =
-                      widget.occupiedFrameIndices.contains(target) &&
                       target != widget.confirmedOverwriteFrameIndex &&
-                      (widget.isNew || target != widget.keyframe.frameIndex);
+                      widget.occupiedKeys.any(
+                        (k) =>
+                            k.frameIndex == target &&
+                            k.overlapsProperties(_kf) &&
+                            (widget.isNew ||
+                                target != widget.keyframe.frameIndex ||
+                                k.properties != widget.keyframe.properties),
+                      );
                   if (occupiedByOther) {
                     final overwrite = await _confirmKeyframeOverwrite(
                       context,
@@ -996,8 +1097,9 @@ class _LayerKeyframeEditSheetState extends State<_LayerKeyframeEditSheet> {
     String valueText, {
     bool isInt = false,
     double step = 1,
+    bool enabled = true,
   }) {
-    return LabeledSlider(
+    final slider = LabeledSlider(
       label: label,
       value: value,
       min: min,
@@ -1009,5 +1111,9 @@ class _LayerKeyframeEditSheetState extends State<_LayerKeyframeEditSheet> {
       valueStyle: const TextStyle(fontSize: 11),
       isInt: isInt,
     );
+    // このキーで動かさないプロパティは薄くして触れないようにする。
+    return enabled
+        ? slider
+        : Opacity(opacity: 0.4, child: IgnorePointer(child: slider));
   }
 }

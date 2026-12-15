@@ -12237,6 +12237,60 @@ abstract class AppLocalizations {
   /// **'点をドラッグで値、ハンドルでつなぎ方を変更'**
   String get keyframeGraphHint;
 
+  /// No description provided for @layerPanelMenuNullLayer.
+  ///
+  /// In ja, this message translates to:
+  /// **'ヌルレイヤー（制御専用）'**
+  String get layerPanelMenuNullLayer;
+
+  /// No description provided for @layerPanelDefaultNullName.
+  ///
+  /// In ja, this message translates to:
+  /// **'ヌル{n}'**
+  String layerPanelDefaultNullName(int n);
+
+  /// No description provided for @keyframePropertiesLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'このキーで動かすもの'**
+  String get keyframePropertiesLabel;
+
+  /// No description provided for @keyframePropertyPosition.
+  ///
+  /// In ja, this message translates to:
+  /// **'位置'**
+  String get keyframePropertyPosition;
+
+  /// No description provided for @keyframePropertyAnchor.
+  ///
+  /// In ja, this message translates to:
+  /// **'中心'**
+  String get keyframePropertyAnchor;
+
+  /// No description provided for @keyframePropertySkew.
+  ///
+  /// In ja, this message translates to:
+  /// **'スキュー'**
+  String get keyframePropertySkew;
+
+  /// No description provided for @filterKeyframeLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'値のキーフレーム'**
+  String get filterKeyframeLabel;
+
+  /// No description provided for @filterKeyframeAddAtFrame.
+  ///
+  /// In ja, this message translates to:
+  /// **'現在のフレーム（F{n}）に値を記録'**
+  String filterKeyframeAddAtFrame(int n);
+
+  /// No description provided for @filterKeyframeHint.
+  ///
+  /// In ja, this message translates to:
+  /// **'記録した値の間は自動でつながります。記録のあるフレームでスライダーを変えると、その記録も変わります。'**
+  String get filterKeyframeHint;
+
   /// No description provided for @keyframePathHint.
   ///
   /// In ja, this message translates to:

@@ -30,6 +30,44 @@ enum LayerKeyframeEasing {
   easeInBack,
 }
 
+/// キーフレームが動かすプロパティ（プロパティ別キー分離）。
+/// 1つのキーが一部のプロパティだけを持つことができ、補間は
+/// プロパティごとに、そのプロパティを持つキー同士だけで行う。
+/// 例：位置はF1とF30、不透明度だけF10とF20にキーを打てる。
+enum LayerKeyframeProperty {
+  x,
+  y,
+  scale,
+  scaleX,
+  scaleY,
+  rotation,
+  rotationX,
+  rotationY,
+  opacity,
+  anchorX,
+  anchorY,
+  skewX,
+  skewY,
+}
+
+/// 編集画面でまとめて切り替えるプロパティの組。
+const Map<String, Set<LayerKeyframeProperty>> layerKeyframePropertyGroups = {
+  'position': {LayerKeyframeProperty.x, LayerKeyframeProperty.y},
+  'scale': {
+    LayerKeyframeProperty.scale,
+    LayerKeyframeProperty.scaleX,
+    LayerKeyframeProperty.scaleY,
+  },
+  'rotation': {
+    LayerKeyframeProperty.rotation,
+    LayerKeyframeProperty.rotationX,
+    LayerKeyframeProperty.rotationY,
+  },
+  'opacity': {LayerKeyframeProperty.opacity},
+  'anchor': {LayerKeyframeProperty.anchorX, LayerKeyframeProperty.anchorY},
+  'skew': {LayerKeyframeProperty.skewX, LayerKeyframeProperty.skewY},
+};
+
 /// レイヤー単位の位置・拡大縮小・回転キーフレーム。カメラキーフレーム
 /// （画面全体に対する変換）と同じ考え方で、こちらは個々のレイヤーの
 /// 表示位置だけを動かす。レイヤーのピクセル内容自体は変更しない。
@@ -68,6 +106,36 @@ class LayerKeyframe {
   final double? curveX2;
   final double? curveY2;
 
+  /// このキーが動かすプロパティ。nullは全プロパティ（従来のキー・
+  /// 旧保存データ）。空集合は「何も動かさないキー」として扱わず、
+  /// 保存・読み込みでnull（全て）へ寄せる。
+  final Set<LayerKeyframeProperty>? properties;
+
+  bool hasProperty(LayerKeyframeProperty property) =>
+      properties == null || properties!.contains(property);
+
+  /// [other]と共通のプロパティを持つか（同じフレームで共存できるか）。
+  bool overlapsProperties(LayerKeyframe other) {
+    if (properties == null || other.properties == null) return true;
+    return properties!.intersection(other.properties!).isNotEmpty;
+  }
+
+  double propertyValue(LayerKeyframeProperty property) => switch (property) {
+    LayerKeyframeProperty.x => x,
+    LayerKeyframeProperty.y => y,
+    LayerKeyframeProperty.scale => scale,
+    LayerKeyframeProperty.scaleX => effectiveScaleX,
+    LayerKeyframeProperty.scaleY => effectiveScaleY,
+    LayerKeyframeProperty.rotation => rotation,
+    LayerKeyframeProperty.rotationX => rotationX,
+    LayerKeyframeProperty.rotationY => rotationY,
+    LayerKeyframeProperty.opacity => opacity,
+    LayerKeyframeProperty.anchorX => anchorX,
+    LayerKeyframeProperty.anchorY => anchorY,
+    LayerKeyframeProperty.skewX => skewX,
+    LayerKeyframeProperty.skewY => skewY,
+  };
+
   bool get hasCurve =>
       curveX1 != null && curveY1 != null && curveX2 != null && curveY2 != null;
 
@@ -102,6 +170,7 @@ class LayerKeyframe {
     this.curveX2,
     this.curveY2,
     this.exactFrame,
+    this.properties,
   });
 
   /// The key's time: [exactFrame] while it still rounds to [frameIndex]
@@ -134,6 +203,7 @@ class LayerKeyframe {
     Object? curveX2 = _keepExact,
     Object? curveY2 = _keepExact,
     Object? exactFrame = _keepExact,
+    Object? properties = _keepExact,
   }) {
     final next = frameIndex ?? this.frameIndex;
     final exact = this.exactFrame;
@@ -163,6 +233,9 @@ class LayerKeyframe {
       curveY1: curveY1 != _keepExact ? curveY1 as double? : this.curveY1,
       curveX2: curveX2 != _keepExact ? curveX2 as double? : this.curveX2,
       curveY2: curveY2 != _keepExact ? curveY2 as double? : this.curveY2,
+      properties: properties != _keepExact
+          ? properties as Set<LayerKeyframeProperty>?
+          : this.properties,
     );
   }
 
@@ -207,6 +280,11 @@ class LayerKeyframe {
     if (hasCurve) 'curve': [curveX1, curveY1, curveX2, curveY2],
     if (exactFrame case final exact? when exact.isFinite && exact != frameIndex)
       'exactFrame': exact,
+    if (properties != null && properties!.isNotEmpty)
+      'properties': [
+        for (final p in LayerKeyframeProperty.values)
+          if (properties!.contains(p)) p.name,
+      ],
   };
 
   factory LayerKeyframe.fromJson(Map<String, dynamic> j) => LayerKeyframe(
@@ -239,10 +317,25 @@ class LayerKeyframe {
       final num exact when exact.isFinite => exact.toDouble(),
       _ => null,
     },
+    properties: _propertiesFromJson(j['properties']),
   );
 }
 
 const Object _keepExact = Object();
+
+Set<LayerKeyframeProperty>? _propertiesFromJson(Object? value) {
+  if (value is! List) return null;
+  final out = <LayerKeyframeProperty>{
+    for (final name in value)
+      for (final p in LayerKeyframeProperty.values)
+        if (p.name == name) p,
+  };
+  // 全プロパティ・空・未知だけの場合は従来キー（全て）として扱う。
+  if (out.isEmpty || out.length == LayerKeyframeProperty.values.length) {
+    return null;
+  }
+  return out;
+}
 
 /// A saved keyframe number, finite and in the range the app writes.
 double _finite(Object? value, double fallback, {double max = 1000000}) {

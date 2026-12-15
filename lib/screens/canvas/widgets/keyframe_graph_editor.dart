@@ -71,6 +71,8 @@ class _GraphSheetState extends State<_GraphSheet> {
         KeyframeProperty.scaleX => l10n.layerKeyframeScaleXLabel,
         KeyframeProperty.scaleY => l10n.layerKeyframeScaleYLabel,
         KeyframeProperty.rotation => l10n.layerKeyframeRotationLabel,
+        KeyframeProperty.rotationX => '${l10n.layerKeyframeRotationLabel} X',
+        KeyframeProperty.rotationY => '${l10n.layerKeyframeRotationLabel} Y',
         KeyframeProperty.opacity => l10n.layerKeyframeOpacityLabel,
         KeyframeProperty.anchorX => l10n.layerKeyframeAnchorXLabel,
         KeyframeProperty.anchorY => l10n.layerKeyframeAnchorYLabel,

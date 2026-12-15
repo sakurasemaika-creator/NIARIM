@@ -18,6 +18,7 @@ import 'sphere_shading_engine.dart';
 import 'texture_relief.dart';
 import 'vhs_noise_engine.dart';
 import 'watercolor_border_engine.dart';
+import 'filter_keyframe_engine.dart';
 import 'premultiplied.dart';
 import 'tile_manager.dart' show roundHalfAway;
 import 'tone_curve.dart';
@@ -820,10 +821,15 @@ class FilterEngine {
     int frameIndex,
   ) {
     var result = data;
-    for (final e in effects) {
-      if (!e.enabled || frameIndex < e.startFrame || frameIndex > e.endFrame) {
+    for (final raw in effects) {
+      if (!raw.enabled ||
+          frameIndex < raw.startFrame ||
+          frameIndex > raw.endFrame) {
         continue;
       }
+      // 値キーフレームがあれば、このフレームの値へ解決してから適用する
+      // （プレビューも書き出しもこの経路を通る）。
+      final e = raw.atFrame(frameIndex);
       result = switch (e.type) {
         // Legacy fade entries keep their original full-range behaviour.
         EffectFilterType.fade => () {

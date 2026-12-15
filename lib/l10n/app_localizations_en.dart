@@ -7108,6 +7108,38 @@ class AppLocalizationsEn extends AppLocalizations {
       'Drag points for values, handles for the curve';
 
   @override
+  String get layerPanelMenuNullLayer => 'Null layer (control only)';
+
+  @override
+  String layerPanelDefaultNullName(int n) {
+    return 'Null $n';
+  }
+
+  @override
+  String get keyframePropertiesLabel => 'What this key moves';
+
+  @override
+  String get keyframePropertyPosition => 'Position';
+
+  @override
+  String get keyframePropertyAnchor => 'Center';
+
+  @override
+  String get keyframePropertySkew => 'Skew';
+
+  @override
+  String get filterKeyframeLabel => 'Value keyframes';
+
+  @override
+  String filterKeyframeAddAtFrame(int n) {
+    return 'Record values at current frame (F$n)';
+  }
+
+  @override
+  String get filterKeyframeHint =>
+      'Values between records are connected automatically. Changing a slider on a recorded frame updates that record.';
+
+  @override
   String get keyframePathHint => 'Drag points to move them';
 
   @override

@@ -7213,6 +7213,38 @@ class AppLocalizationsEs extends AppLocalizations {
       'Arrastra puntos para valores y asas para la curva';
 
   @override
+  String get layerPanelMenuNullLayer => 'Capa nula (solo control)';
+
+  @override
+  String layerPanelDefaultNullName(int n) {
+    return 'Nulo $n';
+  }
+
+  @override
+  String get keyframePropertiesLabel => 'Qué mueve esta clave';
+
+  @override
+  String get keyframePropertyPosition => 'Posición';
+
+  @override
+  String get keyframePropertyAnchor => 'Centro';
+
+  @override
+  String get keyframePropertySkew => 'Inclinación';
+
+  @override
+  String get filterKeyframeLabel => 'Claves de valor';
+
+  @override
+  String filterKeyframeAddAtFrame(int n) {
+    return 'Registrar valores en el fotograma actual (F$n)';
+  }
+
+  @override
+  String get filterKeyframeHint =>
+      'Los valores entre registros se conectan automáticamente. Cambiar un control en un fotograma registrado actualiza ese registro.';
+
+  @override
   String get keyframePathHint => 'Arrastra los puntos para moverlos';
 
   @override

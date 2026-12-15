@@ -2,19 +2,8 @@ import '../models/layer_keyframe.dart';
 import 'layer_keyframe_engine.dart';
 
 /// グラフエディタで扱うプロパティ（プロパティ別トラック）。
-enum KeyframeProperty {
-  x,
-  y,
-  scale,
-  scaleX,
-  scaleY,
-  rotation,
-  opacity,
-  anchorX,
-  anchorY,
-  skewX,
-  skewY,
-}
+/// モデル側の[LayerKeyframeProperty]の別名（回転X/Y・スキュー含む全て）。
+typedef KeyframeProperty = LayerKeyframeProperty;
 
 double keyframePropertyValue(LayerKeyframe kf, KeyframeProperty property) =>
     switch (property) {
@@ -24,6 +13,8 @@ double keyframePropertyValue(LayerKeyframe kf, KeyframeProperty property) =>
       KeyframeProperty.scaleX => kf.effectiveScaleX,
       KeyframeProperty.scaleY => kf.effectiveScaleY,
       KeyframeProperty.rotation => kf.rotation,
+      KeyframeProperty.rotationX => kf.rotationX,
+      KeyframeProperty.rotationY => kf.rotationY,
       KeyframeProperty.opacity => kf.opacity,
       KeyframeProperty.anchorX => kf.anchorX,
       KeyframeProperty.anchorY => kf.anchorY,
@@ -35,19 +26,28 @@ LayerKeyframe keyframeWithProperty(
   LayerKeyframe kf,
   KeyframeProperty property,
   double value,
-) => switch (property) {
-  KeyframeProperty.x => kf.copyWith(x: value),
-  KeyframeProperty.y => kf.copyWith(y: value),
-  KeyframeProperty.scale => kf.copyWith(scale: value),
-  KeyframeProperty.scaleX => kf.copyWith(scaleX: value),
-  KeyframeProperty.scaleY => kf.copyWith(scaleY: value),
-  KeyframeProperty.rotation => kf.copyWith(rotation: value),
-  KeyframeProperty.opacity => kf.copyWith(opacity: value.clamp(0.0, 1.0)),
-  KeyframeProperty.anchorX => kf.copyWith(anchorX: value),
-  KeyframeProperty.anchorY => kf.copyWith(anchorY: value),
-  KeyframeProperty.skewX => kf.copyWith(skewX: value),
-  KeyframeProperty.skewY => kf.copyWith(skewY: value),
-};
+) {
+  // グラフでそのプロパティを動かしたら、そのキーもそのプロパティを
+  // 持つようにする（分離キーで値を変えても効かない、を防ぐ）。
+  final base = kf.properties == null || kf.hasProperty(property)
+      ? kf
+      : kf.copyWith(properties: {...kf.properties!, property});
+  return switch (property) {
+    KeyframeProperty.x => base.copyWith(x: value),
+    KeyframeProperty.y => base.copyWith(y: value),
+    KeyframeProperty.scale => base.copyWith(scale: value),
+    KeyframeProperty.scaleX => base.copyWith(scaleX: value),
+    KeyframeProperty.scaleY => base.copyWith(scaleY: value),
+    KeyframeProperty.rotation => base.copyWith(rotation: value),
+    KeyframeProperty.rotationX => base.copyWith(rotationX: value),
+    KeyframeProperty.rotationY => base.copyWith(rotationY: value),
+    KeyframeProperty.opacity => base.copyWith(opacity: value.clamp(0.0, 1.0)),
+    KeyframeProperty.anchorX => base.copyWith(anchorX: value),
+    KeyframeProperty.anchorY => base.copyWith(anchorY: value),
+    KeyframeProperty.skewX => base.copyWith(skewX: value),
+    KeyframeProperty.skewY => base.copyWith(skewY: value),
+  };
+}
 
 /// キーフレーム一式への編集操作（コピー/ペースト・反転・ループ・
 /// グラフ/モーションパスのサンプリング）。すべて純粋関数で、結果は
@@ -58,14 +58,41 @@ class KeyframeOps {
   static const int maxSamples = 240;
 
   static List<LayerKeyframe> _normalize(Iterable<LayerKeyframe> keys) {
-    final byFrame = <int, LayerKeyframe>{};
+    // 同じフレームでも、プロパティが重ならない分離キーは共存させる。
+    // 重なる分は後勝ちで、そのプロパティだけを新しいキーへ移す。
+    final out = <LayerKeyframe>[];
     for (final k in keys) {
       if (k.frameIndex < 0) continue;
-      byFrame[k.frameIndex] = k;
-      if (byFrame.length >= maxKeys) break;
+      if (out.length >= maxKeys) break;
+      for (var i = out.length - 1; i >= 0; i--) {
+        final old = out[i];
+        if (old.frameIndex != k.frameIndex || !old.overlapsProperties(k)) {
+          continue;
+        }
+        if (k.properties == null) {
+          out.removeAt(i);
+        } else if (old.properties == null) {
+          // 従来キーからは、移るプロパティを除いた残りを分離キーにする。
+          final rest = LayerKeyframeProperty.values
+              .where((p) => !k.properties!.contains(p))
+              .toSet();
+          if (rest.isEmpty) {
+            out.removeAt(i);
+          } else {
+            out[i] = old.copyWith(properties: rest);
+          }
+        } else {
+          final rest = old.properties!.difference(k.properties!);
+          if (rest.isEmpty) {
+            out.removeAt(i);
+          } else {
+            out[i] = old.copyWith(properties: rest);
+          }
+        }
+      }
+      out.add(k);
     }
-    return byFrame.values.toList()
-      ..sort((a, b) => a.frameIndex.compareTo(b.frameIndex));
+    return out..sort((a, b) => a.frameIndex.compareTo(b.frameIndex));
   }
 
   /// [keys]を[atFrame]（先頭キーの位置）へ貼る。既存キーと重なる
@@ -211,7 +238,12 @@ class KeyframeOps {
             return (v.x, v.y);
           }(),
       ],
-      keys: [for (final k in sorted) (k.frameIndex, k.x, k.y)],
+      keys: [
+        for (final k in sorted)
+          if (k.hasProperty(LayerKeyframeProperty.x) ||
+              k.hasProperty(LayerKeyframeProperty.y))
+            (k.frameIndex, k.x, k.y),
+      ],
     );
   }
 }

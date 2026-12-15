@@ -103,6 +103,9 @@ String? findClipSourceLayerId(List<Layer> layers, int index) {
   final parentFolderId = layers[index].parentFolderId;
   for (int i = index + 1; i < layers.length; i++) {
     if (layers[i].parentFolderId != parentFolderId) return null;
+    // フォルダ・ヌル等の絵の無いレイヤーはクリッピング元にならない
+    // （飛ばして、その下の絵のあるレイヤーを元にする）。
+    if (!pixelLayerTypes.contains(layers[i].type)) continue;
     if (!layers[i].hasClipping) return layers[i].id;
   }
   return null;
@@ -585,6 +588,61 @@ class LayerCompositor {
       }
     }
 
+    // ボーンメッシュ変形：粗いグリッドを画像シェーダで描く。
+    // クリッピング・マスク付きでも同じ描き方を通す（以前は通常描画へ
+    // フォールバックし、メッシュも剛体も効かなかった）。
+    final warp = meshOf?.call(layer, width.toDouble(), height.toDouble());
+    // saveLayerの範囲：変形でキャンバスの外へはみ出した分も切らない。
+    var layerBounds = rect;
+    if (warp != null) {
+      var minX = 0.0, minY = 0.0;
+      var maxX = width.toDouble(), maxY = height.toDouble();
+      for (var i = 0; i + 1 < warp.positions.length; i += 2) {
+        final px = warp.positions[i], py = warp.positions[i + 1];
+        if (px < minX) minX = px;
+        if (py < minY) minY = py;
+        if (px > maxX) maxX = px;
+        if (py > maxY) maxY = py;
+      }
+      layerBounds = ui.Rect.fromLTRB(minX, minY, maxX, maxY);
+    }
+    void drawContent(ui.Paint paint) {
+      if (warp == null) {
+        drawImage(img, paint);
+        return;
+      }
+      // テクスチャ座標はキャンバス座標で作られている。画像が縮小
+      // ラスタ（サムネイル等）のときは画像のピクセル座標へ直す。
+      final tex = Float32List(warp.texCoords.length);
+      final sx = width == 0 ? 1.0 : img.width / width;
+      final sy = height == 0 ? 1.0 : img.height / height;
+      for (var i = 0; i + 1 < warp.texCoords.length; i += 2) {
+        tex[i] = warp.texCoords[i] * sx;
+        tex[i + 1] = warp.texCoords[i + 1] * sy;
+      }
+      final shader = ui.ImageShader(
+        img,
+        ui.TileMode.clamp,
+        ui.TileMode.clamp,
+        Float64List.fromList([
+          1, 0, 0, 0, //
+          0, 1, 0, 0, //
+          0, 0, 1, 0, //
+          0, 0, 0, 1,
+        ]),
+      );
+      canvas.drawVertices(
+        ui.Vertices.raw(
+          ui.VertexMode.triangles,
+          warp.positions,
+          textureCoordinates: tex,
+          indices: warp.indices,
+        ),
+        ui.BlendMode.srcOver,
+        paint..shader = shader,
+      );
+    }
+
     if (layer.hasClipping) {
       final clipSourceId = findClipSourceLayerId(layers, index);
       if (clipSourceId != null) {
@@ -602,9 +660,15 @@ class LayerCompositor {
           img.dispose();
           return;
         }
-        canvas.saveLayer(rect, layerPaint);
+        canvas.saveLayer(layerBounds, layerPaint);
         drawImage(clipImg, ui.Paint());
-        drawImage(img, ui.Paint()..blendMode = ui.BlendMode.srcIn);
+        // 変形した絵を、クリッピング元の不透明な所だけに残す。
+        canvas.saveLayer(
+          layerBounds,
+          ui.Paint()..blendMode = ui.BlendMode.srcIn,
+        );
+        drawContent(ui.Paint());
+        canvas.restore();
         final mask = layer.mask;
         if (mask != null) drawLayerMask(canvas, mask, width, height);
         canvas.restore();
@@ -619,8 +683,8 @@ class LayerCompositor {
     if (mask != null) {
       // The mask moves with the layer: it is drawn inside the layer's own
       // transform, then the masked layer blends as one.
-      canvas.saveLayer(rect, layerPaint);
-      drawImage(img, ui.Paint());
+      canvas.saveLayer(layerBounds, layerPaint);
+      drawContent(ui.Paint());
       drawLayerMask(canvas, mask, width, height);
       canvas.restore();
       if (hasTransform) canvas.restore();
@@ -628,36 +692,7 @@ class LayerCompositor {
       return;
     }
 
-    final warp = meshOf?.call(layer, width.toDouble(), height.toDouble());
-    if (warp != null &&
-        img.width == width &&
-        img.height == height &&
-        rasterSize == null) {
-      // ボーンメッシュ変形：粗いグリッドを画像シェーダで描く。
-      final shader = ui.ImageShader(
-        img,
-        ui.TileMode.clamp,
-        ui.TileMode.clamp,
-        Float64List.fromList([
-          1, 0, 0, 0, //
-          0, 1, 0, 0, //
-          0, 0, 1, 0, //
-          0, 0, 0, 1,
-        ]),
-      );
-      canvas.drawVertices(
-        ui.Vertices.raw(
-          ui.VertexMode.triangles,
-          warp.positions,
-          textureCoordinates: warp.texCoords,
-          indices: warp.indices,
-        ),
-        ui.BlendMode.srcOver,
-        layerPaint..shader = shader,
-      );
-    } else {
-      drawImage(img, layerPaint);
-    }
+    drawContent(layerPaint);
     if (hasTransform) canvas.restore();
     img.dispose();
   }

@@ -13519,8 +13519,81 @@ class _EffectFilterSheet extends StatelessWidget {
     );
   }
 
-  void _update(BuildContext context, EffectFilterInstance e) =>
-      context.read<ProjectService>().updateEffectFilter(projectId, sceneId, e);
+  void _update(BuildContext context, EffectFilterInstance e) {
+    // 値キーフレームを記録したフレームでスライダーを変えたら、
+    // その記録も一緒に変える（記録と表示が食い違わないように）。
+    final latest = context
+        .read<ProjectService>()
+        .effectFiltersOf(projectId, sceneId)
+        .where((f) => f.id == e.id)
+        .firstOrNull;
+    var next = e;
+    if (latest != null &&
+        e.keyframeAt(currentFrame) != null &&
+        (e.param1 != latest.param1 ||
+            e.param2 != latest.param2 ||
+            e.param3 != latest.param3 ||
+            e.param4 != latest.param4 ||
+            e.param5 != latest.param5)) {
+      next = e.withKeyframeRecorded(currentFrame);
+    }
+    context.read<ProjectService>().updateEffectFilter(projectId, sceneId, next);
+  }
+
+  /// 値キーフレームの記録・削除（ぼかしの強さ等をフレームで変える）。
+  /// フェード（長さ自体が演出）とカスタム散らし（設定が別持ち）には出さない。
+  List<Widget> _filterKeyframeSection(
+    BuildContext context,
+    AppLocalizations l10n,
+    EffectFilterInstance e,
+  ) {
+    if (e.type == EffectFilterType.fade ||
+        e.type == EffectFilterType.fadeIn ||
+        e.type == EffectFilterType.fadeOut ||
+        e.type == EffectFilterType.customScatter) {
+      return const [];
+    }
+    final recordFrame = currentFrame.clamp(e.startFrame, e.endFrame);
+    final sorted = [...e.keyframes]
+      ..sort((a, b) => a.frameIndex.compareTo(b.frameIndex));
+    return [
+      const Divider(height: 24),
+      Text(
+        l10n.filterKeyframeLabel,
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        l10n.filterKeyframeHint,
+        style: TextStyle(
+          fontSize: 11,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (final k in sorted)
+            InputChip(
+              key: ValueKey('filterKeyframe-${e.id}-${k.frameIndex}'),
+              avatar: const Icon(Icons.diamond_outlined, size: 16),
+              label: Text('F${k.frameIndex + 1}'),
+              onDeleted: () =>
+                  _update(context, e.withoutKeyframeAt(k.frameIndex)),
+            ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+        key: ValueKey('filterKeyframeAdd-${e.id}'),
+        icon: const Icon(Icons.diamond_outlined, size: 18),
+        label: Text(l10n.filterKeyframeAddAtFrame(recordFrame + 1)),
+        onPressed: () => _update(context, e.withKeyframeRecorded(recordFrame)),
+      ),
+    ];
+  }
 
   /// [id]のフィルターを、いま保存されている値から[change]で変える。1回の操作で
   /// 続けて2つの値を変える所（ドット絵の「パレットから選ぶ」は配色方式と色を
@@ -13795,6 +13868,7 @@ class _EffectFilterSheet extends StatelessWidget {
                   )
                 else
                   ..._strengthParam(context, l10n, e),
+                ..._filterKeyframeSection(context, l10n, e),
               ],
             ),
           ),

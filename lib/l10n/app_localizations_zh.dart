@@ -6719,6 +6719,37 @@ class AppLocalizationsZh extends AppLocalizations {
   String get keyframeGraphHint => '拖动点改数值，拖动手柄改曲线';
 
   @override
+  String get layerPanelMenuNullLayer => '空对象图层（仅控制）';
+
+  @override
+  String layerPanelDefaultNullName(int n) {
+    return '空对象$n';
+  }
+
+  @override
+  String get keyframePropertiesLabel => '此关键帧控制的内容';
+
+  @override
+  String get keyframePropertyPosition => '位置';
+
+  @override
+  String get keyframePropertyAnchor => '中心';
+
+  @override
+  String get keyframePropertySkew => '倾斜';
+
+  @override
+  String get filterKeyframeLabel => '数值关键帧';
+
+  @override
+  String filterKeyframeAddAtFrame(int n) {
+    return '在当前帧（F$n）记录数值';
+  }
+
+  @override
+  String get filterKeyframeHint => '记录之间的数值会自动连接。在已记录的帧上调整滑块会更新该记录。';
+
+  @override
   String get keyframePathHint => '拖动点移动位置';
 
   @override
@@ -19567,6 +19598,37 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get keyframeGraphHint => '拖動點改數值，拖動手柄改曲線';
+
+  @override
+  String get layerPanelMenuNullLayer => '空物件圖層（僅控制）';
+
+  @override
+  String layerPanelDefaultNullName(int n) {
+    return '空物件$n';
+  }
+
+  @override
+  String get keyframePropertiesLabel => '此關鍵影格控制的內容';
+
+  @override
+  String get keyframePropertyPosition => '位置';
+
+  @override
+  String get keyframePropertyAnchor => '中心';
+
+  @override
+  String get keyframePropertySkew => '傾斜';
+
+  @override
+  String get filterKeyframeLabel => '數值關鍵影格';
+
+  @override
+  String filterKeyframeAddAtFrame(int n) {
+    return '在目前影格（F$n）記錄數值';
+  }
+
+  @override
+  String get filterKeyframeHint => '記錄之間的數值會自動連接。在已記錄的影格上調整滑桿會更新該記錄。';
 
   @override
   String get keyframePathHint => '拖動點移動位置';

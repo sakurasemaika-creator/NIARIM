@@ -6800,6 +6800,38 @@ class AppLocalizationsJa extends AppLocalizations {
   String get keyframeGraphHint => '点をドラッグで値、ハンドルでつなぎ方を変更';
 
   @override
+  String get layerPanelMenuNullLayer => 'ヌルレイヤー（制御専用）';
+
+  @override
+  String layerPanelDefaultNullName(int n) {
+    return 'ヌル$n';
+  }
+
+  @override
+  String get keyframePropertiesLabel => 'このキーで動かすもの';
+
+  @override
+  String get keyframePropertyPosition => '位置';
+
+  @override
+  String get keyframePropertyAnchor => '中心';
+
+  @override
+  String get keyframePropertySkew => 'スキュー';
+
+  @override
+  String get filterKeyframeLabel => '値のキーフレーム';
+
+  @override
+  String filterKeyframeAddAtFrame(int n) {
+    return '現在のフレーム（F$n）に値を記録';
+  }
+
+  @override
+  String get filterKeyframeHint =>
+      '記録した値の間は自動でつながります。記録のあるフレームでスライダーを変えると、その記録も変わります。';
+
+  @override
   String get keyframePathHint => '点をドラッグで位置を変更';
 
   @override

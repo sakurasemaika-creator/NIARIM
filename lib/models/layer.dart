@@ -21,8 +21,8 @@ class Layer {
 
   /// 親子付け（AEの親レイヤー相当）：親レイヤーのキーフレーム変形を
   /// このレイヤーにも継承する。nullなら親なし。循環は合成時に無視する。
-  /// ピクセルを持たない制御専用レイヤー（ヌル相当）は、ボーンの
-  /// layerId未割当か、空の通常レイヤーを親にすることで代用できる。
+  /// ピクセルを持たない制御専用レイヤーは[LayerType.nullObject]
+  /// （ヌルレイヤー）を親にすることで作れる。
   final String? parentLayerId;
   final bool needsAutofillUpdate;
   final String? partId; // 自動塗り用線画レイヤーのパーツID
@@ -308,7 +308,18 @@ enum LayerType {
   /// タイムラインのテキスト素材（テキストの列に置く。文字はtextObjectから
   /// ラスタライズしてタイルに持つ）。
   timelineText,
+
+  /// ヌルレイヤー（AEのヌルオブジェクト相当）：絵を持たず、描画も
+  /// 書き出しもされない制御専用。キーフレームを付け、子レイヤーの
+  /// 親にすることで、まとめて動かすための取っ手になる。
+  nullObject,
 }
+
+/// 絵を持たず描画対象にならないレイヤー種別（フォルダ・ヌル・選択）。
+bool isNonDrawingLayerType(LayerType type) =>
+    type == LayerType.folder ||
+    type == LayerType.nullObject ||
+    type == LayerType.selection;
 
 /// A timeline material (text, image or video): its pixels are made from the
 /// material (the text, the image file, the video frame) and made again when

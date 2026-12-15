@@ -6840,6 +6840,38 @@ class AppLocalizationsKo extends AppLocalizations {
   String get keyframeGraphHint => '점을 드래그해 값, 핸들로 곡선 변경';
 
   @override
+  String get layerPanelMenuNullLayer => '널 레이어(제어 전용)';
+
+  @override
+  String layerPanelDefaultNullName(int n) {
+    return '널 $n';
+  }
+
+  @override
+  String get keyframePropertiesLabel => '이 키가 움직이는 것';
+
+  @override
+  String get keyframePropertyPosition => '위치';
+
+  @override
+  String get keyframePropertyAnchor => '중심';
+
+  @override
+  String get keyframePropertySkew => '기울이기';
+
+  @override
+  String get filterKeyframeLabel => '값 키프레임';
+
+  @override
+  String filterKeyframeAddAtFrame(int n) {
+    return '현재 프레임(F$n)에 값 기록';
+  }
+
+  @override
+  String get filterKeyframeHint =>
+      '기록한 값 사이는 자동으로 연결됩니다. 기록이 있는 프레임에서 슬라이더를 바꾸면 그 기록도 바뀝니다.';
+
+  @override
   String get keyframePathHint => '점을 드래그해 위치 변경';
 
   @override

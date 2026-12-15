@@ -17,6 +17,65 @@ class LayerKeyframeEngine {
     if (keyframes.isEmpty) return const LayerKeyframe(frameIndex: 0);
     final sorted = [...keyframes]
       ..sort((a, b) => a.frameIndex.compareTo(b.frameIndex));
+    // 従来キー（全プロパティ）だけなら従来どおり一括補間する。
+    if (sorted.every((k) => k.properties == null)) {
+      return _valueAtAll(sorted, frame);
+    }
+    // プロパティ別キー分離：プロパティごとに、そのプロパティを持つ
+    // キー同士だけで補間する。持つキーが無いプロパティは無変形の
+    // 既定値、1つだけならその値で固定する。イージング・ベジェは
+    // そのプロパティの区間の開始側キーのものを使う。
+    double at(LayerKeyframeProperty property, double fallback) {
+      final keys = [
+        for (final k in sorted)
+          if (k.hasProperty(property)) k,
+      ];
+      if (keys.isEmpty) return fallback;
+      if (frame <= keys.first.frameIndex) {
+        return keys.first.propertyValue(property);
+      }
+      if (frame >= keys.last.frameIndex) {
+        return keys.last.propertyValue(property);
+      }
+      for (var i = 0; i < keys.length - 1; i++) {
+        final a = keys[i];
+        final b = keys[i + 1];
+        if (frame < a.frameIndex || frame > b.frameIndex) continue;
+        final span = b.frameIndex - a.frameIndex;
+        final t = span == 0 ? 0.0 : (frame - a.frameIndex) / span;
+        final eased = a.hasCurve
+            ? cubicBezier(a.curveX1!, a.curveY1!, a.curveX2!, a.curveY2!, t)
+            : ease(a.easing, t);
+        final va = a.propertyValue(property);
+        return va + (b.propertyValue(property) - va) * eased;
+      }
+      return keys.last.propertyValue(property);
+    }
+
+    return LayerKeyframe(
+      frameIndex: frame,
+      x: at(LayerKeyframeProperty.x, 0),
+      y: at(LayerKeyframeProperty.y, 0),
+      scale: at(LayerKeyframeProperty.scale, 1.0),
+      rotation: at(LayerKeyframeProperty.rotation, 0),
+      rotationX: at(LayerKeyframeProperty.rotationX, 0),
+      rotationY: at(LayerKeyframeProperty.rotationY, 0),
+      opacity: at(LayerKeyframeProperty.opacity, 1.0).clamp(0.0, 1.0),
+      // 横/縦スケールのキーが無ければ等倍スケールへ追随させる。
+      scaleX: sorted.any((k) => k.hasProperty(LayerKeyframeProperty.scaleX))
+          ? at(LayerKeyframeProperty.scaleX, 1.0)
+          : null,
+      scaleY: sorted.any((k) => k.hasProperty(LayerKeyframeProperty.scaleY))
+          ? at(LayerKeyframeProperty.scaleY, 1.0)
+          : null,
+      anchorX: at(LayerKeyframeProperty.anchorX, 0.5),
+      anchorY: at(LayerKeyframeProperty.anchorY, 0.5),
+      skewX: at(LayerKeyframeProperty.skewX, 0),
+      skewY: at(LayerKeyframeProperty.skewY, 0),
+    );
+  }
+
+  LayerKeyframe _valueAtAll(List<LayerKeyframe> sorted, int frame) {
     if (frame <= sorted.first.frameIndex) return sorted.first;
     if (frame >= sorted.last.frameIndex) return sorted.last;
     for (int i = 0; i < sorted.length - 1; i++) {

@@ -4364,7 +4364,9 @@ class CanvasAreaState extends State<CanvasArea> {
       widget.currentFrame,
     );
     final layer = layers.where((l) => l.id == _layerId).firstOrNull;
-    if (layer == null || layer.type == LayerType.folder) {
+    if (layer == null ||
+        layer.type == LayerType.folder ||
+        layer.type == LayerType.nullObject) {
       if (event != null) _toolHandledPointers.remove(event.pointer);
       return true;
     }
