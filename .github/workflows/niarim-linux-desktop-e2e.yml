@@ -22,9 +22,9 @@ permissions:
   contents: read
 
 concurrency:
-  # Preserve each exact source snapshot; a newer push must not silently
-  # cancel a Linux desktop run whose screenshots and server assertions matter.
-  group: niarim-linux-desktop-e2e-${{ github.ref }}-${{ github.sha }}
+  # A Linux/Xvfb run is expensive. Finish the active snapshot; newer pushes
+  # replace only the pending snapshot for this branch.
+  group: niarim-linux-desktop-e2e-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
