@@ -27,6 +27,18 @@ SPECS = {
     "test/settings_operation_pairs_test.dart": 4,
     "test/export_save_operation_pairs_test.dart": 4,
 }
+EXPECTED_OPERATION_COUNTS = {
+    "test/canvas_operation_pairs_test.dart": 40,
+    "test/timeline_operation_pairs_test.dart": 38,
+    "test/home_operation_pairs_test.dart": 29,
+    "test/community_operation_pairs_test.dart": 40,
+    "test/home_tabs_operation_pairs_test.dart": 36,
+    "test/project_detail_operation_pairs_test.dart": 22,
+    "test/rewards_operation_pairs_test.dart": 19,
+    "test/settings_operation_pairs_test.dart": 24,
+    "test/export_save_operation_pairs_test.dart": 24,
+}
+EXPECTED_TOTAL_PAIRS = 8778
 RANDOM_SEQUENCE_FILES = {
     "test/canvas_operation_pairs_test.dart": 26001,
     "test/timeline_operation_pairs_test.dart": 26002,
@@ -166,6 +178,13 @@ def run_case(relative_path: str, mode: str, values: dict[str, str], index: int) 
 
 def run_matrix(relative_path: str, group_size: int, *, held: bool = False, narrow: bool = False) -> bool:
     names = operation_names(relative_path)
+    expected_count = EXPECTED_OPERATION_COUNTS[relative_path]
+    if len(names) != expected_count:
+        raise RuntimeError(
+            f"{relative_path}: parsed {len(names)} operations; "
+            f"expected {expected_count}. Update the parser before running "
+            "the full ordered-pair matrix."
+        )
     if narrow:
         selected = NARROW_A_OPERATIONS.get(relative_path)
         if not selected:
@@ -196,6 +215,12 @@ def main() -> int:
         return 2
     relative_path = sys.argv[1]
     size = SPECS[relative_path]
+    total_pairs = sum(count * count for count in EXPECTED_OPERATION_COUNTS.values())
+    if total_pairs != EXPECTED_TOTAL_PAIRS:
+        raise RuntimeError(
+            f"The ordered-pair total changed: {total_pairs} != "
+            f"{EXPECTED_TOTAL_PAIRS}. Review the matrix before running it."
+        )
     ok = run_matrix(relative_path, size)
 
     # Repeat the timeline's entire matrix with a two-cell held-frame fixture.
