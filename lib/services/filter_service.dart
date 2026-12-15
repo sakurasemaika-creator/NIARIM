@@ -66,6 +66,7 @@ class FilterService extends ChangeNotifier {
   static const sphereShadingFilterId = 'Filter0028';
   static const watercolorBorderFilterId = 'Filter0029';
   static const monitorFilterId = 'Filter0030';
+  static const valueFilterId = 'Filter0031';
 
   /// Dedicated film-grain and VHS tiles always keep their named effects.
   /// The general Noise tile and custom filters can change noise style.
@@ -365,6 +366,13 @@ class FilterService extends ChangeNotifier {
       kind: FilterKind.watercolorBorder,
     ),
     FilterDef(id: monitorFilterId, name: 'モニター風', kind: FilterKind.monitor),
+    FilterDef(
+      id: valueFilterId,
+      name: 'バリューフィルター',
+      kind: FilterKind.value,
+      strength: 100,
+      valueFilterColor: 0xFF808080,
+    ),
   ];
 
   Future<void> init() async {
@@ -795,6 +803,7 @@ class FilterService extends ChangeNotifier {
     double? caSaturation,
     double? caBrightness,
     double? caContrast,
+    int? valueFilterColor,
     double? thresholdValue,
     double? lensCenterOffsetX,
     double? lensCenterOffsetY,
@@ -905,6 +914,7 @@ class FilterService extends ChangeNotifier {
       caSaturation: caSaturation,
       caBrightness: caBrightness,
       caContrast: caContrast,
+      valueFilterColor: valueFilterColor,
       thresholdValue: thresholdValue,
       lensCenterOffsetX: lensCenterOffsetX,
       lensCenterOffsetY: lensCenterOffsetY,
