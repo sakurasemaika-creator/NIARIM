@@ -1,0 +1,644 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'open_stroke_join.dart';
+
+/// One seed stroke in analysis coordinates. Label 0 is the background,
+/// labels 1..n are the parts in guide order.
+class SmartAutofillSeed {
+  const SmartAutofillSeed({
+    required this.label,
+    required this.points,
+    this.radius = 2,
+    this.initialCost = 0,
+  });
+
+  final int label;
+
+  /// Flat x,y pairs in analysis pixels.
+  final Float32List points;
+  final double radius;
+  final int initialCost;
+}
+
+/// An invisible divider stroke in analysis coordinates.
+class SmartAutofillDivider {
+  const SmartAutofillDivider({required this.points, this.radius = 1.5});
+
+  final Float32List points;
+  final double radius;
+}
+
+class SmartAutofillInput {
+  const SmartAutofillInput({
+    required this.width,
+    required this.height,
+    required this.boundary,
+    required this.labelCount,
+    required this.seeds,
+    this.dividers = const [],
+    this.previousLabels,
+    this.previousShiftX = 0,
+    this.previousShiftY = 0,
+    this.priorCost = 56,
+    this.joinGaps = true,
+  });
+
+  final int width;
+  final int height;
+
+  /// Boundary strength per pixel, 0 (open) .. 255 (solid line). The combined
+  /// alpha of the reference line-art layers.
+  final Uint8List boundary;
+
+  /// Including the background label 0. Capped at 64 by the caller.
+  final int labelCount;
+  final List<SmartAutofillSeed> seeds;
+  final List<SmartAutofillDivider> dividers;
+
+  /// The previous frame's decision at the same analysis size, used as a soft
+  /// prior (never overriding this frame's line art or hand-placed seeds).
+  final Uint8List? previousLabels;
+  final int previousShiftX;
+  final int previousShiftY;
+  final int priorCost;
+
+  /// Close small gaps in the combined line art before deciding.
+  final bool joinGaps;
+}
+
+class SmartAutofillResult {
+  const SmartAutofillResult({
+    required this.width,
+    required this.height,
+    required this.labels,
+    required this.confidence,
+    required this.review,
+    required this.regionIds,
+    required this.regionCount,
+    required this.reviewRegionCount,
+    required this.labelAreas,
+    required this.estimatedBytes,
+    required this.settledStates,
+  });
+
+  final int width;
+  final int height;
+
+  /// Winning label per pixel (0 = background).
+  final Uint8List labels;
+
+  /// 0..255, from the cost margin over the runner-up label.
+  final Uint8List confidence;
+
+  /// 1 where the decision should be checked by the person.
+  final Uint8List review;
+
+  /// Connected region of one label per pixel (Part ID is the label; this is
+  /// the per-frame Region ID).
+  final Int32List regionIds;
+  final int regionCount;
+  final int reviewRegionCount;
+  final Int32List labelAreas;
+
+  /// Bytes held by the decision arrays, for the low-end memory budget.
+  final int estimatedBytes;
+  final int settledStates;
+
+  int get reviewPixels {
+    var count = 0;
+    for (final value in review) {
+      if (value != 0) count++;
+    }
+    return count;
+  }
+}
+
+/// The region decision behind 「まとめて塗り分け」.
+///
+/// All reference line art is combined into one boundary map, so a part does
+/// not need its own closed outline: the hair outline plus the fringe line
+/// and the face outline plus the same fringe line already enclose hair and
+/// face. Short seed strokes say which part is which; a multi-source
+/// geodesic Voronoi (Dijkstra where crossing a line costs far more than
+/// walking in the open) assigns every pixel to a part, keeping the
+/// runner-up cost for confidence. Internal lines (hair bundles, clothing
+/// folds) split a part into regions that still share the part label.
+///
+/// Everything runs on a capped analysis size with typed arrays and a bucket
+/// queue, so the work and memory stay bounded on low-end phones: at the
+/// default cap (384px long edge) the arrays total a few megabytes and each
+/// pixel settles at most twice.
+abstract final class SmartAutofillEngine {
+  static const int maxLongEdge = 384;
+  static const int maxPixels = 384 * 384;
+  static const int previewMaxLongEdge = 256;
+  static const int maxLabels = 64;
+
+  /// The analysis size for a canvas: the canvas size when small, otherwise
+  /// scaled down to the caps. The caller composites the reference layers
+  /// directly at this size, so no full-size boundary map is ever built.
+  static (int, int) analysisSize(
+    int canvasWidth,
+    int canvasHeight, {
+    int longEdgeCap = maxLongEdge,
+    int pixelCap = maxPixels,
+  }) {
+    final width = math.max(1, canvasWidth);
+    final height = math.max(1, canvasHeight);
+    var scale = 1.0;
+    final longEdge = math.max(width, height);
+    if (longEdge > longEdgeCap) scale = longEdgeCap / longEdge;
+    final pixels = width * height * scale * scale;
+    if (pixels > pixelCap) scale *= math.sqrt(pixelCap / pixels);
+    return (
+      math.max(1, (width * scale).round()),
+      math.max(1, (height * scale).round()),
+    );
+  }
+
+  static SmartAutofillResult decide(SmartAutofillInput input) {
+    final width = input.width;
+    final height = input.height;
+    final pixels = width * height;
+    final labelCount = input.labelCount.clamp(1, maxLabels);
+    final boundary = Uint8List.fromList(input.boundary);
+    for (final divider in input.dividers) {
+      _stampStroke(
+        boundary,
+        width,
+        height,
+        divider.points,
+        divider.radius,
+        255,
+      );
+    }
+    if (input.joinGaps) _joinGaps(boundary, width, height);
+
+    // Entering a pixel costs 1 in the open and up to 256 through a solid
+    // line, so a label walks around a gap end rather than leaking through
+    // the line, and only crosses where there is no way around.
+    final enterCost = Int32List(pixels);
+    for (var i = 0; i < pixels; i++) {
+      final strength = boundary[i];
+      enterCost[i] = 1 + ((strength * strength) >> 8);
+    }
+
+    final bestLabel = Uint8List(pixels)..fillRange(0, pixels, 0xFF);
+    final bestCost = Int32List(pixels)..fillRange(0, pixels, 0x3FFFFFFF);
+    final secondLabel = Uint8List(pixels)..fillRange(0, pixels, 0xFF);
+    final secondCost = Int32List(pixels)..fillRange(0, pixels, 0x3FFFFFFF);
+    final settled = Uint8List(pixels * 2);
+
+    // Bucket queue (Dial): edge costs are integers up to ~384, so queued
+    // distances stay within one bucket ring of the current distance.
+    const bucketCount = 1024;
+    final bucketHeads = Int32List(bucketCount)..fillRange(0, bucketCount, -1);
+    var entryPixel = Int32List(1 << 15);
+    var entryLabel = Uint8List(1 << 15);
+    var entryCost = Int32List(1 << 15);
+    var entryNext = Int32List(1 << 15);
+    var entryCount = 0;
+    var pending = 0;
+
+    void push(int pixel, int label, int cost) {
+      if (entryCount == entryPixel.length) {
+        final grown = entryPixel.length * 2;
+        entryPixel = Int32List(grown)..setRange(0, entryCount, entryPixel);
+        entryLabel = Uint8List(grown)..setRange(0, entryCount, entryLabel);
+        entryCost = Int32List(grown)..setRange(0, entryCount, entryCost);
+        entryNext = Int32List(grown)..setRange(0, entryCount, entryNext);
+      }
+      final entry = entryCount++;
+      entryPixel[entry] = pixel;
+      entryLabel[entry] = label;
+      entryCost[entry] = cost;
+      final bucket = cost & (bucketCount - 1);
+      entryNext[entry] = bucketHeads[bucket];
+      bucketHeads[bucket] = entry;
+      pending++;
+    }
+
+    void offer(int pixel, int label, int cost) {
+      if (label == bestLabel[pixel]) {
+        if (cost >= bestCost[pixel]) return;
+        bestCost[pixel] = cost;
+        push(pixel, label, cost);
+        return;
+      }
+      if (label == secondLabel[pixel]) {
+        if (cost >= secondCost[pixel]) return;
+        secondCost[pixel] = cost;
+        push(pixel, label, cost);
+        return;
+      }
+      if (cost < bestCost[pixel]) {
+        // The old winner becomes the runner-up when it beats the old one.
+        if (bestLabel[pixel] != 0xFF && bestCost[pixel] < secondCost[pixel]) {
+          secondLabel[pixel] = bestLabel[pixel];
+          secondCost[pixel] = bestCost[pixel];
+          push(pixel, secondLabel[pixel], secondCost[pixel]);
+        }
+        bestLabel[pixel] = label;
+        bestCost[pixel] = cost;
+        push(pixel, label, cost);
+      } else if (cost < secondCost[pixel]) {
+        secondLabel[pixel] = label;
+        secondCost[pixel] = cost;
+        push(pixel, label, cost);
+      }
+    }
+
+    // Hand-placed seeds are hard evidence.
+    final seedPixels = Uint8List(pixels);
+    for (final seed in input.seeds) {
+      if (seed.label < 0 || seed.label >= labelCount) continue;
+      _forEachStrokePixel(width, height, seed.points, seed.radius, (pixel) {
+        seedPixels[pixel] = 1;
+        offer(pixel, seed.label, seed.initialCost);
+      });
+    }
+
+    // The previous frame is a soft prior: sampled, shifted, and priced so
+    // this frame's line art and seeds win wherever they disagree.
+    final previous = input.previousLabels;
+    if (previous != null && previous.length == pixels) {
+      final step = pixels > 60000 ? 3 : 2;
+      for (var y = 0; y < height; y += step) {
+        final py = y - input.previousShiftY;
+        if (py < 0 || py >= height) continue;
+        for (var x = 0; x < width; x += step) {
+          final px = x - input.previousShiftX;
+          if (px < 0 || px >= width) continue;
+          final label = previous[py * width + px];
+          if (label < labelCount) {
+            offer(y * width + x, label, input.priorCost);
+          }
+        }
+      }
+    }
+
+    // The canvas border is probably background, but a part may touch the
+    // edge, so this is soft evidence too (an explicit background seed is
+    // hard). Solid line pixels on the border are not seeded.
+    const borderCost = 28;
+    for (var x = 0; x < width; x++) {
+      if (boundary[x] < 200) offer(x, 0, borderCost);
+      final bottom = (height - 1) * width + x;
+      if (boundary[bottom] < 200) offer(bottom, 0, borderCost);
+    }
+    for (var y = 0; y < height; y++) {
+      final left = y * width;
+      if (boundary[left] < 200) offer(left, 0, borderCost);
+      final right = left + width - 1;
+      if (boundary[right] < 200) offer(right, 0, borderCost);
+    }
+
+    var settledStates = 0;
+    var distance = 0;
+    const maxDistance = 1 << 22;
+    while (pending > 0 && distance <= maxDistance) {
+      final bucket = distance & (bucketCount - 1);
+      var entry = bucketHeads[bucket];
+      if (entry < 0) {
+        distance++;
+        continue;
+      }
+      // Extract every entry at this distance; later entries sharing the
+      // bucket (a full ring ahead) stay queued. Queued distances never run
+      // a full ring ahead of the current distance because edge costs are
+      // far below the ring size, so this stays a single pass.
+      var keptHead = -1;
+      var keptTail = -1;
+      final ready = <int>[];
+      while (entry >= 0) {
+        final next = entryNext[entry];
+        if (entryCost[entry] == distance) {
+          ready.add(entry);
+          pending--;
+        } else {
+          if (keptHead < 0) {
+            keptHead = entry;
+          } else {
+            entryNext[keptTail] = entry;
+          }
+          keptTail = entry;
+          entryNext[entry] = -1;
+        }
+        entry = next;
+      }
+      bucketHeads[bucket] = keptHead;
+      if (ready.isEmpty) {
+        distance++;
+        continue;
+      }
+      for (final readyEntry in ready) {
+        final pixel = entryPixel[readyEntry];
+        final label = entryLabel[readyEntry];
+        final cost = entryCost[readyEntry];
+        final slot = label == bestLabel[pixel] && cost == bestCost[pixel]
+            ? 0
+            : label == secondLabel[pixel] && cost == secondCost[pixel]
+            ? 1
+            : -1;
+        if (slot < 0 || settled[pixel * 2 + slot] != 0) continue;
+        settled[pixel * 2 + slot] = 1;
+        settledStates++;
+        final x = pixel % width;
+        final y = pixel ~/ width;
+        for (var dy = -1; dy <= 1; dy++) {
+          final ny = y + dy;
+          if (ny < 0 || ny >= height) continue;
+          for (var dx = -1; dx <= 1; dx++) {
+            if (dx == 0 && dy == 0) continue;
+            final nx = x + dx;
+            if (nx < 0 || nx >= width) continue;
+            final neighbour = ny * width + nx;
+            // A diagonal step may not cut the corner between two solid
+            // line pixels.
+            if (dx != 0 &&
+                dy != 0 &&
+                boundary[y * width + nx] >= 160 &&
+                boundary[ny * width + x] >= 160) {
+              continue;
+            }
+            final step = dx == 0 || dy == 0
+                ? enterCost[neighbour]
+                : enterCost[neighbour] + (enterCost[neighbour] >> 1) + 1;
+            offer(neighbour, label, cost + step);
+          }
+        }
+      }
+    }
+
+    final labels = Uint8List(pixels);
+    final confidence = Uint8List(pixels);
+    final review = Uint8List(pixels);
+    final labelAreas = Int32List(labelCount);
+    final margins = Int32List(pixels);
+    for (var i = 0; i < pixels; i++) {
+      final label = bestLabel[i] == 0xFF ? 0 : bestLabel[i];
+      labels[i] = label;
+      labelAreas[label]++;
+      final margin = secondLabel[i] == 0xFF
+          ? 1 << 20
+          : math.max(0, secondCost[i] - bestCost[i]);
+      margins[i] = margin > 100000 ? 100000 : margin;
+      confidence[i] = (margin * 255) ~/ (margin + 48);
+      // Pixels under the line itself are not worth flagging; the fill there
+      // is covered by the line art.
+      if (confidence[i] < 72 && boundary[i] < 160) review[i] = 1;
+    }
+
+    final regions = _regions(
+      width,
+      height,
+      labels,
+      margins,
+      seedPixels,
+      previous,
+      input.previousShiftX,
+      input.previousShiftY,
+    );
+    var reviewRegions = 0;
+    for (var i = 0; i < pixels; i++) {
+      if (regions.reviewRegion[regions.ids[i]] != 0 && boundary[i] < 160) {
+        review[i] = 1;
+      }
+    }
+    for (var r = 0; r < regions.count; r++) {
+      if (regions.reviewRegion[r] != 0) reviewRegions++;
+    }
+
+    final estimatedBytes =
+        boundary.length +
+        enterCost.lengthInBytes +
+        bestLabel.length +
+        bestCost.lengthInBytes +
+        secondLabel.length +
+        secondCost.lengthInBytes +
+        settled.length +
+        seedPixels.length +
+        entryPixel.lengthInBytes +
+        entryLabel.length +
+        entryCost.lengthInBytes +
+        entryNext.lengthInBytes +
+        labels.length +
+        confidence.length +
+        review.length +
+        margins.lengthInBytes +
+        regions.ids.lengthInBytes;
+
+    return SmartAutofillResult(
+      width: width,
+      height: height,
+      labels: labels,
+      confidence: confidence,
+      review: review,
+      regionIds: regions.ids,
+      regionCount: regions.count,
+      reviewRegionCount: reviewRegions,
+      labelAreas: labelAreas,
+      estimatedBytes: estimatedBytes,
+      settledStates: settledStates,
+    );
+  }
+
+  /// Close small gaps in the combined line art. Skipped when the boundary
+  /// covers much of the canvas (a filled picture, not line art), where
+  /// thinning would be heavy and the joins meaningless.
+  static void _joinGaps(Uint8List boundary, int width, int height) {
+    final line = Uint8List(boundary.length);
+    var linePixels = 0;
+    for (var i = 0; i < boundary.length; i++) {
+      if (boundary[i] >= 160) {
+        line[i] = 1;
+        linePixels++;
+      }
+    }
+    if (linePixels == 0 || linePixels > boundary.length * 0.35) return;
+    final joins = openStrokeJoins(line, width, height);
+    if (joins == null) return;
+    for (var i = 0; i < boundary.length; i++) {
+      if (joins[i] != 0) boundary[i] = 255;
+    }
+  }
+
+  static void _stampStroke(
+    Uint8List target,
+    int width,
+    int height,
+    Float32List points,
+    double radius,
+    int value,
+  ) {
+    _forEachStrokePixel(width, height, points, radius, (pixel) {
+      if (value > target[pixel]) target[pixel] = value;
+    });
+  }
+
+  static void _forEachStrokePixel(
+    int width,
+    int height,
+    Float32List points,
+    double radius,
+    void Function(int pixel) visit,
+  ) {
+    if (points.length < 2) return;
+    final r = radius.clamp(0.5, 32.0);
+    final reach = r.ceil();
+    void stamp(double cx, double cy) {
+      final x0 = (cx - reach).floor().clamp(0, width - 1);
+      final x1 = (cx + reach).ceil().clamp(0, width - 1);
+      final y0 = (cy - reach).floor().clamp(0, height - 1);
+      final y1 = (cy + reach).ceil().clamp(0, height - 1);
+      for (var y = y0; y <= y1; y++) {
+        for (var x = x0; x <= x1; x++) {
+          final dx = x - cx;
+          final dy = y - cy;
+          if (dx * dx + dy * dy <= r * r) visit(y * width + x);
+        }
+      }
+    }
+
+    var previousX = points[0].toDouble();
+    var previousY = points[1].toDouble();
+    stamp(previousX, previousY);
+    for (var i = 2; i + 1 < points.length; i += 2) {
+      final x = points[i].toDouble();
+      final y = points[i + 1].toDouble();
+      final length = math.sqrt(
+        (x - previousX) * (x - previousX) + (y - previousY) * (y - previousY),
+      );
+      final steps = math.max(1, (length / math.max(1.0, r * 0.75)).ceil());
+      // A single stroke segment cannot stamp without bound.
+      final cappedSteps = math.min(steps, 4096);
+      for (var s = 1; s <= cappedSteps; s++) {
+        final t = s / steps;
+        stamp(previousX + (x - previousX) * t, previousY + (y - previousY) * t);
+      }
+      previousX = x;
+      previousY = y;
+    }
+  }
+
+  static ({Int32List ids, int count, Uint8List reviewRegion}) _regions(
+    int width,
+    int height,
+    Uint8List labels,
+    Int32List margins,
+    Uint8List seedPixels,
+    Uint8List? previous,
+    int shiftX,
+    int shiftY,
+  ) {
+    final pixels = width * height;
+    final ids = Int32List(pixels)..fillRange(0, pixels, -1);
+    final area = Int32List(pixels);
+    final marginSum = Int32List(pixels);
+    final flags = Uint8List(pixels); // 1 seed, 2 prior, 4 border
+    final regionLabel = Uint8List(pixels);
+    final stack = Int32List(pixels);
+    var count = 0;
+    for (var start = 0; start < pixels; start++) {
+      if (ids[start] >= 0) continue;
+      final label = labels[start];
+      regionLabel[count] = label;
+      var top = 0;
+      stack[top++] = start;
+      ids[start] = count;
+      while (top > 0) {
+        final pixel = stack[--top];
+        area[count]++;
+        marginSum[count] += margins[pixel];
+        if (seedPixels[pixel] != 0) flags[count] |= 1;
+        final x = pixel % width;
+        final y = pixel ~/ width;
+        if (x == 0 || y == 0 || x == width - 1 || y == height - 1) {
+          flags[count] |= 4;
+        }
+        if (previous != null && previous.length == pixels) {
+          final px = x - shiftX;
+          final py = y - shiftY;
+          if (px >= 0 &&
+              px < width &&
+              py >= 0 &&
+              py < height &&
+              previous[py * width + px] == label) {
+            flags[count] |= 2;
+          }
+        }
+        if (x > 0 && ids[pixel - 1] < 0 && labels[pixel - 1] == label) {
+          ids[pixel - 1] = count;
+          stack[top++] = pixel - 1;
+        }
+        if (x < width - 1 && ids[pixel + 1] < 0 && labels[pixel + 1] == label) {
+          ids[pixel + 1] = count;
+          stack[top++] = pixel + 1;
+        }
+        if (y > 0 && ids[pixel - width] < 0 && labels[pixel - width] == label) {
+          ids[pixel - width] = count;
+          stack[top++] = pixel - width;
+        }
+        if (y < height - 1 &&
+            ids[pixel + width] < 0 &&
+            labels[pixel + width] == label) {
+          ids[pixel + width] = count;
+          stack[top++] = pixel + width;
+        }
+      }
+      count++;
+    }
+    final reviewRegion = Uint8List(count);
+    final notableArea = math.max(24, pixels ~/ 2000);
+    for (var region = 0; region < count; region++) {
+      if (area[region] < notableArea) continue;
+      final averageMargin = marginSum[region] / area[region];
+      final hasEvidence = flags[region] & 3 != 0;
+      // A sizeable region nobody seeded and the previous frame does not
+      // explain, or one won by a narrow margin everywhere, is worth a look.
+      // The background touching the border is expected, not a problem.
+      final expectedBackground =
+          regionLabel[region] == 0 && flags[region] & 4 != 0;
+      if (!expectedBackground && (averageMargin < 10 || !hasEvidence)) {
+        reviewRegion[region] = 1;
+      }
+    }
+    return (ids: ids, count: count, reviewRegion: reviewRegion);
+  }
+
+  /// A coarse translation between two boundary maps, from their line
+  /// centroids, clamped so a pose change cannot throw the prior far away.
+  static (int, int) estimateShift(
+    Uint8List previousBoundary,
+    Uint8List currentBoundary,
+    int width,
+    int height,
+  ) {
+    (double, double)? centroid(Uint8List boundary) {
+      var sumX = 0.0;
+      var sumY = 0.0;
+      var weight = 0.0;
+      for (var y = 0; y < height; y += 2) {
+        for (var x = 0; x < width; x += 2) {
+          final strength = boundary[y * width + x];
+          if (strength < 160) continue;
+          sumX += x;
+          sumY += y;
+          weight += 1;
+        }
+      }
+      if (weight < 8) return null;
+      return (sumX / weight, sumY / weight);
+    }
+
+    final before = centroid(previousBoundary);
+    final now = centroid(currentBoundary);
+    if (before == null || now == null) return (0, 0);
+    final maxShift = math.max(4, math.min(width, height) ~/ 6);
+    return (
+      (now.$1 - before.$1).round().clamp(-maxShift, maxShift),
+      (now.$2 - before.$2).round().clamp(-maxShift, maxShift),
+    );
+  }
+}

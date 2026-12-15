@@ -31,6 +31,7 @@ import '../models/timeline_marker.dart';
 import '../models/effect_filter_instance.dart';
 import '../models/layer.dart';
 import '../models/project.dart';
+import '../models/smart_autofill.dart';
 import '../models/scene.dart';
 import '../models/scene_stack.dart';
 import '../models/text_object.dart';
@@ -829,6 +830,7 @@ class ProjectService extends ChangeNotifier {
         exportHeight: snapshot.exportHeight,
         drawingAreaScale: snapshot.drawingAreaScale,
         enabledAutofillPresetIds: snapshot.enabledAutofillPresetIds,
+        smartAutofillGuide: snapshot.smartAutofillGuide,
         tags: snapshot.tags,
       );
     }
@@ -2515,6 +2517,7 @@ class ProjectService extends ChangeNotifier {
     int insertIndex = 0,
     String? parentFolderId,
     String? partId,
+    bool smartAutofill = false,
   }) {
     final layerId = id ?? _nextLayerId(projectId);
     final scene = sceneOf(projectId, sceneId);
@@ -2541,6 +2544,7 @@ class ProjectService extends ChangeNotifier {
       partId: type == LayerType.autoFillLineart || type == LayerType.autoFill
           ? partId
           : null,
+      smartAutofill: type == LayerType.autoFill && smartAutofill,
       // A common layer starts at the same place from the top in every frame
       // it shows in (the owner's choice, 2026-11-27; before, below the other
       // frames' own layers).
@@ -6627,6 +6631,17 @@ class ProjectService extends ChangeNotifier {
             ? null
             : List<String>.unmodifiable(ids),
       );
+      _saveAsync(projectId);
+      notifyListeners();
+    }, changesTiles: false);
+  }
+
+  /// Save the project's 「まとめて塗り分け」 instructions as one Undo step.
+  void setSmartAutofillGuide(String projectId, SmartAutofillGuide? guide) {
+    editTimeline(projectId, 'Set smart autofill guide', () {
+      final idx = _projects.indexWhere((p) => p.id == projectId);
+      if (idx < 0) return;
+      _projects[idx] = _projects[idx].copyWith(smartAutofillGuide: guide);
       _saveAsync(projectId);
       notifyListeners();
     }, changesTiles: false);

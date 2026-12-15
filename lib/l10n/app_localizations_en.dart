@@ -1666,7 +1666,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpAutoFillDesc =>
-      'Automatically fills the areas you outline with lines, based on a pre-made “autofill setting” (a combination of colors and screentones per part). It greatly reduces coloring work in hand-drawn animation, where the same character is drawn over and over.\nAdd one “Autofill lineart layer” for each part (skin, hair, shadow, and so on), and assign its part with “Assign part” in the layer’s three-dot menu. On that layer, you only outline each area you want filled with closed lines that have no gaps; you don’t color anything yourself. An area whose outline has a gap isn’t filled unless you turn on “Join open lines and fill” for the part. When you run autofill, the enclosed areas are filled with the part’s color. The fill goes on the “Autofill layer” created directly below the lineart layer.\nChoosing “Run autofill” from the timeline screen’s three-dot menu lets you pick the range of frames: “Current frame only”, “Current scene”, “All frames”, or “Frame range”. With “Frame range”, set the first and last frame of the current scene by typing the numbers. The numbers are the ones shown on the timeline, and the range you last chose is remembered for each project. Autofill then runs on every autofill lineart layer in that range, whether or not it has an update mark. After you change a part’s color in the autofill settings, running it again recolors all the fills and lineart in that range to the new settings. To run it on a single layer, choose “Run autofill” from that layer’s three-dot menu in the layer panel. When you redraw the lineart or change a part’s color, an update mark appears on the timeline and layer panel to let you know the autofill needs to be run again.\nEach part in an autofill setting has a setting for how to handle the lineart color — a specified color, matching the fill color, or color tracing. Every time autofill runs, the lineart is recolored to this setting’s color. Choosing color tracing shifts the lineart color’s HSL to match the fill color, so the line doesn’t stand out and blends in naturally.\nAs settings pile up, the list shown when assigning parts gets long and harder to browse. From project settings (or the part-assignment dialog in the layer panel), you can narrow it down to only the settings used in this project, keeping the list tidy and easy to pick from.\nRaising “Close the gap between lines and fill” fills further under the soft edge of the lines, narrowing the gap between line art and fill that shows with an outline or a line color matching the fill.\nWith “Join open lines and fill” on for a part, a gap where a stroke’s start and end don’t meet, or where a line stops just short of another line, is closed before filling: the line’s end is extended at its own angle and curve until it runs into a line or the other extended end. A broken circle closes as a circle, and two straight lines close at a sharp corner. Where the extended ends run into nothing, the gap is closed with a straight line. The joins are as thick as the lines you drew. Lines far apart are never joined. The joins only decide the area to fill; the lineart itself doesn’t change.\nYou can also split the work between the person who draws the lineart and the person who chooses the colors. The person drawing outlines the areas on each part’s Autofill lineart layer, then shares the project with “Include autofill settings” selected. The person choosing colors sets the part colors in the received project’s autofill settings, runs autofill, and shares the project back the same way. If this device already has the same setting with different content, you can choose “Overwrite and update” or “Add as a separate setting”. With “Overwrite and update”, part assignments stay as they are, and the next autofill uses the received colors. If the content is the same, it’s used as is without asking, so you never have to reassign parts, however many times the project goes back and forth. You can choose the same way when you import only autofill settings from a .niafill file.';
+      'Automatically fills the areas you outline with lines, based on a pre-made “autofill setting” (a combination of colors and screentones per part). It greatly reduces coloring work in hand-drawn animation, where the same character is drawn over and over.\nAdd one “Autofill lineart layer” for each part (skin, hair, shadow, and so on), and assign its part with “Assign part” in the layer’s three-dot menu. On that layer, you only outline each area you want filled with closed lines that have no gaps; you don’t color anything yourself. An area whose outline has a gap isn’t filled unless you turn on “Join open lines and fill” for the part. When you run autofill, the enclosed areas are filled with the part’s color. The fill goes on the “Autofill layer” created directly below the lineart layer.\nChoosing “Run autofill” from the timeline screen’s three-dot menu lets you pick the range of frames: “Current frame only”, “Current scene”, “All frames”, or “Frame range”. With “Frame range”, set the first and last frame of the current scene by typing the numbers. The numbers are the ones shown on the timeline, and the range you last chose is remembered for each project. Autofill then runs on every autofill lineart layer in that range, whether or not it has an update mark. After you change a part’s color in the autofill settings, running it again recolors all the fills and lineart in that range to the new settings. To run it on a single layer, choose “Run autofill” from that layer’s three-dot menu in the layer panel. When you redraw the lineart or change a part’s color, an update mark appears on the timeline and layer panel to let you know the autofill needs to be run again.\nEach part in an autofill setting has a setting for how to handle the lineart color — a specified color, matching the fill color, or color tracing. Every time autofill runs, the lineart is recolored to this setting’s color. Choosing color tracing shifts the lineart color’s HSL to match the fill color, so the line doesn’t stand out and blends in naturally.\nAs settings pile up, the list shown when assigning parts gets long and harder to browse. From project settings (or the part-assignment dialog in the layer panel), you can narrow it down to only the settings used in this project, keeping the list tidy and easy to pick from.\nRaising “Close the gap between lines and fill” fills further under the soft edge of the lines, narrowing the gap between line art and fill that shows with an outline or a line color matching the fill.\nWith “Join open lines and fill” on for a part, a gap where a stroke’s start and end don’t meet, or where a line stops just short of another line, is closed before filling: the line’s end is extended at its own angle and curve until it runs into a line or the other extended end. A broken circle closes as a circle, and two straight lines close at a sharp corner. Where the extended ends run into nothing, the gap is closed with a straight line. The joins are as thick as the lines you drew. Lines far apart are never joined. The joins only decide the area to fill; the lineart itself doesn’t change.\nYou can also split the work between the person who draws the lineart and the person who chooses the colors. The person drawing outlines the areas on each part’s Autofill lineart layer, then shares the project with “Include autofill settings” selected. The person choosing colors sets the part colors in the received project’s autofill settings, runs autofill, and shares the project back the same way. If this device already has the same setting with different content, you can choose “Overwrite and update” or “Add as a separate setting”. With “Overwrite and update”, part assignments stay as they are, and the next autofill uses the received colors. If the content is the same, it’s used as is without asking, so you never have to reassign parts, however many times the project goes back and forth. You can choose the same way when you import only autofill settings from a .niafill file.\nWith “Fill all parts at once”, you do not need a separate closed outline layer per part: line art drawn as usual is enough. Choose it when running autofill, trace a short mark inside each part such as hair, skin and clothes, and all the line art together forms the boundaries. Areas split by hair-bundle or fold lines still count as the same part, and small gaps in the lines are bridged when deciding. Where no boundary line is drawn at all, an “invisible boundary” can separate the parts (it never appears in the finished picture). Part assignments carry over to the following frames, uncertain frames are reported for checking, and adding marks on such a frame and running again spreads the correction to its neighbours.';
 
   @override
   String get helpOnionSkinTitle => 'Onion Skin';
@@ -2192,7 +2192,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tipsAutofillPresetDesc =>
-      'Registering a setting per part — skin, hair, clothes — with shading included lets you automate most of the coloring just by drawing the lineart. You can also narrow down which settings are used in each project.';
+      'Registering a setting per part — skin, hair, clothes — with shading included lets you automate most of the coloring just by drawing the lineart. You can also narrow down which settings are used in each project.With “Fill all parts at once”, a short mark inside each part colors hair, skin and clothes together, without splitting the line art per part.';
 
   @override
   String get tipsAutofillBaseCoatTitle =>
@@ -6530,6 +6530,81 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String timelineAutofillCompleteSnackbar(int count) {
     return 'Autofill complete ($count processed)';
+  }
+
+  @override
+  String get smartAutofillMethodTraditionalTitle => 'Classic autofill';
+
+  @override
+  String get smartAutofillMethodTraditionalHint =>
+      'Fills the areas outlined on each part’s line-art layer';
+
+  @override
+  String get smartAutofillMethodTitle => 'Fill all parts at once';
+
+  @override
+  String get smartAutofillMethodHint =>
+      'Colors hair, skin, clothes and more from line art drawn as usual. No need to split and close each part’s outline';
+
+  @override
+  String get smartAutofillDialogTitle => 'Fill all parts at once';
+
+  @override
+  String get smartAutofillDialogNote =>
+      'Pick a part and trace a short stroke inside it. All the line art together forms the boundaries, and areas split by bundle or fold lines still count as the same part. Use “Invisible boundary” only where no boundary line is drawn (it never appears in the finished picture).';
+
+  @override
+  String get smartAutofillPresetLabel => 'Autofill setting';
+
+  @override
+  String get smartAutofillBackground => 'Background';
+
+  @override
+  String get smartAutofillDivider => 'Invisible boundary';
+
+  @override
+  String get smartAutofillEraser => 'Erase';
+
+  @override
+  String get smartAutofillUndoStroke => 'Undo stroke';
+
+  @override
+  String get smartAutofillClearStrokes => 'Clear all';
+
+  @override
+  String get smartAutofillReferenceLayers => 'Layers used as boundaries';
+
+  @override
+  String get smartAutofillReferenceNote =>
+      'The lines of the chosen layers are combined into the boundaries. Leave out rough sketches and color layers.';
+
+  @override
+  String get smartAutofillReviewLegend =>
+      'Hatched areas are uncertain — please check them';
+
+  @override
+  String get smartAutofillNeedSeed =>
+      'Trace inside at least one part you want filled';
+
+  @override
+  String get smartAutofillRunButton => 'Fill with these marks';
+
+  @override
+  String get smartAutofillProgressTitle => 'Filling all parts';
+
+  @override
+  String smartAutofillCompleteSnackbar(int count) {
+    return 'Fill all parts finished ($count frames)';
+  }
+
+  @override
+  String smartAutofillReviewSnackbar(int count) {
+    return '$count frames need checking. Add marks and run again from one of those frames to fix them';
+  }
+
+  @override
+  String smartAutofillSkippedSnackbar(int count) {
+    return '$count frames in scenes without a marked frame could not be filled';
   }
 
   @override
