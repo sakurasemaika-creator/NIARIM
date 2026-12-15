@@ -8,7 +8,9 @@ import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/widgets/labeled_slider.dart';
 import 'package:niarim/models/filter_def.dart';
 import 'package:niarim/models/layer.dart' as model;
+import 'package:niarim/screens/canvas/widgets/color_picker_panel.dart';
 import 'package:niarim/screens/canvas/widgets/filter_panel.dart';
+import 'package:niarim/utils/value_filter_labels.dart';
 import 'package:niarim/services/filter_service.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:niarim/services/premium_service.dart';
@@ -434,6 +436,58 @@ void main() {
               matching: find.byIcon(Icons.colorize),
             ),
             findsNothing,
+          );
+        }
+        if (filter.kind == FilterKind.value) {
+          final targetLabel = valueFilterTargetLabel('ja');
+          final amountLabel = valueFilterAmountLabel('ja');
+          expect(find.text(targetLabel), findsOneWidget);
+          expect(find.text(amountLabel), findsOneWidget);
+          expect(
+            find.text(valueFilterDescription('ja')),
+            findsOneWidget,
+          );
+
+          final targetText = find.text(targetLabel);
+          final targetRow = find.ancestor(
+            of: targetText,
+            matching: find.byType(Row),
+          ).first;
+          final colourChip = find.descendant(
+            of: targetRow,
+            matching: find.byType(InkWell),
+          );
+          expect(colourChip, findsOneWidget);
+          await tester.tap(colourChip);
+          await tester.pumpAndSettle();
+          final picker = find.byType(ColorPickerPanel);
+          expect(picker, findsOneWidget);
+          tester
+              .widget<ColorPickerPanel>(picker)
+              .onColorChanged(const Color(0xFF3869C8));
+          await tester.pump();
+          expect(
+            service.currentFilter!.valueFilterColor,
+            0xFF3869C8,
+            reason: 'the colour picker updates the Value Filter target',
+          );
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await tester.pumpAndSettle();
+
+          final amount = find.byWidgetPredicate(
+            (widget) =>
+                widget is LabeledSlider && widget.label == amountLabel,
+          );
+          expect(amount, findsOneWidget);
+          final slider = tester.widget<LabeledSlider>(amount);
+          expect(slider.min, 0);
+          expect(slider.max, 100);
+          slider.onChanged!(68);
+          await tester.pump();
+          expect(
+            service.currentFilter!.strength,
+            68,
+            reason: 'the amount slider updates the Value Filter strength',
           );
         }
         expect(
