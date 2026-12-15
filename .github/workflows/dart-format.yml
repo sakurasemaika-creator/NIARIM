@@ -14,8 +14,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: dart-format-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+  group: dart-format-v2-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   format:

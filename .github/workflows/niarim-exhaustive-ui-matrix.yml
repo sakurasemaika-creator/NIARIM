@@ -35,10 +35,10 @@ permissions:
   contents: read
 
 concurrency:
-  # Pushes are source snapshots: cancel a stale queued run so the latest HEAD can start.
-  # A manually dispatched full audit is allowed to finish.
-  group: niarim-exhaustive-ui-matrix-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+  # v2 isolates this queue from stale v1 runs; the active source snapshot finishes,
+  # while GitHub keeps only the latest pending push for this branch.
+  group: niarim-exhaustive-ui-matrix-v2-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   operation-pairs:

@@ -24,9 +24,10 @@ permissions:
   contents: read
 
 concurrency:
-  # Keep only the newest push snapshot; manual Linux runs are allowed to finish.
-  group: niarim-linux-desktop-e2e-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+  # v2 isolates this queue from stale v1 runs; finish an active Linux audit and
+  # replace only the pending snapshot with the newest push.
+  group: niarim-linux-desktop-e2e-v2-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   linux-work-plaza-e2e:

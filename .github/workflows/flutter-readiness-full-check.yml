@@ -41,9 +41,9 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: flutter-readiness-${{ github.ref }}
-  # The newest push supersedes stale queued source snapshots; manual full checks finish.
-  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+  group: flutter-readiness-v2-${{ github.ref }}
+  # v2 isolates stale v1 jobs; let active shards finish and keep the latest pending snapshot.
+  cancel-in-progress: false
 jobs:
   analyze:
     if: github.ref == 'refs/heads/dev_branch'
