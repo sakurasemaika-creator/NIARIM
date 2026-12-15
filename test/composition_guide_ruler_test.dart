@@ -171,4 +171,135 @@ void main() {
     expect(after['resizeTL']!.dx, closeTo(1100, 1e-4));
   });
 
+  test('all composition guide frames magnetically align to canvas edges when moved', () {
+    for (final type in [
+      RulerType.goldenSpiral,
+      RulerType.phiGrid,
+      RulerType.goldenTriangles,
+      RulerType.ruleOfThirds,
+      RulerType.diagonalMethod,
+      RulerType.dynamicSymmetry,
+    ]) {
+      final size = compositionGuideInitialSize(type, 1200, 800);
+      final ruler = Ruler(
+        type: type,
+        position: const Offset(108, 112),
+        settings: RulerSettings(
+          guideWidth: size.width / (type == RulerType.goldenSpiral ||
+                  type == RulerType.phiGrid ||
+                  type == RulerType.goldenTriangles ||
+                  type == RulerType.dynamicSymmetry
+              ? 1
+              : 1),
+          guideHeight: size.height,
+        ),
+      );
+      final moved = compositionGuideWithHandleAt(
+        ruler,
+        'move',
+        const Offset(108, 112),
+        canvasWidth: 1200,
+        canvasHeight: 800,
+        snapTolerance: 10,
+      );
+      final left = moved.position.dx - moved.settings.guideWidth! / 2;
+      final top = moved.position.dy - moved.settings.guideHeight! / 2;
+      expect(left, closeTo(0, 1e-6), reason: type.name);
+      expect(top, closeTo(12, 1e-6), reason: type.name);
+    }
+  });
+
+  test('golden guide resize snaps a dragged edge while keeping phi and the opposite corner', () {
+    final height = 600 / kGoldenRatio;
+    final ruler = Ruler(
+      type: RulerType.phiGrid,
+      position: const Offset(500, 400),
+      settings: RulerSettings(guideWidth: 600, guideHeight: height),
+    );
+    final fixedTopLeft = compositionGuideHandlePositions(ruler)['resizeTL']!;
+    final resized = compositionGuideWithHandleAt(
+      ruler,
+      'resizeBR',
+      const Offset(1005, 600),
+      canvasWidth: 1000,
+      canvasHeight: 800,
+      snapTolerance: 10,
+    );
+
+    expect(resized.settings.guideWidth, closeTo(800, 1e-4));
+    expect(
+      resized.settings.guideWidth! / resized.settings.guideHeight!,
+      closeTo(kGoldenRatio, 1e-6),
+    );
+    final handles = compositionGuideHandlePositions(resized);
+    expect(handles['resizeBR']!.dx, closeTo(1000, 1e-4));
+    expect((handles['resizeTL']! - fixedTopLeft).distance, lessThan(1e-4));
+  });
+
+  test('free-aspect guide resize snaps to a canvas edge without locking the ratio', () {
+    final ruler = Ruler(
+      type: RulerType.ruleOfThirds,
+      position: const Offset(500, 400),
+      settings: const RulerSettings(guideWidth: 600, guideHeight: 400),
+    );
+    final fixedTopLeft = compositionGuideHandlePositions(ruler)['resizeTL']!;
+    final resized = compositionGuideWithHandleAt(
+      ruler,
+      'resizeBR',
+      const Offset(1005, 650),
+      canvasWidth: 1000,
+      canvasHeight: 800,
+      snapTolerance: 10,
+    );
+    final handles = compositionGuideHandlePositions(resized);
+
+    expect(handles['resizeBR']!.dx, closeTo(1000, 1e-4));
+    expect(resized.settings.guideWidth, closeTo(800, 1e-4));
+    expect(resized.settings.guideHeight, closeTo(450, 1e-4));
+    expect((handles['resizeTL']! - fixedTopLeft).distance, lessThan(1e-4));
+    expect(
+      resized.settings.guideWidth! / resized.settings.guideHeight!,
+      isNot(closeTo(1, 0.01)),
+    );
+  });
+
+  test('rotated composition guide snaps when its sides remain parallel to the page', () {
+    final ruler = Ruler(
+      type: RulerType.goldenTriangles,
+      position: const Offset(55, 105),
+      rotation: math.pi / 2,
+      settings: const RulerSettings(guideWidth: 200, guideHeight: 200 / 1.618033988749895),
+    );
+    final moved = compositionGuideWithHandleAt(
+      ruler,
+      'move',
+      ruler.position,
+      canvasWidth: 1200,
+      canvasHeight: 800,
+      snapTolerance: 10,
+    );
+    final width = moved.settings.guideHeight!;
+    final height = moved.settings.guideWidth!;
+    expect(moved.position.dx - width / 2, closeTo(0, 1e-6));
+    expect(moved.position.dy - height / 2, closeTo(0, 1e-6));
+  });
+
+  test('arbitrarily rotated composition guide does not shear to a canvas edge', () {
+    final ruler = Ruler(
+      type: RulerType.goldenTriangles,
+      position: const Offset(50, 50),
+      rotation: math.pi / 4,
+      settings: const RulerSettings(guideWidth: 200, guideHeight: 200 / 1.618033988749895),
+    );
+    final moved = compositionGuideWithHandleAt(
+      ruler,
+      'move',
+      ruler.position,
+      canvasWidth: 1200,
+      canvasHeight: 800,
+      snapTolerance: 10,
+    );
+    expect(moved.position, ruler.position);
+  });
+
 }
