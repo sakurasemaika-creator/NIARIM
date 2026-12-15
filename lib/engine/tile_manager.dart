@@ -1428,13 +1428,14 @@ class TileManager {
   }
 
   /// 「色調調整」（キャンバス上部バーの設定/編集メニュー）：彩度・明度・
-  /// コントラストの調整結果をレイヤーへ直接（非フィルターとして）焼き込む。
-  /// フィルターとして保存せず「そのまま適用」した場合に使う。
+  /// コントラスト・バリューの調整結果をレイヤーへ直接（非フィルターとして）
+  /// 焼き込む。フィルターとして保存せず「そのまま適用」した場合に使う。
   Future<void> applyColorAdjustToLayer(
     String layerId, {
     required double saturation,
     required double brightness,
     required double contrast,
+    double value = 0,
   }) async {
     final composite = await compositeLayerToImage(layerId);
     final byteData = await composite.toByteData(
@@ -1450,6 +1451,7 @@ class TileManager {
       saturation: saturation,
       brightness: brightness,
       contrast: contrast,
+      value: value,
     );
     replaceLayerPixels(layerId, transformed);
   }

@@ -211,6 +211,10 @@ class FilterDef {
   final double caSaturation;
   final double caBrightness;
   final double caContrast;
+
+  /// 色調調整のバリュー（HSVのVへの倍率、-100〜100。0が変化なし）。
+  /// バリューを足す前の保存には無く、既定の0で従来と同じ絵になる。
+  final double caValue;
   final int valueFilterColor;
   final double thresholdValue;
   final double lensCenterOffsetX;
@@ -380,6 +384,7 @@ class FilterDef {
     this.caSaturation = 0,
     this.caBrightness = 0,
     this.caContrast = 0,
+    this.caValue = 0,
     this.valueFilterColor = 0xFF808080,
     this.thresholdValue = 128,
     this.lensCenterOffsetX = 0,
@@ -532,6 +537,7 @@ class FilterDef {
     double? caSaturation,
     double? caBrightness,
     double? caContrast,
+    double? caValue,
     int? valueFilterColor,
     double? thresholdValue,
     double? lensCenterOffsetX,
@@ -643,6 +649,7 @@ class FilterDef {
       caSaturation: caSaturation ?? this.caSaturation,
       caBrightness: caBrightness ?? this.caBrightness,
       caContrast: caContrast ?? this.caContrast,
+      caValue: caValue ?? this.caValue,
       valueFilterColor: valueFilterColor ?? this.valueFilterColor,
       thresholdValue: thresholdValue ?? this.thresholdValue,
       lensCenterOffsetX: lensCenterOffsetX ?? this.lensCenterOffsetX,
@@ -771,6 +778,7 @@ class FilterDef {
     'caSaturation': caSaturation,
     'caBrightness': caBrightness,
     'caContrast': caContrast,
+    'caValue': caValue,
     'valueFilterColor': valueFilterColor,
     'thresholdValue': thresholdValue,
     'lensCenterOffsetX': lensCenterOffsetX,
@@ -960,6 +968,7 @@ class FilterDef {
       caSaturation: d('caSaturation', 0),
       caBrightness: d('caBrightness', 0),
       caContrast: d('caContrast', 0),
+      caValue: d('caValue', 0),
       valueFilterColor: i('valueFilterColor', 0xFF808080),
       toneCurvePreset: ToneCurvePreset.values.firstWhere(
         (e) => e.name == j['toneCurvePreset'],

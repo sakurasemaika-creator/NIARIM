@@ -3472,6 +3472,13 @@ class _FilterPanelState extends State<FilterPanel> {
               100,
               (v) => service.updateFilterParams(current.id, caContrast: v),
             ),
+            _paramSlider(
+              l10n.filterColorAdjustValueLabel,
+              current.caValue,
+              -100,
+              100,
+              (v) => service.updateFilterParams(current.id, caValue: v),
+            ),
           ],
         );
       case FilterKind.value:

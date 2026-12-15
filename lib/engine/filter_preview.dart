@@ -222,6 +222,7 @@ Uint8List runFilterPreview(FilterPreviewJob job) {
         saturation: filter.caSaturation,
         brightness: filter.caBrightness,
         contrast: filter.caContrast,
+        value: filter.caValue,
       );
     case FilterKind.value:
       return applyValueFilter(

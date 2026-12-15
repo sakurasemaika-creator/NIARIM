@@ -288,6 +288,7 @@ Uint8List applyDrawFilterForFrameInIsolate(
       saturation: filter.caSaturation,
       brightness: filter.caBrightness,
       contrast: filter.caContrast,
+      value: filter.caValue,
     ),
     FilterKind.value => applyValueFilter(
       data,
@@ -909,7 +910,9 @@ class FilterEngine {
           (e.param1 / 20).clamp(0.0, 1.0),
           targetColor: e.fadeColor.toARGB32(),
         ),
-        // 色調調整：param1=彩度、param2=明度、param3=コントラスト（いずれも-100〜100）。
+        // 色調調整：param1=彩度、param2=明度、param3=コントラスト、
+        // param4=バリュー（いずれも-100〜100）。バリューを足す前に保存した
+        // 効果はparam4が既定の0で、従来と同じ絵になる。
         EffectFilterType.colorAdjust => applyColorAdjust(
           result,
           width,
@@ -917,6 +920,7 @@ class FilterEngine {
           saturation: e.param1,
           brightness: e.param2,
           contrast: e.param3,
+          value: e.param4,
         ),
         // 二値化：param1=閾値（0〜255）。
         EffectFilterType.threshold => applyThreshold(
@@ -3055,10 +3059,16 @@ class FilterEngine {
     return result;
   }
 
-  /// 色調調整：彩度・明度・コントラストをそれぞれ独立に調整する
+  /// 色調調整：彩度・明度・コントラスト・バリューをそれぞれ独立に調整する
   /// （キャンバス上部バーの設定/編集メニュー「色調調整」、描画・演出
   /// フィルターの「色調調整」種別で共通利用）。各パラメータは-100〜100
   /// （0が変化なし）。1画素あたりの計算のみで負荷は軽い。
+  ///
+  /// 明度は各チャンネルへの加算（黒も持ち上がる／沈む）なのに対し、
+  /// バリューはHSVのV（=最大チャンネル）への倍率で、RGBへ同じ倍率
+  /// （1 + value/100、-100で0倍・+100で2倍）を掛ける。黒は黒のまま、
+  /// 掛け算なので色相と彩度は変わらない（255で頭打ちになる分を除く）。
+  /// スライダーの並びどおり彩度→明度→コントラストの後に掛ける。
   Uint8List applyColorAdjust(
     Uint8List data,
     int width,
@@ -3066,13 +3076,16 @@ class FilterEngine {
     required double saturation,
     required double brightness,
     required double contrast,
+    double value = 0,
   }) {
-    if (saturation == 0 && brightness == 0 && contrast == 0) {
+    if (saturation == 0 && brightness == 0 && contrast == 0 && value == 0) {
       return Uint8List.fromList(data);
     }
     final result = Uint8List.fromList(data);
     final satFactor = 1.0 + saturation / 100.0;
     final briOffset = brightness / 100.0 * 255.0;
+    // 範囲外（手で書き換えた保存等）でも色が反転しないよう0未満は0倍。
+    final valueFactor = math.max(0.0, 1.0 + value / 100.0);
     // 古典的なコントラスト補正式：F = 259*(C+255) / (255*(259-C))
     final contrastScaled = (contrast / 100.0 * 255.0).clamp(-255.0, 255.0);
     final conF =
@@ -3098,6 +3111,11 @@ class FilterEngine {
         r = conF * (r - 128) + 128;
         g = conF * (g - 128) + 128;
         b = conF * (b - 128) + 128;
+      }
+      if (value != 0) {
+        r *= valueFactor;
+        g *= valueFactor;
+        b *= valueFactor;
       }
       result[i] = premultipliedChannel(_byteOf(r), alpha);
       result[i + 1] = premultipliedChannel(_byteOf(g), alpha);

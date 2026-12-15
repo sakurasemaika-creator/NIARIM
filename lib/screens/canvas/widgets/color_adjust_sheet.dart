@@ -61,6 +61,7 @@ class _ColorAdjustSheetState extends State<ColorAdjustSheet> {
   double _saturation = 0;
   double _brightness = 0;
   double _contrast = 0;
+  double _value = 0;
   Uint8List? _previewBase;
   int _previewW = 0;
   int _previewH = 0;
@@ -147,6 +148,7 @@ class _ColorAdjustSheetState extends State<ColorAdjustSheet> {
       saturation: _saturation,
       brightness: _brightness,
       contrast: _contrast,
+      value: _value,
     );
     final mask = widget.selectionMask;
     return mask == null || mask.length != _previewW * _previewH
@@ -262,6 +264,7 @@ class _ColorAdjustSheetState extends State<ColorAdjustSheet> {
       (l10n.filterColorAdjustSaturationLabel, _saturation.round()),
       (l10n.filterColorAdjustBrightnessLabel, _brightness.round()),
       (l10n.filterColorAdjustContrastLabel, _contrast.round()),
+      (l10n.filterColorAdjustValueLabel, _value.round()),
     ];
     final changed = [
       for (final (label, value) in settings)
@@ -330,6 +333,7 @@ class _ColorAdjustSheetState extends State<ColorAdjustSheet> {
           caSaturation: _saturation,
           caBrightness: _brightness,
           caContrast: _contrast,
+          caValue: _value,
         ),
         select: false,
       ),
@@ -370,6 +374,7 @@ class _ColorAdjustSheetState extends State<ColorAdjustSheet> {
             param1: _saturation,
             param2: _brightness,
             param3: _contrast,
+            param4: _value,
           ),
         );
       },
@@ -384,6 +389,7 @@ class _ColorAdjustSheetState extends State<ColorAdjustSheet> {
     caSaturation: _saturation,
     caBrightness: _brightness,
     caContrast: _contrast,
+    caValue: _value,
     isSettingsPreset: true,
   );
 
@@ -392,6 +398,7 @@ class _ColorAdjustSheetState extends State<ColorAdjustSheet> {
       _saturation = preset.caSaturation.clamp(-100, 100);
       _brightness = preset.caBrightness.clamp(-100, 100);
       _contrast = preset.caContrast.clamp(-100, 100);
+      _value = preset.caValue.clamp(-100, 100);
     });
     unawaited(_updatePreview());
   }
@@ -528,7 +535,10 @@ class _ColorAdjustSheetState extends State<ColorAdjustSheet> {
       child: SafeArea(
         top: false,
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: screenHeight * 0.38),
+          // スライダー4つ（彩度・明度・コントラスト・バリュー）と
+          // 取り消し・適用が、スマホの縦画面ではスクロールなしで
+          // 収まる高さまで許す（低い画面・大きな文字では中だけ送る）。
+          constraints: BoxConstraints(maxHeight: screenHeight * 0.48),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
             child: Column(
@@ -566,6 +576,10 @@ class _ColorAdjustSheetState extends State<ColorAdjustSheet> {
                             unawaited(_updatePreview());
                           },
                         ),
+                        _slider(l10n.filterColorAdjustValueLabel, _value, (v) {
+                          setState(() => _value = v);
+                          unawaited(_updatePreview());
+                        }),
                       ],
                     ),
                   ),

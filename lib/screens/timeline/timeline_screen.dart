@@ -13700,7 +13700,8 @@ class _EffectFilterSheet extends StatelessWidget {
     );
   }
 
-  /// 色調調整のパラメータ（彩度・明度・コントラスト、いずれも-100〜100）。
+  /// 色調調整のパラメータ（彩度・明度・コントラスト・バリュー、
+  /// いずれも-100〜100。バリューはparam4で、足す前の保存では0）。
   List<Widget> _colorAdjustParams(
     BuildContext context,
     AppLocalizations l10n,
@@ -13730,6 +13731,14 @@ class _EffectFilterSheet extends StatelessWidget {
         100,
         200,
         (v) => _update(context, e.copyWith(param3: v)),
+      ),
+      _paramRow(
+        l10n.filterColorAdjustValueLabel,
+        e.param4,
+        -100,
+        100,
+        200,
+        (v) => _update(context, e.copyWith(param4: v)),
       ),
     ];
   }

@@ -293,7 +293,8 @@ void main() {
         of: find.byType(ColorAdjustSheet),
         matching: find.byType(LabeledSlider),
       );
-      expect(slider, findsNWidgets(3));
+      // 彩度・明度・コントラスト・バリューの4つ。
+      expect(slider, findsNWidgets(4));
       await settle(tester, 7);
 
       // Brightness is the second slider. It must send an actual canvas preview,
