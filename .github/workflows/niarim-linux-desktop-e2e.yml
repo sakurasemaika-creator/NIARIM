@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/niarim-linux-desktop-e2e.yml"
       - "integration_test/**"
+      - "test/timeline_paste_clip_length_test.dart"
       - "test/all_routes_screenshot_audit_test.dart"
       - "test/helpers/**"
       - "test/all_routes_screenshot_audit_test.dart"
