@@ -58,6 +58,24 @@ enum RulerType {
   /// 魚眼パース（5点の曲線透視）。[Ruler.position]がレンズの中心、
   /// [RulerSettings.radiusX]がレンズの縁の半径、[Ruler.rotation]が傾き。
   fisheyePerspective,
+  goldenSpiral,
+  phiGrid,
+  goldenTriangles,
+  ruleOfThirds,
+  diagonalMethod,
+  dynamicSymmetry,
+}
+
+extension RulerTypeComposition on RulerType {
+  bool get isCompositionGuide => switch (this) {
+    RulerType.goldenSpiral ||
+    RulerType.phiGrid ||
+    RulerType.goldenTriangles ||
+    RulerType.ruleOfThirds ||
+    RulerType.diagonalMethod ||
+    RulerType.dynamicSymmetry => true,
+    _ => false,
+  };
 }
 
 class RulerSettings {
@@ -67,6 +85,7 @@ class RulerSettings {
   final Offset? vanishingPoint3;
   final double? radiusX;
   final double? radiusY;
+  final bool flipHorizontal;
 
   const RulerSettings({
     this.divisions,
@@ -75,6 +94,7 @@ class RulerSettings {
     this.vanishingPoint3,
     this.radiusX,
     this.radiusY,
+    this.flipHorizontal = false,
   });
 
   RulerSettings copyWith({
@@ -84,6 +104,7 @@ class RulerSettings {
     Offset? vanishingPoint3,
     double? radiusX,
     double? radiusY,
+    bool? flipHorizontal,
   }) {
     return RulerSettings(
       divisions: divisions ?? this.divisions,
@@ -92,6 +113,7 @@ class RulerSettings {
       vanishingPoint3: vanishingPoint3 ?? this.vanishingPoint3,
       radiusX: radiusX ?? this.radiusX,
       radiusY: radiusY ?? this.radiusY,
+      flipHorizontal: flipHorizontal ?? this.flipHorizontal,
     );
   }
 }
