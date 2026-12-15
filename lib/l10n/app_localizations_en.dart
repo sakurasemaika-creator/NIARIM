@@ -7077,6 +7077,83 @@ class AppLocalizationsEn extends AppLocalizations {
   String get layerKeyframeEasingEaseInBack => 'Pull back in';
 
   @override
+  String get keyframeGraphEditor => 'Graph';
+
+  @override
+  String get keyframeMotionPath => 'Motion path';
+
+  @override
+  String get keyframeCopyKeys => 'Copy';
+
+  @override
+  String get keyframePasteKeys => 'Paste';
+
+  @override
+  String get keyframeReverseKeys => 'Reverse';
+
+  @override
+  String get keyframeLoopKeys => 'Loop';
+
+  @override
+  String get keyframePingPong => 'Ping-pong';
+
+  @override
+  String get keyframeValueGraph => 'Value';
+
+  @override
+  String get keyframeSpeedGraph => 'Speed';
+
+  @override
+  String get keyframeGraphHint =>
+      'Drag points for values, handles for the curve';
+
+  @override
+  String get keyframePathHint => 'Drag points to move them';
+
+  @override
+  String get layerParentLabel => 'Parent layer';
+
+  @override
+  String get layerParentNone => 'None';
+
+  @override
+  String get boneSheetTitle => 'Bones';
+
+  @override
+  String get boneAddJoint => 'Add joint';
+
+  @override
+  String get boneDeleteJoint => 'Delete joint';
+
+  @override
+  String get boneAssignLayer => 'Layer to move';
+
+  @override
+  String get boneNoLayer => 'None (control)';
+
+  @override
+  String get bonePoseKey => 'Pose key at this frame';
+
+  @override
+  String get boneAngleLabel => 'Joint angle';
+
+  @override
+  String get boneIkLabel => 'IK (drag the tip)';
+
+  @override
+  String get boneMeshLabel => 'Mesh deform';
+
+  @override
+  String get boneStiffnessLabel => 'Stiffness';
+
+  @override
+  String get boneHint =>
+      'Drag joints to place them. New joints become children of the selected one';
+
+  @override
+  String get boneLengthLabel => 'Length';
+
+  @override
   String get layerPanelGroupTooltip => 'Group';
 
   @override

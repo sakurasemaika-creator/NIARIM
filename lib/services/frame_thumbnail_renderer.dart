@@ -82,6 +82,8 @@ Future<ui.Image?> compositeFrameThumbnail(
     drawH,
     keyframeOf: keyframes.keyframeOf,
     groupKeyframeOf: keyframes.groupKeyframeOf,
+    transformOf: keyframes.transformOf,
+    meshOf: keyframes.meshOf,
     // A picture shown on its own (the home screen widget) carries the
     // work's background colour; previews inside the app lay it underneath
     // instead (FramePreviewBackground), so it follows a background change.

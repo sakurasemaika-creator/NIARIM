@@ -18,6 +18,7 @@ import '../models/camera_keyframe.dart';
 import '../models/custom_scatter_settings.dart';
 import '../models/effect_filter_instance.dart';
 import '../models/layer.dart';
+import '../models/bone_rig.dart';
 import '../models/layer_group.dart';
 import '../models/layer_keyframe.dart';
 import '../models/layer_crop.dart';
@@ -1478,6 +1479,7 @@ class NiaproSerializer {
         audioRowNames,
         groups,
         markers,
+        boneRig,
       ) = _deserializeScene(
         decoded,
       );
@@ -1497,6 +1499,7 @@ class NiaproSerializer {
           audioClips: audioClips,
           groups: groups,
           markers: markers,
+          boneRig: boneRig,
           imageRowNames: imageRowNames,
           videoRowNames: videoRowNames,
           audioRowNames: audioRowNames,
@@ -1942,6 +1945,9 @@ class NiaproSerializer {
     'index': scene.index,
     'groups': scene.groups.map((g) => g.toJson()).toList(),
     'markers': scene.markers.map((m) => m.toJson()).toList(),
+    if (scene.boneRig.bones.isNotEmpty ||
+        scene.boneRig.poseKeyframes.isNotEmpty)
+      'boneRig': scene.boneRig.toJson(),
   };
 
   static List<dynamic> _serializeFrames(List<Frame> frames) => frames
@@ -1979,6 +1985,7 @@ class NiaproSerializer {
     'opacityLocked': l.opacityLocked,
     'hasClipping': l.hasClipping,
     'parentFolderId': l.parentFolderId,
+    if (l.parentLayerId != null) 'parentLayerId': l.parentLayerId,
     'needsAutofillUpdate': l.needsAutofillUpdate,
     'partId': l.partId,
     if (l.smartAutofill) 'smartAutofill': true,
@@ -2133,6 +2140,7 @@ class NiaproSerializer {
     List<String?>,
     List<LayerGroup>,
     List<TimelineMarker>,
+    BoneRig,
   )
   _deserializeScene(dynamic decoded) {
     if (decoded is Map<String, dynamic>) {
@@ -2244,6 +2252,10 @@ class NiaproSerializer {
       final markers = markersJson
           .map((j) => TimelineMarker.fromJson(j as Map<String, dynamic>))
           .toList();
+      final boneRigJson = decoded['boneRig'];
+      final boneRig = boneRigJson is Map<String, dynamic>
+          ? BoneRig.fromJson(boneRigJson)
+          : const BoneRig();
       return (
         name,
         frames,
@@ -2255,6 +2267,7 @@ class NiaproSerializer {
         audioRowNames,
         groups,
         markers,
+        boneRig,
       );
     }
     return (
@@ -2268,6 +2281,7 @@ class NiaproSerializer {
       const <String?>[],
       const <LayerGroup>[],
       const <TimelineMarker>[],
+      const BoneRig(),
     );
   }
 
@@ -2319,6 +2333,7 @@ class NiaproSerializer {
     opacityLocked: j['opacityLocked'] as bool? ?? false,
     hasClipping: j['hasClipping'] as bool? ?? false,
     parentFolderId: j['parentFolderId'] as String?,
+    parentLayerId: j['parentLayerId'] as String?,
     needsAutofillUpdate: j['needsAutofillUpdate'] as bool? ?? false,
     partId: j['partId'] as String?,
     smartAutofill: j['smartAutofill'] == true,

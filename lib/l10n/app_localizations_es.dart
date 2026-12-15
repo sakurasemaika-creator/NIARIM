@@ -7182,6 +7182,83 @@ class AppLocalizationsEs extends AppLocalizations {
   String get layerKeyframeEasingEaseInBack => 'Retroceder y avanzar';
 
   @override
+  String get keyframeGraphEditor => 'Gráfico';
+
+  @override
+  String get keyframeMotionPath => 'Ruta de movimiento';
+
+  @override
+  String get keyframeCopyKeys => 'Copiar';
+
+  @override
+  String get keyframePasteKeys => 'Pegar';
+
+  @override
+  String get keyframeReverseKeys => 'Invertir';
+
+  @override
+  String get keyframeLoopKeys => 'Bucle';
+
+  @override
+  String get keyframePingPong => 'Ida y vuelta';
+
+  @override
+  String get keyframeValueGraph => 'Valor';
+
+  @override
+  String get keyframeSpeedGraph => 'Velocidad';
+
+  @override
+  String get keyframeGraphHint =>
+      'Arrastra puntos para valores y asas para la curva';
+
+  @override
+  String get keyframePathHint => 'Arrastra los puntos para moverlos';
+
+  @override
+  String get layerParentLabel => 'Capa padre';
+
+  @override
+  String get layerParentNone => 'Ninguna';
+
+  @override
+  String get boneSheetTitle => 'Huesos';
+
+  @override
+  String get boneAddJoint => 'Añadir articulación';
+
+  @override
+  String get boneDeleteJoint => 'Eliminar articulación';
+
+  @override
+  String get boneAssignLayer => 'Capa a mover';
+
+  @override
+  String get boneNoLayer => 'Ninguna (control)';
+
+  @override
+  String get bonePoseKey => 'Clave de pose en este fotograma';
+
+  @override
+  String get boneAngleLabel => 'Ángulo de la articulación';
+
+  @override
+  String get boneIkLabel => 'IK (arrastrar la punta)';
+
+  @override
+  String get boneMeshLabel => 'Deformación de malla';
+
+  @override
+  String get boneStiffnessLabel => 'Rigidez';
+
+  @override
+  String get boneHint =>
+      'Arrastra las articulaciones. Las nuevas serán hijas de la seleccionada';
+
+  @override
+  String get boneLengthLabel => 'Longitud';
+
+  @override
   String get layerPanelGroupTooltip => 'Agrupar';
 
   @override

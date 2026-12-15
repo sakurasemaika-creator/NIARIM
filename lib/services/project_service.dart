@@ -25,7 +25,9 @@ import '../models/audio_clip.dart';
 import '../models/autofill_preset.dart';
 import '../models/camera_keyframe.dart';
 import '../models/layer_keyframe.dart';
+import '../engine/keyframe_transforms.dart';
 import '../engine/layer_keyframe_engine.dart';
+import '../models/bone_rig.dart';
 import '../models/layer_group.dart';
 import '../models/timeline_marker.dart';
 import '../models/effect_filter_instance.dart';
@@ -4858,26 +4860,47 @@ class ProjectService extends ChangeNotifier {
   /// キャンバス以外の合成（フレーム一覧・プレビュー・サムネイル・結合・共通化・
   /// メイキング・フィルターの元絵など）もこれを渡すこと。渡さないと、
   /// キーフレームで動かしたレイヤーが元の位置・大きさで描かれる。
-  ({
-    LayerKeyframe? Function(Layer layer) keyframeOf,
-    LayerKeyframe? Function(Layer layer) groupKeyframeOf,
-  })
-  frameKeyframes(String projectId, String sceneId, int frameIndex) {
-    final groups = layerGroupsOf(projectId, sceneId);
-    return (
-      keyframeOf: (layer) => layer.keyframes.isEmpty
-          ? null
-          : _keyframeEngine.valueAt(layer.keyframes, frameIndex),
-      groupKeyframeOf: (layer) {
-        for (final g in groups) {
-          if (!g.memberLayerIds.contains(layer.id)) continue;
-          return g.keyframes.isEmpty
-              ? null
-              : _keyframeEngine.valueAt(g.keyframes, frameIndex);
-        }
-        return null;
-      },
-    );
+  FrameKeyframeTransforms frameKeyframes(
+    String projectId,
+    String sceneId,
+    int frameIndex,
+  ) {
+    final scene = sceneOf(projectId, sceneId);
+    if (scene == null) {
+      return (
+        keyframeOf: (layer) => layer.keyframes.isEmpty
+            ? null
+            : _keyframeEngine.valueAt(layer.keyframes, frameIndex),
+        groupKeyframeOf: (layer) => null,
+        transformOf: null,
+        meshOf: null,
+      );
+    }
+    return frameKeyframeTransforms(scene, frameIndex);
+  }
+
+  // ─── ボーン（パーツを関節で動かすリグ） ─────────────────────────────
+
+  BoneRig boneRigOf(String projectId, String sceneId) =>
+      sceneOf(projectId, sceneId)?.boneRig ?? const BoneRig();
+
+  void updateBoneRig(String projectId, String sceneId, BoneRig rig) {
+    if (!_recordingTimelineEdits.contains(projectId) && _undoManager != null) {
+      editTimeline(
+        projectId,
+        "updateBoneRig",
+        () => updateBoneRig(projectId, sceneId, rig),
+        changesTiles: false,
+      );
+      return;
+    }
+    final scenes = _scenes[projectId];
+    if (scenes == null) return;
+    final idx = scenes.indexWhere((s) => s.id == sceneId);
+    if (idx < 0) return;
+    scenes[idx] = scenes[idx].copyWith(boneRig: rig.sanitized());
+    _saveAsync(projectId);
+    notifyListeners();
   }
 
   static final _keyframeEngine = LayerKeyframeEngine();
@@ -5468,6 +5491,13 @@ class ProjectService extends ChangeNotifier {
         tm.canvasWidth,
         tm.canvasHeight,
         keyframeOf: frameKeyframes(projectId, sceneId, frameIndex).keyframeOf,
+        groupKeyframeOf: frameKeyframes(
+          projectId,
+          sceneId,
+          frameIndex,
+        ).groupKeyframeOf,
+        transformOf: frameKeyframes(projectId, sceneId, frameIndex).transformOf,
+        meshOf: frameKeyframes(projectId, sceneId, frameIndex).meshOf,
       );
       try {
         final data = await mergedImage.toByteData(
@@ -5589,6 +5619,8 @@ class ProjectService extends ChangeNotifier {
       tm.canvasHeight,
       keyframeOf: keyframes.keyframeOf,
       groupKeyframeOf: keyframes.groupKeyframeOf,
+      transformOf: keyframes.transformOf,
+      meshOf: keyframes.meshOf,
     );
     final byteData = await flattened.toByteData(
       format: ui.ImageByteFormat.rawRgba,
@@ -6742,6 +6774,8 @@ class ProjectService extends ChangeNotifier {
       h,
       keyframeOf: keyframes.keyframeOf,
       groupKeyframeOf: keyframes.groupKeyframeOf,
+      transformOf: keyframes.transformOf,
+      meshOf: keyframes.meshOf,
       // 一覧のサムネイルは単独で表示される：背景色を焼き込まないと透明に
       // なり、黒い下地の上で真っ黒に見えることがあった（ホーム画面
       // ウィジェットの compositeFrameThumbnail と同じ前例）。背景色が

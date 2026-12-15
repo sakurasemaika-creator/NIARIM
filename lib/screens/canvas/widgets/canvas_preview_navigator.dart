@@ -124,6 +124,8 @@ class _CanvasPreviewNavigatorState extends State<CanvasPreviewNavigator> {
         height,
         keyframeOf: keyframes.keyframeOf,
         groupKeyframeOf: keyframes.groupKeyframeOf,
+        transformOf: keyframes.transformOf,
+        meshOf: keyframes.meshOf,
         paperColor: paper,
       );
       const maxSide = 200;

@@ -27,6 +27,7 @@ import '../engine/timeline_video_layer_pixels.dart';
 import '../engine/video_frame_decoder.dart';
 import '../engine/video_frame_provider.dart';
 import '../engine/video_material_snapshot.dart';
+import '../models/bone_rig.dart';
 import '../models/camera_keyframe.dart';
 import '../models/effect_filter_instance.dart';
 import '../models/layer.dart';
@@ -427,6 +428,7 @@ class ExportEngine {
         backgroundColor: backgroundColor,
         maskGroups: stacked.maskGroups,
         groups: groups,
+        boneRig: scene?.boneRig ?? const BoneRig(),
         cameraKeyframes: cameraKeyframes,
         effectFilters: effectFilters,
         pixelsOf: videoPixels?.atFrame(frameIndex),

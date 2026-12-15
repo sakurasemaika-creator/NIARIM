@@ -619,6 +619,12 @@ class _FilterPanelState extends State<FilterPanel> {
       groupKeyframeOf: ps
           .frameKeyframes(widget.projectId, widget.sceneId, widget.frameIndex)
           .groupKeyframeOf,
+      transformOf: ps
+          .frameKeyframes(widget.projectId, widget.sceneId, widget.frameIndex)
+          .transformOf,
+      meshOf: ps
+          .frameKeyframes(widget.projectId, widget.sceneId, widget.frameIndex)
+          .meshOf,
       shouldRender: (layer, _) => layer.id != layerId,
     );
     final backgroundBytes = await _downscaleToBytes(
@@ -4452,6 +4458,12 @@ class _FilterPanelState extends State<FilterPanel> {
           groupKeyframeOf: ps
               .frameKeyframes(widget.projectId, widget.sceneId, frameIndex)
               .groupKeyframeOf,
+          transformOf: ps
+              .frameKeyframes(widget.projectId, widget.sceneId, frameIndex)
+              .transformOf,
+          meshOf: ps
+              .frameKeyframes(widget.projectId, widget.sceneId, frameIndex)
+              .meshOf,
           shouldRender: (layer, _) => layer.id != layerId,
         );
         final otherData = await otherImage.toByteData(

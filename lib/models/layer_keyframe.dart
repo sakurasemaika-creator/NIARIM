@@ -60,6 +60,17 @@ class LayerKeyframe {
   final double skewY;
   final LayerKeyframeEasing easing;
 
+  /// グラフエディタで編集した三次ベジェの制御点（AEの値グラフ相当）。
+  /// 4つすべて揃ったときだけ[easing]の代わりに使う。xは区間内の
+  /// 時間（0..1）、yは進み具合（範囲外も可＝行き過ぎ・引く動き）。
+  final double? curveX1;
+  final double? curveY1;
+  final double? curveX2;
+  final double? curveY2;
+
+  bool get hasCurve =>
+      curveX1 != null && curveY1 != null && curveX2 != null && curveY2 != null;
+
   double get effectiveScaleX => scaleX ?? scale;
   double get effectiveScaleY => scaleY ?? scale;
 
@@ -86,6 +97,10 @@ class LayerKeyframe {
     this.skewX = 0,
     this.skewY = 0,
     this.easing = LayerKeyframeEasing.linear,
+    this.curveX1,
+    this.curveY1,
+    this.curveX2,
+    this.curveY2,
     this.exactFrame,
   });
 
@@ -114,6 +129,10 @@ class LayerKeyframe {
     double? skewX,
     double? skewY,
     LayerKeyframeEasing? easing,
+    Object? curveX1 = _keepExact,
+    Object? curveY1 = _keepExact,
+    Object? curveX2 = _keepExact,
+    Object? curveY2 = _keepExact,
     Object? exactFrame = _keepExact,
   }) {
     final next = frameIndex ?? this.frameIndex;
@@ -140,6 +159,10 @@ class LayerKeyframe {
       skewX: skewX ?? this.skewX,
       skewY: skewY ?? this.skewY,
       easing: easing ?? this.easing,
+      curveX1: curveX1 != _keepExact ? curveX1 as double? : this.curveX1,
+      curveY1: curveY1 != _keepExact ? curveY1 as double? : this.curveY1,
+      curveX2: curveX2 != _keepExact ? curveX2 as double? : this.curveX2,
+      curveY2: curveY2 != _keepExact ? curveY2 as double? : this.curveY2,
     );
   }
 
@@ -181,6 +204,7 @@ class LayerKeyframe {
     if (skewX != 0) 'skewX': skewX,
     if (skewY != 0) 'skewY': skewY,
     'easing': easing.name,
+    if (hasCurve) 'curve': [curveX1, curveY1, curveX2, curveY2],
     if (exactFrame case final exact? when exact.isFinite && exact != frameIndex)
       'exactFrame': exact,
   };
@@ -207,6 +231,10 @@ class LayerKeyframe {
       (e) => e.name == j['easing'],
       orElse: () => LayerKeyframeEasing.linear,
     ),
+    curveX1: _curvePart(j['curve'], 0),
+    curveY1: _curvePart(j['curve'], 1),
+    curveX2: _curvePart(j['curve'], 2),
+    curveY2: _curvePart(j['curve'], 3),
     exactFrame: switch (j['exactFrame']) {
       final num exact when exact.isFinite => exact.toDouble(),
       _ => null,
@@ -220,4 +248,14 @@ const Object _keepExact = Object();
 double _finite(Object? value, double fallback, {double max = 1000000}) {
   if (value is! num || !value.isFinite) return fallback;
   return value.toDouble().clamp(-max, max).toDouble();
+}
+
+double? _curvePart(Object? curve, int index) {
+  if (curve is! List || curve.length != 4) return null;
+  final v = curve[index];
+  if (v is! num || !v.isFinite) return null;
+  // xは時間なので0..1、yは行き過ぎを許して-2..3まで。
+  return index.isEven
+      ? v.toDouble().clamp(0.0, 1.0).toDouble()
+      : v.toDouble().clamp(-2.0, 3.0).toDouble();
 }

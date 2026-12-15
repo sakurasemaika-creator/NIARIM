@@ -6810,6 +6810,81 @@ class AppLocalizationsKo extends AppLocalizations {
   String get layerKeyframeEasingEaseInBack => '당겼다 나아가기';
 
   @override
+  String get keyframeGraphEditor => '그래프';
+
+  @override
+  String get keyframeMotionPath => '모션 패스';
+
+  @override
+  String get keyframeCopyKeys => '복사';
+
+  @override
+  String get keyframePasteKeys => '붙여넣기';
+
+  @override
+  String get keyframeReverseKeys => '반전';
+
+  @override
+  String get keyframeLoopKeys => '루프';
+
+  @override
+  String get keyframePingPong => '왕복';
+
+  @override
+  String get keyframeValueGraph => '값';
+
+  @override
+  String get keyframeSpeedGraph => '속도';
+
+  @override
+  String get keyframeGraphHint => '점을 드래그해 값, 핸들로 곡선 변경';
+
+  @override
+  String get keyframePathHint => '점을 드래그해 위치 변경';
+
+  @override
+  String get layerParentLabel => '부모 레이어';
+
+  @override
+  String get layerParentNone => '없음';
+
+  @override
+  String get boneSheetTitle => '본';
+
+  @override
+  String get boneAddJoint => '관절 추가';
+
+  @override
+  String get boneDeleteJoint => '관절 삭제';
+
+  @override
+  String get boneAssignLayer => '움직일 레이어';
+
+  @override
+  String get boneNoLayer => '없음（제어용）';
+
+  @override
+  String get bonePoseKey => '이 프레임에 포즈 키';
+
+  @override
+  String get boneAngleLabel => '관절 각도';
+
+  @override
+  String get boneIkLabel => 'IK（끝을 당기기）';
+
+  @override
+  String get boneMeshLabel => '메시 변형';
+
+  @override
+  String get boneStiffnessLabel => '단단함';
+
+  @override
+  String get boneHint => '관절을 드래그해 배치. 새 관절은 선택한 관절의 자식이 됩니다';
+
+  @override
+  String get boneLengthLabel => '길이';
+
+  @override
   String get layerPanelGroupTooltip => '그룹화';
 
   @override

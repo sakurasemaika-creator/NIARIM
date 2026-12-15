@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../../config/font_fallback.dart';
 import '../../../config/signal_colors.dart';
+import '../../../engine/keyframe_ops.dart';
 import '../../../engine/layer_keyframe_engine.dart';
 import '../../../engine/undo_manager.dart';
 import '../../../l10n/app_localizations.dart';
@@ -18,6 +19,7 @@ import '../../../widgets/drag_handle_bar.dart';
 import '../../../widgets/keep_together_text.dart';
 import '../../../widgets/keyframe_preview.dart';
 import '../../../widgets/labeled_slider.dart';
+import 'keyframe_graph_editor.dart';
 
 /// イージング種別の表示名（一覧の行・編集シートの選択チップの両方で使う）。
 String layerKeyframeEasingLabel(
@@ -124,6 +126,7 @@ void showLayerKeyframeSheet(
   required int canvasWidth,
   required int canvasHeight,
   required ValueChanged<List<LayerKeyframe>> onChanged,
+  ValueChanged<String?>? onParentChanged,
 }) {
   showModalBottomSheet(
     context: context,
@@ -133,6 +136,8 @@ void showLayerKeyframeSheet(
       projectId: projectId,
       sceneId: sceneId,
       layerId: layer.id,
+      parentLayerId: layer.parentLayerId,
+      onParentChanged: onParentChanged,
       layerName: editingLayerLabel(AppLocalizations.of(context)!, layer),
       initialKeyframes: layer.keyframes,
       currentFrame: currentFrame,
@@ -186,6 +191,8 @@ class _LayerKeyframeListSheet extends StatefulWidget {
   final String sceneId;
   final String? layerId;
   final String? groupId;
+  final String? parentLayerId;
+  final ValueChanged<String?>? onParentChanged;
   final String layerName;
   final List<LayerKeyframe> initialKeyframes;
   final int currentFrame;
@@ -199,6 +206,8 @@ class _LayerKeyframeListSheet extends StatefulWidget {
     required this.sceneId,
     this.layerId,
     this.groupId,
+    this.parentLayerId,
+    this.onParentChanged,
     required this.layerName,
     required this.initialKeyframes,
     required this.currentFrame,
@@ -216,6 +225,10 @@ class _LayerKeyframeListSheet extends StatefulWidget {
 class _LayerKeyframeListSheetState extends State<_LayerKeyframeListSheet> {
   late List<LayerKeyframe> _keyframes = [...widget.initialKeyframes];
   final _engine = LayerKeyframeEngine();
+  late String? _parentLayerId = widget.parentLayerId;
+
+  /// コピーしたキーフレーム（シートを閉じても残る）。
+  static List<LayerKeyframe> _clipboard = const [];
 
   /// 削除の知らせ（シートの中に置く、取り消し付きの帯）。モーダルシートの
   /// 上から出す SnackBar は、シートの下の Scaffold に描かれてシートに
@@ -384,6 +397,66 @@ class _LayerKeyframeListSheetState extends State<_LayerKeyframeListSheet> {
     setState(() {});
   }
 
+  Future<void> _showLoopDialog() async {
+    final l10n = AppLocalizations.of(context)!;
+    var repeats = 1;
+    var pingPong = false;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: Text(l10n.keyframeLoopKeys),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.remove),
+                    onPressed: repeats > 1
+                        ? () => setLocal(() => repeats--)
+                        : null,
+                  ),
+                  Text('$repeats'),
+                  IconButton(
+                    icon: const Icon(Icons.add),
+                    onPressed: repeats < 20
+                        ? () => setLocal(() => repeats++)
+                        : null,
+                  ),
+                ],
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.keyframePingPong),
+                value: pingPong,
+                onChanged: (v) => setLocal(() => pingPong = v),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l10n.commonSave),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok == true && mounted) {
+      _keyframes = KeyframeOps.looped(
+        _keyframes,
+        repeats: repeats,
+        pingPong: pingPong,
+      );
+      _persist();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -440,6 +513,109 @@ class _LayerKeyframeListSheetState extends State<_LayerKeyframeListSheet> {
               ),
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.show_chart, size: 18),
+                  label: Text(l10n.keyframeGraphEditor),
+                  onPressed: _keyframes.isEmpty
+                      ? null
+                      : () => showKeyframeGraphEditor(
+                          context,
+                          keyframes: _keyframes,
+                          totalFrames: widget.totalFrames,
+                          canvasWidth: widget.canvasWidth,
+                          canvasHeight: widget.canvasHeight,
+                          onChanged: (keys) {
+                            _keyframes = keys;
+                            _persist();
+                          },
+                        ),
+                ),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.copy, size: 18),
+                  label: Text(l10n.keyframeCopyKeys),
+                  onPressed: _keyframes.isEmpty
+                      ? null
+                      : () => setState(() => _clipboard = [..._keyframes]),
+                ),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.paste, size: 18),
+                  label: Text(l10n.keyframePasteKeys),
+                  onPressed: _clipboard.isEmpty
+                      ? null
+                      : () {
+                          _keyframes = KeyframeOps.paste(
+                            _keyframes,
+                            _clipboard,
+                            widget.currentFrame,
+                          );
+                          _persist();
+                        },
+                ),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.swap_horiz, size: 18),
+                  label: Text(l10n.keyframeReverseKeys),
+                  onPressed: _keyframes.length < 2
+                      ? null
+                      : () {
+                          _keyframes = KeyframeOps.reversed(_keyframes);
+                          _persist();
+                        },
+                ),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.repeat, size: 18),
+                  label: Text(l10n.keyframeLoopKeys),
+                  onPressed: _keyframes.length < 2 ? null : _showLoopDialog,
+                ),
+              ],
+            ),
+          ),
+          if (widget.onParentChanged != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  Expanded(child: Text(l10n.layerParentLabel)),
+                  DropdownButton<String?>(
+                    value:
+                        widget.projects
+                            .displayLayersOf(
+                              widget.projectId,
+                              widget.sceneId,
+                              widget.currentFrame,
+                            )
+                            .any((l) => l.id == _parentLayerId)
+                        ? _parentLayerId
+                        : null,
+                    items: [
+                      DropdownMenuItem(
+                        value: null,
+                        child: Text(l10n.layerParentNone),
+                      ),
+                      for (final layer in widget.projects.displayLayersOf(
+                        widget.projectId,
+                        widget.sceneId,
+                        widget.currentFrame,
+                      ))
+                        if (layer.id != widget.layerId)
+                          DropdownMenuItem(
+                            value: layer.id,
+                            child: Text(layer.name),
+                          ),
+                    ],
+                    onChanged: (v) {
+                      setState(() => _parentLayerId = v);
+                      widget.onParentChanged!(v);
+                    },
+                  ),
+                ],
+              ),
+            ),
           const Divider(height: 16),
           Expanded(
             child: sorted.isEmpty
@@ -499,9 +675,9 @@ class _LayerKeyframeListSheetState extends State<_LayerKeyframeListSheet> {
                   if (_deletedUndo != null)
                     TextButton(
                       style: TextButton.styleFrom(
-                        foregroundColor: Theme.of(context)
-                            .colorScheme
-                            .inversePrimary,
+                        foregroundColor: Theme.of(
+                          context,
+                        ).colorScheme.inversePrimary,
                       ),
                       onPressed: _undoDelete,
                       child: Text(l10n.commonUndo),

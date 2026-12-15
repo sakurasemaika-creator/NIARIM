@@ -41,6 +41,7 @@ import '../../widgets/pc_workspace.dart';
 import '../../widgets/project_duration_limit_dialog.dart';
 import '../../services/shortcut_service.dart';
 import '../../models/shortcut_binding.dart';
+import '../../models/bone_rig.dart';
 import '../../engine/audio_waveform_service.dart';
 import '../../engine/autofill_batch_runner.dart';
 import '../../engine/smart_autofill_runner.dart';
@@ -1321,6 +1322,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
       h,
       keyframeOf: keyframes.keyframeOf,
       groupKeyframeOf: keyframes.groupKeyframeOf,
+      transformOf: keyframes.transformOf,
+      meshOf: keyframes.meshOf,
       paperColor: LayerCompositor.paperForBlendModes(
         layers,
         _projectBackgroundOf(ps, widget.projectId),
@@ -4389,6 +4392,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                   effectFilters: ps.effectFiltersOf(widget.projectId, sceneId),
                   layerHomes: ps.layerHomesOf(widget.projectId),
                   groups: ps.layerGroupsOf(widget.projectId, sceneId),
+                  boneRig: ps.boneRigOf(widget.projectId, sceneId),
                 );
                 // On the whole canvas, a line around what the camera sees
                 // (what is exported), when that is not the whole canvas.
@@ -12857,6 +12861,10 @@ class _CanvasSizeChangeDialogState extends State<_CanvasSizeChangeDialog> {
                                 widget.projectId,
                                 widget.sceneId,
                               ),
+                              boneRig: ps.boneRigOf(
+                                widget.projectId,
+                                widget.sceneId,
+                              ),
                             ),
                           ),
                         ),
@@ -13097,6 +13105,7 @@ class _TimelinePreview extends StatefulWidget {
   final List<EffectFilterInstance> effectFilters;
   final Map<String, LayerHome> layerHomes;
   final List<LayerGroup> groups;
+  final BoneRig boneRig;
 
   /// The project's background colour, shown behind the picture.
   final int backgroundColor;
@@ -13121,6 +13130,7 @@ class _TimelinePreview extends StatefulWidget {
     this.effectFilters = const [],
     this.layerHomes = const {},
     this.groups = const [],
+    this.boneRig = const BoneRig(),
   });
 
   @override
@@ -13172,6 +13182,7 @@ class _TimelinePreviewState extends State<_TimelinePreview> {
         old.cameraKeyframes != widget.cameraKeyframes ||
         old.effectFilters != widget.effectFilters ||
         old.groups != widget.groups ||
+        old.boneRig != widget.boneRig ||
         old.backgroundColor != widget.backgroundColor) {
       _rebuild();
     }
@@ -13212,6 +13223,7 @@ class _TimelinePreviewState extends State<_TimelinePreview> {
         backgroundColor: request.backgroundColor,
         maskGroups: request.maskGroups,
         groups: request.groups,
+        boneRig: request.boneRig,
         cameraKeyframes: request.cameraKeyframes,
         effectFilters: request.effectFilters,
         pixelsOf: videoPixels?.atFrame(request.frameIndex),

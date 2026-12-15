@@ -110,6 +110,12 @@ class RecordedFilterApplyService {
           groupKeyframeOf: projectService
               .frameKeyframes(projectId, sceneId, frameIndex)
               .groupKeyframeOf,
+          transformOf: projectService
+              .frameKeyframes(projectId, sceneId, frameIndex)
+              .transformOf,
+          meshOf: projectService
+              .frameKeyframes(projectId, sceneId, frameIndex)
+              .meshOf,
           shouldRender: (layer, _) => layer.id != layerId,
         );
         final otherBytes = await otherImage.toByteData(

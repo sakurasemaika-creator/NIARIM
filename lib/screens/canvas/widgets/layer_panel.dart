@@ -51,6 +51,7 @@ import '../../../widgets/list_ink_clip.dart';
 import '../../../widgets/scrollable_sheet_body.dart';
 import '../../../widgets/tall_sheet.dart';
 import '../image_placement.dart';
+import 'bone_rig_sheet.dart';
 import 'layer_keyframe_sheet.dart';
 import '../../../services/layer_thumbnail_renderer.dart';
 import 'panel_close_bar.dart';
@@ -3278,6 +3279,34 @@ class _LayerPanelState extends State<LayerPanel> {
                 canvasWidth: tm.canvasWidth,
                 canvasHeight: tm.canvasHeight,
                 onChanged: (kfs) => update((l) => l.copyWith(keyframes: kfs)),
+                onParentChanged: (parentId) =>
+                    update((l) => l.copyWith(parentLayerId: parentId)),
+              );
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.account_tree_outlined),
+            title: wordsText(context, l10n.boneSheetTitle),
+            onTap: () {
+              Navigator.pop(ctx);
+              final ps = context.read<ProjectService>();
+              final tm = ps.tileManagerOf(widget.projectId);
+              showBoneRigSheet(
+                context,
+                projects: ps,
+                projectId: widget.projectId,
+                sceneId: widget.sceneId,
+                currentFrame: widget.frameIndex,
+                canvasWidth: tm.canvasWidth,
+                canvasHeight: tm.canvasHeight,
+                layers: [
+                  for (final l in ps.displayLayersOf(
+                    widget.projectId,
+                    widget.sceneId,
+                    widget.frameIndex,
+                  ))
+                    (id: l.id, name: l.name),
+                ],
               );
             },
           ),

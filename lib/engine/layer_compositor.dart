@@ -7,11 +7,20 @@ import '../models/layer_crop.dart';
 import '../models/layer_keyframe.dart';
 import '../models/layer_mask.dart';
 import '../models/layer_region_edit.dart';
+import 'bone_mesh_engine.dart';
 import 'layer_keyframe_engine.dart';
 import 'timeline_stack.dart';
 import 'tile_manager.dart';
 
 final _layerKeyframeEngine = LayerKeyframeEngine();
+
+/// 親レイヤー継承＋ボーン剛体変形をキャンバスへ適用する（最外側）。
+typedef LayerExtraTransform =
+    void Function(ui.Canvas canvas, Layer layer, double width, double height);
+
+/// ボーンメッシュ変形（nullなら通常描画）。
+typedef LayerMeshWarp =
+    BoneMeshWarp? Function(Layer layer, double width, double height);
 
 /// レイヤー種別のうちTileManagerに実ピクセルデータを持つもの
 /// （通常・自動塗り用線画・自動塗り・共通・タイムライン画像/動画素材・
@@ -143,10 +152,8 @@ final class LayerPixelsEmpty extends LayerPixels {
 
 /// Resolves the pixels of [layer] for one composite. [rasterSize] is the
 /// composite's raster size, or null for the canvas size.
-typedef LayerPixelSource = Future<LayerPixels> Function(
-  Layer layer,
-  ui.Size? rasterSize,
-);
+typedef LayerPixelSource =
+    Future<LayerPixels> Function(Layer layer, ui.Size? rasterSize);
 
 /// レイヤー群をタイル方式のピクセルデータから合成し1枚のui.Imageを生成する
 /// 共通処理。キャンバス表示・書き出し・オニオンスキン・バケツ参照などで共有する。
@@ -184,6 +191,8 @@ class LayerCompositor {
     bool Function(Layer layer, int index)? shouldRender,
     LayerKeyframe? Function(Layer layer)? keyframeOf,
     LayerKeyframe? Function(Layer layer)? groupKeyframeOf,
+    LayerExtraTransform? transformOf,
+    LayerMeshWarp? meshOf,
     int? paperColor,
     List<LayerMaskGroup> maskGroups = const [],
     ui.Size? rasterSize,
@@ -247,6 +256,8 @@ class LayerCompositor {
           groupKeyframeOf,
           rasterSize,
           pixelsOf,
+          transformOf: transformOf,
+          meshOf: meshOf,
         );
         final subtracted = await _blendImages(
           backdrop,
@@ -277,6 +288,8 @@ class LayerCompositor {
         height,
         keyframeOf,
         groupKeyframeOf,
+        transformOf: transformOf,
+        meshOf: meshOf,
         rasterSize: rasterSize,
         pixelsOf: pixelsOf,
         // Inside a masked group the layers are drawn on one GPU layer, so
@@ -311,6 +324,8 @@ class LayerCompositor {
     bool Function(Layer layer, int index)? shouldRender,
     LayerKeyframe? Function(Layer layer)? keyframeOf,
     LayerKeyframe? Function(Layer layer)? groupKeyframeOf,
+    LayerExtraTransform? transformOf,
+    LayerMeshWarp? meshOf,
     List<LayerMaskGroup> maskGroups = const [],
     LayerPixelSource? pixelsOf,
     int? Function(Layer layer)? tintOf,
@@ -341,6 +356,8 @@ class LayerCompositor {
         height,
         keyframeOf,
         groupKeyframeOf,
+        transformOf: transformOf,
+        meshOf: meshOf,
         blendModeOverride: displayBlendMode(layer.blendMode),
         pixelsOf: pixelsOf,
         colorFilter: _tintFilter(tint),
@@ -446,8 +463,10 @@ class LayerCompositor {
     LayerKeyframe? Function(Layer layer)? keyframeOf,
     LayerKeyframe? Function(Layer layer)? groupKeyframeOf,
     ui.Size? rasterSize,
-    LayerPixelSource? pixelsOf,
-  ) async {
+    LayerPixelSource? pixelsOf, {
+    LayerExtraTransform? transformOf,
+    LayerMeshWarp? meshOf,
+  }) async {
     final rasterWidth = rasterSize?.width.toInt() ?? width;
     final rasterHeight = rasterSize?.height.toInt() ?? height;
     final recorder = ui.PictureRecorder();
@@ -464,6 +483,8 @@ class LayerCompositor {
       height,
       keyframeOf,
       groupKeyframeOf,
+      transformOf: transformOf,
+      meshOf: meshOf,
       blendModeOverride: ui.BlendMode.srcOver,
       rasterSize: rasterSize,
       pixelsOf: pixelsOf,
@@ -487,6 +508,8 @@ class LayerCompositor {
     int height,
     LayerKeyframe? Function(Layer layer)? keyframeOf,
     LayerKeyframe? Function(Layer layer)? groupKeyframeOf, {
+    LayerExtraTransform? transformOf,
+    LayerMeshWarp? meshOf,
     ui.BlendMode? blendModeOverride,
     ui.Size? rasterSize,
     LayerPixelSource? pixelsOf,
@@ -518,9 +541,11 @@ class LayerCompositor {
         groupKf != null && !_layerKeyframeEngine.isIdentity(groupKf);
     final hasLayerTransform =
         kf != null && !_layerKeyframeEngine.isIdentity(kf);
-    final hasTransform = hasGroupTransform || hasLayerTransform;
+    final hasTransform =
+        hasGroupTransform || hasLayerTransform || transformOf != null;
     if (hasTransform) {
       canvas.save();
+      transformOf?.call(canvas, layer, width.toDouble(), height.toDouble());
       if (hasGroupTransform) {
         _layerKeyframeEngine.apply(
           canvas,
@@ -603,7 +628,36 @@ class LayerCompositor {
       return;
     }
 
-    drawImage(img, layerPaint);
+    final warp = meshOf?.call(layer, width.toDouble(), height.toDouble());
+    if (warp != null &&
+        img.width == width &&
+        img.height == height &&
+        rasterSize == null) {
+      // ボーンメッシュ変形：粗いグリッドを画像シェーダで描く。
+      final shader = ui.ImageShader(
+        img,
+        ui.TileMode.clamp,
+        ui.TileMode.clamp,
+        Float64List.fromList([
+          1, 0, 0, 0, //
+          0, 1, 0, 0, //
+          0, 0, 1, 0, //
+          0, 0, 0, 1,
+        ]),
+      );
+      canvas.drawVertices(
+        ui.Vertices.raw(
+          ui.VertexMode.triangles,
+          warp.positions,
+          textureCoordinates: warp.texCoords,
+          indices: warp.indices,
+        ),
+        ui.BlendMode.srcOver,
+        layerPaint..shader = shader,
+      );
+    } else {
+      drawImage(img, layerPaint);
+    }
     if (hasTransform) canvas.restore();
     img.dispose();
   }

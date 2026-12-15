@@ -1,4 +1,5 @@
 import 'audio_clip.dart';
+import 'bone_rig.dart';
 import 'camera_keyframe.dart';
 import 'effect_filter_instance.dart';
 import 'layer.dart';
@@ -42,6 +43,8 @@ class Scene {
   // 「範囲」を単位にするのに対し、こちらは「瞬間」を指すためのもので、
   // 同じシーンの範囲内に複数打てる。
   final List<TimelineMarker> markers;
+  // ボーン（パーツを関節で動かすリグ＋姿勢キー）。シーンごとに管理する。
+  final BoneRig boneRig;
 
   const Scene({
     required this.id,
@@ -59,6 +62,7 @@ class Scene {
     this.stack = const SceneStack(),
     this.groups = const [],
     this.markers = const [],
+    this.boneRig = const BoneRig(),
   });
 
   String get displayName => name ?? 'Scene${index + 1}';
@@ -85,6 +89,7 @@ class Scene {
     SceneStack? stack,
     List<LayerGroup>? groups,
     List<TimelineMarker>? markers,
+    BoneRig? boneRig,
   }) {
     return Scene(
       id: id ?? this.id,
@@ -102,6 +107,7 @@ class Scene {
       stack: stack ?? this.stack,
       groups: groups ?? this.groups,
       markers: markers ?? this.markers,
+      boneRig: boneRig ?? this.boneRig,
     );
   }
 }

@@ -6770,6 +6770,81 @@ class AppLocalizationsJa extends AppLocalizations {
   String get layerKeyframeEasingEaseInBack => '引いてから進む';
 
   @override
+  String get keyframeGraphEditor => 'グラフ';
+
+  @override
+  String get keyframeMotionPath => 'モーションパス';
+
+  @override
+  String get keyframeCopyKeys => 'コピー';
+
+  @override
+  String get keyframePasteKeys => '貼り付け';
+
+  @override
+  String get keyframeReverseKeys => '反転';
+
+  @override
+  String get keyframeLoopKeys => 'ループ';
+
+  @override
+  String get keyframePingPong => '往復';
+
+  @override
+  String get keyframeValueGraph => '値';
+
+  @override
+  String get keyframeSpeedGraph => '速度';
+
+  @override
+  String get keyframeGraphHint => '点をドラッグで値、ハンドルでつなぎ方を変更';
+
+  @override
+  String get keyframePathHint => '点をドラッグで位置を変更';
+
+  @override
+  String get layerParentLabel => '親レイヤー';
+
+  @override
+  String get layerParentNone => 'なし';
+
+  @override
+  String get boneSheetTitle => 'ボーン';
+
+  @override
+  String get boneAddJoint => '関節を追加';
+
+  @override
+  String get boneDeleteJoint => '関節を削除';
+
+  @override
+  String get boneAssignLayer => '動かすレイヤー';
+
+  @override
+  String get boneNoLayer => 'なし（制御用）';
+
+  @override
+  String get bonePoseKey => 'このフレームに姿勢キー';
+
+  @override
+  String get boneAngleLabel => '関節の角度';
+
+  @override
+  String get boneIkLabel => 'IK（先端を引く）';
+
+  @override
+  String get boneMeshLabel => 'メッシュ変形';
+
+  @override
+  String get boneStiffnessLabel => '硬さ';
+
+  @override
+  String get boneHint => '関節をドラッグで配置。選んだ関節の子として追加されます';
+
+  @override
+  String get boneLengthLabel => '長さ';
+
+  @override
   String get layerPanelGroupTooltip => 'グループ化';
 
   @override

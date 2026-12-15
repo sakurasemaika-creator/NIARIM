@@ -966,6 +966,8 @@ class _FrameThumbnailState extends State<_FrameThumbnail> {
       drawH,
       keyframeOf: keyframes.keyframeOf,
       groupKeyframeOf: keyframes.groupKeyframeOf,
+      transformOf: keyframes.transformOf,
+      meshOf: keyframes.meshOf,
       paperColor: LayerCompositor.paperForBlendModes(
         layers,
         frame.backgroundColor,

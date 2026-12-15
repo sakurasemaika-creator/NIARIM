@@ -12177,6 +12177,156 @@ abstract class AppLocalizations {
   /// **'引いてから進む'**
   String get layerKeyframeEasingEaseInBack;
 
+  /// No description provided for @keyframeGraphEditor.
+  ///
+  /// In ja, this message translates to:
+  /// **'グラフ'**
+  String get keyframeGraphEditor;
+
+  /// No description provided for @keyframeMotionPath.
+  ///
+  /// In ja, this message translates to:
+  /// **'モーションパス'**
+  String get keyframeMotionPath;
+
+  /// No description provided for @keyframeCopyKeys.
+  ///
+  /// In ja, this message translates to:
+  /// **'コピー'**
+  String get keyframeCopyKeys;
+
+  /// No description provided for @keyframePasteKeys.
+  ///
+  /// In ja, this message translates to:
+  /// **'貼り付け'**
+  String get keyframePasteKeys;
+
+  /// No description provided for @keyframeReverseKeys.
+  ///
+  /// In ja, this message translates to:
+  /// **'反転'**
+  String get keyframeReverseKeys;
+
+  /// No description provided for @keyframeLoopKeys.
+  ///
+  /// In ja, this message translates to:
+  /// **'ループ'**
+  String get keyframeLoopKeys;
+
+  /// No description provided for @keyframePingPong.
+  ///
+  /// In ja, this message translates to:
+  /// **'往復'**
+  String get keyframePingPong;
+
+  /// No description provided for @keyframeValueGraph.
+  ///
+  /// In ja, this message translates to:
+  /// **'値'**
+  String get keyframeValueGraph;
+
+  /// No description provided for @keyframeSpeedGraph.
+  ///
+  /// In ja, this message translates to:
+  /// **'速度'**
+  String get keyframeSpeedGraph;
+
+  /// No description provided for @keyframeGraphHint.
+  ///
+  /// In ja, this message translates to:
+  /// **'点をドラッグで値、ハンドルでつなぎ方を変更'**
+  String get keyframeGraphHint;
+
+  /// No description provided for @keyframePathHint.
+  ///
+  /// In ja, this message translates to:
+  /// **'点をドラッグで位置を変更'**
+  String get keyframePathHint;
+
+  /// No description provided for @layerParentLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'親レイヤー'**
+  String get layerParentLabel;
+
+  /// No description provided for @layerParentNone.
+  ///
+  /// In ja, this message translates to:
+  /// **'なし'**
+  String get layerParentNone;
+
+  /// No description provided for @boneSheetTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'ボーン'**
+  String get boneSheetTitle;
+
+  /// No description provided for @boneAddJoint.
+  ///
+  /// In ja, this message translates to:
+  /// **'関節を追加'**
+  String get boneAddJoint;
+
+  /// No description provided for @boneDeleteJoint.
+  ///
+  /// In ja, this message translates to:
+  /// **'関節を削除'**
+  String get boneDeleteJoint;
+
+  /// No description provided for @boneAssignLayer.
+  ///
+  /// In ja, this message translates to:
+  /// **'動かすレイヤー'**
+  String get boneAssignLayer;
+
+  /// No description provided for @boneNoLayer.
+  ///
+  /// In ja, this message translates to:
+  /// **'なし（制御用）'**
+  String get boneNoLayer;
+
+  /// No description provided for @bonePoseKey.
+  ///
+  /// In ja, this message translates to:
+  /// **'このフレームに姿勢キー'**
+  String get bonePoseKey;
+
+  /// No description provided for @boneAngleLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'関節の角度'**
+  String get boneAngleLabel;
+
+  /// No description provided for @boneIkLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'IK（先端を引く）'**
+  String get boneIkLabel;
+
+  /// No description provided for @boneMeshLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'メッシュ変形'**
+  String get boneMeshLabel;
+
+  /// No description provided for @boneStiffnessLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'硬さ'**
+  String get boneStiffnessLabel;
+
+  /// No description provided for @boneHint.
+  ///
+  /// In ja, this message translates to:
+  /// **'関節をドラッグで配置。選んだ関節の子として追加されます'**
+  String get boneHint;
+
+  /// No description provided for @boneLengthLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'長さ'**
+  String get boneLengthLabel;
+
   /// No description provided for @layerPanelGroupTooltip.
   ///
   /// In ja, this message translates to:

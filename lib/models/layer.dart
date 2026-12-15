@@ -18,6 +18,12 @@ class Layer {
   final bool opacityLocked;
   final bool hasClipping;
   final String? parentFolderId;
+
+  /// 親子付け（AEの親レイヤー相当）：親レイヤーのキーフレーム変形を
+  /// このレイヤーにも継承する。nullなら親なし。循環は合成時に無視する。
+  /// ピクセルを持たない制御専用レイヤー（ヌル相当）は、ボーンの
+  /// layerId未割当か、空の通常レイヤーを親にすることで代用できる。
+  final String? parentLayerId;
   final bool needsAutofillUpdate;
   final String? partId; // 自動塗り用線画レイヤーのパーツID
 
@@ -95,6 +101,7 @@ class Layer {
     this.opacityLocked = false,
     this.hasClipping = false,
     this.parentFolderId,
+    this.parentLayerId,
     this.needsAutofillUpdate = false,
     this.partId,
     this.smartAutofill = false,
@@ -135,6 +142,7 @@ class Layer {
     bool? opacityLocked,
     bool? hasClipping,
     Object? parentFolderId = _sentinel,
+    Object? parentLayerId = _sentinel,
     bool? needsAutofillUpdate,
     Object? partId = _sentinel,
     bool? smartAutofill,
@@ -177,6 +185,9 @@ class Layer {
       parentFolderId: parentFolderId == _sentinel
           ? this.parentFolderId
           : parentFolderId as String?,
+      parentLayerId: parentLayerId == _sentinel
+          ? this.parentLayerId
+          : parentLayerId as String?,
       needsAutofillUpdate: needsAutofillUpdate ?? this.needsAutofillUpdate,
       partId: partId == _sentinel ? this.partId : partId as String?,
       smartAutofill: smartAutofill ?? this.smartAutofill,

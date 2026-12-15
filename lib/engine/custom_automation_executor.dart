@@ -169,6 +169,12 @@ class CustomAutomationExecutor {
                 groupKeyframeOf: projectService
                     .frameKeyframes(projectId, sceneId, frameIndex)
                     .groupKeyframeOf,
+                transformOf: projectService
+                    .frameKeyframes(projectId, sceneId, frameIndex)
+                    .transformOf,
+                meshOf: projectService
+                    .frameKeyframes(projectId, sceneId, frameIndex)
+                    .meshOf,
               );
               final bytes = await image.toByteData(
                 format: ui.ImageByteFormat.rawRgba,
@@ -233,6 +239,12 @@ class CustomAutomationExecutor {
                 groupKeyframeOf: projectService
                     .frameKeyframes(projectId, sceneId, frameIndex)
                     .groupKeyframeOf,
+                transformOf: projectService
+                    .frameKeyframes(projectId, sceneId, frameIndex)
+                    .transformOf,
+                meshOf: projectService
+                    .frameKeyframes(projectId, sceneId, frameIndex)
+                    .meshOf,
                 shouldRender: (_, i) => i > index,
               );
               final bytes = await image.toByteData(

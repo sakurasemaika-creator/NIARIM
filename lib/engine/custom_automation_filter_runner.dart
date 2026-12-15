@@ -166,6 +166,12 @@ class CustomAutomationFilterRunner {
       groupKeyframeOf: projectService
           .frameKeyframes(projectId, sceneId, frameIndex)
           .groupKeyframeOf,
+      transformOf: projectService
+          .frameKeyframes(projectId, sceneId, frameIndex)
+          .transformOf,
+      meshOf: projectService
+          .frameKeyframes(projectId, sceneId, frameIndex)
+          .meshOf,
       shouldRender: (layer, _) =>
           layer.isVisible && layer.id != excludedLayerId,
     );

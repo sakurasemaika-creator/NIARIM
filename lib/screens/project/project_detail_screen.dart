@@ -240,6 +240,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
             backgroundColor: project?.backgroundColor ?? 0xFFFFFFFF,
             maskGroups: stacked.maskGroups,
             groups: ps.layerGroupsOf(widget.projectId, entry.sceneId),
+            boneRig: ps.boneRigOf(widget.projectId, entry.sceneId),
             cameraKeyframes: whole
                 ? const []
                 : ps.cameraKeyframesOf(widget.projectId, entry.sceneId),

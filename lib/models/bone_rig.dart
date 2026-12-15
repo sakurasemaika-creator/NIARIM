@@ -90,6 +90,14 @@ class BonePoseKeyframe {
     this.angleOffsets = const {},
   });
 
+  BonePoseKeyframe copyWith({
+    int? frameIndex,
+    Map<String, double>? angleOffsets,
+  }) => BonePoseKeyframe(
+    frameIndex: frameIndex ?? this.frameIndex,
+    angleOffsets: angleOffsets ?? this.angleOffsets,
+  );
+
   Map<String, dynamic> toJson() => {
     'frameIndex': frameIndex,
     'angleOffsets': angleOffsets,
@@ -114,7 +122,32 @@ class BoneRig {
   final List<Bone> bones;
   final List<BonePoseKeyframe> poseKeyframes;
 
-  const BoneRig({this.bones = const [], this.poseKeyframes = const []});
+  /// メッシュ変形（スキニング）を使うか。OFFならパーツレイヤーを
+  /// 関節中心に剛体回転させる（軽い）。
+  final bool meshEnabled;
+
+  /// メッシュの硬さ 0..1（AEパペットのスターチ相当）。大きいほど
+  /// 近いボーンだけに強く引かれ、形が崩れにくい。
+  final double stiffness;
+
+  const BoneRig({
+    this.bones = const [],
+    this.poseKeyframes = const [],
+    this.meshEnabled = false,
+    this.stiffness = 0.5,
+  });
+
+  BoneRig copyWith({
+    List<Bone>? bones,
+    List<BonePoseKeyframe>? poseKeyframes,
+    bool? meshEnabled,
+    double? stiffness,
+  }) => BoneRig(
+    bones: bones ?? this.bones,
+    poseKeyframes: poseKeyframes ?? this.poseKeyframes,
+    meshEnabled: meshEnabled ?? this.meshEnabled,
+    stiffness: (stiffness ?? this.stiffness).clamp(0.0, 1.0).toDouble(),
+  );
 
   /// 循環・欠けた親・上限超過を安全側へ寄せた複製を返す。
   BoneRig sanitized() {
@@ -140,6 +173,8 @@ class BoneRig {
     }
 
     return BoneRig(
+      meshEnabled: meshEnabled,
+      stiffness: stiffness.clamp(0.0, 1.0).toDouble(),
       bones: [
         for (final b in kept)
           if (b.parentId == null || chainOk(b))
@@ -154,6 +189,8 @@ class BoneRig {
   Map<String, dynamic> toJson() => {
     'bones': bones.map((b) => b.toJson()).toList(),
     'poseKeyframes': poseKeyframes.map((k) => k.toJson()).toList(),
+    if (meshEnabled) 'meshEnabled': true,
+    if (stiffness != 0.5) 'stiffness': stiffness,
   };
 
   factory BoneRig.fromJson(Map<String, dynamic> j) => BoneRig(
@@ -163,5 +200,7 @@ class BoneRig {
     poseKeyframes: ((j['poseKeyframes'] as List<dynamic>?) ?? const [])
         .map((e) => BonePoseKeyframe.fromJson(e as Map<String, dynamic>))
         .toList(),
+    meshEnabled: j['meshEnabled'] == true,
+    stiffness: _finite(j['stiffness'], 0.5).clamp(0.0, 1.0).toDouble(),
   ).sanitized();
 }

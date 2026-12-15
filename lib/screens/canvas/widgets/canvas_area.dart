@@ -4666,6 +4666,8 @@ class CanvasAreaState extends State<CanvasArea> {
       h,
       keyframeOf: keyframes.keyframeOf,
       groupKeyframeOf: keyframes.groupKeyframeOf,
+      transformOf: keyframes.transformOf,
+      meshOf: keyframes.meshOf,
       paperColor: paper,
     );
     final byteData = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
@@ -4704,6 +4706,8 @@ class CanvasAreaState extends State<CanvasArea> {
         shouldRender: (l, _) => l.id == layer.id,
         keyframeOf: keyframes.keyframeOf,
         groupKeyframeOf: keyframes.groupKeyframeOf,
+        transformOf: keyframes.transformOf,
+        meshOf: keyframes.meshOf,
       );
       final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
       image.dispose();
@@ -6023,6 +6027,8 @@ class CanvasAreaState extends State<CanvasArea> {
       shouldRender: (_, i) => i > idx,
       keyframeOf: (l) => _keyframeOf(l, frame),
       groupKeyframeOf: groupKf,
+      transformOf: ps.frameKeyframes(project.id, sceneId, frame).transformOf,
+      meshOf: ps.frameKeyframes(project.id, sceneId, frame).meshOf,
       // The paper takes part in the blending, as in the export.
       paperColor: _paperColor,
       // オニオンスキンは紙のすぐ上・今のコマのすべてのレイヤーの下
@@ -6047,6 +6053,8 @@ class CanvasAreaState extends State<CanvasArea> {
       shouldRender: (_, i) => i < idx,
       keyframeOf: (l) => _keyframeOf(l, frame),
       groupKeyframeOf: groupKf,
+      transformOf: ps.frameKeyframes(project.id, sceneId, frame).transformOf,
+      meshOf: ps.frameKeyframes(project.id, sceneId, frame).meshOf,
       tintOf: tintOf,
     );
     if (!mounted) {
@@ -6134,6 +6142,8 @@ class CanvasAreaState extends State<CanvasArea> {
       keyframeOf: (l) => _keyframeOf(l, frame),
       groupKeyframeOf: (l) =>
           _groupKeyframeOf(ps, project.id, sceneId, frame, l),
+      transformOf: ps.frameKeyframes(project.id, sceneId, frame).transformOf,
+      meshOf: ps.frameKeyframes(project.id, sceneId, frame).meshOf,
       tintOf: (l) => _checkTints[l.id],
     );
     _refreshingAbove = false;
@@ -6362,6 +6372,10 @@ class CanvasAreaState extends State<CanvasArea> {
           if (group == null || group.keyframes.isEmpty) return null;
           return _layerKeyframeEngine.valueAt(group.keyframes, frameIdx);
         },
+        transformOf: ps
+            .frameKeyframes(project.id, widget.sceneId, frameIdx)
+            .transformOf,
+        meshOf: ps.frameKeyframes(project.id, widget.sceneId, frameIdx).meshOf,
       );
     }
     if (!mounted || generation != _onionGeneration) {

@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show compute, visibleForTesting;
 
+import '../models/bone_rig.dart';
 import '../models/camera_keyframe.dart';
 import '../models/effect_filter_instance.dart';
 import '../models/layer.dart';
@@ -11,6 +12,7 @@ import '../models/layer_group.dart';
 import '../models/layer_keyframe.dart';
 import 'camera_engine.dart';
 import 'filter_engine.dart';
+import 'keyframe_transforms.dart';
 import 'layer_compositor.dart';
 import 'layer_keyframe_engine.dart';
 import 'tile_manager.dart';
@@ -33,6 +35,7 @@ class TimelineFrameRequest {
     required this.backgroundColor,
     this.maskGroups = const [],
     this.groups = const [],
+    this.boneRig = const BoneRig(),
     this.cameraKeyframes = const [],
     this.effectFilters = const [],
     this.pixelsOf,
@@ -51,6 +54,7 @@ class TimelineFrameRequest {
   final int backgroundColor;
   final List<LayerMaskGroup> maskGroups;
   final List<LayerGroup> groups;
+  final BoneRig boneRig;
   final List<CameraKeyframe> cameraKeyframes;
   final List<EffectFilterInstance> effectFilters;
 
@@ -117,6 +121,11 @@ class TimelineFrameRenderer {
       drawsAnew ? request.frameIndex : 0,
       request.maskGroups,
       request.groups,
+      request.boneRig,
+      // 親継承・ボーン姿勢はフレームで変わる。
+      if (request.boneRig.bones.isNotEmpty ||
+          request.layers.any((l) => l.parentLayerId != null))
+        request.frameIndex,
     ];
     for (final layer in request.layers) {
       parts
@@ -230,16 +239,22 @@ class TimelineFrameRenderer {
 
   Future<ui.Image> _compose(TimelineFrameRequest request) async {
     debugComposeCount++;
+    final transforms = keyframeTransformsFor(
+      groups: request.groups,
+      rig: request.boneRig,
+      frameIndex: request.frameIndex,
+      layersById: {for (final l in request.layers) l.id: l},
+    );
     final drawing = await LayerCompositor.composite(
       request.tileManager,
       request.layers,
       request.keyOf,
       request.drawingWidth,
       request.drawingHeight,
-      keyframeOf: (layer) => layer.keyframes.isEmpty
-          ? null
-          : _layerKeyframeEngine.valueAt(layer.keyframes, request.frameIndex),
-      groupKeyframeOf: (layer) => _groupKeyframeOf(request, layer),
+      keyframeOf: transforms.keyframeOf,
+      groupKeyframeOf: transforms.groupKeyframeOf,
+      transformOf: transforms.transformOf,
+      meshOf: transforms.meshOf,
       // The paper takes part in blend modes (Linear Dodge brightens it).
       paperColor: request.backgroundColor,
       maskGroups: request.maskGroups,

@@ -6689,6 +6689,81 @@ class AppLocalizationsZh extends AppLocalizations {
   String get layerKeyframeEasingEaseInBack => '先退后进';
 
   @override
+  String get keyframeGraphEditor => '图表';
+
+  @override
+  String get keyframeMotionPath => '运动路径';
+
+  @override
+  String get keyframeCopyKeys => '复制';
+
+  @override
+  String get keyframePasteKeys => '粘贴';
+
+  @override
+  String get keyframeReverseKeys => '反转';
+
+  @override
+  String get keyframeLoopKeys => '循环';
+
+  @override
+  String get keyframePingPong => '往返';
+
+  @override
+  String get keyframeValueGraph => '数值';
+
+  @override
+  String get keyframeSpeedGraph => '速度';
+
+  @override
+  String get keyframeGraphHint => '拖动点改数值，拖动手柄改曲线';
+
+  @override
+  String get keyframePathHint => '拖动点移动位置';
+
+  @override
+  String get layerParentLabel => '父图层';
+
+  @override
+  String get layerParentNone => '无';
+
+  @override
+  String get boneSheetTitle => '骨骼';
+
+  @override
+  String get boneAddJoint => '添加关节';
+
+  @override
+  String get boneDeleteJoint => '删除关节';
+
+  @override
+  String get boneAssignLayer => '要移动的图层';
+
+  @override
+  String get boneNoLayer => '无（控制用）';
+
+  @override
+  String get bonePoseKey => '在此帧添加姿势关键帧';
+
+  @override
+  String get boneAngleLabel => '关节角度';
+
+  @override
+  String get boneIkLabel => 'IK（拖动末端）';
+
+  @override
+  String get boneMeshLabel => '网格变形';
+
+  @override
+  String get boneStiffnessLabel => '硬度';
+
+  @override
+  String get boneHint => '拖动关节放置。新关节成为所选关节的子级';
+
+  @override
+  String get boneLengthLabel => '长度';
+
+  @override
   String get layerPanelGroupTooltip => '分组';
 
   @override
@@ -19462,6 +19537,81 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get layerKeyframeEasingEaseInBack => '先退後進';
+
+  @override
+  String get keyframeGraphEditor => '圖表';
+
+  @override
+  String get keyframeMotionPath => '運動路徑';
+
+  @override
+  String get keyframeCopyKeys => '複製';
+
+  @override
+  String get keyframePasteKeys => '貼上';
+
+  @override
+  String get keyframeReverseKeys => '反轉';
+
+  @override
+  String get keyframeLoopKeys => '循環';
+
+  @override
+  String get keyframePingPong => '往返';
+
+  @override
+  String get keyframeValueGraph => '數值';
+
+  @override
+  String get keyframeSpeedGraph => '速度';
+
+  @override
+  String get keyframeGraphHint => '拖動點改數值，拖動手柄改曲線';
+
+  @override
+  String get keyframePathHint => '拖動點移動位置';
+
+  @override
+  String get layerParentLabel => '父圖層';
+
+  @override
+  String get layerParentNone => '無';
+
+  @override
+  String get boneSheetTitle => '骨骼';
+
+  @override
+  String get boneAddJoint => '新增關節';
+
+  @override
+  String get boneDeleteJoint => '刪除關節';
+
+  @override
+  String get boneAssignLayer => '要移動的圖層';
+
+  @override
+  String get boneNoLayer => '無（控制用）';
+
+  @override
+  String get bonePoseKey => '在此影格新增姿勢關鍵影格';
+
+  @override
+  String get boneAngleLabel => '關節角度';
+
+  @override
+  String get boneIkLabel => 'IK（拖動末端）';
+
+  @override
+  String get boneMeshLabel => '網格變形';
+
+  @override
+  String get boneStiffnessLabel => '硬度';
+
+  @override
+  String get boneHint => '拖動關節放置。新關節成為所選關節的子級';
+
+  @override
+  String get boneLengthLabel => '長度';
 
   @override
   String get layerPanelGroupTooltip => '群組化';

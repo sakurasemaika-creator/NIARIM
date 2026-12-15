@@ -29,7 +29,13 @@ class LayerKeyframeEngine {
         // どうつながるか」を決める（layer_keyframe.dartのLayerKeyframeEasing
         // ドキュメントコメント参照）。tを歪めてから線形補間することで、
         // 補間対象の値（x/y/scale/rotation）を問わず同じカーブを適用できる。
-        return LayerKeyframe.lerp(a, b, ease(a.easing, t));
+        return LayerKeyframe.lerp(
+          a,
+          b,
+          a.hasCurve
+              ? cubicBezier(a.curveX1!, a.curveY1!, a.curveX2!, a.curveY2!, t)
+              : ease(a.easing, t),
+        );
       }
     }
     return sorted.last;
@@ -54,6 +60,36 @@ class LayerKeyframeEngine {
       LayerKeyframeEasing.easeOutBack => _easeOutBack(clamped),
       LayerKeyframeEasing.easeInBack => _easeInBack(clamped),
     };
+  }
+
+  /// 三次ベジェ（グラフエディタのハンドル）で[t]を歪める。x(t)=入力と
+  /// なる媒介変数を二分法で解く（最大24回で打ち切り、低スペックでも
+  /// 一定時間）。yは0..1の外も返しうる（行き過ぎ・引く動き）。
+  static double cubicBezier(
+    double x1,
+    double y1,
+    double x2,
+    double y2,
+    double t,
+  ) {
+    final x = t.clamp(0.0, 1.0);
+    if (x == 0 || x == 1) return x;
+    double sampleX(double u) {
+      final v = 1 - u;
+      return 3 * v * v * u * x1 + 3 * v * u * u * x2 + u * u * u;
+    }
+
+    var lo = 0.0, hi = 1.0, u = x;
+    for (var i = 0; i < 24; i++) {
+      u = (lo + hi) / 2;
+      if (sampleX(u) < x) {
+        lo = u;
+      } else {
+        hi = u;
+      }
+    }
+    final v = 1 - u;
+    return 3 * v * v * u * y1 + 3 * v * u * u * y2 + u * u * u;
   }
 
   static double _easeOutBack(double t) {
