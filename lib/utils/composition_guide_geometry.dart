@@ -226,7 +226,6 @@ Ruler _snapCompositionGuideResize(
     return local;
   }
 
-  final rawLocal = localDelta(rawDraggedCorner - fixedCorner);
   final snappedLocal = localDelta(snappedDraggedCorner - fixedCorner);
   var newWidth = snappedLocal.dx.abs();
   var newHeight = snappedLocal.dy.abs();
