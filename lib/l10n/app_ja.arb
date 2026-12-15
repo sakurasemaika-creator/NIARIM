@@ -8314,5 +8314,7 @@
   "brushRandomPositionYLabel": "位置のばらつき（縦）",
   "brushRandomHueJitterLabel": "色相のばらつき",
   "brushRandomSaturationJitterLabel": "彩度のばらつき",
-  "brushRandomBrightnessJitterLabel": "明るさのばらつき"
+  "brushRandomBrightnessJitterLabel": "明るさのばらつき",
+  "brushPressureResponseCurveLabel": "筆圧の反応カーブ",
+  "brushPressureResponseCurveHint": "中央の3点をドラッグして、筆圧に対するブラシの反応を調整します。"
 }
