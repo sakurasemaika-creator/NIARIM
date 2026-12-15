@@ -410,7 +410,7 @@ void main() {
   // 7言語×幅マトリクスで代表3画面しか入っていなかった残りのセル。
   // 最も厳しい条件（320px・文字2倍・仏語/日本語）で全画面が
   // 溢れ・例外・ボタン切れなく出ることを見張る。
-  for (final locale in ['ja', 'fr']) {
+  for (final locale in ['ja', 'en', 'es', 'fr', 'ko', 'zh', 'zh_Hant']) {
     testWidgets('settings sub-screens and help fit 320px x2 ($locale)', (
       tester,
     ) async {
@@ -425,7 +425,11 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       for (final s in {..._subScreens(), ..._helpScreens()}.entries) {
-        await h.show('$locale 320 ${s.key} x2.0', s.value);
+        await h.show(
+          '$locale 320 ${s.key} x2.0',
+          s.value,
+          captureName: '${locale}_${s.key}_320_x2',
+        );
       }
       await tester.pumpWidget(const SizedBox.shrink());
       expect(h.problems, isEmpty, reason: h.problems.join('\n'));
