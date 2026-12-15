@@ -10954,6 +10954,13 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final batchLength = copied
         .map((c) => c.startFrame - anchor + c.lengthFrames)
         .reduce((a, b) => a > b ? a : b);
+    if (batchLength > _totalFrames) {
+      final l10n = AppLocalizations.of(context)!;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.timelineClipPasteTooLong)),
+      );
+      return;
+    }
     final maxAnchor = (_totalFrames - batchLength).clamp(0, 1 << 30).toInt();
     final pasteAnchor = _currentFrame.clamp(0, maxAnchor).toInt();
     final targets = <String, int>{
