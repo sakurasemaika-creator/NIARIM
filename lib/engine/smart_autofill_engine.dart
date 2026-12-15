@@ -43,6 +43,8 @@ class SmartAutofillInput {
     this.priorCost = 56,
     this.joinGaps = true,
     this.expectedAreaRatios,
+    this.referenceCenters,
+    this.expectedParents,
   });
 
   final int width;
@@ -74,6 +76,21 @@ class SmartAutofillInput {
   /// so it can never override clear adjacency. A shadow that grows
   /// between scenes therefore stays on the side it sits.
   final Float32List? expectedAreaRatios;
+
+  /// Where each label sat on the reference setup, as normalized x,y
+  /// pairs indexed by label (label 0 unused; -1 means unknown). Only
+  /// the order between parts is read from these — which part sits
+  /// above, below, left, or right of which — never the absolute
+  /// place, so the object may move or change size between scenes.
+  /// Order is position evidence, like adjacency: it outweighs the
+  /// size-ratio bonus, which only tips what position leaves even.
+  final Float32List? referenceCenters;
+
+  /// The label enclosing each label on the reference setup (an eye
+  /// inside the face), indexed by label; -1 means not nested. An
+  /// unseeded area enclosed by that label is evidence for the nested
+  /// part, not for more of the enclosing part.
+  final Int32List? expectedParents;
 }
 
 class SmartAutofillResult {
@@ -442,11 +459,23 @@ abstract final class SmartAutofillEngine {
       final compBorder = <bool>[];
       final compHasPrior = <bool>[];
       final compArea = <int>[];
+      final compSumX = <int>[];
+      final compSumY = <int>[];
+      final compMinX = <int>[];
+      final compMinY = <int>[];
+      final compMaxX = <int>[];
+      final compMaxY = <int>[];
       final compStack = Int32List(pixels);
       for (var start = 0; start < pixels; start++) {
         if (boundary[start] >= 160 || comp[start] >= 0) continue;
         final id = compLabel.length;
         var area = 0;
+        var sumX = 0;
+        var sumY = 0;
+        var minX = width;
+        var minY = height;
+        var maxX = -1;
+        var maxY = -1;
         var label = -1;
         var border = false;
         var hasPrior = false;
@@ -468,6 +497,12 @@ abstract final class SmartAutofillEngine {
           }
           final x = pixel % width;
           final y = pixel ~/ width;
+          sumX += x;
+          sumY += y;
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
           void visit(int neighbour) {
             if (boundary[neighbour] < 160 && comp[neighbour] < 0) {
               comp[neighbour] = id;
@@ -484,6 +519,12 @@ abstract final class SmartAutofillEngine {
         compBorder.add(border);
         compHasPrior.add(hasPrior);
         compArea.add(area);
+        compSumX.add(sumX);
+        compSumY.add(sumY);
+        compMinX.add(minX);
+        compMinY.add(minY);
+        compMaxX.add(maxX);
+        compMaxY.add(maxY);
       }
       // Shared boundary length between areas separated by line pixels.
       final shared = <int, int>{};
@@ -540,6 +581,121 @@ abstract final class SmartAutofillEngine {
         return 1 + 0.15 * closeness;
       }
 
+      // Where the seeded parts sit in this frame: the anchors the
+      // reference order is checked against. Only seeded areas count,
+      // so an inherited area cannot move an anchor and drift the order.
+      final anchorArea = Int32List(labelCount);
+      final anchorSumX = Float64List(labelCount);
+      final anchorSumY = Float64List(labelCount);
+      final anchorMinX = Int32List(labelCount)..fillRange(0, labelCount, width);
+      final anchorMinY = Int32List(labelCount)
+        ..fillRange(0, labelCount, height);
+      final anchorMaxX = Int32List(labelCount)..fillRange(0, labelCount, -1);
+      final anchorMaxY = Int32List(labelCount)..fillRange(0, labelCount, -1);
+      for (var id = 0; id < compLabel.length; id++) {
+        final label = compLabel[id];
+        if (label <= 0 || label >= labelCount) continue;
+        anchorArea[label] += compArea[id];
+        anchorSumX[label] += compSumX[id];
+        anchorSumY[label] += compSumY[id];
+        if (compMinX[id] < anchorMinX[label]) {
+          anchorMinX[label] = compMinX[id];
+        }
+        if (compMinY[id] < anchorMinY[label]) {
+          anchorMinY[label] = compMinY[id];
+        }
+        if (compMaxX[id] > anchorMaxX[label]) {
+          anchorMaxX[label] = compMaxX[id];
+        }
+        if (compMaxY[id] > anchorMaxY[label]) {
+          anchorMaxY[label] = compMaxY[id];
+        }
+      }
+
+      // Order evidence for giving area [id] to [label]: how well the
+      // area sits where the reference setup puts that part relative
+      // to the seeded parts — below the face and above the clothes,
+      // say, or left of the nose. -1 (every relation reversed) to 1
+      // (every relation kept); 0 when the reference says nothing.
+      // Only relations the reference separates clearly are read, so
+      // parts side by side at the same height do not vote on height.
+      final centers = input.referenceCenters;
+      double orderScore(int id, int label) {
+        if (centers == null || label * 2 + 1 >= centers.length) return 0;
+        final refX = centers[label * 2];
+        final refY = centers[label * 2 + 1];
+        if (refX < 0 || refY < 0) return 0;
+        final cx = compSumX[id] / compArea[id] / width;
+        final cy = compSumY[id] / compArea[id] / height;
+        var votes = 0.0;
+        var count = 0;
+        for (var other = 1; other < labelCount; other++) {
+          if (other == label || anchorArea[other] == 0) continue;
+          if (other * 2 + 1 >= centers.length) continue;
+          final otherRefX = centers[other * 2];
+          final otherRefY = centers[other * 2 + 1];
+          if (otherRefX < 0 || otherRefY < 0) continue;
+          final anchorX = anchorSumX[other] / anchorArea[other] / width;
+          final anchorY = anchorSumY[other] / anchorArea[other] / height;
+          final refDy = refY - otherRefY;
+          if (refDy.abs() > 0.06) {
+            final dy = cy - anchorY;
+            votes += (dy * refDy.sign / math.max(refDy.abs(), 0.08)).clamp(
+              -1.0,
+              1.0,
+            );
+            count++;
+          }
+          final refDx = refX - otherRefX;
+          if (refDx.abs() > 0.06) {
+            final dx = cx - anchorX;
+            votes += (dx * refDx.sign / math.max(refDx.abs(), 0.08)).clamp(
+              -1.0,
+              1.0,
+            );
+            count++;
+          }
+        }
+        return count == 0 ? 0 : votes / count;
+      }
+
+      // Order is position evidence, so it moves a score more than the
+      // capped size-ratio bonus (at most +15%) can: a candidate whose
+      // place in the order is wrong cannot be rescued by its size,
+      // and clear adjacency (over ~35% stronger) still wins.
+      double orderFactor(int id, int label) => 1 + 0.35 * orderScore(id, label);
+
+      // Nesting evidence: the shared boundary length with the part
+      // that encloses [label] on the reference setup, when this area
+      // really is enclosed by it here — most of the area's boundary
+      // touches that part and the area sits inside its extent. An
+      // eye-shaped area inside the face is then the eye, not more
+      // face; a fragment merely beside the face is not enclosed and
+      // gets nothing.
+      final parents = input.expectedParents;
+      int enclosingLength(int id, int label) {
+        if (parents == null || label >= parents.length) return 0;
+        final parent = parents[label];
+        if (parent <= 0 || parent >= labelCount || parent == label) {
+          return 0;
+        }
+        if (anchorArea[parent] == 0) return 0;
+        if (compMinX[id] < anchorMinX[parent] - 2 ||
+            compMinY[id] < anchorMinY[parent] - 2 ||
+            compMaxX[id] > anchorMaxX[parent] + 2 ||
+            compMaxY[id] > anchorMaxY[parent] + 2) {
+          return 0;
+        }
+        var parentLength = 0;
+        var totalLength = 0;
+        for (final (other, length) in neighbours[id] ?? const <(int, int)>[]) {
+          totalLength += length;
+          if (compLabel[other] == parent) parentLength += length;
+        }
+        if (parentLength == 0 || totalLength == 0) return 0;
+        return parentLength * 100 >= totalLength * 65 ? parentLength : 0;
+      }
+
       // What the geodesic decision already made of each area. An area it
       // gave to a part keeps that part: adjacency length alone would hand
       // the far hair bundle to the skin below the longer fringe line.
@@ -557,7 +713,18 @@ abstract final class SmartAutofillEngine {
         var bestScore = (geodesicCounts[id * 64] ?? 0).toDouble();
         for (var label = 1; label < labelCount; label++) {
           final count = geodesicCounts[id * 64 + label] ?? 0;
-          final score = count * ratioFactor(id, label);
+          // An area enclosed by the part that encloses this label on
+          // the reference setup is that nested part, even when the
+          // geodesic walk handed it to the enclosing part; the order
+          // check keeps a fragment in the wrong place (a cheek ring
+          // below where the eye sits) with the enclosing part.
+          final nested = enclosingLength(id, label) > 0
+              ? compArea[id] * 1.1
+              : 0.0;
+          final score =
+              (count + nested) *
+              orderFactor(id, label) *
+              ratioFactor(id, label);
           if (score > bestScore) {
             bestScore = score;
             bestLabel = label;
@@ -578,6 +745,9 @@ abstract final class SmartAutofillEngine {
           var bestLabel = -1;
           var bestScore = 0.0;
           var backgroundLength = 0;
+          // Longest shared stretch per neighbouring label: the same
+          // part beside the area along several stretches counts once.
+          final beside = <int, int>{};
           for (final (other, length)
               in neighbours[id] ?? const <(int, int)>[]) {
             final otherLabel = compLabel[other];
@@ -587,14 +757,27 @@ abstract final class SmartAutofillEngine {
               // its outline; that alone must not claim it. Background
               // only wins when no part sits beside the area.
               if (length > backgroundLength) backgroundLength = length;
-            } else {
-              // Same part beside the area along several stretches counts
-              // once at its longest stretch, with the capped ratio bonus.
-              final score = length * ratioFactor(id, otherLabel);
-              if (score > bestScore) {
-                bestScore = score;
-                bestLabel = otherLabel;
-              }
+            } else if (length > (beside[otherLabel] ?? 0)) {
+              beside[otherLabel] = length;
+            }
+          }
+          for (var label = 1; label < labelCount; label++) {
+            // Adjacency first, then the order the parts sit in, then
+            // nesting (enclosed by its reference parent counts a
+            // little more than the same stretch beside that parent,
+            // so the eye inside the face is not more face), and the
+            // size ratio only as the capped bonus on top.
+            final enclosed = enclosingLength(id, label) * 1.1;
+            final evidence = math.max(
+              (beside[label] ?? 0).toDouble(),
+              enclosed,
+            );
+            if (evidence <= 0) continue;
+            final score =
+                evidence * orderFactor(id, label) * ratioFactor(id, label);
+            if (score > bestScore) {
+              bestScore = score;
+              bestLabel = label;
             }
           }
           if (bestLabel < 0 && backgroundLength > 0) bestLabel = 0;
@@ -679,6 +862,78 @@ abstract final class SmartAutofillEngine {
       estimatedBytes: estimatedBytes,
       settledStates: settledStates,
     );
+  }
+
+  /// Which label encloses which in a decided picture, for the
+  /// reference setup: label L is nested in label P when almost all of
+  /// L's border touches P, P is the larger area, and L sits inside
+  /// P's extent (an eye inside the face, a pupil inside the eye).
+  /// Parts merely beside each other — hair over face, a neck shadow
+  /// between face and clothes — touch several labels and get no
+  /// parent. Returns a parent label per label, -1 for none.
+  static Int32List measureParents(
+    Uint8List labels,
+    int width,
+    int height,
+    int labelCount,
+  ) {
+    final parents = Int32List(labelCount)..fillRange(0, labelCount, -1);
+    final area = Int32List(labelCount);
+    final minX = Int32List(labelCount)..fillRange(0, labelCount, width);
+    final minY = Int32List(labelCount)..fillRange(0, labelCount, height);
+    final maxX = Int32List(labelCount)..fillRange(0, labelCount, -1);
+    final maxY = Int32List(labelCount)..fillRange(0, labelCount, -1);
+    // Border contacts between different labels, keyed by the pair.
+    final contacts = <int, int>{};
+    for (var y = 0; y < height; y++) {
+      for (var x = 0; x < width; x++) {
+        final label = labels[y * width + x];
+        if (label >= labelCount) continue;
+        area[label]++;
+        if (x < minX[label]) minX[label] = x;
+        if (x > maxX[label]) maxX[label] = x;
+        if (y < minY[label]) minY[label] = y;
+        if (y > maxY[label]) maxY[label] = y;
+        void contact(int other) {
+          if (other == label || other >= labelCount) return;
+          final a = math.min(label, other);
+          final b = math.max(label, other);
+          final key = a * labelCount + b;
+          contacts[key] = (contacts[key] ?? 0) + 1;
+        }
+
+        if (x < width - 1) contact(labels[y * width + x + 1]);
+        if (y < height - 1) contact(labels[(y + 1) * width + x]);
+      }
+    }
+    for (var label = 1; label < labelCount; label++) {
+      if (area[label] == 0) continue;
+      var total = 0;
+      var bestParent = -1;
+      var bestContact = 0;
+      contacts.forEach((key, count) {
+        final a = key ~/ labelCount;
+        final b = key % labelCount;
+        if (a != label && b != label) return;
+        total += count;
+        final other = a == label ? b : a;
+        if (other > 0 && count > bestContact) {
+          bestContact = count;
+          bestParent = other;
+        }
+      });
+      if (bestParent < 0 || total == 0) continue;
+      if (bestContact * 100 < total * 70) continue;
+      if (area[bestParent] <= area[label]) continue;
+      if (minX[label] < minX[bestParent] - 1 ||
+          minY[label] < minY[bestParent] - 1 ||
+          maxX[label] > maxX[bestParent] + 1 ||
+          maxY[label] > maxY[bestParent] + 1) {
+        continue;
+      }
+      parents[label] = bestParent;
+    }
+    return parents;
   }
 
   /// Close small gaps in the combined line art. Skipped when the boundary

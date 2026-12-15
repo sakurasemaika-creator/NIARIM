@@ -202,6 +202,11 @@ class _SmartAutofillDialogState extends State<SmartAutofillDialog> {
       _analysisWidth,
       _analysisHeight,
     );
+    final seededParts = [
+      for (final partId in partIds)
+        _parts.firstWhere((part) => part.id == partId),
+    ];
+    final relations = smartAutofillReferenceRelations(seededParts);
     final result = await compute(
       (SmartAutofillInput input) => SmartAutofillEngine.decide(input),
       SmartAutofillInput(
@@ -211,6 +216,9 @@ class _SmartAutofillDialogState extends State<SmartAutofillDialog> {
         labelCount: partIds.length + 1,
         seeds: converted.seeds,
         dividers: converted.dividers,
+        expectedAreaRatios: smartAutofillExpectedAreaRatios(seededParts),
+        referenceCenters: relations.centers,
+        expectedParents: relations.parents,
       ),
     );
     if (!mounted || token != _previewToken) return;

@@ -207,6 +207,33 @@ Float32List smartAutofillExpectedAreaRatios(List<AutofillPart> parts) {
   return ratios;
 }
 
+/// The reference setup's part relations, indexed by label (0 =
+/// background): where each part sat (only the order between parts is
+/// read — above/below, left/right) and which part encloses which
+/// (an eye inside the face). Position evidence, ahead of the capped
+/// size-ratio bonus.
+({Float32List centers, Int32List parents}) smartAutofillReferenceRelations(
+  List<AutofillPart> parts,
+) {
+  final centers = Float32List((parts.length + 1) * 2)
+    ..fillRange(0, (parts.length + 1) * 2, -1);
+  final parents = Int32List(parts.length + 1)
+    ..fillRange(0, parts.length + 1, -1);
+  final labelOf = {for (var i = 0; i < parts.length; i++) parts[i].id: i + 1};
+  for (var i = 0; i < parts.length; i++) {
+    final part = parts[i];
+    if (part.referenceX != null && part.referenceY != null) {
+      centers[(i + 1) * 2] = part.referenceX!;
+      centers[(i + 1) * 2 + 1] = part.referenceY!;
+    }
+    final parent = part.referenceParentId;
+    if (parent != null && labelOf[parent] != null && labelOf[parent] != i + 1) {
+      parents[i + 1] = labelOf[parent]!;
+    }
+  }
+  return (centers: centers, parents: parents);
+}
+
 /// The combined boundary map of [referenceLayers] at the analysis size, and
 /// the preview picture of the same layers. The caller owns the image.
 Future<({ui.Image image, Uint8List boundary, int width, int height})>
@@ -431,6 +458,7 @@ Future<SmartAutofillRunReport> runSmartAutofill({
             boundaryData.height,
           );
         }
+        final relations = smartAutofillReferenceRelations(parts);
         final result = await compute(
           _decideInIsolate,
           SmartAutofillInput(
@@ -455,6 +483,8 @@ Future<SmartAutofillRunReport> runSmartAutofill({
             previousShiftX: shiftX,
             previousShiftY: shiftY,
             expectedAreaRatios: smartAutofillExpectedAreaRatios(parts),
+            referenceCenters: relations.centers,
+            expectedParents: relations.parents,
           ),
         );
         if (isAnchor) {

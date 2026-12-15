@@ -19,7 +19,9 @@ import '../../models/autofill_preset.dart';
 /// single part outline has to close on its own), and a leader line runs
 /// from the tap point to the part name beside the image. Which part an
 /// unseeded area belongs to follows position first — adjacency to the
-/// seeded areas and relative placement; the measured size ratio only
+/// seeded areas, the order the parts sit in (above/below, left/right),
+/// and nesting (which part encloses which, measured here); the
+/// measured size ratio only
 /// tips nearly-even cases, so a shadow that grows or shrinks between
 /// scenes stays on the side it sits.
 ///
@@ -58,9 +60,15 @@ class ReferenceImagePanel extends StatefulWidget {
   final void Function(AutofillPart part) onTapPart;
 
   /// Each placed part's measured share of the painted object, by part
-  /// id, reported after a repaint so the preset can store it as the
-  /// weak size-ratio clue.
-  final void Function(Map<String, double> ratios)? onAreaRatios;
+  /// id, and which part encloses which (an eye inside the face;
+  /// null when not nested), reported after a repaint so the preset
+  /// can store them as the size-ratio and nesting clues. The order
+  /// the parts sit in comes from the tap positions themselves.
+  final void Function(
+    Map<String, double> ratios,
+    Map<String, String?> parentIds,
+  )?
+  onAreaRatios;
 
   @override
   State<ReferenceImagePanel> createState() => _ReferenceImagePanelState();
@@ -207,10 +215,24 @@ class _ReferenceImagePanelState extends State<ReferenceImagePanel> {
         .skip(1)
         .fold<int>(0, (sum, area) => sum + area);
     if (objectArea > 0) {
-      widget.onAreaRatios?.call({
-        for (var i = 0; i < placed.length; i++)
-          placed[i].id: result.labelAreas[i + 1] / objectArea,
-      });
+      final parents = SmartAutofillEngine.measureParents(
+        result.labels,
+        width,
+        height,
+        placed.length + 1,
+      );
+      widget.onAreaRatios?.call(
+        {
+          for (var i = 0; i < placed.length; i++)
+            placed[i].id: result.labelAreas[i + 1] / objectArea,
+        },
+        {
+          for (var i = 0; i < placed.length; i++)
+            placed[i].id: parents[i + 1] > 0
+                ? placed[parents[i + 1] - 1].id
+                : null,
+        },
+      );
     }
     final pixels = Uint8List(width * height * 4);
     for (var i = 0; i < result.labels.length; i++) {

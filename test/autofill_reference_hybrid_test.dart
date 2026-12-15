@@ -26,6 +26,7 @@ void main() {
             referenceX: 0.5,
             referenceY: 0.3,
             referenceAreaRatio: 0.42,
+            referenceParentId: 'hair',
           ),
         ],
       );
@@ -34,12 +35,14 @@ void main() {
       expect(restored.parts.single.referenceX, 0.5);
       expect(restored.parts.single.referenceY, 0.3);
       expect(restored.parts.single.referenceAreaRatio, 0.42);
+      expect(restored.parts.single.referenceParentId, 'hair');
 
       final shared = AutofillPreset.fromJson(preset.toSharedJson());
       expect(shared.referenceImagePath, isNull);
       expect(shared.parts.single.referenceX, isNull);
       expect(shared.parts.single.referenceY, isNull);
       expect(shared.parts.single.referenceAreaRatio, isNull);
+      expect(shared.parts.single.referenceParentId, isNull);
       // The same preset received back still counts as already held.
       expect(preset.holdsSharedContentOf(shared), isTrue);
     });
@@ -214,6 +217,198 @@ void main() {
         ratios: Float32List.fromList([0, 0.05, 0.66]),
       );
       expect(middle(result), 1);
+    });
+  });
+
+  group('part order and nesting', () {
+    test('relations map tap order and enclosing part by label', () {
+      const parts = [
+        AutofillPart(
+          id: 'face',
+          name: '顔',
+          color: 0xFFFFD5B0,
+          referenceX: 0.5,
+          referenceY: 0.4,
+        ),
+        AutofillPart(
+          id: 'eye',
+          name: '目',
+          color: 0xFF000000,
+          referenceX: 0.5,
+          referenceY: 0.32,
+          referenceParentId: 'face',
+        ),
+      ];
+      final relations = smartAutofillReferenceRelations(parts);
+      expect(relations.centers[2], 0.5); // face x
+      expect(relations.centers[5], closeTo(0.32, 0.001)); // eye y
+      expect(relations.parents[2], 1); // eye inside face
+      expect(relations.parents[1], -1);
+    });
+
+    test('measureParents finds the eye inside the face only', () {
+      const width = 100;
+      const height = 100;
+      final labels = Uint8List(width * height);
+      void rect(int label, int x1, int y1, int x2, int y2) {
+        for (var y = y1; y <= y2; y++) {
+          for (var x = x1; x <= x2; x++) {
+            labels[y * width + x] = label;
+          }
+        }
+      }
+
+      rect(1, 20, 10, 80, 35); // hair above
+      rect(2, 20, 36, 80, 75); // face
+      rect(3, 40, 45, 60, 55); // eye inside the face
+      rect(4, 20, 76, 80, 95); // clothes below
+      final parents = SmartAutofillEngine.measureParents(
+        labels,
+        width,
+        height,
+        5,
+      );
+      expect(parents[3], 2, reason: 'eye nested in face');
+      expect(parents[1], -1, reason: 'hair is beside, not nested');
+      expect(parents[2], -1);
+      expect(parents[4], -1, reason: 'clothes below, not nested');
+    });
+
+    // Face box with an unseeded inner box, clothes below. With the
+    // nesting clue the inner box is the eye; without it, more face.
+    SmartAutofillResult nested({required bool withParents}) {
+      const width = 120;
+      const height = 140;
+      final boundary = Uint8List(width * height);
+      void rect(int x1, int y1, int x2, int y2) {
+        for (var x = x1; x <= x2; x++) {
+          boundary[y1 * width + x] = 255;
+          boundary[y2 * width + x] = 255;
+        }
+        for (var y = y1; y <= y2; y++) {
+          boundary[y * width + x1] = 255;
+          boundary[y * width + x2] = 255;
+        }
+      }
+
+      rect(20, 15, 100, 90); // face
+      rect(45, 35, 75, 55); // eye inside the face
+      rect(20, 90, 100, 130); // clothes
+      SmartAutofillSeed seed(int label, double x, double y) =>
+          SmartAutofillSeed(
+            label: label,
+            points: Float32List.fromList([x, y]),
+            radius: 1.5,
+          );
+      return SmartAutofillEngine.decide(
+        SmartAutofillInput(
+          width: width,
+          height: height,
+          boundary: boundary,
+          labelCount: 4,
+          seeds: [seed(1, 30, 25), seed(3, 60, 112)],
+          referenceCenters: Float32List.fromList([
+            -1, -1, // background
+            0.5, 0.38, // face
+            0.5, 0.32, // eye above the face centre
+            0.5, 0.8, // clothes
+          ]),
+          expectedParents: withParents
+              ? Int32List.fromList([-1, -1, 1, -1])
+              : null,
+        ),
+      );
+    }
+
+    test('an unseeded area enclosed by the face is the eye', () {
+      final result = nested(withParents: true);
+      expect(result.labels[45 * 120 + 60], 2, reason: 'eye');
+      expect(result.labels[25 * 120 + 60], 1, reason: 'face');
+      expect(result.labels[112 * 120 + 60], 3, reason: 'clothes');
+    });
+
+    test('without the nesting clue the inner area stays face', () {
+      final result = nested(withParents: false);
+      expect(result.labels[45 * 120 + 60], 1);
+    });
+
+    // A | M | B in a row with C above M. The reference order puts B
+    // above C and A below C, and M sits below C, so M belongs with A
+    // even though the size ratio favours B. Position (order) first,
+    // ratio only as the capped bonus.
+    SmartAutofillResult ordered({
+      required double seedAx,
+      required double seedBx,
+      required bool withCenters,
+    }) {
+      const width = 160;
+      const height = 140;
+      final boundary = Uint8List(width * height);
+      void hline(int y, int x1, int x2) {
+        for (var x = x1; x <= x2; x++) {
+          boundary[y * width + x] = 255;
+        }
+      }
+
+      void vline(int x, int y1, int y2) {
+        for (var y = y1; y <= y2; y++) {
+          boundary[y * width + x] = 255;
+        }
+      }
+
+      hline(60, 10, 130);
+      hline(110, 10, 130);
+      for (final x in [10, 50, 90, 130]) {
+        vline(x, 60, 110);
+      }
+      hline(20, 60, 80); // C above M, narrow so it does not claim M
+      vline(60, 20, 60);
+      vline(80, 20, 60);
+      SmartAutofillSeed seed(int label, double x, double y) =>
+          SmartAutofillSeed(
+            label: label,
+            points: Float32List.fromList([x, y]),
+            radius: 1.5,
+          );
+      return SmartAutofillEngine.decide(
+        SmartAutofillInput(
+          width: width,
+          height: height,
+          boundary: boundary,
+          labelCount: 4,
+          expectedAreaRatios: Float32List.fromList([0, 0.05, 0.66, 0]),
+          referenceCenters: withCenters
+              ? Float32List.fromList([
+                  -1, -1,
+                  0.19, 0.75, // A below C
+                  0.69, 0.2, // B above C
+                  0.44, 0.29, // C
+                ])
+              : null,
+          seeds: [seed(1, seedAx, 85), seed(2, seedBx, 85), seed(3, 70, 40)],
+        ),
+      );
+    }
+
+    int middle(SmartAutofillResult r) => r.labels[85 * 160 + 70];
+
+    test('order decides where adjacency is even and ratio disagrees', () {
+      expect(
+        middle(ordered(seedAx: 30, seedBx: 110, withCenters: false)),
+        2,
+        reason: 'ratio alone tips the even middle box to B',
+      );
+      expect(
+        middle(ordered(seedAx: 30, seedBx: 110, withCenters: true)),
+        1,
+        reason: 'M below C follows the order to A',
+      );
+    });
+
+    test('order never overrides clear adjacency', () {
+      // B seeded right beside M, A far away: M stays B however the
+      // order reads.
+      expect(middle(ordered(seedAx: 15, seedBx: 95, withCenters: true)), 2);
     });
   });
 
