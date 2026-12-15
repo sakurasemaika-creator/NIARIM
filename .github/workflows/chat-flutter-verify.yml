@@ -34,6 +34,7 @@ on:
       - 'test/tile_manager_test.dart'
       - 'test/models/brush_random_settings_test.dart'
       - 'test/models/brush_pressure_curve_test.dart'
+      - 'test/models/brush_surface_texture_test.dart'
       - 'test/models/brush_pressure_resolver_test.dart'
       - 'test/engine/drawing_engine_surface_texture_test.dart'
       - 'test/brush_settings_sheet_layout_test.dart'
@@ -48,6 +49,7 @@ on:
       - 'test/engine/brush_render_plan_test.dart'
       - 'test/engine/ruler_snap_toggle_test.dart'
       - 'test/engine/mosaic_filter_test.dart'
+  pull_request:
   pull_request:
   pull_request:
     branches: [dev_branch]
@@ -72,6 +74,7 @@ on:
       - 'test/engine/drawing_engine_surface_texture_test.dart'
       - 'test/models/brush_pressure_resolver_test.dart'
       - 'test/models/brush_pressure_curve_test.dart'
+      - 'test/models/brush_surface_texture_test.dart'
       - 'test/models/brush_random_settings_test.dart'
   workflow_dispatch:
 
@@ -109,6 +112,7 @@ jobs:
           flutter test test/models/mosaic_filter_def_contract_test.dart --reporter expanded
           flutter test test/services/brush_service_extension_presets_test.dart --reporter expanded
           flutter test test/models/brush_random_settings_test.dart --reporter expanded
+          flutter test test/models/brush_surface_texture_test.dart --reporter expanded
           flutter test test/models/brush_pressure_curve_test.dart --reporter expanded
           flutter test test/models/brush_pressure_resolver_test.dart --reporter expanded
           flutter test test/engine/drawing_engine_surface_texture_test.dart --reporter expanded
