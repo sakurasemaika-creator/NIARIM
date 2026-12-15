@@ -128,8 +128,11 @@ Ruler compositionGuideWithHandleAt(
   final newDraggedCorner =
       opposite + Offset(signX * newWidth, signY * newHeight);
   final newCenterLocal = (opposite + newDraggedCorner) / 2;
+  final worldCenterLocal = ruler.settings.flipHorizontal
+      ? Offset(-newCenterLocal.dx, newCenterLocal.dy)
+      : newCenterLocal;
   final newCenter =
-      ruler.position + _rotateGuideOffset(newCenterLocal, ruler.rotation);
+      ruler.position + _rotateGuideOffset(worldCenterLocal, ruler.rotation);
 
   return ruler.copyWith(
     position: newCenter,
