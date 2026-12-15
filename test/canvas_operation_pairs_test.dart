@@ -43,6 +43,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/app.dart';
 import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/engine/layer_compositor.dart';
+import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/engine/text_render.dart';
 import 'package:niarim/engine/undo_manager.dart' as app_undo;
 import 'package:niarim/models/layer.dart' as model;
@@ -219,6 +220,8 @@ class _Ctx {
   _Ctx(this.tester);
 
   final WidgetTester tester;
+  AppLocalizations get l10n =>
+      AppLocalizations.of(tester.element(find.byType(CanvasScreen)))!;
   late ProjectService service;
   late app_undo.UndoManager undo;
   late BrushService brushes;
