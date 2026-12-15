@@ -164,6 +164,12 @@ void main() {
       const ValueKey('autofill-reference-open-color-screen'),
     );
     expect(openButton, findsOneWidget);
+    // A little breathing room between the preview and the button.
+    final preview = tester.getRect(find.byType(ReferenceImagePanel));
+    expect(
+      tester.getRect(openButton).top - preview.bottom,
+      greaterThanOrEqualTo(12),
+    );
     await tester.ensureVisible(openButton);
     await tester.pumpAndSettle();
     await tester.tap(openButton);

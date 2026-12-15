@@ -1471,6 +1471,7 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
               onTapPart: (_) => _openReferenceColorScreen(),
               onAreaRatios: _onReferenceAreaRatios,
             ),
+          const SizedBox(height: 12),
           Wrap(
             spacing: 8,
             runSpacing: 4,
