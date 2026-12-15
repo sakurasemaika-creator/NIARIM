@@ -5676,11 +5676,13 @@ class _TimelineScreenState extends State<TimelineScreen> {
                 }
                 final rowContext = _sceneTabRowKeys[sceneId]?.currentContext;
                 if (rowContext == null) return;
-                Scrollable.ensureVisible(
-                  rowContext,
-                  alignment: 0.5,
-                  duration: const Duration(milliseconds: 120),
-                  curve: Curves.easeOut,
+                unawaited(
+                  Scrollable.ensureVisible(
+                    rowContext,
+                    alignment: 0.5,
+                    duration: const Duration(milliseconds: 120),
+                    curve: Curves.easeOut,
+                  ),
                 );
               });
             }),
