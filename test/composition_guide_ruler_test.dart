@@ -142,4 +142,33 @@ void main() {
     expect(rotated.settings.guideHeight, ruler.settings.guideHeight);
   });
 
+  test('mirrored golden guide corners keep the opposite physical corner fixed', () {
+    final height = 600 / kGoldenRatio;
+    final ruler = Ruler(
+      type: RulerType.goldenSpiral,
+      position: const Offset(500, 400),
+      settings: RulerSettings(
+        guideWidth: 600,
+        guideHeight: height,
+        flipHorizontal: true,
+      ),
+    );
+    final handles = compositionGuideHandlePositions(ruler);
+    final fixedCorner = handles['resizeBR']!;
+    final resized = compositionGuideWithHandleAt(
+      ruler,
+      'resizeTL',
+      Offset(1100, 400 - height / 2 - height * 1.5),
+    );
+
+    expect(resized.settings.guideWidth, closeTo(900, 1e-4));
+    expect(
+      resized.settings.guideWidth! / resized.settings.guideHeight!,
+      closeTo(kGoldenRatio, 1e-6),
+    );
+    final after = compositionGuideHandlePositions(resized);
+    expect((after['resizeBR']! - fixedCorner).distance, lessThan(1e-4));
+    expect(after['resizeTL']!.dx, closeTo(1100, 1e-4));
+  });
+
 }
