@@ -1307,6 +1307,72 @@ abstract class AppLocalizations {
   /// **'分割数'**
   String get rulerDivisions;
 
+  /// No description provided for @compositionGuideTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'構図ガイド'**
+  String get compositionGuideTitle;
+
+  /// No description provided for @compositionGuideGoldenSpiral.
+  ///
+  /// In ja, this message translates to:
+  /// **'黄金螺旋'**
+  String get compositionGuideGoldenSpiral;
+
+  /// No description provided for @compositionGuidePhiGrid.
+  ///
+  /// In ja, this message translates to:
+  /// **'黄金比グリッド'**
+  String get compositionGuidePhiGrid;
+
+  /// No description provided for @compositionGuideGoldenTriangles.
+  ///
+  /// In ja, this message translates to:
+  /// **'黄金三角形'**
+  String get compositionGuideGoldenTriangles;
+
+  /// No description provided for @compositionGuideRuleOfThirds.
+  ///
+  /// In ja, this message translates to:
+  /// **'三分割法'**
+  String get compositionGuideRuleOfThirds;
+
+  /// No description provided for @compositionGuideDiagonalMethod.
+  ///
+  /// In ja, this message translates to:
+  /// **'対角線構図'**
+  String get compositionGuideDiagonalMethod;
+
+  /// No description provided for @compositionGuideDynamicSymmetry.
+  ///
+  /// In ja, this message translates to:
+  /// **'ダイナミックシンメトリー'**
+  String get compositionGuideDynamicSymmetry;
+
+  /// No description provided for @compositionGuideRotate90.
+  ///
+  /// In ja, this message translates to:
+  /// **'90°回転'**
+  String get compositionGuideRotate90;
+
+  /// No description provided for @compositionGuideFlipHorizontal.
+  ///
+  /// In ja, this message translates to:
+  /// **'左右反転'**
+  String get compositionGuideFlipHorizontal;
+
+  /// No description provided for @compositionGuideHintLocked.
+  ///
+  /// In ja, this message translates to:
+  /// **'黄金比を固定。移動・回転・比率を保ったサイズ変更ができます。'**
+  String get compositionGuideHintLocked;
+
+  /// No description provided for @compositionGuideHintFree.
+  ///
+  /// In ja, this message translates to:
+  /// **'縦横比は自由。四隅を別々に動かして形を調整できます。'**
+  String get compositionGuideHintFree;
+
   /// No description provided for @transferScreenTitle.
   ///
   /// In ja, this message translates to:
@@ -16766,6 +16832,30 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'明るい帯が画面をゆっくり流れ、明るさがわずかに揺れます。同じフレームはいつも同じ見え方です。'**
   String get filterMonitorFlickerHint;
+
+  /// No description provided for @filterNameValue.
+  ///
+  /// In ja, this message translates to:
+  /// **'バリューフィルター'**
+  String get filterNameValue;
+
+  /// No description provided for @filterValueTargetColor.
+  ///
+  /// In ja, this message translates to:
+  /// **'基準色'**
+  String get filterValueTargetColor;
+
+  /// No description provided for @filterValueAmount.
+  ///
+  /// In ja, this message translates to:
+  /// **'適用量'**
+  String get filterValueAmount;
+
+  /// No description provided for @filterValueDescription.
+  ///
+  /// In ja, this message translates to:
+  /// **'色相と色味をできるだけ保ちながら、指定した基準色の明るさに揃えます。'**
+  String get filterValueDescription;
 
   /// No description provided for @filterFisheyeCanvasHint.
   ///

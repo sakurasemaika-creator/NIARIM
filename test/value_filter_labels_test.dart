@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:niarim/utils/value_filter_labels.dart';
+import 'package:niarim/l10n/app_localizations.dart';
 
 void main() {
   test('Value Filter name and controls are localized in all app languages', () {
@@ -18,25 +18,24 @@ void main() {
       ),
       'ko': (name: '밸류 필터', target: '기준 색상', amount: '적용량'),
       'zh': (name: '明度统一', target: '目标颜色', amount: '应用量'),
-      'zh_Hant': (name: '明度統一', target: '目標顏色', amount: '套用量'),
+      'zh-Hant': (name: '明度統一', target: '目標顏色', amount: '套用量'),
     };
 
-    for (final entry in expected.entries) {
-      final locale = entry.key;
-      final labels = entry.value;
-      expect(valueFilterName(locale), labels.name, reason: locale);
-      expect(valueFilterTargetLabel(locale), labels.target, reason: locale);
-      expect(valueFilterAmountLabel(locale), labels.amount, reason: locale);
-      expect(valueFilterDescription(locale), isNotEmpty, reason: locale);
-    }
-  });
-
-  test('regional and script locale names use the intended language labels', () {
-    expect(valueFilterTargetLabel('fr_CA'), valueFilterTargetLabel('fr'));
-    expect(valueFilterTargetLabel('zh_Hans'), valueFilterTargetLabel('zh'));
     expect(
-      valueFilterTargetLabel('zh_Hant'),
-      isNot(valueFilterTargetLabel('zh')),
+      AppLocalizations.supportedLocales.map((l) => l.toLanguageTag()).toSet(),
+      expected.keys.toSet(),
     );
+    for (final locale in AppLocalizations.supportedLocales) {
+      final l10n = lookupAppLocalizations(locale);
+      final labels = expected[locale.toLanguageTag()]!;
+      expect(l10n.filterNameValue, labels.name, reason: locale.toString());
+      expect(
+        l10n.filterValueTargetColor,
+        labels.target,
+        reason: locale.toString(),
+      );
+      expect(l10n.filterValueAmount, labels.amount, reason: locale.toString());
+      expect(l10n.filterValueDescription, isNotEmpty, reason: '$locale');
+    }
   });
 }

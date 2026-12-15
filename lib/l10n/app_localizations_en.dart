@@ -686,6 +686,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rulerDivisions => 'Divisions';
 
   @override
+  String get compositionGuideTitle => 'Composition guides';
+
+  @override
+  String get compositionGuideGoldenSpiral => 'Golden spiral';
+
+  @override
+  String get compositionGuidePhiGrid => 'Phi grid';
+
+  @override
+  String get compositionGuideGoldenTriangles => 'Golden triangles';
+
+  @override
+  String get compositionGuideRuleOfThirds => 'Rule of thirds';
+
+  @override
+  String get compositionGuideDiagonalMethod => 'Diagonal method';
+
+  @override
+  String get compositionGuideDynamicSymmetry => 'Dynamic symmetry';
+
+  @override
+  String get compositionGuideRotate90 => 'Rotate 90°';
+
+  @override
+  String get compositionGuideFlipHorizontal => 'Flip horizontally';
+
+  @override
+  String get compositionGuideHintLocked =>
+      'Golden ratio locked. Move, rotate and resize without distortion.';
+
+  @override
+  String get compositionGuideHintFree =>
+      'Free aspect ratio. Drag each corner to adjust width and height.';
+
+  @override
   String get transferScreenTitle => 'Transfer (.niatra)';
 
   @override
@@ -9722,6 +9757,19 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get filterMonitorFlickerHint =>
       'A bright band rolls slowly down the screen and the brightness flickers slightly. The same frame always looks the same.';
+
+  @override
+  String get filterNameValue => 'Value Filter';
+
+  @override
+  String get filterValueTargetColor => 'Target color';
+
+  @override
+  String get filterValueAmount => 'Amount';
+
+  @override
+  String get filterValueDescription =>
+      'Matches luminance to the target while preserving hue and color as far as the sRGB gamut allows.';
 
   @override
   String get filterFisheyeCanvasHint =>

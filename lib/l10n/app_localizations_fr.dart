@@ -701,6 +701,41 @@ class AppLocalizationsFr extends AppLocalizations {
   String get rulerDivisions => 'Divisions';
 
   @override
+  String get compositionGuideTitle => 'Guides de composition';
+
+  @override
+  String get compositionGuideGoldenSpiral => 'Spirale dorée';
+
+  @override
+  String get compositionGuidePhiGrid => 'Grille phi';
+
+  @override
+  String get compositionGuideGoldenTriangles => 'Triangles dorés';
+
+  @override
+  String get compositionGuideRuleOfThirds => 'Règle des tiers';
+
+  @override
+  String get compositionGuideDiagonalMethod => 'Méthode diagonale';
+
+  @override
+  String get compositionGuideDynamicSymmetry => 'Symétrie dynamique';
+
+  @override
+  String get compositionGuideRotate90 => 'Pivoter de 90°';
+
+  @override
+  String get compositionGuideFlipHorizontal => 'Retourner horizontalement';
+
+  @override
+  String get compositionGuideHintLocked =>
+      'Rapport doré verrouillé. Déplacez, pivotez et redimensionnez sans déformation.';
+
+  @override
+  String get compositionGuideHintFree =>
+      'Format libre. Faites glisser chaque coin pour ajuster largeur et hauteur.';
+
+  @override
   String get transferScreenTitle => 'Transfert (.niatra)';
 
   @override
@@ -9890,6 +9925,19 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get filterMonitorFlickerHint =>
       'Une bande lumineuse descend lentement sur l’écran et la luminosité vacille légèrement. Une même image a toujours le même aspect.';
+
+  @override
+  String get filterNameValue => 'Filtre de valeur';
+
+  @override
+  String get filterValueTargetColor => 'Couleur cible';
+
+  @override
+  String get filterValueAmount => 'Intensité';
+
+  @override
+  String get filterValueDescription =>
+      'Aligne la luminosité sur la cible en préservant autant que possible la couleur.';
 
   @override
   String get filterFisheyeCanvasHint =>

@@ -115,23 +115,62 @@ Future<void> copyClipsAndSeek(
   final stripCenter = tester.getCenter(
     find.byKey(const ValueKey('timelineFrameCell0')),
   );
+  // Scroll the strip either way until [finder] is built: seeking back to
+  // frame 0 after selecting clips further right needs the opposite drag
+  // (full-suite #1940 shard 3: ensureVisible found no cell 0).
+  Future<void> scrollUntilBuilt(Finder finder) async {
+    for (var i = 0; i < 8 && finder.evaluate().isEmpty; i++) {
+      await tester.dragFrom(stripCenter, const Offset(-400, 0));
+      await tester.pump();
+    }
+    for (var i = 0; i < 16 && finder.evaluate().isEmpty; i++) {
+      await tester.dragFrom(stripCenter, const Offset(400, 0));
+      await tester.pump();
+    }
+    expect(finder, findsWidgets);
+  }
+
+  var selected = 0;
   for (final clipId in clipIds) {
     final clipFinder = find.byKey(
       ValueKey('timelineClip-$clipId'),
       skipOffstage: false,
     );
-    for (var i = 0; i < 8 && clipFinder.evaluate().isEmpty; i++) {
-      await tester.dragFrom(stripCenter, const Offset(-400, 0));
-      await tester.pump();
-    }
+    await scrollUntilBuilt(clipFinder);
     await tester.ensureVisible(clipFinder);
     await tester.pump();
     final clip = find.byKey(ValueKey('timelineClip-$clipId'));
-    await tester.tapAt(tester.getCenter(clip));
-    await pumpRealAsync(tester, const Duration(milliseconds: 250));
+    selected++;
+    // A tap can land on the playhead line or a neighbouring cell instead
+    // of the clip, leaving nothing selected and the copy (then paste) a
+    // no-op (#1940 shard 3). Confirm the selection count and retry at
+    // other points of the clip until it registers.
+    for (var attempt = 0; attempt < 4; attempt++) {
+      final rect = tester.getRect(clip);
+      final point = switch (attempt) {
+        0 => rect.center,
+        1 => Offset(rect.left + rect.width / 4, rect.center.dy),
+        2 => Offset(rect.right - rect.width / 4, rect.center.dy),
+        _ => rect.center,
+      };
+      await tester.tapAt(point);
+      await pumpRealAsync(tester, const Duration(milliseconds: 250));
+      if (find
+          .text(timelineL10n(tester).timelineStackSelectedCount(selected))
+          .evaluate()
+          .isNotEmpty) {
+        break;
+      }
+      expect(attempt, lessThan(3), reason: 'clip $clipId never selected');
+    }
   }
   await tester.tap(find.byTooltip(timelineL10n(tester).commonCopy));
   await pumpRealAsync(tester, const Duration(milliseconds: 300));
+  expect(
+    find.text(timelineL10n(tester).timelineCopiedSnackbar),
+    findsOneWidget,
+    reason: 'copy must register before seeking to the paste target',
+  );
 
   // Move the playhead to the paste target (the frame strip builds its
   // cells lazily, so scroll it until the cell exists).
@@ -139,10 +178,7 @@ Future<void> copyClipsAndSeek(
     ValueKey('timelineFrameCell$targetFrame'),
     skipOffstage: false,
   );
-  for (var i = 0; i < 8 && cell.evaluate().isEmpty; i++) {
-    await tester.dragFrom(stripCenter, const Offset(-400, 0));
-    await tester.pump();
-  }
+  await scrollUntilBuilt(cell);
   await tester.ensureVisible(cell);
   await tester.pump();
   await tester.tap(cell);
@@ -324,7 +360,9 @@ void main() {
             ..sort((a, b) => a.startFrame.compareTo(b.startFrame));
       expect(pasted.map((c) => c.startFrame), [5, 12]);
       expect(pasted.map((c) => c.lengthFrames), [4, 4]);
-      expect(pasted.map((c) => c.trackRow), [0, 0]);
+      // The first pasted clip (5-9) would overlap the existing b (8-12)
+      // on row 0, so it moves to a free row; the second (12-16) fits.
+      expect(pasted.map((c) => c.trackRow), [1, 0]);
       expect(pasted[1].startFrame - pasted[0].startFrame, 7);
       expect(pasted.last.startFrame + pasted.last.lengthFrames, 16);
 

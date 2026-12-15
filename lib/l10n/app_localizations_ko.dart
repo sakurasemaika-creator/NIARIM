@@ -665,6 +665,41 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rulerDivisions => '분할 수';
 
   @override
+  String get compositionGuideTitle => '구도 가이드';
+
+  @override
+  String get compositionGuideGoldenSpiral => '황금 나선';
+
+  @override
+  String get compositionGuidePhiGrid => '황금비 그리드';
+
+  @override
+  String get compositionGuideGoldenTriangles => '황금 삼각형';
+
+  @override
+  String get compositionGuideRuleOfThirds => '삼분할 구도';
+
+  @override
+  String get compositionGuideDiagonalMethod => '대각선 구도';
+
+  @override
+  String get compositionGuideDynamicSymmetry => '다이내믹 대칭';
+
+  @override
+  String get compositionGuideRotate90 => '90° 회전';
+
+  @override
+  String get compositionGuideFlipHorizontal => '좌우 반전';
+
+  @override
+  String get compositionGuideHintLocked =>
+      '황금비 고정. 비율을 유지하며 이동, 회전, 크기 조절을 할 수 있습니다.';
+
+  @override
+  String get compositionGuideHintFree =>
+      '비율 자유. 각 모서리를 드래그해 너비와 높이를 조절할 수 있습니다.';
+
+  @override
   String get transferScreenTitle => '데이터 이전(.niatra)';
 
   @override
@@ -9353,6 +9388,18 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get filterMonitorFlickerHint =>
       '밝은 띠가 화면을 천천히 흘러가고 밝기가 살짝 흔들립니다. 같은 프레임은 항상 같은 모습입니다.';
+
+  @override
+  String get filterNameValue => '밸류 필터';
+
+  @override
+  String get filterValueTargetColor => '기준 색상';
+
+  @override
+  String get filterValueAmount => '적용량';
+
+  @override
+  String get filterValueDescription => '색상과 채도를 가능한 한 유지하면서 기준 색상의 밝기에 맞춥니다.';
 
   @override
   String get filterFisheyeCanvasHint =>

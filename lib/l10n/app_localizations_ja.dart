@@ -661,6 +661,39 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rulerDivisions => '分割数';
 
   @override
+  String get compositionGuideTitle => '構図ガイド';
+
+  @override
+  String get compositionGuideGoldenSpiral => '黄金螺旋';
+
+  @override
+  String get compositionGuidePhiGrid => '黄金比グリッド';
+
+  @override
+  String get compositionGuideGoldenTriangles => '黄金三角形';
+
+  @override
+  String get compositionGuideRuleOfThirds => '三分割法';
+
+  @override
+  String get compositionGuideDiagonalMethod => '対角線構図';
+
+  @override
+  String get compositionGuideDynamicSymmetry => 'ダイナミックシンメトリー';
+
+  @override
+  String get compositionGuideRotate90 => '90°回転';
+
+  @override
+  String get compositionGuideFlipHorizontal => '左右反転';
+
+  @override
+  String get compositionGuideHintLocked => '黄金比を固定。移動・回転・比率を保ったサイズ変更ができます。';
+
+  @override
+  String get compositionGuideHintFree => '縦横比は自由。四隅を別々に動かして形を調整できます。';
+
+  @override
   String get transferScreenTitle => '引き継ぎ（.niatra）';
 
   @override
@@ -9305,6 +9338,18 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get filterMonitorFlickerHint =>
       '明るい帯が画面をゆっくり流れ、明るさがわずかに揺れます。同じフレームはいつも同じ見え方です。';
+
+  @override
+  String get filterNameValue => 'バリューフィルター';
+
+  @override
+  String get filterValueTargetColor => '基準色';
+
+  @override
+  String get filterValueAmount => '適用量';
+
+  @override
+  String get filterValueDescription => '色相と色味をできるだけ保ちながら、指定した基準色の明るさに揃えます。';
 
   @override
   String get filterFisheyeCanvasHint => 'キャンバス上の＋で中心を、円の上の丸いつまみで半径を動かせます。';

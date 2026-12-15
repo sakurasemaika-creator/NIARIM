@@ -95,7 +95,7 @@ const Map<String, _Allowed> _allowed = {
     23,
     _builtInNames,
   ),
-  'lib/services/filter_service.dart': _Allowed.count(29, _builtInNames),
+  'lib/services/filter_service.dart': _Allowed.count(30, _builtInNames),
   'lib/models/custom_automation_builtin_presets.dart': _Allowed.count(
     20,
     _builtInNames,

@@ -702,6 +702,41 @@ class AppLocalizationsEs extends AppLocalizations {
   String get rulerDivisions => 'Divisiones';
 
   @override
+  String get compositionGuideTitle => 'Guías de composición';
+
+  @override
+  String get compositionGuideGoldenSpiral => 'Espiral áurea';
+
+  @override
+  String get compositionGuidePhiGrid => 'Cuadrícula phi';
+
+  @override
+  String get compositionGuideGoldenTriangles => 'Triángulos áureos';
+
+  @override
+  String get compositionGuideRuleOfThirds => 'Regla de los tercios';
+
+  @override
+  String get compositionGuideDiagonalMethod => 'Método diagonal';
+
+  @override
+  String get compositionGuideDynamicSymmetry => 'Simetría dinámica';
+
+  @override
+  String get compositionGuideRotate90 => 'Girar 90°';
+
+  @override
+  String get compositionGuideFlipHorizontal => 'Voltear horizontalmente';
+
+  @override
+  String get compositionGuideHintLocked =>
+      'Proporción áurea bloqueada. Mueve, gira y cambia el tamaño sin deformar.';
+
+  @override
+  String get compositionGuideHintFree =>
+      'Proporción libre. Arrastra cada esquina para ajustar ancho y alto.';
+
+  @override
   String get transferScreenTitle => 'Transferencia (.niatra)';
 
   @override
@@ -9882,6 +9917,19 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get filterMonitorFlickerHint =>
       'Una franja brillante baja lentamente por la pantalla y el brillo vacila un poco. El mismo fotograma siempre se ve igual.';
+
+  @override
+  String get filterNameValue => 'Filtro de valor';
+
+  @override
+  String get filterValueTargetColor => 'Color objetivo';
+
+  @override
+  String get filterValueAmount => 'Intensidad';
+
+  @override
+  String get filterValueDescription =>
+      'Iguala la luminosidad al objetivo conservando el color en la medida posible.';
 
   @override
   String get filterFisheyeCanvasHint =>

@@ -655,6 +655,39 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rulerDivisions => '分割数';
 
   @override
+  String get compositionGuideTitle => '构图辅助线';
+
+  @override
+  String get compositionGuideGoldenSpiral => '黄金螺旋';
+
+  @override
+  String get compositionGuidePhiGrid => '黄金比例网格';
+
+  @override
+  String get compositionGuideGoldenTriangles => '黄金三角形';
+
+  @override
+  String get compositionGuideRuleOfThirds => '三分法';
+
+  @override
+  String get compositionGuideDiagonalMethod => '对角线构图';
+
+  @override
+  String get compositionGuideDynamicSymmetry => '动态对称';
+
+  @override
+  String get compositionGuideRotate90 => '旋转90°';
+
+  @override
+  String get compositionGuideFlipHorizontal => '水平翻转';
+
+  @override
+  String get compositionGuideHintLocked => '锁定黄金比例，可移动、旋转并等比例调整大小。';
+
+  @override
+  String get compositionGuideHintFree => '自由比例，可分别拖动四角调整宽高。';
+
+  @override
   String get transferScreenTitle => '数据迁移（.niatra）';
 
   @override
@@ -9189,6 +9222,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get filterMonitorFlickerHint => '明亮的光带缓缓流过画面，亮度轻微闪动。同一帧的画面始终相同。';
 
   @override
+  String get filterNameValue => '明度统一';
+
+  @override
+  String get filterValueTargetColor => '目标颜色';
+
+  @override
+  String get filterValueAmount => '应用量';
+
+  @override
+  String get filterValueDescription => '尽可能保留色相和色彩，将相对亮度统一到目标值。';
+
+  @override
   String get filterFisheyeCanvasHint => '拖动画布上的＋可移动中心，拖动圆上的圆形手柄可改变半径。';
 
   @override
@@ -13258,6 +13303,39 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get rulerDivisions => '分割數';
+
+  @override
+  String get compositionGuideTitle => '構圖輔助線';
+
+  @override
+  String get compositionGuideGoldenSpiral => '黃金螺旋';
+
+  @override
+  String get compositionGuidePhiGrid => '黃金比例網格';
+
+  @override
+  String get compositionGuideGoldenTriangles => '黃金三角形';
+
+  @override
+  String get compositionGuideRuleOfThirds => '三分法';
+
+  @override
+  String get compositionGuideDiagonalMethod => '對角線構圖';
+
+  @override
+  String get compositionGuideDynamicSymmetry => '動態對稱';
+
+  @override
+  String get compositionGuideRotate90 => '旋轉90°';
+
+  @override
+  String get compositionGuideFlipHorizontal => '水平翻轉';
+
+  @override
+  String get compositionGuideHintLocked => '鎖定黃金比例，可移動、旋轉並等比例調整大小。';
+
+  @override
+  String get compositionGuideHintFree => '自由比例，可分別拖動四角調整寬高。';
 
   @override
   String get transferScreenTitle => '資料轉移（.niatra）';
@@ -21794,6 +21872,18 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get filterMonitorFlickerHint => '明亮的光帶緩緩流過畫面，亮度輕微閃動。同一影格的畫面始終相同。';
+
+  @override
+  String get filterNameValue => '明度統一';
+
+  @override
+  String get filterValueTargetColor => '目標顏色';
+
+  @override
+  String get filterValueAmount => '套用量';
+
+  @override
+  String get filterValueDescription => '盡可能保留色相與色彩，將相對亮度統一至目標值。';
 
   @override
   String get filterFisheyeCanvasHint => '拖曳畫布上的＋可移動中心，拖曳圓上的圓形控點可改變半徑。';
