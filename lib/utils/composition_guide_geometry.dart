@@ -234,7 +234,7 @@ Ruler _snapCompositionGuideResize(
     final aspect = (before.settings.guideWidth ?? 800) /
         (before.settings.guideHeight ?? 500);
     final ratioMatches =
-        newHeight > 0 && ((newWidth / newHeight) - aspect).abs() / aspect < 0.015;
+        newHeight > 0 && ((newWidth / newHeight) - aspect).abs() / aspect < 1e-6;
 
     if (!ratioMatches) {
       // With a golden-locked frame, only one page edge can normally be exact
