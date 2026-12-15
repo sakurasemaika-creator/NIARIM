@@ -43,6 +43,7 @@ import '../../widgets/info_icon_tooltip.dart';
 import '../../widgets/square_image_crop_dialog.dart';
 import '../../widgets/tone_preview_thumb.dart';
 import '../canvas/widgets/color_picker_panel.dart';
+import 'reference_image_panel.dart';
 import '../../config/font_fallback.dart';
 import '../../widgets/scrollable_sheet_body.dart';
 import '../../config/accent_text_theme.dart';
@@ -1378,6 +1379,7 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
                   fontSize: 11,
                 ),
               ),
+            _referenceSection(l10n),
             Expanded(child: _partListBody()),
           ],
         ),
@@ -1386,6 +1388,238 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
         tooltip: l10n.autofillPartAddDialogTitle,
         onPressed: _showAddPartDialog,
         child: const Icon(Icons.add),
+      ),
+    );
+  }
+
+  /// Reference line art setup: load a background-transparent drawing and
+  /// tap where each part is. The tapped area paints in the part colour and
+  /// a leader line runs to the part name beside the image. This is the
+  /// only setup change; canvas-mode UI is untouched.
+  Widget _referenceSection(AppLocalizations l10n) {
+    final path = _preset.referenceImagePath;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.autofillReferenceImageTitle,
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l10n.autofillReferenceImageHint,
+            style: TextStyle(
+              fontSize: 12,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 8),
+          if (path != null && File(path).existsSync())
+            ReferenceImagePanel(
+              imagePath: path,
+              parts: _preset.parts,
+              partName: (part) => part.displayName(l10n),
+              onTapImage: _onTapReferenceImage,
+              onTapPart: (part) => _showReferencePartDialog(
+                part: part,
+                x: part.referenceX!,
+                y: part.referenceY!,
+              ),
+            ),
+          Row(
+            children: [
+              OutlinedButton.icon(
+                key: const ValueKey('autofill-reference-load'),
+                onPressed: _pickReferenceImage,
+                icon: const Icon(Icons.image_outlined, size: 16),
+                label: Text(
+                  path == null
+                      ? l10n.autofillReferenceImageLoad
+                      : l10n.autofillReferenceImageChange,
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+              if (path != null)
+                TextButton(
+                  key: const ValueKey('autofill-reference-remove'),
+                  onPressed: () => _save(
+                    _preset.copyWith(
+                      referenceImagePath: null,
+                      parts: [
+                        for (final part in _preset.parts)
+                          part.copyWith(referenceX: null, referenceY: null),
+                      ],
+                    ),
+                  ),
+                  child: Text(
+                    l10n.autofillReferenceImageRemove,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _pickReferenceImage() async {
+    final l10n = AppLocalizations.of(context)!;
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.image,
+      withData: true,
+    );
+    if (result == null || result.files.isEmpty) return;
+    final picked = result.files.first;
+    final bytes =
+        picked.bytes ??
+        (picked.path == null ? null : await File(picked.path!).readAsBytes());
+    if (bytes == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.autofillEyedropperImageLoadFailedSnackbar),
+          ),
+        );
+      }
+      return;
+    }
+    final base = await appDocumentsDirectory();
+    final dir = Directory('${base.path}/niarim/autofill_reference');
+    if (!dir.existsSync()) dir.createSync(recursive: true);
+    final ext = (picked.extension ?? 'png').toLowerCase();
+    final path =
+        '${dir.path}/reference_${DateTime.now().microsecondsSinceEpoch}.$ext';
+    await File(path).writeAsBytes(bytes);
+    if (!mounted) return;
+    await _save(_preset.copyWith(referenceImagePath: path));
+  }
+
+  void _onTapReferenceImage(double x, double y) {
+    // Tapping near an already placed part edits that part; anywhere else
+    // starts a new part there.
+    for (final part in _preset.parts) {
+      if (part.referenceX == null || part.referenceY == null) continue;
+      final dx = part.referenceX! - x;
+      final dy = part.referenceY! - y;
+      if (dx * dx + dy * dy < 0.04 * 0.04) {
+        _showReferencePartDialog(part: part, x: x, y: y);
+        return;
+      }
+    }
+    _showReferencePartDialog(x: x, y: y);
+  }
+
+  /// Name and colour for the part tapped on the reference image. Saving
+  /// paints the enclosed area there in the chosen colour and puts the
+  /// name beside the image on a leader line.
+  void _showReferencePartDialog({
+    AutofillPart? part,
+    required double x,
+    required double y,
+  }) {
+    final l10n = AppLocalizations.of(context)!;
+    final nameController = TextEditingController(
+      text: part?.displayName(l10n) ?? '',
+    );
+    var color = Color(part?.color ?? 0xFFCCCCCC);
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) => AlertDialog(
+          title: Text(
+            part == null
+                ? l10n.autofillPartAddDialogTitle
+                : l10n.autofillPartDetailDialogTitle(part.displayName(l10n)),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                key: const ValueKey('autofill-reference-part-name'),
+                controller: nameController,
+                autofocus: part == null,
+                decoration: InputDecoration(
+                  labelText: l10n.autofillPartNameLabel,
+                ),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                key: const ValueKey('autofill-reference-part-color'),
+                onPressed: () => _showColorPickerFor(
+                  ctx,
+                  color,
+                  (c) => setS(() => color = c),
+                ),
+                icon: Container(
+                  width: 18,
+                  height: 18,
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Theme.of(ctx).colorScheme.outlineVariant,
+                    ),
+                  ),
+                ),
+                label: Text(
+                  l10n.autofillPartSelectColorButton,
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              key: const ValueKey('autofill-reference-part-save'),
+              onPressed: () async {
+                final name = nameController.text.trim();
+                if (name.isEmpty) return;
+                final uniqueName = uniqueNumberedName(name, [
+                  for (final p in _preset.parts)
+                    if (p.id != part?.id) ...[p.name, p.displayName(l10n)],
+                ]);
+                final parts = [
+                  for (final item in _preset.parts)
+                    item.id == part?.id
+                        ? item.copyWith(
+                            name: uniqueName,
+                            nameCustomized: true,
+                            color: color.toARGB32(),
+                            gradient: null,
+                            referenceX: x,
+                            referenceY: y,
+                          )
+                        : item,
+                  if (part == null)
+                    AutofillPart(
+                      id: 'part_${DateTime.now().microsecondsSinceEpoch}',
+                      name: uniqueName,
+                      nameCustomized: true,
+                      color: color.toARGB32(),
+                      referenceX: x,
+                      referenceY: y,
+                    ),
+                ];
+                Navigator.pop(ctx);
+                await _save(
+                  _preset.copyWith(parts: parts),
+                  changedPartId: part?.id,
+                );
+              },
+              child: Text(
+                part == null ? l10n.autofillPartAddButton : l10n.commonChange,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

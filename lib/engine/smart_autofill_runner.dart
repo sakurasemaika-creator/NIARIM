@@ -167,6 +167,34 @@ smartAutofillStrokesToEngine(
   return (seeds: seeds, dividers: dividers);
 }
 
+/// Weak prior seeds from where each part was tapped on the preset's
+/// reference line art. Position is the first clue for an unseeded part —
+/// which parts it sits beside and above/below — and no area-size ratio is
+/// consulted, so a shadow that changes size between scenes is not moved
+/// across by its size. Priced well above hand-placed seed strokes and the
+/// carried previous-frame decision, so real line art and explicit seeds
+/// always win; parts that already have a seed stroke get none.
+List<SmartAutofillSeed> smartAutofillReferenceSeeds(
+  List<AutofillPart> parts,
+  int analysisWidth,
+  int analysisHeight, {
+  Set<int> seededLabels = const {},
+}) => [
+  for (var i = 0; i < parts.length; i++)
+    if (parts[i].referenceX != null &&
+        parts[i].referenceY != null &&
+        !seededLabels.contains(i + 1))
+      SmartAutofillSeed(
+        label: i + 1,
+        points: Float32List.fromList([
+          parts[i].referenceX! * analysisWidth,
+          parts[i].referenceY! * analysisHeight,
+        ]),
+        radius: 1.5,
+        initialCost: 96,
+      ),
+];
+
 /// The combined boundary map of [referenceLayers] at the analysis size, and
 /// the preview picture of the same layers. The caller owns the image.
 Future<({ui.Image image, Uint8List boundary, int width, int height})>
@@ -398,7 +426,18 @@ Future<SmartAutofillRunReport> runSmartAutofill({
             height: boundaryData.height,
             boundary: boundaryData.boundary,
             labelCount: partIds.length + 1,
-            seeds: useSeeds ? converted.seeds : const [],
+            seeds: [
+              if (useSeeds) ...converted.seeds,
+              ...smartAutofillReferenceSeeds(
+                parts,
+                boundaryData.width,
+                boundaryData.height,
+                seededLabels: {
+                  if (useSeeds)
+                    for (final seed in converted.seeds) seed.label,
+                },
+              ),
+            ],
             dividers: converted.dividers,
             previousLabels: previous?.labels,
             previousShiftX: shiftX,

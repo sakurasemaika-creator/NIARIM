@@ -8,6 +8,12 @@ class AutofillPreset {
   final String name;
   final bool nameCustomized;
   final String? thumbnailPath;
+
+  /// Background-transparent reference line art used only while setting up
+  /// this preset: tapping it places each part (see
+  /// [AutofillPart.referenceX]). A path on this device only, like
+  /// [thumbnailPath]; never shared.
+  final String? referenceImagePath;
   final List<AutofillPart> parts;
   final bool isFavorite;
 
@@ -16,6 +22,7 @@ class AutofillPreset {
     required this.name,
     this.nameCustomized = false,
     this.thumbnailPath,
+    this.referenceImagePath,
     this.parts = const [],
     this.isFavorite = false,
   });
@@ -28,6 +35,7 @@ class AutofillPreset {
     String? name,
     bool? nameCustomized,
     Object? thumbnailPath = _sentinel,
+    Object? referenceImagePath = _sentinel,
     List<AutofillPart>? parts,
     bool? isFavorite,
   }) {
@@ -40,6 +48,9 @@ class AutofillPreset {
       thumbnailPath: thumbnailPath == _sentinel
           ? this.thumbnailPath
           : thumbnailPath as String?,
+      referenceImagePath: referenceImagePath == _sentinel
+          ? this.referenceImagePath
+          : referenceImagePath as String?,
       parts: parts ?? this.parts,
       isFavorite: isFavorite ?? this.isFavorite,
     );
@@ -65,6 +76,7 @@ class AutofillPreset {
     'name': name,
     if (nameCustomized) 'nameCustomized': true,
     'thumbnailPath': thumbnailPath,
+    if (referenceImagePath != null) 'referenceImagePath': referenceImagePath,
     'parts': parts.map((p) => p.toJson()).toList(),
     'isFavorite': isFavorite,
   };
@@ -73,8 +85,12 @@ class AutofillPreset {
   /// すべてのパーツを入れ、この端末の画像の場所とお気に入りは入れない。
   Map<String, dynamic> toSharedJson() => copyWith(
     thumbnailPath: null,
+    referenceImagePath: null,
     isFavorite: false,
-    parts: [for (final part in parts) part.copyWith(isFavorite: false)],
+    parts: [
+      for (final part in parts)
+        part.copyWith(isFavorite: false, referenceX: null, referenceY: null),
+    ],
   ).toJson();
 
   /// [other]が同じ名前と同じパーツ（パーツのIDも）を持つか。お気に入りと
@@ -95,7 +111,10 @@ class AutofillPreset {
     if (jsonEncode(head(this)) != jsonEncode(head(received))) return false;
     final ids = {for (final part in received.parts) part.id};
     String body(Iterable<AutofillPart> parts) => jsonEncode([
-      for (final part in parts) part.copyWith(isFavorite: false).toJson(),
+      for (final part in parts)
+        part
+            .copyWith(isFavorite: false, referenceX: null, referenceY: null)
+            .toJson(),
     ]);
     return body(parts.where((part) => ids.contains(part.id))) ==
         body(received.parts);
@@ -106,6 +125,7 @@ class AutofillPreset {
     name: j['name'] as String,
     nameCustomized: j['nameCustomized'] == true,
     thumbnailPath: j['thumbnailPath'] as String?,
+    referenceImagePath: j['referenceImagePath'] as String?,
     parts: (j['parts'] as List<dynamic>? ?? const [])
         .map((e) => AutofillPart.fromJson(e as Map<String, dynamic>))
         .toList(),
@@ -175,6 +195,14 @@ class AutofillPart {
 
   final bool isFavorite;
 
+  /// Where this part was tapped on the preset's reference line art, as
+  /// fractions (0..1) of that image. Null when not placed. The position is
+  /// the setup-time seed: it says which part sits where relative to the
+  /// others, and the reference preview paints the enclosed area there in
+  /// [color]. Device-local setup data, excluded from shared files.
+  final double? referenceX;
+  final double? referenceY;
+
   const AutofillPart({
     required this.id,
     required this.name,
@@ -197,6 +225,8 @@ class AutofillPart {
     this.lineGapFill = 50,
     this.joinOpenStrokes = false,
     this.isFavorite = false,
+    this.referenceX,
+    this.referenceY,
   });
 
   /// The opacity above which a line-art pixel stops the fill: 128 at the
@@ -227,6 +257,8 @@ class AutofillPart {
     double? lineGapFill,
     bool? joinOpenStrokes,
     bool? isFavorite,
+    Object? referenceX = _sentinel,
+    Object? referenceY = _sentinel,
   }) {
     return AutofillPart(
       id: id ?? this.id,
@@ -254,6 +286,12 @@ class AutofillPart {
       lineGapFill: lineGapFill ?? this.lineGapFill,
       joinOpenStrokes: joinOpenStrokes ?? this.joinOpenStrokes,
       isFavorite: isFavorite ?? this.isFavorite,
+      referenceX: identical(referenceX, _sentinel)
+          ? this.referenceX
+          : (referenceX as num?)?.toDouble().clamp(0.0, 1.0),
+      referenceY: identical(referenceY, _sentinel)
+          ? this.referenceY
+          : (referenceY as num?)?.toDouble().clamp(0.0, 1.0),
     );
   }
 
@@ -284,6 +322,8 @@ class AutofillPart {
     'lineGapFill': lineGapFill,
     if (joinOpenStrokes) 'joinOpenStrokes': true,
     'isFavorite': isFavorite,
+    if (referenceX != null) 'referenceX': referenceX,
+    if (referenceY != null) 'referenceY': referenceY,
   };
 
   factory AutofillPart.fromJson(Map<String, dynamic> j) => AutofillPart(
@@ -316,6 +356,8 @@ class AutofillPart {
     lineGapFill: (j['lineGapFill'] as num?)?.toDouble() ?? 50,
     joinOpenStrokes: j['joinOpenStrokes'] == true,
     isFavorite: j['isFavorite'] as bool? ?? false,
+    referenceX: (j['referenceX'] as num?)?.toDouble().clamp(0.0, 1.0),
+    referenceY: (j['referenceY'] as num?)?.toDouble().clamp(0.0, 1.0),
   );
 }
 

@@ -175,13 +175,16 @@ abstract final class SmartAutofillEngine {
     }
     if (input.joinGaps) _joinGaps(boundary, width, height);
 
-    // Entering a pixel costs 1 in the open and up to 256 through a solid
-    // line, so a label walks around a gap end rather than leaking through
-    // the line, and only crosses where there is no way around.
+    // Entering a pixel costs 1 in the open and up to about 1017 through a
+    // solid line, so a label walks around a gap end rather than leaking
+    // through the line, and only crosses where there is no way around.
+    // The crossing price must clearly beat the soft border prior below:
+    // an unseeded bundle split off by an internal line belongs to the
+    // part beside it, not to the background outside the outline.
     final enterCost = Int32List(pixels);
     for (var i = 0; i < pixels; i++) {
       final strength = boundary[i];
-      enterCost[i] = 1 + ((strength * strength) >> 8);
+      enterCost[i] = 1 + ((strength * strength) >> 6);
     }
 
     final bestLabel = Uint8List(pixels)..fillRange(0, pixels, 0xFF);
@@ -192,7 +195,7 @@ abstract final class SmartAutofillEngine {
 
     // Bucket queue (Dial): edge costs are integers up to ~384, so queued
     // distances stay within one bucket ring of the current distance.
-    const bucketCount = 1024;
+    const bucketCount = 2048;
     final bucketHeads = Int32List(bucketCount)..fillRange(0, bucketCount, -1);
     var entryPixel = Int32List(1 << 15);
     var entryLabel = Uint8List(1 << 15);
@@ -251,10 +254,15 @@ abstract final class SmartAutofillEngine {
 
     // Hand-placed seeds are hard evidence.
     final seedPixels = Uint8List(pixels);
+    final seedLabels = Uint8List(pixels)..fillRange(0, pixels, 0xFF);
     for (final seed in input.seeds) {
       if (seed.label < 0 || seed.label >= labelCount) continue;
       _forEachStrokePixel(width, height, seed.points, seed.radius, (pixel) {
         seedPixels[pixel] = 1;
+        seedLabels[pixel] =
+            seedLabels[pixel] == 0xFF || seedLabels[pixel] == seed.label
+            ? seed.label
+            : 0xFE; // conflicting seeds: keep the geodesic decision
         offer(pixel, seed.label, seed.initialCost);
       });
     }
@@ -280,18 +288,39 @@ abstract final class SmartAutofillEngine {
 
     // The canvas border is probably background, but a part may touch the
     // edge, so this is soft evidence too (an explicit background seed is
-    // hard). Solid line pixels on the border are not seeded.
+    // hard). Only pixels reachable from the border without crossing a
+    // solid line get the prior: the outside of a closed outline is
+    // background, while an unseeded area enclosed by internal lines
+    // belongs to the part beside it (position/adjacency first), not to
+    // the background leaking through the outline.
     const borderCost = 28;
+    final reachable = Uint8List(pixels);
+    final stack = Int32List(pixels);
+    var top = 0;
+    void reach(int pixel) {
+      if (reachable[pixel] == 0 && boundary[pixel] < 160) {
+        reachable[pixel] = 1;
+        stack[top++] = pixel;
+      }
+    }
+
     for (var x = 0; x < width; x++) {
-      if (boundary[x] < 200) offer(x, 0, borderCost);
-      final bottom = (height - 1) * width + x;
-      if (boundary[bottom] < 200) offer(bottom, 0, borderCost);
+      reach(x);
+      reach((height - 1) * width + x);
     }
     for (var y = 0; y < height; y++) {
-      final left = y * width;
-      if (boundary[left] < 200) offer(left, 0, borderCost);
-      final right = left + width - 1;
-      if (boundary[right] < 200) offer(right, 0, borderCost);
+      reach(y * width);
+      reach(y * width + width - 1);
+    }
+    while (top > 0) {
+      final pixel = stack[--top];
+      offer(pixel, 0, borderCost);
+      final x = pixel % width;
+      final y = pixel ~/ width;
+      if (x > 0) reach(pixel - 1);
+      if (x < width - 1) reach(pixel + 1);
+      if (y > 0) reach(pixel - width);
+      if (y < height - 1) reach(pixel + width);
     }
 
     var settledStates = 0;
@@ -390,12 +419,167 @@ abstract final class SmartAutofillEngine {
       if (confidence[i] < 72 && boundary[i] < 160) review[i] = 1;
     }
 
+    // Enclosed areas nobody seeded inherit from the part beside them.
+    // Internal lines (hair bundles, folds) split a part into enclosed
+    // areas; crossing two of them must not hand the far area to the
+    // background outside the outline. Adjacency — the longest shared
+    // boundary with a known area — decides, never an area-size ratio, so
+    // a shadow that changes size stays on the side it sits. Areas with
+    // conflicting seeds keep the geodesic decision above.
+    {
+      final comp = Int32List(pixels)..fillRange(0, pixels, -1);
+      final compLabel = <int>[];
+      final compBorder = <bool>[];
+      final compHasPrior = <bool>[];
+      final compStack = Int32List(pixels);
+      for (var start = 0; start < pixels; start++) {
+        if (boundary[start] >= 160 || comp[start] >= 0) continue;
+        final id = compLabel.length;
+        var label = -1;
+        var border = false;
+        var hasPrior = false;
+        var top = 0;
+        compStack[top++] = start;
+        comp[start] = id;
+        while (top > 0) {
+          final pixel = compStack[--top];
+          if (reachable[pixel] != 0) border = true;
+          if (previous != null &&
+              previous.length == pixels &&
+              previous[pixel] != 0) {
+            hasPrior = true;
+          }
+          final seedLabel = seedLabels[pixel];
+          if (seedLabel != 0xFF) {
+            label = label < 0 || label == seedLabel ? seedLabel : 0xFE;
+          }
+          final x = pixel % width;
+          final y = pixel ~/ width;
+          void visit(int neighbour) {
+            if (boundary[neighbour] < 160 && comp[neighbour] < 0) {
+              comp[neighbour] = id;
+              compStack[top++] = neighbour;
+            }
+          }
+
+          if (x > 0) visit(pixel - 1);
+          if (x < width - 1) visit(pixel + 1);
+          if (y > 0) visit(pixel - width);
+          if (y < height - 1) visit(pixel + width);
+        }
+        compLabel.add(border && label < 0 ? 0 : label);
+        compBorder.add(border);
+        compHasPrior.add(hasPrior);
+      }
+      // Shared boundary length between areas separated by line pixels.
+      final shared = <int, int>{};
+      for (var pixel = 0; pixel < pixels; pixel++) {
+        if (boundary[pixel] < 160) continue;
+        final x = pixel % width;
+        final y = pixel ~/ width;
+        final around = <int>{
+          if (x > 0 && comp[pixel - 1] >= 0) comp[pixel - 1],
+          if (x < width - 1 && comp[pixel + 1] >= 0) comp[pixel + 1],
+          if (y > 0 && comp[pixel - width] >= 0) comp[pixel - width],
+          if (y < height - 1 && comp[pixel + width] >= 0) comp[pixel + width],
+        }.toList();
+        for (var i = 0; i < around.length; i++) {
+          for (var j = i + 1; j < around.length; j++) {
+            final a = math.min(around[i], around[j]);
+            final b = math.max(around[i], around[j]);
+            final key = a * (compLabel.length + 1) + b;
+            shared[key] = (shared[key] ?? 0) + 1;
+          }
+        }
+      }
+      final neighbours = <int, List<(int, int)>>{};
+      shared.forEach((key, length) {
+        final a = key ~/ (compLabel.length + 1);
+        final b = key % (compLabel.length + 1);
+        neighbours.putIfAbsent(a, () => []).add((b, length));
+        neighbours.putIfAbsent(b, () => []).add((a, length));
+      });
+      // What the geodesic decision already made of each area. An area it
+      // gave to a part keeps that part: adjacency length alone would hand
+      // the far hair bundle to the skin below the longer fringe line.
+      // Inheritance only rescues areas the geodesic gave to background.
+      final geodesicCounts = <int, int>{};
+      for (var pixel = 0; pixel < pixels; pixel++) {
+        final id = comp[pixel];
+        if (id < 0) continue;
+        final key = id * 64 + labels[pixel];
+        geodesicCounts[key] = (geodesicCounts[key] ?? 0) + 1;
+      }
+      for (var id = 0; id < compLabel.length; id++) {
+        if (compLabel[id] >= 0 || compHasPrior[id]) continue;
+        var bestLabel = 0;
+        var bestCount = geodesicCounts[id * 64] ?? 0;
+        for (var label = 1; label < labelCount; label++) {
+          final count = geodesicCounts[id * 64 + label] ?? 0;
+          if (count > bestCount) {
+            bestCount = count;
+            bestLabel = label;
+          }
+        }
+        if (bestLabel != 0) compLabel[id] = bestLabel;
+      }
+      var progressed = true;
+      while (progressed) {
+        progressed = false;
+        for (var id = 0; id < compLabel.length; id++) {
+          // An area the previous frame already explains keeps that
+          // decision (it may hold several parts merged into one outline).
+          if (compLabel[id] >= 0 || compHasPrior[id]) continue;
+          var bestLabel = -1;
+          var bestLength = 0;
+          var backgroundLength = 0;
+          for (final (other, length)
+              in neighbours[id] ?? const <(int, int)>[]) {
+            final otherLabel = compLabel[other];
+            if (otherLabel < 0 || otherLabel == 0xFE) continue;
+            if (otherLabel == 0) {
+              // Every enclosed part area touches the background along
+              // its outline; that alone must not claim it. Background
+              // only wins when no part sits beside the area.
+              if (length > backgroundLength) backgroundLength = length;
+            } else if (length > bestLength) {
+              bestLength = length;
+              bestLabel = otherLabel;
+            }
+          }
+          if (bestLabel < 0 && backgroundLength > 0) bestLabel = 0;
+          if (bestLabel >= 0) {
+            compLabel[id] = bestLabel;
+            progressed = true;
+          }
+        }
+      }
+      for (var pixel = 0; pixel < pixels; pixel++) {
+        final id = comp[pixel];
+        if (id < 0) continue;
+        final label = compLabel[id];
+        if (label < 0 || label == 0xFE || label >= labelCount) continue;
+        if (labels[pixel] != label) {
+          labels[pixel] = label;
+          // Adjacency to a seeded part is evidence enough not to flag
+          // the whole area for review.
+          if (label != 0) seedPixels[pixel] = 1;
+        }
+      }
+      // Label areas follow the inherited decision.
+      labelAreas.fillRange(0, labelCount, 0);
+      for (var pixel = 0; pixel < pixels; pixel++) {
+        labelAreas[labels[pixel]]++;
+      }
+    }
+
     final regions = _regions(
       width,
       height,
       labels,
       margins,
       seedPixels,
+      boundary,
       previous,
       input.previousShiftX,
       input.previousShiftY,
@@ -528,6 +712,7 @@ abstract final class SmartAutofillEngine {
     Uint8List labels,
     Int32List margins,
     Uint8List seedPixels,
+    Uint8List boundary,
     Uint8List? previous,
     int shiftX,
     int shiftY,
@@ -536,7 +721,7 @@ abstract final class SmartAutofillEngine {
     final ids = Int32List(pixels)..fillRange(0, pixels, -1);
     final area = Int32List(pixels);
     final marginSum = Int32List(pixels);
-    final flags = Uint8List(pixels); // 1 seed, 2 prior, 4 border
+    final flags = Uint8List(pixels); // 1 seed, 2 prior, 4 border, 8 open
     final regionLabel = Uint8List(pixels);
     final stack = Int32List(pixels);
     var count = 0;
@@ -552,6 +737,7 @@ abstract final class SmartAutofillEngine {
         area[count]++;
         marginSum[count] += margins[pixel];
         if (seedPixels[pixel] != 0) flags[count] |= 1;
+        if (boundary[pixel] < 160) flags[count] |= 8;
         final x = pixel % width;
         final y = pixel ~/ width;
         if (x == 0 || y == 0 || x == width - 1 || y == height - 1) {
@@ -568,21 +754,31 @@ abstract final class SmartAutofillEngine {
             flags[count] |= 2;
           }
         }
-        if (x > 0 && ids[pixel - 1] < 0 && labels[pixel - 1] == label) {
+        if (x > 0 &&
+            ids[pixel - 1] < 0 &&
+            labels[pixel - 1] == label &&
+            (boundary[pixel - 1] >= 160) == (boundary[pixel] >= 160)) {
           ids[pixel - 1] = count;
           stack[top++] = pixel - 1;
         }
-        if (x < width - 1 && ids[pixel + 1] < 0 && labels[pixel + 1] == label) {
+        if (x < width - 1 &&
+            ids[pixel + 1] < 0 &&
+            labels[pixel + 1] == label &&
+            (boundary[pixel + 1] >= 160) == (boundary[pixel] >= 160)) {
           ids[pixel + 1] = count;
           stack[top++] = pixel + 1;
         }
-        if (y > 0 && ids[pixel - width] < 0 && labels[pixel - width] == label) {
+        if (y > 0 &&
+            ids[pixel - width] < 0 &&
+            labels[pixel - width] == label &&
+            (boundary[pixel - width] >= 160) == (boundary[pixel] >= 160)) {
           ids[pixel - width] = count;
           stack[top++] = pixel - width;
         }
         if (y < height - 1 &&
             ids[pixel + width] < 0 &&
-            labels[pixel + width] == label) {
+            labels[pixel + width] == label &&
+            (boundary[pixel + width] >= 160) == (boundary[pixel] >= 160)) {
           ids[pixel + width] = count;
           stack[top++] = pixel + width;
         }
@@ -592,7 +788,7 @@ abstract final class SmartAutofillEngine {
     final reviewRegion = Uint8List(count);
     final notableArea = math.max(24, pixels ~/ 2000);
     for (var region = 0; region < count; region++) {
-      if (area[region] < notableArea) continue;
+      if (area[region] < notableArea || flags[region] & 8 == 0) continue;
       final averageMargin = marginSum[region] / area[region];
       final hasEvidence = flags[region] & 3 != 0;
       // A sizeable region nobody seeded and the previous frame does not
