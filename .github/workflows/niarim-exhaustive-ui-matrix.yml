@@ -7,6 +7,7 @@ on:
       - ".github/workflows/niarim-exhaustive-ui-matrix.yml"
       - "tool/run_operation_pair_matrix.py"
       - "test/*_operation_pairs_test.dart"
+      - "test/timeline_paste_clip_length_test.dart"
       - "test/remaining_b_combos_test.dart"
       - "test/reaudit_b_combos_test.dart"
       - "test/remaining_c_combinations_test.dart"
