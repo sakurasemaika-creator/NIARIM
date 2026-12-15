@@ -56,6 +56,7 @@ void main() {
       FilterKind.retroAnime,
       FilterKind.crt,
       FilterKind.colorAdjust,
+      FilterKind.value,
       FilterKind.threshold,
       FilterKind.fisheye,
       FilterKind.chromaticAberration,
@@ -104,6 +105,7 @@ void main() {
         caSaturation: 30,
         caBrightness: 20,
         caContrast: 25,
+        valueFilterColor: 0xFFFFD080,
         thresholdValue: 110,
         lensCenterOffsetX: 0.5,
         lensCenterOffsetY: -0.5,
@@ -140,6 +142,45 @@ void main() {
       );
     }
   }, timeout: const Timeout(Duration(seconds: 120)));
+
+  test('value filter respects strength and preserves premultiplied alpha', () {
+    final source = Uint8List.fromList([
+      // Half-transparent colour (premultiplied RGB).
+      64, 32, 16, 128,
+      // Opaque colour.
+      30, 50, 70, 255,
+      // Fully transparent pixels must remain completely clear.
+      0, 0, 0, 0,
+    ]);
+
+    final identity = applyValueFilter(
+      source,
+      targetColor: 0xFFFFA040,
+      amount: 0,
+    );
+    expect(identity, orderedEquals(source), reason: 'zero strength is identity');
+
+    final changed = applyValueFilter(
+      source,
+      targetColor: 0xFFFFA040,
+      amount: 100,
+    );
+    expect(changed, hasLength(source.length));
+    expect(_differs(source, changed), isTrue, reason: 'the target value is applied');
+    for (var i = 3; i < source.length; i += 4) {
+      expect(changed[i], source[i], reason: 'alpha at pixel ${i ~/ 4} is unchanged');
+    }
+    expect(
+      changed.sublist(8, 12),
+      [0, 0, 0, 0],
+      reason: 'transparent RGB remains zero',
+    );
+    for (var i = 0; i < changed.length; i += 4) {
+      expect(changed[i], lessThanOrEqualTo(changed[i + 3]));
+      expect(changed[i + 1], lessThanOrEqualTo(changed[i + 3]));
+      expect(changed[i + 2], lessThanOrEqualTo(changed[i + 3]));
+    }
+  });
 
   test('tone curve and hologram preset tables cover every preset', () {
     const tonePresets = <ToneCurvePreset>[
