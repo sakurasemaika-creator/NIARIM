@@ -4648,5 +4648,7 @@
   "brushRandomPositionYLabel": "세로 위치 흔들림",
   "brushRandomHueJitterLabel": "색조 흔들림",
   "brushRandomSaturationJitterLabel": "채도 흔들림",
-  "brushRandomBrightnessJitterLabel": "밝기 흔들림"
+  "brushRandomBrightnessJitterLabel": "밝기 흔들림",
+  "brushPressureResponseCurveLabel": "필압 반응 곡선",
+  "brushPressureResponseCurveHint": "가운데 세 점을 드래그해 필압에 따른 브러시 반응을 조절하세요."
 }
