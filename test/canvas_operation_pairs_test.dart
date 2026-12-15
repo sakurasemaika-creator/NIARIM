@@ -2376,9 +2376,7 @@ void main() {
           c.problem('the timeline did not open');
           return;
         }
-        await c.tester.tap(
-          find.byTooltip(backTooltip).first,
-        );
+        await c.tester.tap(find.byTooltip(backTooltip).first);
         await settle(c, 10);
       },
       check: (c, b, a) {
