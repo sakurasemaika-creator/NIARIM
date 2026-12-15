@@ -10881,6 +10881,10 @@ abstract class AppLocalizations {
   /// **'貼り付け先が既存のクリップと重なっています。どのように配置しますか？'**
   String get timelineClipOverlapDialogBody;
 
+  /// In en, this message translates to:
+  /// **'localized scene length warning'**
+  String get timelineClipPasteTooLong;
+
   /// No description provided for @timelineClipOverlapPlaceBefore.
   ///
   /// In ja, this message translates to:
