@@ -398,6 +398,10 @@ void main() {
       });
 
       await pumpPostFixture(tester);
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 40)),
+      );
+      await tester.pumpAndSettle();
       final l10n = lookupAppLocalizations(const Locale('ja'));
       expect(find.text(l10n.communityPostStatusPendingRestored), findsOneWidget);
       final prefs = await SharedPreferences.getInstance();
@@ -446,6 +450,10 @@ void main() {
       });
 
       await pumpPostFixture(tester);
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 40)),
+      );
+      await tester.pumpAndSettle();
       final l10n = lookupAppLocalizations(const Locale('ja'));
       expect(
         find.text(l10n.communityPostStatusPendingRestored),
