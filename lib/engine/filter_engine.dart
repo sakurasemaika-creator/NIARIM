@@ -753,7 +753,7 @@ Uint8List applyValueFilter(
   required int targetColor,
   double amount = 100,
 }) {
-  final mix = (amount / 100).clamp(0.0, 1.0);
+  final mix = (amount / 100).clamp(0.0, 1.0).toDouble();
   if (mix <= 0) return Uint8List.fromList(premultipliedRgba);
   final targetR = _valueSrgbToLinear((targetColor >> 16) & 0xFF);
   final targetG = _valueSrgbToLinear((targetColor >> 8) & 0xFF);
@@ -782,10 +782,10 @@ Uint8List applyValueFilter(
           chromaScale = math.min(chromaScale, targetY / -delta);
         }
       }
-      chromaScale = chromaScale.clamp(0.0, 1.0);
-      final mappedR = (targetY + dr * chromaScale).clamp(0.0, 1.0);
-      final mappedG = (targetY + dg * chromaScale).clamp(0.0, 1.0);
-      final mappedB = (targetY + db * chromaScale).clamp(0.0, 1.0);
+      chromaScale = chromaScale.clamp(0.0, 1.0).toDouble();
+      final mappedR = (targetY + dr * chromaScale).clamp(0.0, 1.0).toDouble();
+      final mappedG = (targetY + dg * chromaScale).clamp(0.0, 1.0).toDouble();
+      final mappedB = (targetY + db * chromaScale).clamp(0.0, 1.0).toDouble();
       out[i] = _valueLinearToSrgb(r + (mappedR - r) * mix);
       out[i + 1] = _valueLinearToSrgb(g + (mappedG - g) * mix);
       out[i + 2] = _valueLinearToSrgb(b + (mappedB - b) * mix);
@@ -806,7 +806,7 @@ int _valueLinearToSrgb(double channel) {
   final encoded = value <= 0.0031308
       ? 12.92 * value
       : 1.055 * math.pow(value, 1 / 2.4) - 0.055;
-  return (encoded * 255).round().clamp(0, 255);
+  return (encoded * 255).round().clamp(0, 255).toInt();
 }
 
 class FilterEngine {
