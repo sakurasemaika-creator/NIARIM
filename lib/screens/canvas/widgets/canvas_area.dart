@@ -5564,6 +5564,9 @@ class CanvasAreaState extends State<CanvasArea> {
 
   /// ハンドルをドラッグした結果の新しいRulerを計算する。
   Ruler _rulerWithHandleAt(Ruler r, String handleId, Offset canvasPos) {
+    if (r.type.isCompositionGuide) {
+      return compositionGuideWithHandleAt(r, handleId, canvasPos);
+    }
     switch (handleId) {
       case 'move':
         return r.copyWith(position: canvasPos);
@@ -5614,9 +5617,6 @@ class CanvasAreaState extends State<CanvasArea> {
           rotation: (canvasPos - r.position).direction + math.pi / 2,
         );
       default:
-        if (r.type.isCompositionGuide) {
-          return compositionGuideWithHandleAt(r, handleId, canvasPos);
-        }
         return r;
     }
   }
