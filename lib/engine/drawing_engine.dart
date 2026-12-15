@@ -967,7 +967,13 @@ class DrawingEngine {
           ? Brush.clampLateralRepeatCount(brush.lateralRepeatCount)
           : 1,
       start: start,
-      startDab: _PixelDab(pressure: point.pressure, strokeLength: 0),
+      startDab: _PixelDab(
+        pressure: point.pressure,
+        strokeLength: 0,
+        tiltX: point.tiltX,
+        tiltY: point.tiltY,
+        speed: point.speed,
+      ),
       newTracer: (at, dab) => PixelLineTracer<_PixelDab>(
         at,
         dab,
@@ -994,6 +1000,9 @@ class DrawingEngine {
     _PixelDab dabAt(double t) => _PixelDab(
       pressure: from.pressure + (to.pressure - from.pressure) * t,
       strokeLength: base + distance * t,
+      tiltX: from.tiltX + (to.tiltX - from.tiltX) * t,
+      tiltY: from.tiltY + (to.tiltY - from.tiltY) * t,
+      speed: from.speed + (to.speed - from.speed) * t,
     );
     final end = ui.Offset(to.x, to.y);
     if (stroke.repeat == 1) {
@@ -1223,6 +1232,7 @@ class DrawingEngine {
     if (drawn == null || count <= 0) return 0;
     // 位置（とその点があるか）が最初に変わった点。
     final shorter = math.min(drawn.length, chain.length);
+    final dynamics = currentBrush!.dynamicsSettings;
     var changed = math.max(0, from - _PixelLog.maxSpan);
     while (changed < shorter && drawn[changed] == chain[changed]) {
       changed++;
@@ -1234,9 +1244,17 @@ class DrawingEngine {
       final k = from + i;
       if (exact) {
         final a = drawn.dataAt(k), b = chain.dataAt(k);
+        final tiltChanged =
+            (dynamics.tiltSizeStrength != 0 || dynamics.tiltOpacityStrength != 0) &&
+            (a.tiltX != b.tiltX || a.tiltY != b.tiltY);
+        final speedChanged =
+            (dynamics.speedSizeStrength != 0 || dynamics.speedOpacityStrength != 0) &&
+            a.speed != b.speed;
         if (k + _exactSpan >= changed ||
             a.pressure != b.pressure ||
-            a.strokeLength != b.strokeLength) {
+            a.strokeLength != b.strokeLength ||
+            tiltChanged ||
+            speedChanged) {
           return i;
         }
         continue;
@@ -1260,6 +1278,13 @@ class DrawingEngine {
     if (isEraser) return false;
     final pressure = _resolvePressure(brush, 1.0);
     if (pressure.mixingMode != BrushMixingMode.watercolor) return false;
+    final dynamics = brush.dynamicsSettings;
+    if (dynamics.tiltSizeStrength != 0 ||
+        dynamics.tiltOpacityStrength != 0 ||
+        dynamics.speedSizeStrength != 0 ||
+        dynamics.speedOpacityStrength != 0) {
+      return true;
+    }
     if (brush.fadeMode != FadeMode.off ||
         brush.shapeTaperMode != FadeMode.off ||
         brush.strokeDecay ||
@@ -1283,6 +1308,15 @@ class DrawingEngine {
             brush.strokeDecay ||
             _outlineAccent != null) &&
         a.strokeLength != b.strokeLength) {
+      return false;
+    }
+    final dynamics = brush.dynamicsSettings;
+    if ((dynamics.tiltSizeStrength != 0 || dynamics.tiltOpacityStrength != 0) &&
+        (a.tiltX != b.tiltX || a.tiltY != b.tiltY)) {
+      return false;
+    }
+    if ((dynamics.speedSizeStrength != 0 || dynamics.speedOpacityStrength != 0) &&
+        a.speed != b.speed) {
       return false;
     }
     if (a.pressure == b.pressure) return true;
@@ -1352,9 +1386,10 @@ class DrawingEngine {
         p.x + centre,
         p.y + centre,
         dab.pressure,
-        0,
-        0,
+        dab.tiltX,
+        dab.tiltY,
         layerId,
+        speed: dab.speed,
         strokeLengthOverride: dab.strokeLength,
         pixelShape: (fill, outer) {
           // 描き直しを決めるときに作った形、前に同じ点に作った形（見る範囲の
@@ -3498,8 +3533,17 @@ class _CoverageTiles {
 class _PixelDab {
   final double pressure;
   final double strokeLength;
+  final double tiltX;
+  final double tiltY;
+  final double speed;
 
-  const _PixelDab({required this.pressure, required this.strokeLength});
+  const _PixelDab({
+    required this.pressure,
+    required this.strokeLength,
+    this.tiltX = 0,
+    this.tiltY = 0,
+    this.speed = 0,
+  });
 }
 
 /// ピクセルモードの格子に置くブラシの描き方：丸いペン先の線（太さが一定の

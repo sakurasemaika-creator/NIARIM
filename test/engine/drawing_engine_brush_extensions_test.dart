@@ -112,6 +112,25 @@ void main() {
   });
 
 
+  test('pixel-mode dabs retain drawing-speed dynamics', () {
+    final neutral = brush().copyWith(size: 12, spacing: 1, pixelMode: true);
+    final responsive = neutral.copyWith(
+      dynamicsSettings: const BrushDynamicsSettings(speedSizeStrength: 100),
+    );
+    final a = engineFor(neutral);
+    final b = engineFor(responsive);
+    const start = StrokePoint(x: 20, y: 64, speed: 0);
+    const finish = StrokePoint(x: 108, y: 64, speed: 1800);
+    a.beginStroke(start, 'layer');
+    a.continueStroke(finish, 'layer');
+    a.endStroke();
+    b.beginStroke(start, 'layer');
+    b.continueStroke(finish, 'layer');
+    b.endStroke();
+    expect(pixel(a, 100, 55)[3], 0);
+    expect(pixel(b, 100, 55)[3], greaterThan(0));
+  });
+
   test('lateral repeat rasterizes symmetric normal-space columns', () {
     final engine = engineFor(brush(lateral: true, count: 3, lateralSpacing: 1));
     engine.beginStroke(
