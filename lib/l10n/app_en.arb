@@ -2444,6 +2444,7 @@
   "timelineClipSelectDoneButton": "Done",
   "timelineClipOverlapDialogTitle": "Overlaps an existing clip",
   "timelineClipOverlapDialogBody": "The paste target overlaps an existing clip. How would you like to place it?",
+  "timelineClipPasteTooLong": "These clips do not fit within the target scene. Lengthen the scene before pasting them.",
   "timelineClipOverlapPlaceBefore": "Place before",
   "timelineClipOverlapPlaceAfter": "Place after",
   "timelineClipOverlapPlaceNewRow": "Overlap it (add a new row)",
