@@ -27,5 +27,5 @@ String compositionGuideFlipTooltip(AppLocalizations l10n) =>
 /// 操作時に縦横比が固定されるかを、定規パネル内に短く表示する。
 String compositionGuideTransformHint(AppLocalizations l10n, RulerType type) =>
     compositionGuideLocksGoldenAspect(type)
-        ? l10n.compositionGuideHintLocked
-        : l10n.compositionGuideHintFree;
+    ? l10n.compositionGuideHintLocked
+    : l10n.compositionGuideHintFree;
