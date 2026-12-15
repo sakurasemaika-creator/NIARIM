@@ -186,6 +186,27 @@ void main() {
         );
         expect(sample.hitTestable(), findsOneWidget);
 
+        // 筆圧ONではブラシ専用の反応カーブをドラッグ編集でき、
+        // 上部の固定プレビューにも編集中の値が渡る。
+        if (pressure) {
+          final curve = find.byKey(
+            const ValueKey('brush-pressure-response-curve'),
+          );
+          await tester.ensureVisible(curve);
+          await tester.pumpAndSettle();
+          await tester.drag(curve, const Offset(0, -20));
+          await tester.pumpAndSettle();
+          expect(
+            tester
+                .widget<StrokeSamplePreview>(sample)
+                .brush!
+                .pressureCurve
+                .values[2],
+            isNot(0.5),
+          );
+          expect(sample.hitTestable(), findsOneWidget);
+        }
+
         // 入り抜きはチップ：カスタムを選ぶと距離のスライダーが出る。
         final custom = find.byKey(const Key('brush-fade-custom'));
         await tester.ensureVisible(custom);
