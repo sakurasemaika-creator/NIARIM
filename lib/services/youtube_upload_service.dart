@@ -61,6 +61,14 @@ class YoutubeUploadService {
 
   static const int defaultChunkSize = 8 * 1024 * 1024;
 
+  /// The session URI is a bearer capability. Never send the OAuth access
+  /// token to a host other than the Google API that created the session.
+  static bool isValidSessionUri(Uri uri) =>
+      uri.scheme == 'https' &&
+      uri.host == _createVideoUri.host &&
+      uri.userInfo.isEmpty &&
+      uri.fragment.isEmpty;
+
   final http.Client _http;
   final int maxRetries;
 
@@ -185,8 +193,12 @@ class YoutubeUploadService {
     if (accessToken.isEmpty) {
       throw ArgumentError.value(accessToken, 'accessToken', '空です');
     }
-    if (sessionUri.scheme != 'https' || sessionUri.host.isEmpty) {
-      throw ArgumentError.value(sessionUri, 'sessionUri', 'httpsのURLにしてください');
+    if (!isValidSessionUri(sessionUri)) {
+      throw ArgumentError.value(
+        sessionUri,
+        'sessionUri',
+        'YouTubeのHTTPSアップロードURLにしてください',
+      );
     }
     if (chunkSize <= 0 || chunkSize % (256 * 1024) != 0) {
       throw ArgumentError.value(chunkSize, 'chunkSize', '256KiBの正の整数倍にしてください');
@@ -437,7 +449,7 @@ class YoutubeUploadService {
       );
     }
     final uri = Uri.tryParse(location);
-    if (uri == null || uri.scheme != 'https') {
+    if (uri == null || !isValidSessionUri(uri)) {
       throw const YoutubeUploadException('YouTubeが不正なupload URLを返しました');
     }
     return uri;

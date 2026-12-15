@@ -22,7 +22,7 @@ void main() {
           return http.Response(
             '',
             200,
-            headers: {'location': 'https://example.invalid/session/1'},
+            headers: {'location': 'https://www.googleapis.com/session/1'},
           );
         }
         return http.Response('{"id":"v1"}', 200);
@@ -42,8 +42,34 @@ void main() {
       },
     );
     expect(result.videoId, 'v1');
-    expect(kept.toString(), 'https://example.invalid/session/1');
+    expect(kept.toString(), 'https://www.googleapis.com/session/1');
     expect(order, ['POST', 'kept', 'PUT']);
+  });
+
+  test('a non-Google session Location is rejected before bytes are sent', () async {
+    var puts = 0;
+    final uploader = YoutubeUploadService(
+      httpClient: MockClient((request) async {
+        if (request.method == 'PUT') puts++;
+        return http.Response(
+          '',
+          200,
+          headers: {'location': 'https://example.invalid/session/foreign'},
+        );
+      }),
+    );
+    addTearDown(uploader.close);
+    await expectLater(
+      uploader.uploadVideo(
+        file: _video([0, 1]),
+        accessToken: 'test-token',
+        title: 'My film',
+        containsSyntheticMedia: false,
+        selfDeclaredMadeForKids: false,
+      ),
+      throwsA(isA<YoutubeUploadException>()),
+    );
+    expect(puts, 0);
   });
 
   test(
@@ -59,7 +85,7 @@ void main() {
             return http.Response(
               '',
               200,
-              headers: {'location': 'https://example.invalid/session/2'},
+              headers: {'location': 'https://www.googleapis.com/session/2'},
             );
           }
           return http.Response(
@@ -84,9 +110,13 @@ void main() {
         throwsA(isA<YoutubeUploadCancelled>()),
       );
       // Wait until the session exists and the first chunk was answered.
-      while (kept == null) {
-        await Future<void>.delayed(Duration.zero);
+      final deadline = DateTime.now().add(const Duration(seconds: 2));
+      while (kept == null && DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
       }
+      if (kept == null) cancellation.cancel();
+      await attempt.timeout(const Duration(seconds: 3));
+      expect(kept, isNotNull, reason: 'the upload session was not persisted');
       await Future<void>.delayed(const Duration(milliseconds: 50));
       cancellation.cancel();
       await attempt.timeout(const Duration(seconds: 3));
@@ -127,7 +157,7 @@ void main() {
     final result = await uploader.resumeUpload(
       file: _video([0, 1]),
       accessToken: 'test-token',
-      sessionUri: Uri.parse('https://example.invalid/session/3'),
+      sessionUri: Uri.parse('https://www.googleapis.com/session/3'),
     );
     expect(result.videoId, 'already-done');
     expect(puts, 1); // the probe only
@@ -146,7 +176,7 @@ void main() {
         uploader.resumeUpload(
           file: _video([0, 1]),
           accessToken: 'test-token',
-          sessionUri: Uri.parse('https://example.invalid/session/old'),
+          sessionUri: Uri.parse('https://www.googleapis.com/session/old'),
         ),
         throwsA(
           isA<YoutubeUploadException>().having(
@@ -158,6 +188,26 @@ void main() {
       );
     },
   );
+
+  test('a session on another HTTPS host is refused before any request', () async {
+    var calls = 0;
+    final uploader = YoutubeUploadService(
+      httpClient: MockClient((request) async {
+        calls++;
+        return http.Response('', 200);
+      }),
+    );
+    addTearDown(uploader.close);
+    await expectLater(
+      uploader.resumeUpload(
+        file: _video([0, 1]),
+        accessToken: 'test-token',
+        sessionUri: Uri.parse('https://example.invalid/session/foreign'),
+      ),
+      throwsArgumentError,
+    );
+    expect(calls, 0);
+  });
 
   test('a non-https session is refused before any request', () async {
     var calls = 0;

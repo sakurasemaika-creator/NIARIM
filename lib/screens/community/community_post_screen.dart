@@ -243,6 +243,8 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
   static const _pendingSessionUriKey = 'community.pendingUpload.sessionUri';
   static const _pendingSessionFileSizeKey =
       'community.pendingUpload.sessionFileSize';
+  static const _pendingSessionFileModifiedMicrosKey =
+      'community.pendingUpload.sessionFileModifiedMicros';
   static const _pendingSyntheticKey =
       'community.pendingUpload.containsSyntheticMedia';
   static const _pendingMadeForKidsKey =
@@ -446,10 +448,16 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
     }
   }
 
-  static Future<bool> _fileHasSize(String path, int size) async {
+  static Future<bool> _fileMatchesSnapshot(
+    String path, {
+    required int size,
+    required int modifiedMicros,
+  }) async {
     try {
-      final file = File(path);
-      return await file.exists() && await file.length() == size;
+      final stat = await File(path).stat();
+      return stat.type == FileSystemEntityType.file &&
+          stat.size == size &&
+          stat.modified.microsecondsSinceEpoch == modifiedMicros;
     } on Object {
       return false;
     }
@@ -466,18 +474,31 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       );
       final sessionPath = prefs.readString(_pendingVideoPathKey);
       final sessionFileSize = prefs.readInt(_pendingSessionFileSizeKey);
+      final sessionFileModifiedMicros = prefs.readInt(
+        _pendingSessionFileModifiedMicrosKey,
+      );
       // A kept session is only resumed for the very file it was made for:
       // another file (or a changed one) would corrupt the upload.
       final resumableSession =
           (videoId == null || videoId.isEmpty) &&
               sessionUri != null &&
-              sessionUri.scheme == 'https' &&
+              YoutubeUploadService.isValidSessionUri(sessionUri) &&
               sessionPath != null &&
               sessionPath.isNotEmpty &&
               sessionFileSize != null &&
-              await _fileHasSize(sessionPath, sessionFileSize)
+              sessionFileModifiedMicros != null &&
+              await _fileMatchesSnapshot(
+                sessionPath,
+                size: sessionFileSize,
+                modifiedMicros: sessionFileModifiedMicros,
+              )
           ? sessionUri
           : null;
+      if (sessionUri != null && resumableSession == null) {
+        // The original file changed, disappeared, or the stored URL was
+        // not a valid YouTube upload endpoint: discard this stale session.
+        await _clearUploadSession();
+      }
       if (!mounted) return;
       if ((videoId != null && videoId.isNotEmpty) || resumableSession != null) {
         setState(() {
@@ -615,6 +636,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       _pendingSessionUri = null;
       await prefs.remove(_pendingSessionUriKey);
       await prefs.remove(_pendingSessionFileSizeKey);
+      await prefs.remove(_pendingSessionFileModifiedMicrosKey);
     }
   }
 
@@ -627,6 +649,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
     required String accountEmail,
     required String title,
     required int fileSize,
+    required int fileModifiedMicros,
   }) async {
     _pendingSessionUri = sessionUri;
     await _persistPendingUpload(
@@ -637,6 +660,10 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
     );
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_pendingSessionFileSizeKey, fileSize);
+    await prefs.setInt(
+      _pendingSessionFileModifiedMicrosKey,
+      fileModifiedMicros,
+    );
     await prefs.setString(_pendingSessionUriKey, sessionUri.toString());
   }
 
@@ -647,6 +674,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_pendingSessionUriKey);
     await prefs.remove(_pendingSessionFileSizeKey);
+    await prefs.remove(_pendingSessionFileModifiedMicrosKey);
   }
 
   /// Saves an edit of the NIARIM title/description made after the upload,
@@ -688,6 +716,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       prefs.remove(_pendingReservationRequestKey),
       prefs.remove(_pendingSessionUriKey),
       prefs.remove(_pendingSessionFileSizeKey),
+      prefs.remove(_pendingSessionFileModifiedMicrosKey),
       prefs.remove(_pendingSyntheticKey),
       prefs.remove(_pendingMadeForKidsKey),
     ]);
@@ -1694,12 +1723,15 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
             onProgress: progress,
             onSessionStarted: (sessionUri) async {
               try {
+                final fileStat = await file.stat();
                 await _persistUploadSession(
                   sessionUri,
                   accountId: uploadAccountId,
                   accountEmail: uploadAccountEmail,
                   title: title,
-                  fileSize: await file.length(),
+                  fileSize: fileStat.size,
+                  fileModifiedMicros:
+                      fileStat.modified.microsecondsSinceEpoch,
                 );
               } on Object catch (error, stack) {
                 // Keeping the session failed; the upload itself can still
