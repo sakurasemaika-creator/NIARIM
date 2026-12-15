@@ -2,6 +2,7 @@ import 'asset_tags.dart';
 import 'brush_extension_defaults.dart';
 import 'pixel_color_mode.dart';
 import 'brush_random_settings.dart';
+import 'brush_pressure_curve.dart';
 
 enum BrushImageInkMode { dark, light, alpha, silhouette }
 
@@ -91,6 +92,7 @@ class Brush {
   final double density;
   final double scatter;
   final BrushRandomSettings randomSettings;
+  final BrushPressureCurve pressureCurve;
 
   /// Fixed paper/charcoal granulation in percent (0 = smooth).
   final int grainStrength;
@@ -185,6 +187,7 @@ class Brush {
     this.density = 1.0,
     this.scatter = 0.0,
     this.randomSettings = BrushRandomSettings.defaults,
+    this.pressureCurve = BrushPressureCurve.defaults,
     this.grainStrength = 0,
     this.calligraphyAngle,
     this.nibWidthRatio = kDefaultNibWidthRatio,
@@ -282,6 +285,7 @@ class Brush {
     double? density,
     double? scatter,
     BrushRandomSettings? randomSettings,
+    BrushPressureCurve? pressureCurve,
     int? grainStrength,
     double? calligraphyAngle,
     double? nibWidthRatio,
@@ -353,6 +357,7 @@ class Brush {
     density: density ?? this.density,
     scatter: scatter ?? this.scatter,
     randomSettings: randomSettings ?? this.randomSettings,
+    pressureCurve: pressureCurve ?? this.pressureCurve,
     grainStrength: (grainStrength ?? this.grainStrength).clamp(0, 100),
     calligraphyAngle: clearCalligraphyAngle
         ? null
@@ -502,6 +507,7 @@ class Brush {
     'dryBrush': dryBrush,
     // Appended to preserve the positional v1 brush QR schema for older codes.
     'randomSettings': randomSettings.toJson(),
+    'pressureCurve': pressureCurve.toJson(),
   };
 
   factory Brush.fromJson(Map<String, dynamic> j) {
@@ -677,6 +683,7 @@ class Brush {
       bristleStreaks: _percentOrZero(j['bristleStreaks']),
       dryBrush: _percentOrZero(j['dryBrush']),
       randomSettings: BrushRandomSettings.fromJson(j['randomSettings']),
+      pressureCurve: BrushPressureCurve.fromJson(j['pressureCurve']),
     );
   }
 }
