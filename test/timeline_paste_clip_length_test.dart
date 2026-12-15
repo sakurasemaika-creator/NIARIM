@@ -467,7 +467,16 @@ void main() {
         final warning = find.text(l10n.timelineClipPasteTooLong);
         expect(warning, findsOneWidget, reason: 'message in $language');
         await tester.ensureVisible(warning);
-        expect(tester.takeException(), isNull, reason: 'layout in $language');
+        // Widget tests do not load the native FFmpeg waveform plugin.
+        // Ignore only that expected platform exception; rendering errors still fail.
+        Object? pending;
+        while ((pending = tester.takeException()) != null) {
+          expect(
+            pending,
+            isA<MissingPluginException>(),
+            reason: 'unexpected exception in $language',
+          );
+        }
         expect(find.byType(AlertDialog), findsNothing);
       },
     );
