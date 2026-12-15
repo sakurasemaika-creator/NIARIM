@@ -4523,7 +4523,13 @@
   "filterSettingsSaved": "Réglages du filtre enregistrés",
   "filterSettingsOverwriteTitle": "Des réglages portent déjà ce nom",
   "filterSettingsOverwriteBody": "« {name} » est déjà enregistré. L’écraser avec les réglages actuels ? Les réglages enregistrés avant seront perdus.",
-  "@filterSettingsOverwriteBody": {"placeholders": {"name": {"type": "String"}}},
+  "@filterSettingsOverwriteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "makingRecordProject": "Capturer le processus de ce projet",
   "makingRecordProjectHint": "Désactivé par défaut. Une fois activé, seules les parties modifiées sont enregistrées à chaque trait, annulation ou rétablissement. Utilise le stockage de l’appareil.",
   "makingStartFrame": "Image de début",
@@ -4633,5 +4639,14 @@
     }
   },
   "communityPlazaMenuPremiumCheck": "Vérifier l’état du contrat",
-  "communityPlazaMenuMuteSettingsSub": "Mots, tags et utilisateurs"
+  "communityPlazaMenuMuteSettingsSub": "Mots, tags et utilisateurs",
+  "brushRandomVariationTitle": "Variation aléatoire",
+  "brushRandomSizeJitterLabel": "Variation de taille",
+  "brushRandomOpacityJitterLabel": "Variation d’opacité",
+  "brushRandomRotationJitterLabel": "Variation de rotation",
+  "brushRandomPositionXLabel": "Variation de position horizontale",
+  "brushRandomPositionYLabel": "Variation de position verticale",
+  "brushRandomHueJitterLabel": "Variation de teinte",
+  "brushRandomSaturationJitterLabel": "Variation de saturation",
+  "brushRandomBrightnessJitterLabel": "Variation de luminosité"
 }
