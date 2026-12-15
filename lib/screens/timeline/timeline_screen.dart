@@ -5721,7 +5721,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
           Scrollable.ensureVisible(
             rowContext,
             alignment: 0.5,
-            duration: const Duration(milliseconds: 180),
+            duration: Duration.zero,
             curve: Curves.easeOut,
           ),
         );
@@ -5730,12 +5730,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
       // A scene far beyond the ListView cache is not built yet. Estimate its
       // position to bring it into the cache, then correct with its real bounds.
       unawaited(
-        _sceneTabsScrollController
-            .animateTo(
-              target,
-              duration: const Duration(milliseconds: 160),
-              curve: Curves.easeOut,
-            )
+        Future<void>(() {
+              _sceneTabsScrollController.jumpTo(target);
+            })
             .then((_) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 if (!mounted ||
@@ -5749,7 +5746,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                   Scrollable.ensureVisible(
                     builtRow,
                     alignment: 0.5,
-                    duration: const Duration(milliseconds: 80),
+                    duration: Duration.zero,
                     curve: Curves.easeOut,
                   ),
                 );

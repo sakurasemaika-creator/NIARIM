@@ -607,8 +607,16 @@ void main() {
         find.byType(TimelineMaterialEditPanel).evaluate().isEmpty) {
       final visible = activeChip.hitTestable();
       if (visible.evaluate().isEmpty) {
+        final chipRect = activeChip.evaluate().isEmpty
+            ? 'not built'
+            : '${c.tester.getRect(activeChip)}';
+        final listRect = c.tester.getRect(
+          find.byKey(const ValueKey('timelineSceneTabsList')),
+        );
         c.problem(
-          '$when: the preview shows "$label", but its scene chip is not visible',
+          '$when: the preview shows "$label", but its scene chip is not '
+          'visible (chip $chipRect, strip $listRect, '
+          'view ${c.tester.view.physicalSize / c.tester.view.devicePixelRatio})',
         );
       } else if (!c.tester.widget<ChoiceChip>(activeChip).selected) {
         c.problem(
