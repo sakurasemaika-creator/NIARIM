@@ -8316,5 +8316,11 @@
   "brushRandomSaturationJitterLabel": "彩度のばらつき",
   "brushRandomBrightnessJitterLabel": "明るさのばらつき",
   "brushPressureResponseCurveLabel": "筆圧の反応カーブ",
-  "brushPressureResponseCurveHint": "中央の3点をドラッグして、筆圧に対するブラシの反応を調整します。"
+  "brushPressureResponseCurveHint": "中央の3点をドラッグして、筆圧に対するブラシの反応を調整します。",
+  "brushSurfaceTextureTitle": "表面テクスチャ",
+  "brushSurfaceTextureHelp": "グレースケール画像を紙目として重ねます。黒い部分ほどインクが抜け、白い部分は選択色のまま描画されます。",
+  "brushSurfaceTextureAddButton": "テクスチャ画像を追加",
+  "brushSurfaceTextureRemoveButton": "テクスチャを削除",
+  "brushSurfaceTextureStrengthLabel": "テクスチャの強さ",
+  "brushSurfaceTextureScaleLabel": "テクスチャの細かさ"
 }
