@@ -309,7 +309,7 @@ class BrushTipSettings extends StatelessWidget {
         _number(l.brushDynamicsSpeedReference, brush.dynamicsSettings.speedReference, 100, 5000,
           (v) => onChanged(brush.copyWith(dynamicsSettings: brush.dynamicsSettings.copyWith(speedReference: v))),
           suffix: ' px/s'),
-        if (paths.length > 1) ...[
+        if (paths.isNotEmpty) ...[
           const Divider(height: 16, indent: 16, endIndent: 16),
           Padding(padding: _inset, child: Text(l.brushDualTitle, style: Theme.of(context).textTheme.titleSmall)),
           Padding(
