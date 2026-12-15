@@ -86,7 +86,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('再生回数・高評価数・コメント数が無いときは「取得中」と表示する', (tester) async {
+  testWidgets('再生回数・高評価数・コメント数が無いときはハイフンを表示する', (tester) async {
     // 投稿したばかりで一度も取れていない、期限切れで消されたあとで
     // 取り直し中、取り直しに失敗した、のどれもが 0 には見えない。
     // 期限切れで属性が削除されたあとはこの同じ状態に戻る。
@@ -105,7 +105,7 @@ void main() {
       find.byKey(const ValueKey('community-comment-count-w2')),
       findsOneWidget,
     );
-    expect(find.text('取得中'), findsNWidgets(3));
+    expect(find.text('-'), findsNWidgets(3));
     // ブックマーク数・リポスト数は変わらず表示する。
     expect(
       find.byKey(const ValueKey('community-bookmark-count-w2')),
@@ -155,7 +155,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('取得中'), findsNWidgets(3));
+    expect(find.text('-'), findsNWidgets(3));
     expect(tester.takeException(), isNull);
   });
 
