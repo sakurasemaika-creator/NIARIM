@@ -77,17 +77,31 @@ class LoginBonusSignInBanner extends StatelessWidget {
               l10n.loginBonusSignInPrompt,
               promptStyle,
             );
+            // ボタンの文字は見出し書体・太字で描かれる（テーマの
+            // outlinedButtonTheme）。labelLarge（本文書体）のまま測ると
+            // 実幅よりずっと狭く出て、320〜360pxで文字入りのボタンを
+            // 出してしまい、ボタンの名前が2行に折れて帯が62pxに伸び、
+            // 文も3行に潰れていた（2026-12-15全画面撮影で確認）。
+            final buttonLabelStyle =
+                Theme.of(context).outlinedButtonTheme.style?.textStyle?.resolve(
+                  const <WidgetState>{},
+                ) ??
+                Theme.of(context).textTheme.labelLarge;
             final buttonWidth =
                 _textWidth(
                   context,
                   l10n.communitySignInPromptConnect,
-                  Theme.of(context).textTheme.labelLarge,
+                  buttonLabelStyle,
                 ) +
                 // 印24＋間8＋左右の余白24＋枠2。
                 58;
             final lineWidth = constraints.maxWidth - buttonWidth - 8;
+            // 下の幅の上限（画面幅の62%）でボタンを潰すと名前が折れる
+            // ので、上限に収まることも文字入りの条件にする。
             final labelled =
-                lineWidth >= 72 && promptWidth <= lineWidth * 2 * 0.94;
+                lineWidth >= 72 &&
+                promptWidth <= lineWidth * 2 * 0.94 &&
+                buttonWidth <= media.size.width * 0.62;
             return Row(
               children: [
                 Expanded(

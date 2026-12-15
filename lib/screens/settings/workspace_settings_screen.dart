@@ -1089,27 +1089,41 @@ class _ToolbarPreview extends StatelessWidget {
                 style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
               ),
             )
-          : SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Row(
-                children: [
-                  for (final id in visible)
-                    SizedBox(
-                      width: 48,
-                      height: 48,
-                      child: Center(
-                        child: Tooltip(
-                          message: id.label(l10n),
-                          child: id.buildIcon(
-                            size: 20 * iconScale,
-                            color: scheme.onSurface,
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                // 320pxでは48pxの升6つが入りきらず、最後の印が枠の右端で
+                // 切れて見えた（実際のキャンバスのツールバーは収まる）。
+                // 収まる範囲では升の間隔を詰めて全て見せ、入りきらない
+                // 数だけ横送りにする。
+                final cellWidth = visible.isEmpty
+                    ? 48.0
+                    : ((constraints.maxWidth - 8) / visible.length).clamp(
+                        36.0,
+                        48.0,
+                      );
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Row(
+                    children: [
+                      for (final id in visible)
+                        SizedBox(
+                          width: cellWidth,
+                          height: 48,
+                          child: Center(
+                            child: Tooltip(
+                              message: id.label(l10n),
+                              child: id.buildIcon(
+                                size: 20 * iconScale,
+                                color: scheme.onSurface,
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                    ),
-                ],
-              ),
+                    ],
+                  ),
+                );
+              },
             ),
     );
   }

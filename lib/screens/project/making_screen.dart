@@ -552,28 +552,34 @@ class _MakingScreenState extends State<MakingScreen> {
           ? Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // 空の表示の印は補助の文字色・台や枠なし（ほかの一覧と同じ）。
-                    const EmptyStateIcon(icon: Icons.movie_outlined),
-                    const SizedBox(height: 16),
-                    emptyStateText(
-                      context,
-                      project?.makingEnabled == true
-                          ? MakingStrings.makingEmptyRecordingOn(context)
-                          : MakingStrings.makingEmpty(context),
-                    ),
-                    const SizedBox(height: 16),
-                    if (project != null)
-                      SwitchListTile(
-                        title: Text(MakingStrings.recordProject(context)),
-                        value: project.makingEnabled,
-                        onChanged: (value) => context
-                            .read<ProjectService>()
-                            .setMakingEnabled(project.id, value),
+                // 広い画面では記録のスイッチ行が画面幅いっぱいに伸び、
+                // 名前とスイッチが両端に離れてしまった（1280px撮影で
+                // 確認）。ほかの設定画面と同じく本文の幅で止める。
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // 空の表示の印は補助の文字色・台や枠なし（ほかの一覧と同じ）。
+                      const EmptyStateIcon(icon: Icons.movie_outlined),
+                      const SizedBox(height: 16),
+                      emptyStateText(
+                        context,
+                        project?.makingEnabled == true
+                            ? MakingStrings.makingEmptyRecordingOn(context)
+                            : MakingStrings.makingEmpty(context),
                       ),
-                  ],
+                      const SizedBox(height: 16),
+                      if (project != null)
+                        SwitchListTile(
+                          title: Text(MakingStrings.recordProject(context)),
+                          value: project.makingEnabled,
+                          onChanged: (value) => context
+                              .read<ProjectService>()
+                              .setMakingEnabled(project.id, value),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             )
