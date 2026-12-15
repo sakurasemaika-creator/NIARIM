@@ -2076,9 +2076,12 @@ class DrawingEngine {
         : (hsv.hue + signed() * settings.hueJitter + 360) % 360;
     final saturation = (hsv.saturation +
             signed() * settings.saturationJitter / 100)
-        .clamp(0.0, 1.0);
-    final value =
-        (hsv.value + signed() * settings.brightnessJitter / 100).clamp(0.0, 1.0);
+        .clamp(0.0, 1.0)
+        .toDouble();
+    final value = (hsv.value +
+            signed() * settings.brightnessJitter / 100)
+        .clamp(0.0, 1.0)
+        .toDouble();
     return hsv
         .withHue(hue)
         .withSaturation(saturation)
