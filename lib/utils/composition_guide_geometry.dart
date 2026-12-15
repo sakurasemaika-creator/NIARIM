@@ -87,8 +87,9 @@ Ruler compositionGuideWithHandleAt(
     return ruler;
   }
 
-  final right = handleId.endsWith('R');
-  final bottom = handleId.endsWith('B');
+  final corner = handleId.substring(6);
+  final right = corner[1] == 'R';
+  final bottom = corner[0] == 'B';
   final signX = right ? 1.0 : -1.0;
   final signY = bottom ? 1.0 : -1.0;
   final opposite = Offset(-signX * width / 2, -signY * height / 2);
