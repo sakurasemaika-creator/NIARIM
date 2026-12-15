@@ -684,8 +684,16 @@ Future<void> _chooseNo(WidgetTester tester, Key declaration) async {
         tester.widget<RadioGroup<bool>>(group.first).groupValue == false;
   }
 
+  final radio = find.descendant(
+    of: no,
+    matching: find.byType(Radio<bool>),
+  );
+  final tappableRadio = radio.hitTestable();
+  if (tappableRadio.evaluate().isEmpty) {
+    throw TestFailure('$declaration: the visible No radio is not hit-testable');
+  }
   for (var attempt = 0; attempt < 4 && !chosen(); attempt++) {
-    await _tap(tester, no);
+    await _tap(tester, tappableRadio.first);
     await _settle(tester);
   }
   expect(chosen(), isTrue, reason: '$declaration: No');
