@@ -35,9 +35,10 @@ permissions:
   contents: read
 
 concurrency:
-  # v2 isolates this queue from stale v1 runs; the active source snapshot finishes,
+  # v4 isolates this queue from the stale v3 runs (the active v3 snapshot
+  # is a known compile failure); the active v4 snapshot finishes,
   # while GitHub keeps only the latest pending push for this branch.
-  group: niarim-exhaustive-ui-matrix-v3-${{ github.ref }}
+  group: niarim-exhaustive-ui-matrix-v4-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
