@@ -527,10 +527,21 @@ void main() {
 
   // ─── Checks used everywhere ───────────────────────────────────────────
 
+  /// An exception with the diagnostics that name the widget (an overflow
+  /// alone does not say which row overflowed).
+  String exceptionText(Object e) {
+    if (e is! FlutterError) return '$e';
+    final detail = e.diagnostics
+        .take(14)
+        .map((d) => d.toStringDeep().trim().replaceAll('\n', ' '))
+        .join(' | ');
+    return '$e [$detail]';
+  }
+
   /// Nothing left open: dialogs, sheets, menus, panels, modes.
   void expectClean(_TCtx c, String when, {bool barMayStay = false}) {
     final e = c.tester.takeException();
-    if (e != null) c.problem('exception $when: $e');
+    if (e != null) c.problem('exception $when: ${exceptionText(e)}');
     final left = <String>[
       if (find.byType(Dialog).evaluate().isNotEmpty) 'a dialog',
       if (find.byType(BottomSheet).evaluate().isNotEmpty) 'a sheet',
@@ -1312,12 +1323,20 @@ void main() {
       (c) async {
         c.notes['deleteText.done'] = null;
         if (!await openTextEditor(c, c.textId)) return;
-        await c.tester.tap(
-          find.descendant(
-            of: find.byType(TimelineMaterialEditPanel),
-            matching: find.byTooltip(c.l10n.commonDelete),
-          ),
+        final delete = find.descendant(
+          of: find.byType(TimelineMaterialEditPanel),
+          matching: find.byTooltip(c.l10n.commonDelete),
         );
+        if (delete.evaluate().isNotEmpty) {
+          await c.tester.tap(delete);
+        } else {
+          // A narrow panel folds its header actions into a menu.
+          await tapF(
+            c,
+            find.byKey(const ValueKey('materialPanelMoreActions')),
+          );
+          await tapF(c, find.text(c.l10n.commonDelete).last);
+        }
         await settle(c, 3);
         final confirm = find.descendant(
           of: find.byType(AlertDialog),

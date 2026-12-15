@@ -5654,11 +5654,13 @@ class _TimelineScreenState extends State<TimelineScreen> {
           (selectedStart + selectedWidth / 2 - position.viewportDimension / 2)
               .clamp(0.0, position.maxScrollExtent)
               .toDouble();
-      // Manual scrolling remains untouched while the selected scene is
-      // already close to the centre of the visible strip.
-      if ((target - position.pixels).abs() < selectedWidth / 2) return;
       final rowContext = _sceneTabRowKeys[sceneId]?.currentContext;
       if (rowContext != null) {
+        // The estimate above can call a chip centred while its real
+        // bounds are clipped at the strip's end (a copied scene's long
+        // name): always reveal a built row. This runs only when the
+        // shown scene or its name changed, so manual scrolling of the
+        // strip is still left alone.
         // The selected row is already built (usually just clipped at an edge):
         // use its actual bounds rather than estimating the chip's padding.
         unawaited(

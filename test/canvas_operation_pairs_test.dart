@@ -2419,10 +2419,21 @@ void main() {
 
   // ─── The checks after each step ───────────────────────────────────────
 
+  /// An exception with the diagnostics that name the widget (an overflow
+  /// alone does not say which row overflowed).
+  String exceptionText(Object e) {
+    if (e is! FlutterError) return '$e';
+    final detail = e.diagnostics
+        .take(14)
+        .map((d) => d.toStringDeep().trim().replaceAll('\n', ' '))
+        .join(' | ');
+    return '$e [$detail]';
+  }
+
   /// Nothing left open by an operation, nothing stuck.
   void expectClean(_Ctx c, String after) {
     final e = c.tester.takeException();
-    if (e != null) c.problem('exception after $after: $e');
+    if (e != null) c.problem('exception after $after: ${exceptionText(e)}');
     if (!c.onCanvas) {
       c.problem('not on the canvas after $after');
       return;
