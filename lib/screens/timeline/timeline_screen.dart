@@ -35,6 +35,7 @@ import '../../widgets/keyframe_preview.dart';
 import '../../widgets/action_beside_or_below.dart';
 import '../../widgets/name_entry_dialog.dart';
 import 'widgets/autofill_run_dialog.dart';
+import 'widgets/smart_autofill_dialog.dart';
 import 'widgets/custom_scatter_params.dart';
 import '../../widgets/pc_workspace.dart';
 import '../../widgets/project_duration_limit_dialog.dart';
@@ -42,6 +43,7 @@ import '../../services/shortcut_service.dart';
 import '../../models/shortcut_binding.dart';
 import '../../engine/audio_waveform_service.dart';
 import '../../engine/autofill_batch_runner.dart';
+import '../../engine/smart_autofill_runner.dart';
 import '../../engine/camera_engine.dart';
 import '../../engine/clip_speed.dart';
 import '../../engine/crop_frame.dart';
@@ -88,6 +90,7 @@ import '../../models/material_asset.dart';
 import '../../models/pixel_color_mode.dart';
 import '../../models/project.dart';
 import '../../models/scene.dart';
+import '../../models/smart_autofill.dart';
 import '../../models/timeline_row_kind.dart';
 import '../../models/watermark_asset.dart';
 import '../../models/custom_automation.dart';
@@ -12230,11 +12233,17 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final scenes = ps.scenesOf(widget.projectId);
     if (scenes.isEmpty) return;
     final sceneId = _selectedSceneId ?? scenes.first.id;
+    final project = ps.projects
+        .where((p) => p.id == widget.projectId)
+        .firstOrNull;
     final choice = await showDialog<AutofillRunChoice>(
       context: context,
       builder: (_) => AutofillRunDialog(
         frameCount: ps.frameCount(widget.projectId, sceneId),
         rememberedRange: settings.autofillFrameRangeOf(widget.projectId),
+        initialMethod: project?.smartAutofillGuide != null
+            ? AutofillRunMethod.smart
+            : AutofillRunMethod.traditional,
       ),
     );
     if (choice == null || !mounted) return;
@@ -12247,7 +12256,140 @@ class _TimelineScreenState extends State<TimelineScreen> {
         ),
       );
     }
+    if (choice.method == AutofillRunMethod.smart) {
+      await _showSmartAutofillDialog(choice, sceneId);
+      return;
+    }
     await _runBatchAutofill(choice);
+  }
+
+  /// 「まとめて塗り分け」: 種ストロークを置く画面を開き、指示を保存してから
+  /// 選ばれた範囲へ実行する。実行をキャンセルしても種は作品に残る。
+  Future<void> _showSmartAutofillDialog(
+    AutofillRunChoice choice,
+    String sceneId,
+  ) async {
+    final guide = await showDialog<SmartAutofillGuide>(
+      context: context,
+      builder: (_) => SmartAutofillDialog(
+        projectId: widget.projectId,
+        sceneId: sceneId,
+        frameIndex: _currentFrame,
+      ),
+    );
+    if (guide == null || !mounted) return;
+    context.read<ProjectService>().setSmartAutofillGuide(
+      widget.projectId,
+      guide,
+    );
+    await _runSmartAutofill(choice, guide, sceneId);
+  }
+
+  Future<void> _runSmartAutofill(
+    AutofillRunChoice choice,
+    SmartAutofillGuide guide,
+    String currentSceneId,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final ps = context.read<ProjectService>();
+    final presetService = context.read<AutofillPresetService>();
+    final toneService = context.read<ToneService>();
+    final scenes = ps.scenesOf(widget.projectId);
+    if (scenes.isEmpty) return;
+    final targets = <(String, int)>[];
+    switch (choice.scope) {
+      case AutofillRunScope.currentFrame:
+        targets.add((currentSceneId, _currentFrame));
+      case AutofillRunScope.currentScene:
+        final count = ps.frameCount(widget.projectId, currentSceneId);
+        for (int f = 0; f < count; f++) {
+          targets.add((currentSceneId, f));
+        }
+      case AutofillRunScope.frameRange:
+        final count = ps.frameCount(widget.projectId, currentSceneId);
+        final last = math.min(choice.lastFrame, count);
+        for (int f = math.max(1, choice.firstFrame); f <= last; f++) {
+          targets.add((currentSceneId, f - 1));
+        }
+      case AutofillRunScope.allScenes:
+        for (final scene in scenes) {
+          final count = ps.frameCount(widget.projectId, scene.id);
+          for (int f = 0; f < count; f++) {
+            targets.add((scene.id, f));
+          }
+        }
+    }
+
+    var progress = 0.0;
+    var cancelled = false;
+    StateSetter? updateProgress;
+    if (!mounted) return;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final route = DialogRoute<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          updateProgress = (update) {
+            if (dialogContext.mounted) setDialogState(update);
+          };
+          return PopScope(
+            canPop: false,
+            child: ProgressDialog(
+              title: l10n.smartAutofillProgressTitle,
+              progress: progress,
+              subtitle: l10n.timelineAutofillProgressSubtitle(targets.length),
+              onCancel: () => cancelled = true,
+            ),
+          );
+        },
+      ),
+    );
+    unawaited(navigator.push(route));
+
+    SmartAutofillRunReport? report;
+    var failed = false;
+    try {
+      report = await ps.runWithGroupedUndo(
+        description: l10n.smartAutofillProgressTitle,
+        operation: () => runSmartAutofill(
+          projectService: ps,
+          presetService: presetService,
+          toneService: toneService,
+          projectId: widget.projectId,
+          guide: guide,
+          targets: targets,
+          fillLayerName: (part) =>
+              l10n.layerPanelAutofillFillLayerName(part.displayName(l10n)),
+          isCancelled: () => cancelled || !mounted,
+          onProgress: (value) {
+            progress = value;
+            updateProgress?.call(() {});
+          },
+        ),
+      );
+    } catch (error, stack) {
+      failed = true;
+      AppErrorReporter.record(error, stack);
+    } finally {
+      if (route.isActive) navigator.removeRoute(route);
+    }
+
+    if (!mounted) return;
+    setState(() {});
+    final message = [
+      if (failed) l10n.timelineAutofillBatchFailed,
+      if (report?.cancelled ?? false) l10n.timelineAutofillBatchCancelled,
+      if (report != null && !report.cancelled && !failed)
+        l10n.smartAutofillCompleteSnackbar(report.appliedFrames),
+      if (report != null && report.reviewFrames > 0)
+        l10n.smartAutofillReviewSnackbar(report.reviewFrames),
+      if (report != null && report.skippedFrames > 0)
+        l10n.smartAutofillSkippedSnackbar(report.skippedFrames),
+    ].join(' ');
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   /// 自動塗り一括実行（タイムラインモードからの実行、対象は

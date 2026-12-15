@@ -241,6 +241,9 @@ Future<AutofillBatchResult> runAutofillForOrphanedLayer({
 /// 直下に配置されるという配置ルールに基づく判定。
 bool isOrphanedAutofillLayer(List<Layer> layers, Layer autofillLayer) {
   if (autofillLayer.type != LayerType.autoFill) return false;
+  // A 「まとめて塗り分け」 fill has no line-art layer of its own by design;
+  // its shape comes from the combined line art, not from an orphan repaint.
+  if (autofillLayer.smartAutofill) return false;
   final idx = layers.indexWhere((l) => l.id == autofillLayer.id);
   if (idx <= 0) return true;
   return layers[idx - 1].type != LayerType.autoFillLineart;

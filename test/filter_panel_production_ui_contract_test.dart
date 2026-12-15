@@ -10,7 +10,6 @@ import 'package:niarim/models/filter_def.dart';
 import 'package:niarim/models/layer.dart' as model;
 import 'package:niarim/screens/canvas/widgets/color_picker_panel.dart';
 import 'package:niarim/screens/canvas/widgets/filter_panel.dart';
-import 'package:niarim/utils/value_filter_labels.dart';
 import 'package:niarim/services/filter_service.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:niarim/services/premium_service.dart';
@@ -439,11 +438,12 @@ void main() {
           );
         }
         if (filter.kind == FilterKind.value) {
-          final targetLabel = valueFilterTargetLabel('ja');
-          final amountLabel = valueFilterAmountLabel('ja');
+          final jaL10n = lookupAppLocalizations(const Locale('ja'));
+          final targetLabel = jaL10n.filterValueTargetColor;
+          final amountLabel = jaL10n.filterValueAmount;
           expect(find.text(targetLabel), findsOneWidget);
           expect(find.text(amountLabel), findsOneWidget);
-          expect(find.text(valueFilterDescription('ja')), findsOneWidget);
+          expect(find.text(jaL10n.filterValueDescription), findsOneWidget);
 
           final targetText = find.text(targetLabel);
           final targetRow = find
@@ -455,7 +455,11 @@ void main() {
           );
           expect(colourChip, findsOneWidget);
           await tester.tap(colourChip);
-          await tester.pumpAndSettle();
+          // Bounded pumps instead of pumpAndSettle: the preview behind the
+          // dialog can keep scheduling frames, so settling never returns
+          // (full-suite #1940 shard 4 timed out here).
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
           final picker = find.byType(ColorPickerPanel);
           expect(picker, findsOneWidget);
           tester
@@ -467,8 +471,10 @@ void main() {
             0xFF3869C8,
             reason: 'the colour picker updates the Value Filter target',
           );
-          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-          await tester.pumpAndSettle();
+          tester.widget<ColorPickerPanel>(picker).onClose();
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
+          expect(find.byType(ColorPickerPanel), findsNothing);
 
           final amount = find.byWidgetPredicate(
             (widget) => widget is LabeledSlider && widget.label == amountLabel,

@@ -63,7 +63,6 @@ import '../../../widgets/list_ink_clip.dart';
 import '../../../widgets/typing_dialog_inset.dart';
 import '../../../widgets/menu_card.dart';
 import '../../../utils/file_failure_reason.dart';
-import '../../../utils/value_filter_labels.dart';
 import '../../../widgets/icon_notice.dart';
 import '../../../models/asset_tags.dart';
 import '../../../widgets/asset_tag_label.dart';
@@ -3485,7 +3484,7 @@ class _FilterPanelState extends State<FilterPanel> {
         return Column(
           children: [
             _colorControl(
-              valueFilterTargetLabel(l10n.localeName),
+              l10n.filterValueTargetColor,
               current.valueFilterColor,
               (color) => service.updateFilterParams(
                 current.id,
@@ -3493,14 +3492,14 @@ class _FilterPanelState extends State<FilterPanel> {
               ),
             ),
             _paramSlider(
-              valueFilterAmountLabel(l10n.localeName),
+              l10n.filterValueAmount,
               current.strength,
               0,
               100,
               (value) =>
                   service.updateFilterParams(current.id, strength: value),
             ),
-            _hint(valueFilterDescription(l10n.localeName)),
+            _hint(l10n.filterValueDescription),
           ],
         );
       case FilterKind.threshold:

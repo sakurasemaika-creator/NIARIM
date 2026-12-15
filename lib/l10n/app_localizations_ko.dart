@@ -665,6 +665,41 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rulerDivisions => '분할 수';
 
   @override
+  String get compositionGuideTitle => '구도 가이드';
+
+  @override
+  String get compositionGuideGoldenSpiral => '황금 나선';
+
+  @override
+  String get compositionGuidePhiGrid => '황금비 그리드';
+
+  @override
+  String get compositionGuideGoldenTriangles => '황금 삼각형';
+
+  @override
+  String get compositionGuideRuleOfThirds => '삼분할 구도';
+
+  @override
+  String get compositionGuideDiagonalMethod => '대각선 구도';
+
+  @override
+  String get compositionGuideDynamicSymmetry => '다이내믹 대칭';
+
+  @override
+  String get compositionGuideRotate90 => '90° 회전';
+
+  @override
+  String get compositionGuideFlipHorizontal => '좌우 반전';
+
+  @override
+  String get compositionGuideHintLocked =>
+      '황금비 고정. 비율을 유지하며 이동, 회전, 크기 조절을 할 수 있습니다.';
+
+  @override
+  String get compositionGuideHintFree =>
+      '비율 자유. 각 모서리를 드래그해 너비와 높이를 조절할 수 있습니다.';
+
+  @override
   String get transferScreenTitle => '데이터 이전(.niatra)';
 
   @override
@@ -1590,7 +1625,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get helpAutoFillDesc =>
-      '미리 만들어 둔 “자동 채색 설정”(부위별 색·스크린톤 조합)에 따라, 선으로 둘러싼 영역을 앱이 자동으로 채색하는 기능입니다. 같은 캐릭터를 여러 번 그리는 손그림 애니메이션에서 채색 작업을 크게 줄일 수 있습니다.\n부위(피부·머리카락·그림자 등)마다 “자동 채색용 선화 레이어”를 1장씩 추가하고, 레이어의 점 3개 메뉴의 “파츠 설정”에서 부위를 할당합니다. 이 레이어에는 채색하고 싶은 영역을 끊김 없는 선으로 둘러싸기만 하면 되고, 색을 칠할 필요는 없습니다. 선이 끊긴 영역은 부위의 “끊긴 선을 이어서 채우기”를 켜지 않으면 채색되지 않습니다. 자동 채색을 실행하면 둘러싸인 영역이 부위의 색으로 채색됩니다. 채색은 선화 레이어 바로 아래에 생기는 “자동 채색 레이어”에 들어갑니다.\n타임라인 화면의 점 3개 메뉴에서 “자동 채색 실행”을 선택하면 실행할 범위를 “현재 프레임만”, “씬 단위”, “전체 프레임”, “프레임 범위 지정” 중에서 고를 수 있습니다. “프레임 범위 지정”에서는 현재 씬의 시작 프레임과 종료 프레임을 숫자로 입력해 지정합니다. 번호는 타임라인에 표시되는 번호와 같으며, 마지막으로 지정한 범위를 작품마다 기억합니다. 선택한 범위에 있는 모든 자동 채색용 선화 레이어에서 업데이트 표시 여부와 관계없이 한꺼번에 자동 채색이 실행됩니다. 자동 채색 설정에서 부위의 색을 바꾼 뒤 다시 실행하면 그 범위의 채색과 선화가 모두 새 설정의 색으로 바뀝니다. 레이어 1장만 실행할 때는 레이어 패널에서 그 레이어의 점 3개 메뉴에 있는 “자동 채색 실행”을 선택합니다. 선화를 다시 그리거나 부위의 색을 바꾸면 타임라인·레이어 패널에 업데이트 표시가 나타나 자동 채색을 다시 실행해야 함을 알려줍니다.\n자동 채색 설정의 각 부위에는 선화 색을 어떻게 처리할지에 대한 설정(지정 색·채색 색과 동일·색 트레이스)이 있습니다. 자동 채색을 실행할 때마다 선화는 이 설정의 색으로 바뀝니다. 색 트레이스(선화 어우러짐)를 선택하면 선화 색을 채색 색에 맞춰 HSL 이동시켜, 선이 튀지 않고 자연스럽게 어우러집니다.\n설정이 늘어나면 부위 할당 시 목록이 길어져 고르기 어려워집니다. 프로젝트 설정(또는 레이어 패널의 부위 할당 대화 상자)에서 이 프로젝트에서 사용하는 설정만 필터링해두면 목록이 깔끔해져 고르기 쉬워집니다.\n“선화와 채색 사이의 틈 메우기”를 높이면 선의 옅은 가장자리 아래까지 칠해져, 윤곽선이나 채색과 같은 선화 색을 쓸 때 보이는 선화와 채색 사이의 틈이 작아집니다.\n부위의 “끊긴 선을 이어서 채우기”를 켜면, 선의 시작점과 끝점이 떨어져 있거나 선의 끝이 다른 선 바로 앞에서 멈춰 있을 때도 선의 끝을 그 방향과 휘어진 정도 그대로 늘여 부딪치는 곳까지 이은 뒤 채색합니다. 끊긴 원은 원 그대로, 두 직선은 뾰족한 모서리로 닫힙니다. 늘여도 부딪치지 않을 때는 틈을 곧게 잇습니다. 잇는 선은 그린 선과 같은 굵기입니다. 멀리 떨어진 선끼리는 잇지 않습니다. 잇는 것은 채색할 범위를 정할 때뿐이며, 선화는 바뀌지 않습니다.\n선화를 그리는 사람과 색을 정하는 사람이 작업을 나눌 수도 있습니다. 선화를 그리는 사람은 부위별 자동 채색용 선화 레이어에 영역을 그리고, “자동 채색 설정 포함”을 선택해 프로젝트를 공유합니다. 색을 정하는 사람은 받은 프로젝트의 자동 채색 설정에서 부위의 색을 정해 자동 채색을 실행하고, 같은 방법으로 공유해 돌려보냅니다. 같은 설정이 이미 있는데 내용이 다르면 “덮어써서 업데이트”와 “다른 설정으로 추가” 중에서 고를 수 있습니다. “덮어써서 업데이트”를 고르면 부위 지정은 그대로이고, 다음 자동 채색부터 받은 색으로 채색됩니다. 내용이 같으면 묻지 않고 그대로 사용하므로, 몇 번을 주고받아도 부위를 다시 지정할 필요가 없습니다. .niafill 파일로 자동 채색 설정만 가져올 때도 같은 방법으로 고를 수 있습니다.';
+      '미리 만들어 둔 “자동 채색 설정”(부위별 색·스크린톤 조합)에 따라, 선으로 둘러싼 영역을 앱이 자동으로 채색하는 기능입니다. 같은 캐릭터를 여러 번 그리는 손그림 애니메이션에서 채색 작업을 크게 줄일 수 있습니다.\n부위(피부·머리카락·그림자 등)마다 “자동 채색용 선화 레이어”를 1장씩 추가하고, 레이어의 점 3개 메뉴의 “파츠 설정”에서 부위를 할당합니다. 이 레이어에는 채색하고 싶은 영역을 끊김 없는 선으로 둘러싸기만 하면 되고, 색을 칠할 필요는 없습니다. 선이 끊긴 영역은 부위의 “끊긴 선을 이어서 채우기”를 켜지 않으면 채색되지 않습니다. 자동 채색을 실행하면 둘러싸인 영역이 부위의 색으로 채색됩니다. 채색은 선화 레이어 바로 아래에 생기는 “자동 채색 레이어”에 들어갑니다.\n타임라인 화면의 점 3개 메뉴에서 “자동 채색 실행”을 선택하면 실행할 범위를 “현재 프레임만”, “씬 단위”, “전체 프레임”, “프레임 범위 지정” 중에서 고를 수 있습니다. “프레임 범위 지정”에서는 현재 씬의 시작 프레임과 종료 프레임을 숫자로 입력해 지정합니다. 번호는 타임라인에 표시되는 번호와 같으며, 마지막으로 지정한 범위를 작품마다 기억합니다. 선택한 범위에 있는 모든 자동 채색용 선화 레이어에서 업데이트 표시 여부와 관계없이 한꺼번에 자동 채색이 실행됩니다. 자동 채색 설정에서 부위의 색을 바꾼 뒤 다시 실행하면 그 범위의 채색과 선화가 모두 새 설정의 색으로 바뀝니다. 레이어 1장만 실행할 때는 레이어 패널에서 그 레이어의 점 3개 메뉴에 있는 “자동 채색 실행”을 선택합니다. 선화를 다시 그리거나 부위의 색을 바꾸면 타임라인·레이어 패널에 업데이트 표시가 나타나 자동 채색을 다시 실행해야 함을 알려줍니다.\n자동 채색 설정의 각 부위에는 선화 색을 어떻게 처리할지에 대한 설정(지정 색·채색 색과 동일·색 트레이스)이 있습니다. 자동 채색을 실행할 때마다 선화는 이 설정의 색으로 바뀝니다. 색 트레이스(선화 어우러짐)를 선택하면 선화 색을 채색 색에 맞춰 HSL 이동시켜, 선이 튀지 않고 자연스럽게 어우러집니다.\n설정이 늘어나면 부위 할당 시 목록이 길어져 고르기 어려워집니다. 프로젝트 설정(또는 레이어 패널의 부위 할당 대화 상자)에서 이 프로젝트에서 사용하는 설정만 필터링해두면 목록이 깔끔해져 고르기 쉬워집니다.\n“선화와 채색 사이의 틈 메우기”를 높이면 선의 옅은 가장자리 아래까지 칠해져, 윤곽선이나 채색과 같은 선화 색을 쓸 때 보이는 선화와 채색 사이의 틈이 작아집니다.\n부위의 “끊긴 선을 이어서 채우기”를 켜면, 선의 시작점과 끝점이 떨어져 있거나 선의 끝이 다른 선 바로 앞에서 멈춰 있을 때도 선의 끝을 그 방향과 휘어진 정도 그대로 늘여 부딪치는 곳까지 이은 뒤 채색합니다. 끊긴 원은 원 그대로, 두 직선은 뾰족한 모서리로 닫힙니다. 늘여도 부딪치지 않을 때는 틈을 곧게 잇습니다. 잇는 선은 그린 선과 같은 굵기입니다. 멀리 떨어진 선끼리는 잇지 않습니다. 잇는 것은 채색할 범위를 정할 때뿐이며, 선화는 바뀌지 않습니다.\n선화를 그리는 사람과 색을 정하는 사람이 작업을 나눌 수도 있습니다. 선화를 그리는 사람은 부위별 자동 채색용 선화 레이어에 영역을 그리고, “자동 채색 설정 포함”을 선택해 프로젝트를 공유합니다. 색을 정하는 사람은 받은 프로젝트의 자동 채색 설정에서 부위의 색을 정해 자동 채색을 실행하고, 같은 방법으로 공유해 돌려보냅니다. 같은 설정이 이미 있는데 내용이 다르면 “덮어써서 업데이트”와 “다른 설정으로 추가” 중에서 고를 수 있습니다. “덮어써서 업데이트”를 고르면 부위 지정은 그대로이고, 다음 자동 채색부터 받은 색으로 채색됩니다. 내용이 같으면 묻지 않고 그대로 사용하므로, 몇 번을 주고받아도 부위를 다시 지정할 필요가 없습니다. .niafill 파일로 자동 채색 설정만 가져올 때도 같은 방법으로 고를 수 있습니다.\n“한 번에 나눠 칠하기”에서는 파트마다 선화 레이어를 나눠 닫지 않아도 평소대로 그린 선화 그대로 나눠 칠할 수 있습니다. 자동 채색 실행에서 이를 고르고 머리카락·피부·옷 등 파트 안쪽을 짧게 그으면 선화 전체를 경계로 삼아 각 파트를 칠합니다. 머릿결이나 주름 선으로 나뉜 곳도 같은 파트로 칠하고, 선의 작은 틈은 판단할 때 이어 붙입니다. 경계선 자체가 그려지지 않은 곳만 “보이지 않는 경계”를 그어 나눌 수 있습니다(완성 그림에는 나오지 않습니다). 파트 배정은 다음 프레임으로 이어지고, 확실하지 않은 프레임은 확인이 필요하다고 알려 줍니다. 그 프레임에 표시를 더해 다시 실행하면 수정이 앞뒤로 전해집니다.';
 
   @override
   String get helpOnionSkinTitle => '어니언 스킨';
@@ -2110,7 +2145,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get tipsAutofillPresetDesc =>
-      '피부·머리카락·옷 등 부위별로 음영까지 포함해 자동 채색 설정을 등록해두면, 선화만 그려도 채색 대부분을 자동화할 수 있습니다. 프로젝트마다 사용하는 설정만 필터링할 수도 있습니다.';
+      '피부·머리카락·옷 등 부위별로 음영까지 포함해 자동 채색 설정을 등록해두면, 선화만 그려도 채색 대부분을 자동화할 수 있습니다. 프로젝트마다 사용하는 설정만 필터링할 수도 있습니다.“한 번에 나눠 칠하기”라면 파트마다 선화를 나누지 않아도 안쪽을 짧게 긋는 것만으로 머리카락·피부·옷을 한 번에 나눠 칠할 수 있습니다.';
 
   @override
   String get tipsAutofillBaseCoatTitle => '자동 채색은 부위를 나누지 않고 밑칠 레이어로만 써도 편리합니다';
@@ -6239,6 +6274,78 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get smartAutofillMethodTraditionalTitle => '기존 자동 채색';
+
+  @override
+  String get smartAutofillMethodTraditionalHint => '파트별 선화 레이어에서 둘러싼 영역을 칠합니다';
+
+  @override
+  String get smartAutofillMethodTitle => '한 번에 나눠 칠하기';
+
+  @override
+  String get smartAutofillMethodHint =>
+      '평소대로 그린 선화 그대로 머리카락·피부·옷 등을 나눠 칠합니다. 파트마다 선화를 나눠 닫을 필요가 없습니다';
+
+  @override
+  String get smartAutofillDialogTitle => '한 번에 나눠 칠하기';
+
+  @override
+  String get smartAutofillDialogNote =>
+      '파트를 고르고 그 안쪽을 짧게 그어 주세요. 선화 전체를 경계로 삼아 나눠 칠하며, 머릿결이나 주름 선으로 나뉘어도 같은 파트로 칠합니다. 경계선이 그려지지 않은 곳만 “보이지 않는 경계”로 나눠 주세요(완성 그림에는 나오지 않습니다).';
+
+  @override
+  String get smartAutofillPresetLabel => '자동 채색 설정';
+
+  @override
+  String get smartAutofillBackground => '배경';
+
+  @override
+  String get smartAutofillDivider => '보이지 않는 경계';
+
+  @override
+  String get smartAutofillEraser => '지우기';
+
+  @override
+  String get smartAutofillUndoStroke => '한 획 되돌리기';
+
+  @override
+  String get smartAutofillClearStrokes => '모두 지우기';
+
+  @override
+  String get smartAutofillReferenceLayers => '경계로 쓸 레이어';
+
+  @override
+  String get smartAutofillReferenceNote =>
+      '고른 레이어의 선을 모두 합쳐 경계로 삼습니다. 밑그림과 색 레이어는 빼 주세요.';
+
+  @override
+  String get smartAutofillReviewLegend => '빗금 친 곳은 확실하지 않으니 확인해 주세요';
+
+  @override
+  String get smartAutofillNeedSeed => '칠하고 싶은 파트 안쪽을 최소 한 곳 그어 주세요';
+
+  @override
+  String get smartAutofillRunButton => '이 표시대로 칠하기';
+
+  @override
+  String get smartAutofillProgressTitle => '한 번에 나눠 칠하는 중';
+
+  @override
+  String smartAutofillCompleteSnackbar(int count) {
+    return '한 번에 나눠 칠하기가 완료됐습니다($count프레임)';
+  }
+
+  @override
+  String smartAutofillReviewSnackbar(int count) {
+    return '확인이 필요한 프레임이 $count개 있습니다. 표시를 더하고 그 프레임부터 다시 실행하면 고칠 수 있습니다';
+  }
+
+  @override
+  String smartAutofillSkippedSnackbar(int count) {
+    return '표시한 프레임이 없는 장면의 $count프레임은 칠하지 못했습니다';
+  }
+
+  @override
   String get timelineEffectTypeFade => '페이드';
 
   @override
@@ -9353,6 +9460,18 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get filterMonitorFlickerHint =>
       '밝은 띠가 화면을 천천히 흘러가고 밝기가 살짝 흔들립니다. 같은 프레임은 항상 같은 모습입니다.';
+
+  @override
+  String get filterNameValue => '밸류 필터';
+
+  @override
+  String get filterValueTargetColor => '기준 색상';
+
+  @override
+  String get filterValueAmount => '적용량';
+
+  @override
+  String get filterValueDescription => '색상과 채도를 가능한 한 유지하면서 기준 색상의 밝기에 맞춥니다.';
 
   @override
   String get filterFisheyeCanvasHint =>

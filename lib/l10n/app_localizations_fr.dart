@@ -701,6 +701,41 @@ class AppLocalizationsFr extends AppLocalizations {
   String get rulerDivisions => 'Divisions';
 
   @override
+  String get compositionGuideTitle => 'Guides de composition';
+
+  @override
+  String get compositionGuideGoldenSpiral => 'Spirale dorée';
+
+  @override
+  String get compositionGuidePhiGrid => 'Grille phi';
+
+  @override
+  String get compositionGuideGoldenTriangles => 'Triangles dorés';
+
+  @override
+  String get compositionGuideRuleOfThirds => 'Règle des tiers';
+
+  @override
+  String get compositionGuideDiagonalMethod => 'Méthode diagonale';
+
+  @override
+  String get compositionGuideDynamicSymmetry => 'Symétrie dynamique';
+
+  @override
+  String get compositionGuideRotate90 => 'Pivoter de 90°';
+
+  @override
+  String get compositionGuideFlipHorizontal => 'Retourner horizontalement';
+
+  @override
+  String get compositionGuideHintLocked =>
+      'Rapport doré verrouillé. Déplacez, pivotez et redimensionnez sans déformation.';
+
+  @override
+  String get compositionGuideHintFree =>
+      'Format libre. Faites glisser chaque coin pour ajuster largeur et hauteur.';
+
+  @override
   String get transferScreenTitle => 'Transfert (.niatra)';
 
   @override
@@ -1660,7 +1695,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpAutoFillDesc =>
-      'Remplit automatiquement les zones que vous entourez de traits, selon un « réglage de remplissage automatique » préétabli (une combinaison de couleurs et de trames par partie). Cela réduit considérablement l’effort de coloriage dans une animation dessinée à la main, où le même personnage est dessiné à répétition.\nAjoutez un « Calque de trait pour remplissage auto » pour chaque partie (peau, cheveux, ombre, etc.), puis attribuez-lui sa partie avec « Attribuer une partie » dans le menu à trois points du calque. Sur ce calque, il suffit d’entourer chaque zone à remplir de traits fermés, sans interruption, sans rien colorier vous-même. Une zone dont le contour présente une interruption n’est pas remplie, sauf si vous activez « Relier les traits ouverts et remplir » pour la partie. Lorsque vous exécutez le remplissage automatique, les zones fermées sont remplies avec la couleur de la partie. Le remplissage se place sur le « Calque de remplissage auto » créé juste sous le calque de trait.\nChoisir « Exécuter le remplissage automatique » dans le menu à trois points de l’écran timeline vous permet de choisir la plage d’images : « Image actuelle uniquement », « Par scène », « Toutes les images » ou « Plage d’images ». Avec « Plage d’images », indiquez la première et la dernière image de la scène actuelle en tapant les numéros. Ce sont les numéros affichés dans la timeline, et la dernière plage choisie est mémorisée pour chaque projet. Le remplissage automatique s’exécute alors sur tous les calques de trait pour remplissage auto de cette plage, qu’ils portent ou non la marque de mise à jour. Si vous changez la couleur d’une partie dans les réglages de remplissage automatique puis relancez l’exécution, tous les aplats et les traits de cette plage prennent les couleurs des nouveaux réglages. Pour l’exécuter sur un seul calque, choisissez « Exécuter le remplissage automatique » dans le menu à trois points de ce calque, dans le panneau des calques. Lorsque vous redessinez le trait ou changez la couleur d’une partie, une marque de mise à jour apparaît sur la timeline et le panneau de calques pour vous indiquer que le remplissage automatique doit être relancé.\nChaque partie d’un réglage de remplissage automatique a un réglage pour la gestion de la couleur du trait — une couleur spécifiée, identique à la couleur de remplissage, ou trace de couleur. À chaque exécution du remplissage automatique, le trait est recoloré dans la couleur de ce réglage. Choisir la trace de couleur décale la teinte du trait pour correspondre à la couleur de remplissage, afin que le trait ne ressorte pas et se fonde naturellement.\nÀ mesure que les réglages s’accumulent, la liste affichée lors de l’attribution des parties s’allonge et devient difficile à parcourir. Depuis les réglages du projet (ou la boîte de dialogue d’attribution des parties dans le panneau des calques), vous pouvez la limiter aux seuls réglages utilisés dans ce projet, gardant la liste claire et facile à choisir.\nEn augmentant « Combler l’écart entre traits et aplat », l’aplat passe plus loin sous le bord adouci des traits et l’écart entre le trait et l’aplat, visible avec un contour ou une couleur de trait identique à l’aplat, se réduit.\nAvec « Relier les traits ouverts et remplir » activé pour une partie, l’écart laissé quand le début et la fin d’un trait ne se rejoignent pas, ou qu’un trait s’arrête juste avant un autre, est fermé avant le remplissage : l’extrémité du trait est prolongée avec le même angle et la même courbure jusqu’à rencontrer un trait ou l’autre extrémité prolongée. Un cercle interrompu se referme en cercle, et deux traits droits se rejoignent en un angle net. Si les extrémités prolongées ne rencontrent rien, l’écart est fermé par une ligne droite. Les liaisons ont la même épaisseur que les traits dessinés. Les traits éloignés les uns des autres ne sont jamais reliés. Ces liaisons servent seulement à déterminer la zone à remplir ; le trait lui-même ne change pas.\nVous pouvez aussi répartir le travail entre la personne qui dessine le trait et celle qui choisit les couleurs. La personne qui dessine entoure les zones sur le « Calque de trait pour remplissage auto » de chaque partie, puis partage le projet en cochant « Inclure les réglages de remplissage automatique ». La personne qui choisit les couleurs définit les couleurs des parties dans les réglages de remplissage automatique du projet reçu, lance le remplissage automatique et renvoie le projet en le partageant de la même façon. Si cet appareil possède déjà le même réglage avec un contenu différent, vous pouvez choisir « Écraser et mettre à jour » ou « Ajouter comme réglage distinct ». Avec « Écraser et mettre à jour », les parties attribuées restent les mêmes et le prochain remplissage automatique utilise les couleurs reçues. Si le contenu est identique, il est utilisé tel quel sans rien demander. Vous n’avez donc jamais à réattribuer les parties, quel que soit le nombre d’allers-retours. Vous pouvez choisir de la même façon lorsque vous importez uniquement des réglages de remplissage automatique depuis un fichier .niafill.';
+      'Remplit automatiquement les zones que vous entourez de traits, selon un « réglage de remplissage automatique » préétabli (une combinaison de couleurs et de trames par partie). Cela réduit considérablement l’effort de coloriage dans une animation dessinée à la main, où le même personnage est dessiné à répétition.\nAjoutez un « Calque de trait pour remplissage auto » pour chaque partie (peau, cheveux, ombre, etc.), puis attribuez-lui sa partie avec « Attribuer une partie » dans le menu à trois points du calque. Sur ce calque, il suffit d’entourer chaque zone à remplir de traits fermés, sans interruption, sans rien colorier vous-même. Une zone dont le contour présente une interruption n’est pas remplie, sauf si vous activez « Relier les traits ouverts et remplir » pour la partie. Lorsque vous exécutez le remplissage automatique, les zones fermées sont remplies avec la couleur de la partie. Le remplissage se place sur le « Calque de remplissage auto » créé juste sous le calque de trait.\nChoisir « Exécuter le remplissage automatique » dans le menu à trois points de l’écran timeline vous permet de choisir la plage d’images : « Image actuelle uniquement », « Par scène », « Toutes les images » ou « Plage d’images ». Avec « Plage d’images », indiquez la première et la dernière image de la scène actuelle en tapant les numéros. Ce sont les numéros affichés dans la timeline, et la dernière plage choisie est mémorisée pour chaque projet. Le remplissage automatique s’exécute alors sur tous les calques de trait pour remplissage auto de cette plage, qu’ils portent ou non la marque de mise à jour. Si vous changez la couleur d’une partie dans les réglages de remplissage automatique puis relancez l’exécution, tous les aplats et les traits de cette plage prennent les couleurs des nouveaux réglages. Pour l’exécuter sur un seul calque, choisissez « Exécuter le remplissage automatique » dans le menu à trois points de ce calque, dans le panneau des calques. Lorsque vous redessinez le trait ou changez la couleur d’une partie, une marque de mise à jour apparaît sur la timeline et le panneau de calques pour vous indiquer que le remplissage automatique doit être relancé.\nChaque partie d’un réglage de remplissage automatique a un réglage pour la gestion de la couleur du trait — une couleur spécifiée, identique à la couleur de remplissage, ou trace de couleur. À chaque exécution du remplissage automatique, le trait est recoloré dans la couleur de ce réglage. Choisir la trace de couleur décale la teinte du trait pour correspondre à la couleur de remplissage, afin que le trait ne ressorte pas et se fonde naturellement.\nÀ mesure que les réglages s’accumulent, la liste affichée lors de l’attribution des parties s’allonge et devient difficile à parcourir. Depuis les réglages du projet (ou la boîte de dialogue d’attribution des parties dans le panneau des calques), vous pouvez la limiter aux seuls réglages utilisés dans ce projet, gardant la liste claire et facile à choisir.\nEn augmentant « Combler l’écart entre traits et aplat », l’aplat passe plus loin sous le bord adouci des traits et l’écart entre le trait et l’aplat, visible avec un contour ou une couleur de trait identique à l’aplat, se réduit.\nAvec « Relier les traits ouverts et remplir » activé pour une partie, l’écart laissé quand le début et la fin d’un trait ne se rejoignent pas, ou qu’un trait s’arrête juste avant un autre, est fermé avant le remplissage : l’extrémité du trait est prolongée avec le même angle et la même courbure jusqu’à rencontrer un trait ou l’autre extrémité prolongée. Un cercle interrompu se referme en cercle, et deux traits droits se rejoignent en un angle net. Si les extrémités prolongées ne rencontrent rien, l’écart est fermé par une ligne droite. Les liaisons ont la même épaisseur que les traits dessinés. Les traits éloignés les uns des autres ne sont jamais reliés. Ces liaisons servent seulement à déterminer la zone à remplir ; le trait lui-même ne change pas.\nVous pouvez aussi répartir le travail entre la personne qui dessine le trait et celle qui choisit les couleurs. La personne qui dessine entoure les zones sur le « Calque de trait pour remplissage auto » de chaque partie, puis partage le projet en cochant « Inclure les réglages de remplissage automatique ». La personne qui choisit les couleurs définit les couleurs des parties dans les réglages de remplissage automatique du projet reçu, lance le remplissage automatique et renvoie le projet en le partageant de la même façon. Si cet appareil possède déjà le même réglage avec un contenu différent, vous pouvez choisir « Écraser et mettre à jour » ou « Ajouter comme réglage distinct ». Avec « Écraser et mettre à jour », les parties attribuées restent les mêmes et le prochain remplissage automatique utilise les couleurs reçues. Si le contenu est identique, il est utilisé tel quel sans rien demander. Vous n’avez donc jamais à réattribuer les parties, quel que soit le nombre d’allers-retours. Vous pouvez choisir de la même façon lorsque vous importez uniquement des réglages de remplissage automatique depuis un fichier .niafill.\nAvec « Colorier toutes les parties à la fois », pas besoin d’un calque de contour fermé par partie : le trait dessiné comme d’habitude suffit. Choisissez-le lors du remplissage automatique, tracez une courte marque dans chaque partie (cheveux, peau, vêtements…) et tout le trait forme les limites. Les zones séparées par des mèches ou des plis restent la même partie, et les petits trous du trait sont pontés lors de la décision. Là où aucune limite n’est dessinée, une « limite invisible » peut séparer les parties (elle n’apparaît jamais dans l’image finale). L’attribution se transmet aux images suivantes, les images incertaines sont signalées, et ajouter des marques sur l’une d’elles puis relancer propage la correction aux voisines.';
 
   @override
   String get helpOnionSkinTitle => 'Papier calque';
@@ -2192,7 +2227,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tipsAutofillPresetDesc =>
-      'Enregistrer un réglage par partie (peau, cheveux, vêtements) avec ses ombres incluses automatise la majeure partie de la mise en couleur, dès que le trait est dessiné. Vous pouvez aussi limiter les réglages utilisés dans chaque projet.';
+      'Enregistrer un réglage par partie (peau, cheveux, vêtements) avec ses ombres incluses automatise la majeure partie de la mise en couleur, dès que le trait est dessiné. Vous pouvez aussi limiter les réglages utilisés dans chaque projet.Avec « Colorier toutes les parties à la fois », une courte marque dans chaque partie colorie cheveux, peau et vêtements ensemble, sans séparer le trait par partie.';
 
   @override
   String get tipsAutofillBaseCoatTitle =>
@@ -6602,6 +6637,84 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get smartAutofillMethodTraditionalTitle =>
+      'Remplissage automatique classique';
+
+  @override
+  String get smartAutofillMethodTraditionalHint =>
+      'Remplit les zones délimitées sur le calque de trait de chaque partie';
+
+  @override
+  String get smartAutofillMethodTitle =>
+      'Colorier toutes les parties à la fois';
+
+  @override
+  String get smartAutofillMethodHint =>
+      'Colorie cheveux, peau, vêtements et plus à partir du trait dessiné comme d’habitude, sans séparer ni fermer le contour de chaque partie';
+
+  @override
+  String get smartAutofillDialogTitle =>
+      'Colorier toutes les parties à la fois';
+
+  @override
+  String get smartAutofillDialogNote =>
+      'Choisissez une partie et tracez une courte marque à l’intérieur. Tout le trait forme les limites, et les zones séparées par des mèches ou des plis restent la même partie. N’utilisez « Limite invisible » que là où aucune limite n’est dessinée (elle n’apparaît jamais dans l’image finale).';
+
+  @override
+  String get smartAutofillPresetLabel => 'Réglage de remplissage automatique';
+
+  @override
+  String get smartAutofillBackground => 'Arrière-plan';
+
+  @override
+  String get smartAutofillDivider => 'Limite invisible';
+
+  @override
+  String get smartAutofillEraser => 'Effacer';
+
+  @override
+  String get smartAutofillUndoStroke => 'Annuler le trait';
+
+  @override
+  String get smartAutofillClearStrokes => 'Tout effacer';
+
+  @override
+  String get smartAutofillReferenceLayers => 'Calques utilisés comme limites';
+
+  @override
+  String get smartAutofillReferenceNote =>
+      'Les traits des calques choisis sont combinés en limites. Laissez de côté les croquis et les calques de couleur.';
+
+  @override
+  String get smartAutofillReviewLegend =>
+      'Les zones hachurées sont incertaines : vérifiez-les';
+
+  @override
+  String get smartAutofillNeedSeed =>
+      'Tracez à l’intérieur d’au moins une partie à colorier';
+
+  @override
+  String get smartAutofillRunButton => 'Colorier avec ces marques';
+
+  @override
+  String get smartAutofillProgressTitle => 'Coloriage de toutes les parties';
+
+  @override
+  String smartAutofillCompleteSnackbar(int count) {
+    return 'Coloriage de toutes les parties terminé ($count images)';
+  }
+
+  @override
+  String smartAutofillReviewSnackbar(int count) {
+    return '$count images sont à vérifier. Ajoutez des marques et relancez depuis l’une d’elles pour les corriger';
+  }
+
+  @override
+  String smartAutofillSkippedSnackbar(int count) {
+    return '$count images de scènes sans image marquée n’ont pas pu être coloriées';
+  }
+
+  @override
   String get timelineEffectTypeFade => 'Fondu';
 
   @override
@@ -9890,6 +10003,19 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get filterMonitorFlickerHint =>
       'Une bande lumineuse descend lentement sur l’écran et la luminosité vacille légèrement. Une même image a toujours le même aspect.';
+
+  @override
+  String get filterNameValue => 'Filtre de valeur';
+
+  @override
+  String get filterValueTargetColor => 'Couleur cible';
+
+  @override
+  String get filterValueAmount => 'Intensité';
+
+  @override
+  String get filterValueDescription =>
+      'Aligne la luminosité sur la cible en préservant autant que possible la couleur.';
 
   @override
   String get filterFisheyeCanvasHint =>

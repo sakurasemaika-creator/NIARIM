@@ -123,7 +123,7 @@ class RulerPanel extends StatelessWidget {
                           height: 36,
                         ),
                         icon: const Icon(Icons.rotate_90_degrees_cw, size: 17),
-                        tooltip: compositionGuideRotateTooltip(l10n.localeName),
+                        tooltip: compositionGuideRotateTooltip(l10n),
                         onPressed: () => onRulerChanged(
                           activeRuler!.copyWith(
                             rotation: activeRuler!.rotation + math.pi / 2,
@@ -137,7 +137,7 @@ class RulerPanel extends StatelessWidget {
                           height: 36,
                         ),
                         icon: const Icon(Icons.flip, size: 17),
-                        tooltip: compositionGuideFlipTooltip(l10n.localeName),
+                        tooltip: compositionGuideFlipTooltip(l10n),
                         onPressed: () => onRulerChanged(
                           activeRuler!.copyWith(
                             settings: activeRuler!.settings.copyWith(
@@ -160,7 +160,7 @@ class RulerPanel extends StatelessWidget {
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(
                       compositionGuideTransformHint(
-                        l10n.localeName,
+                        l10n,
                         activeRuler!.type,
                       ),
                       style: TextStyle(
@@ -234,7 +234,7 @@ class RulerPanel extends StatelessWidget {
                     child: Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: Text(
-                        compositionGuideSectionTitle(l10n.localeName),
+                        compositionGuideSectionTitle(l10n),
                         style: localizedHeadingStyle(
                           context,
                           TextStyle(
@@ -251,7 +251,7 @@ class RulerPanel extends StatelessWidget {
                     RulerType.goldenSpiral,
                     Icons.auto_awesome,
                     compositionGuideName(
-                      l10n.localeName,
+                      l10n,
                       RulerType.goldenSpiral,
                     ),
                   ),
@@ -259,14 +259,14 @@ class RulerPanel extends StatelessWidget {
                     context,
                     RulerType.phiGrid,
                     Icons.grid_on,
-                    compositionGuideName(l10n.localeName, RulerType.phiGrid),
+                    compositionGuideName(l10n, RulerType.phiGrid),
                   ),
                   _rulerTile(
                     context,
                     RulerType.goldenTriangles,
                     Icons.change_history,
                     compositionGuideName(
-                      l10n.localeName,
+                      l10n,
                       RulerType.goldenTriangles,
                     ),
                   ),
@@ -275,7 +275,7 @@ class RulerPanel extends StatelessWidget {
                     RulerType.ruleOfThirds,
                     Icons.grid_3x3,
                     compositionGuideName(
-                      l10n.localeName,
+                      l10n,
                       RulerType.ruleOfThirds,
                     ),
                   ),
@@ -284,7 +284,7 @@ class RulerPanel extends StatelessWidget {
                     RulerType.diagonalMethod,
                     Icons.call_split,
                     compositionGuideName(
-                      l10n.localeName,
+                      l10n,
                       RulerType.diagonalMethod,
                     ),
                   ),
@@ -293,7 +293,7 @@ class RulerPanel extends StatelessWidget {
                     RulerType.dynamicSymmetry,
                     Icons.architecture,
                     compositionGuideName(
-                      l10n.localeName,
+                      l10n,
                       RulerType.dynamicSymmetry,
                     ),
                   ),

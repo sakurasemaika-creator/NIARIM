@@ -27,6 +27,7 @@ import '../models/pixel_color_mode.dart';
 import '../models/project.dart';
 import '../models/timeline_marker.dart';
 import '../models/scene.dart';
+import '../models/smart_autofill.dart';
 import '../models/scene_stack.dart';
 import '../models/text_object.dart';
 import 'filter_engine.dart' show EffectFilterType;
@@ -1772,6 +1773,8 @@ class NiaproSerializer {
         'drawingAreaScale': project.drawingAreaScale,
         'enabledAutofillPresetIds': project.enabledAutofillPresetIds,
         'makingEnabled': project.makingEnabled,
+        if (project.smartAutofillGuide != null)
+          'smartAutofillGuide': project.smartAutofillGuide!.toJson(),
         if (project.hideEndCard != null) 'hideEndCard': project.hideEndCard,
         'scenes': [
           for (final scene in [
@@ -1853,6 +1856,8 @@ class NiaproSerializer {
     'sharedFolderId': p.sharedFolderId,
     'isSharedImport': p.isSharedImport,
     'enabledAutofillPresetIds': p.enabledAutofillPresetIds,
+    if (p.smartAutofillGuide != null)
+      'smartAutofillGuide': p.smartAutofillGuide!.toJson(),
     if (p.hideEndCard != null) 'hideEndCard': p.hideEndCard,
     'tags': p.tags,
     'thumbnailPath': p.thumbnailPath,
@@ -1976,6 +1981,7 @@ class NiaproSerializer {
     'parentFolderId': l.parentFolderId,
     'needsAutofillUpdate': l.needsAutofillUpdate,
     'partId': l.partId,
+    if (l.smartAutofill) 'smartAutofill': true,
     'rangeMode': l.rangeMode.name,
     'rangeStart': l.rangeStart,
     'rangeEnd': l.rangeEnd,
@@ -2101,6 +2107,7 @@ class NiaproSerializer {
     enabledAutofillPresetIds: (j['enabledAutofillPresetIds'] as List<dynamic>?)
         ?.map((e) => e as String)
         .toList(),
+    smartAutofillGuide: SmartAutofillGuide.fromJson(j['smartAutofillGuide']),
     tags: (j['tags'] as List<dynamic>? ?? const [])
         .map((e) => e as String)
         .toList(),
@@ -2314,6 +2321,7 @@ class NiaproSerializer {
     parentFolderId: j['parentFolderId'] as String?,
     needsAutofillUpdate: j['needsAutofillUpdate'] as bool? ?? false,
     partId: j['partId'] as String?,
+    smartAutofill: j['smartAutofill'] == true,
     rangeMode: LayerRangeMode.values.firstWhere(
       (e) => e.name == j['rangeMode'],
       orElse: () => LayerRangeMode.allFrames,

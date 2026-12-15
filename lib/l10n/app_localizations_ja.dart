@@ -661,6 +661,39 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rulerDivisions => '分割数';
 
   @override
+  String get compositionGuideTitle => '構図ガイド';
+
+  @override
+  String get compositionGuideGoldenSpiral => '黄金螺旋';
+
+  @override
+  String get compositionGuidePhiGrid => '黄金比グリッド';
+
+  @override
+  String get compositionGuideGoldenTriangles => '黄金三角形';
+
+  @override
+  String get compositionGuideRuleOfThirds => '三分割法';
+
+  @override
+  String get compositionGuideDiagonalMethod => '対角線構図';
+
+  @override
+  String get compositionGuideDynamicSymmetry => 'ダイナミックシンメトリー';
+
+  @override
+  String get compositionGuideRotate90 => '90°回転';
+
+  @override
+  String get compositionGuideFlipHorizontal => '左右反転';
+
+  @override
+  String get compositionGuideHintLocked => '黄金比を固定。移動・回転・比率を保ったサイズ変更ができます。';
+
+  @override
+  String get compositionGuideHintFree => '縦横比は自由。四隅を別々に動かして形を調整できます。';
+
+  @override
   String get transferScreenTitle => '引き継ぎ（.niatra）';
 
   @override
@@ -1582,7 +1615,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get helpAutoFillDesc =>
-      '「自動塗り設定」（パーツごとの色・トーンの組み合わせ）に沿って、線で囲んだ範囲をアプリが自動で塗る機能です。同じキャラクターを何度も描く手描きアニメーションで、色塗りの手間を大きく減らせます。\nパーツ（肌・髪・影など）ごとに「自動塗り用線画レイヤー」を1枚ずつ追加し、レイヤーの三点メニューの「パーツ設定」でパーツを割り当てます。このレイヤーには塗りたい範囲を途切れのない線で囲むだけで、色を塗る必要はありません。線が途切れている範囲は、パーツの「途切れた線をつないで塗る」をオンにしない限り塗られません。自動塗りを実行すると、囲まれた範囲がパーツの色で塗られます。塗りは線画レイヤーのすぐ下にできる「自動塗りレイヤー」に入ります。\nタイムライン画面の三点メニューから「自動塗り実行」を選ぶと、実行する範囲を「現在のフレームのみ」「シーン単位」「全フレーム」「フレーム範囲を指定」から選べます。「フレーム範囲を指定」では現在のシーンの開始フレームと終了フレームを数字で入力します。番号はタイムラインの表示と同じで、前回指定した範囲は作品ごとに覚えています。選んだ範囲にあるすべての自動塗り用線画レイヤーで、更新マークの有無にかかわらず、まとめて自動塗りが実行されます。自動塗り設定でパーツの色を変えた後にもう一度実行すると、その範囲の塗りと線画がすべて新しい設定の色になります。1枚のレイヤーだけで実行するときは、レイヤーパネルでそのレイヤーの三点メニューから「自動塗り実行」を選びます。線画を描き直したときやパーツの色を変えたときは、タイムラインとレイヤーパネルに更新マークが表示され、自動塗りの再実行が必要なことを知らせます。\n自動塗り設定の各パーツには線画の色をどう扱うかの設定（指定色・塗り色と同じ・色トレス）があります。自動塗りを実行するたびに、線画はこの設定の色に塗り替えられます。色トレス（線画馴染ませ）を選ぶと、線画の色を塗り色に合わせてHSLシフトし、線が浮かずに馴染んだ仕上がりになります。\n設定が増えてくると、パーツを割り当てるときの一覧が長くなって選びにくくなります。プロジェクト設定（またはレイヤーパネルのパーツ割り当てダイアログ）から、このプロジェクトで使う設定だけに絞り込んでおくと、一覧がすっきりして選びやすくなります。\n「線画と塗りの隙間を埋める」を大きくすると、線の薄いふちの下まで塗り、縁取りや塗り色と同じ線画色のときに見える線画と塗りの間の隙間が小さくなります。\nパーツの「途切れた線をつないで塗る」をオンにすると、線の始点と終点が離れているときや、線の端がほかの線の少し手前で止まっているときも、線の端をその向きと曲がり具合のまま延ばし、ぶつかる所までつないでから塗ります。途切れた円は円のまま、2本の直線は角のまま閉じます。延ばしてもぶつからないときは、すき間をまっすぐつなぎます。つなぐ線は描いた線と同じ太さです。離れた所にある別の線どうしはつなぎません。つなぐのは塗る範囲を決めるときだけで、線画は変わりません。\n線画を描く人と色を決める人で、作業を分けることもできます。線画を描く人はパーツごとの自動塗り用線画レイヤーに範囲を描き、「自動塗り設定を含める」を選んでプロジェクトを共有します。色を決める人は受け取った作品の自動塗り設定でパーツの色を決めて自動塗りを実行し、同じように共有して返します。受け取った設定と同じ設定がすでにあり、内容が違うときは、「上書きして更新」か「別の設定として追加」を選べます。「上書きして更新」を選ぶとパーツの割り当てはそのままで、次の自動塗りから受け取った色で塗られます。内容が同じなら、何も聞かずにそのまま使います。そのため、何度やり取りしてもパーツを割り当て直す必要はありません。.niafillファイルで自動塗り設定だけを読み込むときも、同じように選べます。';
+      '「自動塗り設定」（パーツごとの色・トーンの組み合わせ）に沿って、線で囲んだ範囲をアプリが自動で塗る機能です。同じキャラクターを何度も描く手描きアニメーションで、色塗りの手間を大きく減らせます。\nパーツ（肌・髪・影など）ごとに「自動塗り用線画レイヤー」を1枚ずつ追加し、レイヤーの三点メニューの「パーツ設定」でパーツを割り当てます。このレイヤーには塗りたい範囲を途切れのない線で囲むだけで、色を塗る必要はありません。線が途切れている範囲は、パーツの「途切れた線をつないで塗る」をオンにしない限り塗られません。自動塗りを実行すると、囲まれた範囲がパーツの色で塗られます。塗りは線画レイヤーのすぐ下にできる「自動塗りレイヤー」に入ります。\nタイムライン画面の三点メニューから「自動塗り実行」を選ぶと、実行する範囲を「現在のフレームのみ」「シーン単位」「全フレーム」「フレーム範囲を指定」から選べます。「フレーム範囲を指定」では現在のシーンの開始フレームと終了フレームを数字で入力します。番号はタイムラインの表示と同じで、前回指定した範囲は作品ごとに覚えています。選んだ範囲にあるすべての自動塗り用線画レイヤーで、更新マークの有無にかかわらず、まとめて自動塗りが実行されます。自動塗り設定でパーツの色を変えた後にもう一度実行すると、その範囲の塗りと線画がすべて新しい設定の色になります。1枚のレイヤーだけで実行するときは、レイヤーパネルでそのレイヤーの三点メニューから「自動塗り実行」を選びます。線画を描き直したときやパーツの色を変えたときは、タイムラインとレイヤーパネルに更新マークが表示され、自動塗りの再実行が必要なことを知らせます。\n自動塗り設定の各パーツには線画の色をどう扱うかの設定（指定色・塗り色と同じ・色トレス）があります。自動塗りを実行するたびに、線画はこの設定の色に塗り替えられます。色トレス（線画馴染ませ）を選ぶと、線画の色を塗り色に合わせてHSLシフトし、線が浮かずに馴染んだ仕上がりになります。\n設定が増えてくると、パーツを割り当てるときの一覧が長くなって選びにくくなります。プロジェクト設定（またはレイヤーパネルのパーツ割り当てダイアログ）から、このプロジェクトで使う設定だけに絞り込んでおくと、一覧がすっきりして選びやすくなります。\n「線画と塗りの隙間を埋める」を大きくすると、線の薄いふちの下まで塗り、縁取りや塗り色と同じ線画色のときに見える線画と塗りの間の隙間が小さくなります。\nパーツの「途切れた線をつないで塗る」をオンにすると、線の始点と終点が離れているときや、線の端がほかの線の少し手前で止まっているときも、線の端をその向きと曲がり具合のまま延ばし、ぶつかる所までつないでから塗ります。途切れた円は円のまま、2本の直線は角のまま閉じます。延ばしてもぶつからないときは、すき間をまっすぐつなぎます。つなぐ線は描いた線と同じ太さです。離れた所にある別の線どうしはつなぎません。つなぐのは塗る範囲を決めるときだけで、線画は変わりません。\n線画を描く人と色を決める人で、作業を分けることもできます。線画を描く人はパーツごとの自動塗り用線画レイヤーに範囲を描き、「自動塗り設定を含める」を選んでプロジェクトを共有します。色を決める人は受け取った作品の自動塗り設定でパーツの色を決めて自動塗りを実行し、同じように共有して返します。受け取った設定と同じ設定がすでにあり、内容が違うときは、「上書きして更新」か「別の設定として追加」を選べます。「上書きして更新」を選ぶとパーツの割り当てはそのままで、次の自動塗りから受け取った色で塗られます。内容が同じなら、何も聞かずにそのまま使います。そのため、何度やり取りしてもパーツを割り当て直す必要はありません。.niafillファイルで自動塗り設定だけを読み込むときも、同じように選べます。\n「まとめて塗り分け」では、パーツごとに線画レイヤーを分けて閉じなくても、普通に描いた線画のまま塗り分けできます。自動塗り実行で「まとめて塗り分け」を選び、髪・肌・服などパーツの内側を短くなぞると、線画全体を境目にして各パーツを塗ります。毛束やしわの線で分かれた場所も同じパーツとして塗り、小さな線の隙間はつないで判断します。境目の線そのものが描かれていない場所だけ「見えない境目」を引いて区切れます（完成画像には出ません）。次のフレームへはパーツの割り当てを引き継ぎ、怪しいフレームは要確認として知らせます。そのフレームで種を足して実行し直すと、前後へ修正が伝わります。';
 
   @override
   String get helpOnionSkinTitle => 'オニオンスキン';
@@ -2102,7 +2135,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get tipsAutofillPresetDesc =>
-      '肌・髪・服などパーツごとに陰影込みで自動塗り設定を登録しておくと、線画を描くだけで色塗りの大部分を自動化できます。プロジェクトごとに使う設定だけを絞り込むこともできます。';
+      '肌・髪・服などパーツごとに陰影込みで自動塗り設定を登録しておくと、線画を描くだけで色塗りの大部分を自動化できます。プロジェクトごとに使う設定だけを絞り込むこともできます。「まとめて塗り分け」なら、パーツごとに線画を分けなくても、内側を短くなぞるだけで髪・肌・服をまとめて塗り分けられます。';
 
   @override
   String get tipsAutofillBaseCoatTitle => '自動塗りはパーツ分けせず下塗り用に使うだけでも便利';
@@ -6202,6 +6235,78 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get smartAutofillMethodTraditionalTitle => '従来の自動塗り';
+
+  @override
+  String get smartAutofillMethodTraditionalHint => 'パーツごとの線画レイヤーで囲んだ範囲を塗ります';
+
+  @override
+  String get smartAutofillMethodTitle => 'まとめて塗り分け';
+
+  @override
+  String get smartAutofillMethodHint =>
+      '普通に描いた線画のまま、髪・肌・服などをまとめて塗り分けます。パーツごとに線画を分けて閉じる必要はありません';
+
+  @override
+  String get smartAutofillDialogTitle => 'まとめて塗り分け';
+
+  @override
+  String get smartAutofillDialogNote =>
+      'パーツを選んで、その内側を短くなぞってください。線画全体を境目にして塗り分けます。毛束やしわの線で分かれていても同じパーツとして塗ります。境目の線が描かれていない場所だけ「見えない境目」で区切ってください（完成画像には出ません）。';
+
+  @override
+  String get smartAutofillPresetLabel => '自動塗り設定';
+
+  @override
+  String get smartAutofillBackground => '背景';
+
+  @override
+  String get smartAutofillDivider => '見えない境目';
+
+  @override
+  String get smartAutofillEraser => '消す';
+
+  @override
+  String get smartAutofillUndoStroke => '1つ戻す';
+
+  @override
+  String get smartAutofillClearStrokes => '全部消す';
+
+  @override
+  String get smartAutofillReferenceLayers => '境目にするレイヤー';
+
+  @override
+  String get smartAutofillReferenceNote =>
+      '選んだレイヤーの線を全部合わせて境目にします。下描きや色のレイヤーは外してください。';
+
+  @override
+  String get smartAutofillReviewLegend => '斜線の場所は自信が低いので確認してください';
+
+  @override
+  String get smartAutofillNeedSeed => '塗りたいパーツの内側を少なくとも1か所なぞってください';
+
+  @override
+  String get smartAutofillRunButton => 'この内容で塗る';
+
+  @override
+  String get smartAutofillProgressTitle => 'まとめて塗り分け中';
+
+  @override
+  String smartAutofillCompleteSnackbar(int count) {
+    return 'まとめて塗り分けが完了しました（$countフレーム）';
+  }
+
+  @override
+  String smartAutofillReviewSnackbar(int count) {
+    return '要確認のフレームが$count件あります。種を足してそのフレームから実行し直すと直せます';
+  }
+
+  @override
+  String smartAutofillSkippedSnackbar(int count) {
+    return '基準フレームのないシーンの$countフレームは塗れませんでした';
+  }
+
+  @override
   String get timelineEffectTypeFade => 'フェード';
 
   @override
@@ -9305,6 +9410,18 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get filterMonitorFlickerHint =>
       '明るい帯が画面をゆっくり流れ、明るさがわずかに揺れます。同じフレームはいつも同じ見え方です。';
+
+  @override
+  String get filterNameValue => 'バリューフィルター';
+
+  @override
+  String get filterValueTargetColor => '基準色';
+
+  @override
+  String get filterValueAmount => '適用量';
+
+  @override
+  String get filterValueDescription => '色相と色味をできるだけ保ちながら、指定した基準色の明るさに揃えます。';
 
   @override
   String get filterFisheyeCanvasHint => 'キャンバス上の＋で中心を、円の上の丸いつまみで半径を動かせます。';

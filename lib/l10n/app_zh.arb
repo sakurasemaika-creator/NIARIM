@@ -228,6 +228,17 @@
   "rulerTypeFisheye": "鱼眼透视",
   "rulerSnap": "吸附到标尺",
   "rulerDivisions": "分割数",
+  "compositionGuideTitle": "构图辅助线",
+  "compositionGuideGoldenSpiral": "黄金螺旋",
+  "compositionGuidePhiGrid": "黄金比例网格",
+  "compositionGuideGoldenTriangles": "黄金三角形",
+  "compositionGuideRuleOfThirds": "三分法",
+  "compositionGuideDiagonalMethod": "对角线构图",
+  "compositionGuideDynamicSymmetry": "动态对称",
+  "compositionGuideRotate90": "旋转90°",
+  "compositionGuideFlipHorizontal": "水平翻转",
+  "compositionGuideHintLocked": "锁定黄金比例，可移动、旋转并等比例调整大小。",
+  "compositionGuideHintFree": "自由比例，可分别拖动四角调整宽高。",
   "transferScreenTitle": "数据迁移（.niatra）",
   "transferInstructionHint": "请选择要迁移到其他设备的项目。",
   "transferItemSettings": "设置",
@@ -538,7 +549,7 @@
   "helpCommonLayerTitle": "公共图层",
   "helpCommonLayerDesc": "普通图层按每一帧独立存在，而公共图层则是在多个帧、场景中共享同一内容的图层。像背景这样不随帧变化而移动的元素，无需每帧重新绘制，只需画一次即可。在时间轴上会以专用轨道的形式显示。 可以把普通图层转换为公共图层（在多个帧中持续显示相同内容的图层）的功能。也可以先复制当前显示的图层并合并为一张，再转为公共图层。想反复使用背景等每帧内容相同的部分时，可以省去重新绘制的麻烦。",
   "helpAutoFillTitle": "自动上色",
-  "helpAutoFillDesc": "根据预先制作的“自动上色设置”（各部位的颜色、网点组合），由应用自动为用线条围起来的区域上色的功能。能大幅减少需要反复绘制同一角色的手绘动画中的上色工作量。\n为每个部位（皮肤、头发、阴影等）各添加一个“自动上色用线稿图层”，并在图层三点菜单的“部件设置”中分配部位。在该图层上，只需用没有缺口的闭合线条围出想要上色的区域，无需自己上色。线条有缺口的区域不会被上色，除非为该部位开启“连接断开的线条后填充”。执行自动上色后，被围起来的区域会以部位的颜色上色，颜色画在线稿图层正下方生成的“自动上色图层”上。\n在时间轴界面的三点菜单中选择“执行自动上色”，可以从“仅当前帧”“以场景为单位”“全部帧”“指定帧范围”中选择执行范围。选择“指定帧范围”时，输入数字来指定当前场景的起始帧和结束帧。编号与时间轴上显示的相同，并会按作品记住上次指定的范围。所选范围内的所有自动上色用线稿图层，无论有没有更新标记，都会一次性执行自动上色。在自动上色设置中更改部位的颜色后再次执行，该范围内的填色和线稿都会变为新设置的颜色。如果只想对一个图层执行，请在图层面板中从该图层的三点菜单选择“执行自动上色”。重新绘制线稿或更改部位的颜色后，时间轴和图层面板会显示更新标记，提示需要重新执行自动上色。\n自动上色设置的每个部位都有关于如何处理线稿颜色的设置（指定颜色、与填色相同、颜色描线）。每次执行自动上色时，线稿都会改为此设置的颜色。选择“颜色描线、与线稿融合”后，线稿颜色会按HSL偏移以匹配填充色，使线条不显突兀、自然融合。\n设置越积越多，分配部位时显示的列表就会变长、难以浏览。可以在项目设置（或图层面板的部位分配对话框）中，将列表筛选为只显示本项目使用的设置，让列表更简洁、更易于挑选。\n“填补线稿与填色之间的缝隙”调大后，会填充到线条较淡的边缘下方，描边或线稿颜色与填充色相同时可见的线稿与填色之间的缝隙会变小。\n为部位开启“连接断开的线条后填充”后，当线条的起点和终点没有相接，或线条的末端停在另一条线条前面一点时，也会先把线条的末端按原来的方向和弯曲程度延长，连到碰到的地方再上色。断开的圆会闭合成圆，两条直线会闭合成尖角。延长后碰不到任何线条时，会用直线把缺口连起来。连接的线与画好的线条粗细相同。相距较远的线条不会被连接。连接只用于确定上色范围，线稿不会改变。\n也可以由画线稿的人和决定颜色的人分工合作。画线稿的人在各部件的自动上色用线稿图层中画出范围，勾选“包含自动上色设置”后共享项目。决定颜色的人在收到的项目的自动上色设置中决定部件颜色，执行自动上色后，用同样的方式共享回去。如果此设备上已有相同但内容不同的设置，可以选择“覆盖并更新”或“作为另一个设置添加”。选择“覆盖并更新”后，部件分配保持不变，下次自动上色会使用收到的颜色。内容相同时会直接使用，不会询问，因此无论来回多少次，都无需重新分配部件。用.niafill文件只导入自动上色设置时，也可以同样选择。",
+  "helpAutoFillDesc": "根据预先制作的“自动上色设置”（各部位的颜色、网点组合），由应用自动为用线条围起来的区域上色的功能。能大幅减少需要反复绘制同一角色的手绘动画中的上色工作量。\n为每个部位（皮肤、头发、阴影等）各添加一个“自动上色用线稿图层”，并在图层三点菜单的“部件设置”中分配部位。在该图层上，只需用没有缺口的闭合线条围出想要上色的区域，无需自己上色。线条有缺口的区域不会被上色，除非为该部位开启“连接断开的线条后填充”。执行自动上色后，被围起来的区域会以部位的颜色上色，颜色画在线稿图层正下方生成的“自动上色图层”上。\n在时间轴界面的三点菜单中选择“执行自动上色”，可以从“仅当前帧”“以场景为单位”“全部帧”“指定帧范围”中选择执行范围。选择“指定帧范围”时，输入数字来指定当前场景的起始帧和结束帧。编号与时间轴上显示的相同，并会按作品记住上次指定的范围。所选范围内的所有自动上色用线稿图层，无论有没有更新标记，都会一次性执行自动上色。在自动上色设置中更改部位的颜色后再次执行，该范围内的填色和线稿都会变为新设置的颜色。如果只想对一个图层执行，请在图层面板中从该图层的三点菜单选择“执行自动上色”。重新绘制线稿或更改部位的颜色后，时间轴和图层面板会显示更新标记，提示需要重新执行自动上色。\n自动上色设置的每个部位都有关于如何处理线稿颜色的设置（指定颜色、与填色相同、颜色描线）。每次执行自动上色时，线稿都会改为此设置的颜色。选择“颜色描线、与线稿融合”后，线稿颜色会按HSL偏移以匹配填充色，使线条不显突兀、自然融合。\n设置越积越多，分配部位时显示的列表就会变长、难以浏览。可以在项目设置（或图层面板的部位分配对话框）中，将列表筛选为只显示本项目使用的设置，让列表更简洁、更易于挑选。\n“填补线稿与填色之间的缝隙”调大后，会填充到线条较淡的边缘下方，描边或线稿颜色与填充色相同时可见的线稿与填色之间的缝隙会变小。\n为部位开启“连接断开的线条后填充”后，当线条的起点和终点没有相接，或线条的末端停在另一条线条前面一点时，也会先把线条的末端按原来的方向和弯曲程度延长，连到碰到的地方再上色。断开的圆会闭合成圆，两条直线会闭合成尖角。延长后碰不到任何线条时，会用直线把缺口连起来。连接的线与画好的线条粗细相同。相距较远的线条不会被连接。连接只用于确定上色范围，线稿不会改变。\n也可以由画线稿的人和决定颜色的人分工合作。画线稿的人在各部件的自动上色用线稿图层中画出范围，勾选“包含自动上色设置”后共享项目。决定颜色的人在收到的项目的自动上色设置中决定部件颜色，执行自动上色后，用同样的方式共享回去。如果此设备上已有相同但内容不同的设置，可以选择“覆盖并更新”或“作为另一个设置添加”。选择“覆盖并更新”后，部件分配保持不变，下次自动上色会使用收到的颜色。内容相同时会直接使用，不会询问，因此无论来回多少次，都无需重新分配部件。用.niafill文件只导入自动上色设置时，也可以同样选择。\n使用“一次分开涂全部部件”时，无需为每个部件单独准备闭合的线稿图层，平时画的线稿即可。运行自动上色时选择它，在头发、皮肤、衣服等部件内部短短描一笔，全部线稿合起来作为边界来区分上色。被发束或褶皱线分开的区域仍算同一部件，线条的小缺口在判断时会被接上。完全没有画边界线的地方可以用“看不见的边界”隔开（不会出现在成品中）。部件的归属会延续到后续帧，不确定的帧会提示检查；在该帧补上标记重新运行，修正会传到前后帧。",
   "helpOnionSkinTitle": "洋葱皮",
   "helpOnionSkinDesc": "将当前编辑帧前后的帧以半透明方式叠加显示，使你可以一边确认动作的连贯性一边绘制的功能。可以在性能设置中调整显示的帧数（前后各显示几帧）以及颜色、透明度。",
   "helpRulerTitle": "标尺",
@@ -688,7 +699,7 @@
   "tipsTextCaptionTitle": "用文字工具添加字幕",
   "tipsTextCaptionDesc": "使用文字工具可以逐帧放置字幕或注释文字。将字体切换为像素模式，还能为文字营造出复古游戏般的质感。",
   "tipsAutofillPresetTitle": "按部位预先登记自动上色设置",
-  "tipsAutofillPresetDesc": "按皮肤、头发、衣服等部位预先登记好含阴影的自动上色设置，只需画好线稿就能自动完成大部分上色。也可以按项目筛选要使用的设置。",
+  "tipsAutofillPresetDesc": "按皮肤、头发、衣服等部位预先登记好含阴影的自动上色设置，只需画好线稿就能自动完成大部分上色。也可以按项目筛选要使用的设置。用“一次分开涂全部部件”，只要在每个部件内部短短描一笔，就能一起区分头发、皮肤和衣服上色，无需按部件分开线稿。",
   "tipsAutofillBaseCoatTitle": "自动上色也可以只当作一张单色底色图层来用",
   "tipsAutofillBaseCoatDesc": "自动上色本来是用来按部位分别上色的功能，但不必细致地划分部位，只要用一个单色设置把整张线稿当作一张底色图层来涂，也已经很方便了。它能一次性把线内全部涂满，可以防止手动用油漆桶涂色时常见的漏涂（线条缝隙露出下层颜色的失误）。之后再在上面手动叠加颜色，就能不花分部位的功夫，也能获得自动上色的好处。",
   "tipsAutofillManualPartColorTitle": "先手动分开临时色块，实际线稿仍放在一张普通图层上",
@@ -2504,6 +2515,48 @@
       }
     }
   },
+  "smartAutofillMethodTraditionalTitle": "传统自动上色",
+  "smartAutofillMethodTraditionalHint": "填充每个部件线稿图层中圈出的区域",
+  "smartAutofillMethodTitle": "一次分开涂全部部件",
+  "smartAutofillMethodHint": "直接用平时画的线稿区分头发、皮肤、衣服等上色，无需为每个部件单独分开并闭合线条",
+  "smartAutofillDialogTitle": "一次分开涂全部部件",
+  "smartAutofillDialogNote": "选择部件，在其内部短短描一笔。全部线稿合起来作为边界；被发束或褶皱线分开的区域仍算同一部件。只有没有画边界线的地方才用“看不见的边界”隔开（不会出现在成品中）。",
+  "smartAutofillPresetLabel": "自动上色设置",
+  "smartAutofillBackground": "背景",
+  "smartAutofillDivider": "看不见的边界",
+  "smartAutofillEraser": "擦除",
+  "smartAutofillUndoStroke": "撤销一笔",
+  "smartAutofillClearStrokes": "全部清除",
+  "smartAutofillReferenceLayers": "用作边界的图层",
+  "smartAutofillReferenceNote": "所选图层的线条会合起来作为边界。请不要选草稿和颜色图层。",
+  "smartAutofillReviewLegend": "斜线区域不太确定，请检查",
+  "smartAutofillNeedSeed": "请至少在想涂的一个部件内部描一笔",
+  "smartAutofillRunButton": "按这些标记上色",
+  "smartAutofillProgressTitle": "正在一次分开涂全部部件",
+  "smartAutofillCompleteSnackbar": "一次分开涂全部部件已完成（{count}帧）",
+  "@smartAutofillCompleteSnackbar": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "smartAutofillReviewSnackbar": "有{count}帧需要检查。补上标记后从其中一帧重新运行即可修正",
+  "@smartAutofillReviewSnackbar": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "smartAutofillSkippedSnackbar": "没有标记帧的场景中有{count}帧未能上色",
+  "@smartAutofillSkippedSnackbar": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "timelineEffectTypeFade": "淡入淡出",
   "timelineEffectTypeGaussianBlur": "高斯模糊",
   "timelineEffectTypeLensBlur": "镜头模糊",
@@ -3653,6 +3706,10 @@
   "filterMonitorFlicker": "闪烁",
   "filterMonitorHint": "让画面看起来像隔着显示器观看。像素大小：较小时为电脑显示器或电视的细密像素，较大时为演唱会现场大型LED屏幕的圆形光点。观看距离：近时光点与间隙清晰可见，颜色分成红、绿、蓝；远时光点融为一体，明亮处的光扩散得更广。光晕：明亮处的光扩散的程度。暗角：四角变暗的程度。",
   "filterMonitorFlickerHint": "明亮的光带缓缓流过画面，亮度轻微闪动。同一帧的画面始终相同。",
+  "filterNameValue": "明度统一",
+  "filterValueTargetColor": "目标颜色",
+  "filterValueAmount": "应用量",
+  "filterValueDescription": "尽可能保留色相和色彩，将相对亮度统一到目标值。",
   "filterFisheyeCanvasHint": "拖动画布上的＋可移动中心，拖动圆上的圆形手柄可改变半径。",
   "filterCenterX": "中心 X",
   "filterCenterY": "中心 Y",
@@ -4641,20 +4698,6 @@
   },
   "communityPlazaMenuPremiumCheck": "查看合约状态",
   "communityPlazaMenuMuteSettingsSub": "词语、标签和用户",
-  "brushDynamicsTitle": "倾斜与绘画速度动态",
-  "brushDynamicsTiltSize": "笔倾斜对大小的影响",
-  "brushDynamicsTiltOpacity": "笔倾斜对不透明度的影响",
-  "brushDynamicsSpeedSize": "绘画速度对大小的影响",
-  "brushDynamicsSpeedOpacity": "绘画速度对不透明度的影响",
-  "brushDynamicsSpeedReference": "速度参考值",
-  "brushDualTitle": "双重笔刷",
-  "brushDualPath": "副笔尖图像",
-  "brushDualOff": "关闭",
-  "brushDualScale": "副笔尖缩放",
-  "brushDualAngle": "副笔尖角度",
-  "brushDualBlend": "副笔尖合成",
-  "brushStrokeBlendMode": "笔画混合模式",
-  "brushStrokeBlendModeHelp": "应用于普通笔刷笔画。水彩和油画仍使用各自的颜料混合方式。",
   "brushPressureResponseCurveLabel": "笔压响应曲线",
   "brushPressureResponseCurveHint": "拖动控制点，调整笔压对笔刷效果的影响。",
   "brushRandomVariationTitle": "随机变化",
