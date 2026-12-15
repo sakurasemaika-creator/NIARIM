@@ -23,6 +23,7 @@ enum FilterKind {
   retroAnime,
   crt,
   colorAdjust,
+  value,
   threshold,
   fisheye,
   chromaticAberration,
@@ -210,6 +211,7 @@ class FilterDef {
   final double caSaturation;
   final double caBrightness;
   final double caContrast;
+  final int valueFilterColor;
   final double thresholdValue;
   final double lensCenterOffsetX;
   final double lensCenterOffsetY;
@@ -378,6 +380,7 @@ class FilterDef {
     this.caSaturation = 0,
     this.caBrightness = 0,
     this.caContrast = 0,
+    this.valueFilterColor = 0xFF808080,
     this.thresholdValue = 128,
     this.lensCenterOffsetX = 0,
     this.lensCenterOffsetY = 0,
@@ -529,6 +532,7 @@ class FilterDef {
     double? caSaturation,
     double? caBrightness,
     double? caContrast,
+    int? valueFilterColor,
     double? thresholdValue,
     double? lensCenterOffsetX,
     double? lensCenterOffsetY,
@@ -639,6 +643,7 @@ class FilterDef {
       caSaturation: caSaturation ?? this.caSaturation,
       caBrightness: caBrightness ?? this.caBrightness,
       caContrast: caContrast ?? this.caContrast,
+      valueFilterColor: valueFilterColor ?? this.valueFilterColor,
       thresholdValue: thresholdValue ?? this.thresholdValue,
       lensCenterOffsetX: lensCenterOffsetX ?? this.lensCenterOffsetX,
       lensCenterOffsetY: lensCenterOffsetY ?? this.lensCenterOffsetY,
@@ -766,6 +771,7 @@ class FilterDef {
     'caSaturation': caSaturation,
     'caBrightness': caBrightness,
     'caContrast': caContrast,
+    'valueFilterColor': valueFilterColor,
     'thresholdValue': thresholdValue,
     'lensCenterOffsetX': lensCenterOffsetX,
     'lensCenterOffsetY': lensCenterOffsetY,
@@ -954,6 +960,7 @@ class FilterDef {
       caSaturation: d('caSaturation', 0),
       caBrightness: d('caBrightness', 0),
       caContrast: d('caContrast', 0),
+      valueFilterColor: i('valueFilterColor', 0xFF808080),
       toneCurvePreset: ToneCurvePreset.values.firstWhere(
         (e) => e.name == j['toneCurvePreset'],
         orElse: () => ToneCurvePreset.linear,
