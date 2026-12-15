@@ -443,16 +443,12 @@ void main() {
           final amountLabel = valueFilterAmountLabel('ja');
           expect(find.text(targetLabel), findsOneWidget);
           expect(find.text(amountLabel), findsOneWidget);
-          expect(
-            find.text(valueFilterDescription('ja')),
-            findsOneWidget,
-          );
+          expect(find.text(valueFilterDescription('ja')), findsOneWidget);
 
           final targetText = find.text(targetLabel);
-          final targetRow = find.ancestor(
-            of: targetText,
-            matching: find.byType(Row),
-          ).first;
+          final targetRow = find
+              .ancestor(of: targetText, matching: find.byType(Row))
+              .first;
           final colourChip = find.descendant(
             of: targetRow,
             matching: find.byType(InkWell),
@@ -475,8 +471,7 @@ void main() {
           await tester.pumpAndSettle();
 
           final amount = find.byWidgetPredicate(
-            (widget) =>
-                widget is LabeledSlider && widget.label == amountLabel,
+            (widget) => widget is LabeledSlider && widget.label == amountLabel,
           );
           expect(amount, findsOneWidget);
           final slider = tester.widget<LabeledSlider>(amount);

@@ -82,14 +82,13 @@ double snapRadiusToCanvasAxisEdges(
   double extent, {
   required double tolerance,
 }) {
-  final candidates = <double>[
-    center,
-    extent - center,
-  ].where((candidate) =>
-      candidate > 0 && (candidate - radius).abs() <= tolerance);
+  final candidates = <double>[center, extent - center].where(
+    (candidate) => candidate > 0 && (candidate - radius).abs() <= tolerance,
+  );
   if (candidates.isEmpty) return radius;
-  return candidates.reduce((a, b) =>
-      (a - radius).abs() <= (b - radius).abs() ? a : b);
+  return candidates.reduce(
+    (a, b) => (a - radius).abs() <= (b - radius).abs() ? a : b,
+  );
 }
 
 /// Adjusts a circular ruler's radius when its circumference is close to a
@@ -101,16 +100,19 @@ double snapCircleRadiusToCanvasEdges(
   required double canvasHeight,
   required double tolerance,
 }) {
-  final candidates = <double>[
-    center.dx,
-    canvasWidth - center.dx,
-    center.dy,
-    canvasHeight - center.dy,
-  ].where((candidate) =>
-      candidate > 0 && (candidate - radius).abs() <= tolerance);
+  final candidates =
+      <double>[
+        center.dx,
+        canvasWidth - center.dx,
+        center.dy,
+        canvasHeight - center.dy,
+      ].where(
+        (candidate) => candidate > 0 && (candidate - radius).abs() <= tolerance,
+      );
   if (candidates.isEmpty) return radius;
-  return candidates.reduce((a, b) =>
-      (a - radius).abs() <= (b - radius).abs() ? a : b);
+  return candidates.reduce(
+    (a, b) => (a - radius).abs() <= (b - radius).abs() ? a : b,
+  );
 }
 
 /// Returns the nearest quarter turn when the rotation is close enough for

@@ -963,15 +963,7 @@ void main() {
     expect(tester.widget<ChoiceChip>(chip).selected, isTrue);
   });
 
-  for (final language in [
-    'ja',
-    'en',
-    'es',
-    'fr',
-    'ko',
-    'zh',
-    'zh_Hant',
-  ]) {
+  for (final language in ['ja', 'en', 'es', 'fr', 'ko', 'zh', 'zh_Hant']) {
     for (final screen in [const Size(320, 740), const Size(390, 844)]) {
       testWidgets(
         'Undo/Redo reveal the selected far scene chip ($language ${screen.width.toInt()}px)',

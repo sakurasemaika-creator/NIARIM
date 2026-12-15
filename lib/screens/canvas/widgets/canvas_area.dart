@@ -5552,11 +5552,11 @@ class CanvasAreaState extends State<CanvasArea> {
       case RulerType.circle:
         return {'move': r.position};
       case RulerType.goldenSpiral ||
-      RulerType.phiGrid ||
-      RulerType.goldenTriangles ||
-      RulerType.ruleOfThirds ||
-      RulerType.diagonalMethod ||
-      RulerType.dynamicSymmetry:
+          RulerType.phiGrid ||
+          RulerType.goldenTriangles ||
+          RulerType.ruleOfThirds ||
+          RulerType.diagonalMethod ||
+          RulerType.dynamicSymmetry:
         return compositionGuideHandlePositions(
           r,
           rotateHandleGap: _screenToCanvasPixels(42),
@@ -5618,15 +5618,15 @@ class CanvasAreaState extends State<CanvasArea> {
               ),
             );
           case RulerType.line ||
-          RulerType.onePointPerspective ||
-          RulerType.twoPointPerspective ||
-          RulerType.threePointPerspective ||
-          RulerType.goldenSpiral ||
-          RulerType.phiGrid ||
-          RulerType.goldenTriangles ||
-          RulerType.ruleOfThirds ||
-          RulerType.diagonalMethod ||
-          RulerType.dynamicSymmetry:
+              RulerType.onePointPerspective ||
+              RulerType.twoPointPerspective ||
+              RulerType.threePointPerspective ||
+              RulerType.goldenSpiral ||
+              RulerType.phiGrid ||
+              RulerType.goldenTriangles ||
+              RulerType.ruleOfThirds ||
+              RulerType.diagonalMethod ||
+              RulerType.dynamicSymmetry:
             return moved;
         }
       case 'rotate':
@@ -5722,8 +5722,9 @@ class CanvasAreaState extends State<CanvasArea> {
           ),
         );
       case 'radius':
-        final newRadius =
-            (canvasPos - r.position).distance.clamp(10.0, 8000.0).toDouble();
+        final newRadius = (canvasPos - r.position).distance
+            .clamp(10.0, 8000.0)
+            .toDouble();
         final snappedRadius = r.type == RulerType.fisheyePerspective
             ? snapCircleRadiusToCanvasEdges(
                 r.position,
@@ -5774,11 +5775,7 @@ class CanvasAreaState extends State<CanvasArea> {
     final ruler = widget.activeRuler;
     if (handleId == null || ruler == null) return;
     widget.onRulerChanged?.call(
-      _rulerWithHandleAt(
-        ruler,
-        handleId,
-        canvasPos - _rulerHandleGrabOffset,
-      ),
+      _rulerWithHandleAt(ruler, handleId, canvasPos - _rulerHandleGrabOffset),
     );
   }
 
@@ -7964,11 +7961,11 @@ class _CanvasPainter extends CustomPainter {
       case RulerType.circle:
         break;
       case RulerType.goldenSpiral ||
-      RulerType.phiGrid ||
-      RulerType.goldenTriangles ||
-      RulerType.ruleOfThirds ||
-      RulerType.diagonalMethod ||
-      RulerType.dynamicSymmetry:
+          RulerType.phiGrid ||
+          RulerType.goldenTriangles ||
+          RulerType.ruleOfThirds ||
+          RulerType.diagonalMethod ||
+          RulerType.dynamicSymmetry:
         // Composition guides are drawn by the overlay path above.
         break;
     }
@@ -7981,8 +7978,10 @@ class _CanvasPainter extends CustomPainter {
     final sx = drawingRect.width / canvasPx.width;
     final sy = drawingRect.height / canvasPx.height;
     final frameWidth = (ruler.settings.guideWidth ?? canvasPx.width * 0.8) * sx;
-    final frameHeight = (ruler.settings.guideHeight ?? canvasPx.height * 0.8) * sy;
-    final centre = drawingRect.topLeft +
+    final frameHeight =
+        (ruler.settings.guideHeight ?? canvasPx.height * 0.8) * sy;
+    final centre =
+        drawingRect.topLeft +
         Offset(ruler.position.dx * sx, ruler.position.dy * sy);
     final frame = Rect.fromCenter(
       center: Offset.zero,
@@ -8045,7 +8044,8 @@ class _CanvasPainter extends CustomPainter {
         for (var i = 0; i <= samples; i++) {
           final angle = (i / samples) * math.pi * 6;
           final radiusAtAngle = radius * math.exp(-growth * angle);
-          final point = spiralCentre +
+          final point =
+              spiralCentre +
               Offset(
                 math.cos(angle) * radiusAtAngle,
                 math.sin(angle) * radiusAtAngle,
@@ -8092,11 +8092,7 @@ class _CanvasPainter extends CustomPainter {
             Offset(left + width * fraction, bottom),
             secondary,
           );
-          canvas.drawLine(
-            bl,
-            Offset(left + width * fraction, top),
-            secondary,
-          );
+          canvas.drawLine(bl, Offset(left + width * fraction, top), secondary);
           canvas.drawLine(
             tr,
             Offset(left + width * (1 - fraction), bottom),
@@ -8122,13 +8118,13 @@ class _CanvasPainter extends CustomPainter {
         canvas.drawLine(tl, foot(tl, tr, bl), secondary);
         canvas.drawLine(br, foot(br, tr, bl), secondary);
       case RulerType.line ||
-      RulerType.circle ||
-      RulerType.ellipse ||
-      RulerType.radial ||
-      RulerType.onePointPerspective ||
-      RulerType.twoPointPerspective ||
-      RulerType.threePointPerspective ||
-      RulerType.fisheyePerspective:
+          RulerType.circle ||
+          RulerType.ellipse ||
+          RulerType.radial ||
+          RulerType.onePointPerspective ||
+          RulerType.twoPointPerspective ||
+          RulerType.threePointPerspective ||
+          RulerType.fisheyePerspective:
         break;
     }
 
@@ -8214,10 +8210,7 @@ class _CanvasPainter extends CustomPainter {
 
     canvas.drawCircle(rotateHandle, 12 * px, handleFill);
     canvas.drawCircle(rotateHandle, 12 * px, handleOutline);
-    final arcRect = Rect.fromCircle(
-      center: rotateHandle,
-      radius: 6.5 * px,
-    );
+    final arcRect = Rect.fromCircle(center: rotateHandle, radius: 6.5 * px);
     canvas.drawArc(arcRect, -math.pi * 0.8, math.pi * 1.45, false, glyph);
     canvas.drawLine(
       rotateHandle + Offset(5 * px, -4 * px),
@@ -8230,6 +8223,7 @@ class _CanvasPainter extends CustomPainter {
       glyph,
     );
   }
+
   Offset _rotateOffset(Offset v, double angle) {
     final c = math.cos(angle);
     final s = math.sin(angle);

@@ -158,7 +158,11 @@ void main() {
       targetColor: 0xFFFFA040,
       amount: 0,
     );
-    expect(identity, orderedEquals(source), reason: 'zero strength is identity');
+    expect(
+      identity,
+      orderedEquals(source),
+      reason: 'zero strength is identity',
+    );
 
     final changed = applyValueFilter(
       source,
@@ -166,15 +170,24 @@ void main() {
       amount: 100,
     );
     expect(changed, hasLength(source.length));
-    expect(_differs(source, changed), isTrue, reason: 'the target value is applied');
-    for (var i = 3; i < source.length; i += 4) {
-      expect(changed[i], source[i], reason: 'alpha at pixel ${i ~/ 4} is unchanged');
-    }
     expect(
-      changed.sublist(8, 12),
-      [0, 0, 0, 0],
-      reason: 'transparent RGB remains zero',
+      _differs(source, changed),
+      isTrue,
+      reason: 'the target value is applied',
     );
+    for (var i = 3; i < source.length; i += 4) {
+      expect(
+        changed[i],
+        source[i],
+        reason: 'alpha at pixel ${i ~/ 4} is unchanged',
+      );
+    }
+    expect(changed.sublist(8, 12), [
+      0,
+      0,
+      0,
+      0,
+    ], reason: 'transparent RGB remains zero');
     for (var i = 0; i < changed.length; i += 4) {
       expect(changed[i], lessThanOrEqualTo(changed[i + 3]));
       expect(changed[i + 1], lessThanOrEqualTo(changed[i + 3]));

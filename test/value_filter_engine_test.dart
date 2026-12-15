@@ -26,10 +26,22 @@ void main() {
   test('Value Filter matches target relative luminance and keeps alpha', () {
     const target = 0xFFB0B0B0;
     final input = Uint8List.fromList([
-      255, 0, 0, 255,
-      0, 128, 0, 128,
-      0, 0, 255, 255,
-      0, 0, 0, 0,
+      255,
+      0,
+      0,
+      255,
+      0,
+      128,
+      0,
+      128,
+      0,
+      0,
+      255,
+      255,
+      0,
+      0,
+      0,
+      0,
     ]);
     final result = applyValueFilter(input, targetColor: target, amount: 100);
     final targetY = _linear(0xB0);
@@ -46,10 +58,7 @@ void main() {
 
   test('Value Filter amount zero is an exact no-op', () {
     final input = Uint8List.fromList([21, 80, 190, 170, 0, 0, 0, 0]);
-    expect(
-      applyValueFilter(input, targetColor: 0xFF808080, amount: 0),
-      input,
-    );
+    expect(applyValueFilter(input, targetColor: 0xFF808080, amount: 0), input);
   });
 
   test('Value Filter settings survive JSON round-trip', () {

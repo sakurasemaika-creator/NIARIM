@@ -4,16 +4,8 @@ import 'package:niarim/utils/value_filter_labels.dart';
 void main() {
   test('Value Filter name and controls are localized in all app languages', () {
     const expected = <String, ({String name, String target, String amount})>{
-      'ja': (
-        name: 'バリューフィルター',
-        target: '基準色',
-        amount: '適用量',
-      ),
-      'en': (
-        name: 'Value Filter',
-        target: 'Target color',
-        amount: 'Amount',
-      ),
+      'ja': (name: 'バリューフィルター', target: '基準色', amount: '適用量'),
+      'en': (name: 'Value Filter', target: 'Target color', amount: 'Amount'),
       'fr': (
         name: 'Filtre de valeur',
         target: 'Couleur cible',
@@ -24,21 +16,9 @@ void main() {
         target: 'Color objetivo',
         amount: 'Intensidad',
       ),
-      'ko': (
-        name: '밸류 필터',
-        target: '기준 색상',
-        amount: '적용량',
-      ),
-      'zh': (
-        name: '明度统一',
-        target: '目标颜色',
-        amount: '应用量',
-      ),
-      'zh_Hant': (
-        name: '明度統一',
-        target: '目標顏色',
-        amount: '套用量',
-      ),
+      'ko': (name: '밸류 필터', target: '기준 색상', amount: '적용량'),
+      'zh': (name: '明度统一', target: '目标颜色', amount: '应用量'),
+      'zh_Hant': (name: '明度統一', target: '目標顏色', amount: '套用量'),
     };
 
     for (final entry in expected.entries) {

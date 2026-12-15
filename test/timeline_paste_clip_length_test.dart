@@ -254,7 +254,9 @@ void main() {
 
       await tester.tap(find.byKey(const Key('timelinePasteButton')));
       await pumpRealAsync(tester, const Duration(milliseconds: 500));
-      await tester.tap(find.text(timelineL10n(tester).timelineClipOverlapPlaceAfter));
+      await tester.tap(
+        find.text(timelineL10n(tester).timelineClipOverlapPlaceAfter),
+      );
       await pumpRealAsync(tester, const Duration(milliseconds: 500));
       final clips = ps.audioClipsOf(projectId, sceneId);
       expect(clips, hasLength(3));
@@ -317,10 +319,9 @@ void main() {
 
       final clips = ps.audioClipsOf(projectId, sceneId);
       expect(clips, hasLength(6));
-      final pasted = clips
-          .where((c) => !{'a', 'b', 'c', 'd'}.contains(c.id))
-          .toList()
-        ..sort((a, b) => a.startFrame.compareTo(b.startFrame));
+      final pasted =
+          clips.where((c) => !{'a', 'b', 'c', 'd'}.contains(c.id)).toList()
+            ..sort((a, b) => a.startFrame.compareTo(b.startFrame));
       expect(pasted.map((c) => c.startFrame), [5, 12]);
       expect(pasted.map((c) => c.lengthFrames), [4, 4]);
       expect(pasted.map((c) => c.trackRow), [0, 0]);
@@ -378,10 +379,9 @@ void main() {
 
       final clips = ps.audioClipsOf(projectId, sceneId);
       expect(clips, hasLength(6));
-      final pasted = clips
-          .where((c) => !{'a', 'b', 'c', 'd'}.contains(c.id))
-          .toList()
-        ..sort((a, b) => a.startFrame.compareTo(b.startFrame));
+      final pasted =
+          clips.where((c) => !{'a', 'b', 'c', 'd'}.contains(c.id)).toList()
+            ..sort((a, b) => a.startFrame.compareTo(b.startFrame));
       expect(pasted.map((c) => c.startFrame), [19, 26]);
       expect(pasted.map((c) => c.lengthFrames), [4, 4]);
       expect(pasted.every((c) => c.trackRow != 0), isTrue);
@@ -407,26 +407,26 @@ void main() {
     testWidgets(
       'pasting a clip group longer than the target scene is refused in $language',
       (tester) async {
-        final (:ps, :projectId, :sceneId) = await openTimelineWithAudio(
-          tester,
-          [
-            const AudioClip(
-              id: 'a',
-              label: 'A',
-              startFrame: 1,
-              lengthFrames: 4,
-              volume: 1,
-            ),
-            const AudioClip(
-              id: 'b',
-              label: 'B',
-              startFrame: 8,
-              lengthFrames: 4,
-              volume: 1,
-            ),
-          ],
-          language: language,
-        );
+        final (
+          :ps,
+          :projectId,
+          :sceneId,
+        ) = await openTimelineWithAudio(tester, [
+          const AudioClip(
+            id: 'a',
+            label: 'A',
+            startFrame: 1,
+            lengthFrames: 4,
+            volume: 1,
+          ),
+          const AudioClip(
+            id: 'b',
+            label: 'B',
+            startFrame: 8,
+            lengthFrames: 4,
+            volume: 1,
+          ),
+        ], language: language);
         late String shortSceneId;
         await tester.runAsync(() async {
           final shortScene = ps.addScene(projectId);
@@ -517,5 +517,4 @@ void main() {
       },
     );
   }
-
 }

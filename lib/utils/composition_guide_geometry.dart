@@ -58,6 +58,7 @@ Map<String, Offset> compositionGuideHandlePositions(
         : local;
     return ruler.position + _rotateGuideOffset(mirrored, ruler.rotation);
   }
+
   return {
     'move': ruler.position,
     'rotate': world(Offset(0, -height / 2 - rotateHandleGap)),
@@ -121,10 +122,11 @@ Ruler compositionGuideWithHandleAt(
   double newHeight;
   if (compositionGuideLocksGoldenAspect(ruler.type)) {
     final diagonal = Offset(signX * width, signY * height);
-    final factor = ((delta.dx * diagonal.dx + delta.dy * diagonal.dy) /
-            diagonal.distanceSquared)
-        .clamp(_minimumGuideSize / width, _maximumGuideSize / width)
-        .toDouble();
+    final factor =
+        ((delta.dx * diagonal.dx + delta.dy * diagonal.dy) /
+                diagonal.distanceSquared)
+            .clamp(_minimumGuideSize / width, _maximumGuideSize / width)
+            .toDouble();
     newWidth = width * factor;
     newHeight = height * factor;
   } else {
@@ -231,10 +233,12 @@ Ruler _snapCompositionGuideResize(
   var newHeight = snappedLocal.dy.abs();
 
   if (compositionGuideLocksGoldenAspect(before.type)) {
-    final aspect = (before.settings.guideWidth ?? 800) /
+    final aspect =
+        (before.settings.guideWidth ?? 800) /
         (before.settings.guideHeight ?? 500);
     final ratioMatches =
-        newHeight > 0 && ((newWidth / newHeight) - aspect).abs() / aspect < 1e-6;
+        newHeight > 0 &&
+        ((newWidth / newHeight) - aspect).abs() / aspect < 1e-6;
 
     if (!ratioMatches) {
       // With a golden-locked frame, only one page edge can normally be exact

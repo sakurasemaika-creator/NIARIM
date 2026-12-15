@@ -3490,10 +3490,8 @@ class _FilterPanelState extends State<FilterPanel> {
               current.strength,
               0,
               100,
-              (value) => service.updateFilterParams(
-                current.id,
-                strength: value,
-              ),
+              (value) =>
+                  service.updateFilterParams(current.id, strength: value),
             ),
             _hint(valueFilterDescription(l10n.localeName)),
           ],

@@ -83,8 +83,7 @@ class RulerPanel extends StatelessWidget {
                 ),
             ],
           ),
-          if (activeRuler != null &&
-              !activeRuler!.type.isCompositionGuide) ...[
+          if (activeRuler != null && !activeRuler!.type.isCompositionGuide) ...[
             const Divider(height: 1),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
@@ -119,7 +118,10 @@ class RulerPanel extends StatelessWidget {
                       const Spacer(),
                       IconButton(
                         visualDensity: VisualDensity.compact,
-                        constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+                        constraints: const BoxConstraints.tightFor(
+                          width: 36,
+                          height: 36,
+                        ),
                         icon: const Icon(Icons.rotate_90_degrees_cw, size: 17),
                         tooltip: compositionGuideRotateTooltip(l10n.localeName),
                         onPressed: () => onRulerChanged(
@@ -130,13 +132,17 @@ class RulerPanel extends StatelessWidget {
                       ),
                       IconButton(
                         visualDensity: VisualDensity.compact,
-                        constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+                        constraints: const BoxConstraints.tightFor(
+                          width: 36,
+                          height: 36,
+                        ),
                         icon: const Icon(Icons.flip, size: 17),
                         tooltip: compositionGuideFlipTooltip(l10n.localeName),
                         onPressed: () => onRulerChanged(
                           activeRuler!.copyWith(
                             settings: activeRuler!.settings.copyWith(
-                              flipHorizontal: !activeRuler!.settings.flipHorizontal,
+                              flipHorizontal:
+                                  !activeRuler!.settings.flipHorizontal,
                             ),
                           ),
                         ),
@@ -220,7 +226,11 @@ class RulerPanel extends StatelessWidget {
                   ),
                   const Divider(height: 1),
                   Padding(
-                    padding: const EdgeInsetsDirectional.only(start: 12, top: 6, bottom: 2),
+                    padding: const EdgeInsetsDirectional.only(
+                      start: 12,
+                      top: 6,
+                      bottom: 2,
+                    ),
                     child: Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: Text(
@@ -236,18 +246,57 @@ class RulerPanel extends StatelessWidget {
                       ),
                     ),
                   ),
-                  _rulerTile(context, RulerType.goldenSpiral, Icons.auto_awesome,
-                    compositionGuideName(l10n.localeName, RulerType.goldenSpiral)),
-                  _rulerTile(context, RulerType.phiGrid, Icons.grid_on,
-                    compositionGuideName(l10n.localeName, RulerType.phiGrid)),
-                  _rulerTile(context, RulerType.goldenTriangles, Icons.change_history,
-                    compositionGuideName(l10n.localeName, RulerType.goldenTriangles)),
-                  _rulerTile(context, RulerType.ruleOfThirds, Icons.grid_3x3,
-                    compositionGuideName(l10n.localeName, RulerType.ruleOfThirds)),
-                  _rulerTile(context, RulerType.diagonalMethod, Icons.call_split,
-                    compositionGuideName(l10n.localeName, RulerType.diagonalMethod)),
-                  _rulerTile(context, RulerType.dynamicSymmetry, Icons.architecture,
-                    compositionGuideName(l10n.localeName, RulerType.dynamicSymmetry)),
+                  _rulerTile(
+                    context,
+                    RulerType.goldenSpiral,
+                    Icons.auto_awesome,
+                    compositionGuideName(
+                      l10n.localeName,
+                      RulerType.goldenSpiral,
+                    ),
+                  ),
+                  _rulerTile(
+                    context,
+                    RulerType.phiGrid,
+                    Icons.grid_on,
+                    compositionGuideName(l10n.localeName, RulerType.phiGrid),
+                  ),
+                  _rulerTile(
+                    context,
+                    RulerType.goldenTriangles,
+                    Icons.change_history,
+                    compositionGuideName(
+                      l10n.localeName,
+                      RulerType.goldenTriangles,
+                    ),
+                  ),
+                  _rulerTile(
+                    context,
+                    RulerType.ruleOfThirds,
+                    Icons.grid_3x3,
+                    compositionGuideName(
+                      l10n.localeName,
+                      RulerType.ruleOfThirds,
+                    ),
+                  ),
+                  _rulerTile(
+                    context,
+                    RulerType.diagonalMethod,
+                    Icons.call_split,
+                    compositionGuideName(
+                      l10n.localeName,
+                      RulerType.diagonalMethod,
+                    ),
+                  ),
+                  _rulerTile(
+                    context,
+                    RulerType.dynamicSymmetry,
+                    Icons.architecture,
+                    compositionGuideName(
+                      l10n.localeName,
+                      RulerType.dynamicSymmetry,
+                    ),
+                  ),
                   if (activeRuler?.type == RulerType.radial) ...[
                     const Divider(height: 1),
                     _divisionsRow(context),
@@ -341,9 +390,7 @@ class RulerPanel extends StatelessWidget {
           final previousSnap = activeRuler?.type.isCompositionGuide == true
               ? true
               : activeRuler?.snapEnabled ?? true;
-          onRulerChanged(
-            _defaultRuler(type, snapEnabled: previousSnap),
-          );
+          onRulerChanged(_defaultRuler(type, snapEnabled: previousSnap));
         }
         onClose();
       },
@@ -374,6 +421,7 @@ class RulerPanel extends StatelessWidget {
               ),
       );
     }
+
     return switch (type) {
       RulerType.line => make(const RulerSettings()),
       RulerType.ellipse => make(

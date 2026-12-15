@@ -15,7 +15,8 @@ import '../test/project_detail_operation_pairs_test.dart' as project_detail;
 import '../test/rewards_operation_pairs_test.dart' as rewards;
 import '../test/settings_operation_pairs_test.dart' as settings;
 import '../test/timeline_operation_pairs_test.dart' as timeline;
-import '../test/timeline_paste_clip_length_test.dart' as timeline_paste_clip_length;
+import '../test/timeline_paste_clip_length_test.dart'
+    as timeline_paste_clip_length;
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();

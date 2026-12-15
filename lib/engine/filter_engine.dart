@@ -744,7 +744,6 @@ final Map<String, (Uint8List, int, int)?> _scatterSpriteCache = {};
   return decoded;
 }
 
-
 /// Match pixels to a target Rec.709 relative luminance while retaining their
 /// RGB chroma direction as far as the sRGB gamut allows. Calculations run in
 /// linear-light RGB. Alpha and transparent pixels are unchanged.

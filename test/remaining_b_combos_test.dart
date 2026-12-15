@@ -334,7 +334,8 @@ void main() {
             '',
             200,
             headers: {
-              'location': 'https://www.googleapis.com/upload/youtube/v3/videos'
+              'location':
+                  'https://www.googleapis.com/upload/youtube/v3/videos'
                   '?uploadType=resumable&upload_id=test-session-$session',
             },
           );

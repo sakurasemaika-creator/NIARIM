@@ -25,32 +25,35 @@ void main() {
     );
   });
 
-  test('ellipse bounds snap on horizontal or vertical page edges at quarter turns', () {
-    expect(
-      snapCenteredBoundsToCanvasEdges(
-        const Offset(108, 400),
-        width: 200,
-        height: 100,
-        rotation: 0,
-        canvasWidth: 1200,
-        canvasHeight: 800,
-        tolerance: 10,
-      ),
-      const Offset(110, 400),
-    );
-    expect(
-      snapCenteredBoundsToCanvasEdges(
-        const Offset(55, 105),
-        width: 200,
-        height: 100,
-        rotation: math.pi / 2,
-        canvasWidth: 1200,
-        canvasHeight: 800,
-        tolerance: 10,
-      ),
-      const Offset(50, 100),
-    );
-  });
+  test(
+    'ellipse bounds snap on horizontal or vertical page edges at quarter turns',
+    () {
+      expect(
+        snapCenteredBoundsToCanvasEdges(
+          const Offset(108, 400),
+          width: 200,
+          height: 100,
+          rotation: 0,
+          canvasWidth: 1200,
+          canvasHeight: 800,
+          tolerance: 10,
+        ),
+        const Offset(110, 400),
+      );
+      expect(
+        snapCenteredBoundsToCanvasEdges(
+          const Offset(55, 105),
+          width: 200,
+          height: 100,
+          rotation: math.pi / 2,
+          canvasWidth: 1200,
+          canvasHeight: 800,
+          tolerance: 10,
+        ),
+        const Offset(50, 100),
+      );
+    },
+  );
 
   test('an oblique ellipse does not snap its bounding box to the page', () {
     const center = Offset(55, 55);
@@ -92,9 +95,6 @@ void main() {
   });
 
   test('ellipse axis radius snaps to its aligned canvas edge', () {
-    expect(
-      snapRadiusToCanvasAxisEdges(300, 294, 600, tolerance: 8),
-      300,
-    );
+    expect(snapRadiusToCanvasAxisEdges(300, 294, 600, tolerance: 8), 300);
   });
 }

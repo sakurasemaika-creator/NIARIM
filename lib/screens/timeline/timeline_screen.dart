@@ -10999,9 +10999,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
         .reduce((a, b) => a > b ? a : b);
     if (batchLength > _totalFrames) {
       final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.timelineClipPasteTooLong)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.timelineClipPasteTooLong)));
       return;
     }
     final maxAnchor = (_totalFrames - batchLength).clamp(0, 1 << 30).toInt();
@@ -11091,8 +11091,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
           // 全クリップに同じアンカー移動量を適用し、コピー元の間隔を保つ。
           final start = batchAnchor + (c.startFrame - anchor);
           int? overrideRow;
-          if (strategy == 'newRow' &&
-              conflictingClipIds.contains(c.id)) {
+          if (strategy == 'newRow' && conflictingClipIds.contains(c.id)) {
             overrideRow = newRowForClipId[c.id];
           }
           // before/after の移動がシーン端で制限された場合も、既存クリップと
