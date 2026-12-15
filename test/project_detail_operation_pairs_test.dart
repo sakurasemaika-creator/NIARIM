@@ -988,13 +988,11 @@ void main() {
     return c;
   }
 
-  final sequenceCount = int.tryParse(
-    Platform.environment['PAIRS_SEQ'] ?? '',
-  ) ?? 0;
+  final sequenceCount =
+      int.tryParse(Platform.environment['PAIRS_SEQ'] ?? '') ?? 0;
   if (sequenceCount > 0) {
-    final sequenceLength = int.tryParse(
-      Platform.environment['PAIRS_SEQ_LEN'] ?? '',
-    ) ?? 10;
+    final sequenceLength =
+        int.tryParse(Platform.environment['PAIRS_SEQ_LEN'] ?? '') ?? 10;
     final random = math.Random(
       int.tryParse(Platform.environment['PAIRS_SEED'] ?? '') ?? 1,
     );

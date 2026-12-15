@@ -318,10 +318,7 @@ void main() {
   int? currentTab(_TCtx c) {
     final home = find.byType(HomeScreen);
     if (home.evaluate().isEmpty) return null;
-    final tabs = find.descendant(
-      of: home,
-      matching: find.byType(TabBarView),
-    );
+    final tabs = find.descendant(of: home, matching: find.byType(TabBarView));
     if (tabs.evaluate().isEmpty) return null;
     return c.tester.widget<TabBarView>(tabs.first).controller?.index;
   }

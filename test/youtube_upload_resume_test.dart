@@ -45,31 +45,34 @@ void main() {
     expect(order, ['POST', 'kept', 'PUT']);
   });
 
-  test('a non-Google session Location is rejected before bytes are sent', () async {
-    var puts = 0;
-    final uploader = YoutubeUploadService(
-      httpClient: MockClient((request) async {
-        if (request.method == 'PUT') puts++;
-        return http.Response(
-          '',
-          200,
-          headers: {'location': 'https://example.invalid/session/foreign'},
-        );
-      }),
-    );
-    addTearDown(uploader.close);
-    await expectLater(
-      uploader.uploadVideo(
-        file: _video([0, 1]),
-        accessToken: 'test-token',
-        title: 'My film',
-        containsSyntheticMedia: false,
-        selfDeclaredMadeForKids: false,
-      ),
-      throwsA(isA<YoutubeUploadException>()),
-    );
-    expect(puts, 0);
-  });
+  test(
+    'a non-Google session Location is rejected before bytes are sent',
+    () async {
+      var puts = 0;
+      final uploader = YoutubeUploadService(
+        httpClient: MockClient((request) async {
+          if (request.method == 'PUT') puts++;
+          return http.Response(
+            '',
+            200,
+            headers: {'location': 'https://example.invalid/session/foreign'},
+          );
+        }),
+      );
+      addTearDown(uploader.close);
+      await expectLater(
+        uploader.uploadVideo(
+          file: _video([0, 1]),
+          accessToken: 'test-token',
+          title: 'My film',
+          containsSyntheticMedia: false,
+          selfDeclaredMadeForKids: false,
+        ),
+        throwsA(isA<YoutubeUploadException>()),
+      );
+      expect(puts, 0);
+    },
+  );
 
   test(
     'leaving mid-upload and resuming sends only the missing bytes',
@@ -188,25 +191,28 @@ void main() {
     },
   );
 
-  test('a session on another HTTPS host is refused before any request', () async {
-    var calls = 0;
-    final uploader = YoutubeUploadService(
-      httpClient: MockClient((request) async {
-        calls++;
-        return http.Response('', 200);
-      }),
-    );
-    addTearDown(uploader.close);
-    await expectLater(
-      uploader.resumeUpload(
-        file: _video([0, 1]),
-        accessToken: 'test-token',
-        sessionUri: Uri.parse('https://example.invalid/session/foreign'),
-      ),
-      throwsArgumentError,
-    );
-    expect(calls, 0);
-  });
+  test(
+    'a session on another HTTPS host is refused before any request',
+    () async {
+      var calls = 0;
+      final uploader = YoutubeUploadService(
+        httpClient: MockClient((request) async {
+          calls++;
+          return http.Response('', 200);
+        }),
+      );
+      addTearDown(uploader.close);
+      await expectLater(
+        uploader.resumeUpload(
+          file: _video([0, 1]),
+          accessToken: 'test-token',
+          sessionUri: Uri.parse('https://example.invalid/session/foreign'),
+        ),
+        throwsArgumentError,
+      );
+      expect(calls, 0);
+    },
+  );
 
   test('a Google session URI on a non-standard port is refused', () async {
     var calls = 0;

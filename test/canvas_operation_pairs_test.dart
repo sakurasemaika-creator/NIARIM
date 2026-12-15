@@ -1914,9 +1914,7 @@ void main() {
             // Tap the preset's title area, not the row centre: trailing
             // favourite/menu controls can occupy the centre on compact widths.
             final rowRect = c.tester.getRect(visibleRow.first);
-            await c.tester.tapAt(
-              Offset(rowRect.left + 16, rowRect.top + 16),
-            );
+            await c.tester.tapAt(Offset(rowRect.left + 16, rowRect.top + 16));
             await settle(c, 3);
           }
         }

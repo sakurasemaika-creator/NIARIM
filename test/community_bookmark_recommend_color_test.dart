@@ -162,8 +162,16 @@ void main() {
     );
     expect(frame, findsOneWidget, reason: reason);
     final frameWidget = tester.widget<CollectionActionFrame>(frame);
-    expect(frameWidget.fillColor, isNull, reason: '$reason uses the default fill');
-    expect(frameWidget.borderColor, isNull, reason: '$reason uses the default outline');
+    expect(
+      frameWidget.fillColor,
+      isNull,
+      reason: '$reason uses the default fill',
+    );
+    expect(
+      frameWidget.borderColor,
+      isNull,
+      reason: '$reason uses the default outline',
+    );
 
     final icon = find.descendant(of: menu, matching: find.byType(Icon));
     expect(icon, findsOneWidget, reason: reason);

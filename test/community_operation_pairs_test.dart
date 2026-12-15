@@ -1596,13 +1596,11 @@ void main() {
     return c;
   }
 
-  final sequenceCount = int.tryParse(
-    Platform.environment['PAIRS_SEQ'] ?? '',
-  ) ?? 0;
+  final sequenceCount =
+      int.tryParse(Platform.environment['PAIRS_SEQ'] ?? '') ?? 0;
   if (sequenceCount > 0) {
-    final sequenceLength = int.tryParse(
-      Platform.environment['PAIRS_SEQ_LEN'] ?? '',
-    ) ?? 10;
+    final sequenceLength =
+        int.tryParse(Platform.environment['PAIRS_SEQ_LEN'] ?? '') ?? 10;
     final random = math.Random(
       int.tryParse(Platform.environment['PAIRS_SEED'] ?? '') ?? 1,
     );
@@ -1617,10 +1615,7 @@ void main() {
         tester,
       ) async {
         final c = await open(tester);
-        expectConsistent(
-          c,
-          'at the start of random sequence $sequenceNumber',
-        );
+        expectConsistent(c, 'at the start of random sequence $sequenceNumber');
         for (var step = 0; step < sequence.length; step++) {
           final op = sequence[step];
           c.log.add('step ${step + 1}: ${op.name}');

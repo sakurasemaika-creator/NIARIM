@@ -1730,8 +1730,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
                   accountEmail: uploadAccountEmail,
                   title: title,
                   fileSize: fileStat.size,
-                  fileModifiedMicros:
-                      fileStat.modified.microsecondsSinceEpoch,
+                  fileModifiedMicros: fileStat.modified.microsecondsSinceEpoch,
                 );
               } on Object catch (error, stack) {
                 // Keeping the session failed; the upload itself can still

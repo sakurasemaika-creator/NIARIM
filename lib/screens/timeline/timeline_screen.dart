@@ -5597,9 +5597,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
   /// beyond the visible end of the strip.
   void _scheduleSceneTabsReveal(String sceneId) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted ||
-          _selectedSceneId != sceneId ||
-          _isSceneCursorActive) {
+      if (!mounted || _selectedSceneId != sceneId || _isSceneCursorActive) {
         return;
       }
       if (!_sceneTabsScrollController.hasClients) {
@@ -5643,11 +5641,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
         selectedStart += estimatedWidth(scenes[i]);
       }
       final selectedWidth = estimatedWidth(scenes[selectedIndex]);
-      final target = (selectedStart +
-              selectedWidth / 2 -
-              position.viewportDimension / 2)
-          .clamp(0.0, position.maxScrollExtent)
-          .toDouble();
+      final target =
+          (selectedStart + selectedWidth / 2 - position.viewportDimension / 2)
+              .clamp(0.0, position.maxScrollExtent)
+              .toDouble();
       // Manual scrolling remains untouched while the selected scene is
       // already close to the centre of the visible strip.
       if ((target - position.pixels).abs() < selectedWidth / 2) return;
@@ -5821,7 +5818,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                   horizontal: 2,
                                 ),
                                 child: ChoiceChip(
-                                  key: ValueKey('timelineSceneChip-${scene.id}'),
+                                  key: ValueKey(
+                                    'timelineSceneChip-${scene.id}',
+                                  ),
                                   label: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
