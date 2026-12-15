@@ -21,7 +21,10 @@ void main() {
           return http.Response(
             '',
             200,
-            headers: {'location': 'https://www.googleapis.com/upload/youtube/v3/videos?upload_id=1'},
+            headers: {
+              'location':
+                  'https://www.googleapis.com/upload/youtube/v3/videos?upload_id=1',
+            },
           );
         }
         return http.Response('{"id":"v1"}', 200);
@@ -41,7 +44,10 @@ void main() {
       },
     );
     expect(result.videoId, 'v1');
-    expect(kept.toString(), 'https://www.googleapis.com/upload/youtube/v3/videos?upload_id=1');
+    expect(
+      kept.toString(),
+      'https://www.googleapis.com/upload/youtube/v3/videos?upload_id=1',
+    );
     expect(order, ['POST', 'kept', 'PUT']);
   });
 
@@ -87,7 +93,10 @@ void main() {
             return http.Response(
               '',
               200,
-              headers: {'location': 'https://www.googleapis.com/upload/youtube/v3/videos?upload_id=2'},
+              headers: {
+                'location':
+                    'https://www.googleapis.com/upload/youtube/v3/videos?upload_id=2',
+              },
             );
           }
           return http.Response(
@@ -159,7 +168,9 @@ void main() {
     final result = await uploader.resumeUpload(
       file: _video([0, 1]),
       accessToken: 'test-token',
-      sessionUri: Uri.parse('https://www.googleapis.com/upload/youtube/v3/videos?upload_id=3'),
+      sessionUri: Uri.parse(
+        'https://www.googleapis.com/upload/youtube/v3/videos?upload_id=3',
+      ),
     );
     expect(result.videoId, 'already-done');
     expect(puts, 1); // the probe only
@@ -178,7 +189,9 @@ void main() {
         uploader.resumeUpload(
           file: _video([0, 1]),
           accessToken: 'test-token',
-          sessionUri: Uri.parse('https://www.googleapis.com/upload/youtube/v3/videos?upload_id=old'),
+          sessionUri: Uri.parse(
+            'https://www.googleapis.com/upload/youtube/v3/videos?upload_id=old',
+          ),
         ),
         throwsA(
           isA<YoutubeUploadException>().having(
@@ -236,7 +249,9 @@ void main() {
     expect(calls, 0);
   });
 
-  test('a Google HTTPS URL outside the YouTube upload path is refused', () async {
+  test(
+    'a Google HTTPS URL outside the YouTube upload path is refused',
+    () async {
     var calls = 0;
     final uploader = YoutubeUploadService(
       httpClient: MockClient((request) async {
@@ -261,8 +276,9 @@ void main() {
         throwsArgumentError,
       );
     }
-    expect(calls, 0);
-  });
+      expect(calls, 0);
+    },
+  );
 
   test('a non-https session is refused before any request', () async {
     var calls = 0;
