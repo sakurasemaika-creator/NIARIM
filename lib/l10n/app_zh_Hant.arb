@@ -4523,7 +4523,13 @@
   "filterSettingsSaved": "已儲存濾鏡設定",
   "filterSettingsOverwriteTitle": "已有同名設定",
   "filterSettingsOverwriteBody": "「{name}」已經儲存。用目前的設定覆寫它嗎？之前儲存的內容將消失。",
-  "@filterSettingsOverwriteBody": {"placeholders": {"name": {"type": "String"}}},
+  "@filterSettingsOverwriteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "makingRecordProject": "記錄此作品的製作過程",
   "makingRecordProjectHint": "預設關閉。開啟後，每次繪製、復原或取消復原時只記錄變化的部分。會佔用裝置儲存空間。",
   "makingStartFrame": "開始影格",
@@ -4633,5 +4639,14 @@
     }
   },
   "communityPlazaMenuPremiumCheck": "查看合約狀態",
-  "communityPlazaMenuMuteSettingsSub": "詞語、標籤和使用者"
+  "communityPlazaMenuMuteSettingsSub": "詞語、標籤和使用者",
+  "brushRandomVariationTitle": "隨機變化",
+  "brushRandomSizeJitterLabel": "大小抖動",
+  "brushRandomOpacityJitterLabel": "不透明度抖動",
+  "brushRandomRotationJitterLabel": "旋轉抖動",
+  "brushRandomPositionXLabel": "水平位置抖動",
+  "brushRandomPositionYLabel": "垂直位置抖動",
+  "brushRandomHueJitterLabel": "色相抖動",
+  "brushRandomSaturationJitterLabel": "飽和度抖動",
+  "brushRandomBrightnessJitterLabel": "亮度抖動"
 }
