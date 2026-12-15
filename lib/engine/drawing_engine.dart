@@ -2080,7 +2080,7 @@ class DrawingEngine {
     double worldY,
     double scale,
   ) {
-    final safeScale = scale.isFinite ? scale.clamp(0.05, 20.0) : 1.0;
+    final safeScale = scale.isFinite ? scale.clamp(0.05, 20.0).toDouble() : 1.0;
     double wrap(double value) {
       final mod = value % brushTextureSize;
       return mod < 0 ? mod + brushTextureSize : mod;
