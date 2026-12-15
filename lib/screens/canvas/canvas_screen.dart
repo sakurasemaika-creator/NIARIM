@@ -5785,8 +5785,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
     final barStyle = pcBarButtonStyle(context);
     return PcCommandBar(
       key: const ValueKey('pcCanvasTopBar'),
-      // 右側のボタンだけで約747pxある。760px未満の窓では2段に折り返す。
-      wrapBelowWidth: 760,
+      // 右側のボタンだけで約747pxあり、左の取り消し・やり直し・保存表示も
+      // 要る。980px未満の窓（タブレット縦800px等）で1段にすると左側が
+      // 横スクロールに押し込まれ、やり直しが見えなくなったので2段に
+      // 折り返す。
+      wrapBelowWidth: 980,
       leading: [
         PcToolButton(
           key: const ValueKey('pcCanvasUndo'),

@@ -55,6 +55,7 @@ import 'package:niarim/screens/canvas/widgets/brush_size_slider.dart';
 import 'package:niarim/screens/canvas/widgets/canvas_area.dart';
 import 'package:niarim/screens/canvas/widgets/color_picker_panel.dart';
 import 'package:niarim/screens/canvas/widgets/filter_panel.dart';
+import 'package:niarim/screens/canvas/widgets/frame_strip_widget.dart';
 import 'package:niarim/screens/canvas/widgets/layer_panel.dart';
 import 'package:niarim/screens/canvas/widgets/onion_skin_panel.dart';
 import 'package:niarim/screens/canvas/widgets/pen_sub_tool_panel.dart';
@@ -94,7 +95,7 @@ const _lassoFillPoint = Offset(225, 30);
 
 // The bucket button shows the lasso-fill mark while lasso fill is the tool, so
 // it is found by its name, not by its mark.
-final _bucketButton = find.byTooltip('バケツ（長押しでベタ/トーン切替）');
+Finder _bucketButton(_Ctx c) => find.byTooltip(c.l10n.toolbarBucketTooltip);
 const _shapeDrag = [Offset(262, 12), Offset(308, 50)];
 const _blobRect = Rect.fromLTRB(10, 70, 40, 100); // green blob (move)
 /// Whether the selection window's 選択範囲を反転 can be pressed (it is shown,
@@ -550,16 +551,43 @@ void main() {
   /// as a user must to pick another tool on a phone.
   Future<void> reachToolbar(_Ctx c) async {
     if (find.byType(ToolbarWidget).evaluate().isNotEmpty) return;
-    final menu = find.byKey(const ValueKey('selection-focus-menu'));
-    if (menu.evaluate().isNotEmpty) {
-      c.log.add('(left the selection tool with its ×)');
-      await c.tester.tap(
-        find.descendant(
-          of: menu,
-          matching: find.byKey(const ValueKey('focus-mode-menu-close')),
-        ),
+    for (final key in const [
+      'selection-focus-menu',
+      'filter-focus-menu',
+      'color-adjust-focus-menu',
+      'image-placement-focus-menu',
+    ]) {
+      final menu = find.byKey(ValueKey(key));
+      if (menu.evaluate().isEmpty) continue;
+      final close = find.descendant(
+        of: menu,
+        matching: find.byKey(const ValueKey('focus-mode-menu-close')),
       );
+      if (close.evaluate().isEmpty) continue;
+      c.log.add('(left the $key window with its ×)');
+      await c.tester.tap(close.first);
       await settle(c, 4);
+      return;
+    }
+  }
+
+  /// Scrolls the frame strip until [cell] can be pressed, as a user
+  /// would: with several frames the strip keeps the current cell in the
+  /// middle and the add cell (or frame 1) can sit past the edge, not
+  /// built at all.
+  Future<void> revealFrameCell(_Ctx c, Finder cell, {bool toEnd = true}) async {
+    await reachToolbar(c);
+    for (var i = 0; i < 16; i++) {
+      if (cell.hitTestable().evaluate().isNotEmpty) return;
+      if (cell.evaluate().isNotEmpty) {
+        await c.tester.ensureVisible(cell.first);
+        await c.tester.pump();
+        if (cell.hitTestable().evaluate().isNotEmpty) return;
+      }
+      final strip = find.byType(FrameStripWidget);
+      if (strip.evaluate().isEmpty) return;
+      await c.tester.drag(strip.first, Offset(toEnd ? -160 : 160, 0));
+      await settle(c, 2);
     }
   }
 
@@ -580,6 +608,10 @@ void main() {
   Future<void> choosePen(_Ctx c) => tapToolbar(c, find.byIcon(Icons.brush));
 
   Future<void> closePanel(_Ctx c, Type panel) async {
+    // In the dock layout the panels are windows that stay open; closing
+    // one is not part of the operation (and its × is the window's, not
+    // the panel's).
+    if (c.desktop) return;
     final close = find.descendant(
       of: find.byType(panel),
       matching: find.byIcon(Icons.close),
@@ -593,6 +625,9 @@ void main() {
   }
 
   Future<void> openLayerPanel(_Ctx c) async {
+    // Already open (the dock layout starts with it open): the toolbar
+    // button would close it instead.
+    if (find.byType(LayerPanel).evaluate().isNotEmpty) return;
     await tapToolbar(c, find.byIcon(Icons.layers));
     if (find.byType(LayerPanel).evaluate().isEmpty) {
       c.problem('the layer panel did not open');
@@ -600,15 +635,69 @@ void main() {
   }
 
   Future<void> openEditMenuItem(_Ctx c, IconData icon) async {
+    if (c.desktop) {
+      // The dock layout puts the frequent edit items on the top bar;
+      // they toggle their dock window, so only press when it is shut.
+      final (key, panel) = switch (icon) {
+        Icons.blur_on => ('pcCanvasEditFilter', FilterPanel),
+        Icons.layers_outlined => ('pcCanvasEditOnion', OnionSkinPanel),
+        _ => (null, null),
+      };
+      if (key != null && panel != null) {
+        if (find.byType(panel).evaluate().isNotEmpty) return;
+        final button = find.byKey(ValueKey(key));
+        if (button.evaluate().isNotEmpty) {
+          await c.tester.ensureVisible(button.first);
+          await c.tester.pump();
+          await c.tester.tap(button.first);
+          await settle(c, 4);
+          return;
+        }
+      }
+    }
     await c.tester.tap(find.byIcon(Icons.settings).first);
     await settle(c, 3);
     final entry = find.descendant(
       of: find.byType(BottomSheet),
       matching: find.byIcon(icon),
     );
+    if (entry.evaluate().isEmpty) {
+      // The sheet's list is lazy at large text sizes: scroll it until
+      // the entry is built, as a user would.
+      final sheet = find.byType(BottomSheet);
+      final scrollable = find.descendant(
+        of: sheet,
+        matching: find.byType(Scrollable),
+      );
+      if (scrollable.evaluate().isNotEmpty) {
+        await c.tester.scrollUntilVisible(
+          entry,
+          120,
+          scrollable: scrollable.first,
+        );
+      }
+    }
     await c.tester.ensureVisible(entry.first);
     await c.tester.pump();
     await c.tester.tap(entry.first);
+    await settle(c, 4);
+  }
+
+  /// Closes the filter panel in either layout (the dock window's toggle
+  /// on wide screens, the focus window's × on phones).
+  Future<void> closeFilter(_Ctx c) async {
+    if (c.desktop) {
+      if (find.byType(FilterPanel).evaluate().isEmpty) return;
+      final button = find.byKey(const ValueKey('pcCanvasEditFilter'));
+      if (button.evaluate().isNotEmpty) {
+        await c.tester.ensureVisible(button.first);
+        await c.tester.pump();
+        await c.tester.tap(button.first);
+        await settle(c, 4);
+        return;
+      }
+    }
+    await closeFilterPanel(c.tester);
     await settle(c, 4);
   }
 
@@ -652,7 +741,7 @@ void main() {
     await c.tester.tap(
       find.descendant(
         of: dialog,
-        matching: find.widgetWithText(FilledButton, 'OK'),
+        matching: find.widgetWithText(FilledButton, c.l10n.commonOk),
       ),
     );
     await settle(c, 8);
@@ -756,7 +845,7 @@ void main() {
       (c) => drawWith(
         c,
         'eraser',
-        find.byTooltip('消しゴム'),
+        find.byTooltip(c.l10n.toolbarItemEraser),
         _eraserLine,
         _barRect.center,
       ),
@@ -855,7 +944,7 @@ void main() {
         final was = c.layerOf(c.area.currentFrame, textId)?.textObject?.text;
         final next = was == 'NIXX' ? 'NIXXX' : 'NIXX';
         c.notes['textEdit.new'] = next;
-        await submitTextDialog(c, next, 'テキスト編集');
+        await submitTextDialog(c, next, c.l10n.canvasTextEditTitle);
       },
       check: (c, b, a) {
         final frame = c.notes['textEdit.frame'] as int?;
@@ -922,7 +1011,7 @@ void main() {
             );
         c.notes['textPlace.point'] = point;
         await tapCanvas(c, point);
-        await submitTextDialog(c, 'AB', 'テキスト入力');
+        await submitTextDialog(c, 'AB', c.l10n.canvasTextInputTitle);
       },
       check: (c, b, a) {
         final frame = c.notes['textPlace.frame']! as int;
@@ -967,8 +1056,12 @@ void main() {
     _Op(
       'selectRectMove',
       (c) async {
-        await tapToolbar(c, find.byTooltip('選択（長押しで種別変更）'), long: true);
-        await c.tester.tap(find.text('矩形選択').last);
+        await tapToolbar(
+          c,
+          find.byTooltip(c.l10n.toolbarSelectTooltip),
+          long: true,
+        );
+        await c.tester.tap(find.text(c.l10n.toolbarSelectRect).last);
         await settle(c, 3);
         noteTarget(c, 'selectRectMove');
         await dragCanvas(c, _selectDrag);
@@ -1032,12 +1125,16 @@ void main() {
     _Op(
       'selFreeTransform',
       (c) async {
-        await tapToolbar(c, find.byTooltip('選択（長押しで種別変更）'), long: true);
-        await c.tester.tap(find.text('矩形選択').last);
+        await tapToolbar(
+          c,
+          find.byTooltip(c.l10n.toolbarSelectTooltip),
+          long: true,
+        );
+        await c.tester.tap(find.text(c.l10n.toolbarSelectRect).last);
         await settle(c, 3);
         noteTarget(c, 'selFreeTransform');
         await dragCanvas(c, _selectDrag);
-        final chip = find.text('自由変形');
+        final chip = find.text(c.l10n.canvasSelectionFreeTransform);
         if (chip.evaluate().isEmpty) {
           c.problem('no 自由変形 in the selection window');
           return;
@@ -1052,7 +1149,7 @@ void main() {
         ]);
         final apply = find.descendant(
           of: find.byKey(const ValueKey('mesh-transform-action-bar')),
-          matching: find.text('適用'),
+          matching: find.text(c.l10n.meshTransformApplyButton),
         );
         if (apply.evaluate().isEmpty) {
           c.problem('no 適用 for the free transform');
@@ -1085,8 +1182,12 @@ void main() {
     _Op(
       'lassoSelect',
       (c) async {
-        await tapToolbar(c, find.byTooltip('選択（長押しで種別変更）'), long: true);
-        await c.tester.tap(find.text('投げ縄選択').last);
+        await tapToolbar(
+          c,
+          find.byTooltip(c.l10n.toolbarSelectTooltip),
+          long: true,
+        );
+        await c.tester.tap(find.text(c.l10n.toolbarSelectLasso).last);
         await settle(c, 3);
         await dragCanvas(c, _lassoSelectLoop);
       },
@@ -1103,8 +1204,8 @@ void main() {
     _Op(
       'selectAll',
       (c) async {
-        await tapToolbar(c, find.byTooltip('選択（長押しで種別変更）'));
-        final chip = find.text('全選択');
+        await tapToolbar(c, find.byTooltip(c.l10n.toolbarSelectTooltip));
+        final chip = find.text(c.l10n.canvasSelectAllButton);
         if (chip.evaluate().isEmpty) {
           c.problem('no 全選択 in the selection window');
           return;
@@ -1174,7 +1275,7 @@ void main() {
     _Op(
       'bucket',
       (c) async {
-        await tapToolbar(c, _bucketButton);
+        await tapToolbar(c, _bucketButton(c));
         noteTarget(c, 'bucket');
         await tapCanvas(c, _bucketPoint);
         await settle(c, 6);
@@ -1190,12 +1291,12 @@ void main() {
     _Op(
       'lassoFill',
       (c) async {
-        await tapToolbar(c, _bucketButton, long: true);
-        await c.tester.tap(find.text('投げ縄塗り').last);
+        await tapToolbar(c, _bucketButton(c), long: true);
+        await c.tester.tap(find.text(c.l10n.penSubToolTabLassoFill).last);
         await settle(c, 4);
         final flat = find.descendant(
           of: find.byType(LassoFillToneSheet),
-          matching: find.text('ベタ塗り'),
+          matching: find.text(c.l10n.toolbarBucketFlatFill),
         );
         if (flat.evaluate().isEmpty) {
           c.problem('the lasso fill sheet did not open');
@@ -1220,8 +1321,8 @@ void main() {
     _Op(
       'shapeRect',
       (c) async {
-        await tapToolbar(c, find.byIcon(Icons.category));
-        await c.tester.tap(find.text('四角形').last);
+        await tapToolbar(c, find.byTooltip(c.l10n.toolbarShapeTooltip));
+        await c.tester.tap(find.text(c.l10n.canvasShapeRect).last);
         await settle(c, 3);
         noteTarget(c, 'shapeRect');
         await dragCanvas(c, _shapeDrag);
@@ -1249,14 +1350,13 @@ void main() {
             l.id,
         };
         await openLayerPanel(c);
-        await c.tester.tap(
-          find
-              .descendant(
-                of: find.byType(LayerPanel),
-                matching: find.byTooltip('通常レイヤー'),
-              )
-              .first,
+        final addLayer = find.descendant(
+          of: find.byType(LayerPanel),
+          matching: find.byTooltip(c.l10n.layerPanelNewLayerButton),
         );
+        await c.tester.ensureVisible(addLayer.first);
+        await c.tester.pump();
+        await c.tester.tap(addLayer.first);
         await settle(c, 3);
         await closePanel(c, LayerPanel);
       },
@@ -1296,9 +1396,13 @@ void main() {
         if (row.evaluate().isEmpty) {
           c.log.add('switchLayer: the lower layer is not on this frame');
         } else {
-          await c.tester.tap(
-            find.descendant(of: row.first, matching: find.text('下塗り')).first,
+          final name = find.descendant(
+            of: row.first,
+            matching: find.text('下塗り'),
           );
+          await c.tester.ensureVisible(name.first);
+          await c.tester.pump();
+          await c.tester.tap(name.first);
           await settle(c, 3);
           c.notes['switchLayer.done'] = true;
         }
@@ -1339,13 +1443,17 @@ void main() {
           of: find.byType(LayerPanel),
           matching: find.byKey(ValueKey(id)),
         );
-        final eye = find.descendant(
-          of: row.first,
-          matching: find.byIcon(Icons.visibility),
-        );
-        if (eye.evaluate().isEmpty) {
+        final eye = row.evaluate().isEmpty
+            ? find.byIcon(Icons.visibility_off)
+            : find.descendant(
+                of: row.first,
+                matching: find.byIcon(Icons.visibility),
+              );
+        if (row.evaluate().isEmpty || eye.evaluate().isEmpty) {
           c.log.add('hideLayer: the current layer is not shown');
         } else {
+          await c.tester.ensureVisible(eye.first);
+          await c.tester.pump();
           await c.tester.tap(eye.first);
           await settle(c, 3);
         }
@@ -1385,9 +1493,14 @@ void main() {
           await closePanel(c, LayerPanel);
           return;
         }
+        await c.tester.ensureVisible(menu.first);
+        await c.tester.pump();
         await c.tester.tap(menu.first);
         await settle(c, 3);
-        final lock = find.widgetWithText(SwitchListTile, 'ロック');
+        final lock = find.widgetWithText(
+          SwitchListTile,
+          c.l10n.layerPanelLockLabel,
+        );
         if (lock.evaluate().isEmpty) {
           c.log.add('lockLayer: no lock switch for this layer');
           await c.tester.tapAt(const Offset(195, 60));
@@ -1440,6 +1553,14 @@ void main() {
           of: find.byType(LayerPanel),
           matching: find.byKey(ValueKey(id)),
         );
+        if (row.evaluate().isEmpty) {
+          c.log.add('reorderLayer: the current layer is not shown');
+          c.notes['reorderLayer.single'] = true;
+          await closePanel(c, LayerPanel);
+          return;
+        }
+        await c.tester.ensureVisible(row.first);
+        await c.tester.pump();
         final handle = find.descendant(
           of: row.first,
           matching: find.byIcon(Icons.drag_handle),
@@ -1488,10 +1609,8 @@ void main() {
         c.notes['addFrame.count'] = c.service.frameCount(c.id, c.sceneId);
         c.notes['addFrame.current'] = c.area.currentFrame;
         final add = find.byKey(const ValueKey('frameStripAddCell'));
-        await c.tester.ensureVisible(add);
-        await c.tester.pump();
-        await waitHittable(c, add);
-        await c.tester.tap(add);
+        await revealFrameCell(c, add);
+        await c.tester.tap(add.first);
         await settle(c, 4);
       },
       check: (c, b, a) {
@@ -1513,10 +1632,8 @@ void main() {
       (c) async {
         await reachToolbar(c);
         final cell = find.byKey(const ValueKey('frameStripCell1'));
-        await c.tester.ensureVisible(cell);
-        await c.tester.pump();
-        await waitHittable(c, cell);
-        await c.tester.tap(cell);
+        await revealFrameCell(c, cell);
+        await c.tester.tap(cell.first);
         await settle(c, 4);
       },
       check: (c, b, a) {
@@ -1543,10 +1660,8 @@ void main() {
           0,
         );
         final cell = find.byKey(const ValueKey('frameStripCell0'));
-        await c.tester.ensureVisible(cell);
-        await c.tester.pump();
-        await waitHittable(c, cell);
-        await c.tester.longPress(cell);
+        await revealFrameCell(c, cell, toEnd: false);
+        await c.tester.longPress(cell.first);
         await settle(c, 3);
         await c.tester.tap(find.byKey(const Key('frameStripMenuDuplicate')));
         await settle(c, 4);
@@ -1595,10 +1710,8 @@ void main() {
         c.notes['holdFrame.count'] = c.service.frameCount(c.id, c.sceneId);
         c.notes['holdFrame.hold'] = c.service.frameHold(c.id, c.sceneId, 0);
         final cell = find.byKey(const ValueKey('frameStripCell0'));
-        await c.tester.ensureVisible(cell);
-        await c.tester.pump();
-        await waitHittable(c, cell);
-        await c.tester.longPress(cell);
+        await revealFrameCell(c, cell, toEnd: false);
+        await c.tester.longPress(cell.first);
         await settle(c, 3);
         await c.tester.tap(find.byKey(const Key('frameStripMenuHold')));
         await settle(c, 3);
@@ -1746,6 +1859,11 @@ void main() {
         // selected/offstage filter-card checkmark before the actual Apply
         // button, producing a tap on a non-interactive widget.
         final apply = find.byKey(const ValueKey('filter-apply-button'));
+        if (apply.evaluate().isNotEmpty) {
+          await c.tester.ensureVisible(apply.first);
+          await c.tester.pump();
+          await waitHittable(c, apply.first);
+        }
         final tappableApply = apply.hitTestable();
         if (tappableApply.evaluate().isEmpty) {
           c.log.add('filterApply: 適用 is disabled or not visible');
@@ -1753,8 +1871,7 @@ void main() {
           await c.tester.tap(tappableApply.first);
           await settle(c, 14);
         }
-        await closeFilterPanel(c.tester);
-        await settle(c, 4);
+        await closeFilter(c);
       },
       check: (c, b, a) {
         final key = c.notes['filterApply.key']! as String;
@@ -1785,8 +1902,7 @@ void main() {
         }
         await pickFilterCard(c.tester, 'Filter0001');
         await settle(c, 6);
-        await closeFilterPanel(c.tester);
-        await settle(c, 4);
+        await closeFilter(c);
       },
       check: (c, b, a) {
         if (a.differences(b).isNotEmpty) {
@@ -2153,6 +2269,8 @@ void main() {
             await closePanel(c, LayerPanel);
             return;
           }
+          await c.tester.ensureVisible(menu.first);
+          await c.tester.pump();
           await c.tester.tap(menu.first);
           await settle(c, 3);
           final item = find.byKey(
@@ -2257,7 +2375,9 @@ void main() {
           c.problem('the timeline did not open');
           return;
         }
-        await c.tester.tap(find.byTooltip('保存してキャンバスに戻る').first);
+        await c.tester.tap(
+          find.byTooltip(c.l10n.timelineBackToCanvasTooltip).first,
+        );
         await settle(c, 10);
       },
       check: (c, b, a) {
@@ -2314,13 +2434,17 @@ void main() {
     if (find.byType(BottomSheet).evaluate().isNotEmpty) {
       c.problem('a bottom sheet is still open after $after');
     }
-    for (final panel in [
-      LayerPanel,
-      PenSubToolPanel,
-      ColorPickerPanel,
-      FilterPanel,
-      OnionSkinPanel,
-    ]) {
+    // Dock windows stay open in the wide layout; only floating panels
+    // left open on a phone are a problem.
+    for (final panel in c.desktop
+        ? const <Type>[]
+        : [
+            LayerPanel,
+            PenSubToolPanel,
+            ColorPickerPanel,
+            FilterPanel,
+            OnionSkinPanel,
+          ]) {
       if (find.byType(panel).evaluate().isNotEmpty) {
         c.problem('$panel is still open after $after');
       }
@@ -2617,17 +2741,25 @@ void main() {
   // ─── The fixture ──────────────────────────────────────────────────────
 
   Future<_Ctx> open(WidgetTester tester, {bool desktop = false}) async {
-    if (desktop) {
-      SharedPreferences.setMockInitialValues({
-        firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
-        'first_launch': false,
-        'language': _variantLanguage,
-        'force_pc_mode': 1,
-      });
-    }
-    tester.view.physicalSize = desktop
-        ? const Size(1280, 800)
-        : Size(_variantWidth ?? 390, _variantHeight ?? 844);
+    final width = desktop ? 1280.0 : (_variantWidth ?? 390);
+    final height = desktop ? 800.0 : (_variantHeight ?? 844);
+    // The wide (dock) layout the app itself chooses for this size:
+    // tablet portrait, or a landscape window. Pin it through the
+    // workspace setting so a mouse drag halfway through a pair does
+    // not switch the whole layout under the operation (the automatic
+    // choice waits for a non-touch pointer, which the first canvas
+    // drag supplies).
+    final wide =
+        desktop ||
+        (width >= 720 && height >= 900 && width <= height) ||
+        (width > height && width >= 600 && height >= 520);
+    SharedPreferences.setMockInitialValues({
+      firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
+      'first_launch': false,
+      'language': _variantLanguage,
+      'force_pc_mode': wide ? 1 : 0,
+    });
+    tester.view.physicalSize = Size(width, height);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -2635,7 +2767,7 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = _variantTextScale!;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     }
-    final c = _Ctx(tester)..desktop = desktop;
+    final c = _Ctx(tester)..desktop = wide;
     final providers = (await tester.runAsync(buildAppProviders))!;
     await tester.pumpWidget(
       MultiProvider(providers: providers, child: const NiarimApp()),
@@ -2994,7 +3126,7 @@ void main() {
       await tapToolbar(c, find.byIcon(Icons.text_fields));
       // Just outside the reach of the fixture's text, so it is a new one.
       await tapCanvas(c, const Offset(52, 50));
-      await submitTextDialog(c, 'AB', 'テキスト入力');
+      await submitTextDialog(c, 'AB', c.l10n.canvasTextInputTitle);
       var layers = c.service.layersOf(c.id, c.sceneId, 0);
       final placed = layers.firstWhere((l) => l.textObject?.text == 'AB');
       final tiles = c.service.tileManagerOf(c.id);
@@ -3030,7 +3162,7 @@ void main() {
           );
         }
         if (dialog.evaluate().isNotEmpty) {
-          await tester.tap(find.text('キャンセル').last);
+          await tester.tap(find.text(c.l10n.commonCancel).last);
           await settle(c, 3);
         }
       }
@@ -3058,8 +3190,12 @@ void main() {
         final c = await open(tester, desktop: true);
         final start = c.snap();
         c.log.add('A: rectangle selection around the text');
-        await tapToolbar(c, find.byTooltip('選択（長押しで種別変更）'), long: true);
-        await c.tester.tap(find.text('矩形選択').last);
+        await tapToolbar(
+          c,
+          find.byTooltip(c.l10n.toolbarSelectTooltip),
+          long: true,
+        );
+        await c.tester.tap(find.text(c.l10n.toolbarSelectRect).last);
         await settle(c, 3);
         // Around the left half of the text, the blob and the probe's start.
         await dragCanvas(c, const [Offset(60, 60), Offset(130, 170)]);
