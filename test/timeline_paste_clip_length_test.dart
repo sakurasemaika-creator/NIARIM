@@ -9,6 +9,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/app.dart';
 import 'package:niarim/app_bootstrap.dart';
+import 'package:niarim/l10n/app_localizations.dart';
+import 'package:niarim/screens/timeline/timeline_screen.dart';
 import 'package:niarim/models/audio_clip.dart';
 import 'package:niarim/router.dart';
 import 'package:niarim/services/project_service.dart';
@@ -23,7 +25,7 @@ openTimelineWithAudio(WidgetTester tester, List<AudioClip> clips) async {
   SharedPreferences.setMockInitialValues({
     'timeline_preview_height_fraction': 0.42,
     'first_launch': false,
-    'language': 'ja',
+    'language': Platform.environment['PAIRS_LANG'] ?? 'ja',
     firstUseTooltipsSeenKey: [for (final key in kAllFirstUseTooltipKeys) key],
   });
   final directory = Directory.systemTemp.createTempSync('timeline-paste-clip-');
@@ -35,8 +37,16 @@ openTimelineWithAudio(WidgetTester tester, List<AudioClip> clips) async {
     messenger.setMockMethodCallHandler(channel, null);
     if (directory.existsSync()) directory.deleteSync(recursive: true);
   });
-  tester.view.physicalSize = const Size(390, 844);
+  tester.view.physicalSize = Size(
+    double.tryParse(Platform.environment['PAIRS_WIDTH'] ?? '') ?? 390,
+    double.tryParse(Platform.environment['PAIRS_HEIGHT'] ?? '') ?? 844,
+  );
   tester.view.devicePixelRatio = 1;
+  final textScale = double.tryParse(Platform.environment['PAIRS_SCALE'] ?? '');
+  if (textScale != null) {
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  }
   addTearDown(tester.view.reset);
 
   appRouter.go('/');
@@ -76,6 +86,9 @@ openTimelineWithAudio(WidgetTester tester, List<AudioClip> clips) async {
 /// クリップを選んでコピーし、再生ヘッドを [targetFrame]（0始まり）へ動かす。
 /// クリップの選択は、ツールバーの「選択」→「素材クリップ」で複数選択
 /// モードに入ってから行う（クリップを直接押すと編集シートが開く）。
+AppLocalizations timelineL10n(WidgetTester tester) =>
+    AppLocalizations.of(tester.element(find.byType(TimelineScreen)))!;
+
 Future<void> copyClipAndSeek(
   WidgetTester tester,
   String clipId,
@@ -89,7 +102,7 @@ Future<void> copyClipsAndSeek(
 ) async {
   await tester.tap(find.byKey(const Key('timelineSelectionMenu')));
   await pumpRealAsync(tester, const Duration(milliseconds: 300));
-  await tester.tap(find.text('素材クリップ').last);
+  await tester.tap(find.text(timelineL10n(tester).timelineSelectionClips).last);
   await pumpRealAsync(tester, const Duration(milliseconds: 300));
 
   // The frame strip and track area scroll together. Scroll until each clip
@@ -112,7 +125,7 @@ Future<void> copyClipsAndSeek(
     await tester.tapAt(tester.getCenter(clip));
     await pumpRealAsync(tester, const Duration(milliseconds: 250));
   }
-  await tester.tap(find.byTooltip('コピー'));
+  await tester.tap(find.byTooltip(timelineL10n(tester).commonCopy));
   await pumpRealAsync(tester, const Duration(milliseconds: 300));
 
   // Move the playhead to the paste target (the frame strip builds its
@@ -236,7 +249,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('timelinePasteButton')));
       await pumpRealAsync(tester, const Duration(milliseconds: 500));
-      await tester.tap(find.text('後ろに配置する'));
+      await tester.tap(find.text(timelineL10n(tester).timelineClipOverlapPlaceAfter));
       await pumpRealAsync(tester, const Duration(milliseconds: 500));
       final clips = ps.audioClipsOf(projectId, sceneId);
       expect(clips, hasLength(3));

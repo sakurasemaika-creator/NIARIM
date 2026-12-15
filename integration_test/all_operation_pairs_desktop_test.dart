@@ -15,6 +15,7 @@ import '../test/project_detail_operation_pairs_test.dart' as project_detail;
 import '../test/rewards_operation_pairs_test.dart' as rewards;
 import '../test/settings_operation_pairs_test.dart' as settings;
 import '../test/timeline_operation_pairs_test.dart' as timeline;
+import '../test/timeline_paste_clip_length_test.dart' as timeline_paste_clip_length;
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -22,6 +23,7 @@ void main() {
   // A group per source suite keeps each suite's setup/teardown hooks isolated.
   group('Canvas operations', canvas.main);
   group('Timeline operations', timeline.main);
+  group('Timeline clip paste boundaries', timeline_paste_clip_length.main);
   group('Home operations', home.main);
   group('Community operations', community.main);
   group('Home collection, sharing and trash operations', home_tabs.main);
