@@ -1032,7 +1032,7 @@ void main() {
               lessThanOrEqualTo(viewport.right + 0.5),
               reason: '$phase chip right edge must be inside the strip',
             );
-            expect(tester.takeException(), isNull, reason: '$phase');
+            expect(tester.takeException(), isNull, reason: phase);
           }
 
           // Undo the last-frame insertion: history moves the preview to the
