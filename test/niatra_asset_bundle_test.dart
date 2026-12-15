@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -241,6 +242,78 @@ void main() {
       'CreativeAssets/Brushes/0/003.png',
       'CreativeAssets/Brushes/0/004.png',
     ]);
+  });
+
+  test('niatra restores independent brush surface texture images', () async {
+    SharedPreferences.setMockInitialValues({});
+    final temp = await Directory.systemTemp.createTemp(
+      'niatra_surface_texture_restore_',
+    );
+    addTearDown(() async {
+      if (await temp.exists()) await temp.delete(recursive: true);
+    });
+
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder);
+    canvas.drawRect(
+      const ui.Rect.fromLTWH(0, 0, 8, 8),
+      ui.Paint()..color = const ui.Color(0xFF000000),
+    );
+    final picture = recorder.endRecording();
+    final image = await picture.toImage(8, 8);
+    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    picture.dispose();
+    final png = byteData!.buffer.asUint8List();
+
+    const embeddedPath = 'CreativeAssets/BrushSurfaces/0.png';
+    final archive = Archive()
+      ..addFile(ArchiveFile(embeddedPath, png.length, png));
+    final raw = <String, dynamic>{
+      'creativeAssetsVersion': 1,
+      'brushes': [
+        {
+          'id': 'surface-transfer',
+          'name': 'Surface transfer',
+          'size': 18.0,
+          'opacity': 100,
+          'spacing': 4,
+          'stabilization': false,
+          'stabilizationStrength': 0,
+          'pixelMode': false,
+          'pressureOn': BrushPressureOnSettings.defaults.toJson(),
+          'pressureOff': BrushPressureOffSettings.defaults.toJson(),
+          'fadeMode': 'off',
+          'fadeIn': FadeEndpointSettings.full.toJson(),
+          'fadeOut': FadeEndpointSettings.full.toJson(),
+          'strokeDecay': false,
+          'customImagePath': null,
+          'customImagePaths': <String>[],
+          'surfaceTexturePath': null,
+          'surfaceTextureStrength': 71,
+          'surfaceTextureScale': 2.3,
+          'embeddedSurfaceTexturePath': embeddedPath,
+        },
+      ],
+    };
+    final data = NiatraData(raw, archive);
+    await NiatraAssetBundle.validateEmbeddedImages(data);
+
+    final brushes = BrushService();
+    await NiatraAssetBundle.restoreEmbeddedAssets(
+      data,
+      brush: brushes,
+      tone: ToneService(),
+      stamp: StampService(),
+      restoreBasePath: temp.path,
+    );
+
+    final restored = brushes.brushes.single;
+    expect(restored.surfaceTexturePath, isNotNull);
+    expect(restored.surfaceTextureStrength, 71);
+    expect(restored.surfaceTextureScale, 2.3);
+    final restoredBytes = await File(restored.surfaceTexturePath!).readAsBytes();
+    expect(restoredBytes, png);
   });
 
   test('niatra restores multi-image brush files in order', () async {
