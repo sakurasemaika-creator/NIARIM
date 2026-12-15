@@ -4650,5 +4650,11 @@
   "brushRandomSaturationJitterLabel": "채도 흔들림",
   "brushRandomBrightnessJitterLabel": "밝기 흔들림",
   "brushPressureResponseCurveLabel": "필압 반응 곡선",
-  "brushPressureResponseCurveHint": "가운데 세 점을 드래그해 필압에 따른 브러시 반응을 조절하세요."
+  "brushPressureResponseCurveHint": "가운데 세 점을 드래그해 필압에 따른 브러시 반응을 조절하세요.",
+  "brushSurfaceTextureTitle": "표면 텍스처",
+  "brushSurfaceTextureHelp": "회색조 이미지를 종이 질감으로 사용합니다. 어두운 부분은 잉크가 덜 묻고 흰 부분은 선택한 색을 유지합니다.",
+  "brushSurfaceTextureAddButton": "텍스처 이미지 추가",
+  "brushSurfaceTextureRemoveButton": "텍스처 제거",
+  "brushSurfaceTextureStrengthLabel": "텍스처 강도",
+  "brushSurfaceTextureScaleLabel": "텍스처 크기"
 }
