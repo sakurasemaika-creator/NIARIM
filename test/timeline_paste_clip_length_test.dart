@@ -22,11 +22,15 @@ import 'helpers/first_use_tooltips.dart';
 import 'helpers/pump_real_async.dart';
 
 Future<({ProjectService ps, String projectId, String sceneId})>
-openTimelineWithAudio(WidgetTester tester, List<AudioClip> clips) async {
+openTimelineWithAudio(
+  WidgetTester tester,
+  List<AudioClip> clips, {
+  String? language,
+}) async {
   SharedPreferences.setMockInitialValues({
     'timeline_preview_height_fraction': 0.42,
     'first_launch': false,
-    'language': Platform.environment['PAIRS_LANG'] ?? 'ja',
+    'language': language ?? Platform.environment['PAIRS_LANG'] ?? 'ja',
     firstUseTooltipsSeenKey: [for (final key in kAllFirstUseTooltipKeys) key],
   });
   final directory = Directory.systemTemp.createTempSync('timeline-paste-clip-');
@@ -391,66 +395,82 @@ void main() {
     },
   );
 
-  testWidgets(
-    'pasting a clip group longer than the target scene is refused without changing it',
-    (tester) async {
-      final (:ps, :projectId, :sceneId) = await openTimelineWithAudio(tester, [
-        const AudioClip(
-          id: 'a',
-          label: 'A',
-          startFrame: 1,
-          lengthFrames: 4,
-          volume: 1,
-        ),
-        const AudioClip(
-          id: 'b',
-          label: 'B',
-          startFrame: 8,
-          lengthFrames: 4,
-          volume: 1,
-        ),
-      ]);
-      late String shortSceneId;
-      await tester.runAsync(() async {
-        final shortScene = ps.addScene(projectId);
-        shortSceneId = shortScene.id;
-        while (ps.frameCount(projectId, shortSceneId) > 8) {
-          ps.removeFrame(
-            projectId,
-            shortSceneId,
-            ps.frameCount(projectId, shortSceneId) - 1,
-          );
-        }
-        while (ps.frameCount(projectId, shortSceneId) < 8) {
-          ps.addFrame(projectId, shortSceneId);
-        }
-        await ps.saveProject(projectId);
-      });
-      await pumpRealAsync(tester, const Duration(milliseconds: 400));
+  for (final language in const [
+    'ja',
+    'en',
+    'ko',
+    'zh',
+    'zh_Hant',
+    'fr',
+    'es',
+  ]) {
+    testWidgets(
+      'pasting a clip group longer than the target scene is refused in $language',
+      (tester) async {
+        final (:ps, :projectId, :sceneId) = await openTimelineWithAudio(
+          tester,
+          [
+            const AudioClip(
+              id: 'a',
+              label: 'A',
+              startFrame: 1,
+              lengthFrames: 4,
+              volume: 1,
+            ),
+            const AudioClip(
+              id: 'b',
+              label: 'B',
+              startFrame: 8,
+              lengthFrames: 4,
+              volume: 1,
+            ),
+          ],
+          language: language,
+        );
+        late String shortSceneId;
+        await tester.runAsync(() async {
+          final shortScene = ps.addScene(projectId);
+          shortSceneId = shortScene.id;
+          while (ps.frameCount(projectId, shortSceneId) > 8) {
+            ps.removeFrame(
+              projectId,
+              shortSceneId,
+              ps.frameCount(projectId, shortSceneId) - 1,
+            );
+          }
+          while (ps.frameCount(projectId, shortSceneId) < 8) {
+            ps.addFrame(projectId, shortSceneId);
+          }
+          await ps.saveProject(projectId);
+        });
+        await pumpRealAsync(tester, const Duration(milliseconds: 400));
 
-      await copyClipsAndSeek(tester, ['a', 'b'], 0);
-      final l10n = timelineL10n(tester);
-      final shortSceneChip = find.widgetWithText(
-        ChoiceChip,
-        sceneLabel(
-          l10n,
-          ps.scenesOf(projectId).singleWhere((s) => s.id == shortSceneId),
-        ),
-      );
-      await tester.ensureVisible(shortSceneChip);
-      await tester.tap(shortSceneChip);
-      await pumpRealAsync(tester, const Duration(milliseconds: 400));
-      expect(ps.frameCount(projectId, shortSceneId), 8);
+        await copyClipsAndSeek(tester, ['a', 'b'], 0);
+        final l10n = timelineL10n(tester);
+        final shortSceneChip = find.widgetWithText(
+          ChoiceChip,
+          sceneLabel(
+            l10n,
+            ps.scenesOf(projectId).singleWhere((s) => s.id == shortSceneId),
+          ),
+        );
+        await tester.ensureVisible(shortSceneChip);
+        await tester.tap(shortSceneChip);
+        await pumpRealAsync(tester, const Duration(milliseconds: 400));
+        expect(ps.frameCount(projectId, shortSceneId), 8);
 
-      await tester.tap(find.byKey(const Key('timelinePasteButton')).first);
-      await pumpRealAsync(tester, const Duration(milliseconds: 500));
+        await tester.tap(find.byKey(const Key('timelinePasteButton')).first);
+        await pumpRealAsync(tester, const Duration(milliseconds: 500));
 
-      expect(ps.audioClipsOf(projectId, shortSceneId), isEmpty);
-      expect(ps.audioClipsOf(projectId, sceneId), hasLength(2));
-      expect(find.text(l10n.timelineClipPasteTooLong), findsOneWidget);
-      expect(find.byType(AlertDialog), findsNothing);
-      expect(tester.takeException(), isNull);
-    },
-  );
+        expect(ps.audioClipsOf(projectId, shortSceneId), isEmpty);
+        expect(ps.audioClipsOf(projectId, sceneId), hasLength(2));
+        final warning = find.text(l10n.timelineClipPasteTooLong);
+        expect(warning, findsOneWidget, reason: 'message in $language');
+        await tester.ensureVisible(warning);
+        expect(tester.takeException(), isNull, reason: 'layout in $language');
+        expect(find.byType(AlertDialog), findsNothing);
+      },
+    );
+  }
 
 }
