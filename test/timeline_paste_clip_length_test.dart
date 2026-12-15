@@ -267,4 +267,127 @@ void main() {
       }
     },
   );
+
+  testWidgets(
+    'pasting multiple clips before conflicts keeps their spacing and scene bounds',
+    (tester) async {
+      final (:ps, :projectId, :sceneId) = await openTimelineWithAudio(tester, [
+        const AudioClip(
+          id: 'a',
+          label: 'A',
+          startFrame: 1,
+          lengthFrames: 4,
+          volume: 1,
+        ),
+        const AudioClip(
+          id: 'b',
+          label: 'B',
+          startFrame: 8,
+          lengthFrames: 4,
+          volume: 1,
+        ),
+        const AudioClip(
+          id: 'c',
+          label: 'C',
+          startFrame: 16,
+          lengthFrames: 4,
+          volume: 1,
+        ),
+        const AudioClip(
+          id: 'd',
+          label: 'D',
+          startFrame: 23,
+          lengthFrames: 4,
+          volume: 1,
+        ),
+      ]);
+      await copyClipsAndSeek(tester, ['a', 'b'], 16);
+
+      await tester.tap(find.byKey(const Key('timelinePasteButton')));
+      await pumpRealAsync(tester, const Duration(milliseconds: 400));
+      await tester.tap(
+        find.text(timelineL10n(tester).timelineClipOverlapPlaceBefore),
+      );
+      await pumpRealAsync(tester, const Duration(milliseconds: 500));
+
+      final clips = ps.audioClipsOf(projectId, sceneId);
+      expect(clips, hasLength(6));
+      final pasted = clips
+          .where((c) => !{'a', 'b', 'c', 'd'}.contains(c.id))
+          .toList()
+        ..sort((a, b) => a.startFrame.compareTo(b.startFrame));
+      expect(pasted.map((c) => c.startFrame), [5, 12]);
+      expect(pasted.map((c) => c.lengthFrames), [4, 4]);
+      expect(pasted.map((c) => c.trackRow), [0, 0]);
+      expect(pasted[1].startFrame - pasted[0].startFrame, 7);
+      expect(pasted.last.startFrame + pasted.last.lengthFrames, 16);
+
+      Object? pending;
+      while ((pending = tester.takeException()) != null) {
+        expect(pending, isA<MissingPluginException>());
+      }
+    },
+  );
+
+  testWidgets(
+    'pasting multiple clips after conflicts keeps their spacing inside the scene',
+    (tester) async {
+      final (:ps, :projectId, :sceneId) = await openTimelineWithAudio(tester, [
+        const AudioClip(
+          id: 'a',
+          label: 'A',
+          startFrame: 1,
+          lengthFrames: 4,
+          volume: 1,
+        ),
+        const AudioClip(
+          id: 'b',
+          label: 'B',
+          startFrame: 8,
+          lengthFrames: 4,
+          volume: 1,
+        ),
+        const AudioClip(
+          id: 'c',
+          label: 'C',
+          startFrame: 16,
+          lengthFrames: 4,
+          volume: 1,
+        ),
+        const AudioClip(
+          id: 'd',
+          label: 'D',
+          startFrame: 23,
+          lengthFrames: 4,
+          volume: 1,
+        ),
+      ]);
+      await copyClipsAndSeek(tester, ['a', 'b'], 16);
+
+      await tester.tap(find.byKey(const Key('timelinePasteButton')));
+      await pumpRealAsync(tester, const Duration(milliseconds: 400));
+      await tester.tap(
+        find.text(timelineL10n(tester).timelineClipOverlapPlaceAfter),
+      );
+      await pumpRealAsync(tester, const Duration(milliseconds: 500));
+
+      final clips = ps.audioClipsOf(projectId, sceneId);
+      expect(clips, hasLength(6));
+      final pasted = clips
+          .where((c) => !{'a', 'b', 'c', 'd'}.contains(c.id))
+          .toList()
+        ..sort((a, b) => a.startFrame.compareTo(b.startFrame));
+      expect(pasted.map((c) => c.startFrame), [19, 26]);
+      expect(pasted.map((c) => c.lengthFrames), [4, 4]);
+      expect(pasted.every((c) => c.trackRow != 0), isTrue);
+      expect(pasted[1].startFrame - pasted[0].startFrame, 7);
+      expect(pasted.last.startFrame + pasted.last.lengthFrames, 30);
+
+      Object? pending;
+      while ((pending = tester.takeException()) != null) {
+        expect(pending, isA<MissingPluginException>());
+      }
+    },
+  );
+
 }
