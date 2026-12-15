@@ -311,15 +311,19 @@ void main() {
 
   bool selecting(_TCtx c) => scope(c)?.active ?? false;
 
-  /// The tab shown now (0 projects, 1 works, 2 shared, 3 trash).
-  int? currentTab() {
-    if (find.byType(ProjectListWidget).evaluate().isNotEmpty) return 0;
-    if (find.byKey(const PageStorageKey('home-works')).evaluate().isNotEmpty) {
-      return 1;
-    }
-    if (find.byType(SharedScreen).evaluate().isNotEmpty) return 2;
-    if (find.byType(TrashScreen).evaluate().isNotEmpty) return 3;
-    return null;
+  /// The selected home tab (0 projects, 1 works, 2 shared, 3 trash).
+  /// TabBarView may keep neighbouring pages alive in the element tree, so
+  /// detecting a tab by the presence of its screen widget can report an
+  /// off-screen page. Read the actual controller index instead.
+  int? currentTab(_TCtx c) {
+    final home = find.byType(HomeScreen);
+    if (home.evaluate().isEmpty) return null;
+    final tabs = find.descendant(
+      of: home,
+      matching: find.byType(TabBarView),
+    );
+    if (tabs.evaluate().isEmpty) return null;
+    return c.tester.widget<TabBarView>(tabs.first).controller?.index;
   }
 
   /// Waits (real file work) while a list of the home still reads its files.
@@ -331,7 +335,7 @@ void main() {
   }
 
   Future<void> showTab(_TCtx c, int i) async {
-    if (currentTab() != i) {
+    if (currentTab(c) != i) {
       await c.tester.tap(find.byKey(ValueKey('home_tab_$i')));
       await settle(c, 4);
       await c.tester.pump(const Duration(milliseconds: 500));
@@ -649,7 +653,7 @@ void main() {
       }
       return;
     }
-    final tab = currentTab();
+    final tab = currentTab(c);
     if (tab != null && tab != 0) {
       final shown = shownIds(c, tab);
       final hidden = s.selectedIds.difference(shown);
@@ -690,7 +694,7 @@ void main() {
     if (e != null) c.problem('exception $when: $e');
     expectFilesReachable(c, when);
     if (!c.onHome) return;
-    final tab = currentTab();
+    final tab = currentTab(c);
     if (tab != null) await expectTabShown(c, tab, when);
     expectSelection(c, when);
   }
@@ -1487,7 +1491,7 @@ void main() {
       await settle(c, 3);
     }),
     _Op('favFilter', (c) async {
-      final chip = switch (currentTab()) {
+      final chip = switch (currentTab(c)) {
         1 => find.byKey(const Key('worksFavoritesOnlyFilter')),
         2 => find.byKey(const Key('sharedFavoritesOnlyFilter')),
         0 => find.widgetWithText(FilterChip, c.l10n.homeFavoritesOnly),
@@ -1527,7 +1531,7 @@ void main() {
     }),
     _Op('selectAll', (c) async {
       if (!selecting(c)) {
-        final tab = currentTab();
+        final tab = currentTab(c);
         final Finder card = switch (tab) {
           1 => find.byType(ExportedWorkCard),
           2 => find.ancestor(
@@ -1566,7 +1570,7 @@ void main() {
     }),
     _Op('paste', (c) async {
       // What was copied in the trash is pasted where it came from.
-      if (c.home.pasteButton.evaluate().isEmpty && currentTab() == 3) {
+      if (c.home.pasteButton.evaluate().isEmpty && currentTab(c) == 3) {
         await showTab(c, 1);
       }
       c.notes['paste'] = null;
@@ -1626,13 +1630,13 @@ void main() {
     // Paste what is left on the clipboard here.
     final button = c.home.pasteButton;
     if (button.evaluate().isNotEmpty && !selecting(c)) {
-      c.log.add('probe: paste on tab ${currentTab()}');
+      c.log.add('probe: paste on tab ${currentTab(c)}');
       await _pasteHere(c);
       await expectShownAsData(c, '$when, after pasting what was left');
       expectNothingLost(c, start, '$when, after pasting what was left');
     }
     // Every tab lists what the data says.
-    final back = currentTab() ?? 1;
+    final back = currentTab(c) ?? 1;
     for (final tab in [1, 2, 3, 0, back]) {
       await showTab(c, tab);
       await expectShownAsData(c, '$when, then on tab $tab');
