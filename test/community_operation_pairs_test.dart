@@ -251,6 +251,18 @@ void main() {
     // The vertical viewer is a PageView. Neighbour pages can remain in the
     // element tree while Offstage; tapping the last matching keyed widget
     // often selected a button on a page the user cannot currently see.
+    // A notice (SnackBar, e.g. the mute undo) sits over the bottom row of
+    // controls: wait for it to go, as a user would (as in tapF).
+    for (
+      var i = 0;
+      i < 12 &&
+          f.hitTestable().evaluate().isEmpty &&
+          find.byType(SnackBar).evaluate().isNotEmpty;
+      i++
+    ) {
+      if (i == 0) c.log.add('(a notice covers the control: wait)');
+      await c.tester.pump(const Duration(milliseconds: 500));
+    }
     final visible = f.hitTestable();
     if (visible.evaluate().isEmpty) {
       c.problem(
