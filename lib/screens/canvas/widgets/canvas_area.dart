@@ -5650,6 +5650,41 @@ class CanvasAreaState extends State<CanvasArea> {
             newRx = newRy;
           }
         }
+        if (r.type == RulerType.ellipse) {
+          final quarterTurns = axisAlignedRulerQuarterTurns(r.rotation);
+          if (quarterTurns != null) {
+            // 楕円の半径をページ辺に合わせる。90°回転時はローカルの
+            // 横・縦軸がキャンバスの縦・横軸へ入れ替わる。
+            final rx = quarterTurns.isEven
+                ? snapRadiusToCanvasAxisEdges(
+                    r.position.dx,
+                    newRx,
+                    canvasSize.width,
+                    tolerance: snapTolerance,
+                  )
+                : snapRadiusToCanvasAxisEdges(
+                    r.position.dy,
+                    newRx,
+                    canvasSize.height,
+                    tolerance: snapTolerance,
+                  );
+            final ry = quarterTurns.isEven
+                ? snapRadiusToCanvasAxisEdges(
+                    r.position.dy,
+                    newRy,
+                    canvasSize.height,
+                    tolerance: snapTolerance,
+                  )
+                : snapRadiusToCanvasAxisEdges(
+                    r.position.dx,
+                    newRy,
+                    canvasSize.width,
+                    tolerance: snapTolerance,
+                  );
+            newRx = rx;
+            newRy = ry;
+          }
+        }
         return r.copyWith(
           settings: r.settings.copyWith(radiusX: newRx, radiusY: newRy),
         );
