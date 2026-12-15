@@ -117,12 +117,25 @@ class _NiarimAppState extends State<NiarimApp> with WidgetsBindingObserver {
       projects.pauseWorkTracking();
       // 裏へ回ったまま終わらされても、変えたブラシの太さを失わない。
       context.read<BrushService?>()?.commitRememberedValues();
+      if (state == AppLifecycleState.hidden ||
+          state == AppLifecycleState.paused) {
+        // Google Play Product Requirements (2027-02-15): release bitmap
+        // memory while the UI is not visible.
+        PaintingBinding.instance.imageCache.clear();
+        PaintingBinding.instance.imageCache.clearLiveImages();
+      }
     } else if (state == AppLifecycleState.resumed) {
       projects.resumeWorkTracking();
       _pushNotifications?.resync();
       final premium = context.read<PremiumService?>();
       if (premium != null) unawaited(premium.refreshBenefits());
     }
+  }
+
+  @override
+  void didHaveMemoryPressure() {
+    PaintingBinding.instance.imageCache.clear();
+    PaintingBinding.instance.imageCache.clearLiveImages();
   }
 
   @override
