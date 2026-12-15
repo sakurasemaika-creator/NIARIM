@@ -28,13 +28,13 @@ void main(){
     tileManager: TileManager(canvasWidth: 128, canvasHeight: 128),
   );
   addTearDown(engine.tileManager.dispose);
-  final tile = engine.tileManager.getOrCreateTile('layer', 0, 0);
+  final backdrop = engine.tileManager.getOrCreateTile('layer', 0, 0);
   final center = (64 * TileManager.tileSize + 64) * 4;
   // Opaque blue backdrop, stored as premultiplied RGBA.
-  tile[center] = 0;
-  tile[center + 1] = 0;
-  tile[center + 2] = 255;
-  tile[center + 3] = 255;
+  backdrop[center] = 0;
+  backdrop[center + 1] = 0;
+  backdrop[center + 2] = 255;
+  backdrop[center + 3] = 255;
 
   engine
     ..currentBrush = Brush(
@@ -65,10 +65,11 @@ void main(){
   // Screen of red over blue, at 50% opacity: one application produces
   // half-red / full-blue. Overlapping dabs in this one stroke must not
   // compound the blend a second time.
-  expect(tile[center], 128);
-  expect(tile[center + 1], 0);
-  expect(tile[center + 2], 255);
-  expect(tile[center + 3], 255);
+  final result = engine.tileManager.getOrCreateTile('layer', 0, 0);
+  expect(result[center], 128);
+  expect(result[center + 1], 0);
+  expect(result[center + 2], 255);
+  expect(result[center + 3], 255);
  });
 
 }
