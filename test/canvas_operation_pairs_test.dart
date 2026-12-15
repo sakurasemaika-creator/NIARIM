@@ -1891,7 +1891,12 @@ void main() {
         } else {
           await c.tester.ensureVisible(row.first);
           await c.tester.pump();
-          await c.tester.tap(row.first);
+          // Tap the preset's title area, not the row centre: the trailing
+          // favourite/menu controls can occupy the centre on compact widths.
+          final rowRect = c.tester.getRect(row.first);
+          await c.tester.tapAt(
+            Offset(rowRect.left + 16, rowRect.top + 16),
+          );
           await settle(c, 3);
         }
         if (find.byType(PenSubToolPanel).evaluate().isNotEmpty) {
