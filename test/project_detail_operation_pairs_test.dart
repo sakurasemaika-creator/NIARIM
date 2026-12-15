@@ -1009,21 +1009,26 @@ void main() {
         final c = await open(tester);
         final start = c.snap();
         expectShownAsData(c, 'at the start of sequence $sequenceNumber');
-        _Op? previous;
+        final completed = <_Op>[];
         for (var step = 0; step < sequence.length; step++) {
           final op = sequence[step];
           c.log.add('step ${step + 1}: ${op.name}');
           await drive(c, op);
           await settle(c, 2);
-          if (previous != null && !previous.lostBy.contains(op.name)) {
-            await previous.lastingCheck?.call(c);
+          completed.add(op);
+          // Keep every earlier state under observation until a later operation
+          // explicitly declares that it may replace that state.
+          for (final (i, earlier) in completed.indexed) {
+            final later = sequence
+                .skip(i + 1)
+                .take(step - i)
+                .map((op) => op.name);
+            if (!later.any(earlier.lostBy.contains)) {
+              await earlier.lastingCheck?.call(c);
+            }
           }
           expectShownAsData(c, 'after step ${step + 1} (${op.name})');
           expectNothingLost(c, start, 'after step ${step + 1}');
-          previous = op;
-        }
-        if (previous != null) {
-          await previous.lastingCheck?.call(c);
         }
         c.log.add('probe');
         await probe(c, 'after random sequence $sequenceNumber');
