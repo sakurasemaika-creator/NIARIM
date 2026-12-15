@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/painting.dart' show HSVColor;
 
 import '../models/brush.dart';
+import '../models/brush_random_settings.dart';
 import '../models/brush_pressure_resolver.dart';
 import 'bristle_marks.dart';
 import 'brush_texture_cache.dart';
@@ -1603,7 +1604,7 @@ class DrawingEngine {
     double randomSigned() => _scatterRng.nextDouble() * 2.0 - 1.0;
     var size = brush.size * resolvedPressure.sizeScale;
     if (random.sizeJitter > 0) {
-      size *= (1 + randomSigned() * random.sizeJitter / 100).clamp(0.01, 2.0);
+      size *= (1 + randomSigned() * random.sizeJitter / 100).clamp(0.01, 2.0).toDouble();
     }
     // 縁取りペンの筆圧は全体の形だけを変え、不透明度には効かせない。
     var opacity =
@@ -1611,7 +1612,7 @@ class DrawingEngine {
         (brush.outlineEnabled ? 1.0 : resolvedPressure.opacityScale);
     if (random.opacityJitter > 0) {
       opacity *=
-          (1 + randomSigned() * random.opacityJitter / 100).clamp(0.0, 2.0);
+          (1 + randomSigned() * random.opacityJitter / 100).clamp(0.0, 2.0).toDouble();
     }
 
     final strokeLength = strokeLengthOverride ?? _strokeDistance;
@@ -1639,6 +1640,9 @@ class DrawingEngine {
     // scattering, random flakes or changing tip images).
     final redrawCells = _redrawCells;
     if (redrawCells != null &&
+        random.sizeJitter == 0 &&
+        random.positionXJitter == 0 &&
+        random.positionYJitter == 0 &&
         brush.scatter <= 0 &&
         brush.tipShape != BrushTipShape.hexagon &&
         brush.resolvedCustomImagePaths.length <= 1) {
