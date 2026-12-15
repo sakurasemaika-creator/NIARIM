@@ -67,6 +67,8 @@ class YoutubeUploadService {
       uri.scheme == 'https' &&
       uri.host == _createVideoUri.host &&
       uri.port == 443 &&
+      uri.path == _createVideoUri.path &&
+      (uri.queryParameters['upload_id']?.isNotEmpty ?? false) &&
       uri.userInfo.isEmpty &&
       uri.fragment.isEmpty;
 
