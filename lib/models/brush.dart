@@ -192,7 +192,7 @@ class Brush {
     this.randomSettings = BrushRandomSettings.defaults,
     this.pressureCurve = BrushPressureCurve.defaults,
     this.surfaceTexturePath,
-    this.surfaceTextureStrength = 0,
+    this.surfaceTextureStrength = 50,
     this.surfaceTextureScale = 1.0,
     this.grainStrength = 0,
     this.calligraphyAngle,
@@ -705,7 +705,7 @@ class Brush {
       surfaceTexturePath: j['surfaceTexturePath'] is String && (j['surfaceTexturePath'] as String).isNotEmpty
           ? j['surfaceTexturePath'] as String
           : null,
-      surfaceTextureStrength: _percentOrZero(j['surfaceTextureStrength']),
+      surfaceTextureStrength: j['surfaceTextureStrength'] == null ? 50 : _percentOrZero(j['surfaceTextureStrength']),
       surfaceTextureScale: _finiteOr(j['surfaceTextureScale'], 1, min: 0.05, max: 20),
     );
   }
