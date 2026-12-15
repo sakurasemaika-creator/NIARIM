@@ -21,6 +21,7 @@ import '../../../engine/filter_engine.dart' show FilterEngine;
 import '../../../engine/finger_tool_strokes.dart';
 import '../../../engine/fisheye_perspective.dart';
 import '../../../utils/composition_guide_geometry.dart';
+import '../../../utils/ruler_canvas_edge_snap.dart';
 import '../../../engine/pixel_art_engine.dart';
 import '../../../engine/input_handler.dart';
 import '../../../engine/lasso_fill_engine.dart';
@@ -5565,12 +5566,69 @@ class CanvasAreaState extends State<CanvasArea> {
 
   /// ハンドルをドラッグした結果の新しいRulerを計算する。
   Ruler _rulerWithHandleAt(Ruler r, String handleId, Offset canvasPos) {
+    final canvasSize = canvasPixelSizeOf(widget.project);
+    final snapTolerance = _screenToCanvasPixels(9);
     if (r.type.isCompositionGuide) {
-      return compositionGuideWithHandleAt(r, handleId, canvasPos);
+      return compositionGuideWithHandleAt(
+        r,
+        handleId,
+        canvasPos,
+        canvasWidth: canvasSize.width,
+        canvasHeight: canvasSize.height,
+        snapTolerance: snapTolerance,
+      );
     }
     switch (handleId) {
       case 'move':
-        return r.copyWith(position: canvasPos);
+        final moved = r.copyWith(position: canvasPos);
+        switch (r.type) {
+          case RulerType.ellipse:
+            return moved.copyWith(
+              position: snapCenteredBoundsToCanvasEdges(
+                canvasPos,
+                width: (r.settings.radiusX ?? 200) * 2,
+                height: (r.settings.radiusY ?? 120) * 2,
+                rotation: r.rotation,
+                canvasWidth: canvasSize.width,
+                canvasHeight: canvasSize.height,
+                tolerance: snapTolerance,
+              ),
+            );
+          case RulerType.fisheyePerspective:
+            final diameter = (r.settings.radiusX ?? 300) * 2;
+            return moved.copyWith(
+              position: snapCenteredBoundsToCanvasEdges(
+                canvasPos,
+                width: diameter,
+                height: diameter,
+                // A circle's bounds remain axis-aligned at any rotation.
+                rotation: 0,
+                canvasWidth: canvasSize.width,
+                canvasHeight: canvasSize.height,
+                tolerance: snapTolerance,
+              ),
+            );
+          case RulerType.radial || RulerType.circle:
+            return moved.copyWith(
+              position: snapPointToCanvasEdges(
+                canvasPos,
+                canvasWidth: canvasSize.width,
+                canvasHeight: canvasSize.height,
+                tolerance: snapTolerance,
+              ),
+            );
+          case RulerType.line ||
+          RulerType.onePointPerspective ||
+          RulerType.twoPointPerspective ||
+          RulerType.threePointPerspective ||
+          RulerType.goldenSpiral ||
+          RulerType.phiGrid ||
+          RulerType.goldenTriangles ||
+          RulerType.ruleOfThirds ||
+          RulerType.diagonalMethod ||
+          RulerType.dynamicSymmetry:
+            return moved;
+        }
       case 'rotate':
         return r.copyWith(rotation: (canvasPos - r.position).direction);
       case 'resizeX':
@@ -5597,21 +5655,51 @@ class CanvasAreaState extends State<CanvasArea> {
         );
       case 'vp1':
         return r.copyWith(
-          settings: r.settings.copyWith(vanishingPoint1: canvasPos),
+          settings: r.settings.copyWith(
+            vanishingPoint1: snapPointToCanvasEdges(
+              canvasPos,
+              canvasWidth: canvasSize.width,
+              canvasHeight: canvasSize.height,
+              tolerance: snapTolerance,
+            ),
+          ),
         );
       case 'vp2':
         return r.copyWith(
-          settings: r.settings.copyWith(vanishingPoint2: canvasPos),
+          settings: r.settings.copyWith(
+            vanishingPoint2: snapPointToCanvasEdges(
+              canvasPos,
+              canvasWidth: canvasSize.width,
+              canvasHeight: canvasSize.height,
+              tolerance: snapTolerance,
+            ),
+          ),
         );
       case 'vp3':
         return r.copyWith(
-          settings: r.settings.copyWith(vanishingPoint3: canvasPos),
+          settings: r.settings.copyWith(
+            vanishingPoint3: snapPointToCanvasEdges(
+              canvasPos,
+              canvasWidth: canvasSize.width,
+              canvasHeight: canvasSize.height,
+              tolerance: snapTolerance,
+            ),
+          ),
         );
       case 'radius':
+        final newRadius =
+            (canvasPos - r.position).distance.clamp(10.0, 8000.0).toDouble();
+        final snappedRadius = r.type == RulerType.fisheyePerspective
+            ? snapCircleRadiusToCanvasEdges(
+                r.position,
+                newRadius,
+                canvasWidth: canvasSize.width,
+                canvasHeight: canvasSize.height,
+                tolerance: snapTolerance,
+              )
+            : newRadius;
         return r.copyWith(
-          settings: r.settings.copyWith(
-            radiusX: (canvasPos - r.position).distance.clamp(10.0, 8000.0),
-          ),
+          settings: r.settings.copyWith(radiusX: snappedRadius),
         );
       case 'rotateUp':
         return r.copyWith(
