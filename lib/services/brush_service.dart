@@ -2123,9 +2123,10 @@ class BrushService extends ChangeNotifier {
   Future<File> exportBrushToPath(String id, String filePath) async {
     final brush = _brushes.firstWhere((b) => b.id == id);
     final imagePaths = brush.resolvedCustomImagePaths;
-    final dualBrushImageIndex = brush.dualBrushPath == null
+    final dualBrushPath = brush.dualBrushPath;
+    final dualBrushImageIndex = dualBrushPath == null
         ? -1
-        : imagePaths.indexOf(brush.dualBrushPath);
+        : imagePaths.indexOf(dualBrushPath);
     final exportJson = Map<String, dynamic>.from(brush.toJson())
       ..['dualBrushPath'] = null
       ..remove('dualBrushImageIndex');
@@ -2193,11 +2194,12 @@ class BrushService extends ChangeNotifier {
         ? variantFiles
         : <ArchiveFile>[?legacyImageFile];
     final originalImagePaths = imported.resolvedCustomImagePaths;
+    final importedDualBrushPath = imported.dualBrushPath;
     final dualBrushSourceIndex = importedDualBrushImageIndex is num
         ? importedDualBrushImageIndex.toInt()
-        : imported.dualBrushPath == null
+        : importedDualBrushPath == null
         ? -1
-        : originalImagePaths.indexOf(imported.dualBrushPath);
+        : originalImagePaths.indexOf(importedDualBrushPath);
     final restoredImagePathsBySourceIndex = <int, String>{};
     final newImagePaths = <String>[];
     if (imageFiles.isNotEmpty) {
