@@ -429,6 +429,8 @@ describe("playback-status on-open writes", () => {
     expect(body(res).viewCount).toBe(101);
     expect(updates()).toHaveLength(1);
     expect(updates()[0].input.ExpressionAttributeValues).toMatchObject({ ":views": 101 });
+    expect(updates()[0].input.ExpressionAttributeValues).not.toHaveProperty(":likes");
+    expect(updates()[0].input.ExpressionAttributeValues).not.toHaveProperty(":comments");
     expect(updates()[0].input.ConditionExpression).toContain(
       "lastFetchedAt < :observedAt",
     );
@@ -456,7 +458,10 @@ describe("playback-status on-open writes", () => {
     answer({ viewCount: "100", likeCount: "5", commentCount: "2" });
     await getPlaybackStatus("abcdefghijk");
     expect(updates()).toHaveLength(1);
-    expect(updates()[0].input.UpdateExpression).toContain("lastFetchedAt = :now");
+    expect(updates()[0].input.UpdateExpression).toContain("lastFetchedAt = :observedAt");
+    expect(updates()[0].input.UpdateExpression).not.toContain("viewCount =");
+    expect(updates()[0].input.UpdateExpression).not.toContain("likeCount =");
+    expect(updates()[0].input.UpdateExpression).not.toContain("commentCount =");
   });
 
   it("writes only if no other instance wrote since the work was read", async () => {
