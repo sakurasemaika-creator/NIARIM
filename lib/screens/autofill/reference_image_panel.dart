@@ -47,6 +47,7 @@ class ReferenceImagePanel extends StatefulWidget {
     required this.onTapImage,
     required this.onTapPart,
     this.onAreaRatios,
+    this.maxHeight,
   });
 
   final String imagePath;
@@ -69,6 +70,12 @@ class ReferenceImagePanel extends StatefulWidget {
     Map<String, String?> parentIds,
   )?
   onAreaRatios;
+
+  /// Tallest the panel may be (short landscape screens pass a smaller
+  /// cap so the section and the part list below it both fit). The
+  /// panel otherwise grows past its usual height when many placed
+  /// parts need label rows beside the image.
+  final double? maxHeight;
 
   @override
   State<ReferenceImagePanel> createState() => _ReferenceImagePanelState();
@@ -421,15 +428,23 @@ class _ReferenceImagePanelState extends State<ReferenceImagePanel> {
     final placed = _placed;
     return LayoutBuilder(
       builder: (context, constraints) {
-        const height = 300.0;
+        // On a wide monitor the image and its labels stay together
+        // instead of stretching the checkerboard (and every leader
+        // line) across the whole window.
+        final panelWidth = math.min(constraints.maxWidth, 640.0);
+        final desiredHeight = (placed.length * 24.0).clamp(300.0, 420.0);
+        final height = widget.maxHeight == null
+            ? desiredHeight
+            : math.min(desiredHeight, widget.maxHeight!);
         final labelWidth = placed.isEmpty
             ? 0.0
-            : math.min(132.0, constraints.maxWidth * 0.34);
-        final imageArea = Size(constraints.maxWidth - labelWidth, height);
+            : math.min(132.0, panelWidth * 0.34);
+        final imageArea = Size(panelWidth - labelWidth, height);
         final rect = _viewRect(_containRect(imageArea));
         final labelTops = _labelTops(placed, rect, height);
         final l10n = AppLocalizations.of(context);
         return SizedBox(
+          width: panelWidth,
           height: height,
           child: Stack(
             children: [
@@ -574,49 +589,7 @@ class _ReferenceImagePanelState extends State<ReferenceImagePanel> {
                   ],
                 ),
               ),
-              if (_bubbleAt != null)
-                Positioned(
-                  left: (_bubbleAt!.dx - 90).clamp(4.0, imageArea.width - 184),
-                  top: (_bubbleAt!.dy - 64).clamp(4.0, height - 56),
-                  width: 180,
-                  child: IgnorePointer(
-                    child: Column(
-                      children: [
-                        Material(
-                          key: const ValueKey(
-                            'autofill-reference-transparent-bubble',
-                          ),
-                          color: Theme.of(context).colorScheme.inverseSurface,
-                          borderRadius: BorderRadius.circular(10),
-                          elevation: 4,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 7,
-                            ),
-                            child: Text(
-                              l10n?.autofillReferenceTapTransparent ??
-                                  'Please tap a transparent area',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onInverseSurface,
-                              ),
-                            ),
-                          ),
-                        ),
-                        CustomPaint(
-                          size: const Size(14, 8),
-                          painter: _BubbleTailPainter(
-                            Theme.of(context).colorScheme.inverseSurface,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+              if (_bubbleAt != null) _bubble(imageArea, height, l10n),
               // Leader lines from each tap point to its name beside the
               // image, with a dot on the tap point.
               Positioned.fill(
@@ -681,6 +654,59 @@ class _ReferenceImagePanelState extends State<ReferenceImagePanel> {
     );
   }
 
+  /// The "tap a transparent area" speech bubble, kept inside the
+  /// image area with its tail on the tap point. Near the top it
+  /// flips below the tap instead of covering it.
+  Widget _bubble(Size imageArea, double height, AppLocalizations? l10n) {
+    final at = _bubbleAt!;
+    final bubbleWidth = math.min(180.0, math.max(120.0, imageArea.width - 8));
+    final left = (at.dx - bubbleWidth / 2)
+        .clamp(4.0, math.max(4.0, imageArea.width - bubbleWidth - 4))
+        .toDouble();
+    final below = at.dy < 28;
+    final top = (below ? at.dy + 14 : at.dy - 64)
+        .clamp(4.0, math.max(4.0, height - 56))
+        .toDouble();
+    final tailLeft = (at.dx - left - 7).clamp(8.0, bubbleWidth - 22).toDouble();
+    final color = Theme.of(context).colorScheme.inverseSurface;
+    final tail = Padding(
+      padding: EdgeInsets.only(left: tailLeft),
+      child: CustomPaint(
+        size: const Size(14, 8),
+        painter: _BubbleTailPainter(color, flip: below),
+      ),
+    );
+    final body = Material(
+      key: const ValueKey('autofill-reference-transparent-bubble'),
+      color: color,
+      borderRadius: BorderRadius.circular(10),
+      elevation: 4,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        child: Text(
+          l10n?.autofillReferenceTapTransparent ??
+              'Please tap a transparent area',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 12,
+            color: Theme.of(context).colorScheme.onInverseSurface,
+          ),
+        ),
+      ),
+    );
+    return Positioned(
+      left: left,
+      top: top,
+      width: bubbleWidth,
+      child: IgnorePointer(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: below ? [tail, body] : [body, tail],
+        ),
+      ),
+    );
+  }
+
   Rect _containRect(Size area) {
     if (_imageWidth == 0 || _imageHeight == 0) {
       return Rect.fromLTWH(8, 8, area.width - 16, area.height - 16);
@@ -702,7 +728,11 @@ class _ReferenceImagePanelState extends State<ReferenceImagePanel> {
   /// Label rows beside the image, near each tap's height but never
   /// overlapping: sorted by height, pushed apart, then pulled back up.
   List<double> _labelTops(List<AutofillPart> placed, Rect rect, double height) {
-    const rowHeight = 24.0;
+    // Many placed parts share the panel height instead of pushing
+    // the first labels above the panel.
+    final rowHeight = placed.isEmpty
+        ? 24.0
+        : math.min(24.0, height / placed.length);
     final order = [for (var i = 0; i < placed.length; i++) i]
       ..sort((a, b) => placed[a].referenceY!.compareTo(placed[b].referenceY!));
     final tops = List<double>.filled(placed.length, 0);
@@ -760,10 +790,16 @@ class _LeaderPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // Zoomed or panned tap points can sit far outside the panel;
+    // their lines stop at the panel edge instead of running over
+    // the title above or the buttons below.
+    canvas.clipRect(Offset.zero & size);
     for (var i = 0; i < points.length; i++) {
       final point = points[i];
       final labelY = labelTops[i] + 9;
-      final elbowX = math.max(point.dx + 14, labelLeft - 16);
+      // The vertical run sits just before the labels, however far
+      // the (possibly zoomed-out-of-view) tap point is.
+      final elbowX = labelLeft - 16;
       final path = Path()
         ..moveTo(point.dx, point.dy)
         ..lineTo(elbowX, point.dy)
@@ -776,15 +812,17 @@ class _LeaderPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.2,
       );
-      canvas.drawCircle(point, 4, Paint()..color = colors[i]);
-      canvas.drawCircle(
-        point,
-        4,
-        Paint()
-          ..color = lineColor
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.2,
-      );
+      if ((Offset.zero & size).contains(point)) {
+        canvas.drawCircle(point, 4, Paint()..color = colors[i]);
+        canvas.drawCircle(
+          point,
+          4,
+          Paint()
+            ..color = lineColor
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.2,
+        );
+      }
     }
   }
 
@@ -793,21 +831,30 @@ class _LeaderPainter extends CustomPainter {
 }
 
 class _BubbleTailPainter extends CustomPainter {
-  const _BubbleTailPainter(this.color);
+  const _BubbleTailPainter(this.color, {this.flip = false});
 
   final Color color;
 
+  /// Point up (bubble below the tap) instead of down.
+  final bool flip;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..moveTo(0, 0)
-      ..lineTo(size.width, 0)
-      ..lineTo(size.width / 2, size.height)
-      ..close();
+    final path = flip
+        ? (Path()
+            ..moveTo(0, size.height)
+            ..lineTo(size.width, size.height)
+            ..lineTo(size.width / 2, 0)
+            ..close())
+        : (Path()
+            ..moveTo(0, 0)
+            ..lineTo(size.width, 0)
+            ..lineTo(size.width / 2, size.height)
+            ..close());
     canvas.drawPath(path, Paint()..color = color);
   }
 
   @override
   bool shouldRepaint(_BubbleTailPainter oldDelegate) =>
-      oldDelegate.color != color;
+      oldDelegate.color != color || oldDelegate.flip != flip;
 }

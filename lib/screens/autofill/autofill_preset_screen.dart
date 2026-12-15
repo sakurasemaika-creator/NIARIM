@@ -1357,6 +1357,10 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
       ),
       body: SafeArea(
         child: Column(
+          // Stretch so the reference section stays left-aligned with
+          // the part list on a wide monitor, where its panel is
+          // capped instead of stretching across the window.
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // 未設定パーツがある場合の知らせ（不足しているパーツ名を、
             // 面の文字色と先頭の印で示す）
@@ -1397,6 +1401,23 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
     );
   }
 
+  /// How tall the reference panel may be on this screen: its usual
+  /// height on a portrait phone, less on a short landscape screen
+  /// so the title, hint, buttons and part list still fit below the
+  /// app bar without overflowing.
+  double _referencePanelMaxHeight(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final textScale = media.textScaler.scale(1);
+    final minimum = textScale > 1.5 ? 120.0 : 160.0;
+    return (media.size.height -
+            media.padding.top -
+            media.padding.bottom -
+            56 -
+            130 * textScale -
+            48)
+        .clamp(minimum, 420.0);
+  }
+
   /// Reference line art setup: load a background-transparent drawing and
   /// tap where each part is. The tapped area paints in the part colour and
   /// a leader line runs to the part name beside the image. This is the
@@ -1423,6 +1444,7 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
           const SizedBox(height: 8),
           if (path != null && File(path).existsSync())
             ReferenceImagePanel(
+              maxHeight: _referencePanelMaxHeight(context),
               imagePath: path,
               parts: _preset.parts,
               partName: (part) => part.displayName(l10n),
