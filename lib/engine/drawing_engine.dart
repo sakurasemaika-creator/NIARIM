@@ -2763,8 +2763,10 @@ class DrawingEngine {
                   worldY,
                   surfaceTextureScale,
                 );
-                pixelAlpha *=
-                    (1 - ink * surfaceTextureStrength / 100).clamp(0.0, 1.0);
+                pixelAlpha *= (1 -
+                        ink * surfaceTextureStrength / 100)
+                    .clamp(0.0, 1.0)
+                    .toDouble();
               }
 
               // Paper tooth for graphite, charcoal, gouache and pastel, fixed
