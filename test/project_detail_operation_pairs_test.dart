@@ -271,8 +271,15 @@ void main() {
     final making = inDetail(
       find.byKey(const Key('projectDetailMakingEnabled')),
     );
-    if (making.evaluate().isNotEmpty &&
-        c.tester.widget<SwitchListTile>(making).value != p.makingEnabled) {
+    // The row is a SwitchListTile, or a ListTile with the switch below the
+    // words when they do not fit beside it (narrow width, large text).
+    final makingSwitch = find.descendant(
+      of: making,
+      matching: find.byType(Switch),
+    );
+    if (makingSwitch.evaluate().isNotEmpty &&
+        c.tester.widget<Switch>(makingSwitch.first).value !=
+            p.makingEnabled) {
       c.problem('$when: the making switch is not ${p.makingEnabled}');
     }
     // The frames.
