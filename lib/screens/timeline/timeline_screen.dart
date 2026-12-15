@@ -795,7 +795,13 @@ class _TimelineScreenState extends State<TimelineScreen> {
   // 横スクロール連動
   late final ScrollController _frameScrollCtrl;
   final ScrollController _sceneTabsScrollController = ScrollController();
+  final Map<String, GlobalKey> _sceneTabRowKeys = {};
   String? _lastSceneTabsRevealToken;
+
+  GlobalKey _sceneTabRowKey(String sceneId) => _sceneTabRowKeys.putIfAbsent(
+    sceneId,
+    () => GlobalKey(debugLabel: 'timeline-scene-tab-$sceneId'),
+  );
   late final ScrollController _timelineTracksVerticalScrollCtrl;
   late final ScrollController _audioScrollCtrl;
   late final ScrollController _videoScrollCtrl;
@@ -5648,12 +5654,36 @@ class _TimelineScreenState extends State<TimelineScreen> {
       // Manual scrolling remains untouched while the selected scene is
       // already close to the centre of the visible strip.
       if ((target - position.pixels).abs() < selectedWidth / 2) return;
+      // The measured widths above put the selected item in the cache
+      // region. Once it is built, use its real RenderObject bounds as a
+      // second pass: ChoiceChip padding, the sibling menu target and the
+      // warning hit area can differ slightly from the measured label width.
+      // This prevents Undo/Redo or a copied scene from leaving the preview on
+      // a scene whose chip is still clipped just beyond the strip.
       unawaited(
-        _sceneTabsScrollController.animateTo(
-          target,
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOut,
-        ),
+        _sceneTabsScrollController
+            .animateTo(
+              target,
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOut,
+            )
+            .then((_) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!mounted ||
+                    _selectedSceneId != sceneId ||
+                    _isSceneCursorActive) {
+                  return;
+                }
+                final rowContext = _sceneTabRowKeys[sceneId]?.currentContext;
+                if (rowContext == null) return;
+                Scrollable.ensureVisible(
+                  rowContext,
+                  alignment: 0.5,
+                  duration: const Duration(milliseconds: 120),
+                  curve: Curves.easeOut,
+                );
+              });
+            }),
       );
     });
   }
@@ -5789,6 +5819,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                         // へ吸われて反応しないことがあった。そのためChipの外側の
                         // 兄弟要素として独立させ、確実にタップを拾えるようにする。
                         return Row(
+                          key: _sceneTabRowKey(scene.id),
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             GestureDetector(
