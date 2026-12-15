@@ -160,8 +160,23 @@ jobs:
               --dart-define=NIARIM_ROUTE_AUDIT_PIXEL_RATIO_PERMILLE=1000 \
               2>&1 | tee "$RUN_DIR/flutter-linux-routes.log"
             route_status=$?
-            if [[ "$plaza_status" -ne 0 || "$route_status" -ne 0 ]]; then
-              echo "Plaza E2E exit: $plaza_status; route audit exit: $route_status"
+            PAIRS_WIDTH=1280 PAIRS_HEIGHT=900 PAIRS_LANG=ja PAIRS_SCALE=1 \
+              xvfb-run -a -s "-screen 0 1280x900x24" \
+              flutter test integration_test/all_operation_pairs_desktop_test.dart -d linux \
+                --reporter expanded \
+                2>&1 | tee "$RUN_DIR/flutter-linux-operation-pairs-desktop.log"
+            operation_status=$?
+            PAIRS_WIDTH=320 PAIRS_HEIGHT=740 PAIRS_LANG=zh_Hant PAIRS_SCALE=1.25 \
+              xvfb-run -a -s "-screen 0 320x740x24" \
+              flutter test integration_test/all_operation_pairs_desktop_test.dart -d linux \
+                --reporter expanded \
+                2>&1 | tee "$RUN_DIR/flutter-linux-operation-pairs-narrow.log"
+            narrow_operation_status=$?
+            if [[ "$plaza_status" -ne 0 || "$route_status" -ne 0 || \
+                  "$operation_status" -ne 0 || "$narrow_operation_status" -ne 0 ]]; then
+              echo "Plaza E2E exit: $plaza_status; route audit exit: $route_status; " \
+                "desktop operation pairs exit: $operation_status; " \
+                "narrow operation pairs exit: $narrow_operation_status"
               exit 1
             fi
           '
@@ -177,6 +192,8 @@ jobs:
             /tmp/niarim-plaza-e2e/run/server.log
             /tmp/niarim-plaza-e2e/run/flutter-linux-e2e.log
             /tmp/niarim-plaza-e2e/run/flutter-linux-routes.log
+            /tmp/niarim-plaza-e2e/run/flutter-linux-operation-pairs-desktop.log
+            /tmp/niarim-plaza-e2e/run/flutter-linux-operation-pairs-narrow.log
             build/all-route-screenshots/
             build/linux/x64/debug/bundle/
           if-no-files-found: warn
