@@ -223,6 +223,12 @@ Uint8List runFilterPreview(FilterPreviewJob job) {
         brightness: filter.caBrightness,
         contrast: filter.caContrast,
       );
+    case FilterKind.value:
+      return applyValueFilter(
+        data,
+        targetColor: filter.valueFilterColor,
+        amount: filter.strength,
+      );
     case FilterKind.threshold:
       return engine.applyThreshold(data, width, height, filter.thresholdValue);
     case FilterKind.fisheye:
