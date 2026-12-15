@@ -373,6 +373,9 @@ class _OpalGiftActionsState extends State<OpalGiftActions> {
   @override
   void initState() {
     super.initState();
+    // The wallet actions sit on more than one tab: a present received
+    // from one tab's box must clear the other tab's mark too.
+    opalWalletRevision.addListener(_refresh);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _auth = context.read<GoogleAuthService>()..addListener(_onAccount);
@@ -382,6 +385,7 @@ class _OpalGiftActionsState extends State<OpalGiftActions> {
 
   @override
   void dispose() {
+    opalWalletRevision.removeListener(_refresh);
     _auth?.removeListener(_onAccount);
     super.dispose();
   }

@@ -682,6 +682,8 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
       }
       if (result['redeemed'] == true) {
         final done = _redeemedText(result, t['redemptionSuccess']);
+        // The earn tab shows the same wallet: tell it the balance moved.
+        opalWalletRevision.value++;
         await _loadWallet(accountId);
         if (!mounted) return;
         ScaffoldMessenger.of(
@@ -831,6 +833,7 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
       if (response['redeemed'] == true) {
         // Show the expiry the server granted, like the other exchanges.
         final done = _redeemedText(response, t['redemptionSuccess']);
+        opalWalletRevision.value++;
         await _loadWallet(accountId);
         if (!mounted) return;
         ScaffoldMessenger.of(
@@ -974,6 +977,7 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
       }
       if (result['redeemed'] == true) {
         final done = _redeemedText(result, labels['redemptionSuccess']);
+        opalWalletRevision.value++;
         await _loadWallet(accountId);
         if (!mounted) return;
         ScaffoldMessenger.of(
