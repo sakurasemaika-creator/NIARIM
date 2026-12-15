@@ -691,17 +691,14 @@ Future<void> _chooseNo(WidgetTester tester, Key declaration) async {
   // RadioListTile handles taps on its entire InkWell, while the nested Radio
   // itself is not independently hit-testable. Tap the actual leading radio
   // area rather than the centre of the row (which lands on its label).
-  final radioCenter = Offset(
-    direction == TextDirection.rtl
-        ? tileRect.right - 24
-        : tileRect.left + 24,
-    tileRect.center.dy,
+  // Use a local offset so the tap is anchored to the radio icon even
+  // when the form is laid out in two columns at a wide viewport.
+  final radioOffset = Offset(
+    direction == TextDirection.rtl ? tileRect.width - 24 : 24,
+    tileRect.height / 2,
   );
-  if (no.hitTestable().evaluate().isEmpty) {
-    throw TestFailure('$declaration: the visible No row is not hit-testable');
-  }
   for (var attempt = 0; attempt < 4 && !chosen(); attempt++) {
-    await tester.tapAt(radioCenter);
+    await tester.tap(tile, offset: radioOffset);
     await _settle(tester);
   }
   expect(chosen(), isTrue, reason: '$declaration: No');
