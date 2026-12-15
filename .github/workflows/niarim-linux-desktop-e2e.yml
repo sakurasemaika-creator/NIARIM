@@ -22,7 +22,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: niarim-linux-desktop-e2e-${{ github.ref }}
+  # Preserve each exact source snapshot; a newer push must not silently
+  # cancel a Linux desktop run whose screenshots and server assertions matter.
+  group: niarim-linux-desktop-e2e-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
