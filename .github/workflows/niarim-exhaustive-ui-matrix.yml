@@ -8,6 +8,9 @@ on:
       - "tool/run_operation_pair_matrix.py"
       - "test/*_operation_pairs_test.dart"
       - "test/remaining_b_combos_test.dart"
+      - "test/reaudit_b_combos_test.dart"
+      - "test/remaining_c_combinations_test.dart"
+      - "test/remaining_c_export_corrupt_test.dart"
       - "test/shared_empty_folder_widget_test.dart"
       - "test/all_routes_screenshot_audit_test.dart"
       - "integration_test/all_routes_desktop_test.dart"
@@ -106,6 +109,83 @@ jobs:
           path: build/remaining-b-combos/
           if-no-files-found: warn
           retention-days: 14
+
+  reaudit-b-combinations:
+    name: Re-audit B · community operations and boundary widths
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.2"
+          channel: stable
+          cache: true
+      - name: Restore locked Flutter dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Run community re-audit and capture all boundary screenshots
+        env:
+          REAUDIT_B_CAPTURE_DIR: build/reaudit-b-combos
+        run: flutter test --no-pub --reporter expanded test/reaudit_b_combos_test.dart
+      - name: Upload community re-audit screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reaudit-b-combinations-${{ github.sha }}
+          path: build/reaudit-b-combos/
+          if-no-files-found: warn
+          retention-days: 14
+
+  remaining-c-combinations:
+    name: Remaining C · 7 languages × 21 width boundaries
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.2"
+          channel: stable
+          cache: true
+      - name: Restore locked Flutter dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Run canvas, timeline, save-tree combinations and capture screens
+        env:
+          REMAINING_C_CAPTURE_DIR: build/remaining-c-combos
+        run: flutter test --no-pub --reporter expanded test/remaining_c_combinations_test.dart
+      - name: Upload remaining C screenshots and evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: remaining-c-combinations-${{ github.sha }}
+          path: build/remaining-c-combos/
+          if-no-files-found: warn
+          retention-days: 14
+
+  remaining-c-export-corrupt:
+    name: Remaining C · real export cancellation and corrupt data
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.2"
+          channel: stable
+          cache: true
+      - name: Restore locked Flutter dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Exercise real GIF/PNG encoding cancellation and malformed data
+        run: flutter test --no-pub --reporter expanded test/remaining_c_export_corrupt_test.dart
 
   all-routes-viewport-language-matrix:
     name: "All routes · ${{ matrix.viewport.name }} · ${{ matrix.language }}"
