@@ -1330,21 +1330,24 @@ void main() {
       final name = sequence.map((op) => op.name).join(' > ');
       testWidgets('random sequence $sequenceNumber: $name', (tester) async {
         final c = await open(tester);
-        _Op? previous;
+        final completed = <_Op>[];
         for (var step = 0; step < sequence.length; step++) {
           final op = sequence[step];
           c.log.add('step ${step + 1}: ${op.name}');
           await drive(c, op);
           await settle(c, 2);
-          expectShown(c, 'after step ${step + 1} (${op.name})');
-          if (previous != null && !previous.lostBy.contains(op.name)) {
-            previous.lastingCheck?.call(c);
+          completed.add(op);
+          for (final (i, earlier) in completed.indexed) {
+            final later = sequence
+                .skip(i + 1)
+                .take(step - i)
+                .map((op) => op.name);
+            if (!later.any(earlier.lostBy.contains)) {
+              earlier.lastingCheck?.call(c);
+            }
           }
+          expectShown(c, 'after step ${step + 1} (${op.name})');
           await expectSaved(c, 'after step ${step + 1} (${op.name})');
-          previous = op;
-        }
-        if (previous != null) {
-          previous.lastingCheck?.call(c);
         }
         await goTo(c, _Screen.settings);
         expectShown(c, 'back on the settings list');
