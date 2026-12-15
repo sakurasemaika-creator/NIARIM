@@ -1707,8 +1707,9 @@ void main() {
         await settle(c, 2);
         await tapTooltip(c, c.l10n.commonCopy);
         c.notes['clipClip.text'] = c.layer(c.textId)?.textObject?.text;
-        c.notes['clipClip.lengthFrames'] =
-            c.materialsOf(currentScene(c))[c.textId]?.$2;
+        c.notes['clipClip.lengthFrames'] = c
+            .materialsOf(currentScene(c))[c.textId]
+            ?.$2;
         c.notes['clipKind'] = 'clip';
         await endSelection(c);
       },
@@ -1891,9 +1892,9 @@ void main() {
       final sceneLength = c.sceneOf(scene)?.frames.length;
       final frame = clipLength == null || sceneLength == null
           ? currentFrame(c)
-          : currentFrame(c)
-                .clamp(0, math.max(0, sceneLength - clipLength))
-                .toInt();
+          : currentFrame(
+              c,
+            ).clamp(0, math.max(0, sceneLength - clipLength)).toInt();
       final newRow = find.widgetWithText(
         FilledButton,
         c.l10n.timelineClipOverlapPlaceNewRow,
