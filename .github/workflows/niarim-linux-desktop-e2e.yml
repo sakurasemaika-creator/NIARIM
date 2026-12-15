@@ -173,14 +173,14 @@ jobs:
                 2>&1 | tee "$RUN_DIR/flutter-linux-operation-pairs-narrow.log"
             narrow_operation_status=$?
             PAIRS_WIDTH=1280 PAIRS_HEIGHT=900 PAIRS_LANG=ja PAIRS_SCALE=1 \
-            PAIRS_SEQ=4 PAIRS_SEQ_LEN=10 PAIRS_SEED=28001 \
+            PAIRS_SEQ=4 PAIRS_SEQ_LEN=10 PAIRS_SEED=28001 PAIRS_CHAIN=1 \
               xvfb-run -a -s "-screen 0 1280x900x24" \
               flutter test integration_test/all_operation_pairs_desktop_test.dart -d linux \
                 --reporter expanded \
                 2>&1 | tee "$RUN_DIR/flutter-linux-operation-sequences-desktop.log"
             sequence_status=$?
             PAIRS_WIDTH=320 PAIRS_HEIGHT=740 PAIRS_LANG=zh_Hant PAIRS_SCALE=1.25 \
-            PAIRS_SEQ=4 PAIRS_SEQ_LEN=10 PAIRS_SEED=28002 \
+            PAIRS_SEQ=4 PAIRS_SEQ_LEN=10 PAIRS_SEED=28002 PAIRS_CHAIN=1 \
               xvfb-run -a -s "-screen 0 320x740x24" \
               flutter test integration_test/all_operation_pairs_desktop_test.dart -d linux \
                 --reporter expanded \
