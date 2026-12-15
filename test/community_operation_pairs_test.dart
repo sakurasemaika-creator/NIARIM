@@ -246,7 +246,15 @@ void main() {
   /// A tap without scrolling first: in the vertical mode, scrolling the
   /// pages to show a button moves to another page.
   Future<void> tapHere(_CCtx c, Finder f, {int rounds = 6}) async {
-    await c.tester.tap(f.first);
+    // The vertical viewer is a PageView. Neighbour pages can remain in the
+    // element tree while Offstage; tapping the last matching keyed widget
+    // often selected a button on a page the user cannot currently see.
+    final visible = f.hitTestable();
+    if (visible.evaluate().isEmpty) {
+      c.problem('the requested vertical-mode control is not visible or tappable');
+      return;
+    }
+    await c.tester.tap(visible.first);
     await settle(c, rounds);
   }
 
@@ -575,7 +583,7 @@ void main() {
       await backToPlaza(c);
       return;
     }
-    await tapHere(c, close.last, rounds: 8);
+    await tapHere(c, close, rounds: 8);
     if (find.byType(CommunityShortsScreen).evaluate().isNotEmpty) {
       c.problem('close did not leave the vertical mode');
     }
@@ -605,7 +613,7 @@ void main() {
     } else {
       final work = await openVertical(c, others: others);
       if (work == null) return null;
-      await tapHere(c, find.byKey(const Key('communityShortsMore')).last);
+      await tapHere(c, find.byKey(const Key('communityShortsMore')));
       await tapF(
         c,
         find.text(c.l10n.communityFloatingPreviewDetailButton).last,
@@ -827,7 +835,7 @@ void main() {
       final work = await openVertical(c);
       if (work == null) return;
       final was = c.service.isBookmarked(work.id);
-      await tapHere(c, find.byKey(const Key('communityShortsBookmark')).last);
+      await tapHere(c, find.byKey(const Key('communityShortsBookmark')));
       c.bookmarks[work.id] = !was;
       if (c.service.isBookmarked(work.id) == was) {
         c.problem('the vertical bookmark did not change ${work.id}');
@@ -842,7 +850,7 @@ void main() {
         c.log.add('verticalFollow: own work');
       } else {
         final was = c.service.isFavoriteAuthor(work.authorId);
-        await tapHere(c, follow.last);
+        await tapHere(c, follow);
         c.follows[work.authorId] = !was;
       }
       await closeVertical(c);
@@ -850,27 +858,27 @@ void main() {
     _Op('verticalPanels', (c) async {
       final work = await openVertical(c);
       if (work == null) return;
-      await tapHere(c, find.byKey(const Key('communityShortsAbout')).last);
+      await tapHere(c, find.byKey(const Key('communityShortsAbout')));
       if (find
           .byKey(const Key('communityShortsPanel-about'))
           .evaluate()
           .isEmpty) {
         c.problem('the description panel did not open');
       }
-      await tapHere(c, find.byKey(const Key('communityShortsComments')).last);
+      await tapHere(c, find.byKey(const Key('communityShortsComments')));
       if (find
           .byKey(const Key('communityShortsPanel-comments'))
           .evaluate()
           .isEmpty) {
         c.problem('the comments panel did not open');
       }
-      await tapHere(c, find.byKey(const Key('communityShortsComments')).last);
+      await tapHere(c, find.byKey(const Key('communityShortsComments')));
       await closeVertical(c);
     }),
     _Op('verticalMute', (c) async {
       final work = await openVertical(c, others: true);
       if (work == null) return;
-      await tapHere(c, find.byKey(const Key('communityShortsMore')).last);
+      await tapHere(c, find.byKey(const Key('communityShortsMore')));
       final mute = find.text(c.l10n.communityMuteConfirmAction);
       if (mute.evaluate().isEmpty) {
         c.log.add('verticalMute: own work');
