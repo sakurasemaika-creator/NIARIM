@@ -38,6 +38,21 @@ jobs:
         run: flutter gen-l10n
       - name: Format check
         run: dart format --output=none --set-exit-if-changed lib/screens/timeline/timeline_screen.dart test/timeline_track_label_test.dart
+      - name: Export canonical formatter output for repair
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p format-output
+          dart format --output=show lib/screens/timeline/timeline_screen.dart > format-output/timeline_screen.dart
+          dart format --output=show test/timeline_preview_controls_test.dart > format-output/timeline_preview_controls_test.dart
+      - name: Upload canonical formatted Dart sources
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: timeline-format-repair-${{ github.sha }}
+          path: format-output/
+          retention-days: 3
+          if-no-files-found: error
       - name: Compact preview touch-target test and captures
         run: flutter test test/timeline_preview_controls_test.dart --plain-name "preview fullscreen button keeps a 48dp hit target on compact large text" --reporter expanded
       - name: Verify timeline track labels remain readable
