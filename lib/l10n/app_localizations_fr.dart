@@ -6442,6 +6442,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get timelineClipOverlapDialogBody =>
       'L’emplacement du collage chevauche un clip existant. Comment souhaitez-vous le placer ?';
 
+  /// In en, this message translates to:
+  /// **'Ces clips ne tiennent pas dans la scène de destination. Allongez la scène avant de les coller.'**
+  @override
+  String get timelineClipPasteTooLong =>
+      'Ces clips ne tiennent pas dans la scène de destination. Allongez la scène avant de les coller.';
+
   @override
   String get timelineClipOverlapPlaceBefore => 'Placer avant';
 
