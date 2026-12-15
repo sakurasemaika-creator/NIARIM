@@ -7,6 +7,7 @@ on:
       - ".github/workflows/niarim-exhaustive-ui-matrix.yml"
       - "tool/run_operation_pair_matrix.py"
       - "test/*_operation_pairs_test.dart"
+      - "test/remaining_b_combos_test.dart"
       - "test/shared_empty_folder_widget_test.dart"
       - "test/all_routes_screenshot_audit_test.dart"
       - "integration_test/all_routes_desktop_test.dart"
@@ -74,6 +75,35 @@ jobs:
         with:
           name: operation-pairs-${{ strategy.job-index }}-${{ github.sha }}
           path: build/operation-pair-matrix/
+          if-no-files-found: warn
+          retention-days: 14
+
+  remaining-b-combinations:
+    name: Remaining B combinations · 7 languages × width boundaries
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.2"
+          channel: stable
+          cache: true
+      - name: Restore locked Flutter dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Run the remaining B combination suite and save captures
+        env:
+          REMAINING_B_CAPTURE_DIR: build/remaining-b-combos
+        run: flutter test --no-pub --reporter expanded test/remaining_b_combos_test.dart
+      - name: Upload remaining B screenshots and test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: remaining-b-combinations-${{ github.sha }}
+          path: build/remaining-b-combos/
           if-no-files-found: warn
           retention-days: 14
 
