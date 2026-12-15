@@ -14180,4 +14180,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get autofillReferencePan => 'Mover';
+
+  @override
+  String get autofillReferenceOpenColorScreen => 'Definir colores tocando';
 }

@@ -150,4 +150,48 @@ void main() {
     expect(panel.width, lessThanOrEqualTo(640));
     expect(panel.left, lessThan(40));
   });
+
+  testWidgets('colour setting opens near-full-screen with the view controls, '
+      'which are not on the settings preview', (tester) async {
+    await openDetail(tester, size: const Size(390, 844));
+    // The + / − / hand controls moved to the colour-setting page.
+    expect(
+      find.byKey(const ValueKey('autofill-reference-zoom-in')),
+      findsNothing,
+    );
+    expect(find.byKey(const ValueKey('autofill-reference-pan')), findsNothing);
+    final openButton = find.byKey(
+      const ValueKey('autofill-reference-open-color-screen'),
+    );
+    expect(openButton, findsOneWidget);
+    await tester.ensureVisible(openButton);
+    await tester.pumpAndSettle();
+    await tester.tap(openButton);
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 20; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 60)),
+      );
+      await tester.pump();
+    }
+    final panel = tester.getRect(
+      find.byKey(const ValueKey('autofill-reference-color-screen-panel')),
+    );
+    // Nearly the whole 390x844 screen, below the app bar.
+    expect(panel.width, greaterThan(360));
+    expect(panel.height, greaterThan(650));
+    expect(
+      find.byKey(const ValueKey('autofill-reference-zoom-in')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('autofill-reference-zoom-out')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('autofill-reference-pan')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
 }

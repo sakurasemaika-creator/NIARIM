@@ -12882,6 +12882,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get autofillReferencePan => '移动';
+
+  @override
+  String get autofillReferenceOpenColorScreen => '点按指定颜色';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -25765,4 +25768,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get autofillReferencePan => '移動';
+
+  @override
+  String get autofillReferenceOpenColorScreen => '點按指定顏色';
 }

@@ -4750,5 +4750,6 @@
   "autofillReferenceTapTransparent": "请点按透明部分",
   "autofillReferenceZoomIn": "放大",
   "autofillReferenceZoomOut": "缩小",
-  "autofillReferencePan": "移动"
+  "autofillReferencePan": "移动",
+  "autofillReferenceOpenColorScreen": "点按指定颜色"
 }

@@ -38,6 +38,11 @@ import '../../models/autofill_preset.dart';
 /// The decision reuses [SmartAutofillEngine] at its capped analysis size,
 /// so this preview stays light on low-end phones. Canvas-mode UI is not
 /// involved; this panel lives only in the preset settings.
+///
+/// In the settings list the panel is a compact preview without the
+/// zoom/move controls; tapping colours happens on a near-full-screen
+/// page ([expanded]) where the + / − / hand controls live, so small
+/// areas stay easy to tap.
 class ReferenceImagePanel extends StatefulWidget {
   const ReferenceImagePanel({
     super.key,
@@ -48,6 +53,9 @@ class ReferenceImagePanel extends StatefulWidget {
     required this.onTapPart,
     this.onAreaRatios,
     this.maxHeight,
+    this.expanded = false,
+    this.showViewControls = true,
+    this.previewOnly = false,
   });
 
   final String imagePath;
@@ -76,6 +84,19 @@ class ReferenceImagePanel extends StatefulWidget {
   /// panel otherwise grows past its usual height when many placed
   /// parts need label rows beside the image.
   final double? maxHeight;
+
+  /// Near-full-screen colour-setting page: the panel fills the space
+  /// it is given instead of the compact settings-preview size.
+  final bool expanded;
+
+  /// The + / − / hand buttons. They live on the expanded
+  /// colour-setting page, not on the settings preview.
+  final bool showViewControls;
+
+  /// Settings-list preview: no zoom/pan and no part placement; a tap
+  /// anywhere is reported through [onTapImage] so the caller can open
+  /// the expanded colour-setting page.
+  final bool previewOnly;
 
   @override
   State<ReferenceImagePanel> createState() => _ReferenceImagePanelState();
@@ -304,6 +325,7 @@ class _ReferenceImagePanelState extends State<ReferenceImagePanel> {
   }
 
   KeyEventResult _onKey(KeyEvent event, Size area) {
+    if (widget.previewOnly) return KeyEventResult.ignored;
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
     }
@@ -383,11 +405,17 @@ class _ReferenceImagePanelState extends State<ReferenceImagePanel> {
   }
 
   void _handleTap(Offset local, Rect rect) {
+    final x = rect.width == 0 ? 0.5 : (local.dx - rect.left) / rect.width;
+    final y = rect.height == 0 ? 0.5 : (local.dy - rect.top) / rect.height;
+    // The settings preview only opens the colour-setting page; it
+    // never places a part or shows the transparent-area bubble.
+    if (widget.previewOnly) {
+      widget.onTapImage(x.clamp(0.0, 1.0), y.clamp(0.0, 1.0));
+      return;
+    }
     // Until the image (and its alpha) has loaded, a tap cannot be
     // told apart from a tap on a line, so it places nothing.
     if (_panMode || rect.width == 0 || _alpha == null) return;
-    final x = (local.dx - rect.left) / rect.width;
-    final y = (local.dy - rect.top) / rect.height;
     if (x < 0 || x > 1 || y < 0 || y > 1) return;
     // A line (or a picture with no transparency) is not a place a part
     // can be set: ask for a transparent area with a speech bubble.
@@ -428,17 +456,26 @@ class _ReferenceImagePanelState extends State<ReferenceImagePanel> {
     final placed = _placed;
     return LayoutBuilder(
       builder: (context, constraints) {
-        // On a wide monitor the image and its labels stay together
-        // instead of stretching the checkerboard (and every leader
-        // line) across the whole window.
-        final panelWidth = math.min(constraints.maxWidth, 640.0);
+        // On a wide monitor the settings preview keeps the image and
+        // its labels together instead of stretching the checkerboard
+        // (and every leader line) across the whole window. The
+        // expanded colour-setting page uses nearly the whole screen
+        // so small areas stay easy to tap.
+        final panelWidth = widget.expanded
+            ? constraints.maxWidth
+            : math.min(constraints.maxWidth, 640.0);
         final desiredHeight = (placed.length * 24.0).clamp(300.0, 420.0);
-        final height = widget.maxHeight == null
+        final height = widget.expanded && constraints.maxHeight.isFinite
+            ? constraints.maxHeight
+            : widget.maxHeight == null
             ? desiredHeight
             : math.min(desiredHeight, widget.maxHeight!);
         final labelWidth = placed.isEmpty
             ? 0.0
-            : math.min(132.0, panelWidth * 0.34);
+            : math.min(
+                widget.expanded ? 180.0 : 132.0,
+                panelWidth * (widget.expanded ? 0.28 : 0.34),
+              );
         final imageArea = Size(panelWidth - labelWidth, height);
         final rect = _viewRect(_containRect(imageArea));
         final labelTops = _labelTops(placed, rect, height);
@@ -456,7 +493,8 @@ class _ReferenceImagePanelState extends State<ReferenceImagePanel> {
                     onKeyEvent: (node, event) => _onKey(event, imageArea),
                     child: Listener(
                       onPointerSignal: (event) {
-                        if (event is PointerScrollEvent) {
+                        if (!widget.previewOnly &&
+                            event is PointerScrollEvent) {
                           _zoomAt(
                             event.scrollDelta.dy < 0 ? 1.15 : 1 / 1.15,
                             event.localPosition,
@@ -469,9 +507,11 @@ class _ReferenceImagePanelState extends State<ReferenceImagePanel> {
                         _focusNode.requestFocus();
                         // Right- or middle-drag moves the view, as on a
                         // desktop canvas; a pen tip or finger tap places.
-                        if (event.buttons &
-                                (kSecondaryMouseButton | kMiddleMouseButton) !=
-                            0) {
+                        if (!widget.previewOnly &&
+                            event.buttons &
+                                    (kSecondaryMouseButton |
+                                        kMiddleMouseButton) !=
+                                0) {
                           _dragButtons = event.buttons;
                           _dragLast = event.localPosition;
                         }
@@ -497,25 +537,30 @@ class _ReferenceImagePanelState extends State<ReferenceImagePanel> {
                           behavior: HitTestBehavior.opaque,
                           onTapUp: (details) =>
                               _handleTap(details.localPosition, rect),
-                          onScaleStart: (details) {
-                            _gestureStartScale = _scale;
-                            _gestureStartOffset = _offset;
-                            _gestureStartFocal = details.localFocalPoint;
-                          },
-                          onScaleUpdate: (details) {
-                            setState(() {
-                              _scale = (_gestureStartScale * details.scale)
-                                  .clamp(1.0, 8.0);
-                              _offset = _scale <= 1
-                                  ? Offset.zero
-                                  : _clampOffset(
-                                      _gestureStartOffset +
-                                          (details.localFocalPoint -
-                                              _gestureStartFocal),
-                                      imageArea,
-                                    );
-                            });
-                          },
+                          onScaleStart: widget.previewOnly
+                              ? null
+                              : (details) {
+                                  _gestureStartScale = _scale;
+                                  _gestureStartOffset = _offset;
+                                  _gestureStartFocal = details.localFocalPoint;
+                                },
+                          onScaleUpdate: widget.previewOnly
+                              ? null
+                              : (details) {
+                                  setState(() {
+                                    _scale =
+                                        (_gestureStartScale * details.scale)
+                                            .clamp(1.0, 8.0);
+                                    _offset = _scale <= 1
+                                        ? Offset.zero
+                                        : _clampOffset(
+                                            _gestureStartOffset +
+                                                (details.localFocalPoint -
+                                                    _gestureStartFocal),
+                                            imageArea,
+                                          );
+                                  });
+                                },
                           child: CustomPaint(
                             painter: _CheckerPainter(
                               Theme.of(
@@ -560,35 +605,36 @@ class _ReferenceImagePanelState extends State<ReferenceImagePanel> {
               // Zoom and move controls, beside pinch and drag: + and −
               // zoom, the hand toggles move-only mode so a drag never
               // places a part by accident.
-              Positioned(
-                left: 8,
-                bottom: 8,
-                child: Row(
-                  children: [
-                    _viewButton(
-                      keyName: 'autofill-reference-zoom-in',
-                      icon: Icons.add,
-                      tooltip: l10n?.autofillReferenceZoomIn ?? 'Zoom in',
-                      onPressed: () => _zoomBy(1.4, imageArea),
-                    ),
-                    const SizedBox(width: 6),
-                    _viewButton(
-                      keyName: 'autofill-reference-zoom-out',
-                      icon: Icons.remove,
-                      tooltip: l10n?.autofillReferenceZoomOut ?? 'Zoom out',
-                      onPressed: () => _zoomBy(1 / 1.4, imageArea),
-                    ),
-                    const SizedBox(width: 6),
-                    _viewButton(
-                      keyName: 'autofill-reference-pan',
-                      icon: Icons.pan_tool_outlined,
-                      tooltip: l10n?.autofillReferencePan ?? 'Move',
-                      selected: _panMode,
-                      onPressed: () => setState(() => _panMode = !_panMode),
-                    ),
-                  ],
+              if (widget.showViewControls)
+                Positioned(
+                  left: 8,
+                  bottom: 8,
+                  child: Row(
+                    children: [
+                      _viewButton(
+                        keyName: 'autofill-reference-zoom-in',
+                        icon: Icons.add,
+                        tooltip: l10n?.autofillReferenceZoomIn ?? 'Zoom in',
+                        onPressed: () => _zoomBy(1.4, imageArea),
+                      ),
+                      const SizedBox(width: 6),
+                      _viewButton(
+                        keyName: 'autofill-reference-zoom-out',
+                        icon: Icons.remove,
+                        tooltip: l10n?.autofillReferenceZoomOut ?? 'Zoom out',
+                        onPressed: () => _zoomBy(1 / 1.4, imageArea),
+                      ),
+                      const SizedBox(width: 6),
+                      _viewButton(
+                        keyName: 'autofill-reference-pan',
+                        icon: Icons.pan_tool_outlined,
+                        tooltip: l10n?.autofillReferencePan ?? 'Move',
+                        selected: _panMode,
+                        onPressed: () => setState(() => _panMode = !_panMode),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
               if (_bubbleAt != null) _bubble(imageArea, height, l10n),
               // Leader lines from each tap point to its name beside the
               // image, with a dot on the tap point.
@@ -618,7 +664,12 @@ class _ReferenceImagePanelState extends State<ReferenceImagePanel> {
                   width: labelWidth - 10,
                   child: InkWell(
                     key: ValueKey('autofill-reference-label-${placed[i].id}'),
-                    onTap: () => widget.onTapPart(placed[i]),
+                    onTap: () => widget.previewOnly
+                        ? widget.onTapImage(
+                            placed[i].referenceX!,
+                            placed[i].referenceY!,
+                          )
+                        : widget.onTapPart(placed[i]),
                     child: Row(
                       children: [
                         Container(

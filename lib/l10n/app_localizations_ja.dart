@@ -13046,4 +13046,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get autofillReferencePan => '移動する';
+
+  @override
+  String get autofillReferenceOpenColorScreen => 'タップで色を指定する';
 }

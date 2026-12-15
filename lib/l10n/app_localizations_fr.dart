@@ -14246,4 +14246,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get autofillReferencePan => 'Déplacer';
+
+  @override
+  String get autofillReferenceOpenColorScreen =>
+      'Définir les couleurs en touchant';
 }

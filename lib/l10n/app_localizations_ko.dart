@@ -13118,4 +13118,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get autofillReferencePan => '이동';
+
+  @override
+  String get autofillReferenceOpenColorScreen => '탭해서 색 지정하기';
 }

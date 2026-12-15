@@ -4750,5 +4750,6 @@
   "autofillReferenceTapTransparent": "Toca una zona transparente",
   "autofillReferenceZoomIn": "Acercar",
   "autofillReferenceZoomOut": "Alejar",
-  "autofillReferencePan": "Mover"
+  "autofillReferencePan": "Mover",
+  "autofillReferenceOpenColorScreen": "Definir colores tocando"
 }

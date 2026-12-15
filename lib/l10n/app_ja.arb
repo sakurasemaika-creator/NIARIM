@@ -8416,5 +8416,6 @@
   "autofillReferenceTapTransparent": "透過部分をタップしてください",
   "autofillReferenceZoomIn": "拡大する",
   "autofillReferenceZoomOut": "縮小する",
-  "autofillReferencePan": "移動する"
+  "autofillReferencePan": "移動する",
+  "autofillReferenceOpenColorScreen": "タップで色を指定する"
 }

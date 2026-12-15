@@ -4802,5 +4802,6 @@
   "autofillReferenceTapTransparent": "Please tap a transparent area",
   "autofillReferenceZoomIn": "Zoom in",
   "autofillReferenceZoomOut": "Zoom out",
-  "autofillReferencePan": "Move"
+  "autofillReferencePan": "Move",
+  "autofillReferenceOpenColorScreen": "Set colours by tapping"
 }

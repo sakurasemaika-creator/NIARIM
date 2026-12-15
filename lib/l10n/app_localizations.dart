@@ -22707,6 +22707,12 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'移動する'**
   String get autofillReferencePan;
+
+  /// No description provided for @autofillReferenceOpenColorScreen.
+  ///
+  /// In ja, this message translates to:
+  /// **'タップで色を指定する'**
+  String get autofillReferenceOpenColorScreen;
 }
 
 class _AppLocalizationsDelegate

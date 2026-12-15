@@ -4750,5 +4750,6 @@
   "autofillReferenceTapTransparent": "투명한 부분을 탭해 주세요",
   "autofillReferenceZoomIn": "확대",
   "autofillReferenceZoomOut": "축소",
-  "autofillReferencePan": "이동"
+  "autofillReferencePan": "이동",
+  "autofillReferenceOpenColorScreen": "탭해서 색 지정하기"
 }

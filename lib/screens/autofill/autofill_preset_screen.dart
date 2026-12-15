@@ -1,6 +1,7 @@
 import '../../config/signal_colors.dart';
 import '../../services/app_directories.dart';
 import '../../services/shared_asset_card_service.dart';
+
 import 'package:niarim/services/theme_service.dart';
 
 import 'dart:convert';
@@ -1238,6 +1239,11 @@ class _PresetDetailScreen extends StatefulWidget {
 
 class _PresetDetailScreenState extends State<_PresetDetailScreen> {
   late AutofillPreset _preset;
+
+  /// Mirrors [_preset] for the near-full-screen colour-setting page,
+  /// which sits on its own route and would not rebuild when this
+  /// screen's state changes after a part is set there.
+  late final ValueNotifier<AutofillPreset> _presetNotifier;
   String _partSearchQuery = '';
   bool _isSearchingParts = false;
 
@@ -1251,10 +1257,12 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
   void initState() {
     super.initState();
     _preset = widget.preset;
+    _presetNotifier = ValueNotifier<AutofillPreset>(_preset);
   }
 
   @override
   void dispose() {
+    _presetNotifier.dispose();
     for (final path in _scratchImagePaths) {
       final file = File(path);
       if (file.existsSync()) {
@@ -1268,6 +1276,7 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
 
   Future<void> _save(AutofillPreset updated, {String? changedPartId}) {
     setState(() => _preset = updated);
+    _presetNotifier.value = updated;
     return widget.onUpdate(updated, changedPartId: changedPartId);
   }
 
@@ -1452,12 +1461,14 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
               imagePath: path,
               parts: _preset.parts,
               partName: (part) => part.displayName(l10n),
-              onTapImage: _onTapReferenceImage,
-              onTapPart: (part) => _showReferencePartDialog(
-                part: part,
-                x: part.referenceX!,
-                y: part.referenceY!,
-              ),
+              // The settings list only previews the placed parts.
+              // Setting colours by tapping, with the zoom/move
+              // controls, happens on the near-full-screen page the
+              // button below (or a tap here) opens.
+              previewOnly: true,
+              showViewControls: false,
+              onTapImage: (_, _) => _openReferenceColorScreen(),
+              onTapPart: (_) => _openReferenceColorScreen(),
               onAreaRatios: _onReferenceAreaRatios,
             ),
           Wrap(
@@ -1465,6 +1476,16 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
             runSpacing: 4,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
+              if (path != null && File(path).existsSync())
+                FilledButton.icon(
+                  key: const ValueKey('autofill-reference-open-color-screen'),
+                  onPressed: _openReferenceColorScreen,
+                  icon: const Icon(Icons.touch_app_outlined, size: 16),
+                  label: Text(
+                    l10n.autofillReferenceOpenColorScreen,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
               OutlinedButton.icon(
                 key: const ValueKey('autofill-reference-load'),
                 onPressed: _pickReferenceImage,
@@ -1501,6 +1522,55 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  /// Near-full-screen page for setting part colours by tapping the
+  /// reference line art. The zoom/move controls (+ / − / hand, pinch,
+  /// wheel, keyboard) live here instead of on the settings preview,
+  /// so the image can be as large as the screen allows.
+  void _openReferenceColorScreen() {
+    final l10n = AppLocalizations.of(context)!;
+    if (_preset.referenceImagePath == null) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (routeContext) => ValueListenableBuilder<AutofillPreset>(
+          valueListenable: _presetNotifier,
+          builder: (context, preset, _) {
+            final path = preset.referenceImagePath;
+            return Scaffold(
+              appBar: AppBar(
+                title: Text(l10n.autofillReferenceOpenColorScreen),
+              ),
+              body: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: path == null
+                      ? const SizedBox.shrink()
+                      : ReferenceImagePanel(
+                          key: const ValueKey(
+                            'autofill-reference-color-screen-panel',
+                          ),
+                          expanded: true,
+                          showViewControls: true,
+                          imagePath: path,
+                          parts: preset.parts,
+                          partName: (part) => part.displayName(l10n),
+                          onTapImage: _onTapReferenceImage,
+                          onTapPart: (part) => _showReferencePartDialog(
+                            part: part,
+                            x: part.referenceX!,
+                            y: part.referenceY!,
+                          ),
+                          onAreaRatios: _onReferenceAreaRatios,
+                        ),
+                ),
+              ),
+            );
+          },
+        ),
       ),
     );
   }
