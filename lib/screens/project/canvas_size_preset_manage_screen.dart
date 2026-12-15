@@ -17,6 +17,7 @@ import 'widgets/canvas_size_fields.dart';
 import '../../widgets/empty_state_placeholder.dart';
 import '../../widgets/menu_card.dart';
 import '../../widgets/responsive.dart';
+import '../../widgets/secondary_click_menu.dart';
 
 /// 保存済みカスタムキャンバスサイズプリセットの一覧管理画面。
 /// ドラッグでの並べ替え・編集・複製・名前変更・削除ができる。
@@ -75,115 +76,117 @@ class _PresetTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final settings = context.read<SettingsService>();
-    return MenuCard(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              height: kMinInteractiveDimension,
-              child: Icon(
-                Icons.aspect_ratio,
-                color: Theme.of(context).listTileTheme.iconColor,
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 6, right: 4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      preset.name,
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        fontFamily: headingFontFamilyFor(
-                          Localizations.maybeLocaleOf(context),
-                        ),
-                        fontFamilyFallback: headingFontFallbackFor(
-                          Localizations.maybeLocaleOf(context),
-                        ),
-                      ),
-                    ),
-                    Text(
-                      '${preset.width}×${preset.height}',
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                  ],
+    return SecondaryClickMenu(
+      child: MenuCard(
+        margin: const EdgeInsets.only(bottom: 8),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                height: kMinInteractiveDimension,
+                child: Icon(
+                  Icons.aspect_ratio,
+                  color: Theme.of(context).listTileTheme.iconColor,
                 ),
               ),
-            ),
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox.square(
-                  dimension: kMinInteractiveDimension,
-                  child: PopupMenuButton<String>(
-                    icon: const Icon(Icons.more_vert),
-                    onSelected: (v) {
-                      switch (v) {
-                        case 'edit':
-                          _showEditDialog(context, settings, preset);
-                        case 'rename':
-                          _showRenameDialog(context, settings, preset);
-                        case 'duplicate':
-                          // 名前は作品・フォルダの複製と同じ「(コピー)」「(コピー 2)」…
-                          settings.duplicateCustomSizePreset(
-                            preset.id,
-                            numberedCopyName(l10n, preset.name, {
-                              for (final p in settings.customSizePresets)
-                                p.name,
-                            }),
-                          );
-                        case 'delete':
-                          _confirmDelete(context, settings, preset);
-                      }
-                    },
-                    itemBuilder: (_) => [
-                      PopupMenuItem(
-                        value: 'edit',
-                        child: Text(l10n.canvasSizePresetEditDialogTitle),
-                      ),
-                      PopupMenuItem(
-                        value: 'rename',
-                        child: Text(l10n.commonRename),
-                      ),
-                      PopupMenuItem(
-                        value: 'duplicate',
-                        child: Text(l10n.commonDuplicate),
-                      ),
-                      const PopupMenuDivider(),
-                      PopupMenuItem(
-                        value: 'delete',
-                        child: MenuActionLabel(
-                          icon: Icons.delete_outline,
-                          label: l10n.commonDelete,
-                          destructive: true,
+              const SizedBox(width: 16),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 6, right: 4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        preset.name,
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          fontFamily: headingFontFamilyFor(
+                            Localizations.maybeLocaleOf(context),
+                          ),
+                          fontFamilyFallback: headingFontFallbackFor(
+                            Localizations.maybeLocaleOf(context),
+                          ),
                         ),
+                      ),
+                      Text(
+                        '${preset.width}×${preset.height}',
+                        style: Theme.of(context).textTheme.bodyMedium,
                       ),
                     ],
                   ),
                 ),
-                ReorderableDragStartListener(
-                  index: dragIndex,
-                  child: SizedBox.square(
+              ),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox.square(
                     dimension: kMinInteractiveDimension,
-                    child: ColoredBox(
-                      color: Colors.transparent,
-                      child: Center(
-                        child: Icon(
-                          Icons.drag_handle,
-                          color: Theme.of(context).listTileTheme.iconColor,
+                    child: PopupMenuButton<String>(
+                      icon: const Icon(Icons.more_vert),
+                      onSelected: (v) {
+                        switch (v) {
+                          case 'edit':
+                            _showEditDialog(context, settings, preset);
+                          case 'rename':
+                            _showRenameDialog(context, settings, preset);
+                          case 'duplicate':
+                            // 名前は作品・フォルダの複製と同じ「(コピー)」「(コピー 2)」…
+                            settings.duplicateCustomSizePreset(
+                              preset.id,
+                              numberedCopyName(l10n, preset.name, {
+                                for (final p in settings.customSizePresets)
+                                  p.name,
+                              }),
+                            );
+                          case 'delete':
+                            _confirmDelete(context, settings, preset);
+                        }
+                      },
+                      itemBuilder: (_) => [
+                        PopupMenuItem(
+                          value: 'edit',
+                          child: Text(l10n.canvasSizePresetEditDialogTitle),
+                        ),
+                        PopupMenuItem(
+                          value: 'rename',
+                          child: Text(l10n.commonRename),
+                        ),
+                        PopupMenuItem(
+                          value: 'duplicate',
+                          child: Text(l10n.commonDuplicate),
+                        ),
+                        const PopupMenuDivider(),
+                        PopupMenuItem(
+                          value: 'delete',
+                          child: MenuActionLabel(
+                            icon: Icons.delete_outline,
+                            label: l10n.commonDelete,
+                            destructive: true,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  ReorderableDragStartListener(
+                    index: dragIndex,
+                    child: SizedBox.square(
+                      dimension: kMinInteractiveDimension,
+                      child: ColoredBox(
+                        color: Colors.transparent,
+                        child: Center(
+                          child: Icon(
+                            Icons.drag_handle,
+                            color: Theme.of(context).listTileTheme.iconColor,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ],
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -11,6 +11,7 @@ import 'action_beside_or_below.dart';
 import 'keep_together_text.dart';
 import 'stroke_sample_preview.dart';
 import 'docked_panel_scope.dart';
+import 'secondary_click_menu.dart';
 
 /// 字の間で折り返せる日本語・中国語の字（かな・漢字）。
 final RegExp _cjk = RegExp(
@@ -173,128 +174,137 @@ class PresetStrokeRow extends StatelessWidget {
           style: compactStyle,
         ),
       );
-      return Material(
-        color: selected
-            ? (ListTileTheme.of(context).selectedTileColor ??
-                  Theme.of(context).colorScheme.primaryContainer)
-            : Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          onLongPress: onLongPress,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 34),
-            child: Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(6, 2, 2, 2),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  // 名前の欄（72px）・広げられる上限（150px）・見本に残す幅
-                  // （150px）は文字1倍での値。文字を大きくしたときは同じ
-                  // 倍率で広げる（2倍で4字の名前88pxが72pxの欄に入らず
-                  // 「细节…」と切れた）。
-                  final scale = MediaQuery.textScalerOf(context).scale(1);
-                  final nameColumn = 72 * scale;
-                  // 狭いドック（120px等）では名前の欄＋操作3つが1行に
-                  // 入らず右へはみ出した。名前の欄と操作（最大90px）・
-                  // 隙間が入る幅でなければ縦積みの形にする。
-                  final nameBox = nameWidth <= nameColumn
-                      ? math.min(
-                          nameColumn,
-                          math.max(nameWidth + 1, constraints.maxWidth * 0.45),
-                        )
-                      : nameWidth + 1;
-                  final oneRow =
-                      constraints.maxWidth >= nameBox + 96 &&
-                      (nameWidth <= nameColumn ||
-                          (nameWidth <= 150 * scale &&
-                              constraints.maxWidth - nameWidth >= 150));
-                  if (oneRow) {
-                    return Row(
+      return SecondaryClickMenu(
+        onNoMenu: onLongPress,
+        child: Material(
+          color: selected
+              ? (ListTileTheme.of(context).selectedTileColor ??
+                    Theme.of(context).colorScheme.primaryContainer)
+              : Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            onLongPress: onLongPress,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 34),
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(6, 2, 2, 2),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    // 名前の欄（72px）・広げられる上限（150px）・見本に残す幅
+                    // （150px）は文字1倍での値。文字を大きくしたときは同じ
+                    // 倍率で広げる（2倍で4字の名前88pxが72pxの欄に入らず
+                    // 「细节…」と切れた）。
+                    final scale = MediaQuery.textScalerOf(context).scale(1);
+                    final nameColumn = 72 * scale;
+                    // 狭いドック（120px等）では名前の欄＋操作3つが1行に
+                    // 入らず右へはみ出した。名前の欄と操作（最大90px）・
+                    // 隙間が入る幅でなければ縦積みの形にする。
+                    final nameBox = nameWidth <= nameColumn
+                        ? math.min(
+                            nameColumn,
+                            math.max(
+                              nameWidth + 1,
+                              constraints.maxWidth * 0.45,
+                            ),
+                          )
+                        : nameWidth + 1;
+                    final oneRow =
+                        constraints.maxWidth >= nameBox + 96 &&
+                        (nameWidth <= nameColumn ||
+                            (nameWidth <= 150 * scale &&
+                                constraints.maxWidth - nameWidth >= 150));
+                    if (oneRow) {
+                      return Row(
+                        children: [
+                          SizedBox(
+                            // 測った幅ちょうどでは丸めで最後の字が「…」に
+                            // 替わることがあるので1px足す。
+                            width: nameBox,
+                            child: nameText,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(child: preview),
+                          ?actions,
+                        ],
+                      );
+                    }
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        SizedBox(
-                          // 測った幅ちょうどでは丸めで最後の字が「…」に
-                          // 替わることがあるので1px足す。
-                          width: nameBox,
-                          child: nameText,
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(child: preview),
-                        ?actions,
+                        if (actions == null)
+                          Semantics(label: semanticsLabel, child: compactName)
+                        else
+                          ActionBesideOrBelow(
+                            text: Semantics(
+                              label: semanticsLabel,
+                              child: compactName,
+                            ),
+                            action: actions,
+                            // いちばん広い語が横に入らないときは、操作を
+                            // 名前の下へ回して語の途中で折らない。
+                            minTextWidth: _widestWord(
+                              context,
+                              compactName,
+                              compactStyle,
+                            ),
+                            gap: 8,
+                            spacing: 2,
+                          ),
+                        const SizedBox(height: 2),
+                        preview,
                       ],
                     );
-                  }
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (actions == null)
-                        Semantics(label: semanticsLabel, child: compactName)
-                      else
-                        ActionBesideOrBelow(
-                          text: Semantics(
-                            label: semanticsLabel,
-                            child: compactName,
-                          ),
-                          action: actions,
-                          // いちばん広い語が横に入らないときは、操作を
-                          // 名前の下へ回して語の途中で折らない。
-                          minTextWidth: _widestWord(
-                            context,
-                            compactName,
-                            compactStyle,
-                          ),
-                          gap: 8,
-                          spacing: 2,
-                        ),
-                      const SizedBox(height: 2),
-                      preview,
-                    ],
-                  );
-                },
+                  },
+                ),
               ),
             ),
           ),
         ),
       );
     }
-    return ListTile(
-      dense: true,
-      contentPadding: EdgeInsetsDirectional.fromSTEB(
-        6,
-        docked ? 0 : 1,
-        6,
-        docked ? 0 : 1,
-      ),
-      selected: selected,
-      title: Padding(
-        // Shift names slightly higher and separate all three asset samples.
-        padding: EdgeInsets.only(bottom: docked ? 2 : 4),
-        child: rowActions == null
-            ? label
-            : ActionBesideOrBelow(
-                text: label,
-                action: rowActions,
-                // 名前のいちばん広い語が横の幅に入らない行だけ、操作を名前の
-                // 下へ回す（狭いドックで「Cuadrado redondeado」が1行の「…」に
-                // 切れた）。
-                minTextWidth: math.max(
-                  MediaQuery.textScalerOf(context).scale(72),
-                  _widestWord(context, shown, style),
+    return SecondaryClickMenu(
+      onNoMenu: onLongPress,
+      child: ListTile(
+        dense: true,
+        contentPadding: EdgeInsetsDirectional.fromSTEB(
+          6,
+          docked ? 0 : 1,
+          6,
+          docked ? 0 : 1,
+        ),
+        selected: selected,
+        title: Padding(
+          // Shift names slightly higher and separate all three asset samples.
+          padding: EdgeInsets.only(bottom: docked ? 2 : 4),
+          child: rowActions == null
+              ? label
+              : ActionBesideOrBelow(
+                  text: label,
+                  action: rowActions,
+                  // 名前のいちばん広い語が横の幅に入らない行だけ、操作を名前の
+                  // 下へ回す（狭いドックで「Cuadrado redondeado」が1行の「…」に
+                  // 切れた）。
+                  minTextWidth: math.max(
+                    MediaQuery.textScalerOf(context).scale(72),
+                    _widestWord(context, shown, style),
+                  ),
+                  gap: 8,
                 ),
-                gap: 8,
-              ),
-      ),
-      subtitle: StrokeSamplePreview(
-        brush: brush,
-        tone: tone,
-        stamp: stamp,
-        color: color,
-        // The compact PC dock shows more presets per column without
-        // shrinking the phone's larger, touch-oriented preview.
-        height: docked ? 20 : 30,
-      ),
+        ),
+        subtitle: StrokeSamplePreview(
+          brush: brush,
+          tone: tone,
+          stamp: stamp,
+          color: color,
+          // The compact PC dock shows more presets per column without
+          // shrinking the phone's larger, touch-oriented preview.
+          height: docked ? 20 : 30,
+        ),
 
-      onTap: onTap,
-      onLongPress: onLongPress,
+        onTap: onTap,
+        onLongPress: onLongPress,
+      ),
     );
   }
 }

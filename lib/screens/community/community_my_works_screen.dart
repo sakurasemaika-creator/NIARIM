@@ -37,6 +37,7 @@ import 'widgets/community_thumbnail_placeholder.dart';
 import 'widgets/community_work_card.dart' show CommunityWorkOrientation;
 import 'widgets/community_list_controls.dart';
 import 'widgets/video_type_filter.dart';
+import '../../widgets/secondary_click_menu.dart';
 
 /// Owner hub opened from the community square.
 ///
@@ -732,65 +733,77 @@ class _CommunityMyWorksScreenState extends State<CommunityMyWorksScreen> {
     ];
     // ほかの作品の一覧のカードと同じ薄い影と角の丸み（所有者の判断、
     // 2026-12-02「薄い影で統一」。以前は縁も影も無かった）。
-    return collectionTileShadow(
-      context,
-      MenuCard(
-        margin: EdgeInsets.zero,
-        clipBehavior: Clip.antiAlias,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(collectionTileRadius),
-        ),
-        child: InkWell(
-          key: ValueKey('communityMyWorksRow-${work.id}'),
-          onTap: () {
-            if (_selectionMode) {
-              _toggleSelected(work.id);
-            } else {
-              context.read<CommunityPreviewService>().show(work);
-            }
-          },
-          onLongPress: () {
-            if (_selectionMode) {
-              _toggleSelected(work.id);
-            } else {
-              setState(() {
-                _selectionMode = true;
-                _selectedIds.add(work.id);
-              });
-            }
-          },
-          child: _detail
-              ? IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(
-                        width: MediaQuery.sizeOf(context).width < 400
-                            ? 104
-                            : 168,
-                        child: thumbnail,
-                      ),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: details,
+    return SecondaryClickMenu(
+      openMenuAt: (_) {
+        if (_selectionMode) {
+          _toggleSelected(work.id);
+        } else {
+          setState(() {
+            _selectionMode = true;
+            _selectedIds.add(work.id);
+          });
+        }
+      },
+      child: collectionTileShadow(
+        context,
+        MenuCard(
+          margin: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(collectionTileRadius),
+          ),
+          child: InkWell(
+            key: ValueKey('communityMyWorksRow-${work.id}'),
+            onTap: () {
+              if (_selectionMode) {
+                _toggleSelected(work.id);
+              } else {
+                context.read<CommunityPreviewService>().show(work);
+              }
+            },
+            onLongPress: () {
+              if (_selectionMode) {
+                _toggleSelected(work.id);
+              } else {
+                setState(() {
+                  _selectionMode = true;
+                  _selectedIds.add(work.id);
+                });
+              }
+            },
+            child: _detail
+                ? IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SizedBox(
+                          width: MediaQuery.sizeOf(context).width < 400
+                              ? 104
+                              : 168,
+                          child: thumbnail,
+                        ),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: details,
+                            ),
                           ),
                         ),
-                      ),
+                      ],
+                    ),
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(child: thumbnail),
+                      ...details,
                     ],
                   ),
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(child: thumbnail),
-                    ...details,
-                  ],
-                ),
+          ),
         ),
       ),
     );

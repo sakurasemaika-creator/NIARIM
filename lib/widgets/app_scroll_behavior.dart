@@ -4,12 +4,17 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
+import 'horizontal_wheel_scroll.dart';
+
 /// アプリ全体のスクロールの振る舞い（`MaterialApp.scrollBehavior`）。
 ///
 /// - マウス・スタイラス・トラックパッドでもドラッグでスクロール・PageViewの
 ///   スワイプができる（Flutterの既定はマウスドラッグを対象外にしており、
 ///   Chrome等デスクトップ環境でTipsの詳細ポップアップ〔PageView〕を横スワイプ
 ///   できなかった）。
+/// - 横にスクロールする帯では、通常のホイール（縦回転）で帯を横へ
+///   動かせる（[HorizontalWheelScroll]）。Flutter既定はShift+ホイール
+///   のみで、通常ホイールは親の縦スクロールへ流れてしまう。
 /// - 縦にスクロールする所には、右端へ**常に**スクロールバーを出す（どこが
 ///   スクロールでき、いまどの辺りを見ているかが一目で分かるように）。
 ///   Flutter既定のMaterialScrollBehaviorはAndroid/iOSでは何も出さず、
@@ -41,7 +46,13 @@ class AppScrollBehavior extends MaterialScrollBehavior {
     Widget child,
     ScrollableDetails details,
   ) {
-    if (axisDirectionToAxis(details.direction) != Axis.vertical) return child;
+    if (axisDirectionToAxis(details.direction) != Axis.vertical) {
+      return HorizontalWheelScroll(
+        controller: details.controller,
+        axisDirection: details.direction,
+        child: child,
+      );
+    }
     switch (getPlatform(context)) {
       case TargetPlatform.linux:
       case TargetPlatform.macOS:

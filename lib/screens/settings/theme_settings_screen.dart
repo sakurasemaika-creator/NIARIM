@@ -37,6 +37,7 @@ import '../../widgets/sheet_list_segment.dart';
 import '../../widgets/first_that_fits.dart';
 import '../../widgets/typing_dialog_inset.dart';
 import '../../utils/file_failure_reason.dart';
+import '../../widgets/secondary_click_menu.dart';
 
 class ThemeSettingsScreen extends StatelessWidget {
   const ThemeSettingsScreen({super.key});
@@ -600,90 +601,92 @@ class ThemeSettingsScreen extends StatelessWidget {
 
     // 使っているテーマは行の色や枠では示さず、「使用中」の印と読み上げの
     // 選択の状態で示す（差し色の塗りは状態の印だけに使う）。
-    return Padding(
-      key: ValueKey(preset.id),
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Semantics(
-        selected: inUse,
-        child: SheetListSegment(
-          first: index == 0,
-          last: index == themeService.presets.length - 1,
-          child: InkWell(
-            onTap: () {
-              // 1回押すだけで今の配色（自分で作った配色を含む）が置き換わる
-              // ので、知らせから押す前の配色へ戻せるようにする。
-              final previous = themeService.current;
-              themeService.adoptPresetColors(preset.id);
-              final changed = !_samePalette(previous, themeService.current);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(l10n.themeAdoptColorsSnackbar(label)),
-                  persist: false,
-                  action: changed
-                      ? SnackBarAction(
-                          label: l10n.homeUndoAction,
-                          onPressed: () =>
-                              themeService.restoreCurrent(previous),
-                        )
-                      : null,
-                ),
-              );
-            },
-            child: Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(12, 6, 4, 6),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  if (constraints.maxWidth < 370 * textScale) {
-                    // 狭い画面：名前を1行目に、見本・印・操作を2行目に。
-                    // 2行目の見本と操作の間の空きへ「使用中」を置くので、
-                    // 印を出しても行の高さは変わらない。
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsetsDirectional.only(
-                            top: 4,
-                            end: 8,
-                          ),
-                          child: name,
-                        ),
-                        Row(
-                          children: [
-                            swatch,
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Align(
-                                alignment: AlignmentDirectional.centerStart,
-                                child: status,
-                              ),
+    return SecondaryClickMenu(
+      child: Padding(
+        key: ValueKey(preset.id),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Semantics(
+          selected: inUse,
+          child: SheetListSegment(
+            first: index == 0,
+            last: index == themeService.presets.length - 1,
+            child: InkWell(
+              onTap: () {
+                // 1回押すだけで今の配色（自分で作った配色を含む）が置き換わる
+                // ので、知らせから押す前の配色へ戻せるようにする。
+                final previous = themeService.current;
+                themeService.adoptPresetColors(preset.id);
+                final changed = !_samePalette(previous, themeService.current);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(l10n.themeAdoptColorsSnackbar(label)),
+                    persist: false,
+                    action: changed
+                        ? SnackBarAction(
+                            label: l10n.homeUndoAction,
+                            onPressed: () =>
+                                themeService.restoreCurrent(previous),
+                          )
+                        : null,
+                  ),
+                );
+              },
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(12, 6, 4, 6),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    if (constraints.maxWidth < 370 * textScale) {
+                      // 狭い画面：名前を1行目に、見本・印・操作を2行目に。
+                      // 2行目の見本と操作の間の空きへ「使用中」を置くので、
+                      // 印を出しても行の高さは変わらない。
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsetsDirectional.only(
+                              top: 4,
+                              end: 8,
                             ),
-                            ...actions,
-                          ],
+                            child: name,
+                          ),
+                          Row(
+                            children: [
+                              swatch,
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: status,
+                                ),
+                              ),
+                              ...actions,
+                            ],
+                          ),
+                        ],
+                      );
+                    }
+                    return Row(
+                      children: [
+                        swatch,
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              name,
+                              if (status != null) ...[
+                                const SizedBox(height: 4),
+                                status,
+                              ],
+                            ],
+                          ),
                         ),
+                        ...actions,
                       ],
                     );
-                  }
-                  return Row(
-                    children: [
-                      swatch,
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            name,
-                            if (status != null) ...[
-                              const SizedBox(height: 4),
-                              status,
-                            ],
-                          ],
-                        ),
-                      ),
-                      ...actions,
-                    ],
-                  );
-                },
+                  },
+                ),
               ),
             ),
           ),

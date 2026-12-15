@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 
 /// Slider本体の左右に「－」「＋」ボタンを添えた共通ウィジェット。指や
 /// マウスでの細かいドラッグ操作が難しい環境でも、ボタンタップだけで
@@ -13,6 +15,11 @@ import 'package:flutter/rendering.dart';
 /// ボタンが40pxだった頃と同じで、広げた分はスライダーとボタンの間の
 /// 余白（スライダーの端の、つまみが動かない所）に重ねる。つまみが端に
 /// 来て重なった所は、つまみを動かせるようにスライダーへ譲る。
+///
+/// マウス・トラックパッドでは、スライダーの上でホイールを回すと
+/// [step]刻みで増減する（上回転で増、下回転で減）。端まで来ている
+/// 向きでは受け取らず、親のスクロールへ譲る。Ctrl/Command併用時は
+/// キャンバスの拡大縮小などに譲る。
 class SteppedSlider extends StatelessWidget {
   final double value;
   final double min;
@@ -103,7 +110,7 @@ class SteppedSlider extends StatelessWidget {
     final sliderWidget = compact
         ? SliderTheme(data: sliderTheme, child: slider)
         : slider;
-    if (!showSteppers) return sliderWidget;
+    if (!showSteppers) return _wheel(sliderWidget, clamped);
 
     final enabled = onChanged != null;
     final discrete = divisions != null;
@@ -169,34 +176,57 @@ class SteppedSlider extends StatelessWidget {
       );
     }
 
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        ConstrainedBox(
-          constraints: BoxConstraints(minHeight: stepperExtent),
-          child: Row(
-            children: [
-              const SizedBox(width: sliderInset),
-              Expanded(child: sliderWidget),
-              const SizedBox(width: sliderInset),
-            ],
+    return _wheel(
+      Stack(
+        alignment: Alignment.center,
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(minHeight: stepperExtent),
+            child: Row(
+              children: [
+                const SizedBox(width: sliderInset),
+                Expanded(child: sliderWidget),
+                const SizedBox(width: sliderInset),
+              ],
+            ),
           ),
-        ),
-        PositionedDirectional(
-          start: 0,
-          top: 0,
-          bottom: 0,
-          width: stepperExtent,
-          child: stepper(minus: true),
-        ),
-        PositionedDirectional(
-          end: 0,
-          top: 0,
-          bottom: 0,
-          width: stepperExtent,
-          child: stepper(minus: false),
-        ),
-      ],
+          PositionedDirectional(
+            start: 0,
+            top: 0,
+            bottom: 0,
+            width: stepperExtent,
+            child: stepper(minus: true),
+          ),
+          PositionedDirectional(
+            end: 0,
+            top: 0,
+            bottom: 0,
+            width: stepperExtent,
+            child: stepper(minus: false),
+          ),
+        ],
+      ),
+      clamped,
+    );
+  }
+
+  /// ホイールで[step]刻みに増減させる包み。端で動けない向きは
+  /// falseを返し、親のスクロールへ譲る。
+  Widget _wheel(Widget child, double clamped) {
+    return _SliderWheel(
+      onStep: ({required bool minus}) {
+        if (onChanged == null) return false;
+        final custom = stepFrom?.call(clamped, minus: minus);
+        if (stepFrom != null && custom == null) return false;
+        final v = custom != null
+            ? custom.clamp(min, max).toDouble()
+            : _stepped(clamped, minus: minus);
+        if (v == clamped && !wrap) return false;
+        onChanged!(v);
+        onChangeEnd?.call(v);
+        return true;
+      },
+      child: child,
     );
   }
 
@@ -209,6 +239,60 @@ class SteppedSlider extends StatelessWidget {
       if (next < min) return max;
     }
     return next.clamp(min, max);
+  }
+}
+
+/// スライダーの上のホイールを1刻みの増減へ変える。マウスは1ノッチ
+/// 1刻み、トラックパッドは細かいデルタをためて50pxで1刻み。
+class _SliderWheel extends StatefulWidget {
+  const _SliderWheel({required this.onStep, required this.child});
+
+  /// [minus]向きへ1刻み動かせたらtrue。端で動けなければfalse。
+  final bool Function({required bool minus}) onStep;
+  final Widget child;
+
+  @override
+  State<_SliderWheel> createState() => _SliderWheelState();
+}
+
+class _SliderWheelState extends State<_SliderWheel> {
+  double _trackpadDelta = 0;
+
+  void _onPointerSignal(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent) return;
+    final delta = event.scrollDelta;
+    if (delta.dy == 0 || delta.dx != 0) return;
+    final keyboard = HardwareKeyboard.instance;
+    if (keyboard.isControlPressed || keyboard.isMetaPressed) return;
+    final bool minus;
+    if (event.kind == PointerDeviceKind.trackpad) {
+      _trackpadDelta += delta.dy;
+      if (_trackpadDelta.abs() < 50) {
+        // まだ1刻みに届かない。親へ流すと画面がスクロールしてしまうので
+        // 受け取るだけにする（端かどうかは刻みが出たときに決まる）。
+        GestureBinding.instance.pointerSignalResolver.register(event, (_) {
+          event.respond(allowPlatformDefault: false);
+        });
+        return;
+      }
+      minus = _trackpadDelta > 0;
+      _trackpadDelta = 0;
+    } else {
+      minus = delta.dy > 0;
+    }
+    if (!widget.onStep(minus: minus)) return;
+    GestureBinding.instance.pointerSignalResolver.register(event, (_) {
+      event.respond(allowPlatformDefault: false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerSignal: _onPointerSignal,
+      child: widget.child,
+    );
   }
 }
 

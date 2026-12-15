@@ -60,6 +60,7 @@ import '../../../services/tone_service.dart';
 import '../canvas_screen.dart';
 import '../image_placement.dart';
 import 'pen_sub_tool_panel.dart' show PenSubTool;
+import '../../../widgets/brush_hover_cursor.dart';
 
 /// 選択範囲の変形のモード（移動・拡大縮小・回転）。
 enum _TransformMode { translate, scale, rotate }
@@ -796,6 +797,18 @@ class CanvasAreaState extends State<CanvasArea> {
   // 現在のツールに関係なく、中クリックドラッグ中は常にキャンバスを平行移動する。
   bool _middleClickPanning = false;
   Offset? _middleClickLastScreenPos;
+
+  // 右ボタンのドラッグでも平行移動する（モニター操作）。動かさずに
+  // 離せば従来どおり右クリック（2本指タップの割当）として効く：
+  // 一定量動くまでは移動を始めず、タップ判定も生きている。
+  int? _secondaryPanPointer;
+  Offset? _secondaryPanStart;
+  Offset? _secondaryPanLast;
+  bool _secondaryPanMoved = false;
+
+  // マウス・ペンのホバー位置（画面座標）。ブラシ径の円を描くためだけに
+  // 使うので、キャンバス全体を作り直さないよう通知で渡す。
+  final ValueNotifier<Offset?> _hoverPosition = ValueNotifier(null);
   // 投げ縄塗りの本処理はisolate側で都度インスタンス化するため
   // （runLassoFillInIsolate等を参照）、ここではエンジンインスタンスを保持しない。
 
@@ -1656,6 +1669,7 @@ class CanvasAreaState extends State<CanvasArea> {
       _undoRecordingLayerKey = null;
     }
     _holdEyedropperTimer?.cancel();
+    _hoverPosition.dispose();
     meshSourceImage?.dispose();
     _meshBaseImage?.dispose();
     _transformController.removeListener(_publishViewInfo);
@@ -2313,6 +2327,16 @@ class CanvasAreaState extends State<CanvasArea> {
   void _onPointerDown(PointerEvent event) {
     if (_meshCommitInFlight) return;
     if (event.kind == PointerDeviceKind.mouse &&
+        event.buttons & kPrimaryMouseButton == 0 &&
+        event.buttons & kSecondaryMouseButton != 0 &&
+        event.buttons & kMiddleMouseButton == 0) {
+      _secondaryPanPointer = event.pointer;
+      _secondaryPanStart = event.localPosition;
+      _secondaryPanLast = event.localPosition;
+      _secondaryPanMoved = false;
+      return;
+    }
+    if (event.kind == PointerDeviceKind.mouse &&
         event.buttons & (kPrimaryMouseButton | kMiddleMouseButton) == 0) {
       return;
     }
@@ -2558,6 +2582,23 @@ class CanvasAreaState extends State<CanvasArea> {
   }
 
   void _onPointerMove(PointerEvent event) {
+    if (event.pointer == _secondaryPanPointer) {
+      final start = _secondaryPanStart;
+      final last = _secondaryPanLast;
+      _secondaryPanLast = event.localPosition;
+      if (start != null &&
+          (event.localPosition - start).distance > kTouchSlop) {
+        _secondaryPanMoved = true;
+      }
+      if (_secondaryPanMoved && last != null) {
+        final delta = event.localPosition - last;
+        final candidate =
+            (Matrix4.identity()..translateByDouble(delta.dx, delta.dy, 0, 1)) *
+            _transformController.value;
+        _transformController.value = _constrainViewMatrix(candidate);
+      }
+      return;
+    }
     if (_middleClickPanning) {
       final last = _middleClickLastScreenPos;
       if (last != null) {
@@ -2719,6 +2760,13 @@ class CanvasAreaState extends State<CanvasArea> {
   }
 
   void _onPointerUp(PointerEvent event, {required bool touchTransform}) {
+    if (event.pointer == _secondaryPanPointer) {
+      _secondaryPanPointer = null;
+      _secondaryPanStart = null;
+      _secondaryPanLast = null;
+      _secondaryPanMoved = false;
+      return;
+    }
     if (_middleClickPanning) {
       _middleClickPanning = false;
       _middleClickLastScreenPos = null;
@@ -6445,177 +6493,249 @@ class CanvasAreaState extends State<CanvasArea> {
             widget.currentTool == DrawingTool.eraser ||
             widget.currentTool == DrawingTool.ruler ||
             widget.currentTool == DrawingTool.shape);
-    return GestureDetector(
-      // 2本指タップ
-      onSecondaryTap: () => _handleGesture(context, settings.twoFingerTap),
-      child: Listener(
-        // Keep the entire CanvasArea viewport hit-testable even after the
-        // painted canvas has been zoomed down to 1/100. With the default
-        // deferToChild behavior, the transformed child itself becomes the
-        // gesture target, so a second pinch cannot start outside the tiny
-        // 1/10 canvas and the documented 1/100 minimum is unreachable.
-        behavior: HitTestBehavior.opaque,
-        onPointerDown: (e) {
-          if (e.kind == PointerDeviceKind.touch ||
-              e.kind == PointerDeviceKind.stylus) {
-            final edgeSide = _edgeDoubleTapSide(e.localPosition.dx);
-            // メッシュ変形では操作ハンドル（格子点）自体がキャンバス端に
-            // 置かれる。端ダブルタップ専用ゾーンを先に奪うと端の格子点が
-            // タッチ不能になるため、このツールではツール側へポインターを
-            // 優先して渡す。フレーム送りは他ツールでは従来通り有効。
-            final transformNeedsEdge =
-                widget.currentTool == DrawingTool.meshTransform;
-            // Not while a filter is adjusted: its preview is of this frame.
-            if (edgeSide != null &&
-                !transformNeedsEdge &&
-                !widget.lockToolInput) {
-              _handleEdgeZoneTap(edgeSide);
+    // ブラシ径の円を出すツール（太さを持つ描画系）。フィルター調整中・
+    // 画像配置中は出さない。
+    final showBrushHoverCursor =
+        !widget.lockToolInput &&
+        widget.imagePlacement == null &&
+        switch (widget.currentTool) {
+          DrawingTool.pen ||
+          DrawingTool.eraser ||
+          DrawingTool.finger ||
+          DrawingTool.blur ||
+          DrawingTool.mosaic ||
+          DrawingTool.ruler ||
+          DrawingTool.shape => true,
+          _ => false,
+        };
+    final canvasCursor = switch (widget.currentTool) {
+      DrawingTool.pan => SystemMouseCursors.grab,
+      DrawingTool.text => SystemMouseCursors.text,
+      DrawingTool.move || DrawingTool.meshTransform => SystemMouseCursors.move,
+      _ when showBrushHoverCursor => SystemMouseCursors.precise,
+      _ => SystemMouseCursors.basic,
+    };
+    return MouseRegion(
+      cursor: canvasCursor,
+      onExit: (_) => _hoverPosition.value = null,
+      child: GestureDetector(
+        // 2本指タップ
+        onSecondaryTap: () => _handleGesture(context, settings.twoFingerTap),
+        child: Listener(
+          // Keep the entire CanvasArea viewport hit-testable even after the
+          // painted canvas has been zoomed down to 1/100. With the default
+          // deferToChild behavior, the transformed child itself becomes the
+          // gesture target, so a second pinch cannot start outside the tiny
+          // 1/10 canvas and the documented 1/100 minimum is unreachable.
+          behavior: HitTestBehavior.opaque,
+          onPointerDown: (e) {
+            if (e.kind == PointerDeviceKind.touch ||
+                e.kind == PointerDeviceKind.stylus) {
+              final edgeSide = _edgeDoubleTapSide(e.localPosition.dx);
+              // メッシュ変形では操作ハンドル（格子点）自体がキャンバス端に
+              // 置かれる。端ダブルタップ専用ゾーンを先に奪うと端の格子点が
+              // タッチ不能になるため、このツールではツール側へポインターを
+              // 優先して渡す。フレーム送りは他ツールでは従来通り有効。
+              final transformNeedsEdge =
+                  widget.currentTool == DrawingTool.meshTransform;
+              // Not while a filter is adjusted: its preview is of this frame.
+              if (edgeSide != null &&
+                  !transformNeedsEdge &&
+                  !widget.lockToolInput) {
+                _handleEdgeZoneTap(edgeSide);
+                return;
+              }
+            }
+            if (e.kind == PointerDeviceKind.touch) {
+              _touchCount++;
+              _activeTouchPositions[e.pointer] = e.localPosition;
+              _trackSwipeContact(e, settings.twoFingerSwipe);
+              _multiTouchTapTracker.pointerDown(
+                e.pointer,
+                e.localPosition,
+                DateTime.now(),
+              );
+              // 2本目の指：断った1本目は拡大・移動・タップの一部だった。
+              if (_activeTouchPositions.length >= 2) {
+                _lockedNoticePointer = null;
+                _lockedNoticeDownPosition = null;
+              }
+              if (_activeTouchPositions.length >= 2 && _canTouchTransform) {
+                _touchTransformActive = true;
+                // 2本指目が触れた時点で、既存の1本指用の長押しスポイト保留は
+                // 変形操作の意図と衝突するため解除する。
+                _disarmHoldEyedropper();
+                if (_bucketGesture != null) _cancelBucket();
+                // A lens-area stroke started by the first finger is a zoom.
+                _abandonLensMaskEdit();
+                // So is a stroke drawing the selection.
+                _abandonSelectionPaint();
+                // 1本目の指で描き始めた線も拡大・移動の一部だった。描きかけを
+                // 丸ごと戻す（残すと線と取り消しの記録が残った。スワイプ・
+                // 指の取り上げと同じ）。
+                for (final pointer in _activeTouchPositions.keys.toList()) {
+                  if (pointer == e.pointer) continue;
+                  if (_toolHandledPointers.remove(pointer)) {
+                    _cancelToolPointer(pointer);
+                  }
+                }
+              }
+              // 2本指以上でのキャンバス操作モード中は、この指を描画ツールへ
+              // 渡さない（複数指での誤描画・二重ストローク防止）。
+              if (_touchTransformActive) return;
+            }
+            _toolHandledPointers.add(e.pointer);
+            _onPointerDown(e);
+          },
+          onPointerMove: (e) {
+            if (e.kind == PointerDeviceKind.mouse ||
+                e.kind == PointerDeviceKind.stylus ||
+                e.kind == PointerDeviceKind.invertedStylus) {
+              _hoverPosition.value = e.localPosition;
+            }
+            if (e.pointer == _lockedNoticePointer &&
+                (e.localPosition - _lockedNoticeDownPosition!).distance >
+                    kTouchSlop) {
+              _notifyLockedLayerForTouch();
+            }
+            if (e.kind == PointerDeviceKind.touch &&
+                _activeTouchPositions.containsKey(e.pointer)) {
+              _multiTouchTapTracker.pointerMove(e.pointer, e.localPosition);
+              if (_touchTransformActive) {
+                if (_activeTouchPositions.length >= 2 && _canTouchTransform) {
+                  _applyMultiTouchTransform(e.pointer, e.localPosition);
+                }
+                _activeTouchPositions[e.pointer] = e.localPosition;
+                return;
+              }
+              _activeTouchPositions[e.pointer] = e.localPosition;
+            }
+            if (!_toolHandledPointers.contains(e.pointer)) return;
+            _onPointerMove(e);
+          },
+          onPointerUp: (e) {
+            final touchTransform =
+                e.kind == PointerDeviceKind.touch && _touchTransformActive;
+            if (e.pointer == _lockedNoticePointer) _notifyLockedLayerForTouch();
+            MultiTouchTapKind? completedTap;
+            if (e.kind == PointerDeviceKind.touch) {
+              _touchCount = (_touchCount - 1).clamp(0, 10);
+              if (_activeTouchPositions.length == 2 &&
+                  _activeTouchPositions.containsKey(e.pointer)) {
+                _recognizeSwipe(e);
+              }
+              _activeTouchPositions.remove(e.pointer);
+              completedTap = _multiTouchTapTracker.pointerUp(
+                e.pointer,
+                DateTime.now(),
+              );
+              // 全ての指が離れて初めて、次のタッチを新規の描画として扱えるように戻す。
+              if (_activeTouchPositions.isEmpty) {
+                _touchTransformActive = false;
+                _finishSwipe();
+              }
+            }
+            if (completedTap == MultiTouchTapKind.twoFinger) {
+              _handleGesture(context, settings.twoFingerTap);
+            } else if (completedTap == MultiTouchTapKind.threeFinger) {
+              _handleGesture(context, settings.threeFingerTap);
+            } else if (completedTap == MultiTouchTapKind.fourOrMoreFinger) {
+              _handleGesture(context, settings.fourOrMoreFingerTap);
+            }
+            if (!_toolHandledPointers.remove(e.pointer)) {
+              _inputHandler.onPointerUp(e);
               return;
             }
-          }
-          if (e.kind == PointerDeviceKind.touch) {
-            _touchCount++;
-            _activeTouchPositions[e.pointer] = e.localPosition;
-            _trackSwipeContact(e, settings.twoFingerSwipe);
-            _multiTouchTapTracker.pointerDown(
-              e.pointer,
-              e.localPosition,
-              DateTime.now(),
-            );
-            // 2本目の指：断った1本目は拡大・移動・タップの一部だった。
-            if (_activeTouchPositions.length >= 2) {
+            _onPointerUp(e, touchTransform: touchTransform);
+          },
+          onPointerCancel: (e) {
+            if (e.pointer == _secondaryPanPointer) {
+              _secondaryPanPointer = null;
+              _secondaryPanStart = null;
+              _secondaryPanLast = null;
+              _secondaryPanMoved = false;
+            }
+            if (e.pointer == _lockedNoticePointer) {
               _lockedNoticePointer = null;
               _lockedNoticeDownPosition = null;
             }
-            if (_activeTouchPositions.length >= 2 && _canTouchTransform) {
-              _touchTransformActive = true;
-              // 2本指目が触れた時点で、既存の1本指用の長押しスポイト保留は
-              // 変形操作の意図と衝突するため解除する。
-              _disarmHoldEyedropper();
-              if (_bucketGesture != null) _cancelBucket();
-              // A lens-area stroke started by the first finger is a zoom.
-              _abandonLensMaskEdit();
-              // So is a stroke drawing the selection.
-              _abandonSelectionPaint();
-              // 1本目の指で描き始めた線も拡大・移動の一部だった。描きかけを
-              // 丸ごと戻す（残すと線と取り消しの記録が残った。スワイプ・
-              // 指の取り上げと同じ）。
-              for (final pointer in _activeTouchPositions.keys.toList()) {
-                if (pointer == e.pointer) continue;
-                if (_toolHandledPointers.remove(pointer)) {
-                  _cancelToolPointer(pointer);
-                }
+            if (e.kind == PointerDeviceKind.touch) {
+              _touchCount = (_touchCount - 1).clamp(0, 10);
+              _activeTouchPositions.remove(e.pointer);
+              _multiTouchTapTracker.pointerCancel(e.pointer);
+              _possibleSwipe = null;
+              _completedSwipe = null;
+              if (_activeTouchPositions.isEmpty) {
+                _touchTransformActive = false;
+                _firstSwipeContact = null;
               }
             }
-            // 2本指以上でのキャンバス操作モード中は、この指を描画ツールへ
-            // 渡さない（複数指での誤描画・二重ストローク防止）。
-            if (_touchTransformActive) return;
-          }
-          _toolHandledPointers.add(e.pointer);
-          _onPointerDown(e);
-        },
-        onPointerMove: (e) {
-          if (e.pointer == _lockedNoticePointer &&
-              (e.localPosition - _lockedNoticeDownPosition!).distance >
-                  kTouchSlop) {
-            _notifyLockedLayerForTouch();
-          }
-          if (e.kind == PointerDeviceKind.touch &&
-              _activeTouchPositions.containsKey(e.pointer)) {
-            _multiTouchTapTracker.pointerMove(e.pointer, e.localPosition);
-            if (_touchTransformActive) {
-              if (_activeTouchPositions.length >= 2 && _canTouchTransform) {
-                _applyMultiTouchTransform(e.pointer, e.localPosition);
-              }
-              _activeTouchPositions[e.pointer] = e.localPosition;
-              return;
-            }
-            _activeTouchPositions[e.pointer] = e.localPosition;
-          }
-          if (!_toolHandledPointers.contains(e.pointer)) return;
-          _onPointerMove(e);
-        },
-        onPointerUp: (e) {
-          final touchTransform =
-              e.kind == PointerDeviceKind.touch && _touchTransformActive;
-          if (e.pointer == _lockedNoticePointer) _notifyLockedLayerForTouch();
-          MultiTouchTapKind? completedTap;
-          if (e.kind == PointerDeviceKind.touch) {
-            _touchCount = (_touchCount - 1).clamp(0, 10);
-            if (_activeTouchPositions.length == 2 &&
-                _activeTouchPositions.containsKey(e.pointer)) {
-              _recognizeSwipe(e);
-            }
-            _activeTouchPositions.remove(e.pointer);
-            completedTap = _multiTouchTapTracker.pointerUp(
-              e.pointer,
-              DateTime.now(),
-            );
-            // 全ての指が離れて初めて、次のタッチを新規の描画として扱えるように戻す。
-            if (_activeTouchPositions.isEmpty) {
-              _touchTransformActive = false;
-              _finishSwipe();
-            }
-          }
-          if (completedTap == MultiTouchTapKind.twoFinger) {
-            _handleGesture(context, settings.twoFingerTap);
-          } else if (completedTap == MultiTouchTapKind.threeFinger) {
-            _handleGesture(context, settings.threeFingerTap);
-          } else if (completedTap == MultiTouchTapKind.fourOrMoreFinger) {
-            _handleGesture(context, settings.fourOrMoreFingerTap);
-          }
-          if (!_toolHandledPointers.remove(e.pointer)) {
             _inputHandler.onPointerUp(e);
-            return;
-          }
-          _onPointerUp(e, touchTransform: touchTransform);
-        },
-        onPointerCancel: (e) {
-          if (e.pointer == _lockedNoticePointer) {
-            _lockedNoticePointer = null;
-            _lockedNoticeDownPosition = null;
-          }
-          if (e.kind == PointerDeviceKind.touch) {
-            _touchCount = (_touchCount - 1).clamp(0, 10);
-            _activeTouchPositions.remove(e.pointer);
-            _multiTouchTapTracker.pointerCancel(e.pointer);
-            _possibleSwipe = null;
-            _completedSwipe = null;
-            if (_activeTouchPositions.isEmpty) {
-              _touchTransformActive = false;
-              _firstSwipeContact = null;
+            _disarmHoldEyedropper(e.pointer);
+            if (_toolHandledPointers.remove(e.pointer)) {
+              if (_isSelectionTool && _selectionTransformActive) {
+                setState(_endSelectionGesture);
+              }
+              _cancelToolPointer(e.pointer);
             }
-          }
-          _inputHandler.onPointerUp(e);
-          _disarmHoldEyedropper(e.pointer);
-          if (_toolHandledPointers.remove(e.pointer)) {
-            if (_isSelectionTool && _selectionTransformActive) {
-              setState(_endSelectionGesture);
-            }
-            _cancelToolPointer(e.pointer);
-          }
-          if (e.pointer == _gizmoPointer) _endFilterGizmoDrag();
-          if (e.pointer == _lensPointer) _abandonLensMaskEdit();
-          if (e.pointer == _selectionPaintPointer) _abandonSelectionPaint();
-        },
-        onPointerSignal: _handlePointerSignal,
-        // Flutter標準のInteractiveViewerは回転ジェスチャーに対応していない
-        // ため、上のonPointerDown/Move/Upで独自にパン・ピンチズーム・回転を
-        // 計算し、_transformControllerの値を直接更新してTransformで反映する
-        // （挙動はInteractiveViewer(constrained:true・既定のClip.hardEdge)
-        // と同等）。
-        // 表示の反転は紙の真ん中が軸なので、ウィジェットの大きさが要る
-        // （ビルド中はcontext.sizeを読めない）。
-        child: LayoutBuilder(
-          builder: (context, constraints) => AnimatedBuilder(
-            animation: _transformController,
-            builder: (context, _) => _buildCanvasView(
-              context,
-              theme: theme,
-              pixelBrushActive: pixelBrushActive,
-              view: constraints.hasBoundedWidth && constraints.hasBoundedHeight
-                  ? _shownView(constraints.biggest)
-                  : _transformController.value,
+            if (e.pointer == _gizmoPointer) _endFilterGizmoDrag();
+            if (e.pointer == _lensPointer) _abandonLensMaskEdit();
+            if (e.pointer == _selectionPaintPointer) _abandonSelectionPaint();
+          },
+          onPointerHover: (e) {
+            _hoverPosition.value = e.localPosition;
+          },
+          onPointerSignal: _handlePointerSignal,
+          // Flutter標準のInteractiveViewerは回転ジェスチャーに対応していない
+          // ため、上のonPointerDown/Move/Upで独自にパン・ピンチズーム・回転を
+          // 計算し、_transformControllerの値を直接更新してTransformで反映する
+          // （挙動はInteractiveViewer(constrained:true・既定のClip.hardEdge)
+          // と同等）。
+          // 表示の反転は紙の真ん中が軸なので、ウィジェットの大きさが要る
+          // （ビルド中はcontext.sizeを読めない）。
+          child: LayoutBuilder(
+            builder: (context, constraints) => Stack(
+              children: [
+                AnimatedBuilder(
+                  animation: _transformController,
+                  builder: (context, _) => _buildCanvasView(
+                    context,
+                    theme: theme,
+                    pixelBrushActive: pixelBrushActive,
+                    view:
+                        constraints.hasBoundedWidth &&
+                            constraints.hasBoundedHeight
+                        ? _shownView(constraints.biggest)
+                        : _transformController.value,
+                  ),
+                ),
+                // マウス・ペンのホバー位置へブラシ径の円を出す。描画中も
+                // 位置を追うので、太さの見当が付けられる。
+                ValueListenableBuilder<Offset?>(
+                  valueListenable: _hoverPosition,
+                  builder: (context, hover, _) {
+                    if (hover == null || !showBrushHoverCursor) {
+                      return const SizedBox.shrink();
+                    }
+                    final a = _canvasPosition(hover);
+                    final b = _canvasPosition(hover + const Offset(10, 0));
+                    final canvasPerScreen = (b - a).distance / 10;
+                    if (!(canvasPerScreen > 0)) {
+                      return const SizedBox.shrink();
+                    }
+                    final brushSize = currentBrush?.size;
+                    if (brushSize == null) return const SizedBox.shrink();
+                    final diameter = (brushSize / canvasPerScreen)
+                        .clamp(0.0, 2000.0)
+                        .toDouble();
+                    return Positioned(
+                      left: hover.dx - diameter / 2,
+                      top: hover.dy - diameter / 2,
+                      child: BrushHoverCursor(diameter: diameter),
+                    );
+                  },
+                ),
+              ],
             ),
           ),
         ),

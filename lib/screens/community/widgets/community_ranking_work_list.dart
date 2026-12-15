@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../../config/font_fallback.dart';
 import '../../../widgets/korean_words_text.dart';
+import '../../../widgets/secondary_click_menu.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../l10n/community_plaza_labels.dart';
 import '../../../l10n/community_ranking_layout_labels.dart';
@@ -928,23 +929,28 @@ class CommunityRankingWorkCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return LayoutBuilder(
-      builder: (context, box) => Card(
-        key: ValueKey('community-ranking-card-${work.id}'),
-        margin: EdgeInsets.zero,
-        elevation: 1,
-        color: Theme.of(context).cardTheme.color ?? scheme.surfaceContainerLow,
-        surfaceTintColor: Colors.transparent,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        // 丸い操作の押せる所は、丸の外の帯（並びの箱の外）も押せる。
-        // A blocked stand-in answers a tap with its choices (the caller
-        // passes them as [onTap]); a muted or missing work does nothing.
-        child: InkWell(
-          onTap: isMuted || isUnavailable ? null : onTap,
-          child: layout == CommunityRankingLayout.horizontal
-              ? _horizontal(context, box.maxWidth)
-              : _largeThumbnail(context, box.maxWidth),
-        ).withCollectionActionReach(),
+      builder: (context, box) => SecondaryClickMenu(
+        child: Card(
+          key: ValueKey('community-ranking-card-${work.id}'),
+          margin: EdgeInsets.zero,
+          elevation: 1,
+          color:
+              Theme.of(context).cardTheme.color ?? scheme.surfaceContainerLow,
+          surfaceTintColor: Colors.transparent,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          // 丸い操作の押せる所は、丸の外の帯（並びの箱の外）も押せる。
+          // A blocked stand-in answers a tap with its choices (the caller
+          // passes them as [onTap]); a muted or missing work does nothing.
+          child: InkWell(
+            onTap: isMuted || isUnavailable ? null : onTap,
+            child: layout == CommunityRankingLayout.horizontal
+                ? _horizontal(context, box.maxWidth)
+                : _largeThumbnail(context, box.maxWidth),
+          ).withCollectionActionReach(),
+        ),
       ),
     );
   }

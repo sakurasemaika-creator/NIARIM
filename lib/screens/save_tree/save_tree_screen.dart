@@ -44,6 +44,7 @@ import 'widgets/save_thumbnail_capture.dart';
 import '../../utils/file_failure_reason.dart';
 import '../../widgets/icon_notice.dart';
 import '../../widgets/menu_action_label.dart';
+import '../../widgets/secondary_click_menu.dart';
 
 /// セーブツリー（SaveTree/）の合計容量がこれを超えた場合にユーザーへ通知する
 /// 閾値。「容量が大きくなる場合はユーザーへ通知」するために使う。ツリー方式は
@@ -1383,56 +1384,58 @@ class _TreeView extends StatelessWidget {
         ),
         Padding(
           padding: EdgeInsets.only(left: (depth + 1) * 24.0),
-          child: ListTile(
-            // 選んだ行の地と文字はテーマの選択色と選択色の上の文字色（以前は
-            // 差し色の淡い地に選択色の上の文字色〔白〕で、文字が読めなかった）。
-            selected: isSelected,
-            leading: _SaveNodeThumbnail(node: node, size: 40),
-            title: Row(
-              children: [
-                Flexible(
-                  fit: FlexFit.loose,
-                  child: givenSaveName(node.comment) != null
-                      // 利用者の名前は1行で省略する。
-                      ? Text(
-                          givenSaveName(node.comment)!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        )
-                      // 名前の無い保存の題（アプリの文）は切らずに折り返す
-                      // （320/360px・文字2倍で「Sauvega…」と切れた）。韓国語の
-                      // 語は、1行に入れば途中で折らない。
-                      : messageText(l10n.saveTreeNodeDefaultTitle),
-                ),
-                SaveRenameButton(
-                  node: node,
-                  fallbackName: l10n.saveTreeNodeDefaultTitle,
-                ),
-              ],
-            ),
-            subtitle: Text(
-              formatSaveTime(
-                node.savedAt,
-                AppLocalizations.of(context)!.localeName,
-              ),
-            ),
-            onTap: () => onNodeSelected(isSelected ? null : node.id),
-            trailing: PopupMenuButton<String>(
-              onSelected: (action) => _handleAction(context, action, node),
-              itemBuilder: (_) => [
-                PopupMenuItem(
-                  value: 'restore',
-                  child: Text(l10n.saveTreeRestoreAction),
-                ),
-                PopupMenuItem(
-                  value: 'delete',
-                  child: MenuActionLabel(
-                    icon: Icons.delete_outline,
-                    label: l10n.commonDelete,
-                    destructive: true,
+          child: SecondaryClickMenu(
+            child: ListTile(
+              // 選んだ行の地と文字はテーマの選択色と選択色の上の文字色（以前は
+              // 差し色の淡い地に選択色の上の文字色〔白〕で、文字が読めなかった）。
+              selected: isSelected,
+              leading: _SaveNodeThumbnail(node: node, size: 40),
+              title: Row(
+                children: [
+                  Flexible(
+                    fit: FlexFit.loose,
+                    child: givenSaveName(node.comment) != null
+                        // 利用者の名前は1行で省略する。
+                        ? Text(
+                            givenSaveName(node.comment)!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          )
+                        // 名前の無い保存の題（アプリの文）は切らずに折り返す
+                        // （320/360px・文字2倍で「Sauvega…」と切れた）。韓国語の
+                        // 語は、1行に入れば途中で折らない。
+                        : messageText(l10n.saveTreeNodeDefaultTitle),
                   ),
+                  SaveRenameButton(
+                    node: node,
+                    fallbackName: l10n.saveTreeNodeDefaultTitle,
+                  ),
+                ],
+              ),
+              subtitle: Text(
+                formatSaveTime(
+                  node.savedAt,
+                  AppLocalizations.of(context)!.localeName,
                 ),
-              ],
+              ),
+              onTap: () => onNodeSelected(isSelected ? null : node.id),
+              trailing: PopupMenuButton<String>(
+                onSelected: (action) => _handleAction(context, action, node),
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 'restore',
+                    child: Text(l10n.saveTreeRestoreAction),
+                  ),
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: MenuActionLabel(
+                      icon: Icons.delete_outline,
+                      label: l10n.commonDelete,
+                      destructive: true,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

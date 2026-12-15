@@ -26,6 +26,7 @@ import 'utils/app_locale.dart';
 import 'widgets/app_scroll_behavior.dart';
 import 'widgets/app_chip_theme.dart';
 import 'widgets/app_toast_messenger.dart';
+import 'widgets/pointer_back_and_escape.dart';
 import 'widgets/save_failure_notice.dart';
 import 'widgets/ad_banner_mock_widget.dart';
 
@@ -239,70 +240,99 @@ class _NiarimAppState extends State<NiarimApp> with WidgetsBindingObserver {
       // プレビュー）は、ルーティングされる画面（child）の外側・
       // 画面遷移をまたいで常に生き続ける層にStackでかぶせることで、
       // 「他の画面を見ながら再生し続けられる」という要件を満たしている。
-      builder: (context, child) => AppChipTheme(
-        child: Listener(
-          onPointerDown: (e) =>
-              context.read<SettingsService>().notifyPointerDeviceSeen(e.kind),
-          onPointerHover: (e) =>
-              context.read<SettingsService>().notifyPointerDeviceSeen(e.kind),
-          behavior: HitTestBehavior.translucent,
-          // Keep one anchored banner on content-bearing routes, including
-          // creative canvas and timeline. Menu-only, empty, legal, paywall
-          // and modal alert states remain excluded for ad quality. While an
-          // export or another long task runs, free users see the banner.
-          child: ListenableBuilder(
-            listenable: _adPlacementRefresh,
-            builder: (context, _) {
-              final route =
-                  appRouter.routerDelegate.currentConfiguration.uri.path;
-              final projects = context.watch<ProjectService>();
-              final community = context.watch<CommunityService>();
-              final hasLocalContent = switch (route) {
-                '/home' =>
-                  projects.projects.isNotEmpty ||
-                      projects.shared.isNotEmpty ||
-                      projects.trash.isNotEmpty,
-                '/shared' => projects.shared.isNotEmpty,
-                '/trash' => projects.trash.isNotEmpty,
-                '/community' => community.discoverableWorks.isNotEmpty,
-                _ when route.startsWith('/community/work/') =>
-                  community.byId(route.substring('/community/work/'.length)) !=
-                      null,
-                _ => true,
-              };
-              return AdPersistentRootFrame(
-                coinPlacementKey: coinAdBenefitForRoute(route),
-                route: route,
-                allowBanner: topBannerAllowed(
-                  path: route,
-                  hasLocalContent: hasLocalContent,
-                  pageTaskRunning:
-                      adModalVisibilityObserver.pageTaskRunning.value,
-                  // A popup route leaves only an alert/confirmation visible;
-                  // a processing popup keeps the banner.
-                  popupHidesBanner: adModalVisibilityObserver.hidesBanner.value,
-                  releaseBuild: kReleaseMode,
-                ),
-                // 知らせ（SnackBar）の出し先は、画面とプレビューを包むこの
-                // 1つだけ（5秒以内に、少しずつ薄くなって消える）。通知を
-                // 受けたときに使うキーもここへ渡す。
-                child: AppToastMessenger(
-                  key: PushNotificationService.scaffoldMessengerKey,
-                  // 背景の保存の失敗は、どの画面にいてもここで知らせる。
-                  child: SaveFailureNotice(
-                    child: Stack(
-                      children: [
-                        child!,
-                        CommunityFloatingPreview(
-                          obscured:
-                              adModalVisibilityObserver.isModalVisible.value,
-                        ),
-                      ],
+      builder: (context, child) => PointerBackAndEscape(
+        // マウスの戻るボタンはどの画面でも戻る。Escは、Escへ別の意味を
+        // 持たせている画面（ホーム・広場・キャンバス・タイムライン・
+        // 制作画面・ヘルプ・ショートカット設定）とダイアログ表示中を
+        // 除いて戻る。
+        canEscapeBack: () {
+          if (adModalVisibilityObserver.isModalVisible.value) return false;
+          final route = appRouter.routerDelegate.currentConfiguration.uri.path;
+          const excludedExact = {
+            '/',
+            '/home',
+            '/shared',
+            '/trash',
+            '/community',
+            '/help',
+            '/settings/shortcuts',
+          };
+          if (excludedExact.contains(route)) return false;
+          const excludedPrefixes = ['/canvas/', '/timeline/', '/making/'];
+          return !excludedPrefixes.any(route.startsWith);
+        },
+        routeListenable: appRouter.routerDelegate,
+        onBack: () {
+          appRouter.routerDelegate.navigatorKey.currentState?.maybePop();
+        },
+        child: AppChipTheme(
+          child: Listener(
+            onPointerDown: (e) =>
+                context.read<SettingsService>().notifyPointerDeviceSeen(e.kind),
+            onPointerHover: (e) =>
+                context.read<SettingsService>().notifyPointerDeviceSeen(e.kind),
+            behavior: HitTestBehavior.translucent,
+            // Keep one anchored banner on content-bearing routes, including
+            // creative canvas and timeline. Menu-only, empty, legal, paywall
+            // and modal alert states remain excluded for ad quality. While an
+            // export or another long task runs, free users see the banner.
+            child: ListenableBuilder(
+              listenable: _adPlacementRefresh,
+              builder: (context, _) {
+                final route =
+                    appRouter.routerDelegate.currentConfiguration.uri.path;
+                final projects = context.watch<ProjectService>();
+                final community = context.watch<CommunityService>();
+                final hasLocalContent = switch (route) {
+                  '/home' =>
+                    projects.projects.isNotEmpty ||
+                        projects.shared.isNotEmpty ||
+                        projects.trash.isNotEmpty,
+                  '/shared' => projects.shared.isNotEmpty,
+                  '/trash' => projects.trash.isNotEmpty,
+                  '/community' => community.discoverableWorks.isNotEmpty,
+                  _ when route.startsWith('/community/work/') =>
+                    community.byId(
+                          route.substring('/community/work/'.length),
+                        ) !=
+                        null,
+                  _ => true,
+                };
+                return AdPersistentRootFrame(
+                  coinPlacementKey: coinAdBenefitForRoute(route),
+                  route: route,
+                  allowBanner: topBannerAllowed(
+                    path: route,
+                    hasLocalContent: hasLocalContent,
+                    pageTaskRunning:
+                        adModalVisibilityObserver.pageTaskRunning.value,
+                    // A popup route leaves only an alert/confirmation visible;
+                    // a processing popup keeps the banner.
+                    popupHidesBanner:
+                        adModalVisibilityObserver.hidesBanner.value,
+                    releaseBuild: kReleaseMode,
+                  ),
+                  // 知らせ（SnackBar）の出し先は、画面とプレビューを包むこの
+                  // 1つだけ（5秒以内に、少しずつ薄くなって消える）。通知を
+                  // 受けたときに使うキーもここへ渡す。
+                  child: AppToastMessenger(
+                    key: PushNotificationService.scaffoldMessengerKey,
+                    // 背景の保存の失敗は、どの画面にいてもここで知らせる。
+                    child: SaveFailureNotice(
+                      child: Stack(
+                        children: [
+                          child!,
+                          CommunityFloatingPreview(
+                            obscured:
+                                adModalVisibilityObserver.isModalVisible.value,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
         ),
       ),

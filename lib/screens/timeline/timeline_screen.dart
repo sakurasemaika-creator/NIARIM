@@ -6,7 +6,11 @@ import 'package:flutter/gestures.dart'
         DragStartBehavior,
         GestureBinding,
         PointerScrollEvent,
-        PointerSignalEvent;
+        PointerDeviceKind,
+        PointerSignalEvent,
+        kMiddleMouseButton,
+        kPrimaryMouseButton,
+        kSecondaryMouseButton;
 
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -152,6 +156,7 @@ import '../../widgets/icon_notice.dart';
 import '../../widgets/menu_surface.dart';
 import '../../widgets/drag_handle_bar.dart';
 import '../../utils/scene_label.dart';
+import '../../widgets/horizontal_wheel_scroll.dart';
 
 // タイムライントラッククリップ
 enum _ClipTrackType { audio, video, image, text }
@@ -658,7 +663,20 @@ class _TimelineScreenState extends State<TimelineScreen> {
   double? _timelinePinchStartDistance;
   double? _timelinePinchStartScale;
 
+  // 中ボタン・右ボタンのドラッグでタイムラインを移動する（モニター操作）。
+  // 動かさずに離した右クリックは、タイムスタンプ等のメニューがそのまま
+  // 受け取る（タップ判定は移動で取り消される）。
+  int? _timelinePanPointer;
+  Offset? _timelinePanLast;
+
   void _onTimelinePinchPointerDown(PointerDownEvent e) {
+    if (e.kind == PointerDeviceKind.mouse &&
+        e.buttons & kPrimaryMouseButton == 0 &&
+        e.buttons & (kMiddleMouseButton | kSecondaryMouseButton) != 0) {
+      _timelinePanPointer = e.pointer;
+      _timelinePanLast = e.position;
+      return;
+    }
     _timelinePinchPointers[e.pointer] = e.position;
     if (_timelinePinchPointers.length == 2) {
       final pts = _timelinePinchPointers.values.toList();
@@ -668,6 +686,16 @@ class _TimelineScreenState extends State<TimelineScreen> {
   }
 
   void _onTimelinePinchPointerMove(PointerMoveEvent e) {
+    if (e.pointer == _timelinePanPointer) {
+      final last = _timelinePanLast;
+      _timelinePanLast = e.position;
+      if (last != null) {
+        final delta = e.position - last;
+        _panTimelineBy(_frameScrollCtrl, -delta.dx);
+        _panTimelineBy(_timelineTracksVerticalScrollCtrl, -delta.dy);
+      }
+      return;
+    }
     if (_timelineDragStartX != null) return;
     if (!_timelinePinchPointers.containsKey(e.pointer)) return;
     _timelinePinchPointers[e.pointer] = e.position;
@@ -685,7 +713,21 @@ class _TimelineScreenState extends State<TimelineScreen> {
     }
   }
 
+  void _panTimelineBy(ScrollController controller, double delta) {
+    if (delta == 0) return;
+    final position = controller.positions.singleOrNull;
+    if (position == null || !position.hasContentDimensions) return;
+    final next = (position.pixels + delta)
+        .clamp(position.minScrollExtent, position.maxScrollExtent)
+        .toDouble();
+    if (next != position.pixels) position.jumpTo(next);
+  }
+
   void _onTimelinePinchPointerUp(PointerEvent e) {
+    if (e.pointer == _timelinePanPointer) {
+      _timelinePanPointer = null;
+      _timelinePanLast = null;
+    }
     _timelinePinchPointers.remove(e.pointer);
     if (_timelinePinchPointers.length < 2) {
       _timelinePinchStartDistance = null;
@@ -2447,7 +2489,12 @@ class _TimelineScreenState extends State<TimelineScreen> {
       onPointerUp: _onTimelinePinchPointerUp,
       onPointerCancel: _onTimelinePinchPointerUp,
       onPointerSignal: _onTimelinePointerSignal,
-      child: _buildFrameList(),
+      // フレーム一覧・トラック行の通常ホイールは縦スクロール等の
+      // タイムライン専用の意味を持つため、横帯ホイール変換を止める。
+      child: HorizontalWheelScrollScope(
+        enabled: false,
+        child: _buildFrameList(),
+      ),
     ),
   ];
 
@@ -2480,43 +2527,46 @@ class _TimelineScreenState extends State<TimelineScreen> {
             controller: _timelineTracksVerticalScrollCtrl,
             child: Listener(
               onPointerSignal: _onTimelinePointerSignal,
-              child: Column(
-                children: [
-                  _buildCommonLayerTrack(),
-                  // 並びは既定の重なり順（テキストが手前、
-                  // フレームのイラスト、画像、動画）と同じ。
-                  _buildMaterialTrackGroup(
-                    type: TimelineRowKind.text,
-                    icon: Icons.text_fields,
-                    defaultLabel: l10n.timelineMaterialText,
-                    allClips: _textClips,
-                    addColor: _textClipColor,
-                  ),
-                  _buildMaterialTrackGroup(
-                    type: TimelineRowKind.image,
-                    icon: Icons.image,
-                    defaultLabel: l10n.projectListMaterialImage,
-                    allClips: _imageClips,
-                    addColor: ThemeService.activeColorScheme.secondary,
-                  ),
-                  _buildMaterialTrackGroup(
-                    type: TimelineRowKind.video,
-                    icon: Icons.videocam,
-                    defaultLabel: l10n.projectListMaterialVideo,
-                    allClips: _videoClips,
-                    addColor: ThemeService.activeColorScheme.primary,
-                  ),
-                  _buildMaterialTrackGroup(
-                    type: TimelineRowKind.audio,
-                    icon: Icons.audiotrack,
-                    defaultLabel: l10n.projectListMaterialAudio,
-                    allClips: _audioClips,
-                    addColor: ThemeService.activeColorScheme.tertiary,
-                  ),
-                  _buildCameraTrack(),
-                  _buildEffectFilterTrack(),
-                  _buildEndCardTrack(),
-                ],
+              child: HorizontalWheelScrollScope(
+                enabled: false,
+                child: Column(
+                  children: [
+                    _buildCommonLayerTrack(),
+                    // 並びは既定の重なり順（テキストが手前、
+                    // フレームのイラスト、画像、動画）と同じ。
+                    _buildMaterialTrackGroup(
+                      type: TimelineRowKind.text,
+                      icon: Icons.text_fields,
+                      defaultLabel: l10n.timelineMaterialText,
+                      allClips: _textClips,
+                      addColor: _textClipColor,
+                    ),
+                    _buildMaterialTrackGroup(
+                      type: TimelineRowKind.image,
+                      icon: Icons.image,
+                      defaultLabel: l10n.projectListMaterialImage,
+                      allClips: _imageClips,
+                      addColor: ThemeService.activeColorScheme.secondary,
+                    ),
+                    _buildMaterialTrackGroup(
+                      type: TimelineRowKind.video,
+                      icon: Icons.videocam,
+                      defaultLabel: l10n.projectListMaterialVideo,
+                      allClips: _videoClips,
+                      addColor: ThemeService.activeColorScheme.primary,
+                    ),
+                    _buildMaterialTrackGroup(
+                      type: TimelineRowKind.audio,
+                      icon: Icons.audiotrack,
+                      defaultLabel: l10n.projectListMaterialAudio,
+                      allClips: _audioClips,
+                      addColor: ThemeService.activeColorScheme.tertiary,
+                    ),
+                    _buildCameraTrack(),
+                    _buildEffectFilterTrack(),
+                    _buildEndCardTrack(),
+                  ],
+                ),
               ),
             ),
           ),

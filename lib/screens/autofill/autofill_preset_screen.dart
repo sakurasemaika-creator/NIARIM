@@ -55,6 +55,7 @@ import '../../widgets/menu_action_label.dart';
 import '../../widgets/menu_card.dart';
 import '../../utils/file_failure_reason.dart';
 import '../../widgets/icon_notice.dart';
+import '../../widgets/secondary_click_menu.dart';
 
 /// [taken]と重ならない複製の名前を付け、[taken]に加える（まとめて複製する
 /// ときに、同じ名前の複製を並べない）。
@@ -1156,63 +1157,66 @@ class _PresetCard extends StatelessWidget {
       ],
     );
     const corner = Radius.circular(GroupedSheet.radius);
-    return MenuSurface(
-      child: Material(
-        color: isSelected
-            ? Theme.of(
-                context,
-              ).colorScheme.primaryContainer.withValues(alpha: 0.4)
-            : Colors.transparent,
-        borderRadius: BorderRadius.vertical(
-          top: isFirst ? corner : Radius.zero,
-          bottom: isLast ? corner : Radius.zero,
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final stacked =
-                !isSelectionMode &&
-                constraints.maxWidth <
-                    MediaQuery.textScalerOf(context).scale(16) * 14;
-            final row = ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 14),
-              onLongPress: onLongPress,
-              leading: isSelectionMode
-                  ? Icon(
-                      isSelected ? Icons.check_circle : Icons.circle_outlined,
-                      color: isSelected ? AccentTextTheme.of(context) : null,
-                    )
-                  : stacked
-                  ? null
-                  : thumbnail,
-              // 名前の最後の語を1字だけ次の行へ落とさない（「下塗 / り」）。
-              title: messageText(
-                preset.displayName(l10n),
-                keepLineStarts: true,
-                keepLastPhrase: true,
-              ),
-              subtitle: messageText(
-                l10n.autofillPresetPartsCount(preset.parts.length),
-                style: const TextStyle(fontSize: 13),
-              ),
-              trailing: isSelectionMode || stacked ? null : actions,
-              onTap: onTap,
-            );
-            if (!stacked) return row;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                row,
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 0, 8, 8),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [thumbnail, actions],
-                  ),
+    return SecondaryClickMenu(
+      onNoMenu: onLongPress,
+      child: MenuSurface(
+        child: Material(
+          color: isSelected
+              ? Theme.of(
+                  context,
+                ).colorScheme.primaryContainer.withValues(alpha: 0.4)
+              : Colors.transparent,
+          borderRadius: BorderRadius.vertical(
+            top: isFirst ? corner : Radius.zero,
+            bottom: isLast ? corner : Radius.zero,
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final stacked =
+                  !isSelectionMode &&
+                  constraints.maxWidth <
+                      MediaQuery.textScalerOf(context).scale(16) * 14;
+              final row = ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+                onLongPress: onLongPress,
+                leading: isSelectionMode
+                    ? Icon(
+                        isSelected ? Icons.check_circle : Icons.circle_outlined,
+                        color: isSelected ? AccentTextTheme.of(context) : null,
+                      )
+                    : stacked
+                    ? null
+                    : thumbnail,
+                // 名前の最後の語を1字だけ次の行へ落とさない（「下塗 / り」）。
+                title: messageText(
+                  preset.displayName(l10n),
+                  keepLineStarts: true,
+                  keepLastPhrase: true,
                 ),
-              ],
-            );
-          },
+                subtitle: messageText(
+                  l10n.autofillPresetPartsCount(preset.parts.length),
+                  style: const TextStyle(fontSize: 13),
+                ),
+                trailing: isSelectionMode || stacked ? null : actions,
+                onTap: onTap,
+              );
+              if (!stacked) return row;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  row,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 0, 8, 8),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [thumbnail, actions],
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
