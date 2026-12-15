@@ -17,6 +17,7 @@ on:
       - "test/shared_empty_folder_widget_test.dart"
       - "test/all_routes_screenshot_audit_test.dart"
       - "integration_test/all_routes_desktop_test.dart"
+      - "integration_test/all_operation_pairs_desktop_test.dart"
       - "integration_test/plaza_e2e_test.dart"
       - "integration_test/plaza_e2e_support.dart"
       - "test/helpers/**"
