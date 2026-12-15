@@ -80,30 +80,38 @@ Future<void> copyClipAndSeek(
   WidgetTester tester,
   String clipId,
   int targetFrame,
+) => copyClipsAndSeek(tester, [clipId], targetFrame);
+
+Future<void> copyClipsAndSeek(
+  WidgetTester tester,
+  List<String> clipIds,
+  int targetFrame,
 ) async {
   await tester.tap(find.byKey(const Key('timelineSelectionMenu')));
   await pumpRealAsync(tester, const Duration(milliseconds: 300));
   await tester.tap(find.text('素材クリップ').last);
   await pumpRealAsync(tester, const Duration(milliseconds: 300));
 
-  // The frame strip and the track area scroll together; the clip is only
-  // built once its frames are on screen, so scroll until it exists.
+  // The frame strip and track area scroll together. Scroll until each clip
+  // exists, then tap its center so two or more clips remain selected at once.
   final stripCenter = tester.getCenter(
     find.byKey(const ValueKey('timelineFrameCell0')),
   );
-  final clipFinder = find.byKey(
-    ValueKey('timelineClip-$clipId'),
-    skipOffstage: false,
-  );
-  for (var i = 0; i < 8 && clipFinder.evaluate().isEmpty; i++) {
-    await tester.dragFrom(stripCenter, const Offset(-400, 0));
+  for (final clipId in clipIds) {
+    final clipFinder = find.byKey(
+      ValueKey('timelineClip-$clipId'),
+      skipOffstage: false,
+    );
+    for (var i = 0; i < 8 && clipFinder.evaluate().isEmpty; i++) {
+      await tester.dragFrom(stripCenter, const Offset(-400, 0));
+      await tester.pump();
+    }
+    await tester.ensureVisible(clipFinder);
     await tester.pump();
+    final clip = find.byKey(ValueKey('timelineClip-$clipId'));
+    await tester.tapAt(tester.getCenter(clip));
+    await pumpRealAsync(tester, const Duration(milliseconds: 250));
   }
-  await tester.ensureVisible(clipFinder);
-  await tester.pump();
-  final clip = find.byKey(ValueKey('timelineClip-$clipId'));
-  await tester.tapAt(tester.getTopLeft(clip) + const Offset(20, 20));
-  await pumpRealAsync(tester, const Duration(milliseconds: 300));
   await tester.tap(find.byTooltip('コピー'));
   await pumpRealAsync(tester, const Duration(milliseconds: 300));
 
@@ -155,6 +163,54 @@ void main() {
       expect(pending, isA<MissingPluginException>());
     }
   });
+
+  testWidgets(
+    'pasting multiple clips near the scene end preserves their spacing',
+    (tester) async {
+      final (:ps, :projectId, :sceneId) = await openTimelineWithAudio(tester, [
+        const AudioClip(
+          id: 'a',
+          label: 'A',
+          startFrame: 1,
+          lengthFrames: 4,
+          volume: 1,
+        ),
+        const AudioClip(
+          id: 'b',
+          label: 'B',
+          startFrame: 8,
+          lengthFrames: 4,
+          volume: 1,
+        ),
+      ]);
+      await copyClipsAndSeek(tester, ['a', 'b'], 27);
+
+      await tester.tap(find.byKey(const Key('timelinePasteButton')));
+      await pumpRealAsync(tester, const Duration(milliseconds: 500));
+      expect(find.byType(AlertDialog), findsNothing);
+
+      final clips = ps.audioClipsOf(projectId, sceneId);
+      expect(clips, hasLength(4));
+      final pasted = clips.where((c) => c.id != 'a' && c.id != 'b').toList()
+        ..sort((a, b) => a.startFrame.compareTo(b.startFrame));
+      expect(pasted.map((c) => c.startFrame), [19, 26]);
+      expect(pasted.map((c) => c.trackRow), [0, 0]);
+      expect(
+        pasted.last.startFrame + pasted.last.lengthFrames,
+        lessThanOrEqualTo(30),
+      );
+      expect(
+        pasted[1].startFrame - pasted[0].startFrame,
+        7,
+        reason: 'pasted clips keep the spacing of their source clips',
+      );
+
+      Object? pending;
+      while ((pending = tester.takeException()) != null) {
+        expect(pending, isA<MissingPluginException>());
+      }
+    },
+  );
 
   testWidgets(
     'pasting after a conflicting clip near the end uses a free row inside '

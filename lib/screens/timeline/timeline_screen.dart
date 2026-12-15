@@ -10948,14 +10948,16 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final anchor = copied
         .map((c) => c.startFrame)
         .reduce((a, b) => a < b ? a : b);
-    // 貼り付け先はシーンの中へ収める（複製と同じ）。以前は開始位置だけを
-    // 0以上に抑え、末尾を越える分はそのまま保存していた。
+    // クリップ群全体を一つのまとまりとしてシーン内へ収める。クリップごとに
+    // 個別に丸めると、末尾で相対位置がつぶれて重なるため、最も後ろのクリップ
+    // の終端から全体の長さを求め、貼り付け位置を一括で左へ寄せる。
+    final batchLength = copied
+        .map((c) => c.startFrame - anchor + c.lengthFrames)
+        .reduce((a, b) => a > b ? a : b);
+    final maxAnchor = (_totalFrames - batchLength).clamp(0, 1 << 30);
+    final pasteAnchor = _currentFrame.clamp(0, maxAnchor);
     final targets = <String, int>{
-      for (final c in copied)
-        c.id: (_currentFrame + (c.startFrame - anchor)).clamp(
-          0,
-          (_totalFrames - c.lengthFrames).clamp(0, 1 << 30),
-        ),
+      for (final c in copied) c.id: pasteAnchor + (c.startFrame - anchor),
     };
 
     // 貼り付け先が既存クリップと重なっていないか判定する（切り取った
@@ -10990,24 +10992,21 @@ class _TimelineScreenState extends State<TimelineScreen> {
       widget.projectId,
       'Paste clips',
       () {
-        int? beforeShift, afterShift;
+        var batchAnchor = pasteAnchor;
         final newRowForClipId = <String, int>{};
         if (strategy == 'before') {
           final earliestConflictStart = conflicts
               .map((c) => c.start)
               .reduce((a, b) => a < b ? a : b);
-          final batchMaxEnd = copied
-              .map((c) => targets[c.id]! + c.lengthFrames)
-              .reduce((a, b) => a > b ? a : b);
-          beforeShift = earliestConflictStart - batchMaxEnd;
+          batchAnchor = (earliestConflictStart - batchLength).clamp(
+            0,
+            maxAnchor,
+          );
         } else if (strategy == 'after') {
           final latestConflictEnd = conflicts
               .map((c) => c.end)
               .reduce((a, b) => a > b ? a : b);
-          final batchMinStart = copied
-              .map((c) => targets[c.id]!)
-              .reduce((a, b) => a < b ? a : b);
-          afterShift = latestConflictEnd - batchMinStart;
+          batchAnchor = latestConflictEnd.clamp(0, maxAnchor);
         } else if (strategy == 'newRow') {
           final ps = context.read<ProjectService>();
           final newRowsByType = <_ClipTrackType, int>{};
@@ -11040,31 +11039,24 @@ class _TimelineScreenState extends State<TimelineScreen> {
         }
         for (final copy in clipboard.clips) {
           final c = copy.clip;
-          var start = targets[c.id]!;
+          // 全クリップに同じアンカー移動量を適用し、コピー元の間隔を保つ。
+          final start = batchAnchor + (c.startFrame - anchor);
           int? overrideRow;
-          if (strategy == 'before' && beforeShift != null) {
-            start = (start + beforeShift).clamp(0, 1 << 30);
-          } else if (strategy == 'after' && afterShift != null) {
-            start = (start + afterShift).clamp(0, 1 << 30);
-          } else if (strategy == 'newRow' &&
+          if (strategy == 'newRow' &&
               conflictingClipIds.contains(c.id)) {
             overrideRow = newRowForClipId[c.id];
           }
-          // 「後ろに配置」などで末尾を越えた分は、複製と同じくシーンの中へ
-          // 収める。収めた位置が同じ行の既存クリップと重なる場合は、空き行へ
-          // 移す。
-          final maxStart = (_totalFrames - c.lengthFrames).clamp(0, 1 << 30);
-          final fitted = start.clamp(0, maxStart);
-          if (fitted != start &&
-              _rowTaken(
-                c.trackType,
-                overrideRow ?? c.trackRow,
-                fitted,
-                c.lengthFrames,
-              )) {
-            overrideRow = _freeRowFor(c.trackType, fitted, c.lengthFrames);
+          // before/after の移動がシーン端で制限された場合も、既存クリップと
+          // 重なるものは個別に空き行へ移し、素材同士の相対位置は変えない。
+          if (_rowTaken(
+            c.trackType,
+            overrideRow ?? c.trackRow,
+            start,
+            c.lengthFrames,
+          )) {
+            overrideRow = _freeRowFor(c.trackType, start, c.lengthFrames);
           }
-          _pasteCopy(copy, fitted, overrideTrackRow: overrideRow);
+          _pasteCopy(copy, start, overrideTrackRow: overrideRow);
         }
       },
     );
