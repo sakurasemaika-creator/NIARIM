@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 
 import '../../../config/signal_colors.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../l10n/brush_extra_localizations.dart';
 import '../../../l10n/creative_preset_labels.dart';
 import '../../../models/brush.dart';
 import '../../../models/brush_random_settings.dart';

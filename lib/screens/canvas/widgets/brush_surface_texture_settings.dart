@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../l10n/brush_extra_localizations.dart';
 import '../../../models/brush.dart';
 import '../../../widgets/labeled_slider.dart';
 

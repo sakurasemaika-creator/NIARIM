@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +8,8 @@ import 'package:niarim/engine/tile_manager.dart';
 import 'package:niarim/models/brush.dart';
 import 'package:niarim/models/brush_dynamics_settings.dart';
 import 'package:niarim/models/brush_presets_extension.dart';
+import 'package:niarim/l10n/app_localizations.dart';
+import 'package:niarim/l10n/brush_extra_localizations.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -111,6 +114,22 @@ void main() {
     expect(pixel(b, 100, 55)[3], greaterThan(0));
   });
 
+
+  test('tilt response maps the full radian range onto 0-100 percent', () {
+    final responsive = brush().copyWith(
+      size: 20,
+      dynamicsSettings: const BrushDynamicsSettings(tiltSizeStrength: 100),
+    );
+    final engine = engineFor(responsive);
+    engine.beginStroke(
+      const StrokePoint(x: 64, y: 64, tiltX: math.pi / 4),
+      'layer',
+    );
+    engine.endStroke();
+    // 45 degrees is half of Flutter's 0..90 degree tilt range: size 30.
+    expect(pixel(engine, 78, 64)[3], greaterThan(0));
+    expect(pixel(engine, 80, 64)[3], 0);
+  });
 
   test('lateral repeat rasterizes symmetric normal-space columns', () {
     final engine = engineFor(brush(lateral: true, count: 3, lateralSpacing: 1));

@@ -199,6 +199,7 @@ void main() {
       customImagePath: null,
       customImagePaths: paths,
       customImageSelectionMode: BrushImageSelectionMode.sequential,
+      dualBrushPath: paths[1],
       surfaceTexturePath: paths.first,
       surfaceTextureStrength: 63,
       surfaceTextureScale: 2.5,
@@ -218,6 +219,7 @@ void main() {
 
     final imported = await service.importBrushFile(bundle.path);
     expect(imported.customImagePaths.length, paths.length);
+    expect(imported.dualBrushPath, imported.customImagePaths[1]);
     expect(
       imported.customImageSelectionMode,
       BrushImageSelectionMode.sequential,

@@ -206,6 +206,7 @@ void main() {
         strokeDecay: false,
         customImagePaths: paths,
         customImageSelectionMode: BrushImageSelectionMode.random,
+        dualBrushPath: paths[3],
       ),
     );
     final baseData = utf8.encode(jsonEncode({'appVersion': '1.0.0'}));
@@ -242,6 +243,8 @@ void main() {
       'CreativeAssets/Brushes/0/003.png',
       'CreativeAssets/Brushes/0/004.png',
     ]);
+    expect(brushJson['embeddedBrushImageIndexes'], [0, 1, 2, 3, 4]);
+    expect(brushJson['embeddedDualBrushImageIndex'], 3);
   });
 
   test('niatra restores independent brush surface texture images', () async {
@@ -355,7 +358,10 @@ void main() {
           'customImagePath': null,
           'customImagePaths': <String>[],
           'customImageSelectionMode': 'random',
+          'dualBrushPath': '/old/device/brush/variant_3.png',
           'embeddedImagePaths': embedded,
+          'embeddedBrushImageIndexes': [0, 1, 2, 3, 4],
+          'embeddedDualBrushImageIndex': 3,
         },
       ],
     };
@@ -372,6 +378,7 @@ void main() {
     final restored = brushService.brushes.last;
     expect(restored.customImageSelectionMode, BrushImageSelectionMode.random);
     expect(restored.customImagePaths, hasLength(5));
+    expect(restored.dualBrushPath, restored.customImagePaths[3]);
     for (var i = 0; i < restored.customImagePaths.length; i++) {
       final file = File(restored.customImagePaths[i]);
       expect(await file.exists(), isTrue);

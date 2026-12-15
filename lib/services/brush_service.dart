@@ -2182,6 +2182,11 @@ class BrushService extends ChangeNotifier {
     final imageFiles = variantFiles.isNotEmpty
         ? variantFiles
         : <ArchiveFile>[?legacyImageFile];
+    final originalImagePaths = imported.resolvedCustomImagePaths;
+    final dualBrushSourceIndex = imported.dualBrushPath == null
+        ? -1
+        : originalImagePaths.indexOf(imported.dualBrushPath);
+    final restoredImagePathsBySourceIndex = <int, String>{};
     final newImagePaths = <String>[];
     if (imageFiles.isNotEmpty) {
       final dir = imagesDirectory == null
@@ -2193,13 +2198,15 @@ class BrushService extends ChangeNotifier {
         final suffix = imageFiles.length == 1
             ? ''
             : '_${index.toString().padLeft(3, '0')}';
-        newImagePaths.add(
-          await restoreCreativeImage(
-            imageFile.content as List<int>,
-            '${dir.path}/$id$suffix',
-            ext,
-          ),
+        final imageName = imageFile.name.split('/').last;
+        final sourceIndex = int.tryParse(imageName.split('.').first) ?? index;
+        final restoredPath = await restoreCreativeImage(
+          imageFile.content as List<int>,
+          '${dir.path}/$id$suffix',
+          ext,
         );
+        newImagePaths.add(restoredPath);
+        restoredImagePathsBySourceIndex[sourceIndex] = restoredPath;
       }
     }
     String? restoredSurfacePath;
@@ -2223,6 +2230,9 @@ class BrushService extends ChangeNotifier {
           ? newImagePaths.first
           : null
       ..['customImagePaths'] = newImagePaths
+      ..['dualBrushPath'] = dualBrushSourceIndex >= 0
+          ? restoredImagePathsBySourceIndex[dualBrushSourceIndex]
+          : null
       ..['surfaceTexturePath'] = restoredSurfacePath;
     final brush = await prepareBrushTip(Brush.fromJson(restoredJson));
     addBrush(brush);
