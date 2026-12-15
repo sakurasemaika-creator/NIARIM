@@ -777,9 +777,9 @@ Uint8List applyValueFilter(
       var chromaScale = 1.0;
       for (final delta in [dr, dg, db]) {
         if (delta > 1e-12) {
-          chromaScale = math.min(chromaScale, (1 - targetY) / delta);
+          chromaScale = math.min(chromaScale, (1 - targetY) / delta).toDouble();
         } else if (delta < -1e-12) {
-          chromaScale = math.min(chromaScale, targetY / -delta);
+          chromaScale = math.min(chromaScale, targetY / -delta).toDouble();
         }
       }
       chromaScale = chromaScale.clamp(0.0, 1.0).toDouble();
