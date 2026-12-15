@@ -35,7 +35,7 @@ Offset snapCenteredBoundsToCanvasEdges(
   required double canvasHeight,
   required double tolerance,
 }) {
-  final quarterTurns = _axisAlignedQuarterTurns(rotation);
+  final quarterTurns = axisAlignedRulerQuarterTurns(rotation);
   if (quarterTurns == null) return center;
 
   final boundsWidth = quarterTurns.isOdd ? height : width;
