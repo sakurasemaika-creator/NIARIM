@@ -23,8 +23,8 @@ class BrushPressureCurve {
     final input = pressure.clamp(0.0, 1.0).toDouble();
     if (values.length != 5) return input;
     final position = input * 4;
-    final lower = position.floor().clamp(0, 4);
-    final upper = (lower + 1).clamp(0, 4);
+    final lower = position.floor().clamp(0, 4).toInt();
+    final upper = (lower + 1).clamp(0, 4).toInt();
     if (lower == upper) return values[lower].clamp(0.0, 1.0).toDouble();
     final fraction = position - lower;
     final a = values[lower].clamp(0.0, 1.0).toDouble();
