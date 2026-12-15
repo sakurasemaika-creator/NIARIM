@@ -28,3 +28,30 @@ String compositionGuideRotateTooltip(String localeName) =>
 
 String compositionGuideFlipTooltip(String localeName) =>
     _compositionLocale(localeName, const {'ja':'左右反転','en':'Flip horizontally','fr':'Retourner horizontalement','es':'Voltear horizontalmente','ko':'좌우 반전','zh':'水平翻转','zh_Hant':'水平翻轉'});
+
+/// 操作時に縦横比が固定されるかを、定規パネル内に短く表示する。
+String compositionGuideTransformHint(String localeName, RulerType type) {
+  final fixed = type == RulerType.goldenSpiral ||
+      type == RulerType.phiGrid ||
+      type == RulerType.goldenTriangles ||
+      type == RulerType.dynamicSymmetry;
+  return _compositionLocale(localeName, fixed
+      ? const {
+          'ja': '黄金比を固定。移動・回転・比率を保ったサイズ変更ができます。',
+          'en': 'Golden ratio locked. Move, rotate and resize without distortion.',
+          'fr': 'Rapport doré verrouillé. Déplacez, pivotez et redimensionnez sans déformation.',
+          'es': 'Proporción áurea bloqueada. Mueve, gira y cambia el tamaño sin deformar.',
+          'ko': '황금비 고정. 비율을 유지하며 이동, 회전, 크기 조절을 할 수 있습니다.',
+          'zh': '锁定黄金比例，可移动、旋转并等比例调整大小。',
+          'zh_Hant': '鎖定黃金比例，可移動、旋轉並等比例調整大小。',
+        }
+      : const {
+          'ja': '縦横比は自由。四隅を別々に動かして形を調整できます。',
+          'en': 'Free aspect ratio. Drag each corner to adjust width and height.',
+          'fr': 'Format libre. Faites glisser chaque coin pour ajuster largeur et hauteur.',
+          'es': 'Proporción libre. Arrastra cada esquina para ajustar ancho y alto.',
+          'ko': '비율 자유. 각 모서리를 드래그해 너비와 높이를 조절할 수 있습니다.',
+          'zh': '自由比例，可分别拖动四角调整宽高。',
+          'zh_Hant': '自由比例，可分別拖動四角調整寬高。',
+        });
+}
