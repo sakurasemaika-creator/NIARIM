@@ -1531,6 +1531,12 @@ class BrushService extends ChangeNotifier {
         json['customImagePath'] = local.customImagePath;
         json['customImagePaths'] = local.customImagePaths;
       }
+      if (local != null &&
+          definition == null &&
+          !await _hasSurfaceTextureFile(brush) &&
+          await _hasSurfaceTextureFile(local)) {
+        json['surfaceTexturePath'] = local.surfaceTexturePath;
+      }
       resolved.add(await prepareBrushTip(Brush.fromJson(json)));
     }
 
@@ -1538,6 +1544,7 @@ class BrushService extends ChangeNotifier {
     // 画像は置いた場所ではなく中身で比べる。
     final images = await TransferImageDigests.read([
       for (final b in [..._brushes, ...resolved]) ...b.resolvedCustomImagePaths,
+      for (final b in [..._brushes, ...resolved]) b.surfaceTexturePath,
     ]);
     Map<String, dynamic> withoutOrganization(Brush b) => b.toJson()
       ..remove('id')
@@ -1547,9 +1554,11 @@ class BrushService extends ChangeNotifier {
       ..remove('folderId')
       ..remove('customImagePath')
       ..remove('customImagePaths')
+      ..remove('surfaceTexturePath')
       ..['images'] = [
         for (final path in b.resolvedCustomImagePaths) images.of(path),
-      ];
+      ]
+      ..['surfaceTextureImage'] = images.of(b.surfaceTexturePath);
     final where = placed ?? <String, String>{};
     // 前の読み込みでもう1台の版を足した複製（足した後でこの端末で太さ・
     // 不透明度・名前を変えた複製を、この端末で作った自分の複製と取り違えずに
@@ -1640,6 +1649,22 @@ class BrushService extends ChangeNotifier {
         if (!exists) return false;
       }
       return true;
+    } on UnsupportedError {
+      return false;
+    } on FileSystemException {
+      return false;
+    }
+  }
+
+  /// Surface relief is a separate asset from the nib image.
+  static Future<bool> _hasSurfaceTextureFile(Brush brush) async {
+    final path = brush.surfaceTexturePath;
+    if (path == null || path.isEmpty) return false;
+    try {
+      if (path.startsWith('assets/')) {
+        return await readCreativeImageSource(path) != null;
+      }
+      return await File(path).exists();
     } on UnsupportedError {
       return false;
     } on FileSystemException {
