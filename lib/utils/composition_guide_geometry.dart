@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import '../models/ruler.dart';
+import 'ruler_canvas_edge_snap.dart';
 
 const double kGoldenRatio = 1.618033988749895;
 const double _minimumGuideSize = 64;
@@ -74,13 +75,23 @@ Map<String, Offset> compositionGuideHandlePositions(
 Ruler compositionGuideWithHandleAt(
   Ruler ruler,
   String handleId,
-  Offset canvasPosition,
-) {
+  Offset canvasPosition, {
+  double? canvasWidth,
+  double? canvasHeight,
+  double snapTolerance = 10,
+}) {
   final width = ruler.settings.guideWidth ?? 800;
   final height = ruler.settings.guideHeight ?? 500;
 
   if (handleId == 'move') {
-    return ruler.copyWith(position: canvasPosition);
+    final moved = ruler.copyWith(position: canvasPosition);
+    if (canvasWidth == null || canvasHeight == null) return moved;
+    return _snapCompositionGuideMove(
+      moved,
+      canvasWidth: canvasWidth,
+      canvasHeight: canvasHeight,
+      tolerance: snapTolerance,
+    );
   }
   if (handleId == 'rotate') {
     return ruler.copyWith(
@@ -134,9 +145,143 @@ Ruler compositionGuideWithHandleAt(
   final newCenter =
       ruler.position + _rotateGuideOffset(worldCenterLocal, ruler.rotation);
 
-  return ruler.copyWith(
+  final resized = ruler.copyWith(
     position: newCenter,
     settings: ruler.settings.copyWith(
+      guideWidth: newWidth,
+      guideHeight: newHeight,
+    ),
+  );
+  if (canvasWidth == null || canvasHeight == null) return resized;
+  return _snapCompositionGuideResize(
+    ruler,
+    resized,
+    handleId,
+    canvasWidth: canvasWidth,
+    canvasHeight: canvasHeight,
+    tolerance: snapTolerance,
+  );
+}
+
+Ruler _snapCompositionGuideMove(
+  Ruler ruler, {
+  required double canvasWidth,
+  required double canvasHeight,
+  required double tolerance,
+}) {
+  final width = ruler.settings.guideWidth ?? 800;
+  final height = ruler.settings.guideHeight ?? 500;
+  final position = snapCenteredBoundsToCanvasEdges(
+    ruler.position,
+    width: width,
+    height: height,
+    rotation: ruler.rotation,
+    canvasWidth: canvasWidth,
+    canvasHeight: canvasHeight,
+    tolerance: tolerance,
+  );
+  return ruler.copyWith(position: position);
+}
+
+Ruler _snapCompositionGuideResize(
+  Ruler before,
+  Ruler resized,
+  String handleId, {
+  required double canvasWidth,
+  required double canvasHeight,
+  required double tolerance,
+}) {
+  if (axisAlignedRulerQuarterTurns(before.rotation) == null) {
+    return resized;
+  }
+
+  final oppositeHandle = switch (handleId) {
+    'resizeTL' => 'resizeBR',
+    'resizeTR' => 'resizeBL',
+    'resizeBL' => 'resizeTR',
+    'resizeBR' => 'resizeTL',
+    _ => null,
+  };
+  if (oppositeHandle == null) return resized;
+
+  final beforeHandles = compositionGuideHandlePositions(before);
+  final resizedHandles = compositionGuideHandlePositions(resized);
+  final fixedCorner = beforeHandles[oppositeHandle]!;
+  final rawDraggedCorner = resizedHandles[handleId]!;
+  final snappedDraggedCorner = snapPointToCanvasEdges(
+    rawDraggedCorner,
+    canvasWidth: canvasWidth,
+    canvasHeight: canvasHeight,
+    tolerance: tolerance,
+  );
+  final snappedX = snappedDraggedCorner.dx != rawDraggedCorner.dx;
+  final snappedY = snappedDraggedCorner.dy != rawDraggedCorner.dy;
+  if (!snappedX && !snappedY) return resized;
+
+  Offset localDelta(Offset worldDelta) {
+    var local = _rotateGuideOffset(worldDelta, -before.rotation);
+    if (before.settings.flipHorizontal) {
+      local = Offset(-local.dx, local.dy);
+    }
+    return local;
+  }
+
+  final rawLocal = localDelta(rawDraggedCorner - fixedCorner);
+  final snappedLocal = localDelta(snappedDraggedCorner - fixedCorner);
+  var newWidth = snappedLocal.dx.abs();
+  var newHeight = snappedLocal.dy.abs();
+
+  if (compositionGuideLocksGoldenAspect(before.type)) {
+    final aspect = (before.settings.guideWidth ?? 800) /
+        (before.settings.guideHeight ?? 500);
+    final ratioMatches =
+        newHeight > 0 && ((newWidth / newHeight) - aspect).abs() / aspect < 0.015;
+
+    if (!ratioMatches) {
+      // With a golden-locked frame, only one page edge can normally be exact
+      // when the page itself is not golden. Keep the closest snapped edge and
+      // derive the other dimension from phi instead of breaking the ratio.
+      final quarterTurns = axisAlignedRulerQuarterTurns(before.rotation)!;
+      final worldXControlsWidth = quarterTurns.isEven;
+      final snapXDistance = snappedX
+          ? (snappedDraggedCorner.dx - rawDraggedCorner.dx).abs()
+          : double.infinity;
+      final snapYDistance = snappedY
+          ? (snappedDraggedCorner.dy - rawDraggedCorner.dy).abs()
+          : double.infinity;
+      final useWorldX = snapXDistance <= snapYDistance;
+      final controlsWidth = useWorldX
+          ? worldXControlsWidth
+          : !worldXControlsWidth;
+
+      if (controlsWidth) {
+        newHeight = newWidth / aspect;
+      } else {
+        newWidth = newHeight * aspect;
+      }
+    }
+  }
+
+  if (newWidth < _minimumGuideSize ||
+      newHeight < _minimumGuideSize ||
+      newWidth > _maximumGuideSize ||
+      newHeight > _maximumGuideSize) {
+    return resized;
+  }
+
+  final corner = handleId.substring(6);
+  final signX = corner[1] == 'R' ? 1.0 : -1.0;
+  final signY = corner[0] == 'B' ? 1.0 : -1.0;
+  final newDeltaLocal = Offset(signX * newWidth, signY * newHeight);
+  final worldDeltaLocal = before.settings.flipHorizontal
+      ? Offset(-newDeltaLocal.dx, newDeltaLocal.dy)
+      : newDeltaLocal;
+  final newCenter =
+      fixedCorner + _rotateGuideOffset(worldDeltaLocal / 2, before.rotation);
+
+  return resized.copyWith(
+    position: newCenter,
+    settings: resized.settings.copyWith(
       guideWidth: newWidth,
       guideHeight: newHeight,
     ),
