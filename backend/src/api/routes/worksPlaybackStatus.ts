@@ -75,8 +75,8 @@ export async function getPlaybackStatus(workId: string, event?: APIGatewayProxyE
   let answer: YoutubeStatusAnswer;
   let answerFetchedAt: string;
   try {
-    const cached = cachedYoutubeAnswer(work.youtubeVideoId, apiKey);
-    answer = await cached.answer;
+    const cached = await cachedYoutubeAnswer(work.youtubeVideoId, apiKey);
+    answer = cached.answer;
     answerFetchedAt = cached.fetchedAt;
     verdict = youtubeVerdict(work.youtubeVideoId, answer);
   } catch {
@@ -185,34 +185,36 @@ export const PLAYBACK_STATUS_CACHE_MS = 5 * 60_000;
 const MAX_CACHED_PLAYBACK_ANSWERS = 2_000;
 const answerCache = new Map<string, {
   expiresAtMs: number;
-  fetchedAt: string;
-  answer: Promise<YoutubeStatusAnswer>;
+  result: Promise<{ answer: YoutubeStatusAnswer; fetchedAt: string }>;
 }>();
 
-function cachedYoutubeAnswer(videoId: string, apiKey: string): {
+function cachedYoutubeAnswer(videoId: string, apiKey: string): Promise<{
+  answer: YoutubeStatusAnswer;
   fetchedAt: string;
-  answer: Promise<YoutubeStatusAnswer>;
-} {
+}> {
   const now = Date.now();
   const cached = answerCache.get(videoId);
   if (cached && cached.expiresAtMs > now && cached.expiresAtMs - now <= PLAYBACK_STATUS_CACHE_MS) {
-    return cached;
+    return cached.result;
   }
   answerCache.delete(videoId);
-  // Keep the observation time with the cached answer. A different Lambda may
-  // fetch and save a newer answer while this instance still has its cache.
-  const fetchedAt = new Date(now).toISOString();
-  const answer = askYoutube(videoId, apiKey);
-  const entry = { expiresAtMs: now + PLAYBACK_STATUS_CACHE_MS, fetchedAt, answer };
+  // Timestamp the completed observation and keep it with the cached answer.
+  // Another Lambda may fetch and save a newer answer while this instance still
+  // holds its five-minute cache.
+  const result = askYoutube(videoId, apiKey).then((answer) => ({
+    answer,
+    fetchedAt: new Date().toISOString(),
+  }));
+  const entry = { expiresAtMs: now + PLAYBACK_STATUS_CACHE_MS, result };
   answerCache.set(videoId, entry);
   if (answerCache.size > MAX_CACHED_PLAYBACK_ANSWERS) {
     const oldest = answerCache.keys().next().value;
     if (oldest !== undefined) answerCache.delete(oldest);
   }
-  answer.catch(() => {
+  result.catch(() => {
     if (answerCache.get(videoId) === entry) answerCache.delete(videoId);
   });
-  return entry;
+  return result;
 }
 /** Test support: forgets every cached YouTube answer. */
 export function clearPlaybackStatusCacheForTest(): void {
@@ -303,9 +305,9 @@ async function refreshCountsOnOpen(
   const removeParts: string[] = [];
   const values: Record<string, unknown> = {
     ":type": TABLE_ITEM_TYPE.Work,
-    ":observedAt": observedAt,
   };
   if (returned) {
+    values[":observedAt"] = observedAt;
     setParts.push("lastFetchedAt = :observedAt");
     const counts: [string, string, number | undefined, number | undefined][] = [
       ["viewCount", ":views", viewCount, work.viewCount],
