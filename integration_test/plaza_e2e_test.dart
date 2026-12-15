@@ -684,16 +684,24 @@ Future<void> _chooseNo(WidgetTester tester, Key declaration) async {
         tester.widget<RadioGroup<bool>>(group.first).groupValue == false;
   }
 
-  final radio = find.descendant(
-    of: no,
-    matching: find.byType(Radio<bool>),
+  final tile = no.first;
+  await tester.ensureVisible(tile);
+  final tileRect = tester.getRect(tile);
+  final direction = Directionality.of(tester.element(tile));
+  // RadioListTile handles taps on its entire InkWell, while the nested Radio
+  // itself is not independently hit-testable. Tap the actual leading radio
+  // area rather than the centre of the row (which lands on its label).
+  final radioCenter = Offset(
+    direction == TextDirection.rtl
+        ? tileRect.right - 24
+        : tileRect.left + 24,
+    tileRect.center.dy,
   );
-  final tappableRadio = radio.hitTestable();
-  if (tappableRadio.evaluate().isEmpty) {
-    throw TestFailure('$declaration: the visible No radio is not hit-testable');
+  if (no.hitTestable().evaluate().isEmpty) {
+    throw TestFailure('$declaration: the visible No row is not hit-testable');
   }
   for (var attempt = 0; attempt < 4 && !chosen(); attempt++) {
-    await _tap(tester, tappableRadio.first);
+    await tester.tapAt(radioCenter);
     await _settle(tester);
   }
   expect(chosen(), isTrue, reason: '$declaration: No');
