@@ -6343,6 +6343,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get timelineClipOverlapDialogBody =>
       'The paste target overlaps an existing clip. How would you like to place it?';
 
+  /// In en, this message translates to:
+  /// **'These clips do not fit within the target scene. Lengthen the scene before pasting them.'**
+  @override
+  String get timelineClipPasteTooLong =>
+      'These clips do not fit within the target scene. Lengthen the scene before pasting them.';
+
   @override
   String get timelineClipOverlapPlaceBefore => 'Place before';
 
