@@ -31,6 +31,7 @@ RANDOM_SEQUENCE_FILES = {
     "test/canvas_operation_pairs_test.dart": 26001,
     "test/timeline_operation_pairs_test.dart": 26002,
     "test/home_operation_pairs_test.dart": 26003,
+    "test/community_operation_pairs_test.dart": 26004,
 }
 EXTRA_FILES = {
     "test/canvas_operation_pairs_test.dart",

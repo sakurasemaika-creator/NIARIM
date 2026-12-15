@@ -20,8 +20,10 @@
 // 作品はバックエンドの無いときの見本（デバッグ・testだけで作られる）。
 // 何も指定しないと見張りの組（[_guardPairs]）だけを流す。全部の組は
 // PAIRS_ALL=1。PAIRS_A・PAIRS_B・PAIRS_ONLY（a>b,…）で絞れる。全部は
-// PAIRS_AでAを分けて流す（-j 1）。
+// PAIRS_AでAを分けて流す（-j 1）。複数操作の連続確認は PAIRS_SEQ=20、
+// PAIRS_SEQ_LEN=10、PAIRS_SEED=26004 で再現可能な乱数列を流す。
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -1586,6 +1588,55 @@ void main() {
     await settle(c, 4);
     expect(find.byType(CommunityScreen), findsOneWidget);
     return c;
+  }
+
+  final sequenceCount = int.tryParse(
+    Platform.environment['PAIRS_SEQ'] ?? '',
+  ) ?? 0;
+  if (sequenceCount > 0) {
+    final sequenceLength = int.tryParse(
+      Platform.environment['PAIRS_SEQ_LEN'] ?? '',
+    ) ?? 10;
+    final random = math.Random(
+      int.tryParse(Platform.environment['PAIRS_SEED'] ?? '') ?? 1,
+    );
+    for (var index = 0; index < sequenceCount; index++) {
+      final sequenceNumber = index + 1;
+      final sequence = [
+        for (var step = 0; step < sequenceLength; step++)
+          ops[random.nextInt(ops.length)],
+      ];
+      final sequenceName = sequence.map((op) => op.name).join(' > ');
+      testWidgets('random sequence $sequenceNumber: $sequenceName', (
+        tester,
+      ) async {
+        final c = await open(tester);
+        expectConsistent(c, 'at the start of random sequence $sequenceNumber');
+        for (var step = 0; step < sequence.length; step++) {
+          final op = sequence[step];
+          c.log.add('step ${step + 1}: ${op.name}');
+          await drive(c, op);
+          await settle(c, 2);
+          op.check?.call(c);
+          expectConsistent(
+            c,
+            'after step ${step + 1} (${op.name}) of random sequence $sequenceNumber',
+          );
+        }
+        c.log.add('probe');
+        await probe(c, 'after random sequence $sequenceNumber');
+        final e = tester.takeException();
+        if (e != null) c.problem('exception at the end: $e');
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(milliseconds: 100));
+        debugPrint(
+          'NOTES random sequence $sequenceNumber: ${c.log.join(' | ')}',
+        );
+        if (c.problems.isNotEmpty) {
+          fail('random sequence $sequenceNumber:\n${c.log.join('\n')}');
+        }
+      });
+    }
   }
 
   for (final a in ops) {
