@@ -16,6 +16,7 @@ import '../../../models/layer.dart';
 import '../../../models/smart_autofill.dart';
 import '../../../services/autofill_preset_service.dart';
 import '../../../services/project_service.dart';
+import '../../../widgets/menu_surface.dart';
 
 enum _Tool { part, background, divider, eraser }
 
@@ -480,30 +481,32 @@ class _SmartAutofillDialogState extends State<SmartAutofillDialog> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (_presets.length > 1)
-          DropdownButtonFormField<String>(
-            initialValue: _preset?.id,
-            decoration: InputDecoration(
-              labelText: l10n.smartAutofillPresetLabel,
-              isDense: true,
-            ),
-            items: [
-              for (final preset in _presets)
-                DropdownMenuItem(
-                  value: preset.id,
-                  child: Text(
-                    preset.displayName(l10n),
-                    overflow: TextOverflow.ellipsis,
+          MenuSurface(
+            child: DropdownButtonFormField<String>(
+              initialValue: _preset?.id,
+              decoration: InputDecoration(
+                labelText: l10n.smartAutofillPresetLabel,
+                isDense: true,
+              ),
+              items: [
+                for (final preset in _presets)
+                  DropdownMenuItem(
+                    value: preset.id,
+                    child: Text(
+                      preset.displayName(l10n),
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                ),
-            ],
-            onChanged: (id) {
-              setState(() {
-                _preset = _presets.where((p) => p.id == id).firstOrNull;
-                _selectedPartId = _preset?.parts.firstOrNull?.id;
-                _tool = _Tool.part;
-              });
-              _schedulePreview(immediate: true);
-            },
+              ],
+              onChanged: (id) {
+                setState(() {
+                  _preset = _presets.where((p) => p.id == id).firstOrNull;
+                  _selectedPartId = _preset?.parts.firstOrNull?.id;
+                  _tool = _Tool.part;
+                });
+                _schedulePreview(immediate: true);
+              },
+            ),
           ),
         const SizedBox(height: 10),
         Wrap(

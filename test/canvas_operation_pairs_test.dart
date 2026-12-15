@@ -2369,6 +2369,7 @@ void main() {
       'timeline',
       (c) async {
         c.notes['timeline.frame'] = c.area.currentFrame;
+        final backTooltip = c.l10n.timelineBackToCanvasTooltip;
         await c.tester.tap(find.byKey(const Key('canvasTimelineModeButton')));
         await settle(c, 10);
         if (find.byType(TimelineScreen).evaluate().isEmpty) {
@@ -2376,7 +2377,7 @@ void main() {
           return;
         }
         await c.tester.tap(
-          find.byTooltip(c.l10n.timelineBackToCanvasTooltip).first,
+          find.byTooltip(backTooltip).first,
         );
         await settle(c, 10);
       },

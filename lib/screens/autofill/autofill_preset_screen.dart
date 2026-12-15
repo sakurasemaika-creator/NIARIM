@@ -1380,7 +1380,12 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
                 ),
               ),
             _referenceSection(l10n),
-            Expanded(child: _partListBody()),
+            Expanded(
+              child: Material(
+                type: MaterialType.transparency,
+                child: _partListBody(),
+              ),
+            ),
           ],
         ),
       ),
@@ -1429,7 +1434,10 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
               ),
               onAreaRatios: _onReferenceAreaRatios,
             ),
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               OutlinedButton.icon(
                 key: const ValueKey('autofill-reference-load'),
@@ -1563,6 +1571,7 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
+          insetPadding: typingDialogInsetPadding(ctx),
           title: Text(
             part == null
                 ? l10n.autofillPartAddDialogTitle

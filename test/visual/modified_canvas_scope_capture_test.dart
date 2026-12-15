@@ -358,7 +358,7 @@ void main() {
         of: find.byType(ColorAdjustSheet),
         matching: find.byType(Slider),
       );
-      expect(sliders, findsNWidgets(3));
+      expect(sliders, findsNWidgets(4));
       await tester.drag(sliders.first, const Offset(65, 0));
       await shot('07_pc_color_adjust_live_change');
       final adjustedSaturation = tester.widget<Slider>(sliders.first).value;

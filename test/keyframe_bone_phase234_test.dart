@@ -131,7 +131,13 @@ void main() {
     });
 
     test('mesh warp bends vertices and respects the grid cap', () {
-      final warp = BoneMeshEngine().meshWarp(rig(mesh: true), 0, 'arm', 400, 400);
+      final warp = BoneMeshEngine().meshWarp(
+        rig(mesh: true),
+        0,
+        'arm',
+        400,
+        400,
+      );
       expect(warp, isNotNull);
       expect(warp!.positions.length, 7 * 7 * 2);
       expect(warp.indices.length, 6 * 6 * 6);

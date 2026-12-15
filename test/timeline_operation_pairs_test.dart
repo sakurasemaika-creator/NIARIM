@@ -1331,10 +1331,7 @@ void main() {
           await c.tester.tap(delete);
         } else {
           // A narrow panel folds its header actions into a menu.
-          await tapF(
-            c,
-            find.byKey(const ValueKey('materialPanelMoreActions')),
-          );
+          await tapF(c, find.byKey(const ValueKey('materialPanelMoreActions')));
           await tapF(c, find.text(c.l10n.commonDelete).last);
         }
         await settle(c, 3);

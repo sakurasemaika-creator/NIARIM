@@ -278,8 +278,7 @@ void main() {
       matching: find.byType(Switch),
     );
     if (makingSwitch.evaluate().isNotEmpty &&
-        c.tester.widget<Switch>(makingSwitch.first).value !=
-            p.makingEnabled) {
+        c.tester.widget<Switch>(makingSwitch.first).value != p.makingEnabled) {
       c.problem('$when: the making switch is not ${p.makingEnabled}');
     }
     // The frames.

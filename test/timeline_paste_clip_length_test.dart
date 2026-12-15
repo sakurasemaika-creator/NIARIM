@@ -172,6 +172,13 @@ Future<void> copyClipsAndSeek(
     reason: 'copy must register before seeking to the paste target',
   );
 
+  // The copy snackbar covers the frame strip at the bottom; dismiss it
+  // so the frame cell tap is not swallowed by the toast.
+  ScaffoldMessenger.of(
+    tester.element(find.byType(TimelineScreen)),
+  ).hideCurrentSnackBar();
+  await tester.pump(const Duration(milliseconds: 300));
+
   // Move the playhead to the paste target (the frame strip builds its
   // cells lazily, so scroll it until the cell exists).
   final cell = find.byKey(

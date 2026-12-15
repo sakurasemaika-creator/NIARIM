@@ -1625,8 +1625,7 @@ void main() {
       final enabled = iconButton.evaluate().isNotEmpty
           ? c.tester.widget<IconButton>(iconButton.first).onPressed != null
           : pcButton.evaluate().isNotEmpty &&
-                c.tester.widget<PcToolButton>(pcButton.first).onPressed !=
-                    null;
+                c.tester.widget<PcToolButton>(pcButton.first).onPressed != null;
       if (!enabled) return false;
       await c.tester.tap(f.first);
       await settle(c, 3);

@@ -610,8 +610,7 @@ void main() {
       final state = e.state;
       if (state is! ScrollableState) continue;
       final position = state.position;
-      if (position.axis != Axis.vertical ||
-          !position.hasContentDimensions) {
+      if (position.axis != Axis.vertical || !position.hasContentDimensions) {
         continue;
       }
       if (position.viewportDimension > best) {
