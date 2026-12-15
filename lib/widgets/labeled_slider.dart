@@ -383,14 +383,26 @@ class LabeledRangeSlider extends StatelessWidget {
           slider,
           // 3行目：開始と終了のつまみを1つずつ動かす［－］［＋］。開始は左端、
           // 終了は右端（終了の［＋］はスライダーの右端の下）。
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            children: [
-              _side(context, clamped, start: true),
-              _side(context, clamped, start: false),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) => Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              children: [
+                _side(
+                  context,
+                  clamped,
+                  start: true,
+                  availableWidth: constraints.maxWidth,
+                ),
+                _side(
+                  context,
+                  clamped,
+                  start: false,
+                  availableWidth: constraints.maxWidth,
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -406,7 +418,12 @@ class LabeledRangeSlider extends StatelessWidget {
   String _shown(double v) => sideText?.call(v) ?? '${v.round() + shownOffset}';
 
   /// 「開始 ［－］F3［＋］」のひとまとまり。
-  Widget _side(BuildContext context, RangeValues at, {required bool start}) {
+  Widget _side(
+    BuildContext context,
+    RangeValues at, {
+    required bool start,
+    required double availableWidth,
+  }) {
     final l10n = AppLocalizations.of(context)!;
     final name = start ? l10n.rangeSliderStartSide : l10n.rangeSliderEndSide;
     final step = _step;
@@ -445,6 +462,16 @@ class LabeledRangeSlider extends StatelessWidget {
         math.max(widthOf(_shown(min)), widthOf(_shown(max))) +
         EditableRangeValue.pencilRoom +
         8;
+    // A narrow pane in a long language (320px, Spanish, larger text) can
+    // leave less than one side's natural width: give up the two 4px gaps
+    // first, then let the name shrink (it ellipsises) rather than overflow
+    // the row and cut the [+] button off.
+    final fixedWidth = SteppedSlider.buttonExtent * 2 + valueWidth;
+    final gap = nameWidth + fixedWidth + 8 <= availableWidth ? 4.0 : 0.0;
+    final shownNameWidth = math.max(
+      0.0,
+      math.min(nameWidth, availableWidth - fixedWidth - gap * 2),
+    );
 
     void move(double to) {
       final snapped = min + ((to - min) / step).round() * step;
@@ -490,12 +517,18 @@ class LabeledRangeSlider extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         // 名前の始まりは1行目の項目名にそろえる。
-        const SizedBox(width: 4),
+        SizedBox(width: gap),
         SizedBox(
-          width: nameWidth,
-          child: Text(name, style: style, maxLines: 1, softWrap: false),
+          width: shownNameWidth,
+          child: Text(
+            name,
+            style: style,
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
-        const SizedBox(width: 4),
+        SizedBox(width: gap),
         button(minus: true),
         SizedBox(
           width: valueWidth,

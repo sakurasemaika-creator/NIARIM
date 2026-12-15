@@ -55,6 +55,7 @@ import 'package:niarim/services/project_service.dart';
 import 'package:niarim/services/save_tree_service.dart';
 import 'package:niarim/services/settings_service.dart';
 import 'package:niarim/widgets/labeled_slider.dart';
+import 'package:niarim/widgets/pc_workspace.dart';
 import 'package:niarim/widgets/progress_dialog.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -570,10 +571,14 @@ void main() {
     var width = project.exportWidth;
     var height = project.exportHeight;
     int even(double v) => (v / 2).round() * 2 < 2 ? 2 : (v / 2).round() * 2;
+    // Only MP4 needs even sides; a GIF and the frame sequence keep the
+    // exact share (96x54 at half is 48x27, not 48x28).
+    int side(double v) =>
+        format == ExportFormat.mp4 ? even(v) : math.max(1, v.round());
     for (final share in [2 / 3, 1 / 2]) {
       if (chipSelected(c, ValueKey('exportSize-${share.toStringAsFixed(2)}'))) {
-        width = even(project.exportWidth * share);
-        height = even(project.exportHeight * share);
+        width = side(project.exportWidth * share);
+        height = side(project.exportHeight * share);
       }
     }
     return (
@@ -1607,10 +1612,22 @@ void main() {
     Future<bool> press(String tooltip) async {
       final f = find.byTooltip(tooltip);
       if (f.evaluate().isEmpty) return false;
-      final button = c.tester.widget<IconButton>(
-        find.ancestor(of: f.first, matching: find.byType(IconButton)).first,
+      // The phone top bar's undo/redo are IconButtons; the PC top bar's
+      // are PcToolButtons.
+      final iconButton = find.ancestor(
+        of: f.first,
+        matching: find.byType(IconButton),
       );
-      if (button.onPressed == null) return false;
+      final pcButton = find.ancestor(
+        of: f.first,
+        matching: find.byType(PcToolButton),
+      );
+      final enabled = iconButton.evaluate().isNotEmpty
+          ? c.tester.widget<IconButton>(iconButton.first).onPressed != null
+          : pcButton.evaluate().isNotEmpty &&
+                c.tester.widget<PcToolButton>(pcButton.first).onPressed !=
+                    null;
+      if (!enabled) return false;
       await c.tester.tap(f.first);
       await settle(c, 3);
       return true;
