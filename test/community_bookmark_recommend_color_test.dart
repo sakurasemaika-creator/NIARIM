@@ -8,7 +8,7 @@
 //
 // 対象は作品詳細の3段階（フル／短縮／アイコンのみ）×スマホ横並び・大きな
 // 画面縦積みと、タイル（CommunityWorkCard）・ランキングの丸アイコン。
-// タイルの三点リーダは未ブックマークの色にそろう（そこだけ黒っぽくない）。
+// タイルの三点リーダは数の表示と同じ onSurfaceVariant と通常のアクション枠。
 // 実際にボタンを押して反転が入れ替わることも見る。撮影は
 // build/bookmark-recommend-color-captures/ へ出す。
 import 'dart:io';
@@ -149,6 +149,28 @@ void main() {
     final icon = find.descendant(of: button, matching: find.byType(Icon));
     expect(icon, findsOneWidget, reason: reason);
     expect(tester.widget<Icon>(icon).color, want.fg, reason: reason);
+  }
+
+  void expectTileMenuRestored(
+    WidgetTester tester,
+    Finder menu, {
+    required String reason,
+  }) {
+    final frame = find.ancestor(
+      of: menu,
+      matching: find.byType(CollectionActionFrame),
+    );
+    expect(frame, findsOneWidget, reason: reason);
+    final frameWidget = tester.widget<CollectionActionFrame>(frame);
+    expect(frameWidget.fillColor, isNull, reason: '$reason uses the default fill');
+    expect(frameWidget.borderColor, isNull, reason: '$reason uses the default outline');
+
+    final icon = find.descendant(of: menu, matching: find.byType(Icon));
+    expect(icon, findsOneWidget, reason: reason);
+    final countColor = Theme.of(
+      tester.element(menu),
+    ).colorScheme.onSurfaceVariant;
+    expect(tester.widget<Icon>(icon).color, countColor, reason: reason);
   }
 
   Future<CommunityService> pumpDetail(
@@ -510,12 +532,10 @@ void main() {
         done: false,
         reason: '$name タイル 未おすすめ',
       );
-      // 三点リーダは未ブックマークとまったく同じ色（黒っぽくならない）。
-      expectCircleColors(
+      // タイルの三点リーダは件数表示色に戻し、丸の枠も既定の中立色にする。
+      expectTileMenuRestored(
         tester,
         find.byKey(const ValueKey('communityMuteMenu-sample')),
-        preset,
-        done: false,
         reason: '$name タイル 三点リーダ',
       );
       expectCircleColors(
@@ -532,12 +552,10 @@ void main() {
         done: true,
         reason: '$name タイル おすすめ済',
       );
-      expectCircleColors(
+      expectTileMenuRestored(
         tester,
         find.byKey(const ValueKey('communityMuteMenu-sample2')),
-        preset,
-        done: false,
-        reason: '$name タイル 済の横の三点リーダも未の色',
+        reason: '$name タイル 済ブックマーク横の三点リーダ',
       );
       // ランキングの丸も同じ反転、三点リーダも未の色。
       expectCircleColors(
