@@ -458,11 +458,11 @@ void main() {
           }
         case _Screen.export:
           if (at == _Screen.timeline) {
-            await tapF(
-              c,
-              find.byKey(const Key('timelineExportButton')),
-              rounds: 6,
-            );
+            final exportButton =
+                find.byKey(const Key('timelineExportButton')).evaluate().isNotEmpty
+                ? find.byKey(const Key('timelineExportButton'))
+                : find.byKey(const ValueKey('pcCommandExport'));
+            await tapF(c, exportButton, rounds: 6);
           } else if (!await goTo(c, _Screen.timeline)) {
             return false;
           }
@@ -535,7 +535,7 @@ void main() {
 
   /// The export the screen shows: (format, fps, window, width, height).
   ({ExportFormat format, int fps, ExportWindow? window, int width, int height})?
-  shownExport(_WCtx c) {
+  shownExport(_WCtx c, {bool forSequence = false}) {
     final format = shownFormat(c);
     if (format == null) return null;
     final preset = c.tester
@@ -573,8 +573,9 @@ void main() {
     int even(double v) => (v / 2).round() * 2 < 2 ? 2 : (v / 2).round() * 2;
     // Only MP4 needs even sides; a GIF and the frame sequence keep the
     // exact share (96x54 at half is 48x27, not 48x28).
-    int side(double v) =>
-        format == ExportFormat.mp4 ? even(v) : math.max(1, v.round());
+    int side(double v) => !forSequence && format == ExportFormat.mp4
+        ? even(v)
+        : math.max(1, v.round());
     for (final share in [2 / 3, 1 / 2]) {
       if (chipSelected(c, ValueKey('exportSize-${share.toStringAsFixed(2)}'))) {
         width = side(project.exportWidth * share);
@@ -1075,7 +1076,7 @@ void main() {
     }),
     _Op('expSequence', (c) async {
       if (!await goTo(c, _Screen.export)) return;
-      final shown = shownExport(c);
+      final shown = shownExport(c, forSequence: true);
       if (shown == null) return;
       final before = c.exportedFiles();
       await tapF(
