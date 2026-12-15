@@ -4648,5 +4648,7 @@
   "brushRandomPositionYLabel": "Variation de position verticale",
   "brushRandomHueJitterLabel": "Variation de teinte",
   "brushRandomSaturationJitterLabel": "Variation de saturation",
-  "brushRandomBrightnessJitterLabel": "Variation de luminosité"
+  "brushRandomBrightnessJitterLabel": "Variation de luminosité",
+  "brushPressureResponseCurveLabel": "Courbe de réponse à la pression",
+  "brushPressureResponseCurveHint": "Faites glisser les trois points intérieurs pour régler la réaction du pinceau à la pression."
 }
