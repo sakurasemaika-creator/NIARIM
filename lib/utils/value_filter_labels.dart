@@ -14,7 +14,7 @@ String valueFilterName(String localeName) => _valueLocale(localeName, const {
 });
 
 String valueFilterTargetLabel(String localeName) => _valueLocale(localeName, const {
-  'ja': '基準色', 'en': 'Target colour', 'fr': 'Couleur cible',
+  'ja': '基準色', 'en': 'Target color', 'fr': 'Couleur cible',
   'es': 'Color objetivo', 'ko': '기준 색상', 'zh': '目标颜色',
   'zh_Hant': '目標顏色',
 });
@@ -26,7 +26,7 @@ String valueFilterAmountLabel(String localeName) => _valueLocale(localeName, con
 
 String valueFilterDescription(String localeName) => _valueLocale(localeName, const {
   'ja': '色相と色味をできるだけ保ちながら、指定した基準色の明るさに揃えます。',
-  'en': 'Matches relative brightness to the target while preserving colour as far as the sRGB gamut allows.',
+  'en': 'Matches luminance to the target while preserving hue and color as far as the sRGB gamut allows.',
   'fr': 'Aligne la luminosité sur la cible en préservant autant que possible la couleur.',
   'es': 'Iguala la luminosidad al objetivo conservando el color en la medida posible.',
   'ko': '색상과 채도를 가능한 한 유지하면서 기준 색상의 밝기에 맞춥니다.',
