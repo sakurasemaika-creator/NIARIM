@@ -2436,15 +2436,16 @@ void main() {
     }
     // Dock windows stay open in the wide layout; only floating panels
     // left open on a phone are a problem.
-    for (final panel in c.desktop
-        ? const <Type>[]
-        : [
-            LayerPanel,
-            PenSubToolPanel,
-            ColorPickerPanel,
-            FilterPanel,
-            OnionSkinPanel,
-          ]) {
+    for (final panel
+        in c.desktop
+            ? const <Type>[]
+            : [
+                LayerPanel,
+                PenSubToolPanel,
+                ColorPickerPanel,
+                FilterPanel,
+                OnionSkinPanel,
+              ]) {
       if (find.byType(panel).evaluate().isNotEmpty) {
         c.problem('$panel is still open after $after');
       }
