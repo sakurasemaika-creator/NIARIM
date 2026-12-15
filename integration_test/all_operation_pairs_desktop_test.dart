@@ -1,5 +1,5 @@
 // Run every production-screen operation suite's focused regression pairs
-// on the real Linux desktop Flutter engine. The complete 8,778-pair matrix
+// on the real Linux desktop Flutter engine. The complete 8,402-pair matrix
 // remains in the isolated widget-test runner; this file repeats its
 // historically failing and representative operations against the desktop
 // engine so hit-testing, route transitions and platform rendering are covered.
