@@ -307,12 +307,16 @@ class _Harness {
       final render =
           boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
       final image = await render.toImage(pixelRatio: 1);
-      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-      final dir = Directory('build/remaining-d/captures')
-        ..createSync(recursive: true);
-      File(
-        '${dir.path}/$name.png',
-      ).writeAsBytesSync(bytes!.buffer.asUint8List());
+      try {
+        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+        final dir = Directory('build/remaining-d/captures')
+          ..createSync(recursive: true);
+        File(
+          '${dir.path}/$name.png',
+        ).writeAsBytesSync(bytes!.buffer.asUint8List());
+      } finally {
+        image.dispose();
+      }
     });
   }
 

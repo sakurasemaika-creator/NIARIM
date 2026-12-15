@@ -794,6 +794,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
 
   // 横スクロール連動
   late final ScrollController _frameScrollCtrl;
+  final ScrollController _sceneTabsScrollController = ScrollController();
+  String? _lastSceneTabsRevealToken;
   late final ScrollController _timelineTracksVerticalScrollCtrl;
   late final ScrollController _audioScrollCtrl;
   late final ScrollController _videoScrollCtrl;
@@ -1261,6 +1263,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
       ctrl.dispose();
     }
     _timelineTracksVerticalScrollCtrl.dispose();
+    _sceneTabsScrollController.dispose();
     for (final p in _audioPlayers.values) {
       p.dispose();
     }
@@ -5588,9 +5591,96 @@ class _TimelineScreenState extends State<TimelineScreen> {
   }
 
   /// シーンタブ（カーソル固定方式で並び替え）
+  /// Keep the scene shown in the preview visible in the horizontal scene strip.
+  /// Undo/redo and playback can change the active scene without a tap on its
+  /// chip; without this, the preview can show a scene whose selected chip is
+  /// beyond the visible end of the strip.
+  void _scheduleSceneTabsReveal(String sceneId) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          _selectedSceneId != sceneId ||
+          _isSceneCursorActive) {
+        return;
+      }
+      if (!_sceneTabsScrollController.hasClients) {
+        _lastSceneTabsRevealToken = null;
+        return;
+      }
+      final scenes = _projectService.scenesOf(widget.projectId);
+      final selectedIndex = scenes.indexWhere((scene) => scene.id == sceneId);
+      if (selectedIndex < 0) return;
+      final position = _sceneTabsScrollController.position;
+      if (position.viewportDimension <= 0) return;
+      final l10n = AppLocalizations.of(context)!;
+      final locale = Localizations.localeOf(context);
+      final scaler = MediaQuery.textScalerOf(context);
+      double estimatedWidth(Scene scene) {
+        final painter = TextPainter(
+          text: TextSpan(
+            text: sceneLabel(l10n, scene),
+            style: localizedHeadingStyle(
+              context,
+              const TextStyle(fontSize: 11),
+            ),
+          ),
+          textDirection: Directionality.of(context),
+          textScaler: scaler,
+          locale: locale,
+          maxLines: 1,
+        )..layout();
+        final labelWidth = painter.width;
+        painter.dispose();
+        final hasWarning = _projectService.sceneHasOutdatedAutofillLayers(
+          widget.projectId,
+          scene.id,
+        );
+        // Label/chip padding, outer 4px, and the 28px scene-menu target.
+        return labelWidth + 56 + (hasWarning ? 40 : 0);
+      }
+
+      var selectedStart = 4.0;
+      for (var i = 0; i < selectedIndex; i++) {
+        selectedStart += estimatedWidth(scenes[i]);
+      }
+      final selectedWidth = estimatedWidth(scenes[selectedIndex]);
+      final target = (selectedStart +
+              selectedWidth / 2 -
+              position.viewportDimension / 2)
+          .clamp(0.0, position.maxScrollExtent)
+          .toDouble();
+      // Manual scrolling remains untouched while the selected scene is
+      // already close to the centre of the visible strip.
+      if ((target - position.pixels).abs() < selectedWidth / 2) return;
+      unawaited(
+        _sceneTabsScrollController.animateTo(
+          target,
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+        ),
+      );
+    });
+  }
+
   Widget _buildSceneTabs() {
     final projectService = context.watch<ProjectService>();
     final scenes = projectService.scenesOf(widget.projectId);
+    if (_isSceneCursorActive) {
+      _lastSceneTabsRevealToken = null;
+    } else if (_selectedSceneId != null) {
+      final locale = Localizations.localeOf(context);
+      final l10n = AppLocalizations.of(context)!;
+      final token = [
+        _selectedSceneId!,
+        MediaQuery.sizeOf(context).width.round(),
+        locale.toLanguageTag(),
+        MediaQuery.textScalerOf(context).scale(1).toStringAsFixed(2),
+        for (final scene in scenes) '${scene.id}:${sceneLabel(l10n, scene)}',
+      ].join('|');
+      if (_lastSceneTabsRevealToken != token) {
+        _lastSceneTabsRevealToken = token;
+        _scheduleSceneTabsReveal(_selectedSceneId!);
+      }
+    }
     // 帯の高さは、シーンの名前（11px）が文字の大きさの設定で大きくなった分
     // だけ広げる（36pxに固定していて、文字2倍でチップの上下が切れた）。
     final grown = MediaQuery.textScalerOf(context).scale(11) - 11;
@@ -5618,6 +5708,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
               children: [
                 Expanded(
                   child: ListView.builder(
+                    key: const ValueKey('timelineSceneTabsList'),
+                    controller: _sceneTabsScrollController,
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     // 移動・貼り付けモード：カーソル位置(n+1) + シーンチップ(n) = 2n+1
@@ -5729,6 +5821,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                   horizontal: 2,
                                 ),
                                 child: ChoiceChip(
+                                  key: ValueKey('timelineSceneChip-${scene.id}'),
                                   label: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [

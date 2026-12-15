@@ -585,31 +585,25 @@ void main() {
         '${frame + 1} of $count',
       );
     }
-    // The selected scene chip.
-    final chips = find.byWidgetPredicate((w) => w is ChoiceChip && w.selected);
+    // The active scene chip must itself be visible and selected.
     final label = sceneLabel(c.l10n, scene);
-    final selectedLabels = <String>[
-      for (final e in chips.evaluate())
-        for (final t
-            in find
-                .descendant(
-                  of: find.byWidget(e.widget),
-                  matching: find.bySubtype<Text>(),
-                )
-                .evaluate())
-          (t.widget as Text).data ?? '',
-    ];
     final sceneChips = find.descendant(
-      of: find.byType(ListView),
+      of: find.byKey(const ValueKey('timelineSceneTabsList')),
       matching: find.byType(ChoiceChip),
     );
+    final activeChip = find.byKey(ValueKey('timelineSceneChip-$sceneId'));
     if (sceneChips.evaluate().isNotEmpty &&
-        find.byType(TimelineMaterialEditPanel).evaluate().isEmpty &&
-        !selectedLabels.contains(label)) {
-      c.problem(
-        '$when: the selected scene chip is $selectedLabels, the '
-        'preview shows "$label"',
-      );
+        find.byType(TimelineMaterialEditPanel).evaluate().isEmpty) {
+      final visible = activeChip.hitTestable();
+      if (visible.evaluate().isEmpty) {
+        c.problem(
+          '$when: the preview shows "$label", but its scene chip is not visible',
+        );
+      } else if (!c.tester.widget<ChoiceChip>(activeChip).selected) {
+        c.problem(
+          '$when: the scene chip for "$label" is visible but not selected',
+        );
+      }
     }
     // Frame cells: none past the end.
     for (var i = count; i < count + 4; i++) {
