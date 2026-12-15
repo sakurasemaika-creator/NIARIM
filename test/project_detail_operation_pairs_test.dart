@@ -1022,6 +1022,9 @@ void main() {
           expectNothingLost(c, start, 'after step ${step + 1}');
           previous = op;
         }
+        if (previous != null) {
+          await previous.lastingCheck?.call(c);
+        }
         c.log.add('probe');
         await probe(c, 'after random sequence $sequenceNumber');
         expectNothingLost(c, start, 'after the probe');
