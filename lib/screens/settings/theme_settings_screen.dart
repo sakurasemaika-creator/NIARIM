@@ -601,9 +601,11 @@ class ThemeSettingsScreen extends StatelessWidget {
 
     // 使っているテーマは行の色や枠では示さず、「使用中」の印と読み上げの
     // 選択の状態で示す（差し色の塗りは状態の印だけに使う）。
+    // ReorderableListViewの直接の子に安定したキーが必要なため、
+    // キーは内側のPaddingではなく最外側のこのウィジェットに付ける。
     return SecondaryClickMenu(
+      key: ValueKey(preset.id),
       child: Padding(
-        key: ValueKey(preset.id),
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Semantics(
           selected: inUse,

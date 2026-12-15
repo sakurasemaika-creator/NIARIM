@@ -918,9 +918,11 @@ class _LayerPanelState extends State<LayerPanel> {
                                 : layer.id == widget.currentLayerId);
                         final isChecked = _selectedIds.contains(layer.id);
                         final depth = _depthOf(layer, layers);
+                        // ReorderableListViewの直接の子に安定したキーが
+                        // 必要なため、キーは内側ではなく最外側に付ける。
                         return SecondaryClickMenu(
+                          key: ValueKey(layer.id),
                           child: TwoFingerVerticalSwipeDetector(
-                            key: ValueKey(layer.id),
                             onSwipeUp: () =>
                                 _copyLayerWithGesture(context, layer),
                             onSwipeDown: () =>
@@ -1309,8 +1311,9 @@ class _LayerPanelState extends State<LayerPanel> {
                               onTap: () {
                                 setState(() {
                                   if (_isSelectionMode) {
-                                    if (layer.type != _selectionBaseType)
+                                    if (layer.type != _selectionBaseType) {
                                       return;
+                                    }
                                     if (_selectedIds.contains(layer.id)) {
                                       _selectedIds.remove(layer.id);
                                       if (_selectedIds.isEmpty) {
