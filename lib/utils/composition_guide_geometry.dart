@@ -23,8 +23,8 @@ Size compositionGuideInitialSize(
   double canvasWidth,
   double canvasHeight,
 ) {
-  final cw = math.max(1.0, canvasWidth);
-  final ch = math.max(1.0, canvasHeight);
+  final cw = math.max(1.0, canvasWidth).toDouble();
+  final ch = math.max(1.0, canvasHeight).toDouble();
   const margin = 0.88;
   if (!compositionGuideLocksGoldenAspect(type)) {
     return Size(cw * margin, ch * margin);
@@ -33,7 +33,7 @@ Size compositionGuideInitialSize(
   final aspect = cw >= ch ? kGoldenRatio : 1 / kGoldenRatio;
   final maxWidth = cw * margin;
   final maxHeight = ch * margin;
-  final width = math.min(maxWidth, maxHeight * aspect);
+  final width = math.min(maxWidth, maxHeight * aspect).toDouble();
   final height = width / aspect;
   return Size(width, height);
 }
