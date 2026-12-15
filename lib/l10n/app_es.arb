@@ -2406,6 +2406,7 @@
   "timelineClipSelectDoneButton": "Listo",
   "timelineClipOverlapDialogTitle": "Se superpone con un clip existente",
   "timelineClipOverlapDialogBody": "El destino de pegado se superpone con un clip existente. ¿Cómo quieres colocarlo?",
+  "timelineClipPasteTooLong": "Estos clips no caben en la escena de destino. Amplía la escena antes de pegarlos.",
   "timelineClipOverlapPlaceBefore": "Colocar antes",
   "timelineClipOverlapPlaceAfter": "Colocar después",
   "timelineClipOverlapPlaceNewRow": "Superponer (añadir una fila nueva)",
