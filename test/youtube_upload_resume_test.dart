@@ -209,6 +209,28 @@ void main() {
     expect(calls, 0);
   });
 
+  test('a Google session URI on a non-standard port is refused', () async {
+    var calls = 0;
+    final uploader = YoutubeUploadService(
+      httpClient: MockClient((request) async {
+        calls++;
+        return http.Response('', 200);
+      }),
+    );
+    addTearDown(uploader.close);
+    await expectLater(
+      uploader.resumeUpload(
+        file: _video([0, 1]),
+        accessToken: 'test-token',
+        sessionUri: Uri.parse(
+          'https://www.googleapis.com:8443/session/foreign',
+        ),
+      ),
+      throwsArgumentError,
+    );
+    expect(calls, 0);
+  });
+
   test('a non-https session is refused before any request', () async {
     var calls = 0;
     final uploader = YoutubeUploadService(
