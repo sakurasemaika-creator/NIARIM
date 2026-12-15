@@ -158,7 +158,7 @@ void main() {
     final resized = compositionGuideWithHandleAt(
       ruler,
       'resizeTL',
-      Offset(1100, 400 - height / 2 - height * 1.5),
+      Offset(1100, 400 + height / 2 - height * 1.5),
     );
 
     expect(resized.settings.guideWidth, closeTo(900, 1e-4));
