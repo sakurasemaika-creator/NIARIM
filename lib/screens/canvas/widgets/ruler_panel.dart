@@ -159,10 +159,7 @@ class RulerPanel extends StatelessWidget {
                   child: Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(
-                      compositionGuideTransformHint(
-                        l10n,
-                        activeRuler!.type,
-                      ),
+                      compositionGuideTransformHint(l10n, activeRuler!.type),
                       style: TextStyle(
                         fontSize: 10,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -250,10 +247,7 @@ class RulerPanel extends StatelessWidget {
                     context,
                     RulerType.goldenSpiral,
                     Icons.auto_awesome,
-                    compositionGuideName(
-                      l10n,
-                      RulerType.goldenSpiral,
-                    ),
+                    compositionGuideName(l10n, RulerType.goldenSpiral),
                   ),
                   _rulerTile(
                     context,
@@ -265,37 +259,25 @@ class RulerPanel extends StatelessWidget {
                     context,
                     RulerType.goldenTriangles,
                     Icons.change_history,
-                    compositionGuideName(
-                      l10n,
-                      RulerType.goldenTriangles,
-                    ),
+                    compositionGuideName(l10n, RulerType.goldenTriangles),
                   ),
                   _rulerTile(
                     context,
                     RulerType.ruleOfThirds,
                     Icons.grid_3x3,
-                    compositionGuideName(
-                      l10n,
-                      RulerType.ruleOfThirds,
-                    ),
+                    compositionGuideName(l10n, RulerType.ruleOfThirds),
                   ),
                   _rulerTile(
                     context,
                     RulerType.diagonalMethod,
                     Icons.call_split,
-                    compositionGuideName(
-                      l10n,
-                      RulerType.diagonalMethod,
-                    ),
+                    compositionGuideName(l10n, RulerType.diagonalMethod),
                   ),
                   _rulerTile(
                     context,
                     RulerType.dynamicSymmetry,
                     Icons.architecture,
-                    compositionGuideName(
-                      l10n,
-                      RulerType.dynamicSymmetry,
-                    ),
+                    compositionGuideName(l10n, RulerType.dynamicSymmetry),
                   ),
                   if (activeRuler?.type == RulerType.radial) ...[
                     const Divider(height: 1),
