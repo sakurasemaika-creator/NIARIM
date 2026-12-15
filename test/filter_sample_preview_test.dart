@@ -58,6 +58,22 @@ void main() {
     expect(pixel(96, 15), pixel(82, 15));
   });
 
+  test('the Value Filter sample follows its target colour and amount', () {
+    final value = filters.singleWhere((f) => f.kind == FilterKind.value);
+    final warm = filterSamplePixels(
+      value.copyWith(valueFilterColor: 0xFFFFA040, strength: 100),
+    );
+    final cool = filterSamplePixels(
+      value.copyWith(valueFilterColor: 0xFF40B0E0, strength: 100),
+    );
+    final unchanged = filterSamplePixels(
+      value.copyWith(valueFilterColor: 0xFFFFA040, strength: 0),
+    );
+
+    expect(differing(warm, cool), greaterThan(0));
+    expect(differing(warm, unchanged), greaterThan(0));
+  });
+
   test('the sample follows the settings', () {
     final blur = filters.firstWhere((f) => f.kind == FilterKind.gaussianBlur);
     expect(
