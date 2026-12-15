@@ -41,7 +41,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: flutter-readiness-v2-${{ github.ref }}
+  group: flutter-readiness-v3-${{ github.ref }}
   # v2 isolates stale v1 jobs; let active shards finish and keep the latest pending snapshot.
   cancel-in-progress: false
 jobs:

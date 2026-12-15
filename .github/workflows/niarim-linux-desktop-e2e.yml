@@ -26,7 +26,7 @@ permissions:
 concurrency:
   # v2 isolates this queue from stale v1 runs; finish an active Linux audit and
   # replace only the pending snapshot with the newest push.
-  group: niarim-linux-desktop-e2e-v2-${{ github.ref }}
+  group: niarim-linux-desktop-e2e-v3-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
