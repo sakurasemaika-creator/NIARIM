@@ -57,6 +57,12 @@ class SharedAssetCardPreview {
         brush.resolvedCustomImagePaths,
         mode: brush.imageInkMode,
       );
+      if (brush.surfaceTexturePath case final surfacePath?) {
+        await preloadBrushTextures(
+          [surfacePath],
+          mode: BrushImageInkMode.dark,
+        );
+      }
       // A soft preset can spread far beyond its nominal pen size. Scale
       // BOTH the diameter and the blur radius to keep the whole soft edge
       // visible in this 48px strip. Previously only size was clamped, which
