@@ -72,6 +72,8 @@ PROFILE_SMOKES = [
     ("phone-390-en", {"PAIRS_WIDTH": "390", "PAIRS_HEIGHT": "844", "PAIRS_LANG": "en", "PAIRS_SCALE": "1.25"}),
     ("tablet-600-zh-hant", {"PAIRS_WIDTH": "600", "PAIRS_HEIGHT": "960", "PAIRS_LANG": "zh_Hant", "PAIRS_SCALE": "1.5"}),
     ("tablet-800-ko", {"PAIRS_WIDTH": "800", "PAIRS_HEIGHT": "1024", "PAIRS_LANG": "ko", "PAIRS_SCALE": "1.25"}),
+    ("phone-320-es", {"PAIRS_WIDTH": "320", "PAIRS_HEIGHT": "740", "PAIRS_LANG": "es", "PAIRS_SCALE": "1.25"}),
+    ("tablet-600-zh", {"PAIRS_WIDTH": "600", "PAIRS_HEIGHT": "960", "PAIRS_LANG": "zh", "PAIRS_SCALE": "1.5"}),
     ("desktop-1280-fr", {"PAIRS_WIDTH": "1280", "PAIRS_HEIGHT": "900", "PAIRS_LANG": "fr", "PAIRS_SCALE": "1"}),
 ]
 
