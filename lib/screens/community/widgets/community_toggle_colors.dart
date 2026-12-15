@@ -14,8 +14,8 @@ import '../../../config/accent_text_theme.dart';
 /// でもそのテーマの色で反転する。
 ///
 /// 作品詳細のボタン（フル／短縮／アイコンのみ、スマホ横並び・大きな画面
-/// 縦積み）と、タイル・ランキングの丸アイコンで同じ色を使う。タイルの
-/// 三点リーダも未の色にそろえる（並ぶ丸の中でそこだけ黒っぽくならない）。
+/// 縦積み）と、タイル・ランキングのブックマーク／おすすめの丸アイコンで
+/// 同じ色を使う。
 class CommunityToggleColors {
   const CommunityToggleColors({
     required this.background,
