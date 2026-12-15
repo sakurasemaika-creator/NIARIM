@@ -702,7 +702,7 @@ Future<void> _chooseNo(WidgetTester tester, Key declaration) async {
     tileRect.height / 2,
   );
   for (var attempt = 0; attempt < 4 && !chosen(); attempt++) {
-    await tester.tap(tile, offset: radioOffset);
+    await tester.tapAt(tester.getTopLeft(tile) + radioOffset);
     await _settle(tester);
   }
   expect(chosen(), isTrue, reason: '$declaration: No');
