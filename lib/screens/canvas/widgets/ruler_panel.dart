@@ -11,6 +11,7 @@ import 'panel_close_bar.dart';
 import '../../../config/font_fallback.dart';
 import '../../../config/accent_text_theme.dart';
 import '../../../utils/composition_guide_labels.dart';
+import '../../../utils/composition_guide_geometry.dart';
 
 class RulerPanel extends StatelessWidget {
   final Ruler? activeRuler;
@@ -108,37 +109,62 @@ class RulerPanel extends StatelessWidget {
           ],
           if (activeRuler?.type.isCompositionGuide == true) ...[
             const Divider(height: 1),
-            Padding(
-              padding: const EdgeInsetsDirectional.only(start: 12, end: 4),
-              child: Row(
-                children: [
-                  const Spacer(),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    constraints: const BoxConstraints.tightFor(width: 36, height: 36),
-                    icon: const Icon(Icons.rotate_90_degrees_cw, size: 17),
-                    tooltip: compositionGuideRotateTooltip(l10n.localeName),
-                    onPressed: () => onRulerChanged(
-                      activeRuler!.copyWith(
-                        rotation: activeRuler!.rotation + math.pi / 2,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    constraints: const BoxConstraints.tightFor(width: 36, height: 36),
-                    icon: const Icon(Icons.flip, size: 17),
-                    tooltip: compositionGuideFlipTooltip(l10n.localeName),
-                    onPressed: () => onRulerChanged(
-                      activeRuler!.copyWith(
-                        settings: activeRuler!.settings.copyWith(
-                          flipHorizontal: !activeRuler!.settings.flipHorizontal,
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 12, end: 4),
+                  child: Row(
+                    children: [
+                      const Spacer(),
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+                        icon: const Icon(Icons.rotate_90_degrees_cw, size: 17),
+                        tooltip: compositionGuideRotateTooltip(l10n.localeName),
+                        onPressed: () => onRulerChanged(
+                          activeRuler!.copyWith(
+                            rotation: activeRuler!.rotation + math.pi / 2,
+                          ),
                         ),
                       ),
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+                        icon: const Icon(Icons.flip, size: 17),
+                        tooltip: compositionGuideFlipTooltip(l10n.localeName),
+                        onPressed: () => onRulerChanged(
+                          activeRuler!.copyWith(
+                            settings: activeRuler!.settings.copyWith(
+                              flipHorizontal: !activeRuler!.settings.flipHorizontal,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(
+                    start: 12,
+                    end: 12,
+                    bottom: 7,
+                  ),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      compositionGuideTransformHint(
+                        l10n.localeName,
+                        activeRuler!.type,
+                      ),
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ],
           const Divider(height: 1),
@@ -328,12 +354,26 @@ class RulerPanel extends StatelessWidget {
     final sx = canvasWidth / 1920.0;
     final sy = canvasHeight / 1080.0;
     final center = Offset(canvasWidth / 2, canvasHeight / 2);
-    Ruler make(RulerSettings settings) => Ruler(
-      type: type,
-      position: center,
-      snapEnabled: type.isCompositionGuide ? false : snapEnabled,
-      settings: settings,
-    );
+    Ruler make(RulerSettings settings) {
+      final guideSize = type.isCompositionGuide
+          ? compositionGuideInitialSize(
+              type,
+              canvasWidth.toDouble(),
+              canvasHeight.toDouble(),
+            )
+          : null;
+      return Ruler(
+        type: type,
+        position: center,
+        snapEnabled: type.isCompositionGuide ? false : snapEnabled,
+        settings: guideSize == null
+            ? settings
+            : settings.copyWith(
+                guideWidth: guideSize.width,
+                guideHeight: guideSize.height,
+              ),
+      );
+    }
     return switch (type) {
       RulerType.line => make(const RulerSettings()),
       RulerType.ellipse => make(
