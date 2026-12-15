@@ -24,6 +24,7 @@ on:
       - "lib/services/**"
       - "assets/fonts/**"
       - "tool/build_fallback_fonts.py"
+      - "tool/run_operation_pair_matrix.py"
       - "pubspec.yaml"
       - "pubspec.lock"
       - "scripts/verify_google_play_merged_manifest.py"
