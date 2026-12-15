@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -81,6 +82,10 @@ void main() {
           fadeOut: const FadeEndpointSettings(value: 0.2, rangePx: 240),
           strokeDecay: true,
           customImagePath: brushImage,
+          dualBrushPath: brushImage,
+          surfaceTexturePath: brushImage,
+          surfaceTextureStrength: 67,
+          surfaceTextureScale: 2.3,
         ),
       );
 
@@ -120,6 +125,10 @@ void main() {
 
       final archive = ArchiveSecurity.decodeZip(enriched);
       expect(archive.findFile('CreativeAssets/Brushes/0.png'), isNotNull);
+      expect(
+        archive.findFile('CreativeAssets/BrushSurfaces/0.png'),
+        isNotNull,
+      );
       expect(archive.findFile('CreativeAssets/Tones/0.png'), isNotNull);
       expect(archive.findFile('CreativeAssets/Stamps/0.png'), isNotNull);
 
@@ -134,7 +143,16 @@ void main() {
       final brushJson =
           (data['brushes'] as List).single as Map<String, dynamic>;
       expect(brushJson['customImagePath'], isNull);
+      expect(brushJson['dualBrushPath'], isNull);
       expect(brushJson['embeddedImagePath'], 'CreativeAssets/Brushes/0.png');
+      expect(brushJson['embeddedDualBrushImageIndex'], 0);
+      expect(brushJson['surfaceTexturePath'], isNull);
+      expect(
+        brushJson['embeddedSurfaceTexturePath'],
+        'CreativeAssets/BrushSurfaces/0.png',
+      );
+      expect(brushJson['surfaceTextureStrength'], 67);
+      expect(brushJson['surfaceTextureScale'], 2.3);
       final pressureOn = brushJson['pressureOn'] as Map<String, dynamic>;
       final pressureOff = brushJson['pressureOff'] as Map<String, dynamic>;
       expect(
@@ -160,6 +178,85 @@ void main() {
       expect(stampJson['pixelMode'], true);
     },
   );
+
+  test('niatra restores dual tip for a single-image brush', () async {
+    SharedPreferences.setMockInitialValues({});
+    final temp = await Directory.systemTemp.createTemp(
+      'niatra_single_dual_brush_test_',
+    );
+    addTearDown(() async {
+      if (await temp.exists()) await temp.delete(recursive: true);
+    });
+
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder);
+    canvas.drawRect(
+      const ui.Rect.fromLTWH(0, 0, 8, 8),
+      ui.Paint()..color = const ui.Color(0xFF335577),
+    );
+    final picture = recorder.endRecording();
+    final image = await picture.toImage(8, 8);
+    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    picture.dispose();
+    final png = byteData!.buffer.asUint8List();
+
+    final sourceImage = File('${temp.path}/single.png');
+    await sourceImage.writeAsBytes(png);
+    final sourcePath = sourceImage.path;
+
+    final sourceBrushes = BrushService();
+    sourceBrushes.addBrush(
+      Brush(
+        id: 'single-dual-tip',
+        name: 'Single dual tip',
+        size: 20,
+        opacity: 100,
+        spacing: 5,
+        stabilization: false,
+        stabilizationStrength: 0,
+        pixelMode: false,
+        fadeMode: FadeMode.off,
+        strokeDecay: false,
+        customImagePath: sourcePath,
+        dualBrushPath: sourcePath,
+      ),
+    );
+
+    final baseData = utf8.encode(jsonEncode({'appVersion': '1.0.0'}));
+    final baseArchive = Archive()
+      ..addFile(ArchiveFile('data.json', baseData.length, baseData));
+    final enriched = await NiatraAssetBundle.enrichExport(
+      Uint8List.fromList(ZipEncoder().encode(baseArchive)!),
+      selectedItems: const {'ブラシ': true},
+      brush: sourceBrushes,
+      tone: ToneService(),
+      stamp: StampService(),
+    );
+
+    final archive = ArchiveSecurity.decodeZip(enriched);
+    final dataFile = archive.findFile('data.json')!;
+    final raw = jsonDecode(utf8.decode(dataFile.content as List<int>))
+        as Map<String, dynamic>;
+    final brushJson = (raw['brushes'] as List).single as Map<String, dynamic>;
+    expect(brushJson['embeddedImagePath'], 'CreativeAssets/Brushes/0.png');
+    expect(brushJson['embeddedDualBrushImageIndex'], 0);
+    expect(brushJson['dualBrushPath'], isNull);
+
+    final restoredBrushes = BrushService();
+    await NiatraAssetBundle.restoreEmbeddedAssets(
+      NiatraData(raw, archive),
+      brush: restoredBrushes,
+      tone: ToneService(),
+      stamp: StampService(),
+      restoreBasePath: '${temp.path}/restore',
+    );
+    final restored = restoredBrushes.brushes.single;
+    expect(restored.customImagePath, isNotNull);
+    expect(restored.dualBrushPath, restored.customImagePath);
+    expect(File(restored.customImagePath!).existsSync(), isTrue);
+  });
+
   test('niatra embeds every image of a multi-image brush in order', () async {
     SharedPreferences.setMockInitialValues({});
     final temp = await Directory.systemTemp.createTemp(
@@ -191,6 +288,7 @@ void main() {
         strokeDecay: false,
         customImagePaths: paths,
         customImageSelectionMode: BrushImageSelectionMode.random,
+        dualBrushPath: paths[3],
       ),
     );
     final baseData = utf8.encode(jsonEncode({'appVersion': '1.0.0'}));
@@ -227,6 +325,81 @@ void main() {
       'CreativeAssets/Brushes/0/003.png',
       'CreativeAssets/Brushes/0/004.png',
     ]);
+    expect(brushJson['dualBrushPath'], isNull);
+    expect(brushJson['embeddedBrushImageIndexes'], [0, 1, 2, 3, 4]);
+    expect(brushJson['embeddedDualBrushImageIndex'], 3);
+  });
+
+  test('niatra restores independent brush surface texture images', () async {
+    SharedPreferences.setMockInitialValues({});
+    final temp = await Directory.systemTemp.createTemp(
+      'niatra_surface_texture_restore_',
+    );
+    addTearDown(() async {
+      if (await temp.exists()) await temp.delete(recursive: true);
+    });
+
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder);
+    canvas.drawRect(
+      const ui.Rect.fromLTWH(0, 0, 8, 8),
+      ui.Paint()..color = const ui.Color(0xFF000000),
+    );
+    final picture = recorder.endRecording();
+    final image = await picture.toImage(8, 8);
+    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    picture.dispose();
+    final png = byteData!.buffer.asUint8List();
+
+    const embeddedPath = 'CreativeAssets/BrushSurfaces/0.png';
+    final archive = Archive()
+      ..addFile(ArchiveFile(embeddedPath, png.length, png));
+    final raw = <String, dynamic>{
+      'creativeAssetsVersion': 1,
+      'brushes': [
+        {
+          'id': 'surface-transfer',
+          'name': 'Surface transfer',
+          'size': 18.0,
+          'opacity': 100,
+          'spacing': 4,
+          'stabilization': false,
+          'stabilizationStrength': 0,
+          'pixelMode': false,
+          'pressureOn': BrushPressureOnSettings.defaults.toJson(),
+          'pressureOff': BrushPressureOffSettings.defaults.toJson(),
+          'fadeMode': 'off',
+          'fadeIn': FadeEndpointSettings.full.toJson(),
+          'fadeOut': FadeEndpointSettings.full.toJson(),
+          'strokeDecay': false,
+          'customImagePath': null,
+          'customImagePaths': <String>[],
+          'surfaceTexturePath': null,
+          'surfaceTextureStrength': 71,
+          'surfaceTextureScale': 2.3,
+          'embeddedSurfaceTexturePath': embeddedPath,
+        },
+      ],
+    };
+    final data = NiatraData(raw, archive);
+    await NiatraAssetBundle.validateEmbeddedImages(data);
+
+    final brushes = BrushService();
+    await NiatraAssetBundle.restoreEmbeddedAssets(
+      data,
+      brush: brushes,
+      tone: ToneService(),
+      stamp: StampService(),
+      restoreBasePath: temp.path,
+    );
+
+    final restored = brushes.brushes.single;
+    expect(restored.surfaceTexturePath, isNotNull);
+    expect(restored.surfaceTextureStrength, 71);
+    expect(restored.surfaceTextureScale, 2.3);
+    final restoredBytes = await File(restored.surfaceTexturePath!).readAsBytes();
+    expect(restoredBytes, png);
   });
 
   test('niatra restores multi-image brush files in order', () async {
@@ -268,7 +441,10 @@ void main() {
           'customImagePath': null,
           'customImagePaths': <String>[],
           'customImageSelectionMode': 'random',
+          'dualBrushPath': '/old/device/brush/variant_3.png',
           'embeddedImagePaths': embedded,
+          'embeddedBrushImageIndexes': [0, 1, 2, 3, 4],
+          'embeddedDualBrushImageIndex': 3,
         },
       ],
     };
@@ -285,6 +461,7 @@ void main() {
     final restored = brushService.brushes.last;
     expect(restored.customImageSelectionMode, BrushImageSelectionMode.random);
     expect(restored.customImagePaths, hasLength(5));
+    expect(restored.dualBrushPath, restored.customImagePaths[3]);
     for (var i = 0; i < restored.customImagePaths.length; i++) {
       final file = File(restored.customImagePaths[i]);
       expect(await file.exists(), isTrue);

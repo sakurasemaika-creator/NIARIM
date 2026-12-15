@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/models/brush.dart';
+import 'package:niarim/models/brush_pressure_curve.dart';
 import 'package:niarim/models/brush_pressure_resolver.dart';
 
 Brush _brush() => Brush(
@@ -145,6 +146,47 @@ void main() {
       expect(resolved.edgeJitterStrength, 0);
       expect(resolved.mixingMode, BrushMixingMode.off);
       expect(resolved.mixingRate, 0);
+    });
+
+    test('per-brush response curve remaps pressure before resolving the profile', () {
+      final brush = _brush().copyWith(
+        pressureCurve: const BrushPressureCurve(
+          values: [0, 0, 0.2, 0.8, 1],
+        ),
+      );
+
+      final resolved = resolveBrushPressure(
+        brush: brush,
+        pressureEnabled: true,
+        curvedPressure: 0.5,
+      );
+
+      // The curve maps an input pressure of 0.5 to 0.2 before all the
+      // independent pressure profile values are interpolated.
+      expect(resolved.sizeScale, closeTo(0.6, 1e-9));
+      expect(resolved.opacityScale, closeTo(0.35, 1e-9));
+      expect(resolved.blur, 68);
+      expect(resolved.edgeJitterStrength, 50);
+      expect(resolved.mixingRate, 62);
+    });
+
+    test('pressure OFF ignores the per-brush pressure response curve', () {
+      final brush = _brush().copyWith(
+        pressureCurve: const BrushPressureCurve(
+          values: [1, 1, 1, 1, 1],
+        ),
+      );
+      final a = resolveBrushPressure(
+        brush: brush,
+        pressureEnabled: false,
+        curvedPressure: 0,
+      );
+      final b = resolveBrushPressure(
+        brush: brush,
+        pressureEnabled: false,
+        curvedPressure: 1,
+      );
+      expect(a, b);
     });
 
     test('pressure input is clamped to 0 through 1', () {

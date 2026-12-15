@@ -4697,5 +4697,22 @@
     }
   },
   "communityPlazaMenuPremiumCheck": "Consultar el estado del contrato",
-  "communityPlazaMenuMuteSettingsSub": "Palabras, etiquetas y usuarios"
+  "communityPlazaMenuMuteSettingsSub": "Palabras, etiquetas y usuarios",
+  "brushPressureResponseCurveLabel": "Curva de respuesta a la presión",
+  "brushPressureResponseCurveHint": "Arrastra los puntos para ajustar cómo la presión del lápiz modifica el pincel.",
+  "brushRandomVariationTitle": "Variación aleatoria",
+  "brushRandomSizeJitterLabel": "Variación de tamaño",
+  "brushRandomOpacityJitterLabel": "Variación de opacidad",
+  "brushRandomRotationJitterLabel": "Variación de rotación",
+  "brushRandomPositionXLabel": "Desplazamiento horizontal aleatorio",
+  "brushRandomPositionYLabel": "Desplazamiento vertical aleatorio",
+  "brushRandomHueJitterLabel": "Variación del tono",
+  "brushRandomSaturationJitterLabel": "Variación de saturación",
+  "brushRandomBrightnessJitterLabel": "Variación de brillo",
+  "brushSurfaceTextureTitle": "Textura de superficie",
+  "brushSurfaceTextureHelp": "Usa una imagen de textura para variar la cobertura de tinta independientemente de la punta.",
+  "brushSurfaceTextureAddButton": "Añadir textura",
+  "brushSurfaceTextureRemoveButton": "Quitar textura",
+  "brushSurfaceTextureStrengthLabel": "Intensidad de textura",
+  "brushSurfaceTextureScaleLabel": "Escala de textura"
 }

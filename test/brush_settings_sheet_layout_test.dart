@@ -136,6 +136,8 @@ void main() {
           inUse,
           'brush-settings-effects',
           other,
+          'brush-settings-random-variation',
+          'brush-settings-surface-texture',
           'brush-settings-tip',
         ];
         // まとまりは一覧の子として順に並ぶ（後ろの方は送るまで作られないので、
@@ -159,8 +161,64 @@ void main() {
         expect(expanded(inUse), isTrue);
         expect(expanded('brush-settings-effects'), isTrue);
         expect(expanded(other), isFalse);
+        expect(expanded('brush-settings-random-variation'), isFalse);
+        expect(expanded('brush-settings-surface-texture'), isFalse);
         expect(expanded('brush-settings-tip'), isFalse);
         expect(find.text(l10n.brushSettingsStrokeSection), findsOneWidget);
+
+        // ランダム変化は折りたたんでおき、開くと個別スライダーが現れる。
+        final randomTitle = find.text(l10n.brushRandomVariationTitle);
+        await tester.ensureVisible(randomTitle);
+        await tester.tap(randomTitle);
+        await tester.pumpAndSettle();
+        final randomSizeSetting = find.byKey(
+          const ValueKey('brush-random-size-jitter'),
+        );
+        expect(randomSizeSetting, findsOneWidget);
+        final randomSizeSlider = find.descendant(
+          of: randomSizeSetting,
+          matching: find.byType(Slider),
+        );
+        await tester.drag(randomSizeSlider, const Offset(50, 0));
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<StrokeSamplePreview>(sample).brush!.randomSettings.sizeJitter,
+          greaterThan(0),
+          reason: 'the fixed preview follows the current draft settings',
+        );
+        expect(sample.hitTestable(), findsOneWidget);
+
+        // 筆圧ONではブラシ専用の反応カーブをドラッグ編集でき、
+        // 上部の固定プレビューにも編集中の値が渡る。
+        if (pressure) {
+          final curve = find.byKey(
+            const ValueKey('brush-pressure-response-curve'),
+          );
+          await tester.ensureVisible(curve);
+          await tester.pumpAndSettle();
+          await tester.drag(curve, const Offset(0, -20));
+          await tester.pumpAndSettle();
+          expect(
+            tester
+                .widget<StrokeSamplePreview>(sample)
+                .brush!
+                .pressureCurve
+                .values[2],
+            isNot(0.5),
+          );
+          expect(sample.hitTestable(), findsOneWidget);
+        }
+
+        // 表面テクスチャも独立したセクションで設定できる。
+        final textureTitle = find.text(l10n.brushSurfaceTextureTitle);
+        await tester.ensureVisible(textureTitle);
+        await tester.tap(textureTitle);
+        await tester.pumpAndSettle();
+        expect(
+          find.text(l10n.brushSurfaceTextureAddButton),
+          findsOneWidget,
+        );
+        expect(sample.hitTestable(), findsOneWidget);
 
         // 入り抜きはチップ：カスタムを選ぶと距離のスライダーが出る。
         final custom = find.byKey(const Key('brush-fade-custom'));

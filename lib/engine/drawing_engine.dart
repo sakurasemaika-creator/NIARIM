@@ -2,7 +2,12 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/painting.dart' show HSVColor;
+
 import '../models/brush.dart';
+import '../models/brush_dynamics_settings.dart';
+import '../models/layer.dart';
+import '../models/brush_random_settings.dart';
 import '../models/brush_pressure_resolver.dart';
 import 'bristle_marks.dart';
 import 'brush_texture_cache.dart';
@@ -15,12 +20,16 @@ import 'oil_paint.dart';
 import 'outline_accent.dart';
 import 'paper_tooth.dart';
 import 'perceptual_color_mixer.dart';
+import 'blend_math.dart';
+import 'dual_brush_math.dart';
 import 'pixel_line_path.dart';
 import 'tile_manager.dart';
 import 'watercolor_wash.dart';
 
 class DrawingEngine {
   final TileManager tileManager;
+  final Float64List _blendScratch = Float64List(3);
+  final Map<String, Uint8List> _strokeBlendBaseByTile = {};
 
   final List<StrokePoint> _currentStroke = [];
 
@@ -127,6 +136,7 @@ class DrawingEngine {
     _strokeScreenPositions.clear();
     _strokeCoverageByTile.clear();
     _strokeBaseAlpha.clear();
+    _strokeBlendBaseByTile.clear();
     if (!_replayingFinalStroke) {
       _cellReach.clear();
       final brush = currentBrush;
@@ -156,7 +166,7 @@ class DrawingEngine {
     if (brush != null && !_replayingFinalStroke) {
       _brushTextureSelector.beginStroke(
         brushId: brush.id,
-        paths: brush.resolvedCustomImagePaths,
+        paths: brush.resolvedCustomImagePaths.where((path) => path != brush.dualBrushPath).toList(),
         mode: brush.customImageSelectionMode,
       );
     } else if (brush == null) {
@@ -184,6 +194,7 @@ class DrawingEngine {
         effective.tiltX,
         effective.tiltY,
         layerId,
+        speed: effective.speed,
         strokeLengthOverride: 0.0,
       );
       _hasStampedCurrentStroke = true;
@@ -222,6 +233,7 @@ class DrawingEngine {
         tiltX: lastContact.tiltX,
         tiltY: lastContact.tiltY,
         inputType: lastContact.inputType,
+        speed: lastContact.speed,
       ),
     );
     if (_distance(_currentStroke.last, end) <= 0.0001) return;
@@ -263,6 +275,7 @@ class DrawingEngine {
           tiltX: from.tiltX + (effective.tiltX - from.tiltX) * t,
           tiltY: from.tiltY + (effective.tiltY - from.tiltY) * t,
           inputType: effective.inputType,
+          speed: from.speed + (effective.speed - from.speed) * t,
         ),
         ui.Offset.lerp(screenFrom, screenTo, t)!,
       );
@@ -502,6 +515,7 @@ class DrawingEngine {
     _strokeDistance = 0;
     _strokeCoverageByTile.clear();
     _strokeBaseAlpha.clear();
+    _strokeBlendBaseByTile.clear();
     _smoothed = null;
     _activeLayerId = null;
     _distanceSinceLastBrushStamp = 0.0;
@@ -634,6 +648,7 @@ class DrawingEngine {
       tiltX: point.tiltX,
       tiltY: point.tiltY,
       inputType: point.inputType,
+      speed: point.speed,
     );
   }
 
@@ -662,6 +677,7 @@ class DrawingEngine {
       tiltX: raw.tiltX,
       tiltY: raw.tiltY,
       inputType: raw.inputType,
+      speed: raw.speed,
     );
     _smoothed = smoothedPoint;
     return smoothedPoint;
@@ -803,6 +819,7 @@ class DrawingEngine {
         from.tiltX,
         from.tiltY,
         layerId,
+        speed: from.speed,
         strokeLengthOverride: baseStrokeLength,
         pathAngle: pathAngle,
         hasPathDirection: true,
@@ -822,6 +839,7 @@ class DrawingEngine {
       final pressure = from.pressure + (to.pressure - from.pressure) * t;
       final tiltX = from.tiltX + (to.tiltX - from.tiltX) * t;
       final tiltY = from.tiltY + (to.tiltY - from.tiltY) * t;
+      final speed = from.speed + (to.speed - from.speed) * t;
       _stampBrush(
         x,
         y,
@@ -829,6 +847,7 @@ class DrawingEngine {
         tiltX,
         tiltY,
         layerId,
+        speed: speed,
         strokeLengthOverride: baseStrokeLength + consumed,
         pathAngle: turn == 0 ? pathAngle : pathAngle - turn * (1 - t),
         hasPathDirection: true,
@@ -948,7 +967,13 @@ class DrawingEngine {
           ? Brush.clampLateralRepeatCount(brush.lateralRepeatCount)
           : 1,
       start: start,
-      startDab: _PixelDab(pressure: point.pressure, strokeLength: 0),
+      startDab: _PixelDab(
+        pressure: point.pressure,
+        strokeLength: 0,
+        tiltX: point.tiltX,
+        tiltY: point.tiltY,
+        speed: point.speed,
+      ),
       newTracer: (at, dab) => PixelLineTracer<_PixelDab>(
         at,
         dab,
@@ -975,6 +1000,9 @@ class DrawingEngine {
     _PixelDab dabAt(double t) => _PixelDab(
       pressure: from.pressure + (to.pressure - from.pressure) * t,
       strokeLength: base + distance * t,
+      tiltX: from.tiltX + (to.tiltX - from.tiltX) * t,
+      tiltY: from.tiltY + (to.tiltY - from.tiltY) * t,
+      speed: from.speed + (to.speed - from.speed) * t,
     );
     final end = ui.Offset(to.x, to.y);
     if (stroke.repeat == 1) {
@@ -1204,6 +1232,7 @@ class DrawingEngine {
     if (drawn == null || count <= 0) return 0;
     // 位置（とその点があるか）が最初に変わった点。
     final shorter = math.min(drawn.length, chain.length);
+    final dynamics = currentBrush!.dynamicsSettings;
     var changed = math.max(0, from - _PixelLog.maxSpan);
     while (changed < shorter && drawn[changed] == chain[changed]) {
       changed++;
@@ -1215,9 +1244,17 @@ class DrawingEngine {
       final k = from + i;
       if (exact) {
         final a = drawn.dataAt(k), b = chain.dataAt(k);
+        final tiltChanged =
+            (dynamics.tiltSizeStrength != 0 || dynamics.tiltOpacityStrength != 0) &&
+            (a.tiltX != b.tiltX || a.tiltY != b.tiltY);
+        final speedChanged =
+            (dynamics.speedSizeStrength != 0 || dynamics.speedOpacityStrength != 0) &&
+            a.speed != b.speed;
         if (k + _exactSpan >= changed ||
             a.pressure != b.pressure ||
-            a.strokeLength != b.strokeLength) {
+            a.strokeLength != b.strokeLength ||
+            tiltChanged ||
+            speedChanged) {
           return i;
         }
         continue;
@@ -1241,6 +1278,13 @@ class DrawingEngine {
     if (isEraser) return false;
     final pressure = _resolvePressure(brush, 1.0);
     if (pressure.mixingMode != BrushMixingMode.watercolor) return false;
+    final dynamics = brush.dynamicsSettings;
+    if (dynamics.tiltSizeStrength != 0 ||
+        dynamics.tiltOpacityStrength != 0 ||
+        dynamics.speedSizeStrength != 0 ||
+        dynamics.speedOpacityStrength != 0) {
+      return true;
+    }
     if (brush.fadeMode != FadeMode.off ||
         brush.shapeTaperMode != FadeMode.off ||
         brush.strokeDecay ||
@@ -1264,6 +1308,15 @@ class DrawingEngine {
             brush.strokeDecay ||
             _outlineAccent != null) &&
         a.strokeLength != b.strokeLength) {
+      return false;
+    }
+    final dynamics = brush.dynamicsSettings;
+    if ((dynamics.tiltSizeStrength != 0 || dynamics.tiltOpacityStrength != 0) &&
+        (a.tiltX != b.tiltX || a.tiltY != b.tiltY)) {
+      return false;
+    }
+    if ((dynamics.speedSizeStrength != 0 || dynamics.speedOpacityStrength != 0) &&
+        a.speed != b.speed) {
       return false;
     }
     if (a.pressure == b.pressure) return true;
@@ -1333,9 +1386,10 @@ class DrawingEngine {
         p.x + centre,
         p.y + centre,
         dab.pressure,
-        0,
-        0,
+        dab.tiltX,
+        dab.tiltY,
         layerId,
+        speed: dab.speed,
         strokeLengthOverride: dab.strokeLength,
         pixelShape: (fill, outer) {
           // 描き直しを決めるときに作った形、前に同じ点に作った形（見る範囲の
@@ -1583,6 +1637,7 @@ class DrawingEngine {
     double tiltX,
     double tiltY,
     String layerId, {
+    double speed = 0.0,
     double? strokeLengthOverride,
     double pathAngle = 0.0,
     bool hasPathDirection = false,
@@ -1593,15 +1648,40 @@ class DrawingEngine {
   }) {
     if (currentBrush == null) return;
     final brush = currentBrush!;
+    final surfaceTexturePath = brush.surfaceTexturePath;
+    final surfaceTexture =
+        surfaceTexturePath != null && brush.surfaceTextureStrength > 0
+        ? getCachedBrushTexture(surfaceTexturePath, mode: BrushImageInkMode.dark)
+        : null;
+    final dualTexturePath = brush.dualBrushPath;
+    final dualTexture = dualTexturePath == null || isEraser
+        ? null
+        : getCachedBrushTexture(dualTexturePath, mode: brush.imageInkMode);
 
     final resolvedPressure = _resolvePressure(brush, pressure);
     // How firmly a dry medium is pressed into the paper tooth.
     final grainPressure = pressureEnabled ? pressure : 1.0;
-    var size = brush.size * resolvedPressure.sizeScale;
+    final random = brush.randomSettings;
+    double randomSigned() => _scatterRng.nextDouble() * 2.0 - 1.0;
+    final dynamics = brush.dynamicsSettings;
+    final tiltInput = normalizeStylusTiltInput(tiltX, tiltY);
+    final speedInput = (speed / dynamics.speedReference).clamp(0.0, 1.0).toDouble();
+    var size = brush.size * resolvedPressure.sizeScale *
+        (1 + tiltInput * dynamics.tiltSizeStrength / 100).clamp(0.01, 2.0).toDouble() *
+        (1 + speedInput * dynamics.speedSizeStrength / 100).clamp(0.01, 2.0).toDouble();
+    if (random.sizeJitter > 0) {
+      size *= (1 + randomSigned() * random.sizeJitter / 100).clamp(0.01, 2.0).toDouble();
+    }
     // 縁取りペンの筆圧は全体の形だけを変え、不透明度には効かせない。
     var opacity =
         (brush.opacity / 100.0) *
-        (brush.outlineEnabled ? 1.0 : resolvedPressure.opacityScale);
+        (brush.outlineEnabled ? 1.0 : resolvedPressure.opacityScale) *
+        (1 + tiltInput * dynamics.tiltOpacityStrength / 100).clamp(0.0, 2.0).toDouble() *
+        (1 + speedInput * dynamics.speedOpacityStrength / 100).clamp(0.0, 2.0).toDouble();
+    if (random.opacityJitter > 0) {
+      opacity *=
+          (1 + randomSigned() * random.opacityJitter / 100).clamp(0.0, 2.0).toDouble();
+    }
 
     final strokeLength = strokeLengthOverride ?? _strokeDistance;
     _stampLength = strokeLength;
@@ -1628,6 +1708,9 @@ class DrawingEngine {
     // scattering, random flakes or changing tip images).
     final redrawCells = _redrawCells;
     if (redrawCells != null &&
+        random.sizeJitter == 0 &&
+        random.positionXJitter == 0 &&
+        random.positionYJitter == 0 &&
         brush.scatter <= 0 &&
         brush.tipShape != BrushTipShape.hexagon &&
         brush.resolvedCustomImagePaths.length <= 1) {
@@ -1689,11 +1772,20 @@ class DrawingEngine {
     var stampY = y;
     if (applyScatter && brush.scatter > 0.0) {
       final maxOffset = brush.scatter.clamp(0.0, 1.0) * size;
-      final offset = (_scatterRng.nextDouble() * 2.0 - 1.0) * maxOffset;
+      final offset = randomSigned() * maxOffset;
       final normal = pathAngle + math.pi / 2.0;
       stampX += math.cos(normal) * offset;
       stampY += math.sin(normal) * offset;
     }
+    if (random.positionXJitter > 0) {
+      stampX += randomSigned() * size * random.positionXJitter / 100;
+    }
+    if (random.positionYJitter > 0) {
+      stampY += randomSigned() * size * random.positionYJitter / 100;
+    }
+    final stampColor = resolvedPressure.mixingMode == BrushMixingMode.watercolor
+        ? currentColor
+        : _randomizedBrushColor(currentColor, random);
 
     final alphaInt = (opacity * 255).round().clamp(0, 255);
     if (alphaInt == 0) return;
@@ -1711,10 +1803,10 @@ class DrawingEngine {
         size / 2,
         direction: hasPathDirection ? pathAngle : null,
         stretch: resolvedPressure.mixingStretch,
-        paint: _rgb24(currentColor),
+        paint: _rgb24(stampColor),
         rate: resolvedPressure.mixingRate / 100,
         mixer: _oilMixerFor(
-          _rgb24(currentColor),
+          _rgb24(stampColor),
           resolvedPressure.mixingBrightnessCorrection,
         ),
       );
@@ -1722,9 +1814,11 @@ class DrawingEngine {
     if (resolvedPressure.mixingMode == BrushMixingMode.watercolor &&
         !isEraser &&
         _watercolor == null) {
+      // Watercolour is one wash per stroke, so colour variation is sampled
+      // once when the wash is created rather than independently per dab.
       _watercolor = WatercolorStroke(
         layerId: layerId,
-        paint: _rgb24(currentColor),
+        paint: _rgb24(stampColor),
         brushSize: brush.size.toDouble(),
         water: resolvedPressure.mixingWater,
         pigment: resolvedPressure.mixingPigment,
@@ -1742,7 +1836,10 @@ class DrawingEngine {
       final corners = _pixelDiameter(brush.size).isEven;
       final angle =
           (brush.calligraphyAngle ?? 0) * math.pi / 180 +
-          (brush.rotation ? pathAngle : 0);
+          (brush.rotation ? pathAngle : 0) +
+          (random.rotationJitter > 0
+              ? randomSigned() * random.rotationJitter * math.pi / 180
+              : 0);
       final centers = brush.lateralRepeatEnabled
           ? lateralCenters(
               center: ui.Offset(stampX, stampY),
@@ -1797,6 +1894,7 @@ class DrawingEngine {
           true,
           0,
           null,
+          strokeBlendMode: brush.strokeBlendMode,
           grainStrength: brush.grainStrength,
           grainPressure: grainPressure,
           mixingMode: resolvedPressure.mixingMode,
@@ -1821,6 +1919,11 @@ class DrawingEngine {
           true,
           0,
           null,
+          dualTexture: dualTexture,
+          dualBrushScale: brush.dualBrushScale,
+          dualBrushAngle: brush.dualBrushAngle,
+          dualBrushBlendMode: brush.dualBrushBlendMode,
+          strokeBlendMode: brush.strokeBlendMode,
           grainStrength: brush.grainStrength,
           grainPressure: grainPressure,
           mixingMode: resolvedPressure.mixingMode,
@@ -1830,6 +1933,11 @@ class DrawingEngine {
           coverageNamespace: outline != null ? 'fill' : 'legacy',
           pixelMask: fillMask,
           fadeAlong: fadeAlong,
+          surfaceTexture: surfaceTexture,
+          surfaceTextureStrength: brush.surfaceTextureStrength,
+          surfaceTextureScale: brush.surfaceTextureScale,
+          colorOverride: stampColor,
+          carriesPaint: true,
         );
       }
       return;
@@ -1886,6 +1994,13 @@ class DrawingEngine {
         scaleX: tilt.scaleX,
         scaleY: tilt.scaleY,
         angle: pathAngle + angleOffset,
+      );
+    }
+    if (random.rotationJitter > 0) {
+      tilt = (
+        scaleX: tilt.scaleX,
+        scaleY: tilt.scaleY,
+        angle: tilt.angle + randomSigned() * random.rotationJitter * math.pi / 180,
       );
     }
     final stylusTiltMagnitude = nibAngle == null && !brush.rotation
@@ -1960,6 +2075,11 @@ class DrawingEngine {
           resolvedPressure.blur,
           customTexture,
           stylusTiltMagnitude: stylusTiltMagnitude,
+          dualTexture: dualTexture,
+          dualBrushScale: brush.dualBrushScale,
+          dualBrushAngle: brush.dualBrushAngle,
+          dualBrushBlendMode: brush.dualBrushBlendMode,
+          strokeBlendMode: brush.strokeBlendMode,
           grainStrength: brush.grainStrength,
           grainPressure: grainPressure,
           edgeJitter: resolvedPressure.edgeJitterEnabled,
@@ -2000,6 +2120,11 @@ class DrawingEngine {
           resolvedPressure.blur,
           customTexture,
           stylusTiltMagnitude: stylusTiltMagnitude,
+          dualTexture: dualTexture,
+          dualBrushScale: brush.dualBrushScale,
+          dualBrushAngle: brush.dualBrushAngle,
+          dualBrushBlendMode: brush.dualBrushBlendMode,
+          strokeBlendMode: brush.strokeBlendMode,
           grainStrength: brush.grainStrength,
           grainPressure: grainPressure,
           edgeJitter: resolvedPressure.edgeJitterEnabled,
@@ -2019,9 +2144,78 @@ class DrawingEngine {
           coverageNamespace: usesExtensionRaster ? 'fill' : 'legacy',
           fadeAlong: fadeAlong,
           bristles: bristles,
+          colorOverride: stampColor,
+          carriesPaint: true,
+          surfaceTexture: surfaceTexture,
+          surfaceTextureStrength: brush.surfaceTextureStrength,
+          surfaceTextureScale: brush.surfaceTextureScale,
         );
       }
     }
+  }
+
+  /// The grayscale surface map repeats across the canvas, independent of
+  /// the brush tip. Dark source pixels remove ink; transparent/white pixels
+  /// leave the selected colour untouched.
+  double _sampleSurfaceTextureInk(
+    Uint8List texture,
+    double worldX,
+    double worldY,
+    double scale,
+  ) {
+    final safeScale = scale.isFinite
+        ? scale.clamp(0.05, 20.0).toDouble()
+        : 1.0;
+    final rawX = worldX * safeScale;
+    final rawY = worldY * safeScale;
+    var tx = rawX % brushTextureSize;
+    var ty = rawY % brushTextureSize;
+    if (tx < 0) tx += brushTextureSize;
+    if (ty < 0) ty += brushTextureSize;
+    final x0 = tx.floor(), y0 = ty.floor();
+    final x1 = (x0 + 1) % brushTextureSize;
+    final y1 = (y0 + 1) % brushTextureSize;
+    final fx = tx - x0, fy = ty - y0;
+    final i00 = (y0 * brushTextureSize + x0) * 4 + 3;
+    final i10 = (y0 * brushTextureSize + x1) * 4 + 3;
+    final i01 = (y1 * brushTextureSize + x0) * 4 + 3;
+    final i11 = (y1 * brushTextureSize + x1) * 4 + 3;
+    final a00 = texture[i00] / 255.0;
+    final a10 = texture[i10] / 255.0;
+    final a01 = texture[i01] / 255.0;
+    final a11 = texture[i11] / 255.0;
+    final top = a00 + (a10 - a00) * fx;
+    final bottom = a01 + (a11 - a01) * fx;
+    return (top + (bottom - top) * fy).clamp(0.0, 1.0).toDouble();
+  }
+
+  ui.Color _randomizedBrushColor(
+    ui.Color color,
+    BrushRandomSettings settings,
+  ) {
+    if (settings.hueJitter == 0 &&
+        settings.saturationJitter == 0 &&
+        settings.brightnessJitter == 0) {
+      return color;
+    }
+    double signed() => _scatterRng.nextDouble() * 2.0 - 1.0;
+    final hsv = HSVColor.fromColor(color);
+    final hue = settings.hueJitter == 0
+        ? hsv.hue
+        : (hsv.hue + signed() * settings.hueJitter + 360) % 360;
+    final saturation = (hsv.saturation +
+            signed() * settings.saturationJitter / 100)
+        .clamp(0.0, 1.0)
+        .toDouble();
+    final value = (hsv.value +
+            signed() * settings.brightnessJitter / 100)
+        .clamp(0.0, 1.0)
+        .toDouble();
+    return hsv
+        .withHue(hue)
+        .withSaturation(saturation)
+        .withValue(value)
+        .toColor();
   }
 
   double _sampleTipAlpha(
@@ -2117,6 +2311,11 @@ class DrawingEngine {
     int blurRadius,
     Uint8List? customTexture, {
     double stylusTiltMagnitude = 0.0,
+    Uint8List? dualTexture,
+    double dualBrushScale = 1.0,
+    double dualBrushAngle = 0.0,
+    BrushDualBlendMode dualBrushBlendMode = BrushDualBlendMode.multiply,
+    LayerBlendMode strokeBlendMode = LayerBlendMode.normal,
     int grainStrength = 0,
     double grainPressure = 1.0,
     bool edgeJitter = false,
@@ -2133,6 +2332,7 @@ class DrawingEngine {
     bool hollowSquare = false,
     double hollowSquareInnerRatio = 0.5,
     ui.Color? colorOverride,
+    bool carriesPaint = false,
     String coverageNamespace = 'legacy',
     double coverageCap = 1.0,
     bool behindExisting = false,
@@ -2141,6 +2341,9 @@ class DrawingEngine {
     PixelMask? pixelMask,
     _FadeAlong? fadeAlong,
     BristleMarks? bristles,
+    Uint8List? surfaceTexture,
+    int surfaceTextureStrength = 0,
+    double surfaceTextureScale = 1.0,
   }) {
     final paintColor = colorOverride ?? currentColor;
     final r = paintColor.r;
@@ -2155,8 +2358,9 @@ class DrawingEngine {
     final blur = blurRadius.toDouble();
     // The image's square can extend past the circular fallback once rotated.
     final textureReach = customTexture == null ? 1.0 : math.sqrt2;
+    final dualTextureReach = dualTexture == null ? 1.0 : dualBrushScale.clamp(0.1, 4.0) * math.sqrt2;
     final totalRadius =
-        (effectiveRadius + blur) * textureReach +
+        (effectiveRadius + blur) * math.max(textureReach, dualTextureReach) +
         (edgeJitter ? edgeJitterStrength / 40.0 : 0.0);
     final cosA = math.cos(-tilt.angle);
     final sinA = math.sin(-tilt.angle);
@@ -2193,6 +2397,7 @@ class DrawingEngine {
         cx.isFinite &&
         cy.isFinite &&
         silhouetteDistanceMap == null &&
+        dualTexture == null &&
         pixelMask == null &&
         tilt.scaleY == 1.0 &&
         tilt.scaleX > 0 &&
@@ -2234,14 +2439,18 @@ class DrawingEngine {
         ? _oilMixerFor(paintRgb, mixingBrightnessCorrection)
         : null;
     // 縁取りは選択色の毛が運ぶ絵の具を使わない。
-    final carries = colorOverride == null;
+    // Randomized per-dab colours are still brush paint. Only decorative
+    // overrides such as the outline colour disable oil-paint pickup.
+    final carries = colorOverride == null || carriesPaint;
     // 格子に置く形で、ざらつき・傾きの濃淡・覆いの上限が効かないときは、
     // 形のどの画素も同じ不透明度で塗る。
     final uniformAlpha =
         pixelMask != null &&
             grainStrength <= 0 &&
             coverageCap >= 1.0 &&
-            !(stylusTiltMagnitude > 0.0001 && radius > 0)
+            !(stylusTiltMagnitude > 0.0001 && radius > 0) &&
+            (surfaceTexture == null || surfaceTextureStrength <= 0) &&
+            dualTexture == null
         ? _byte((alpha * 1.0).round())
         : -1;
 
@@ -2305,6 +2514,15 @@ class DrawingEngine {
         final clip = cellMask != _allCells;
         _foldRaster?.rememberTile(tx, ty);
         final tile = _writableTile(layerId, tx, ty);
+        final strokeBlendBase = strokeBlendMode == LayerBlendMode.normal ||
+                mixingMode == BrushMixingMode.watercolor ||
+                mixingMode == BrushMixingMode.oil ||
+                behindExisting || isEraser
+            ? null
+            : _strokeBlendBaseByTile.putIfAbsent(
+                '$coverageNamespace:$layerId:$tx:$ty',
+                () => Uint8List.fromList(tile),
+              );
         // 水彩風は塗る前のタイルを覚え、そこへ透明な絵の具を重ねて描く。
         final watercolor =
             mixingMode == BrushMixingMode.watercolor &&
@@ -2645,6 +2863,33 @@ class DrawingEngine {
                 }
               }
 
+              if (dualTexture != null && pixelAlpha > 0) {
+                final dualRadius = radius + (pixelMode ? 0 : blur);
+                if (dualRadius > 0) {
+                  final angle = dualBrushAngle * math.pi / 180.0;
+                  final ca = math.cos(angle), sa = math.sin(angle);
+                  final scale = dualBrushScale.clamp(0.1, 4.0);
+                  final nx = (ux * ca - uy * sa) / (dualRadius * scale);
+                  final ny = (ux * sa + uy * ca) / (dualRadius * scale);
+                  final secondaryAlpha = _sampleTipAlpha(dualTexture, nx, ny, pixelMode);
+                  pixelAlpha = combineDualBrushCoverage(pixelAlpha, secondaryAlpha, dualBrushBlendMode);
+                }
+              }
+              if (surfaceTexture != null &&
+                  surfaceTextureStrength > 0 &&
+                  pixelAlpha > 0) {
+                final ink = _sampleSurfaceTextureInk(
+                  surfaceTexture,
+                  worldX,
+                  worldY,
+                  surfaceTextureScale,
+                );
+                pixelAlpha *= (1 -
+                        ink * surfaceTextureStrength / 100)
+                    .clamp(0.0, 1.0)
+                    .toDouble();
+              }
+
               // Paper tooth for graphite, charcoal, gouache and pastel, fixed
               // to the canvas ([paperToothCover]): the hollows stay bare and
               // the bumps take the chosen colour. Brushes without grain pass
@@ -2798,15 +3043,13 @@ class DrawingEngine {
                 incrementalAlpha,
               );
             } else {
-              tileManager.blendPixel(
-                tile,
-                px,
-                py,
-                ri,
-                gi,
-                bi,
-                incrementalAlpha,
-              );
+              if (strokeBlendBase == null) {
+                tileManager.blendPixel(tile, px, py, ri, gi, bi, incrementalAlpha);
+              } else {
+                final offset = coveragePos * 4;
+                tile.setRange(offset, offset + 4, strokeBlendBase, offset);
+                blendPremultipliedPixel(tile, offset, ri, gi, bi, desiredAlpha, strokeBlendMode, _blendScratch);
+              }
             }
           }
         }
@@ -3191,6 +3434,7 @@ class StrokePoint {
   final double pressure;
   final double tiltX;
   final double tiltY;
+  final double speed;
   final InputType inputType;
 
   const StrokePoint({
@@ -3199,6 +3443,7 @@ class StrokePoint {
     this.pressure = 1.0,
     this.tiltX = 0.0,
     this.tiltY = 0.0,
+    this.speed = 0.0,
     this.inputType = InputType.touch,
   });
 }
@@ -3293,8 +3538,17 @@ class _CoverageTiles {
 class _PixelDab {
   final double pressure;
   final double strokeLength;
+  final double tiltX;
+  final double tiltY;
+  final double speed;
 
-  const _PixelDab({required this.pressure, required this.strokeLength});
+  const _PixelDab({
+    required this.pressure,
+    required this.strokeLength,
+    this.tiltX = 0,
+    this.tiltY = 0,
+    this.speed = 0,
+  });
 }
 
 /// ピクセルモードの格子に置くブラシの描き方：丸いペン先の線（太さが一定の

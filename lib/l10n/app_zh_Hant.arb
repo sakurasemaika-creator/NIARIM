@@ -4697,5 +4697,22 @@
     }
   },
   "communityPlazaMenuPremiumCheck": "查看合約狀態",
-  "communityPlazaMenuMuteSettingsSub": "詞語、標籤和使用者"
+  "communityPlazaMenuMuteSettingsSub": "詞語、標籤和使用者",
+  "brushPressureResponseCurveLabel": "筆壓反應曲線",
+  "brushPressureResponseCurveHint": "拖曳控制點，調整筆壓對筆刷效果的影響。",
+  "brushRandomVariationTitle": "隨機變化",
+  "brushRandomSizeJitterLabel": "大小抖動",
+  "brushRandomOpacityJitterLabel": "不透明度抖動",
+  "brushRandomRotationJitterLabel": "旋轉抖動",
+  "brushRandomPositionXLabel": "水平位置抖動",
+  "brushRandomPositionYLabel": "垂直位置抖動",
+  "brushRandomHueJitterLabel": "色相抖動",
+  "brushRandomSaturationJitterLabel": "飽和度抖動",
+  "brushRandomBrightnessJitterLabel": "明度抖動",
+  "brushSurfaceTextureTitle": "表面紋理",
+  "brushSurfaceTextureHelp": "使用獨立於筆刷筆尖的圖像紋理，調整墨跡覆蓋效果。",
+  "brushSurfaceTextureAddButton": "新增紋理",
+  "brushSurfaceTextureRemoveButton": "移除紋理",
+  "brushSurfaceTextureStrengthLabel": "紋理強度",
+  "brushSurfaceTextureScaleLabel": "紋理縮放"
 }

@@ -199,6 +199,10 @@ void main() {
       customImagePath: null,
       customImagePaths: paths,
       customImageSelectionMode: BrushImageSelectionMode.sequential,
+      dualBrushPath: paths[1],
+      surfaceTexturePath: paths.first,
+      surfaceTextureStrength: 63,
+      surfaceTextureScale: 2.5,
     );
     service.addBrush(custom);
 
@@ -208,13 +212,28 @@ void main() {
       archive.files.where((file) => file.name.startsWith('images/')).length,
       paths.length,
     );
+    expect(
+      archive.files.any((file) => file.name == 'surface-texture.png'),
+      isTrue,
+    );
+    final dataFile = archive.findFile('data.json');
+    expect(dataFile, isNotNull);
+    final brushJson = jsonDecode(utf8.decode(dataFile!.content as List<int>))
+        as Map<String, dynamic>;
+    expect(brushJson['dualBrushPath'], isNull);
+    expect(brushJson['dualBrushImageIndex'], 1);
 
     final imported = await service.importBrushFile(bundle.path);
     expect(imported.customImagePaths.length, paths.length);
+    expect(imported.dualBrushPath, imported.customImagePaths[1]);
     expect(
       imported.customImageSelectionMode,
       BrushImageSelectionMode.sequential,
     );
+    expect(imported.surfaceTexturePath, isNotNull);
+    expect(imported.surfaceTextureStrength, 63);
+    expect(imported.surfaceTextureScale, 2.5);
+    expect(File(imported.surfaceTexturePath!).existsSync(), isTrue);
     for (final path in imported.customImagePaths) {
       expect(File(path).existsSync(), isTrue);
     }

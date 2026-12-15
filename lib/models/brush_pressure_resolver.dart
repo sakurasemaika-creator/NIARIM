@@ -110,7 +110,7 @@ ResolvedBrushPressure resolveBrushPressure({
   }
 
   final on = brush.pressureOn;
-  final t = curvedPressure.clamp(0.0, 1.0);
+  final t = brush.pressureCurve.transform(curvedPressure);
   return ResolvedBrushPressure(
     sizeScale: _interpolatePercent(on.size, t),
     opacityScale: _interpolatePercent(on.opacity, t),

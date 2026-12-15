@@ -36,6 +36,9 @@ class NiatraAssetBundle {
   static const _version = 1;
   static const _embeddedImageKey = 'embeddedImagePath';
   static const _embeddedImagesKey = 'embeddedImagePaths';
+  static const _embeddedSurfaceTextureKey = 'embeddedSurfaceTexturePath';
+  static const _embeddedBrushImageIndexesKey = 'embeddedBrushImageIndexes';
+  static const _embeddedDualBrushImageIndexKey = 'embeddedDualBrushImageIndex';
 
   /// 既存 [NiatraSerializer.export] が作ったZIPへカスタム画像を追加し、
   /// ブラシ／トーン／スタンプのJSONを各モデルの完全なtoJson()へ置き換える。
@@ -94,8 +97,27 @@ class NiatraAssetBundle {
           );
           if (json.containsKey(_embeddedImageKey)) {
             json['customImagePaths'] = <String>[];
+            // A one-image brush uses embeddedImagePath rather than
+            // embeddedImagePaths. Preserve a dual-tip reference to that image.
+            if (model.dualBrushPath != null) {
+              if (model.dualBrushPath == imagePaths.firstOrNull) {
+                json[_embeddedDualBrushImageIndexKey] = 0;
+              } else {
+                json.remove(_embeddedDualBrushImageIndexKey);
+              }
+              json['dualBrushPath'] = null;
+            }
           }
         }
+        await _embedImage(
+          output,
+          json,
+          sourcePath: model.surfaceTexturePath,
+          category: 'BrushSurfaces',
+          index: i,
+          pathKey: 'surfaceTexturePath',
+          embeddedPathKey: _embeddedSurfaceTextureKey,
+        );
         items.add(json);
       }
       data['brushes'] = items;
@@ -203,6 +225,7 @@ class NiatraAssetBundle {
         for (final raw in data.raw[key] as List? ?? const []) {
           final item = raw as Map<String, dynamic>;
           addReference(item[_embeddedImageKey]);
+          addReference(item[_embeddedSurfaceTextureKey]);
           for (final path in item[_embeddedImagesKey] as List? ?? const []) {
             addReference(path);
           }
@@ -285,6 +308,7 @@ class NiatraAssetBundle {
         written,
         used: {
           for (final b in brush.brushes) ...b.resolvedCustomImagePaths,
+          for (final b in brush.brushes) ?b.surfaceTexturePath,
           for (final t in tone.tones) ?t.texturePath,
           for (final s in stamp.stamps) ?s.imagePath,
           for (final p in autofillPresets?.presets ?? const <AutofillPreset>[])
@@ -317,7 +341,7 @@ class NiatraAssetBundle {
         // 組み込みブラシは定義をこの版のものにするので、画像を展開しない。
         if (!brush.isBuiltIn(id)) {
           final existing = brush.brushes.where((b) => b.id == id).firstOrNull;
-          final restoredImages = await _restoreBrushImages(
+          final restoredImagesBySourceIndex = await _restoreBrushImages(
             data,
             json,
             basePath: basePath,
@@ -326,6 +350,12 @@ class NiatraAssetBundle {
             existingPaths:
                 existing?.resolvedCustomImagePaths ?? const <String>[],
           );
+          final restoredIndexes = restoredImagesBySourceIndex.keys.toList()
+            ..sort();
+          final restoredImages = [
+            for (final sourceIndex in restoredIndexes)
+              restoredImagesBySourceIndex[sourceIndex]!,
+          ];
           if (restoredImages.isNotEmpty) {
             json['customImagePath'] = restoredImages.length == 1
                 ? restoredImages.first
@@ -344,6 +374,35 @@ class NiatraAssetBundle {
             );
             json['customImagePaths'] = <String>[];
           }
+          final embeddedDualIndex =
+              json.remove(_embeddedDualBrushImageIndexKey);
+          final hasEmbeddedBrushImages = json.containsKey(_embeddedImagesKey);
+          json.remove(_embeddedBrushImageIndexesKey);
+          if (embeddedDualIndex is num) {
+            final sourceIndex = embeddedDualIndex.toInt();
+            json['dualBrushPath'] =
+                restoredImagesBySourceIndex[sourceIndex] ??
+                (sourceIndex == 0 && json[_embeddedImageKey] is String
+                    ? json['customImagePath'] as String?
+                    : null);
+          } else if ((hasEmbeddedBrushImages ||
+                  json[_embeddedImageKey] is String) &&
+              json['dualBrushPath'] is String) {
+            // Older transfers did not store the dual-tip index. Avoid keeping
+            // an absolute path that belongs to the exporting device.
+            json['dualBrushPath'] = null;
+          }
+          json['surfaceTexturePath'] = await _restoreImage(
+            data,
+            json,
+            basePath: basePath,
+            written: written,
+            category: 'BrushSurfaces',
+            stem: '${_fileStem(id)}_surface',
+            pathKey: 'surfaceTexturePath',
+            embeddedPathKey: _embeddedSurfaceTextureKey,
+            existingPath: existing?.surfaceTexturePath,
+          );
         }
         brushes.add(Brush.fromJson(json));
       }
@@ -530,6 +589,8 @@ class NiatraAssetBundle {
     required int index,
   }) async {
     final embedded = <String>[];
+    final embeddedSourceIndexes = <int>[];
+    final dualBrushSourceIndex = sourcePaths.indexOf(json['dualBrushPath']);
     for (var imageIndex = 0; imageIndex < sourcePaths.length; imageIndex++) {
       final sourcePath = sourcePaths[imageIndex];
       try {
@@ -540,6 +601,7 @@ class NiatraAssetBundle {
             'CreativeAssets/Brushes/$index/${imageIndex.toString().padLeft(3, '0')}.$ext';
         archive.addFile(ArchiveFile(archivePath, bytes.length, bytes));
         embedded.add(archivePath);
+        embeddedSourceIndexes.add(imageIndex);
       } on UnsupportedError {
         // Keep processing the remaining creative assets.
       } on FileSystemException {
@@ -548,12 +610,19 @@ class NiatraAssetBundle {
     }
     if (embedded.isNotEmpty) {
       json[_embeddedImagesKey] = embedded;
+      json[_embeddedBrushImageIndexesKey] = embeddedSourceIndexes;
+      if (dualBrushSourceIndex >= 0) {
+        json[_embeddedDualBrushImageIndexKey] = dualBrushSourceIndex;
+      } else {
+        json.remove(_embeddedDualBrushImageIndexKey);
+      }
+      json['dualBrushPath'] = null;
       json['customImagePath'] = null;
       json['customImagePaths'] = <String>[];
     }
   }
 
-  static Future<List<String>> _restoreBrushImages(
+  static Future<Map<int, String>> _restoreBrushImages(
     NiatraData data,
     Map<String, dynamic> json, {
     required String? basePath,
@@ -565,30 +634,38 @@ class NiatraAssetBundle {
         ?.whereType<String>()
         .toList();
     if (embedded == null || embedded.isEmpty || basePath == null) {
-      return const <String>[];
+      return const <int, String>{};
     }
+    final sourceIndexes =
+        (json[_embeddedBrushImageIndexesKey] as List<dynamic>?)
+            ?.map((value) =>
+                value is num && value.isFinite ? value.toInt() : -1)
+            .toList();
     final dir = Directory('$basePath/niarim/Brushes');
     if (!await dir.exists()) await dir.create(recursive: true);
-    final restored = <String>[];
+    final restored = <int, String>{};
     for (var index = 0; index < embedded.length; index++) {
       final embeddedPath = embedded[index];
+      final sourceIndex = sourceIndexes != null &&
+              index < sourceIndexes.length &&
+              sourceIndexes[index] >= 0
+          ? sourceIndexes[index]
+          : index;
       final entry = data.archive.findFile(embeddedPath);
       if (entry == null) continue;
       final (bytes, extension) = await normalizeRestoredCreativeImage(
         entry.content as List<int>,
         _safeExtension(embeddedPath),
       );
-      restored.add(
-        await _writeOrReuse(
-          bytes,
-          dir,
-          stem: '${stem}_${index.toString().padLeft(3, '0')}',
-          ext: extension,
-          written: written,
-          existingPath: index < existingPaths.length
-              ? existingPaths[index]
-              : null,
-        ),
+      restored[sourceIndex] = await _writeOrReuse(
+        bytes,
+        dir,
+        stem: '${stem}_${sourceIndex.toString().padLeft(3, '0')}',
+        ext: extension,
+        written: written,
+        existingPath: sourceIndex < existingPaths.length
+            ? existingPaths[sourceIndex]
+            : null,
       );
     }
     return restored;
@@ -601,6 +678,7 @@ class NiatraAssetBundle {
     required String category,
     required int index,
     required String pathKey,
+    String embeddedPathKey = _embeddedImageKey,
   }) async {
     if (sourcePath == null || sourcePath.isEmpty) return;
     try {
@@ -609,7 +687,7 @@ class NiatraAssetBundle {
       final ext = _safeExtension(sourcePath);
       final archivePath = 'CreativeAssets/$category/$index.$ext';
       archive.addFile(ArchiveFile(archivePath, bytes.length, bytes));
-      json[_embeddedImageKey] = archivePath;
+      json[embeddedPathKey] = archivePath;
       // 元端末の絶対パスを別端末へ持ち越さない。
       json[pathKey] = null;
     } on UnsupportedError {
@@ -628,8 +706,9 @@ class NiatraAssetBundle {
     required String stem,
     required String pathKey,
     String? existingPath,
+    String embeddedPathKey = _embeddedImageKey,
   }) async {
-    final embeddedPath = json[_embeddedImageKey] as String?;
+    final embeddedPath = json[embeddedPathKey] as String?;
     if (embeddedPath != null) {
       if (basePath == null) return null;
       final entry = data.archive.findFile(embeddedPath);
@@ -641,7 +720,10 @@ class NiatraAssetBundle {
       final (
         bytes,
         restoredExtension,
-      ) = category == 'Brushes' || category == 'Tones' || category == 'Stamps'
+      ) = category == 'Brushes' ||
+              category == 'BrushSurfaces' ||
+              category == 'Tones' ||
+              category == 'Stamps'
           ? await normalizeRestoredCreativeImage(source, extension)
           : (source, extension);
       return _writeOrReuse(

@@ -4749,5 +4749,22 @@
     }
   },
   "communityPlazaMenuPremiumCheck": "Check contract status",
-  "communityPlazaMenuMuteSettingsSub": "Words, tags and users"
+  "communityPlazaMenuMuteSettingsSub": "Words, tags and users",
+  "brushPressureResponseCurveLabel": "Pressure response curve",
+  "brushPressureResponseCurveHint": "Drag the control points to shape how stylus pressure changes the brush.",
+  "brushRandomVariationTitle": "Random variation",
+  "brushRandomSizeJitterLabel": "Size jitter",
+  "brushRandomOpacityJitterLabel": "Opacity jitter",
+  "brushRandomRotationJitterLabel": "Rotation jitter",
+  "brushRandomPositionXLabel": "Horizontal position jitter",
+  "brushRandomPositionYLabel": "Vertical position jitter",
+  "brushRandomHueJitterLabel": "Hue jitter",
+  "brushRandomSaturationJitterLabel": "Saturation jitter",
+  "brushRandomBrightnessJitterLabel": "Brightness jitter",
+  "brushSurfaceTextureTitle": "Surface texture",
+  "brushSurfaceTextureHelp": "Use an image texture to vary ink coverage independently of the brush tip.",
+  "brushSurfaceTextureAddButton": "Add texture",
+  "brushSurfaceTextureRemoveButton": "Remove texture",
+  "brushSurfaceTextureStrengthLabel": "Texture strength",
+  "brushSurfaceTextureScaleLabel": "Texture scale"
 }

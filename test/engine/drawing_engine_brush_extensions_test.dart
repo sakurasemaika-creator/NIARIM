@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -5,6 +6,7 @@ import 'package:niarim/engine/brush_texture_cache.dart';
 import 'package:niarim/engine/drawing_engine.dart';
 import 'package:niarim/engine/tile_manager.dart';
 import 'package:niarim/models/brush.dart';
+import 'package:niarim/models/brush_dynamics_settings.dart';
 import 'package:niarim/models/brush_presets_extension.dart';
 
 void main() {
@@ -89,6 +91,83 @@ void main() {
     engine.beginStroke(point, 'layer');
     expect(engine.debugActiveBrushTexturePath, 'b.png');
     engine.endStroke();
+  });
+
+  test('drawing speed response changes the size of interpolated dabs', () {
+    final neutral = brush().copyWith(size: 12, spacing: 1);
+    final responsive = neutral.copyWith(
+      dynamicsSettings: const BrushDynamicsSettings(speedSizeStrength: 100),
+    );
+    final a = engineFor(neutral);
+    final b = engineFor(responsive);
+    const start = StrokePoint(x: 20, y: 64, speed: 0);
+    const finish = StrokePoint(x: 108, y: 64, speed: 1800);
+    a.beginStroke(start, 'layer');
+    a.continueStroke(finish, 'layer');
+    a.endStroke();
+    b.beginStroke(start, 'layer');
+    b.continueStroke(finish, 'layer');
+    b.endStroke();
+    expect(pixel(a, 100, 55)[3], 0);
+    expect(pixel(b, 100, 55)[3], greaterThan(0));
+  });
+
+
+  test('stylus tilt independently changes brush size and opacity', () {
+    final neutral = brush().copyWith(size: 12, opacity: 40, spacing: 1);
+    final responsive = neutral.copyWith(
+      dynamicsSettings: const BrushDynamicsSettings(
+        tiltSizeStrength: 100,
+        tiltOpacityStrength: 100,
+      ),
+    );
+    final a = engineFor(neutral);
+    final b = engineFor(responsive);
+    a.beginStroke(const StrokePoint(x: 64, y: 64), 'layer');
+    a.endStroke();
+    b.beginStroke(const StrokePoint(x: 64, y: 64, tiltX: 1), 'layer');
+    b.endStroke();
+    expect(pixel(a, 64, 55)[3], 0);
+    expect(pixel(b, 64, 55)[3], greaterThan(0));
+    expect(pixel(b, 64, 64)[3], greaterThan(pixel(a, 64, 64)[3]));
+  });
+
+  test('pixel-mode dabs retain drawing-speed dynamics', () {
+    final neutral = brush().copyWith(size: 12, spacing: 1, pixelMode: true);
+    final responsive = neutral.copyWith(
+      dynamicsSettings: const BrushDynamicsSettings(speedSizeStrength: 100),
+    );
+    final a = engineFor(neutral);
+    final b = engineFor(responsive);
+    const start = StrokePoint(x: 20, y: 64, speed: 0);
+    const finish = StrokePoint(x: 108, y: 64, speed: 1800);
+    a.beginStroke(start, 'layer');
+    a.continueStroke(finish, 'layer');
+    a.endStroke();
+    b.beginStroke(start, 'layer');
+    b.continueStroke(finish, 'layer');
+    b.endStroke();
+    expect(pixel(a, 100, 55)[3], 0);
+    expect(pixel(b, 100, 55)[3], greaterThan(0));
+  });
+
+  test('tilt size dynamics widen the brush at a 45-degree stylus tilt', () {
+    final responsive = brush().copyWith(
+      size: 12,
+      spacing: 1,
+      dynamicsSettings: const BrushDynamicsSettings(tiltSizeStrength: 100),
+    );
+    final engine = engineFor(responsive);
+    engine.beginStroke(
+      const StrokePoint(x: 64, y: 64, tiltY: math.pi / 4),
+      'layer',
+    );
+    engine.endStroke();
+
+    // Physical tilt stretches vertically here; the horizontal radius isolates
+    // the dynamic size change from 12 to 18 px.
+    expect(pixel(engine, 72, 64)[3], greaterThan(0));
+    expect(pixel(engine, 76, 64)[3], 0);
   });
 
   test('lateral repeat rasterizes symmetric normal-space columns', () {

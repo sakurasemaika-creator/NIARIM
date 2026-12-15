@@ -1,6 +1,10 @@
 import 'asset_tags.dart';
 import 'brush_extension_defaults.dart';
 import 'pixel_color_mode.dart';
+import 'brush_random_settings.dart';
+import 'brush_pressure_curve.dart';
+import 'brush_dynamics_settings.dart';
+import 'layer.dart';
 
 enum BrushImageInkMode { dark, light, alpha, silhouette }
 
@@ -89,6 +93,17 @@ class Brush {
   final bool rotation;
   final double density;
   final double scatter;
+  final BrushRandomSettings randomSettings;
+  final BrushPressureCurve pressureCurve;
+  final BrushDynamicsSettings dynamicsSettings;
+  final String? dualBrushPath;
+  final double dualBrushScale;
+  final double dualBrushAngle;
+  final BrushDualBlendMode dualBrushBlendMode;
+  final LayerBlendMode strokeBlendMode;
+  final String? surfaceTexturePath;
+  final int surfaceTextureStrength;
+  final double surfaceTextureScale;
 
   /// Fixed paper/charcoal granulation in percent (0 = smooth).
   final int grainStrength;
@@ -182,6 +197,17 @@ class Brush {
     this.rotation = false,
     this.density = 1.0,
     this.scatter = 0.0,
+    this.randomSettings = BrushRandomSettings.defaults,
+    this.pressureCurve = BrushPressureCurve.defaults,
+    this.dynamicsSettings = BrushDynamicsSettings.defaults,
+    this.dualBrushPath,
+    this.dualBrushScale = 1.0,
+    this.dualBrushAngle = 0,
+    this.dualBrushBlendMode = BrushDualBlendMode.multiply,
+    this.strokeBlendMode = LayerBlendMode.normal,
+    this.surfaceTexturePath,
+    this.surfaceTextureStrength = 50,
+    this.surfaceTextureScale = 1.0,
     this.grainStrength = 0,
     this.calligraphyAngle,
     this.nibWidthRatio = kDefaultNibWidthRatio,
@@ -278,6 +304,19 @@ class Brush {
     bool? rotation,
     double? density,
     double? scatter,
+    BrushRandomSettings? randomSettings,
+    BrushPressureCurve? pressureCurve,
+    BrushDynamicsSettings? dynamicsSettings,
+    String? dualBrushPath,
+    bool clearDualBrush = false,
+    double? dualBrushScale,
+    double? dualBrushAngle,
+    BrushDualBlendMode? dualBrushBlendMode,
+    LayerBlendMode? strokeBlendMode,
+    String? surfaceTexturePath,
+    bool clearSurfaceTexture = false,
+    int? surfaceTextureStrength,
+    double? surfaceTextureScale,
     int? grainStrength,
     double? calligraphyAngle,
     double? nibWidthRatio,
@@ -348,6 +387,21 @@ class Brush {
     rotation: rotation ?? this.rotation,
     density: density ?? this.density,
     scatter: scatter ?? this.scatter,
+    randomSettings: randomSettings ?? this.randomSettings,
+    pressureCurve: pressureCurve ?? this.pressureCurve,
+    dynamicsSettings: dynamicsSettings ?? this.dynamicsSettings,
+    dualBrushPath: clearDualBrush || clearCustomImages ||
+            (customImagePaths != null && !customImagePaths.contains(dualBrushPath ?? this.dualBrushPath))
+        ? null : dualBrushPath ?? this.dualBrushPath,
+    dualBrushScale: _finiteOr(dualBrushScale, this.dualBrushScale, min: 0.1, max: 4),
+    dualBrushAngle: _finiteOr(dualBrushAngle, this.dualBrushAngle, min: -180, max: 180),
+    dualBrushBlendMode: dualBrushBlendMode ?? this.dualBrushBlendMode,
+    strokeBlendMode: strokeBlendMode ?? this.strokeBlendMode,
+    surfaceTexturePath: clearSurfaceTexture
+        ? null
+        : surfaceTexturePath ?? this.surfaceTexturePath,
+    surfaceTextureStrength: (surfaceTextureStrength ?? this.surfaceTextureStrength).clamp(0, 100).toInt(),
+    surfaceTextureScale: _finiteOr(surfaceTextureScale, this.surfaceTextureScale, min: 0.05, max: 20),
     grainStrength: (grainStrength ?? this.grainStrength).clamp(0, 100),
     calligraphyAngle: clearCalligraphyAngle
         ? null
@@ -495,6 +549,18 @@ class Brush {
     // After 入り抜き for the same reason: older QR codes end before these.
     'bristleStreaks': bristleStreaks,
     'dryBrush': dryBrush,
+    // Appended to preserve the positional v1 brush QR schema for older codes.
+    'randomSettings': randomSettings.toJson(),
+    'pressureCurve': pressureCurve.toJson(),
+    'surfaceTexturePath': surfaceTexturePath,
+    'surfaceTextureStrength': surfaceTextureStrength,
+    'surfaceTextureScale': surfaceTextureScale,
+    'dynamicsSettings': dynamicsSettings.toJson(),
+    'dualBrushPath': dualBrushPath,
+    'dualBrushScale': dualBrushScale,
+    'dualBrushAngle': dualBrushAngle,
+    'dualBrushBlendMode': dualBrushBlendMode.name,
+    'strokeBlendMode': strokeBlendMode.name,
   };
 
   factory Brush.fromJson(Map<String, dynamic> j) {
@@ -669,6 +735,19 @@ class Brush {
       ),
       bristleStreaks: _percentOrZero(j['bristleStreaks']),
       dryBrush: _percentOrZero(j['dryBrush']),
+      randomSettings: BrushRandomSettings.fromJson(j['randomSettings']),
+      pressureCurve: BrushPressureCurve.fromJson(j['pressureCurve']),
+      surfaceTexturePath: j['surfaceTexturePath'] is String && (j['surfaceTexturePath'] as String).isNotEmpty
+          ? j['surfaceTexturePath'] as String
+          : null,
+      surfaceTextureStrength: j['surfaceTextureStrength'] == null ? 50 : _percentOrZero(j['surfaceTextureStrength']),
+      surfaceTextureScale: _finiteOr(j['surfaceTextureScale'], 1, min: 0.05, max: 20),
+      dynamicsSettings: BrushDynamicsSettings.fromJson(j['dynamicsSettings']),
+      dualBrushPath: j['dualBrushPath'] is String && (j['dualBrushPath'] as String).isNotEmpty ? j['dualBrushPath'] as String : null,
+      dualBrushScale: _finiteOr(j['dualBrushScale'], 1, min: 0.1, max: 4),
+      dualBrushAngle: _finiteOr(j['dualBrushAngle'], 0, min: -180, max: 180),
+      dualBrushBlendMode: BrushDualBlendMode.values.firstWhere((e)=>e.name==j['dualBrushBlendMode'],orElse:()=>BrushDualBlendMode.multiply),
+      strokeBlendMode: LayerBlendMode.values.firstWhere((e)=>e.name==j['strokeBlendMode'],orElse:()=>LayerBlendMode.normal),
     );
   }
 }

@@ -4697,5 +4697,22 @@
     }
   },
   "communityPlazaMenuPremiumCheck": "계약 상태 확인",
-  "communityPlazaMenuMuteSettingsSub": "단어·태그·사용자"
+  "communityPlazaMenuMuteSettingsSub": "단어·태그·사용자",
+  "brushPressureResponseCurveLabel": "필압 반응 곡선",
+  "brushPressureResponseCurveHint": "제어점을 움직여 펜 압력에 따른 브러시 반응을 조정하세요。",
+  "brushRandomVariationTitle": "무작위 변화",
+  "brushRandomSizeJitterLabel": "크기 지터",
+  "brushRandomOpacityJitterLabel": "불투명도 지터",
+  "brushRandomRotationJitterLabel": "회전 지터",
+  "brushRandomPositionXLabel": "가로 위치 지터",
+  "brushRandomPositionYLabel": "세로 위치 지터",
+  "brushRandomHueJitterLabel": "색조 지터",
+  "brushRandomSaturationJitterLabel": "채도 지터",
+  "brushRandomBrightnessJitterLabel": "밝기 지터",
+  "brushSurfaceTextureTitle": "표면 텍스처",
+  "brushSurfaceTextureHelp": "브러시 끝 모양과 별도로 이미지 텍스처를 적용해 잉크가 묻는 정도를 조절합니다.",
+  "brushSurfaceTextureAddButton": "텍스처 추가",
+  "brushSurfaceTextureRemoveButton": "텍스처 제거",
+  "brushSurfaceTextureStrengthLabel": "텍스처 강도",
+  "brushSurfaceTextureScaleLabel": "텍스처 배율"
 }
