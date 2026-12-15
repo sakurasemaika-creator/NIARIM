@@ -463,10 +463,47 @@ void main() {
         await pumpRealAsync(tester, const Duration(milliseconds: 500));
 
         expect(ps.audioClipsOf(projectId, shortSceneId), isEmpty);
-        expect(ps.audioClipsOf(projectId, sceneId), hasLength(2));
+        final original = [...ps.audioClipsOf(projectId, sceneId)]
+          ..sort((a, b) => a.id.compareTo(b.id));
+        expect(original.map((clip) => clip.id), ['a', 'b']);
+        expect(original.map((clip) => clip.startFrame), [1, 8]);
+        expect(original.map((clip) => clip.lengthFrames), [4, 4]);
+
         final warning = find.text(l10n.timelineClipPasteTooLong);
         expect(warning, findsOneWidget, reason: 'message in $language');
+        expect(
+          find.ancestor(of: warning, matching: find.byType(SnackBar)),
+          findsOneWidget,
+          reason: 'the refusal is a visible notice in $language',
+        );
         await tester.ensureVisible(warning);
+        final viewport =
+            tester.view.physicalSize / tester.view.devicePixelRatio;
+        final warningRect = tester.getRect(warning);
+        expect(warningRect.left, greaterThanOrEqualTo(0));
+        expect(warningRect.right, lessThanOrEqualTo(viewport.width));
+        expect(warningRect.top, greaterThanOrEqualTo(0));
+        expect(warningRect.bottom, lessThanOrEqualTo(viewport.height));
+        expect(find.byType(AlertDialog), findsNothing);
+
+        // The refused paste must leave its clipboard usable. Lengthen the
+        // target scene and retry without copying again.
+        await tester.runAsync(() async {
+          while (ps.frameCount(projectId, shortSceneId) < 30) {
+            ps.addFrame(projectId, shortSceneId);
+          }
+          await ps.saveProject(projectId);
+        });
+        await pumpRealAsync(tester, const Duration(milliseconds: 400));
+        await tester.tap(find.byKey(const Key('timelinePasteButton')).first);
+        await pumpRealAsync(tester, const Duration(milliseconds: 500));
+        final retried = [...ps.audioClipsOf(projectId, shortSceneId)]
+          ..sort((a, b) => a.startFrame.compareTo(b.startFrame));
+        expect(retried, hasLength(2));
+        expect(retried.map((clip) => clip.startFrame), [0, 7]);
+        expect(retried.map((clip) => clip.lengthFrames), [4, 4]);
+        expect(original.map((clip) => clip.startFrame), [1, 8]);
+
         // Widget tests do not load the native FFmpeg waveform plugin.
         // Ignore only that expected platform exception; rendering errors still fail.
         Object? pending;
@@ -477,7 +514,6 @@ void main() {
             reason: 'unexpected exception in $language',
           );
         }
-        expect(find.byType(AlertDialog), findsNothing);
       },
     );
   }
