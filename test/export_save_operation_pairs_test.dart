@@ -25,6 +25,7 @@
 // 全部の組は1つの処理で流すとメモリが増え続けるので、PAIRS_AでAを分けて
 // 流す（-j 1）。
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide MaterialType;
 import 'package:flutter/services.dart';
@@ -1832,15 +1833,106 @@ void main() {
         .toList();
   }
 
-  final onlyA = listFrom('PAIRS_A');
+  final sequenceOnly = Platform.environment['PAIRS_SEQ'] != null;
+  final onlyA = sequenceOnly ? const <String>[] : listFrom('PAIRS_A');
   final onlyB = listFrom('PAIRS_B');
   final only = listFrom('PAIRS_ONLY');
   final runAll = Platform.environment['PAIRS_ALL'] != null;
-  final guard = !runAll && onlyA == null && onlyB == null && only == null;
+  final guard =
+      !runAll &&
+      !sequenceOnly &&
+      onlyA == null &&
+      onlyB == null &&
+      only == null;
   final names = {for (final op in ops) op.name};
   for (final pair in _guardPairs) {
     if (!pair.split('>').every(names.contains)) {
       throw StateError('a guard pair names an unknown operation: $pair');
+    }
+  }
+
+  final sequenceCount = int.tryParse(
+    Platform.environment['PAIRS_SEQ'] ?? '',
+  ) ?? 0;
+  if (sequenceCount > 0) {
+    final sequenceLength = int.tryParse(
+      Platform.environment['PAIRS_SEQ_LEN'] ?? '',
+    ) ?? 10;
+    final random = math.Random(
+      int.tryParse(Platform.environment['PAIRS_SEED'] ?? '') ?? 1,
+    );
+    for (var index = 0; index < sequenceCount; index++) {
+      final sequenceNumber = index + 1;
+      final sequence = [
+        for (var step = 0; step < sequenceLength; step++)
+          ops[random.nextInt(ops.length)],
+      ];
+      final name = sequence.map((op) => op.name).join(' > ');
+      testWidgets('random sequence $sequenceNumber: $name', (tester) async {
+        final onError = FlutterError.onError;
+        final framework = <String>[];
+        FlutterError.onError = (details) {
+          if ('${details.exception}'.contains(
+            'identical(childRenderObject, parentRenderObject)',
+          )) {
+            framework.add('${details.exception}'.split('\n').first);
+            return;
+          }
+          onError?.call(details);
+        };
+        addTearDown(() => FlutterError.onError = onError);
+        final c = await open(tester);
+        var end = c.snap();
+        _Op? previous;
+        _WSnap? previousBefore;
+        for (var step = 0; step < sequence.length; step++) {
+          final op = sequence[step];
+          c.log.add('step ${step + 1}: ${op.name}');
+          final beforeStep = c.snap();
+          await drive(c, op);
+          await settle(c, 2);
+          expectClean(c, 'after step ${step + 1} (${op.name})');
+          final afterStep = c.snap();
+          if (!op.changesWork && !afterStep.same(beforeStep)) {
+            c.problem(
+              '${op.name} changed the work: ${afterStep.diff(beforeStep)}',
+            );
+          }
+          if (op.name != 'tlUndo' && !afterStep.same(beforeStep)) {
+            c.notes.remove('beforeUndo');
+          }
+          op.check?.call(c, beforeStep, afterStep);
+          if (previous != null && !previous.lostBy.contains(op.name)) {
+            previous.lastingCheck?.call(c, previousBefore!, afterStep);
+          }
+          previous = op;
+          previousBefore = beforeStep;
+          end = afterStep;
+        }
+        c.log.add('probe');
+        final saveProbe = sequence.any(
+          (op) => op.name.startsWith('save') || op.name.startsWith('tl'),
+        );
+        await probe(
+          c,
+          'after random sequence $sequenceNumber',
+          end,
+          saveProbe: saveProbe,
+        );
+        final e = tester.takeException();
+        if (e != null) c.problem('exception at the end: $e');
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 150)),
+        );
+        if (framework.isNotEmpty) {
+          c.log.add('(Flutter semantics assertion ×${framework.length})');
+        }
+        debugPrint('NOTES sequence $sequenceNumber: ${c.log.join(' | ')}');
+        if (c.problems.isNotEmpty) {
+          fail('sequence $sequenceNumber:\n${c.log.join('\n')}');
+        }
+      });
     }
   }
 

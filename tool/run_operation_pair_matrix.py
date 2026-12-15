@@ -32,6 +32,16 @@ RANDOM_SEQUENCE_FILES = {
     "test/timeline_operation_pairs_test.dart": 26002,
     "test/home_operation_pairs_test.dart": 26003,
     "test/community_operation_pairs_test.dart": 26004,
+    "test/project_detail_operation_pairs_test.dart": 26005,
+    "test/rewards_operation_pairs_test.dart": 26006,
+    "test/settings_operation_pairs_test.dart": 26007,
+    "test/export_save_operation_pairs_test.dart": 26008,
+}
+RANDOM_SEQUENCE_COUNTS = {
+    "test/project_detail_operation_pairs_test.dart": 12,
+    "test/rewards_operation_pairs_test.dart": 6,
+    "test/settings_operation_pairs_test.dart": 8,
+    "test/export_save_operation_pairs_test.dart": 6,
 }
 EXTRA_FILES = {
     "test/canvas_operation_pairs_test.dart",
@@ -207,9 +217,14 @@ def main() -> int:
     if relative_path in RANDOM_SEQUENCE_FILES:
         index += 1
         seed = str(RANDOM_SEQUENCE_FILES[relative_path])
+        count = RANDOM_SEQUENCE_COUNTS.get(relative_path, 20)
         ok = run_case(
-            relative_path, "random-20-sequences",
-            {"PAIRS_SEQ": "20", "PAIRS_SEQ_LEN": "10", "PAIRS_SEED": seed},
+            relative_path, f"random-{count}-sequences",
+            {
+                "PAIRS_SEQ": str(count),
+                "PAIRS_SEQ_LEN": "10",
+                "PAIRS_SEED": seed,
+            },
             index,
         ) and ok
 

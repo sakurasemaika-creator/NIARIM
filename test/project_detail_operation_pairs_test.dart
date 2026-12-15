@@ -15,6 +15,7 @@
 // 何も指定しないと、見張りの組（[_guardPairs]）だけを流す（数分）。全部の組は
 // PAIRS_ALL=1（PAIRS_A・PAIRS_B・PAIRS_ONLY＝a>b,…で絞れる。-j 1）。
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' hide UndoManager;
@@ -897,11 +898,17 @@ void main() {
         .toList();
   }
 
-  final onlyA = listFrom('PAIRS_A');
+  final sequenceOnly = Platform.environment['PAIRS_SEQ'] != null;
+  final onlyA = sequenceOnly ? const <String>[] : listFrom('PAIRS_A');
   final onlyB = listFrom('PAIRS_B');
   final only = listFrom('PAIRS_ONLY');
   final runAll = Platform.environment['PAIRS_ALL'] != null;
-  final guard = !runAll && onlyA == null && onlyB == null && only == null;
+  final guard =
+      !runAll &&
+      !sequenceOnly &&
+      onlyA == null &&
+      onlyB == null &&
+      only == null;
   final names = {for (final op in ops) op.name};
   for (final pair in _guardPairs) {
     if (!pair.split('>').every(names.contains)) {
@@ -979,6 +986,57 @@ void main() {
     await reopen(c);
     expect(find.byType(ProjectDetailScreen), findsOneWidget);
     return c;
+  }
+
+  final sequenceCount = int.tryParse(
+    Platform.environment['PAIRS_SEQ'] ?? '',
+  ) ?? 0;
+  if (sequenceCount > 0) {
+    final sequenceLength = int.tryParse(
+      Platform.environment['PAIRS_SEQ_LEN'] ?? '',
+    ) ?? 10;
+    final random = math.Random(
+      int.tryParse(Platform.environment['PAIRS_SEED'] ?? '') ?? 1,
+    );
+    for (var index = 0; index < sequenceCount; index++) {
+      final sequenceNumber = index + 1;
+      final sequence = [
+        for (var step = 0; step < sequenceLength; step++)
+          ops[random.nextInt(ops.length)],
+      ];
+      final name = sequence.map((op) => op.name).join(' > ');
+      testWidgets('random sequence $sequenceNumber: $name', (tester) async {
+        final c = await open(tester);
+        final start = c.snap();
+        expectShownAsData(c, 'at the start of sequence $sequenceNumber');
+        _Op? previous;
+        for (var step = 0; step < sequence.length; step++) {
+          final op = sequence[step];
+          c.log.add('step ${step + 1}: ${op.name}');
+          await drive(c, op);
+          await settle(c, 2);
+          if (previous != null && !previous.lostBy.contains(op.name)) {
+            await previous.lastingCheck?.call(c);
+          }
+          expectShownAsData(c, 'after step ${step + 1} (${op.name})');
+          expectNothingLost(c, start, 'after step ${step + 1}');
+          previous = op;
+        }
+        c.log.add('probe');
+        await probe(c, 'after random sequence $sequenceNumber');
+        expectNothingLost(c, start, 'after the probe');
+        final e = tester.takeException();
+        if (e != null) c.problem('exception at the end: $e');
+        await c.home.close();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        debugPrint('NOTES sequence $sequenceNumber: ${c.log.join(' | ')}');
+        if (c.problems.isNotEmpty) {
+          fail('sequence $sequenceNumber:\n${c.log.join('\n')}');
+        }
+      });
+    }
   }
 
   for (final a in ops) {

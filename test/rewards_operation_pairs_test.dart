@@ -23,6 +23,7 @@
 // 何も指定しないと見張りの組（[_guardPairs]）だけを流す。全部の組は
 // PAIRS_ALL=1。PAIRS_A・PAIRS_B・PAIRS_ONLY（a>b,…）で絞れる（-j 1）。
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -1219,11 +1220,17 @@ void main() {
         .toList();
   }
 
-  final onlyA = listFrom('PAIRS_A');
+  final sequenceOnly = Platform.environment['PAIRS_SEQ'] != null;
+  final onlyA = sequenceOnly ? const <String>[] : listFrom('PAIRS_A');
   final onlyB = listFrom('PAIRS_B');
   final only = listFrom('PAIRS_ONLY');
   final runAll = Platform.environment['PAIRS_ALL'] != null;
-  final guard = !runAll && onlyA == null && onlyB == null && only == null;
+  final guard =
+      !runAll &&
+      !sequenceOnly &&
+      onlyA == null &&
+      onlyB == null &&
+      only == null;
   final names = {for (final op in ops) op.name};
   for (final pair in _guardPairs) {
     if (!pair.split('>').every(names.contains)) {
@@ -1274,6 +1281,52 @@ void main() {
     );
     expect(find.byType(CoinBenefitsScreen), findsOneWidget);
     return c;
+  }
+
+  final sequenceCount = int.tryParse(
+    Platform.environment['PAIRS_SEQ'] ?? '',
+  ) ?? 0;
+  if (sequenceCount > 0) {
+    final sequenceLength = int.tryParse(
+      Platform.environment['PAIRS_SEQ_LEN'] ?? '',
+    ) ?? 10;
+    final random = math.Random(
+      int.tryParse(Platform.environment['PAIRS_SEED'] ?? '') ?? 1,
+    );
+    for (var index = 0; index < sequenceCount; index++) {
+      final sequenceNumber = index + 1;
+      final sequence = [
+        for (var step = 0; step < sequenceLength; step++)
+          ops[random.nextInt(ops.length)],
+      ];
+      final name = sequence.map((op) => op.name).join(' > ');
+      testWidgets('random sequence $sequenceNumber: $name', (tester) async {
+        final c = await open(tester);
+        expectConsistent(c, 'at the start of sequence $sequenceNumber');
+        for (var step = 0; step < sequence.length; step++) {
+          final op = sequence[step];
+          c.log.add('step ${step + 1}: ${op.name}');
+          await drive(c, op);
+          expectConsistent(c, 'after step ${step + 1} (${op.name})');
+        }
+        c.log.add('probe');
+        await probe(c, 'after random sequence $sequenceNumber');
+        final e = tester.takeException();
+        if (e != null) c.problem('exception at the end: $e');
+        c.log.add(
+          'server: balance ${c.server.balance}, history ${c.server.history.length}',
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(milliseconds: 100));
+        final stop = c.stop;
+        if (stop != null) await tester.runAsync(stop);
+        await tester.pump(const Duration(milliseconds: 100));
+        debugPrint('NOTES sequence $sequenceNumber: ${c.log.join(' | ')}');
+        if (c.problems.isNotEmpty) {
+          fail('sequence $sequenceNumber:\n${c.log.join('\n')}');
+        }
+      });
+    }
   }
 
   for (final a in ops) {
