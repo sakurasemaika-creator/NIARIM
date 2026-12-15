@@ -4648,5 +4648,7 @@
   "brushRandomPositionYLabel": "垂直位置抖動",
   "brushRandomHueJitterLabel": "色相抖動",
   "brushRandomSaturationJitterLabel": "飽和度抖動",
-  "brushRandomBrightnessJitterLabel": "亮度抖動"
+  "brushRandomBrightnessJitterLabel": "亮度抖動",
+  "brushPressureResponseCurveLabel": "筆壓反應曲線",
+  "brushPressureResponseCurveHint": "拖曳中間的三個控制點，調整筆刷對筆壓的反應。"
 }
