@@ -1739,14 +1739,15 @@ void main() {
         }
         await pickFilterCard(c.tester, 'Filter0001');
         await settle(c, 4);
-        final apply = find.descendant(
-          of: find.byType(FilterPanel),
-          matching: find.byIcon(Icons.check),
-        );
-        if (apply.evaluate().isEmpty) {
-          c.log.add('filterApply: no 適用 (the layer refuses editing)');
+        // Use the button's stable key. An icon lookup can match a
+        // selected/offstage filter-card checkmark before the actual Apply
+        // button, producing a tap on a non-interactive widget.
+        final apply = find.byKey(const ValueKey('filter-apply-button'));
+        final tappableApply = apply.hitTestable();
+        if (tappableApply.evaluate().isEmpty) {
+          c.log.add('filterApply: 適用 is disabled or not visible');
         } else {
-          await c.tester.tap(apply.first);
+          await c.tester.tap(tappableApply.first);
           await settle(c, 14);
         }
         await closeFilterPanel(c.tester);
