@@ -1538,16 +1538,13 @@ void main() {
         .toList();
   }
 
-  final onlyA = listFrom('PAIRS_A');
+  final sequenceOnly = Platform.environment['PAIRS_SEQ'] != null;
+  final onlyA = sequenceOnly ? const <String>[] : listFrom('PAIRS_A');
   final onlyB = listFrom('PAIRS_B');
   final only = listFrom('PAIRS_ONLY');
   final runAll = Platform.environment['PAIRS_ALL'] != null;
   final guard =
-      !runAll &&
-      onlyA == null &&
-      onlyB == null &&
-      only == null &&
-      Platform.environment['PAIRS_SEQ'] == null;
+      !runAll && !sequenceOnly && onlyA == null && onlyB == null && only == null;
   final names = {for (final op in ops) op.name};
   for (final pair in _guardPairs) {
     if (!pair.split('>').every(names.contains)) {
