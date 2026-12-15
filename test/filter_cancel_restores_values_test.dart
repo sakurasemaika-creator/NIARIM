@@ -36,6 +36,33 @@ void main() {
     expect(filters.currentFilter, isNull);
   });
 
+  test('cancelling Value Filter restores its target colour and amount', () async {
+    final filters = await service();
+    final before = filters.filters.singleWhere(
+      (f) => f.kind == FilterKind.value,
+    );
+    filters.selectFilter(before.id);
+    filters.updateFilterParams(
+      before.id,
+      valueFilterColor: 0xFF3869C8,
+      strength: 73,
+    );
+    expect(
+      filters.filters.singleWhere((f) => f.id == before.id).valueFilterColor,
+      0xFF3869C8,
+    );
+    expect(
+      filters.filters.singleWhere((f) => f.id == before.id).strength,
+      73,
+    );
+
+    filters.clearCurrentFilter();
+    final restored = filters.filters.singleWhere((f) => f.id == before.id);
+    expect(restored.valueFilterColor, before.valueFilterColor);
+    expect(restored.strength, before.strength);
+    expect(filters.currentFilter, isNull);
+  });
+
   test('choosing another filter puts the values back too', () async {
     final filters = await service();
     final before = mosaic(filters);
