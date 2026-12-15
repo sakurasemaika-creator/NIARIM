@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import '../../../engine/brush_texture_cache.dart';
+
 import 'package:niarim/services/theme_service.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -28,6 +30,7 @@ import 'panel_close_bar.dart';
 import 'color_picker_panel.dart';
 import 'brush_extension_settings.dart';
 import 'brush_tip_settings.dart';
+import 'brush_surface_texture_settings.dart';
 import '../../../config/font_fallback.dart';
 import '../../../utils/duplicate_name.dart';
 import '../../../utils/reorder_index.dart';
@@ -735,6 +738,29 @@ class _BrushSettingsSheetState extends State<_BrushSettingsSheet> {
     );
   }
 
+  Future<void> _addSurfaceTexture() async {
+    final selected = await FilePicker.platform.pickFiles(
+      type: FileType.image,
+      allowMultiple: false,
+    );
+    if (selected == null || !mounted) return;
+    final source = selected.files.single.path;
+    if (source == null || source.isEmpty) return;
+    final service = context.read<BrushService>();
+    final paths = await service.importBrushImages([source]);
+    if (!mounted || paths.isEmpty) return;
+    await preloadBrushTextures(paths, mode: BrushImageInkMode.dark);
+    if (!mounted) return;
+    setState(
+      () => _brush = _brush.copyWith(
+        surfaceTexturePath: paths.single,
+        surfaceTextureStrength: _brush.surfaceTextureStrength == 0
+            ? 50
+            : _brush.surfaceTextureStrength,
+      ),
+    );
+  }
+
   Future<void> _showOutlineColorPicker() async {
     await showDialog<void>(
       context: context,
@@ -1174,6 +1200,18 @@ class _BrushSettingsSheetState extends State<_BrushSettingsSheet> {
             onChanged: (value) => setState(() => _brush = _brush.copyWith(
               randomSettings: _brush.randomSettings.copyWith(brightnessJitter: value.round()),
             )),
+          ),
+        ],
+      ),
+      _settingsSection(
+        key: const Key('brush-settings-surface-texture'),
+        title: l10n.brushSurfaceTextureTitle,
+        initiallyExpanded: false,
+        children: [
+          BrushSurfaceTextureSettings(
+            brush: _brush,
+            onChanged: (value) => setState(() => _brush = value),
+            onAddImage: _addSurfaceTexture,
           ),
         ],
       ),
