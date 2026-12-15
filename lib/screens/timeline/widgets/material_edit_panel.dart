@@ -1560,6 +1560,26 @@ class _TimelineMaterialEditPanelState extends State<TimelineMaterialEditPanel> {
       });
     }
     final scheme = Theme.of(context).colorScheme;
+
+    Future<void> confirmAndDelete() async {
+      final ok = await confirmDelete(
+        context,
+        message: l10n.layerPanelDeleteConfirmTitle(layer.name),
+      );
+      if (ok && mounted) widget.onDelete();
+    }
+
+    void onHeaderAction(String action) {
+      switch (action) {
+        case 'stack':
+          widget.onShowStackOrder();
+        case 'duplicate':
+          widget.onDuplicate();
+        case 'delete':
+          confirmAndDelete();
+      }
+    }
+
     String sectionLabel(_Section s) => switch (s) {
       _Section.text => l10n.timelineEditSectionText,
       _Section.transform => l10n.timelineEditSectionTransform,
@@ -1588,63 +1608,86 @@ class _TimelineMaterialEditPanelState extends State<TimelineMaterialEditPanel> {
           : Theme.of(context).cardTheme.color ?? scheme.surface,
       child: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 4, 4, 0),
-            child: Row(
-              children: [
-                Icon(
-                  isText
-                      ? Icons.text_fields
-                      : isVideo
-                      ? Icons.videocam
-                      : Icons.image,
-                  size: 18,
-                  color: scheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    isText
-                        ? timelineTextName(_textCtrl.text, layer.name)
-                        : layer.name,
-                    overflow: TextOverflow.ellipsis,
-                    style: localizedHeadingStyle(
-                      context,
-                      const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
+          LayoutBuilder(
+            builder: (context, constraints) {
+              // At narrow PC/DeX widths the inspector can be 180px wide.
+              // Four 48px action buttons used to overflow the pane (and the
+              // screen) even though the panel itself had been fitted.
+              final compactActions = constraints.maxWidth < 248;
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 4, 0),
+                child: Row(
+                  children: [
+                    Icon(
+                      isText
+                          ? Icons.text_fields
+                          : isVideo
+                          ? Icons.videocam
+                          : Icons.image,
+                      size: 18,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        isText
+                            ? timelineTextName(_textCtrl.text, layer.name)
+                            : layer.name,
+                        overflow: TextOverflow.ellipsis,
+                        style: localizedHeadingStyle(
+                          context,
+                          const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+                    if (compactActions)
+                      PopupMenuButton<String>(
+                        key: const ValueKey('materialPanelMoreActions'),
+                        onSelected: onHeaderAction,
+                        itemBuilder: (_) => [
+                          PopupMenuItem(
+                            value: 'stack',
+                            child: Text(l10n.timelineStackOrderTitle),
+                          ),
+                          PopupMenuItem(
+                            value: 'duplicate',
+                            child: Text(l10n.commonDuplicate),
+                          ),
+                          PopupMenuItem(
+                            value: 'delete',
+                            child: Text(l10n.commonDelete),
+                          ),
+                        ],
+                      )
+                    else ...[
+                      IconButton(
+                        icon: const Icon(Icons.layers_outlined),
+                        tooltip: l10n.timelineStackOrderTitle,
+                        onPressed: widget.onShowStackOrder,
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.copy),
+                        tooltip: l10n.commonDuplicate,
+                        onPressed: widget.onDuplicate,
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete_outline),
+                        tooltip: l10n.commonDelete,
+                        onPressed: confirmAndDelete,
+                      ),
+                    ],
+                    IconButton(
+                      icon: const Icon(Icons.check),
+                      tooltip: l10n.commonClose,
+                      onPressed: widget.onClose,
+                    ),
+                  ],
                 ),
-                IconButton(
-                  icon: const Icon(Icons.layers_outlined),
-                  tooltip: l10n.timelineStackOrderTitle,
-                  onPressed: widget.onShowStackOrder,
-                ),
-                IconButton(
-                  icon: const Icon(Icons.copy),
-                  tooltip: l10n.commonDuplicate,
-                  onPressed: widget.onDuplicate,
-                ),
-                IconButton(
-                  icon: const Icon(Icons.delete_outline),
-                  tooltip: l10n.commonDelete,
-                  onPressed: () async {
-                    final ok = await confirmDelete(
-                      context,
-                      message: l10n.layerPanelDeleteConfirmTitle(layer.name),
-                    );
-                    if (ok && mounted) widget.onDelete();
-                  },
-                ),
-                IconButton(
-                  icon: const Icon(Icons.check),
-                  tooltip: l10n.commonClose,
-                  onPressed: widget.onClose,
-                ),
-              ],
-            ),
+              );
+            },
           ),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
