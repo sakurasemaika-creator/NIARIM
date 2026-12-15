@@ -33,6 +33,8 @@ on:
       - "lib/services/advertising_service.dart"
       - "lib/services/admob_provider.dart"
       - "lib/services/consent_service.dart"
+      - "test/timeline_paste_clip_length_test.dart"
+      - "integration_test/all_operation_pairs_desktop_test.dart"
       - "test/**"
       - "integration_test/**"
   workflow_dispatch:

@@ -1,4 +1,5 @@
 name: NIARIM exhaustive UI interaction matrix
+# Re-run the full, count-checked 8,778-pair matrix with the timeline paste boundary cases.
 
 on:
   push:
