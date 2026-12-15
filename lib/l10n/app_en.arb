@@ -4702,5 +4702,11 @@
   "brushRandomSaturationJitterLabel": "Saturation jitter",
   "brushRandomBrightnessJitterLabel": "Brightness jitter",
   "brushPressureResponseCurveLabel": "Pressure response curve",
-  "brushPressureResponseCurveHint": "Drag the three inner points to shape how the brush responds to pressure."
+  "brushPressureResponseCurveHint": "Drag the three inner points to shape how the brush responds to pressure.",
+  "brushSurfaceTextureTitle": "Surface texture",
+  "brushSurfaceTextureHelp": "Use a grayscale image as paper grain. Dark areas reduce ink coverage; white areas keep the selected color.",
+  "brushSurfaceTextureAddButton": "Add texture image",
+  "brushSurfaceTextureRemoveButton": "Remove texture",
+  "brushSurfaceTextureStrengthLabel": "Texture strength",
+  "brushSurfaceTextureScaleLabel": "Texture scale"
 }
