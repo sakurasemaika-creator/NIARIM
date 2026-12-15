@@ -73,8 +73,11 @@ export async function getPlaybackStatus(workId: string, event?: APIGatewayProxyE
   }
   let verdict: YoutubeVerdict;
   let answer: YoutubeStatusAnswer;
+  let answerFetchedAt: string;
   try {
-    answer = await cachedYoutubeAnswer(work.youtubeVideoId, apiKey);
+    const cached = cachedYoutubeAnswer(work.youtubeVideoId, apiKey);
+    answer = await cached.answer;
+    answerFetchedAt = cached.fetchedAt;
     verdict = youtubeVerdict(work.youtubeVideoId, answer);
   } catch {
     return reply({ status: hiddenByCheck ? hiddenPlaybackStatus(work) : "unknown" });
@@ -95,12 +98,25 @@ export async function getPlaybackStatus(workId: string, event?: APIGatewayProxyE
   let freshAgeRestricted = false;
   if (verdict.kind === "visible") {
     const stats = answer.statistics?.get(work.youtubeVideoId);
+    const answerIsNewer = isObservationNewer(work.lastFetchedAt, answerFetchedAt);
     freshMadeForKids = answer.madeForKids.has(work.youtubeVideoId);
     freshAgeRestricted = answer.ageRestricted.has(work.youtubeVideoId);
-    await refreshCountsOnOpen(work, stats, freshMadeForKids, freshAgeRestricted);
-    const viewCount = parseCount(stats?.viewCount);
-    const likeCount = parseCount(stats?.likeCount);
-    const commentCount = parseCount(stats?.commentCount);
+    if (answerIsNewer) {
+      await refreshCountsOnOpen(
+        work, stats, freshMadeForKids, freshAgeRestricted, answerFetchedAt,
+      );
+    }
+    // A different warm Lambda may already have saved a newer YouTube answer.
+    // Never let this instance's five-minute cache roll shared counts back.
+    const viewCount = answerIsNewer
+      ? parseCount(stats?.viewCount)
+      : parseCount(work.viewCount);
+    const likeCount = answerIsNewer
+      ? parseCount(stats?.likeCount)
+      : parseCount(work.likeCount);
+    const commentCount = answerIsNewer
+      ? parseCount(stats?.commentCount)
+      : parseCount(work.commentCount);
     freshCounts = {
       ...(viewCount !== undefined ? { viewCount } : {}),
       ...(likeCount !== undefined ? { likeCount } : {}),
@@ -167,17 +183,27 @@ export async function getPlaybackStatus(workId: string, event?: APIGatewayProxyE
  */
 export const PLAYBACK_STATUS_CACHE_MS = 5 * 60_000;
 const MAX_CACHED_PLAYBACK_ANSWERS = 2_000;
-const answerCache = new Map<string, { expiresAtMs: number; answer: Promise<YoutubeStatusAnswer> }>();
+const answerCache = new Map<string, {
+  expiresAtMs: number;
+  fetchedAt: string;
+  answer: Promise<YoutubeStatusAnswer>;
+}>();
 
-function cachedYoutubeAnswer(videoId: string, apiKey: string): Promise<YoutubeStatusAnswer> {
+function cachedYoutubeAnswer(videoId: string, apiKey: string): {
+  fetchedAt: string;
+  answer: Promise<YoutubeStatusAnswer>;
+} {
   const now = Date.now();
   const cached = answerCache.get(videoId);
   if (cached && cached.expiresAtMs > now && cached.expiresAtMs - now <= PLAYBACK_STATUS_CACHE_MS) {
-    return cached.answer;
+    return cached;
   }
   answerCache.delete(videoId);
+  // Keep the observation time with the cached answer. A different Lambda may
+  // fetch and save a newer answer while this instance still has its cache.
+  const fetchedAt = new Date(now).toISOString();
   const answer = askYoutube(videoId, apiKey);
-  const entry = { expiresAtMs: now + PLAYBACK_STATUS_CACHE_MS, answer };
+  const entry = { expiresAtMs: now + PLAYBACK_STATUS_CACHE_MS, fetchedAt, answer };
   answerCache.set(videoId, entry);
   if (answerCache.size > MAX_CACHED_PLAYBACK_ANSWERS) {
     const oldest = answerCache.keys().next().value;
@@ -186,20 +212,8 @@ function cachedYoutubeAnswer(videoId: string, apiKey: string): Promise<YoutubeSt
   answer.catch(() => {
     if (answerCache.get(videoId) === entry) answerCache.delete(videoId);
   });
-  return answer;
+  return entry;
 }
-
-/**
- * One `videos.list` call (1 unit) of the viewers' share of the day's YouTube
- * quota (youtubeQuotaBudget.ts). When that share is used up it fails like
- * an unreachable YouTube: the work is reported "unknown" (or keeps the
- * status the daily check gave it), and the failure is not cached.
- */
-async function askYoutube(videoId: string, apiKey: string): Promise<YoutubeStatusAnswer> {
-  if (!await takeYoutubeQuota("viewer")) throw new YoutubeQuotaUsedUp();
-  return fetchYoutubeStatuses([videoId], apiKey, 8000, /* includeStatistics */ true);
-}
-
 /** Test support: forgets every cached YouTube answer. */
 export function clearPlaybackStatusCacheForTest(): void {
   answerCache.clear();
@@ -222,43 +236,44 @@ async function settle(write: () => Promise<boolean>): Promise<boolean> {
 }
 
 /**
- * 同じ作品の数を、開くたびの取り直しで保存し直す最短の間隔。人気の作品は
- * 開くたびに再生回数が増えるので、数が変わっただけではこの間隔に1回しか
- * 書かない（1回の書き込みは作品の大きさで約2 WCU。段階0では索引の分も）。
- * 画面へはいつも取り直した数を返すので、保存が少し遅れても表示は新しい。
+ * A cached YouTube answer may be older than a value another Lambda has saved.
+ * Only observations newer than the stored lastFetchedAt may replace shared counts.
  */
-export const PLAYBACK_COUNTS_WRITE_INTERVAL_MS = 10 * 60_000;
+function isObservationNewer(
+  lastFetchedAt: string | undefined,
+  observedAt: string,
+): boolean {
+  const observedMs = Date.parse(observedAt);
+  if (!Number.isFinite(observedMs)) return false;
+  if (lastFetchedAt === undefined) return true;
+  const storedMs = Date.parse(lastFetchedAt);
+  return !Number.isFinite(storedMs) || observedMs > storedMs;
+}
 
 /**
- * 開いたときの再生回数・高評価数・コメント数の保存。観測できた数だけ保存し
- * （返らなかった数は保存してあっても消す）、`lastFetchedAt` を更新する。書き込みを抑えるため、次の場合にだけ書く。
- * - 保存されていない数をYouTubeが返した（期限切れで消されたあと等）
- * - 前回の取り直しから24時間以上経っている（時計の更新）
- * - 保存されている数と違い、前回の取り直しから
- *   {@link PLAYBACK_COUNTS_WRITE_INTERVAL_MS} 以上経っている
- * - キッズ向け・年齢制限の判定が変わった（数に変化が無くても書く。
- *   YouTube側で後から変わることがある）
- * YouTubeが返さない数（高評価を非公開にした動画の高評価数など）は、
- * 保存されていなくても書く理由にしない（以前は開くたびに書いていた）。
- * 書き込みは読んだ `lastFetchedAt` のままのときだけ（別のインスタンスが
- * 先に書いていたら書かない。条件で断られた書き込みは索引を書かない）。
- * 保存に失敗しても呼び出し元には伝えない（判定は "available" のまま）。
+ * Open-time statistics:
+ * - changed counts are saved immediately;
+ * - missing stored counts are filled immediately;
+ * - unchanged counts only refresh lastFetchedAt once per 24 hours;
+ * - absent YouTube fields are not treated as changes.
+ *
+ * lastFetchedAt records when YouTube answered, not when the DB write happened.
+ * A monotonic condition lets newer observations win and prevents an old
+ * five-minute cache from rolling shared counts back.
  */
 async function refreshCountsOnOpen(
   work: WorkItem,
   statistics: { viewCount?: string; likeCount?: string; commentCount?: string } | undefined,
-  madeForKids?: boolean,
-  ageRestricted?: boolean,
+  madeForKids: boolean,
+  ageRestricted: boolean,
+  observedAt: string,
 ): Promise<void> {
+  if (!isObservationNewer(work.lastFetchedAt, observedAt)) return;
   const viewCount = parseCount(statistics?.viewCount);
   const likeCount = parseCount(statistics?.likeCount);
   const commentCount = parseCount(statistics?.commentCount);
-  const kidsChanged =
-    madeForKids !== undefined &&
-    madeForKids !== (work.youtubeMadeForKids ?? false);
-  const ageChanged =
-    ageRestricted !== undefined &&
-    ageRestricted !== (work.youtubeAgeRestricted ?? false);
+  const kidsChanged = madeForKids !== (work.youtubeMadeForKids ?? false);
+  const ageChanged = ageRestricted !== (work.youtubeAgeRestricted ?? false);
   if (
     viewCount === undefined &&
     likeCount === undefined &&
@@ -266,35 +281,32 @@ async function refreshCountsOnOpen(
     !kidsChanged &&
     !ageChanged
   ) return;
-  const now = new Date();
-  const fetchedAt = work.lastFetchedAt ? Date.parse(work.lastFetchedAt) : NaN;
-  const ageMs = Number.isNaN(fetchedAt)
-    ? Number.POSITIVE_INFINITY
-    : now.getTime() - fetchedAt;
+
+  const observedMs = Date.parse(observedAt);
+  const storedMs = work.lastFetchedAt ? Date.parse(work.lastFetchedAt) : NaN;
+  const ageMs = Number.isFinite(storedMs)
+    ? observedMs - storedMs
+    : Number.POSITIVE_INFINITY;
   const observed: [number | undefined, number | undefined][] = [
     [viewCount, work.viewCount], [likeCount, work.likeCount], [commentCount, work.commentCount],
   ];
   const filled = observed.some(([fresh, stored]) => fresh !== undefined && stored === undefined);
   const changed = observed.some(([fresh, stored]) => fresh !== undefined && stored !== undefined && fresh !== stored);
-  const due = ageMs >= 24 * 60 * 60 * 1000 || filled ||
-    (changed && ageMs >= PLAYBACK_COUNTS_WRITE_INTERVAL_MS);
-  if (!due && !kidsChanged && !ageChanged) return;
-  // 取れた数だけ書き、取れなかった数は保存してあっても消す。`lastFetchedAt`
-  // はそこにある数を取った時刻なので、前に取った数を新しい時刻のまま残すと、
-  // 30日を過ぎても消されない（統計の掃引は `lastFetchedAt` で期限を決める）。
-  // 数を1つも取れなかったとき（判定だけが変わったとき）は時刻も数も変えない。
   const returned =
     viewCount !== undefined || likeCount !== undefined || commentCount !== undefined;
+  const refreshClock = returned && ageMs >= 24 * 60 * 60 * 1000;
+  if (!filled && !changed && !refreshClock && !kidsChanged && !ageChanged) return;
+
+  // lastFetchedAt is the source-observation time. Do not advance it to the
+  // write time, which could make an older cached answer appear newer.
   const setParts: string[] = [];
   const removeParts: string[] = [];
   const values: Record<string, unknown> = {
     ":type": TABLE_ITEM_TYPE.Work,
+    ":observedAt": observedAt,
   };
-  const seen = typeof work.lastFetchedAt === "string" ? work.lastFetchedAt : undefined;
-  if (seen !== undefined) values[":seen"] = seen;
   if (returned) {
-    setParts.push("lastFetchedAt = :now");
-    values[":now"] = now.toISOString();
+    setParts.push("lastFetchedAt = :observedAt");
     const counts: [string, string, number | undefined, number | undefined][] = [
       ["viewCount", ":views", viewCount, work.viewCount],
       ["likeCount", ":likes", likeCount, work.likeCount],
@@ -302,7 +314,7 @@ async function refreshCountsOnOpen(
     ];
     for (const [field, name, fresh, stored] of counts) {
       if (fresh !== undefined) {
-        setParts.push(`${field} = ${name}`);
+        setParts.push(field + " = " + name);
         values[name] = fresh;
       } else if (stored !== undefined) {
         removeParts.push(field);
@@ -317,25 +329,30 @@ async function refreshCountsOnOpen(
     setParts.push("youtubeAgeRestricted = :ageRestricted");
     values[":ageRestricted"] = ageRestricted;
   }
+
+  const seen = typeof work.lastFetchedAt === "string" ? work.lastFetchedAt : undefined;
+  if (seen !== undefined) values[":seen"] = seen;
+  const condition = returned
+    ? "itemType = :type AND (attribute_not_exists(lastFetchedAt) OR lastFetchedAt < :observedAt)"
+    : seen !== undefined
+      ? "itemType = :type AND lastFetchedAt = :seen"
+      : "itemType = :type AND attribute_not_exists(lastFetchedAt)";
   try {
     await ddb.send(new UpdateCommand({
       TableName: tableName(),
       Key: Keys.work(work.workId),
-      UpdateExpression: `SET ${setParts.join(", ")}` +
-        (removeParts.length ? ` REMOVE ${removeParts.join(", ")}` : ""),
-      ConditionExpression: seen !== undefined
-        ? "itemType = :type AND lastFetchedAt = :seen"
-        : "itemType = :type AND attribute_not_exists(lastFetchedAt)",
+      UpdateExpression: "SET " + setParts.join(", ") +
+        (removeParts.length ? " REMOVE " + removeParts.join(", ") : ""),
+      ConditionExpression: condition,
       ExpressionAttributeValues: values,
     }));
   } catch {
-    // 保存の失敗は再生可否に影響させない。次回か掃引で取り直す。
+    // A newer answer may have won the race. The playback status still stands;
+    // a later open can retry from a newer cached answer or a new YouTube call.
     return;
   }
-  // The app's content filters read these flags on the pages that list it.
   if (kidsChanged || ageChanged) await noteFeedChanges([{ kind: "work", workId: work.workId }]);
 }
-
 function parseCount(value: unknown): number | undefined {
   if (typeof value !== "string" && typeof value !== "number") return undefined;
   if (!/^\d+$/.test(String(value))) return undefined;
