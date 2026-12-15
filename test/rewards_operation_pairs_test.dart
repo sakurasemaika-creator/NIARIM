@@ -1333,7 +1333,9 @@ class _OnScreen extends ChainedFinder {
       final box = e.renderObject;
       if (box is! RenderBox || !box.hasSize || !box.attached) continue;
       final x = box.localToGlobal(box.size.center(Offset.zero)).dx;
-      if (x >= 0 && x <= 412) yield e;
+      final view = WidgetsBinding.instance.platformDispatcher.views.first;
+      final width = view.physicalSize.width / view.devicePixelRatio;
+      if (x >= 0 && x <= width) yield e;
     }
   }
 }

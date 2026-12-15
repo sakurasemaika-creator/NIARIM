@@ -165,7 +165,13 @@ void main() {
   Finder quickAction(String label) => inDetail(
     find.descendant(
       of: find.byKey(const Key('projectDetailQuickActions')),
-      matching: find.text(label),
+      // The row joins Korean/CJK words with U+2060 so a line cannot split
+      // inside a word. Compare the visible text after removing that layout
+      // character rather than requiring the raw Text.data to equal the label.
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w is Text && (w.data ?? '').replaceAll('\u2060', '') == label,
+      ),
     ),
   );
 
