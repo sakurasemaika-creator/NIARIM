@@ -2143,9 +2143,12 @@ void main() {
     final outline = find.byKey(const Key('timelineCurrentFrameOutline'));
     final previewCount = find.byKey(const Key('timelinePreviewFrameCount'));
     final seek = find.byType(SteppedSlider);
+    // The scene-tab strip is also a horizontal ListView with a controller,
+    // but it is not one of the synchronized frame/material track rows.
     final trackLists = find.byWidgetPredicate(
       (w) =>
           w is ListView &&
+          w.key != const ValueKey('timelineSceneTabsList') &&
           w.scrollDirection == Axis.horizontal &&
           w.controller != null,
     );
