@@ -19,7 +19,7 @@ import 'package:niarim/services/settings_service.dart';
 /// 開くたびの取り直しが画面にすぐ反映されること。
 ///
 /// - 投稿したばかりなどで数が一度も取れていない作品は、取り直しが終わる
-///   まで「取得中」で、終わったら取れた数が表示される。
+///   までハイフンで、終わったら取れた数が表示される。
 /// - 取り直し中は前回取れた数が表示されたままになり、終わったら新しい数に
 ///   置き換わる。取り直しに失敗しても前回の数は消えない。
 void main() {
@@ -254,7 +254,7 @@ void main() {
     expect(community.byId('unknown'), isNull);
   });
 
-  testWidgets('数が無い作品を開くと「取得中」から取れた数に変わる', (tester) async {
+  testWidgets('数が無い作品を開くとハイフンから取れた数に変わる', (tester) async {
     final playbackResponse = Completer<http.Response>();
     final community = await makeServiceWithPlayback(playbackResponse);
     community.applyServerWork(makeWork(id: 'w1'));
@@ -262,9 +262,9 @@ void main() {
     community.setCurrentUserId('author_01');
     await pumpDetail(tester, community, 'w1');
 
-    // 取り直しが終わるまで「取得中」。
+    // 取り直しが終わるまでハイフン。
     await tester.pump();
-    expect(find.text('取得中'), findsNWidgets(3));
+    expect(find.text('-'), findsNWidgets(3));
 
     playbackResponse.complete(
       playbackAvailable(viewCount: 42, likeCount: 9, commentCount: 4),
@@ -278,7 +278,7 @@ void main() {
     expect(find.text('42'), findsOneWidget);
     expect(find.text('9'), findsOneWidget);
     expect(find.text('4'), findsOneWidget);
-    expect(find.text('取得中'), findsNothing);
+    expect(find.text('-'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -296,7 +296,7 @@ void main() {
     expect(find.text('100'), findsOneWidget);
     expect(find.text('5'), findsOneWidget);
     expect(find.text('2'), findsOneWidget);
-    expect(find.text('取得中'), findsNothing);
+    expect(find.text('-'), findsNothing);
 
     playbackResponse.complete(
       playbackAvailable(viewCount: 42, likeCount: 9, commentCount: 4),
@@ -320,7 +320,7 @@ void main() {
 
     // 見る人には確認が終わるまで内容を見せない（再生可否の確認画面）。
     await tester.pump();
-    expect(find.text('取得中'), findsNothing);
+    expect(find.text('-'), findsNothing);
     expect(find.text('42'), findsNothing);
 
     playbackResponse.complete(
@@ -331,7 +331,7 @@ void main() {
     expect(find.text('42'), findsOneWidget);
     expect(find.text('9'), findsOneWidget);
     expect(find.text('4'), findsOneWidget);
-    expect(find.text('取得中'), findsNothing);
+    expect(find.text('-'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }
