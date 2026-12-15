@@ -7905,12 +7905,18 @@ class _CanvasPainter extends CustomPainter {
           canvas.drawLine(br, Offset(left + width * (1 - fraction), top), secondary);
         }
       case RulerType.dynamicSymmetry:
+        // A phi grid with the Baroque/Sinister diagonals and their
+        // reciprocal perpendiculars (the dynamic-symmetry armature).
+        vertical(left + width * 0.381966, secondary);
+        vertical(left + width * 0.618034, secondary);
+        horizontal(top + height * 0.381966, secondary);
+        horizontal(top + height * 0.618034, secondary);
         canvas.drawLine(tl, br, line);
         canvas.drawLine(tr, bl, line);
-        for (final corner in [tl, tr, bl, br]) {
-          canvas.drawLine(corner, foot(corner, tl, br), secondary);
-          canvas.drawLine(corner, foot(corner, tr, bl), secondary);
-        }
+        canvas.drawLine(tr, foot(tr, tl, br), secondary);
+        canvas.drawLine(bl, foot(bl, tl, br), secondary);
+        canvas.drawLine(tl, foot(tl, tr, bl), secondary);
+        canvas.drawLine(br, foot(br, tr, bl), secondary);
       default:
         break;
     }
