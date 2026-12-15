@@ -164,6 +164,28 @@ void main() {
         expect(expanded('brush-settings-tip'), isFalse);
         expect(find.text(l10n.brushSettingsStrokeSection), findsOneWidget);
 
+        // ランダム変化は折りたたんでおき、開くと個別スライダーが現れる。
+        final randomTitle = find.text(l10n.brushRandomVariationTitle);
+        await tester.ensureVisible(randomTitle);
+        await tester.tap(randomTitle);
+        await tester.pumpAndSettle();
+        final randomSizeSetting = find.byKey(
+          const ValueKey('brush-random-size-jitter'),
+        );
+        expect(randomSizeSetting, findsOneWidget);
+        final randomSizeSlider = find.descendant(
+          of: randomSizeSetting,
+          matching: find.byType(Slider),
+        );
+        await tester.drag(randomSizeSlider, const Offset(50, 0));
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<StrokeSamplePreview>(sample).brush!.randomSettings.sizeJitter,
+          greaterThan(0),
+          reason: 'the fixed preview follows the current draft settings',
+        );
+        expect(sample.hitTestable(), findsOneWidget);
+
         // 入り抜きはチップ：カスタムを選ぶと距離のスライダーが出る。
         final custom = find.byKey(const Key('brush-fade-custom'));
         await tester.ensureVisible(custom);
