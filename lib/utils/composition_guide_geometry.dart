@@ -118,8 +118,9 @@ Ruler compositionGuideWithHandleAt(
         .toDouble();
   }
 
-  final newCorner = Offset(signX * newWidth / 2, signY * newHeight / 2);
-  final newCenterLocal = (opposite + newCorner) / 2;
+  final newDraggedCorner =
+      opposite + Offset(signX * newWidth, signY * newHeight);
+  final newCenterLocal = (opposite + newDraggedCorner) / 2;
   final newCenter =
       ruler.position + _rotateGuideOffset(newCenterLocal, ruler.rotation);
 
