@@ -4523,7 +4523,13 @@
   "filterSettingsSaved": "Ajustes del filtro guardados",
   "filterSettingsOverwriteTitle": "Ya existen ajustes con este nombre",
   "filterSettingsOverwriteBody": "«{name}» ya está guardado. ¿Sobrescribirlo con los ajustes actuales? Se perderán los ajustes guardados antes.",
-  "@filterSettingsOverwriteBody": {"placeholders": {"name": {"type": "String"}}},
+  "@filterSettingsOverwriteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "makingRecordProject": "Grabar el proceso de este proyecto",
   "makingRecordProjectHint": "Desactivado por defecto. Al activarlo, se guardan solo las partes que cambian cada vez que dibujas, deshaces o rehaces. Usa el almacenamiento del dispositivo.",
   "makingStartFrame": "Fotograma inicial",
@@ -4633,5 +4639,14 @@
     }
   },
   "communityPlazaMenuPremiumCheck": "Consultar el estado del contrato",
-  "communityPlazaMenuMuteSettingsSub": "Palabras, etiquetas y usuarios"
+  "communityPlazaMenuMuteSettingsSub": "Palabras, etiquetas y usuarios",
+  "brushRandomVariationTitle": "Variación aleatoria",
+  "brushRandomSizeJitterLabel": "Variación del tamaño",
+  "brushRandomOpacityJitterLabel": "Variación de opacidad",
+  "brushRandomRotationJitterLabel": "Variación de rotación",
+  "brushRandomPositionXLabel": "Variación de posición horizontal",
+  "brushRandomPositionYLabel": "Variación de posición vertical",
+  "brushRandomHueJitterLabel": "Variación del matiz",
+  "brushRandomSaturationJitterLabel": "Variación de saturación",
+  "brushRandomBrightnessJitterLabel": "Variación de brillo"
 }
