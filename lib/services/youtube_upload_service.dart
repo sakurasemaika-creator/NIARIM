@@ -66,6 +66,7 @@ class YoutubeUploadService {
   static bool isValidSessionUri(Uri uri) =>
       uri.scheme == 'https' &&
       uri.host == _createVideoUri.host &&
+      uri.port == 443 &&
       uri.userInfo.isEmpty &&
       uri.fragment.isEmpty;
 
