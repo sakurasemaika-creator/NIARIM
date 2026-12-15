@@ -179,13 +179,29 @@ void main() {
 
       final data = await pixelsOf(tester, image);
       final w = image.width;
-      const margin = ShortcutWidgetDesign.shadowMargin;
+      const margin = ShortcutWidgetDesign.tileMargin;
       const tile = ShortcutWidgetDesign.tileSize;
       int px(double logical) => (logical * 3).round();
 
       // 画像の四隅（タイルの外側）は透明。＝角丸のタイルとして切り抜かれて
       // いる。ここが不透明だと、ホーム画面で四角い色板に見えてしまう。
       expect(pixelAt(data, w, 1, 1).a, lessThan(0.05));
+
+      // タイルの外周（余白）はどこも透明。影・縁取りを描くと、暗い
+      // 壁紙の上でタイルを囲む縁取りに見えてしまう（所有者の指定、
+      // 2026-12-15「縁取りいらなくないですか？…完全フラット」）。
+      for (final p in [
+        Offset(margin / 2, margin + tile / 2),
+        Offset(margin + tile + margin / 2, margin + tile / 2),
+        Offset(margin + tile / 2, margin / 2),
+        Offset(margin + tile / 2, margin + tile + margin / 2),
+      ]) {
+        expect(
+          pixelAt(data, w, px(p.dx), px(p.dy)).a,
+          lessThan(0.05),
+          reason: '${kind.name}: タイル外周 $p に影・縁取りが描かれている',
+        );
+      }
 
       // タイル内が、起動画面と同じ左上→右下のグラデーションになっている。
       // 中央にはアイコンと文字が乗るので、高さ中央の左右端寄り

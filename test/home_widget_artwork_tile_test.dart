@@ -108,7 +108,7 @@ void main() {
               (c.r * 255 - 0xE5).abs() < 6 &&
               (c.g * 255 - 0x39).abs() < 6 &&
               (c.b * 255 - 0x35).abs() < 6;
-          const margin = ShortcutWidgetDesign.shadowMargin;
+          const margin = ShortcutWidgetDesign.tileMargin;
           final size = ShortcutWidgetDesign.tileSizeOf(shape);
           final tile = Rect.fromLTWH(margin, margin, size.width, size.height);
           final label = '${launch ? 'launch' : 'create'} $shape $frameSize';

@@ -103,7 +103,7 @@ internal fun decodeWidgetBitmap(path: String): Bitmap? {
  *
  * ## 意匠（色の見た目）はアプリ側が焼いた画像
  *
- * 「起動画面にある2つのボタンと同じデザイン」（角丸＋2色グラデーション＋ 影＋Materialアイコン＋見出しフォントKuramubon）は、`RemoteViews`では
+ * 「起動画面にある2つのボタンと同じデザイン」（角丸＋2色グラデーション（影・縁取りなし）＋Materialアイコン＋見出しフォントKuramubon）は、`RemoteViews`では
  * どれも指定できない。`setBackgroundColor`は単色しか受け付けず、 `GradientDrawable`はリソースに静的に書いた色しか使えず、`setTypeface`は
  * assetのフォントを読めない。そのため意匠はアプリ側 （`shortcut_widget_renderer.dart`）が1枚のPNGへ焼き、ここではその画像を
  * `fitCenter`で出すだけにしている。起動画面ウィジェットの意匠はアプリアイコンの モノグラムとアプリ名。
@@ -183,10 +183,10 @@ abstract class NiarimWidgetProvider : AppWidgetProvider() {
         }
     }
 
-    /** アプリが焼いた画像（角丸・グラデーション・影を持つ）を出す。 */
+    /** アプリが焼いた画像（角丸・グラデーションを持つ）を出す。 */
     private fun imageViews(context: Context, image: Bitmap): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_shortcut)
-        // 画像自体が角丸・グラデーション・影を持つので、土台は
+        // 画像自体が角丸・グラデーションを持つので、土台は
         // 透明にしないと画像の外側に四角い色板が残ってしまう。
         views.setInt(R.id.widget_root, "setBackgroundColor", Color.TRANSPARENT)
         views.setImageViewBitmap(R.id.widget_image, image)

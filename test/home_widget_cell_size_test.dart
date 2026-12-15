@@ -245,11 +245,11 @@ void main() {
         );
 
         // 2. ホストの角丸マスクで意匠が欠けていない。
-        //    タイル本体は意匠PNGの中央部（外周は影用の余白）にあるので、
+        //    タイル本体は意匠PNGの中央部（外周は透明な余白）にあるので、
         //    そこがマスクの内側に収まっていることを確認する。
-        const shadow = ShortcutWidgetDesign.shadowMargin;
-        final marginRatioX = shadow / (logical.width + shadow * 2);
-        final marginRatioY = shadow / (logical.height + shadow * 2);
+        const margin = ShortcutWidgetDesign.tileMargin;
+        final marginRatioX = margin / (logical.width + margin * 2);
+        final marginRatioY = margin / (logical.height + margin * 2);
         final tileRect = Rect.fromLTRB(
           dst.left + drawW * marginRatioX,
           dst.top + drawH * marginRatioY,
@@ -299,12 +299,12 @@ void main() {
               'アイコン・文字が潰れて見えなくなっている（前景画素$fgHits）',
         );
 
-        // 4. ラベルの実効フォントサイズ。意匠はタイルの論理幅＋影用の
+        // 4. ラベルの実効フォントサイズ。意匠はタイルの論理幅＋透明な余白の
         //    余白10×2で描いてあり、その中でラベルは18px。縮小率を掛けた
         //    実効サイズが小さすぎないことを確かめる。
         final effectiveLabelPx =
             ShortcutWidgetDesign.labelSize *
-            (drawW / (logical.width + shadow * 2));
+            (drawW / (logical.width + margin * 2));
         expect(
           effectiveLabelPx,
           greaterThanOrEqualTo(9.0),

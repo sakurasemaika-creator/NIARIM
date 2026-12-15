@@ -22,7 +22,7 @@ import 'home_widget_service.dart';
 /// ホーム画面ウィジェットは`RemoteViews`で描画され、使えるのは
 /// ImageView/TextView等の限られた部品だけで、
 /// - 任意の2色グラデーション背景
-/// - 角丸＋影
+/// - 角丸（影・縁取りなしの完全フラット）
 /// - アプリ同梱フォント（見出し用のKuramubon）
 /// - Materialアイコンのグリフ
 /// のいずれも指定できない（`GradientDrawable`はリソースとして静的に
@@ -40,7 +40,9 @@ import 'home_widget_service.dart';
 /// 変えること。
 /// - タイル幅150・最低高さ150、角丸24、内側余白 横14／縦16
 /// - 背景はcolors[0]→colors[1]の左上→右下グラデーション
-/// - 影はelevation 4相当（影色はcolors[0]の50%）
+/// - 影・縁取りは付けない（所有者の指定、2026-12-15「縁取りいらなく
+///   ないですか？全体のグラデーションは残したまま完全フラットのほうが
+///   今っぽい」。影のハローが縁取りに見えていたため外した）
 /// - アイコン60px、ラベル18px太字、サブラベル12px（どちらもKuramubon）。
 ///   文言が入らない言語では[ShortcutWidgetFit]がアイコン・文字を小さくする
 ///
@@ -62,8 +64,9 @@ class ShortcutWidgetDesign {
   /// 横長・縦長のときの長辺（短辺は[tileSize]のまま）。
   static const double longSide = 300;
 
-  /// 影がにじむぶんの余白（この幅だけ画像の外周を空ける）。
-  static const double shadowMargin = 10;
+  /// タイルの外周の透明な余白（この幅だけ画像の外周を空ける）。
+  /// 影は描かないので余白は透明のまま（縁取りに見えない）。
+  static const double tileMargin = 10;
 
   const ShortcutWidgetDesign._();
 
@@ -378,7 +381,7 @@ Future<ui.Image> renderShortcutWidgetImage({
   ShortcutWidgetShape shape = ShortcutWidgetShape.square,
   double scale = 3,
 }) async {
-  const margin = ShortcutWidgetDesign.shadowMargin;
+  const margin = ShortcutWidgetDesign.tileMargin;
   final size = ShortcutWidgetDesign.tileSizeOf(shape);
   final horizontal = shape == ShortcutWidgetShape.wide;
 
@@ -491,7 +494,7 @@ Future<ui.Image> _finish(
   Size size,
   double scale,
 ) async {
-  const margin = ShortcutWidgetDesign.shadowMargin;
+  const margin = ShortcutWidgetDesign.tileMargin;
   final picture = recorder.endRecording();
   final image = await picture.toImage(
     ((size.width + margin * 2) * scale).round(),
@@ -551,7 +554,7 @@ void _paintLogo(
 }
 
 /// 作品のフレームを表示するウィジェット（「作品を選ぶ」）の並び。意匠と
-/// 同じ角丸・影のタイルいっぱいにフレームを敷き、下の左右の真ん中に影を付けた
+/// 同じ角丸のタイルいっぱいにフレームを敷き、下の左右の真ん中に影を付けた
 /// 文を置く（所有者の依頼、2026-12-02「ウィジェットの領域いっぱいにその画像を
 /// 表示するようにしてください。文字は左右中央下側に縁取り付きで表示して、
 /// 起動画面のウィジェットはアイコンを表示するのでなくNIARIMという文字を
@@ -655,13 +658,13 @@ Future<ui.Image> renderArtworkWidgetImage({
   ShortcutWidgetShape shape = ShortcutWidgetShape.square,
   double scale = 3,
 }) async {
-  const margin = ShortcutWidgetDesign.shadowMargin;
+  const margin = ShortcutWidgetDesign.tileMargin;
   final size = ShortcutWidgetDesign.tileSizeOf(shape);
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
   canvas.scale(scale);
   final tile = Rect.fromLTWH(margin, margin, size.width, size.height);
-  // 影と下地は意匠と同じ（フレームの紙が透明な所があっても下地が見える）。
+  // 下地は意匠と同じ（フレームの紙が透明な所があっても下地が見える）。
   _paintTile(canvas, tile, colors);
 
   canvas.save();
@@ -788,20 +791,12 @@ Future<String?> saveArtworkWidgetImage({
   return file.path;
 }
 
-/// 意匠と作品のフレームのウィジェットに共通のタイル（影・角丸・
-/// グラデーション。起動画面のボタンと同じ）。
+/// 意匠と作品のフレームのウィジェットに共通のタイル（角丸・
+/// グラデーションのみ。影・縁取りなしの完全フラット）。
 void _paintTile(Canvas canvas, Rect tile, List<Color> colors) {
   final rrect = RRect.fromRectAndRadius(
     tile,
     const Radius.circular(ShortcutWidgetDesign.cornerRadius),
-  );
-  // Material elevation 4相当の影（`_SplashActionButton`の
-  // `Material(elevation: 4, shadowColor: colors.first * 0.5)`に相当）。
-  canvas.drawRRect(
-    rrect.shift(const Offset(0, 2)),
-    Paint()
-      ..color = colors.first.withValues(alpha: 0.5)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
   );
   canvas.drawRRect(
     rrect,
