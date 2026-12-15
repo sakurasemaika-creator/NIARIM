@@ -21,7 +21,7 @@ class CommunityWork {
 
   /// YouTube の再生回数・高評価数・コメント数。30 日以内に取り直せなかった
   /// 場合はサーバー側で属性ごと削除されるため、無いことがある。
-  /// 無いときは「取得中」と表示する（0 件とは区別する）。
+  /// 無いときはハイフンで表示する（実際の 0 件とは区別する）。
   final int? viewCount;
   final int? likeCount;
   final int? commentCount;
