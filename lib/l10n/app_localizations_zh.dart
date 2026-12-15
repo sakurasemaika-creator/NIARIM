@@ -5983,6 +5983,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get timelineClipOverlapDialogBody => '粘贴位置与现有片段重叠，要如何放置？';
 
   @override
+  String get timelineClipPasteTooLong =>
+      '所选片段组无法放入目标场景。请先延长场景，再粘贴。';
+
+  @override
   String get timelineClipOverlapPlaceBefore => '放在前面';
 
   @override
@@ -18581,6 +18585,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get timelineClipOverlapDialogBody => '貼上位置與現有片段重疊，要如何放置？';
+
+  @override
+  String get timelineClipPasteTooLong =>
+      '選取的片段組無法放入目標場景。請先延長場景，再貼上。';
 
   @override
   String get timelineClipOverlapPlaceBefore => '放在前面';
