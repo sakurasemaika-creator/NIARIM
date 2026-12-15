@@ -209,6 +209,17 @@ void main() {
           expect(sample.hitTestable(), findsOneWidget);
         }
 
+        // 表面テクスチャも独立したセクションで設定できる。
+        final textureTitle = find.text(l10n.brushSurfaceTextureTitle);
+        await tester.ensureVisible(textureTitle);
+        await tester.tap(textureTitle);
+        await tester.pumpAndSettle();
+        expect(
+          find.text(l10n.brushSurfaceTextureAddButton),
+          findsOneWidget,
+        );
+        expect(sample.hitTestable(), findsOneWidget);
+
         // 入り抜きはチップ：カスタムを選ぶと距離のスライダーが出る。
         final custom = find.byKey(const Key('brush-fade-custom'));
         await tester.ensureVisible(custom);
