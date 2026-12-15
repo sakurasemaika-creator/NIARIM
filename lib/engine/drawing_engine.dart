@@ -2082,21 +2082,29 @@ class DrawingEngine {
     double worldY,
     double scale,
   ) {
-    final safeScale = scale.isFinite ? scale.clamp(0.05, 20.0).toDouble() : 1.0;
-    double wrap(double value) {
-      final mod = value % brushTextureSize;
-      return mod < 0 ? mod + brushTextureSize : mod;
-    }
-    final tx = wrap(worldX * safeScale);
-    final ty = wrap(worldY * safeScale);
+    final safeScale = scale.isFinite
+        ? scale.clamp(0.05, 20.0).toDouble()
+        : 1.0;
+    final rawX = worldX * safeScale;
+    final rawY = worldY * safeScale;
+    var tx = rawX % brushTextureSize;
+    var ty = rawY % brushTextureSize;
+    if (tx < 0) tx += brushTextureSize;
+    if (ty < 0) ty += brushTextureSize;
     final x0 = tx.floor(), y0 = ty.floor();
     final x1 = (x0 + 1) % brushTextureSize;
     final y1 = (y0 + 1) % brushTextureSize;
     final fx = tx - x0, fy = ty - y0;
-    double at(int x, int y) =>
-        texture[(y * brushTextureSize + x) * 4 + 3] / 255.0;
-    final top = at(x0, y0) + (at(x1, y0) - at(x0, y0)) * fx;
-    final bottom = at(x0, y1) + (at(x1, y1) - at(x0, y1)) * fx;
+    final i00 = (y0 * brushTextureSize + x0) * 4 + 3;
+    final i10 = (y0 * brushTextureSize + x1) * 4 + 3;
+    final i01 = (y1 * brushTextureSize + x0) * 4 + 3;
+    final i11 = (y1 * brushTextureSize + x1) * 4 + 3;
+    final a00 = texture[i00] / 255.0;
+    final a10 = texture[i10] / 255.0;
+    final a01 = texture[i01] / 255.0;
+    final a11 = texture[i11] / 255.0;
+    final top = a00 + (a10 - a00) * fx;
+    final bottom = a01 + (a11 - a01) * fx;
     return (top + (bottom - top) * fy).clamp(0.0, 1.0).toDouble();
   }
 
