@@ -219,4 +219,27 @@ void main() {
       }
     }
   });
+
+  test('a strong pool never shows past the other line', () {
+    // A bar crossed by a steep diagonal: the acute angles are above-left
+    // and below-right. At a strong setting a slice of the diagonal's pool
+    // used to reach across the bar and show as specks above it on the
+    // obtuse side, past the other line.
+    final art = _strokes(3, const [(5, 60, 115, 60), (78, 5, 98, 115)]);
+    final pool = InkPoolEngine.layer(
+      art,
+      _w,
+      _w,
+      color: 0xFF000000,
+      rangePx: 40,
+      centreWidthPx: 10,
+    );
+    var outside = 0;
+    for (var y = 0; y < 59; y++) {
+      for (var x = 93; x < _w; x++) {
+        if (pool[(y * _w + x) * 4 + 3] > 0) outside++;
+      }
+    }
+    expect(outside, 0, reason: 'pool above the bar, past the diagonal');
+  });
 }

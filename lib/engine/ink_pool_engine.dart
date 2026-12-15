@@ -316,11 +316,6 @@ class InkPoolEngine {
         for (var id = 0; id < branches.length; id++)
           [for (var k = 0; k < sides[id].length; k++) taperOf(id, k)],
       ];
-      final guard = centreWidth + 2 * lineHalf + 2;
-      // The distance to the nearest pixel off the line overstates its half
-      // width (by a pixel where the edge is anti-aliased): the pool may run
-      // under the line, no further.
-      final spare = math.max(.3, lineHalf - 1);
       final stamps =
           <
             ({
@@ -438,8 +433,9 @@ class InkPoolEngine {
           along: st.along,
           centreWidth: centreWidth,
           taper: tapers[st.id][st.entry],
-          // Near the meeting point a slice could reach round to the
-          // outside: keep to the angle between the two lines there.
+          // A slice could reach round to the outside of the angle (past
+          // the other line, however far along it): keep to the angle
+          // between the two lines, so the pool never shows outside them.
           inside: (px, py) => _withinAngle(
             px - (sx + .5 + mx),
             py - (sy + .5 + my),
@@ -447,8 +443,6 @@ class InkPoolEngine {
             branches[other],
             mx: mx,
             my: my,
-            guard: guard,
-            spare: spare,
           ),
         );
       }
@@ -1348,9 +1342,10 @@ class InkPoolEngine {
 
   /// Whether the offset ([x], [y]) from the meeting point (at [mx], [my]
   /// from the seed), on line [a]'s side towards line [b], lies in the angle
-  /// between them (the smaller one), or under line [b] itself ([spare] px
-  /// across its centre); offsets further than [guard] always do. The sides
-  /// of the angle follow the lines as they curve.
+  /// between them (the smaller one), not past line [b]'s centre: a slice
+  /// of the pool reaching across [b] would show outside the lines, however
+  /// far from the meeting point it lands. The sides of the angle follow
+  /// the lines as they curve.
   static bool _withinAngle(
     double x,
     double y,
@@ -1358,11 +1353,9 @@ class InkPoolEngine {
     _Branch b, {
     required double mx,
     required double my,
-    required double guard,
-    required double spare,
   }) {
     final r = math.sqrt(x * x + y * y);
-    if (r > guard || r < 1) return true;
+    if (r < 1) return true;
     final (ax, ay) = a.towards(r, mx, my);
     final (bx, by) = b.towards(r, mx, my);
     double cross(double ux, double uy, double vx, double vy) =>
@@ -1371,7 +1364,7 @@ class InkPoolEngine {
     if (ab == 0) return true;
     // A slice of line a's pool is on a's side towards b already: inside the
     // angle it is on a's side of b too.
-    return cross(bx, by, x, y) * -ab > -spare;
+    return cross(bx, by, x, y) * -ab > 0;
   }
 
   /// How far the line reaches from the centre of pixel [p] in direction
