@@ -75,6 +75,23 @@ double _nearestEdgeTranslation({
   return candidates.first;
 }
 
+/// Snaps one radius when either end of its axis is close to a canvas edge.
+double snapRadiusToCanvasAxisEdges(
+  double center,
+  double radius,
+  double extent, {
+  required double tolerance,
+}) {
+  final candidates = <double>[
+    center,
+    extent - center,
+  ].where((candidate) =>
+      candidate > 0 && (candidate - radius).abs() <= tolerance);
+  if (candidates.isEmpty) return radius;
+  return candidates.reduce((a, b) =>
+      (a - radius).abs() <= (b - radius).abs() ? a : b);
+}
+
 /// Adjusts a circular ruler's radius when its circumference is close to a
 /// canvas edge. It is useful for fitting a fisheye lens to the page boundary.
 double snapCircleRadiusToCanvasEdges(
