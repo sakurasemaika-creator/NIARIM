@@ -1882,6 +1882,16 @@ void main() {
                 .firstOrNull ??
             c.brushes.brushes.firstWhere((b) => b.id != current);
         c.notes['brushSwitch.to'] = other.id;
+        // The panel opens on the last-used Brush/Tone/Stamp tab. Switch
+        // to Brush before locating a preset; otherwise the row may exist in
+        // an offstage TabBarView child and taps cannot select it.
+        final brushTab = find.byTooltip(c.l10n.penSubToolTabBrush).hitTestable();
+        if (brushTab.evaluate().isEmpty) {
+          c.problem('the Brush tab is not visible in the pen subtool panel');
+        } else {
+          await c.tester.tap(brushTab.first);
+          await settle(c, 3);
+        }
         final row = find.descendant(
           of: find.byType(BrushPanel),
           matching: find.byKey(ValueKey(other.id)),
@@ -1891,13 +1901,18 @@ void main() {
         } else {
           await c.tester.ensureVisible(row.first);
           await c.tester.pump();
-          // Tap the preset's title area, not the row centre: the trailing
-          // favourite/menu controls can occupy the centre on compact widths.
-          final rowRect = c.tester.getRect(row.first);
-          await c.tester.tapAt(
-            Offset(rowRect.left + 16, rowRect.top + 16),
-          );
-          await settle(c, 3);
+          final visibleRow = row.hitTestable();
+          if (visibleRow.evaluate().isEmpty) {
+            c.problem('the brush preset ${other.name} is not tappable');
+          } else {
+            // Tap the preset's title area, not the row centre: trailing
+            // favourite/menu controls can occupy the centre on compact widths.
+            final rowRect = c.tester.getRect(visibleRow.first);
+            await c.tester.tapAt(
+              Offset(rowRect.left + 16, rowRect.top + 16),
+            );
+            await settle(c, 3);
+          }
         }
         if (find.byType(PenSubToolPanel).evaluate().isNotEmpty) {
           await closePanel(c, PenSubToolPanel);
