@@ -140,6 +140,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: flutter-readiness-shard-${{ matrix.shard }}-${{ github.sha }}
-          path: readiness-results/
+          path: |
+            readiness-results/
+            build/timeline-preview-ui-captures/
           if-no-files-found: warn
           retention-days: 7
