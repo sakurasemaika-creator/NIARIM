@@ -29,6 +29,8 @@ import 'package:niarim/services/premium_service.dart';
 import 'package:niarim/services/settings_service.dart';
 import 'package:niarim/services/youtube_upload_service.dart';
 
+import 'helpers/load_app_fonts.dart';
+
 const _locales = <Locale>[
   Locale('ja'),
   Locale('en'),
@@ -109,6 +111,7 @@ void main() {
   testWidgets('D1 detail 7lang x boundary widths x resize+toggle+scroll', (
     tester,
   ) async {
+    await loadAppFonts(tester);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     SharedPreferences.setMockInitialValues({});
@@ -151,6 +154,7 @@ void main() {
   testWidgets('D2 author+myworks 7lang x boundary widths x resize+scroll', (
     tester,
   ) async {
+    await loadAppFonts(tester);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     SharedPreferences.setMockInitialValues({});
@@ -195,6 +199,7 @@ void main() {
 
   // D3: ショート × 7言語 × パネル切替＋ブクマ/おすすめ/フォロー＋ページ送り＋回転
   testWidgets('D3 shorts 7lang panel+actions+page+rotate', (tester) async {
+    await loadAppFonts(tester);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     SharedPreferences.setMockInitialValues({});
@@ -261,6 +266,7 @@ void main() {
   testWidgets('D4 search-mode spam + tag-mute + ranking roundtrip', (
     tester,
   ) async {
+    await loadAppFonts(tester);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     SharedPreferences.setMockInitialValues({});
