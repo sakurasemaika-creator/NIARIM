@@ -6442,7 +6442,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get timelineClipOverlapDialogBody =>
       'El destino de pegado se superpone con un clip existente. ¿Cómo quieres colocarlo?';
 
-  /// In en, this message translates to:
+  /// In es, this message translates to:
   /// **'Estos clips no caben en la escena de destino. Amplía la escena antes de pegarlos.'**
   @override
   String get timelineClipPasteTooLong =>
