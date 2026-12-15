@@ -81,6 +81,9 @@ void main() {
           fadeOut: const FadeEndpointSettings(value: 0.2, rangePx: 240),
           strokeDecay: true,
           customImagePath: brushImage,
+          surfaceTexturePath: brushImage,
+          surfaceTextureStrength: 67,
+          surfaceTextureScale: 2.3,
         ),
       );
 
@@ -120,6 +123,10 @@ void main() {
 
       final archive = ArchiveSecurity.decodeZip(enriched);
       expect(archive.findFile('CreativeAssets/Brushes/0.png'), isNotNull);
+      expect(
+        archive.findFile('CreativeAssets/BrushSurfaces/0.png'),
+        isNotNull,
+      );
       expect(archive.findFile('CreativeAssets/Tones/0.png'), isNotNull);
       expect(archive.findFile('CreativeAssets/Stamps/0.png'), isNotNull);
 
@@ -135,6 +142,13 @@ void main() {
           (data['brushes'] as List).single as Map<String, dynamic>;
       expect(brushJson['customImagePath'], isNull);
       expect(brushJson['embeddedImagePath'], 'CreativeAssets/Brushes/0.png');
+      expect(brushJson['surfaceTexturePath'], isNull);
+      expect(
+        brushJson['embeddedSurfaceTexturePath'],
+        'CreativeAssets/BrushSurfaces/0.png',
+      );
+      expect(brushJson['surfaceTextureStrength'], 67);
+      expect(brushJson['surfaceTextureScale'], 2.3);
       final pressureOn = brushJson['pressureOn'] as Map<String, dynamic>;
       final pressureOff = brushJson['pressureOff'] as Map<String, dynamic>;
       expect(
