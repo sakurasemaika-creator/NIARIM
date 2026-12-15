@@ -540,9 +540,7 @@ void main() {
         ? const ValueKey('pcCanvasUndo')
         : const ValueKey('pcCanvasRedo');
     final pcButton = find.byKey(key);
-    return pcButton.evaluate().isNotEmpty
-        ? pcButton
-        : find.byIcon(icon).first;
+    return pcButton.evaluate().isNotEmpty ? pcButton : find.byIcon(icon).first;
   }
 
   /// Leaves the selection tool (its window's ×) when it hides the tool bar,

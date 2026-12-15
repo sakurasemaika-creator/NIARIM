@@ -25,7 +25,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: niarim-exhaustive-ui-matrix-${{ github.ref }}
+  # A complete interaction matrix can take several hours. Keep each exact
+  # source snapshot independently runnable instead of blocking newer commits
+  # behind an older matrix run.
+  group: niarim-exhaustive-ui-matrix-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
