@@ -21,7 +21,7 @@ void main() {
           return http.Response(
             '',
             200,
-            headers: {'location': 'https://www.googleapis.com/session/1'},
+            headers: {'location': 'https://www.googleapis.com/upload/youtube/v3/videos?upload_id=1'},
           );
         }
         return http.Response('{"id":"v1"}', 200);
@@ -41,7 +41,7 @@ void main() {
       },
     );
     expect(result.videoId, 'v1');
-    expect(kept.toString(), 'https://www.googleapis.com/session/1');
+    expect(kept.toString(), 'https://www.googleapis.com/upload/youtube/v3/videos?upload_id=1');
     expect(order, ['POST', 'kept', 'PUT']);
   });
 
@@ -84,7 +84,7 @@ void main() {
             return http.Response(
               '',
               200,
-              headers: {'location': 'https://www.googleapis.com/session/2'},
+              headers: {'location': 'https://www.googleapis.com/upload/youtube/v3/videos?upload_id=2'},
             );
           }
           return http.Response(
@@ -156,7 +156,7 @@ void main() {
     final result = await uploader.resumeUpload(
       file: _video([0, 1]),
       accessToken: 'test-token',
-      sessionUri: Uri.parse('https://www.googleapis.com/session/3'),
+      sessionUri: Uri.parse('https://www.googleapis.com/upload/youtube/v3/videos?upload_id=3'),
     );
     expect(result.videoId, 'already-done');
     expect(puts, 1); // the probe only
@@ -175,7 +175,7 @@ void main() {
         uploader.resumeUpload(
           file: _video([0, 1]),
           accessToken: 'test-token',
-          sessionUri: Uri.parse('https://www.googleapis.com/session/old'),
+          sessionUri: Uri.parse('https://www.googleapis.com/upload/youtube/v3/videos?upload_id=old'),
         ),
         throwsA(
           isA<YoutubeUploadException>().having(
@@ -222,11 +222,39 @@ void main() {
         file: _video([0, 1]),
         accessToken: 'test-token',
         sessionUri: Uri.parse(
-          'https://www.googleapis.com:8443/session/foreign',
+          'https://www.googleapis.com:8443/upload/youtube/v3/videos?upload_id=foreign',
         ),
       ),
       throwsArgumentError,
     );
+    expect(calls, 0);
+  });
+
+  test('a Google HTTPS URL outside the YouTube upload path is refused', () async {
+    var calls = 0;
+    final uploader = YoutubeUploadService(
+      httpClient: MockClient((request) async {
+        calls++;
+        return http.Response('', 200);
+      }),
+    );
+    addTearDown(uploader.close);
+    for (final uri in [
+      Uri.parse('https://www.googleapis.com/oauth2/v2/token'),
+      Uri.parse('https://www.googleapis.com/upload/youtube/v3/videos'),
+      Uri.parse(
+        'https://www.googleapis.com/upload/youtube/v3/videos?upload_id=',
+      ),
+    ]) {
+      await expectLater(
+        uploader.resumeUpload(
+          file: _video([0, 1]),
+          accessToken: 'test-token',
+          sessionUri: uri,
+        ),
+        throwsArgumentError,
+      );
+    }
     expect(calls, 0);
   });
 
