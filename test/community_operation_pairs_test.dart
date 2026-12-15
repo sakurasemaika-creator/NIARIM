@@ -1542,7 +1542,12 @@ void main() {
   final onlyB = listFrom('PAIRS_B');
   final only = listFrom('PAIRS_ONLY');
   final runAll = Platform.environment['PAIRS_ALL'] != null;
-  final guard = !runAll && onlyA == null && onlyB == null && only == null;
+  final guard =
+      !runAll &&
+      onlyA == null &&
+      onlyB == null &&
+      only == null &&
+      Platform.environment['PAIRS_SEQ'] == null;
   final names = {for (final op in ops) op.name};
   for (final pair in _guardPairs) {
     if (!pair.split('>').every(names.contains)) {
@@ -1611,7 +1616,10 @@ void main() {
         tester,
       ) async {
         final c = await open(tester);
-        expectConsistent(c, 'at the start of random sequence $sequenceNumber');
+        expectConsistent(
+          c,
+          'at the start of random sequence $sequenceNumber',
+        );
         for (var step = 0; step < sequence.length; step++) {
           final op = sequence[step];
           c.log.add('step ${step + 1}: ${op.name}');
