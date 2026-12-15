@@ -326,7 +326,10 @@ void main() {
           return http.Response(
             '',
             200,
-            headers: {'location': 'https://example.invalid/up$session'},
+            headers: {
+              'location': 'https://www.googleapis.com/upload/youtube/v3/videos'
+                  '?uploadType=resumable&upload_id=test-session-$session',
+            },
           );
         }
         if (session == 1) {
