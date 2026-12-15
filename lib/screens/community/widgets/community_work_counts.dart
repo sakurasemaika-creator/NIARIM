@@ -95,10 +95,8 @@ class CommunityWorkCounts extends StatelessWidget {
       );
     }
 
-    // 数がまだ取れていないときは「取得中」と出す。取れた結果が 0 の
-    // ときだけ 0 と出す。投稿したばかりで一度も取れていない、期限切れ
-    // で消されたあとで取り直し中、取り直しに失敗した、のどれもが
-    // 0 に見えてしまうのを防ぐ。
+    // 数がまだ取れていないときはハイフンを表示する。実際に取得した結果が
+    // 0 のときだけ 0 と出す。未取得・取得対象外と、実際の 0 件を区別する。
     Widget fetchingMetric(String key, IconData icon, String label) {
       if (room) return roomMetric(icon);
       return Semantics(
@@ -112,7 +110,7 @@ class CommunityWorkCounts extends StatelessWidget {
               const SizedBox(width: 3),
               Flexible(
                 child: Text(
-                  l10n.communityCountsFetching,
+                  '-',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: fontSize, color: color),
