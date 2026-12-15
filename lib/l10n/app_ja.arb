@@ -7872,7 +7872,13 @@
   "filterSettingsSaved": "フィルター設定を保存しました",
   "filterSettingsOverwriteTitle": "同じ名前の設定があります",
   "filterSettingsOverwriteBody": "「{name}」は既に保存されています。今の設定で上書きしますか？前に保存した内容は消えます。",
-  "@filterSettingsOverwriteBody": {"placeholders": {"name": {"type": "String"}}},
+  "@filterSettingsOverwriteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "makingRecordProject": "この作品のメイキングを記録",
   "@makingRecordProject": {
     "description": "メイキング・読み上げ：この作品のメイキングを記録"
@@ -8299,5 +8305,14 @@
     }
   },
   "communityPlazaMenuPremiumCheck": "契約状態を確認",
-  "communityPlazaMenuMuteSettingsSub": "ワード・タグ・ユーザー"
+  "communityPlazaMenuMuteSettingsSub": "ワード・タグ・ユーザー",
+  "brushRandomVariationTitle": "ランダム変化",
+  "brushRandomSizeJitterLabel": "サイズのばらつき",
+  "brushRandomOpacityJitterLabel": "不透明度のばらつき",
+  "brushRandomRotationJitterLabel": "回転角度のばらつき",
+  "brushRandomPositionXLabel": "位置のばらつき（横）",
+  "brushRandomPositionYLabel": "位置のばらつき（縦）",
+  "brushRandomHueJitterLabel": "色相のばらつき",
+  "brushRandomSaturationJitterLabel": "彩度のばらつき",
+  "brushRandomBrightnessJitterLabel": "明るさのばらつき"
 }
