@@ -24,10 +24,9 @@ permissions:
   contents: read
 
 concurrency:
-  # A Linux/Xvfb run is expensive. Finish the active snapshot; newer pushes
-  # replace only the pending snapshot for this branch.
+  # Keep only the newest push snapshot; manual Linux runs are allowed to finish.
   group: niarim-linux-desktop-e2e-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 jobs:
   linux-work-plaza-e2e:

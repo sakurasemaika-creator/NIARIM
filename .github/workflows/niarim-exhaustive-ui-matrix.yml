@@ -35,10 +35,10 @@ permissions:
   contents: read
 
 concurrency:
-  # The matrix can take several hours. Let the active source snapshot finish;
-  # newer pushes replace only the pending snapshot for this branch.
+  # Pushes are source snapshots: cancel a stale queued run so the latest HEAD can start.
+  # A manually dispatched full audit is allowed to finish.
   group: niarim-exhaustive-ui-matrix-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 jobs:
   operation-pairs:

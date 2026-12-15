@@ -42,9 +42,8 @@ permissions:
   contents: read
 concurrency:
   group: flutter-readiness-${{ github.ref }}
-  # A new relevant app/test/workflow push supersedes the older source snapshot.
-  # Documentation-only updates do not match the push paths above, so they do not cancel a running suite.
-  cancel-in-progress: false
+  # The newest push supersedes stale queued source snapshots; manual full checks finish.
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 jobs:
   analyze:
     if: github.ref == 'refs/heads/dev_branch'
