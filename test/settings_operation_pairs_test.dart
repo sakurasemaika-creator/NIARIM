@@ -1343,6 +1343,9 @@ void main() {
           await expectSaved(c, 'after step ${step + 1} (${op.name})');
           previous = op;
         }
+        if (previous != null) {
+          previous.lastingCheck?.call(c);
+        }
         await goTo(c, _Screen.settings);
         expectShown(c, 'back on the settings list');
         final e = tester.takeException();
