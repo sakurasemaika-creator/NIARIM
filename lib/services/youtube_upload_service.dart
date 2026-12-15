@@ -17,6 +17,14 @@ class YoutubeUploadResult {
 typedef YoutubeUploadProgress =
     void Function(int uploadedBytes, int totalBytes);
 
+/// Called with the resumable session URI as soon as YouTube creates the
+/// session, before any video bytes are sent, and awaited. The caller keeps
+/// the URI (with the file and the form) so an app closed mid-upload can
+/// resume the same session instead of uploading the video again, which
+/// would spend the upload quota twice and could leave a duplicate video.
+/// The URI is a capability: keep it in app-private storage only.
+typedef YoutubeUploadSessionStarted = Future<void> Function(Uri sessionUri);
+
 /// An upload can be stopped while sending, probing, or waiting to retry.
 class YoutubeUploadCancellation {
   final _trigger = Completer<void>();
@@ -71,6 +79,7 @@ class YoutubeUploadService {
     String? mimeType,
     YoutubeUploadProgress? onProgress,
     YoutubeUploadCancellation? cancellation,
+    YoutubeUploadSessionStarted? onSessionStarted,
     int chunkSize = defaultChunkSize,
   }) async {
     cancellation?._check();
@@ -138,13 +147,107 @@ class YoutubeUploadService {
       cancellation: cancellation,
     );
 
+    // Let the caller keep the session before the first byte goes out: an
+    // app closed after this point resumes from YouTube's received offset.
+    await onSessionStarted?.call(sessionUri);
     cancellation?._check();
 
+    return _sendChunks(
+      file: file,
+      totalBytes: totalBytes,
+      sessionUri: sessionUri,
+      accessToken: accessToken,
+      mimeType: uploadMimeType,
+      onProgress: onProgress,
+      cancellation: cancellation,
+      chunkSize: chunkSize,
+      initialOffset: 0,
+    );
+  }
+
+  /// Resumes an upload session kept from an earlier attempt (the app was
+  /// closed, or the screen was left, mid-upload). The session is probed
+  /// first: a video that already finished while the app was away comes
+  /// back by its videoId with nothing re-sent, and an unfinished one
+  /// continues from the byte YouTube last received. A session YouTube no
+  /// longer knows answers 404/410 ([YoutubeUploadException.statusCode]);
+  /// the caller then drops it and starts a fresh upload.
+  Future<YoutubeUploadResult> resumeUpload({
+    required File file,
+    required String accessToken,
+    required Uri sessionUri,
+    String? mimeType,
+    YoutubeUploadProgress? onProgress,
+    YoutubeUploadCancellation? cancellation,
+    int chunkSize = defaultChunkSize,
+  }) async {
+    cancellation?._check();
+    if (accessToken.isEmpty) {
+      throw ArgumentError.value(accessToken, 'accessToken', '空です');
+    }
+    if (sessionUri.scheme != 'https' || sessionUri.host.isEmpty) {
+      throw ArgumentError.value(sessionUri, 'sessionUri', 'httpsのURLにしてください');
+    }
+    if (chunkSize <= 0 || chunkSize % (256 * 1024) != 0) {
+      throw ArgumentError.value(chunkSize, 'chunkSize', '256KiBの正の整数倍にしてください');
+    }
+    if (!await file.exists()) {
+      throw FileSystemException('アップロード対象ファイルが存在しません', file.path);
+    }
+    final totalBytes = await file.length();
+    if (totalBytes <= 0) {
+      throw FileSystemException('空ファイルはアップロードできません', file.path);
+    }
+    final status = await _queryStatus(
+      sessionUri: sessionUri,
+      accessToken: accessToken,
+      totalBytes: totalBytes,
+      fallback: 0,
+      cancellation: cancellation,
+    );
+    if (status.videoId case final String id) {
+      onProgress?.call(totalBytes, totalBytes);
+      return YoutubeUploadResult(videoId: id);
+    }
+    if (status.nextOffset < 0 || status.nextOffset >= totalBytes) {
+      // All bytes received but no video resource yet, or a range past the
+      // end: this session cannot be continued as-is.
+      throw const YoutubeUploadException(
+        'YouTubeのアップロードセッションを再開できませんでした',
+        statusCode: 410,
+      );
+    }
+    onProgress?.call(status.nextOffset, totalBytes);
+    return _sendChunks(
+      file: file,
+      totalBytes: totalBytes,
+      sessionUri: sessionUri,
+      accessToken: accessToken,
+      mimeType: mimeType ?? _mimeTypeFor(file.path),
+      onProgress: onProgress,
+      cancellation: cancellation,
+      chunkSize: chunkSize,
+      initialOffset: status.nextOffset,
+    );
+  }
+
+  Future<YoutubeUploadResult> _sendChunks({
+    required File file,
+    required int totalBytes,
+    required Uri sessionUri,
+    required String accessToken,
+    required String mimeType,
+    required YoutubeUploadProgress? onProgress,
+    required YoutubeUploadCancellation? cancellation,
+    required int chunkSize,
+    required int initialOffset,
+  }) async {
+    final uploadMimeType = mimeType;
     final handle = await file.open(mode: FileMode.read);
     try {
-      var offset = 0;
+      var offset = initialOffset;
       var retry = 0;
-      onProgress?.call(0, totalBytes);
+      onProgress?.call(offset, totalBytes);
 
       while (offset < totalBytes) {
         cancellation?._check();

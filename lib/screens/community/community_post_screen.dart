@@ -234,6 +234,20 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
   static const _pendingReservationRequestKey =
       'community.pendingUpload.reservationRequestId';
 
+  /// The resumable upload session of an upload still in flight, kept with
+  /// the form and the file size it was made for. An app closed mid-upload
+  /// resumes this session from YouTube's received offset instead of
+  /// uploading again (quota, and a possible duplicate video). The URI is a
+  /// capability, so it lives only in app-private preferences and is
+  /// dropped as soon as the videoId is known or the upload is cancelled.
+  static const _pendingSessionUriKey = 'community.pendingUpload.sessionUri';
+  static const _pendingSessionFileSizeKey =
+      'community.pendingUpload.sessionFileSize';
+  static const _pendingSyntheticKey =
+      'community.pendingUpload.containsSyntheticMedia';
+  static const _pendingMadeForKidsKey =
+      'community.pendingUpload.selfDeclaredMadeForKids';
+
   final _titleController = TextEditingController();
   final _youtubeTitleController = TextEditingController();
   final _descriptionController = TextEditingController();
@@ -302,6 +316,15 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
   _PostFailureKind? _registrationClosed;
   YoutubeUploadCancellation? _uploadCancellation;
   Future<bool?>? _uploadCancelPrompt;
+
+  /// The kept upload session to resume, when the last attempt was left
+  /// mid-upload (app closed or screen torn down, not cancelled by hand).
+  Uri? _pendingSessionUri;
+
+  /// The user confirmed cancelling the upload in the dialog. Only then is
+  /// the session dropped and the reserved post given back; leaving the
+  /// screen keeps both for the resume.
+  bool _uploadCancelConfirmed = false;
 
   @override
   void initState() {
@@ -414,9 +437,21 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
     );
     _uploadCancelPrompt = prompt;
     try {
-      if (await prompt == true && mounted) setState(cancellation.cancel);
+      if (await prompt == true && mounted) {
+        _uploadCancelConfirmed = true;
+        setState(cancellation.cancel);
+      }
     } finally {
       _uploadCancelPrompt = null;
+    }
+  }
+
+  static Future<bool> _fileHasSize(String path, int size) async {
+    try {
+      final file = File(path);
+      return await file.exists() && await file.length() == size;
+    } on Object {
+      return false;
     }
   }
 
@@ -426,9 +461,31 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       final videoId = prefs.readString(_pendingVideoIdKey);
       if (!mounted) return;
       _reservationId = prefs.readString(_pendingReservationIdKey);
-      if (videoId != null && videoId.isNotEmpty) {
+      final sessionUri = Uri.tryParse(
+        prefs.readString(_pendingSessionUriKey) ?? '',
+      );
+      final sessionPath = prefs.readString(_pendingVideoPathKey);
+      final sessionFileSize = prefs.readInt(_pendingSessionFileSizeKey);
+      // A kept session is only resumed for the very file it was made for:
+      // another file (or a changed one) would corrupt the upload.
+      final resumableSession =
+          (videoId == null || videoId.isEmpty) &&
+              sessionUri != null &&
+              sessionUri.scheme == 'https' &&
+              sessionPath != null &&
+              sessionPath.isNotEmpty &&
+              sessionFileSize != null &&
+              await _fileHasSize(sessionPath, sessionFileSize)
+          ? sessionUri
+          : null;
+      if (!mounted) return;
+      if ((videoId != null && videoId.isNotEmpty) || resumableSession != null) {
         setState(() {
-          _youtubeVideoId = videoId;
+          _youtubeVideoId = videoId == null || videoId.isEmpty ? null : videoId;
+          _pendingSessionUri = resumableSession;
+          if (resumableSession != null) _videoFile = File(sessionPath!);
+          _youtubeContainsSyntheticMedia = prefs.readBool(_pendingSyntheticKey);
+          _youtubeMadeForKids = prefs.readBool(_pendingMadeForKidsKey);
           _pendingVideoPath = prefs.readString(_pendingVideoPathKey);
           _uploadAccountId = prefs.readString(_pendingAccountIdKey);
           _uploadAccountEmail = prefs.readString(_pendingAccountEmailKey);
@@ -498,7 +555,11 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
     required String title,
   }) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_pendingVideoIdKey, videoId);
+    if (videoId.isEmpty) {
+      await prefs.remove(_pendingVideoIdKey);
+    } else {
+      await prefs.setString(_pendingVideoIdKey, videoId);
+    }
     final videoPath = _videoFile?.path ?? _pendingVideoPath;
     if (videoPath != null && videoPath.isNotEmpty) {
       await prefs.setString(_pendingVideoPathKey, videoPath);
@@ -537,6 +598,55 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       _pendingAiImageVideoKey,
       _containsGenerativeAiImageOrVideo,
     );
+    final synthetic = _youtubeContainsSyntheticMedia;
+    if (synthetic == null) {
+      await prefs.remove(_pendingSyntheticKey);
+    } else {
+      await prefs.setBool(_pendingSyntheticKey, synthetic);
+    }
+    final madeForKids = _youtubeMadeForKids;
+    if (madeForKids == null) {
+      await prefs.remove(_pendingMadeForKidsKey);
+    } else {
+      await prefs.setBool(_pendingMadeForKidsKey, madeForKids);
+    }
+    if (videoId.isNotEmpty) {
+      // The video exists: the session URI is no longer needed anywhere.
+      _pendingSessionUri = null;
+      await prefs.remove(_pendingSessionUriKey);
+      await prefs.remove(_pendingSessionFileSizeKey);
+    }
+  }
+
+  /// Keeps the in-flight upload session with the whole form, before the
+  /// first video byte is sent. The session key is written last, so its
+  /// presence means the rest of the pending form is already saved.
+  Future<void> _persistUploadSession(
+    Uri sessionUri, {
+    required String accountId,
+    required String accountEmail,
+    required String title,
+    required int fileSize,
+  }) async {
+    _pendingSessionUri = sessionUri;
+    await _persistPendingUpload(
+      videoId: '',
+      accountId: accountId,
+      accountEmail: accountEmail,
+      title: title,
+    );
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_pendingSessionFileSizeKey, fileSize);
+    await prefs.setString(_pendingSessionUriKey, sessionUri.toString());
+  }
+
+  /// Drops only the kept session (cancelled by hand, expired on YouTube,
+  /// or another video chosen). The form and the reservation stay.
+  Future<void> _clearUploadSession() async {
+    _pendingSessionUri = null;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_pendingSessionUriKey);
+    await prefs.remove(_pendingSessionFileSizeKey);
   }
 
   /// Saves an edit of the NIARIM title/description made after the upload,
@@ -576,8 +686,13 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       prefs.remove(_pendingClosedResetsAtKey),
       prefs.remove(_pendingReservationIdKey),
       prefs.remove(_pendingReservationRequestKey),
+      prefs.remove(_pendingSessionUriKey),
+      prefs.remove(_pendingSessionFileSizeKey),
+      prefs.remove(_pendingSyntheticKey),
+      prefs.remove(_pendingMadeForKidsKey),
     ]);
     _reservationId = null;
+    _pendingSessionUri = null;
   }
 
   /// 保留中のvideoIdがYouTubeから削除済み／取得不能と確定した場合は、
@@ -735,6 +850,10 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
 
   Future<void> _useVideo(String path, String name) async {
     if (_busy || _youtubeVideoId != null) return;
+    if (_pendingSessionUri != null && _videoFile?.path != path) {
+      await _clearUploadSession();
+      if (!mounted || _busy || _youtubeVideoId != null) return;
+    }
     setState(() {
       if (_videoFile != null && _videoFile!.path != path) {
         _youtubeContainsSyntheticMedia = null;
@@ -837,7 +956,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       _thumbnailFile = copy;
       _thumbnailApplied = false;
     });
-    if (_youtubeVideoId != null) {
+    if (_youtubeVideoId != null || _pendingSessionUri != null) {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_pendingThumbnailPathKey, copy.path);
       await prefs.setBool(_pendingThumbnailAppliedKey, false);
@@ -1316,6 +1435,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
     final description = _descriptionController.text.trim();
     final youtubeDescription = _youtubeDescriptionController.text.trim();
     if (_youtubeVideoId == null &&
+        _pendingSessionUri == null &&
         _youtubePrivacyStatus == 'scheduled' &&
         (_scheduledPublishAt == null ||
             !_scheduledPublishAt!.isAfter(
@@ -1354,6 +1474,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
     final containsSyntheticMedia = _youtubeContainsSyntheticMedia;
     final madeForKids = _youtubeMadeForKids;
     if (_youtubeVideoId == null &&
+        _pendingSessionUri == null &&
         (containsSyntheticMedia == null || madeForKids == null)) {
       setState(
         () => _error = const _PostFailure(
@@ -1417,7 +1538,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       }
 
       final retainedAccountId = _uploadAccountId;
-      if (_youtubeVideoId != null &&
+      if ((_youtubeVideoId != null || _pendingSessionUri != null) &&
           retainedAccountId != null &&
           retainedAccountId.isNotEmpty &&
           retainedAccountId != postingAccount.id) {
@@ -1475,7 +1596,11 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       // Look at today's posts left before uploading: once the video is on
       // YouTube, a refusal for the day's limit leaves it there unregistered.
       // POST /works still makes the reservation that decides.
-      if (videoId == null && !await _postsLeftToday(api)) return;
+      if (videoId == null &&
+          _pendingSessionUri == null &&
+          !await _postsLeftToday(api)) {
+        return;
+      }
       if (auth.account?.id != uploadAccountId) {
         throw _PostFailure.accountChanged(uploadAccountEmail);
       }
@@ -1506,13 +1631,53 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
         final uploader =
             widget.createUploader?.call() ?? YoutubeUploadService();
         final cancellation = YoutubeUploadCancellation();
+        _uploadCancelConfirmed = false;
         setState(() {
           _uploadCancellation = cancellation;
           _status = _PostStatus.uploading;
           _progress = 0;
         });
         try {
-          final result = await uploader.uploadVideo(
+          void progress(int sent, int total) {
+            if (!mounted || total <= 0) return;
+            setState(() => _progress = sent / total);
+          }
+
+          YoutubeUploadResult? result;
+          final keptSession = _pendingSessionUri;
+          if (keptSession != null) {
+            try {
+              result = await uploader.resumeUpload(
+                file: file!,
+                accessToken: youtubeToken,
+                sessionUri: keptSession,
+                cancellation: cancellation,
+                onProgress: progress,
+              );
+            } on YoutubeUploadException catch (error) {
+              // YouTube no longer knows the session (expired while the app
+              // was away): drop it and upload afresh below, once.
+              if (error.statusCode != 404 && error.statusCode != 410) {
+                rethrow;
+              }
+              await _clearUploadSession();
+              // The fresh upload below needs what the session already
+              // carried: declarations, and a schedule still ahead.
+              if (containsSyntheticMedia == null || madeForKids == null) {
+                throw const _PostFailure(
+                  _PostFailureKind.missingYoutubeDeclarations,
+                );
+              }
+              if (_youtubePrivacyStatus == 'scheduled' &&
+                  (_scheduledPublishAt == null ||
+                      !_scheduledPublishAt!.isAfter(
+                        DateTime.now().add(_minimumScheduleLead),
+                      ))) {
+                throw const _PostFailure(_PostFailureKind.scheduleTooSoon);
+              }
+            }
+          }
+          result ??= await uploader.uploadVideo(
             file: file!,
             accessToken: youtubeToken,
             title: youtubeTitle,
@@ -1526,19 +1691,32 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
                 ? _scheduledPublishAt
                 : null,
             cancellation: cancellation,
-            onProgress: (sent, total) {
-              if (!mounted || total <= 0) return;
-              setState(() => _progress = sent / total);
+            onProgress: progress,
+            onSessionStarted: (sessionUri) async {
+              try {
+                await _persistUploadSession(
+                  sessionUri,
+                  accountId: uploadAccountId,
+                  accountEmail: uploadAccountEmail,
+                  title: title,
+                  fileSize: await file.length(),
+                );
+              } on Object catch (error, stack) {
+                // Keeping the session failed; the upload itself can still
+                // finish now, it just cannot be resumed after a close.
+                AppErrorReporter.record(error, stack);
+              }
             },
           );
-          videoId = result.videoId;
+          final uploaded = result;
+          videoId = uploaded.videoId;
           uploadAccountId = postingAccount.id;
           uploadAccountEmail = postingAccount.email;
 
           // Stateより先に永続化し、アップロード完了直後の強制終了でも
           // 同じvideoIdからNIARIM登録だけを復旧できるようにする。
           await _persistPendingUpload(
-            videoId: result.videoId,
+            videoId: uploaded.videoId,
             accountId: uploadAccountId,
             accountEmail: uploadAccountEmail,
             title: title,
@@ -1547,7 +1725,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
           if (await _uploadCancelPrompt == true) cancellation.cancel();
           if (!mounted) return;
           setState(() {
-            _youtubeVideoId = result.videoId;
+            _youtubeVideoId = uploaded.videoId;
             _uploadAccountId = uploadAccountId;
             _uploadAccountEmail = uploadAccountEmail;
             _progress = 1;
@@ -1692,14 +1870,26 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
         thumbnailFailed: thumbnailFailed,
       );
     } on YoutubeUploadCancelled {
-      // No video was made: give the reserved post back.
-      await _releaseReservation(api);
-      if (mounted) setState(() => _status = _PostStatus.uploadCancelled);
+      if (_uploadCancelConfirmed) {
+        // Cancelled by hand: no video was made, so drop the kept session
+        // and give the reserved post back.
+        await _clearUploadSession();
+        await _releaseReservation(api);
+        if (mounted) setState(() => _status = _PostStatus.uploadCancelled);
+      } else if (mounted) {
+        // Left mid-upload (screen torn down): the session and the reserved
+        // post stay kept, and the next visit resumes the same upload.
+        setState(() => _status = _PostStatus.pendingRestored);
+      }
     } catch (error, stack) {
       AppErrorReporter.record(error, stack);
       // Nothing uploaded yet (the upload failed, or something before it):
-      // give the reserved post back. The next try reserves again.
-      if (_youtubeVideoId == null) await _releaseReservation(api);
+      // give the reserved post back. The next try reserves again. A kept
+      // session is the exception: its reservation is what the resume
+      // registers with, so it stays.
+      if (_youtubeVideoId == null && _pendingSessionUri == null) {
+        await _releaseReservation(api);
+      }
       // 未登録の保留動画がYouTubeから消されている場合、バックエンドは
       // VIDEO_NOT_FOUNDを返す。この状態は時間や再認証では直らないため、
       // 「再試行できます」と表示し続けず、保留情報を破棄して終了する。
@@ -1968,6 +2158,12 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
     // YouTube settings (item 35), not this form.
     final canEditUploadedMetadata =
         retainedVideoId != null && !registrationClosed;
+    // A kept upload session already carries the YouTube title,
+    // description, privacy and declarations: lock that side exactly as
+    // after the upload, so an edit here cannot silently diverge from
+    // what the resumed upload registers.
+    final youtubeSideLocked =
+        retainedVideoId != null || _pendingSessionUri != null;
     final error = _error;
     if (_revealErrors && error != null && !identical(error, _revealedError)) {
       _revealedError = error;
@@ -2006,7 +2202,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
         key: const Key('copyNiarimTitleToYoutube'),
         source: _titleController,
         destination: _youtubeTitleController,
-        enabled: !_busy && !_restoringPending && retainedVideoId == null,
+        enabled: !_busy && !_restoringPending && !youtubeSideLocked,
         maxLength: 100,
         label: CommunityWorkMetadataLabels.of(context).copyTitleToYoutube,
         onError: _showCopyError,
@@ -2015,7 +2211,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       TextField(
         key: const Key('communityPostYoutubeTitle'),
         controller: _youtubeTitleController,
-        enabled: !_busy && retainedVideoId == null,
+        enabled: !_busy && !youtubeSideLocked,
         maxLength: 100,
         decoration: InputDecoration(
           labelText: CommunityWorkMetadataLabels.of(context).youtubeTitle,
@@ -2026,7 +2222,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
         key: const Key('copyYoutubeTitleToNiarim'),
         source: _youtubeTitleController,
         destination: _titleController,
-        enabled: !_busy && !_restoringPending && retainedVideoId == null,
+        enabled: !_busy && !_restoringPending && !youtubeSideLocked,
         maxLength: 100,
         label: CommunityWorkMetadataLabels.of(context).copyTitleToNiarim,
         onError: _showCopyError,
@@ -2065,7 +2261,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
         key: const Key('copyNiarimDescriptionToYoutube'),
         source: _descriptionController,
         destination: _youtubeDescriptionController,
-        enabled: !_busy && !_restoringPending && retainedVideoId == null,
+        enabled: !_busy && !_restoringPending && !youtubeSideLocked,
         maxLength: 5000,
         youtubeDescription: true,
         label: CommunityWorkMetadataLabels.of(context).copyDescriptionToYoutube,
@@ -2075,7 +2271,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       TextField(
         key: const Key('communityPostYoutubeDescription'),
         controller: _youtubeDescriptionController,
-        enabled: !_busy && retainedVideoId == null,
+        enabled: !_busy && !youtubeSideLocked,
         minLines: 2,
         maxLines: 5,
         maxLength: 5000,
@@ -2091,7 +2287,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
         key: const Key('copyYoutubeDescriptionToNiarim'),
         source: _youtubeDescriptionController,
         destination: _descriptionController,
-        enabled: !_busy && !_restoringPending && retainedVideoId == null,
+        enabled: !_busy && !_restoringPending && !youtubeSideLocked,
         maxLength: 2000,
         label: CommunityWorkMetadataLabels.of(context).copyDescriptionToNiarim,
         onError: _showCopyError,
@@ -2191,7 +2387,8 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
               ? null
               : (side) => _chooseOrientation(
                   side.isPortrait,
-                  retained: retainedVideoId != null,
+                  retained:
+                      retainedVideoId != null || _pendingSessionUri != null,
                 ),
         ),
         if (!_orientationChecking) ...[
@@ -2215,7 +2412,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       Builder(
         builder: (context) {
           final labels = CommunityPostVisibilityLabels.of(context);
-          final canChange = !_busy && retainedVideoId == null;
+          final canChange = !_busy && !youtubeSideLocked;
           return RadioGroup<String>(
             groupValue: _youtubePrivacyStatus,
             onChanged: (value) {
@@ -2304,7 +2501,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
           );
         },
       ),
-      if (!_restoringPending && retainedVideoId == null) ...[
+      if (!_restoringPending && !youtubeSideLocked) ...[
         _YoutubeDeclaration(
           key: const Key('communityYoutubeSyntheticMedia'),
           question: l10n.communityPostYoutubeSyntheticQuestion,
@@ -2321,7 +2518,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
           enabled: !_busy,
           onChanged: (value) => _setYoutubeDeclarations(madeForKids: value),
         ),
-      ] else if (retainedVideoId != null)
+      ] else if (youtubeSideLocked)
         Text(l10n.communityPostYoutubeDeclarationsStudio),
       SwitchListTile(
         contentPadding: EdgeInsets.zero,
@@ -2330,7 +2527,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
             ? null
             : (value) async {
                 setState(() => _containsGenerativeAiImageOrVideo = value);
-                if (retainedVideoId != null) {
+                if (retainedVideoId != null || _pendingSessionUri != null) {
                   final prefs = await SharedPreferences.getInstance();
                   await prefs.setBool(_pendingAiImageVideoKey, value);
                 }
@@ -2345,7 +2542,7 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
             ? null
             : (value) async {
                 setState(() => _isNiarimPublished = value);
-                if (retainedVideoId != null) {
+                if (retainedVideoId != null || _pendingSessionUri != null) {
                   final prefs = await SharedPreferences.getInstance();
                   await prefs.setBool(_pendingPublishedKey, value);
                 }
@@ -2457,7 +2654,10 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
                 tooltip: l10n.communityPostCancelUpload,
                 onPressed: cancellation.isCancelled
                     ? null
-                    : () => setState(cancellation.cancel),
+                    : () => setState(() {
+                        _uploadCancelConfirmed = true;
+                        cancellation.cancel();
+                      }),
                 icon: const Icon(Icons.close),
               ),
           ],
