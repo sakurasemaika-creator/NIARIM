@@ -143,8 +143,10 @@ final class LayerPixelsEmpty extends LayerPixels {
 
 /// Resolves the pixels of [layer] for one composite. [rasterSize] is the
 /// composite's raster size, or null for the canvas size.
-typedef LayerPixelSource =
-    Future<LayerPixels> Function(Layer layer, ui.Size? rasterSize);
+typedef LayerPixelSource = Future<LayerPixels> Function(
+  Layer layer,
+  ui.Size? rasterSize,
+);
 
 /// レイヤー群をタイル方式のピクセルデータから合成し1枚のui.Imageを生成する
 /// 共通処理。キャンバス表示・書き出し・オニオンスキン・バケツ参照などで共有する。
@@ -498,14 +500,20 @@ class LayerCompositor {
       pixelsOf,
     );
     if (img == null) return;
-    final opacityByte = (layer.opacity.clamp(0, 100) * 255 / 100).round();
+    final groupKfEarly = groupKeyframeOf?.call(layer);
+    final kfEarly = keyframeOf?.call(layer);
+    final kfOpacity =
+        (kfEarly?.opacity ?? 1.0).clamp(0.0, 1.0) *
+        (groupKfEarly?.opacity ?? 1.0).clamp(0.0, 1.0);
+    final opacityByte = (layer.opacity.clamp(0, 100) * kfOpacity * 255 / 100)
+        .round();
     final layerPaint = ui.Paint()
       ..color = ui.Color.fromARGB(opacityByte, 255, 255, 255)
       ..blendMode = blendModeOverride ?? mapLayerBlendMode(layer.blendMode)
       ..colorFilter = colorFilter;
 
-    final groupKf = groupKeyframeOf?.call(layer);
-    final kf = keyframeOf?.call(layer);
+    final groupKf = groupKfEarly;
+    final kf = kfEarly;
     final hasGroupTransform =
         groupKf != null && !_layerKeyframeEngine.isIdentity(groupKf);
     final hasLayerTransform =

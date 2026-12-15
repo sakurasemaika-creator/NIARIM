@@ -6641,6 +6641,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get layerKeyframeRotationLabel => '旋转';
 
   @override
+  String get layerKeyframeOpacityLabel => '不透明度';
+
+  @override
+  String get layerKeyframeScaleXLabel => '横向缩放';
+
+  @override
+  String get layerKeyframeScaleYLabel => '纵向缩放';
+
+  @override
+  String get layerKeyframeAnchorXLabel => '锚点 X';
+
+  @override
+  String get layerKeyframeAnchorYLabel => '锚点 Y';
+
+  @override
   String layerTransformWholeHint(String menu) {
     return '整个图层使用相同的大小和角度。要让它动起来，请在“$menu”中设置。';
   }
@@ -6662,6 +6677,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get layerKeyframeEasingBounceOut => '弹跳';
+
+  @override
+  String get layerKeyframeEasingHold => '保持';
+
+  @override
+  String get layerKeyframeEasingEaseOutBack => '超出后返回';
+
+  @override
+  String get layerKeyframeEasingEaseInBack => '先退后进';
 
   @override
   String get layerPanelGroupTooltip => '分组';
@@ -19391,6 +19415,21 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get layerKeyframeRotationLabel => '旋轉';
 
   @override
+  String get layerKeyframeOpacityLabel => '不透明度';
+
+  @override
+  String get layerKeyframeScaleXLabel => '橫向縮放';
+
+  @override
+  String get layerKeyframeScaleYLabel => '縱向縮放';
+
+  @override
+  String get layerKeyframeAnchorXLabel => '錨點 X';
+
+  @override
+  String get layerKeyframeAnchorYLabel => '錨點 Y';
+
+  @override
   String layerTransformWholeHint(String menu) {
     return '整個圖層使用相同的大小和角度。要讓它動起來，請在「$menu」中設定。';
   }
@@ -19412,6 +19451,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get layerKeyframeEasingBounceOut => '彈跳';
+
+  @override
+  String get layerKeyframeEasingHold => '保持';
+
+  @override
+  String get layerKeyframeEasingEaseOutBack => '超出後返回';
+
+  @override
+  String get layerKeyframeEasingEaseInBack => '先退後進';
 
   @override
   String get layerPanelGroupTooltip => '群組化';

@@ -29,9 +29,12 @@ String layerKeyframeEasingLabel(
   LayerKeyframeEasing.easeOut => l10n.layerKeyframeEasingEaseOut,
   LayerKeyframeEasing.easeInOut => l10n.layerKeyframeEasingEaseInOut,
   LayerKeyframeEasing.bounceOut => l10n.layerKeyframeEasingBounceOut,
+  LayerKeyframeEasing.hold => l10n.layerKeyframeEasingHold,
+  LayerKeyframeEasing.easeOutBack => l10n.layerKeyframeEasingEaseOutBack,
+  LayerKeyframeEasing.easeInBack => l10n.layerKeyframeEasingEaseInBack,
 };
 
-/// "How it goes on to the next keyframe": the five curves as chips. Layers,
+/// "How it goes on to the next keyframe": the curves as chips. Layers,
 /// materials and the camera choose it the same way.
 class KeyframeEasingChoices extends StatelessWidget {
   final LayerKeyframeEasing easing;
@@ -496,9 +499,9 @@ class _LayerKeyframeListSheetState extends State<_LayerKeyframeListSheet> {
                   if (_deletedUndo != null)
                     TextButton(
                       style: TextButton.styleFrom(
-                        foregroundColor: Theme.of(
-                          context,
-                        ).colorScheme.inversePrimary,
+                        foregroundColor: Theme.of(context)
+                            .colorScheme
+                            .inversePrimary,
                       ),
                       onPressed: _undoDelete,
                       child: Text(l10n.commonUndo),
@@ -700,7 +703,13 @@ class _LayerKeyframeEditSheetState extends State<_LayerKeyframeEditSheet> {
                   0.1,
                   3.0,
                   0,
-                  (v) => setState(() => _kf = _kf.copyWith(scale: v)),
+                  (v) => setState(
+                    () => _kf = _kf.copyWith(
+                      scale: v,
+                      scaleX: null,
+                      scaleY: null,
+                    ),
+                  ),
                   '${(_kf.scale * 100).round()}%',
                   isInt: false,
                   step: 0.05,
@@ -713,6 +722,53 @@ class _LayerKeyframeEditSheetState extends State<_LayerKeyframeEditSheet> {
                   0,
                   (v) => setState(() => _kf = _kf.copyWith(rotation: v)),
                   '${_kf.rotation.round()}°',
+                ),
+                _row(
+                  l10n.layerKeyframeScaleXLabel,
+                  _kf.effectiveScaleX,
+                  0.1,
+                  3.0,
+                  0,
+                  (v) => setState(() => _kf = _kf.copyWith(scaleX: v)),
+                  '${(_kf.effectiveScaleX * 100).round()}%',
+                  step: 0.05,
+                ),
+                _row(
+                  l10n.layerKeyframeScaleYLabel,
+                  _kf.effectiveScaleY,
+                  0.1,
+                  3.0,
+                  0,
+                  (v) => setState(() => _kf = _kf.copyWith(scaleY: v)),
+                  '${(_kf.effectiveScaleY * 100).round()}%',
+                  step: 0.05,
+                ),
+                _row(
+                  l10n.layerKeyframeOpacityLabel,
+                  _kf.opacity * 100,
+                  0,
+                  100,
+                  0,
+                  (v) => setState(() => _kf = _kf.copyWith(opacity: v / 100)),
+                  '${(_kf.opacity * 100).round()}%',
+                ),
+                _row(
+                  l10n.layerKeyframeAnchorXLabel,
+                  _kf.anchorX * 100,
+                  0,
+                  100,
+                  0,
+                  (v) => setState(() => _kf = _kf.copyWith(anchorX: v / 100)),
+                  '${(_kf.anchorX * 100).round()}%',
+                ),
+                _row(
+                  l10n.layerKeyframeAnchorYLabel,
+                  _kf.anchorY * 100,
+                  0,
+                  100,
+                  0,
+                  (v) => setState(() => _kf = _kf.copyWith(anchorY: v / 100)),
+                  '${(_kf.anchorY * 100).round()}%',
                 ),
                 const SizedBox(height: 8),
                 KeyframeEasingChoices(

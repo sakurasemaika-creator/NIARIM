@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import '../models/layer_keyframe.dart';
@@ -49,7 +50,23 @@ class LayerKeyframeEngine {
             ? 2 * clamped * clamped
             : 1 - math.pow(-2 * clamped + 2, 2) / 2,
       LayerKeyframeEasing.bounceOut => _bounceOut(clamped),
+      LayerKeyframeEasing.hold => clamped >= 1 ? 1.0 : 0.0,
+      LayerKeyframeEasing.easeOutBack => _easeOutBack(clamped),
+      LayerKeyframeEasing.easeInBack => _easeInBack(clamped),
     };
+  }
+
+  static double _easeOutBack(double t) {
+    const c1 = 1.70158;
+    const c3 = c1 + 1;
+    final u = t - 1;
+    return 1 + c3 * u * u * u + c1 * u * u;
+  }
+
+  static double _easeInBack(double t) {
+    const c1 = 1.70158;
+    const c3 = c1 + 1;
+    return c3 * t * t * t - c1 * t * t;
   }
 
   /// 標準的な"bounce out"イージング（終端で2回弾んでから収まる）。
@@ -78,7 +95,12 @@ class LayerKeyframeEngine {
       kf.scale == 1.0 &&
       kf.rotation == 0 &&
       kf.rotationX == 0 &&
-      kf.rotationY == 0;
+      kf.rotationY == 0 &&
+      kf.opacity == 1.0 &&
+      kf.effectiveScaleX == 1.0 &&
+      kf.effectiveScaleY == 1.0 &&
+      kf.skewX == 0 &&
+      kf.skewY == 0;
 
   /// [width]x[height]の中心を基準にレイヤーの変形を[canvas]へ適用する。
   /// 呼び出し側は事前に`canvas.save()`し、描画後に`canvas.restore()`すること。
@@ -99,12 +121,23 @@ class LayerKeyframeEngine {
       );
       return;
     }
-    final cx = width / 2;
-    final cy = height / 2;
+    final cx = width * kf.anchorX;
+    final cy = height * kf.anchorY;
     canvas.translate(cx + kf.x, cy + kf.y);
     canvas.rotate(kf.rotation * math.pi / 180.0);
-    final scale = kf.scale == 0 ? 1.0 : kf.scale;
-    canvas.scale(scale, scale);
+    if (kf.skewX != 0 || kf.skewY != 0) {
+      final m = Float64List(16)
+        ..[0] = 1
+        ..[5] = 1
+        ..[10] = 1
+        ..[15] = 1
+        ..[4] = math.tan(kf.skewX * math.pi / 180.0)
+        ..[1] = math.tan(kf.skewY * math.pi / 180.0);
+      canvas.transform(m);
+    }
+    final sx = kf.effectiveScaleX == 0 ? 1.0 : kf.effectiveScaleX;
+    final sy = kf.effectiveScaleY == 0 ? 1.0 : kf.effectiveScaleY;
+    canvas.scale(sx, sy);
     canvas.translate(-cx, -cy);
   }
 }

@@ -7134,6 +7134,21 @@ class AppLocalizationsEs extends AppLocalizations {
   String get layerKeyframeRotationLabel => 'Rotación';
 
   @override
+  String get layerKeyframeOpacityLabel => 'Opacidad';
+
+  @override
+  String get layerKeyframeScaleXLabel => 'Escala X';
+
+  @override
+  String get layerKeyframeScaleYLabel => 'Escala Y';
+
+  @override
+  String get layerKeyframeAnchorXLabel => 'Ancla X';
+
+  @override
+  String get layerKeyframeAnchorYLabel => 'Ancla Y';
+
+  @override
   String layerTransformWholeHint(String menu) {
     return 'Se usan el mismo tamaño y ángulo en toda la capa. Para animarla, usa «$menu».';
   }
@@ -7156,6 +7171,15 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get layerKeyframeEasingBounceOut => 'Rebote';
+
+  @override
+  String get layerKeyframeEasingHold => 'Mantener';
+
+  @override
+  String get layerKeyframeEasingEaseOutBack => 'Sobrepasar y volver';
+
+  @override
+  String get layerKeyframeEasingEaseInBack => 'Retroceder y avanzar';
 
   @override
   String get layerPanelGroupTooltip => 'Agrupar';

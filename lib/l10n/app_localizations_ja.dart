@@ -6723,6 +6723,21 @@ class AppLocalizationsJa extends AppLocalizations {
   String get layerKeyframeRotationLabel => '回転';
 
   @override
+  String get layerKeyframeOpacityLabel => '不透明度';
+
+  @override
+  String get layerKeyframeScaleXLabel => '横の拡大率';
+
+  @override
+  String get layerKeyframeScaleYLabel => '縦の拡大率';
+
+  @override
+  String get layerKeyframeAnchorXLabel => '中心X';
+
+  @override
+  String get layerKeyframeAnchorYLabel => '中心Y';
+
+  @override
   String layerTransformWholeHint(String menu) {
     return 'レイヤー全体に同じ大きさと角度が使われます。動かすときは「$menu」で設定してください。';
   }
@@ -6744,6 +6759,15 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get layerKeyframeEasingBounceOut => '弾む';
+
+  @override
+  String get layerKeyframeEasingHold => '保持';
+
+  @override
+  String get layerKeyframeEasingEaseOutBack => '行き過ぎて戻る';
+
+  @override
+  String get layerKeyframeEasingEaseInBack => '引いてから進む';
 
   @override
   String get layerPanelGroupTooltip => 'グループ化';

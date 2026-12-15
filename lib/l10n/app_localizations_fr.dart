@@ -7140,6 +7140,21 @@ class AppLocalizationsFr extends AppLocalizations {
   String get layerKeyframeRotationLabel => 'Rotation';
 
   @override
+  String get layerKeyframeOpacityLabel => 'Opacité';
+
+  @override
+  String get layerKeyframeScaleXLabel => 'Échelle X';
+
+  @override
+  String get layerKeyframeScaleYLabel => 'Échelle Y';
+
+  @override
+  String get layerKeyframeAnchorXLabel => 'Ancre X';
+
+  @override
+  String get layerKeyframeAnchorYLabel => 'Ancre Y';
+
+  @override
   String layerTransformWholeHint(String menu) {
     return 'La même taille et le même angle s’appliquent à tout le calque. Pour l’animer, utilisez « $menu ».';
   }
@@ -7162,6 +7177,15 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get layerKeyframeEasingBounceOut => 'Rebond';
+
+  @override
+  String get layerKeyframeEasingHold => 'Maintenir';
+
+  @override
+  String get layerKeyframeEasingEaseOutBack => 'Dépasser puis revenir';
+
+  @override
+  String get layerKeyframeEasingEaseInBack => 'Reculer puis avancer';
 
   @override
   String get layerPanelGroupTooltip => 'Grouper';

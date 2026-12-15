@@ -12087,6 +12087,36 @@ abstract class AppLocalizations {
   /// **'回転'**
   String get layerKeyframeRotationLabel;
 
+  /// No description provided for @layerKeyframeOpacityLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'不透明度'**
+  String get layerKeyframeOpacityLabel;
+
+  /// No description provided for @layerKeyframeScaleXLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'横の拡大率'**
+  String get layerKeyframeScaleXLabel;
+
+  /// No description provided for @layerKeyframeScaleYLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'縦の拡大率'**
+  String get layerKeyframeScaleYLabel;
+
+  /// No description provided for @layerKeyframeAnchorXLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'中心X'**
+  String get layerKeyframeAnchorXLabel;
+
+  /// No description provided for @layerKeyframeAnchorYLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'中心Y'**
+  String get layerKeyframeAnchorYLabel;
+
   /// レイヤーの詳細設定：キーフレームが1つ以下のとき、拡大縮小・回転がレイヤー全体に効くことの案内。menuはキーフレームの項目名
   ///
   /// In ja, this message translates to:
@@ -12128,6 +12158,24 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'弾む'**
   String get layerKeyframeEasingBounceOut;
+
+  /// No description provided for @layerKeyframeEasingHold.
+  ///
+  /// In ja, this message translates to:
+  /// **'保持'**
+  String get layerKeyframeEasingHold;
+
+  /// No description provided for @layerKeyframeEasingEaseOutBack.
+  ///
+  /// In ja, this message translates to:
+  /// **'行き過ぎて戻る'**
+  String get layerKeyframeEasingEaseOutBack;
+
+  /// No description provided for @layerKeyframeEasingEaseInBack.
+  ///
+  /// In ja, this message translates to:
+  /// **'引いてから進む'**
+  String get layerKeyframeEasingEaseInBack;
 
   /// No description provided for @layerPanelGroupTooltip.
   ///

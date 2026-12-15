@@ -6763,6 +6763,21 @@ class AppLocalizationsKo extends AppLocalizations {
   String get layerKeyframeRotationLabel => '회전';
 
   @override
+  String get layerKeyframeOpacityLabel => '불투명도';
+
+  @override
+  String get layerKeyframeScaleXLabel => '가로 배율';
+
+  @override
+  String get layerKeyframeScaleYLabel => '세로 배율';
+
+  @override
+  String get layerKeyframeAnchorXLabel => '중심 X';
+
+  @override
+  String get layerKeyframeAnchorYLabel => '중심 Y';
+
+  @override
   String layerTransformWholeHint(String menu) {
     return '레이어 전체에 같은 크기와 각도가 쓰입니다. 움직이려면 “$menu”에서 설정하세요.';
   }
@@ -6784,6 +6799,15 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get layerKeyframeEasingBounceOut => '튕김';
+
+  @override
+  String get layerKeyframeEasingHold => '유지';
+
+  @override
+  String get layerKeyframeEasingEaseOutBack => '넘었다가 돌아오기';
+
+  @override
+  String get layerKeyframeEasingEaseInBack => '당겼다 나아가기';
 
   @override
   String get layerPanelGroupTooltip => '그룹화';

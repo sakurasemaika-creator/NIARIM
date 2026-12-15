@@ -19,6 +19,15 @@ enum LayerKeyframeEasing {
 
   /// 終端でバウンドしてから収まる（弾むような動き）。
   bounceOut,
+
+  /// 次のキーまで値を保持し、次で瞬時に切り替える（AE/CapCutのHold）。
+  hold,
+
+  /// 終端を少し行き過ぎてから戻る。
+  easeOutBack,
+
+  /// 始点で少し逆へ引いてから進む。
+  easeInBack,
 }
 
 /// レイヤー単位の位置・拡大縮小・回転キーフレーム。カメラキーフレーム
@@ -34,7 +43,25 @@ class LayerKeyframe {
   /// X軸回転・Y軸回転（度）。奥行きのある回転で、上下・左右が奥へ倒れる。
   final double rotationX;
   final double rotationY;
+
+  /// 不透明度倍率 0..1（レイヤー自身の不透明度に掛ける）。既定1。
+  final double opacity;
+
+  /// 縦横別スケール。nullなら[scale]を使う（後方互換）。
+  final double? scaleX;
+  final double? scaleY;
+
+  /// 回転・拡縮の中心（アンカーポイント）。キャンバスに対する0..1。
+  final double anchorX;
+  final double anchorY;
+
+  /// スキュー（度）。
+  final double skewX;
+  final double skewY;
   final LayerKeyframeEasing easing;
+
+  double get effectiveScaleX => scaleX ?? scale;
+  double get effectiveScaleY => scaleY ?? scale;
 
   /// The key's time before it was rounded to [frameIndex], kept when a
   /// clip's speed moves the key between frames. The next change of speed
@@ -51,6 +78,13 @@ class LayerKeyframe {
     this.rotation = 0,
     this.rotationX = 0,
     this.rotationY = 0,
+    this.opacity = 1.0,
+    this.scaleX,
+    this.scaleY,
+    this.anchorX = 0.5,
+    this.anchorY = 0.5,
+    this.skewX = 0,
+    this.skewY = 0,
     this.easing = LayerKeyframeEasing.linear,
     this.exactFrame,
   });
@@ -72,6 +106,13 @@ class LayerKeyframe {
     double? rotation,
     double? rotationX,
     double? rotationY,
+    double? opacity,
+    Object? scaleX = _keepExact,
+    Object? scaleY = _keepExact,
+    double? anchorX,
+    double? anchorY,
+    double? skewX,
+    double? skewY,
     LayerKeyframeEasing? easing,
     Object? exactFrame = _keepExact,
   }) {
@@ -91,6 +132,13 @@ class LayerKeyframe {
       rotation: rotation ?? this.rotation,
       rotationX: rotationX ?? this.rotationX,
       rotationY: rotationY ?? this.rotationY,
+      opacity: opacity ?? this.opacity,
+      scaleX: scaleX != _keepExact ? scaleX as double? : this.scaleX,
+      scaleY: scaleY != _keepExact ? scaleY as double? : this.scaleY,
+      anchorX: anchorX ?? this.anchorX,
+      anchorY: anchorY ?? this.anchorY,
+      skewX: skewX ?? this.skewX,
+      skewY: skewY ?? this.skewY,
       easing: easing ?? this.easing,
     );
   }
@@ -107,6 +155,13 @@ class LayerKeyframe {
       rotation: a.rotation + (b.rotation - a.rotation) * t,
       rotationX: a.rotationX + (b.rotationX - a.rotationX) * t,
       rotationY: a.rotationY + (b.rotationY - a.rotationY) * t,
+      opacity: (a.opacity + (b.opacity - a.opacity) * t).clamp(0.0, 1.0),
+      scaleX: a.effectiveScaleX + (b.effectiveScaleX - a.effectiveScaleX) * t,
+      scaleY: a.effectiveScaleY + (b.effectiveScaleY - a.effectiveScaleY) * t,
+      anchorX: a.anchorX + (b.anchorX - a.anchorX) * t,
+      anchorY: a.anchorY + (b.anchorY - a.anchorY) * t,
+      skewX: a.skewX + (b.skewX - a.skewX) * t,
+      skewY: a.skewY + (b.skewY - a.skewY) * t,
     );
   }
 
@@ -118,6 +173,13 @@ class LayerKeyframe {
     'rotation': rotation,
     if (rotationX != 0) 'rotationX': rotationX,
     if (rotationY != 0) 'rotationY': rotationY,
+    if (opacity != 1.0) 'opacity': opacity,
+    if (scaleX != null) 'scaleX': scaleX,
+    if (scaleY != null) 'scaleY': scaleY,
+    if (anchorX != 0.5) 'anchorX': anchorX,
+    if (anchorY != 0.5) 'anchorY': anchorY,
+    if (skewX != 0) 'skewX': skewX,
+    if (skewY != 0) 'skewY': skewY,
     'easing': easing.name,
     if (exactFrame case final exact? when exact.isFinite && exact != frameIndex)
       'exactFrame': exact,
@@ -133,6 +195,13 @@ class LayerKeyframe {
     rotation: _finite(j['rotation'], 0),
     rotationX: _finite(j['rotationX'], 0),
     rotationY: _finite(j['rotationY'], 0),
+    opacity: _finite(j['opacity'], 1.0).clamp(0.0, 1.0).toDouble(),
+    scaleX: j['scaleX'] == null ? null : _finite(j['scaleX'], 1.0, max: 1000),
+    scaleY: j['scaleY'] == null ? null : _finite(j['scaleY'], 1.0, max: 1000),
+    anchorX: _finite(j['anchorX'], 0.5).clamp(-2.0, 3.0).toDouble(),
+    anchorY: _finite(j['anchorY'], 0.5).clamp(-2.0, 3.0).toDouble(),
+    skewX: _finite(j['skewX'], 0).clamp(-89.0, 89.0).toDouble(),
+    skewY: _finite(j['skewY'], 0).clamp(-89.0, 89.0).toDouble(),
     // 未設定（古い保存データ）はlinear扱いにし、従来の挙動を保つ。
     easing: LayerKeyframeEasing.values.firstWhere(
       (e) => e.name == j['easing'],
