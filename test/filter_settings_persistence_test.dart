@@ -165,6 +165,11 @@ void main() {
         sphereLightBlur: 40,
         sphereShadowBlur: 60,
       ),
+      idOf(FilterKind.value): (id) => before.updateFilterParams(
+        id,
+        valueFilterColor: 0xFF6A8FC0,
+        strength: 82,
+      ),
     };
     final expected = <String, Map<String, dynamic>>{};
     for (final MapEntry(key: id, value: edit) in edits.entries) {
