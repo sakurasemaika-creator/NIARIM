@@ -46,7 +46,6 @@ class _SmartAutofillDialogState extends State<SmartAutofillDialog> {
   AutofillPreset? _preset;
   SmartAutofillGuide? _existingGuide;
   final List<SmartAutofillStroke> _strokes = [];
-  final Set<String> _referenceIds = {};
   _Tool _tool = _Tool.part;
   String? _selectedPartId;
   List<double>? _currentPoints;
@@ -104,22 +103,12 @@ class _SmartAutofillDialogState extends State<SmartAutofillDialog> {
         _existingGuide?.nearestAnchor(widget.sceneId, widget.frameIndex);
     if (anchor != null) _strokes.addAll(anchor.strokes);
 
-    _referenceIds.addAll(
-      smartAutofillReferenceLayers(
-        _layers,
-        _existingGuide,
-      ).map((layer) => layer.id),
-    );
     unawaited(_loadBoundary());
   }
 
-  List<Layer> get _usableLayers => [
-    for (final layer in _layers)
-      if (layer.type == LayerType.autoFillLineart ||
-          layer.type == LayerType.normal ||
-          layer.type == LayerType.common)
-        layer,
-  ];
+  /// Every autofill line-art layer combined, hidden ones included; the
+  /// visible normal layers only when the frame has no autofill line art.
+  List<Layer> get _referenceLayers => smartAutofillReferenceLayers(_layers);
 
   List<AutofillPart> get _parts => _preset?.parts ?? const [];
 
@@ -132,10 +121,7 @@ class _SmartAutofillDialogState extends State<SmartAutofillDialog> {
   Future<void> _loadBoundary() async {
     final token = ++_previewToken;
     setState(() => _loading = true);
-    final referenceLayers = [
-      for (final layer in _usableLayers)
-        if (_referenceIds.contains(layer.id)) layer,
-    ].take(maxSmartAutofillReferenceLayers).toList();
+    final referenceLayers = _referenceLayers;
     try {
       final data = await smartAutofillBoundary(
         projectService: _projectService!,
@@ -294,10 +280,6 @@ class _SmartAutofillDialogState extends State<SmartAutofillDialog> {
       strokes: List.of(_strokes),
     );
     final base = SmartAutofillGuide(
-      referenceLayerIds: [
-        for (final layer in _usableLayers)
-          if (_referenceIds.contains(layer.id)) layer.id,
-      ].take(maxSmartAutofillReferenceLayers).toList(),
       partIds: _seededPartIds,
       anchors: _existingGuide?.anchors ?? const [],
     );
@@ -601,25 +583,12 @@ class _SmartAutofillDialogState extends State<SmartAutofillDialog> {
             style: const TextStyle(fontSize: 11),
           ),
           children: [
-            for (final layer in _usableLayers)
-              CheckboxListTile(
+            for (final layer in _referenceLayers)
+              ListTile(
                 dense: true,
                 contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.check, size: 18),
                 title: Text(layer.name, overflow: TextOverflow.ellipsis),
-                value: _referenceIds.contains(layer.id),
-                onChanged: (checked) {
-                  setState(() {
-                    if (checked ?? false) {
-                      if (_referenceIds.length <
-                          maxSmartAutofillReferenceLayers) {
-                        _referenceIds.add(layer.id);
-                      }
-                    } else {
-                      _referenceIds.remove(layer.id);
-                    }
-                  });
-                  unawaited(_loadBoundary());
-                },
               ),
           ],
         ),

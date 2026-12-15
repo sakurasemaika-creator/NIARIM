@@ -6316,7 +6316,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get smartAutofillReferenceNote =>
-      '고른 레이어의 선을 모두 합쳐 경계로 삼습니다. 밑그림과 색 레이어는 빼 주세요.';
+      '자동 채우기용 선화 레이어는 숨겨진 것까지 모두 합쳐 경계로 삼습니다. 자동 채우기용 선화가 없을 때만 표시 중인 일반 레이어를 사용합니다.';
 
   @override
   String get smartAutofillReviewLegend => '빗금 친 곳은 확실하지 않으니 확인해 주세요';

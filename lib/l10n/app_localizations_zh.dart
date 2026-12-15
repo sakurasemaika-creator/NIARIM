@@ -6204,7 +6204,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get smartAutofillReferenceLayers => '用作边界的图层';
 
   @override
-  String get smartAutofillReferenceNote => '所选图层的线条会合起来作为边界。请不要选草稿和颜色图层。';
+  String get smartAutofillReferenceNote =>
+      '所有自动填色线稿图层（包括隐藏的）都会合起来作为边界。只有在没有自动填色线稿时，才会使用显示中的普通图层。';
 
   @override
   String get smartAutofillReviewLegend => '斜线区域不太确定，请检查';
@@ -18978,7 +18979,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get smartAutofillReferenceLayers => '用作邊界的圖層';
 
   @override
-  String get smartAutofillReferenceNote => '所選圖層的線條會合起來作為邊界。請不要選草稿和顏色圖層。';
+  String get smartAutofillReferenceNote =>
+      '所有自動填色線稿圖層（包括隱藏的）都會合起來作為邊界。只有在沒有自動填色線稿時，才會使用顯示中的普通圖層。';
 
   @override
   String get smartAutofillReviewLegend => '斜線區域不太確定，請檢查';

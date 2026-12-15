@@ -2528,7 +2528,7 @@
   "smartAutofillUndoStroke": "復原一筆",
   "smartAutofillClearStrokes": "全部清除",
   "smartAutofillReferenceLayers": "用作邊界的圖層",
-  "smartAutofillReferenceNote": "所選圖層的線條會合起來作為邊界。請不要選草稿和顏色圖層。",
+  "smartAutofillReferenceNote": "所有自動填色線稿圖層（包括隱藏的）都會合起來作為邊界。只有在沒有自動填色線稿時，才會使用顯示中的普通圖層。",
   "smartAutofillReviewLegend": "斜線區域不太確定，請檢查",
   "smartAutofillNeedSeed": "請至少在想塗的一個部件內部描一筆",
   "smartAutofillRunButton": "按這些標記上色",

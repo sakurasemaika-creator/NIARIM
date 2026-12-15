@@ -11280,7 +11280,7 @@ abstract class AppLocalizations {
   /// No description provided for @smartAutofillReferenceNote.
   ///
   /// In ja, this message translates to:
-  /// **'選んだレイヤーの線を全部合わせて境目にします。下描きや色のレイヤーは外してください。'**
+  /// **'自動塗り用線画レイヤーは、非表示のものも含めて全部合わせて境目にします。自動塗り用線画がないときだけ、表示中の通常レイヤーを使います。'**
   String get smartAutofillReferenceNote;
 
   /// No description provided for @smartAutofillReviewLegend.

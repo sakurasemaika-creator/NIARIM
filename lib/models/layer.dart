@@ -21,9 +21,10 @@ class Layer {
   final bool needsAutofillUpdate;
   final String? partId; // 自動塗り用線画レイヤーのパーツID
 
-  /// A fill layer written by 「まとめて塗り分け」. It has no line-art layer of
-  /// its own (the combined line art decides its shape), so the traditional
-  /// autofill must not treat it as an orphaned fill and repaint it by shape.
+  /// A fill layer written by 「まとめて塗り分け」. Its shape comes from all
+  /// the autofill line art combined, even when it sits directly below its
+  /// own part's line-art layer, so the traditional autofill must not treat
+  /// it as an orphaned fill and repaint it from one layer's shape alone.
   final bool smartAutofill;
   final TextObject? textObject; // テキストレイヤーのテキストオブジェクト
 

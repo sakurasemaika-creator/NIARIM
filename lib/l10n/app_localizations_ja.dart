@@ -6277,7 +6277,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get smartAutofillReferenceNote =>
-      '選んだレイヤーの線を全部合わせて境目にします。下描きや色のレイヤーは外してください。';
+      '自動塗り用線画レイヤーは、非表示のものも含めて全部合わせて境目にします。自動塗り用線画がないときだけ、表示中の通常レイヤーを使います。';
 
   @override
   String get smartAutofillReviewLegend => '斜線の場所は自信が低いので確認してください';

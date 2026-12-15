@@ -2528,7 +2528,7 @@
   "smartAutofillUndoStroke": "Deshacer trazo",
   "smartAutofillClearStrokes": "Borrar todo",
   "smartAutofillReferenceLayers": "Capas usadas como límites",
-  "smartAutofillReferenceNote": "Las líneas de las capas elegidas se combinan como límites. Deja fuera bocetos y capas de color.",
+  "smartAutofillReferenceNote": "Todas las capas de línea de relleno automático, incluidas las ocultas, se combinan como límites. Las capas normales visibles solo se usan cuando no hay línea de relleno automático.",
   "smartAutofillReviewLegend": "Las zonas rayadas son inciertas: revísalas",
   "smartAutofillNeedSeed": "Traza dentro de al menos una parte que quieras colorear",
   "smartAutofillRunButton": "Colorear con estas marcas",

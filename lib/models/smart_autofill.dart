@@ -1,25 +1,20 @@
 /// Saved instructions for 「まとめて塗り分け」 (smart autofill).
 ///
-/// Only the person's instructions are stored: which layers are the line art,
-/// which parts take part, and the short seed / divider strokes placed on a
-/// few anchor frames. The region decision itself is derived data and is
-/// recomputed from the current line art every run, so redrawing a frame and
+/// Only the person's instructions are stored: which parts take part, and
+/// the short seed / divider strokes placed on a few anchor frames. The
+/// boundary is not a saved choice: every autofill line-art layer in the
+/// frame is combined (or, when there is none, the visible normal layers).
+/// The region decision itself is derived data and is recomputed from the current line art every run, so redrawing a frame and
 /// running again follows the new drawing. Coordinates are fractions of the
 /// canvas (0..1), so a canvas-size change keeps the strokes in place.
 class SmartAutofillGuide {
   const SmartAutofillGuide({
     this.version = 1,
-    this.referenceLayerIds = const [],
     this.partIds = const [],
     this.anchors = const [],
   });
 
   final int version;
-
-  /// Layers whose combined drawing forms the boundaries. Empty means the
-  /// default choice (autofill line-art layers, or the visible normal layers
-  /// when there are none).
-  final List<String> referenceLayerIds;
 
   /// Parts taking part, in front-to-back order. Label 0 in the engine is
   /// always the background; these are labels 1..n.
@@ -55,12 +50,10 @@ class SmartAutofillGuide {
   }
 
   SmartAutofillGuide copyWith({
-    List<String>? referenceLayerIds,
     List<String>? partIds,
     List<SmartAutofillAnchor>? anchors,
   }) => SmartAutofillGuide(
     version: version,
-    referenceLayerIds: referenceLayerIds ?? this.referenceLayerIds,
     partIds: partIds ?? this.partIds,
     anchors: anchors ?? this.anchors,
   );
@@ -82,7 +75,6 @@ class SmartAutofillGuide {
 
   Map<String, dynamic> toJson() => {
     'version': version,
-    if (referenceLayerIds.isNotEmpty) 'referenceLayerIds': referenceLayerIds,
     'partIds': partIds,
     'anchors': [for (final anchor in anchors) anchor.toJson()],
   };
@@ -108,8 +100,8 @@ class SmartAutofillGuide {
         final num v when v.isFinite => v.toInt().clamp(1, 1 << 20),
         _ => 1,
       },
-      referenceLayerIds:
-          _stringList(json['referenceLayerIds'], max: 64) ?? const [],
+      // Older files saved a chosen boundary-layer list; it is ignored now
+      // that every autofill line-art layer forms the boundary.
       partIds: partIds,
       anchors: anchors,
     );

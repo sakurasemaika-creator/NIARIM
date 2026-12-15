@@ -112,7 +112,6 @@ void main() {
         ps.setSmartAutofillGuide(
           projectId,
           SmartAutofillGuide(
-            referenceLayerIds: [layer.id],
             partIds: const ['cap-hair', 'cap-skin', 'cap-cloth'],
             anchors: [
               SmartAutofillAnchor(

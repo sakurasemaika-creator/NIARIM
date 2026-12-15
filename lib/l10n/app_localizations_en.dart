@@ -6576,7 +6576,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get smartAutofillReferenceNote =>
-      'The lines of the chosen layers are combined into the boundaries. Leave out rough sketches and color layers.';
+      'All autofill line-art layers, including hidden ones, are combined into the boundaries. Visible normal layers are used only when there is no autofill line art.';
 
   @override
   String get smartAutofillReviewLegend =>

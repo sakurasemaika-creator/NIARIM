@@ -2528,7 +2528,7 @@
   "smartAutofillUndoStroke": "撤销一笔",
   "smartAutofillClearStrokes": "全部清除",
   "smartAutofillReferenceLayers": "用作边界的图层",
-  "smartAutofillReferenceNote": "所选图层的线条会合起来作为边界。请不要选草稿和颜色图层。",
+  "smartAutofillReferenceNote": "所有自动填色线稿图层（包括隐藏的）都会合起来作为边界。只有在没有自动填色线稿时，才会使用显示中的普通图层。",
   "smartAutofillReviewLegend": "斜线区域不太确定，请检查",
   "smartAutofillNeedSeed": "请至少在想涂的一个部件内部描一笔",
   "smartAutofillRunButton": "按这些标记上色",

@@ -6683,7 +6683,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get smartAutofillReferenceNote =>
-      'Les traits des calques choisis sont combinés en limites. Laissez de côté les croquis et les calques de couleur.';
+      'Tous les calques de trait de remplissage automatique, y compris masqués, sont combinés pour former les limites. Les calques normaux visibles ne sont utilisés que sans trait de remplissage automatique.';
 
   @override
   String get smartAutofillReviewLegend =>

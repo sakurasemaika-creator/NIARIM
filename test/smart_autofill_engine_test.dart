@@ -308,7 +308,6 @@ void main() {
   group('SmartAutofillGuide', () {
     test('round-trips through JSON', () {
       const guide = SmartAutofillGuide(
-        referenceLayerIds: ['Layer0001'],
         partIds: ['hair', 'skin'],
         anchors: [
           SmartAutofillAnchor(
@@ -328,6 +327,13 @@ void main() {
       expect(restored.anchors.single.frameIndex, 3);
       expect(restored.anchors.single.strokes[1].isDivider, isTrue);
       expect(restored.anchors.single.strokes[2].isBackground, isTrue);
+      expect(guide.toJson(), isNot(contains('referenceLayerIds')));
+      // A boundary-layer choice saved by an older version is ignored.
+      final legacy = SmartAutofillGuide.fromJson({
+        ...guide.toJson(),
+        'referenceLayerIds': ['Layer0001'],
+      });
+      expect(legacy?.partIds, ['hair', 'skin']);
     });
 
     test('malformed saved guides are dropped, not fatal', () {

@@ -16,44 +16,22 @@ import 'procedural_texture.dart';
 import 'smart_autofill_engine.dart';
 import 'tile_manager.dart';
 
-/// The most reference layers combined into one boundary map. Beyond this the
-/// front-most ones win, so a run stays bounded however a project is layered.
-const int maxSmartAutofillReferenceLayers = 12;
-
-/// Layers whose combined drawing forms the boundaries for [guide] in a frame
-/// showing [layers]: the guide's chosen layers when they are present, else
-/// the autofill line-art layers, else the visible normal layers (the natural
-/// one-layer line art). Fill layers never take part.
-List<Layer> smartAutofillReferenceLayers(
-  List<Layer> layers,
-  SmartAutofillGuide? guide,
-) {
-  bool usable(Layer layer) =>
-      layer.type == LayerType.autoFillLineart ||
-      layer.type == LayerType.normal ||
-      layer.type == LayerType.common;
-  final chosen = guide?.referenceLayerIds ?? const <String>[];
-  if (chosen.isNotEmpty) {
-    final byId = {for (final layer in layers) layer.id: layer};
-    final resolved = [
-      for (final id in chosen)
-        if (byId[id] case final layer? when usable(layer)) layer,
-    ];
-    if (resolved.isNotEmpty) {
-      return resolved.take(maxSmartAutofillReferenceLayers).toList();
-    }
-  }
+/// Layers whose combined drawing forms the boundaries in a frame showing
+/// [layers]: every autofill line-art layer, hidden ones included and with
+/// no count limit, so a part's line never has to close on its own layer.
+/// Only when a frame has no autofill line art at all do the visible normal
+/// layers stand in (the natural one-layer line art). Fill layers, rough
+/// sketches on hidden normal layers, and every other layer never take part.
+List<Layer> smartAutofillReferenceLayers(List<Layer> layers) {
   final lineart = [
     for (final layer in layers)
-      if (layer.type == LayerType.autoFillLineart && layer.isVisible) layer,
+      if (layer.type == LayerType.autoFillLineart) layer,
   ];
-  if (lineart.isNotEmpty) {
-    return lineart.take(maxSmartAutofillReferenceLayers).toList();
-  }
+  if (lineart.isNotEmpty) return lineart;
   return [
     for (final layer in layers)
       if (layer.type == LayerType.normal && layer.isVisible) layer,
-  ].take(maxSmartAutofillReferenceLayers).toList();
+  ];
 }
 
 class SmartAutofillRunReport {
@@ -255,9 +233,26 @@ smartAutofillBoundary({
     longEdgeCap: longEdgeCap,
   );
   final referenceIds = {for (final layer in referenceLayers) layer.id};
+  // A boundary is the union of the line art's alpha, not its appearance:
+  // a hidden, faded, blended, clipped, masked, or folder-hidden line-art
+  // layer still closes its part of the boundary.
+  final boundaryLayers = [
+    for (final layer in layers)
+      if (referenceIds.contains(layer.id))
+        layer.copyWith(
+          isVisible: true,
+          opacity: 100,
+          blendMode: LayerBlendMode.normal,
+          hasClipping: false,
+          parentFolderId: null,
+          mask: null,
+        )
+      else
+        layer,
+  ];
   final image = await LayerCompositor.composite(
     tileManager,
-    layers,
+    boundaryLayers,
     (layer) =>
         projectService.tileKeyFor(projectId, sceneId, frameIndex, layer.id),
     canvasWidth,
@@ -423,7 +418,7 @@ Future<SmartAutofillRunReport> runSmartAutofill({
           segment.sceneId,
           frameIndex,
         );
-        final referenceLayers = smartAutofillReferenceLayers(layers, guide);
+        final referenceLayers = smartAutofillReferenceLayers(layers);
         final boundaryData = await smartAutofillBoundary(
           projectService: projectService,
           projectId: projectId,
@@ -522,20 +517,61 @@ Future<SmartAutofillRunReport> runSmartAutofill({
             toneSize: tone.size,
           ));
           projectService.editTimeline(projectId, 'Apply smart autofill', () {
-            final currentLayers = projectService.layersOf(
+            // The fill belongs to the part's own pair in the special
+            // layers: directly below its autofill line-art layer. Use the
+            // fill already there; when there is none, move this part's
+            // earlier 「まとめて塗り分け」 fill under the line art instead
+            // of adding another dedicated layer, and only create a fill
+            // layer when the part has neither. A part with no line-art
+            // layer in this frame (the visible-normal-layer fallback)
+            // keeps its fill below the combined boundary layers.
+            final stored = projectService.storedLayersOf(
               projectId,
               segment.sceneId,
               frameIndex,
             );
-            var fillLayer = currentLayers
-                .where((l) => l.smartAutofill && l.partId == part.id)
+            final lineartIndex = stored.indexWhere(
+              (l) => l.type == LayerType.autoFillLineart && l.partId == part.id,
+            );
+            final lineartLayer = lineartIndex >= 0
+                ? stored[lineartIndex]
+                : null;
+            final existingSmart = stored
+                .where(
+                  (l) =>
+                      l.type == LayerType.autoFill &&
+                      l.smartAutofill &&
+                      l.partId == part.id,
+                )
                 .firstOrNull;
-            if (fillLayer == null) {
-              final stored = projectService.storedLayersOf(
-                projectId,
-                segment.sceneId,
-                frameIndex,
+            late Layer fillLayer;
+            if (lineartLayer != null &&
+                lineartIndex + 1 < stored.length &&
+                stored[lineartIndex + 1].type == LayerType.autoFill) {
+              fillLayer = stored[lineartIndex + 1];
+            } else if (existingSmart != null) {
+              fillLayer = existingSmart;
+              if (lineartLayer != null) {
+                projectService.reorderLayer(
+                  projectId: projectId,
+                  sceneId: segment.sceneId,
+                  frameIndex: frameIndex,
+                  oldIndex: stored.indexWhere((l) => l.id == fillLayer.id),
+                  newIndex: lineartIndex + 1,
+                );
+              }
+            } else if (lineartLayer != null) {
+              fillLayer = projectService.addLayer(
+                projectId: projectId,
+                sceneId: segment.sceneId,
+                frameIndex: frameIndex,
+                type: LayerType.autoFill,
+                name: fillLayerName?.call(part) ?? part.name,
+                insertIndex: lineartIndex + 1,
+                partId: part.id,
+                smartAutofill: true,
               );
+            } else {
               var insertIndex = stored.length;
               for (final reference in referenceLayers) {
                 final index = stored.indexWhere((l) => l.id == reference.id);
@@ -548,14 +584,16 @@ Future<SmartAutofillRunReport> runSmartAutofill({
               }
               // Parts created earlier in this run sit below the line art in
               // part order; the next part goes below them.
-              final existingSmart = stored.where((l) => l.smartAutofill).length;
+              final existingSmartCount = stored
+                  .where((l) => l.smartAutofill)
+                  .length;
               fillLayer = projectService.addLayer(
                 projectId: projectId,
                 sceneId: segment.sceneId,
                 frameIndex: frameIndex,
                 type: LayerType.autoFill,
                 name: fillLayerName?.call(part) ?? part.name,
-                insertIndex: (insertIndex + existingSmart).clamp(
+                insertIndex: (insertIndex + existingSmartCount).clamp(
                   0,
                   stored.length,
                 ),
@@ -578,6 +616,9 @@ Future<SmartAutofillRunReport> runSmartAutofill({
                 opacity: part.opacity,
                 blendMode: part.blendMode,
                 name: fillLayerName?.call(part) ?? fillLayer.name,
+                parentFolderId: lineartLayer == null
+                    ? fillLayer.parentFolderId
+                    : lineartLayer.parentFolderId,
               ),
             );
           });

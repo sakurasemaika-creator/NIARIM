@@ -2566,7 +2566,7 @@
   "smartAutofillUndoStroke": "Undo stroke",
   "smartAutofillClearStrokes": "Clear all",
   "smartAutofillReferenceLayers": "Layers used as boundaries",
-  "smartAutofillReferenceNote": "The lines of the chosen layers are combined into the boundaries. Leave out rough sketches and color layers.",
+  "smartAutofillReferenceNote": "All autofill line-art layers, including hidden ones, are combined into the boundaries. Visible normal layers are used only when there is no autofill line art.",
   "smartAutofillReviewLegend": "Hatched areas are uncertain — please check them",
   "smartAutofillNeedSeed": "Trace inside at least one part you want filled",
   "smartAutofillRunButton": "Fill with these marks",

@@ -6680,7 +6680,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get smartAutofillReferenceNote =>
-      'Las líneas de las capas elegidas se combinan como límites. Deja fuera bocetos y capas de color.';
+      'Todas las capas de línea de relleno automático, incluidas las ocultas, se combinan como límites. Las capas normales visibles solo se usan cuando no hay línea de relleno automático.';
 
   @override
   String get smartAutofillReviewLegend =>

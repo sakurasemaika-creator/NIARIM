@@ -3524,7 +3524,7 @@
   "smartAutofillUndoStroke": "1つ戻す",
   "smartAutofillClearStrokes": "全部消す",
   "smartAutofillReferenceLayers": "境目にするレイヤー",
-  "smartAutofillReferenceNote": "選んだレイヤーの線を全部合わせて境目にします。下描きや色のレイヤーは外してください。",
+  "smartAutofillReferenceNote": "自動塗り用線画レイヤーは、非表示のものも含めて全部合わせて境目にします。自動塗り用線画がないときだけ、表示中の通常レイヤーを使います。",
   "smartAutofillReviewLegend": "斜線の場所は自信が低いので確認してください",
   "smartAutofillNeedSeed": "塗りたいパーツの内側を少なくとも1か所なぞってください",
   "smartAutofillRunButton": "この内容で塗る",
