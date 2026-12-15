@@ -33,7 +33,7 @@ jobs:
         run: flutter pub get --enforce-lockfile
       - name: Generate canonical formatting
         run: |
-          dart format lib test tool
+          dart format lib test tool integration_test
           npx --yes prettier@3.8.1 --write .github/workflows/save-safety-audit.yml .github/workflows/audit-canonical-format.yml docs/work-audit/state/ASTRA_CONTINUATION.md docs/work-audit/state/ASTRA_AUDIT_STATE.md
       - name: Export exact diff through the accessible Actions log
         run: |
@@ -41,7 +41,7 @@ jobs:
           python3 - <<'PY'
           import base64
           import subprocess
-          patch = subprocess.check_output(["git", "diff", "--binary", "--", "lib", "test", "tool", ".github/workflows/save-safety-audit.yml", ".github/workflows/audit-canonical-format.yml", "docs/work-audit/state/ASTRA_CONTINUATION.md", "docs/work-audit/state/ASTRA_AUDIT_STATE.md"])
+          patch = subprocess.check_output(["git", "diff", "--binary", "--", "lib", "test", "tool", "integration_test", ".github/workflows/save-safety-audit.yml", ".github/workflows/audit-canonical-format.yml", "docs/work-audit/state/ASTRA_CONTINUATION.md", "docs/work-audit/state/ASTRA_AUDIT_STATE.md"])
           encoded = base64.b64encode(patch).decode("ascii")
           print("AUDIT_CANONICAL_PATCH_BEGIN")
           for index in range(0, len(encoded), 4000):

@@ -29,13 +29,13 @@ jobs:
       - name: Restore locked dependencies
         run: flutter pub get --enforce-lockfile
       - name: Check all Dart source, tests and tools
-        run: dart format --output=none --set-exit-if-changed lib test tool
+        run: dart format --output=none --set-exit-if-changed lib test tool integration_test
       - name: Export canonical formatter patch when the strict check fails
         if: failure()
         shell: bash
         run: |
-          dart format lib test tool
-          git diff --binary -- lib test tool > /tmp/dart-format.patch
+          dart format lib test tool integration_test
+          git diff --binary -- lib test tool integration_test > /tmp/dart-format.patch
           echo DART_FORMAT_PATCH_BEGIN
           base64 /tmp/dart-format.patch
           echo DART_FORMAT_PATCH_END

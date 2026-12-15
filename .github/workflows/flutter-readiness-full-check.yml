@@ -33,6 +33,7 @@ on:
       - "lib/services/admob_provider.dart"
       - "lib/services/consent_service.dart"
       - "test/**"
+      - "integration_test/**"
   workflow_dispatch:
 permissions:
   contents: read

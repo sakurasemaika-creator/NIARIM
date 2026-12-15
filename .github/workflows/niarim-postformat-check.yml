@@ -35,7 +35,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p verify-output
-          dart format --output=none --set-exit-if-changed lib test tool 2>&1 | tee verify-output/format.log
+          dart format --output=none --set-exit-if-changed lib test tool integration_test 2>&1 | tee verify-output/format.log
       - name: Analyze all Flutter source and tests
         if: always()
         shell: bash
