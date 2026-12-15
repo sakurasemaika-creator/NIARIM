@@ -5851,8 +5851,8 @@ class CanvasAreaState extends State<CanvasArea> {
   /// 一致しない）限り、タップ位置と実際に描画される位置がずれる不具合が
   /// あった（ペン・消しゴム・選択ツール等、_canvasPosition/_toCanvasPointを
   /// 経由する全ツールに影響）。
-  Offset _widgetLocalToCanvasPixel(Offset widgetLocal) {
-    final size = context.size;
+  Offset _widgetLocalToCanvasPixel(Offset widgetLocal, [Size? knownSize]) {
+    final size = knownSize ?? context.size;
     if (size == null || size.width <= 0 || size.height <= 0) return widgetLocal;
     final rect = _paperRect(size);
     if (rect.width <= 0 || rect.height <= 0) return widgetLocal;
@@ -5878,10 +5878,10 @@ class CanvasAreaState extends State<CanvasArea> {
     );
   }
 
-  Offset _canvasPosition(Offset screenPos) {
-    final inv = Matrix4.inverted(_shownView());
+  Offset _canvasPosition(Offset screenPos, [Size? knownSize]) {
+    final inv = Matrix4.inverted(_shownView(knownSize));
     final local = MatrixUtils.transformPoint(inv, screenPos);
-    return _widgetLocalToCanvasPixel(local);
+    return _widgetLocalToCanvasPixel(local, knownSize);
   }
 
   // ─── 合成 ─────────────────────────────────────────────────────────────
@@ -6719,8 +6719,16 @@ class CanvasAreaState extends State<CanvasArea> {
                     if (hover == null || !showBrushHoverCursor) {
                       return const SizedBox.shrink();
                     }
-                    final a = _canvasPosition(hover);
-                    final b = _canvasPosition(hover + const Offset(10, 0));
+                    final knownSize =
+                        constraints.hasBoundedWidth &&
+                            constraints.hasBoundedHeight
+                        ? constraints.biggest
+                        : null;
+                    final a = _canvasPosition(hover, knownSize);
+                    final b = _canvasPosition(
+                      hover + const Offset(10, 0),
+                      knownSize,
+                    );
                     final canvasPerScreen = (b - a).distance / 10;
                     if (!(canvasPerScreen > 0)) {
                       return const SizedBox.shrink();
