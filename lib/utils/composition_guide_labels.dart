@@ -1,4 +1,5 @@
 import '../models/ruler.dart';
+import 'composition_guide_geometry.dart';
 
 String _compositionLocale(String localeName, Map<String, String> values) =>
     values[localeName] ?? values[localeName.split('_').first] ?? values['en']!;
@@ -31,10 +32,7 @@ String compositionGuideFlipTooltip(String localeName) =>
 
 /// 操作時に縦横比が固定されるかを、定規パネル内に短く表示する。
 String compositionGuideTransformHint(String localeName, RulerType type) {
-  final fixed = type == RulerType.goldenSpiral ||
-      type == RulerType.phiGrid ||
-      type == RulerType.goldenTriangles ||
-      type == RulerType.dynamicSymmetry;
+  final fixed = compositionGuideLocksGoldenAspect(type);
   return _compositionLocale(localeName, fixed
       ? const {
           'ja': '黄金比を固定。移動・回転・比率を保ったサイズ変更ができます。',
