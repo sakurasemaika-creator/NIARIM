@@ -5548,6 +5548,13 @@ class CanvasAreaState extends State<CanvasArea> {
         };
       case RulerType.circle:
         return {'move': r.position};
+      case RulerType.goldenSpiral ||
+      RulerType.phiGrid ||
+      RulerType.goldenTriangles ||
+      RulerType.ruleOfThirds ||
+      RulerType.diagonalMethod ||
+      RulerType.dynamicSymmetry:
+        return const {};
     }
   }
 
@@ -7584,6 +7591,10 @@ class _CanvasPainter extends CustomPainter {
   void _paintRuler(Canvas canvas, Size size, Rect drawingRect) {
     final r = activeRuler;
     if (r == null || !r.isVisible) return;
+    if (r.type.isCompositionGuide) {
+      _paintCompositionGuide(canvas, drawingRect, r);
+      return;
+    }
     final paint = Paint()
       ..color = handleColor.withValues(alpha: 0.5)
       ..strokeWidth = 1.5
@@ -7814,6 +7825,87 @@ class _CanvasPainter extends CustomPainter {
     }
   }
 
+  void _paintCompositionGuide(Canvas canvas, Rect rect, Ruler ruler) {
+    if (rect.width <= 0 || rect.height <= 0) return;
+    final line = Paint()
+      ..color = handleColor.withValues(alpha: 0.58)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.35
+      ..strokeCap = StrokeCap.round;
+    final secondary = Paint()
+      ..color = handleColor.withValues(alpha: 0.34)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+    canvas.save();
+    canvas.clipRect(rect);
+    canvas.translate(rect.center.dx, rect.center.dy);
+    canvas.rotate(ruler.rotation);
+    if (ruler.settings.flipHorizontal) canvas.scale(-1, 1);
+    canvas.translate(-rect.center.dx, -rect.center.dy);
+    final left = rect.left, top = rect.top, right = rect.right, bottom = rect.bottom;
+    final width = rect.width, height = rect.height;
+    final tl = rect.topLeft, tr = rect.topRight, bl = rect.bottomLeft, br = rect.bottomRight;
+    void vertical(double x, Paint p) => canvas.drawLine(Offset(x, top), Offset(x, bottom), p);
+    void horizontal(double y, Paint p) => canvas.drawLine(Offset(left, y), Offset(right, y), p);
+    Offset foot(Offset point, Offset a, Offset b) {
+      final d = b - a;
+      final length2 = d.dx * d.dx + d.dy * d.dy;
+      if (length2 <= 0) return a;
+      final rel = point - a;
+      final t = ((rel.dx * d.dx + rel.dy * d.dy) / length2).clamp(0.0, 1.0);
+      return a + d * t;
+    }
+    switch (ruler.type) {
+      case RulerType.goldenSpiral:
+        // Radius changes by phi every quarter-turn: a logarithmic spiral.
+        final phi = (1 + math.sqrt(5)) / 2;
+        final growth = math.log(phi) / (math.pi / 2);
+        final centre = Offset(left + width * 0.56, top + height * 0.48);
+        final radius = math.min(width, height) * 0.48;
+        final path = Path();
+        const samples = 900;
+        for (var i = 0; i <= samples; i++) {
+          final angle = (i / samples) * math.pi * 6;
+          final r = radius * math.exp(-growth * angle);
+          final point = centre + Offset(math.cos(angle) * r, math.sin(angle) * r);
+          if (i == 0) { path.moveTo(point.dx, point.dy); } else { path.lineTo(point.dx, point.dy); }
+        }
+        canvas.drawPath(path, line);
+      case RulerType.phiGrid:
+        vertical(left + width * 0.381966, line);
+        vertical(left + width * 0.618034, line);
+        horizontal(top + height * 0.381966, line);
+        horizontal(top + height * 0.618034, line);
+      case RulerType.ruleOfThirds:
+        vertical(left + width / 3, line);
+        vertical(left + width * 2 / 3, line);
+        horizontal(top + height / 3, line);
+        horizontal(top + height * 2 / 3, line);
+      case RulerType.goldenTriangles:
+        canvas.drawLine(tl, br, line);
+        canvas.drawLine(tr, foot(tr, tl, br), line);
+        canvas.drawLine(bl, foot(bl, tl, br), line);
+      case RulerType.diagonalMethod:
+        canvas.drawLine(tl, br, line);
+        canvas.drawLine(tr, bl, line);
+        for (final fraction in const [0.381966, 0.618034]) {
+          canvas.drawLine(tl, Offset(left + width * fraction, bottom), secondary);
+          canvas.drawLine(bl, Offset(left + width * fraction, top), secondary);
+          canvas.drawLine(tr, Offset(left + width * (1 - fraction), bottom), secondary);
+          canvas.drawLine(br, Offset(left + width * (1 - fraction), top), secondary);
+        }
+      case RulerType.dynamicSymmetry:
+        canvas.drawLine(tl, br, line);
+        canvas.drawLine(tr, bl, line);
+        for (final corner in [tl, tr, bl, br]) {
+          canvas.drawLine(corner, foot(corner, tl, br), secondary);
+          canvas.drawLine(corner, foot(corner, tr, bl), secondary);
+        }
+      default:
+        break;
+    }
+    canvas.restore();
+  }
   Offset _rotateOffset(Offset v, double angle) {
     final c = math.cos(angle);
     final s = math.sin(angle);
