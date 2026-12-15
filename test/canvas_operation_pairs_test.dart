@@ -1886,7 +1886,9 @@ void main() {
         // The panel opens on the last-used Brush/Tone/Stamp tab. Switch
         // to Brush before locating a preset; otherwise the row may exist in
         // an offstage TabBarView child and taps cannot select it.
-        final brushTab = find.byTooltip(c.l10n.penSubToolTabBrush).hitTestable();
+        final brushTab = find
+            .byTooltip(c.l10n.penSubToolTabBrush)
+            .hitTestable();
         if (brushTab.evaluate().isEmpty) {
           c.problem('the Brush tab is not visible in the pen subtool panel');
         } else {

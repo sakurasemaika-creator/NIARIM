@@ -251,7 +251,9 @@ void main() {
     // often selected a button on a page the user cannot currently see.
     final visible = f.hitTestable();
     if (visible.evaluate().isEmpty) {
-      c.problem('the requested vertical-mode control is not visible or tappable');
+      c.problem(
+        'the requested vertical-mode control is not visible or tappable',
+      );
       return;
     }
     await c.tester.tap(visible.first);

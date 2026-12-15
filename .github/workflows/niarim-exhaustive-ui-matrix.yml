@@ -11,6 +11,8 @@ on:
       - "test/reaudit_b_combos_test.dart"
       - "test/remaining_c_combinations_test.dart"
       - "test/remaining_c_export_corrupt_test.dart"
+      - "test/remaining_d_settings_help_theme_test.dart"
+      - "test/remaining_a_combinations_test.dart"
       - "test/shared_empty_folder_widget_test.dart"
       - "test/all_routes_screenshot_audit_test.dart"
       - "integration_test/all_routes_desktop_test.dart"
@@ -81,6 +83,33 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  remaining-a-combinations:
+    name: Remaining A · rewards, account and network combinations
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.2"
+          channel: stable
+          cache: true
+      - name: Restore locked Flutter dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Run Remaining A multi-step and boundary regression suite
+        run: flutter test --no-pub --reporter expanded test/remaining_a_combinations_test.dart
+      - name: Upload Remaining A UI captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: remaining-a-combinations-${{ github.sha }}
+          path: build/remaining-a/
+          if-no-files-found: warn
+          retention-days: 14
+
   remaining-b-combinations:
     name: Remaining B combinations · 7 languages × width boundaries
     runs-on: ubuntu-latest
@@ -136,6 +165,33 @@ jobs:
         with:
           name: reaudit-b-combinations-${{ github.sha }}
           path: build/reaudit-b-combos/
+          if-no-files-found: warn
+          retention-days: 14
+
+  remaining-d-settings-help-theme:
+    name: Remaining D · settings sub-screens, help and theme variants
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.2"
+          channel: stable
+          cache: true
+      - name: Restore locked Flutter dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Run settings, help, theme and toast regression suite
+        run: flutter test --no-pub --reporter expanded test/remaining_d_settings_help_theme_test.dart
+      - name: Upload Remaining D screen captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: remaining-d-settings-help-theme-${{ github.sha }}
+          path: build/remaining-d/captures/
           if-no-files-found: warn
           retention-days: 14
 
