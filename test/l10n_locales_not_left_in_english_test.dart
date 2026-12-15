@@ -87,6 +87,11 @@ const _sameInLocale = <String, Set<String>>{
     'autofillPartGradientTypeLabel',
     'autofillPartTraceSaturationName', // Saturation は仏語でも同じ綴り。
     'communityPostFramePickerTimeLabel', // Position は仏語でも同じ綴り。
+    'keyframePropertyPosition', // Position は仏語でも同じ綴り。
+    'layerKeyframePositionXLabel', // Position は仏語でも同じ綴り。
+    'layerKeyframePositionYLabel', // Position は仏語でも同じ綴り。
+    'layerKeyframeRotationXLabel', // Rotation は仏語でも同じ綴り。
+    'layerKeyframeRotationYLabel', // Rotation は仏語でも同じ綴り。
     'autofillSamplePartIris', // 虹彩はこの言語でも Iris と表記する。
     'blendModeExclusion',
     'blendModeNormal',

@@ -1659,6 +1659,14 @@ void main() {
         'lib/widgets/app_toast_messenger.dart': (1, '知らせの期限（この決まりそのもの）'),
         'lib/widgets/first_use_tooltip.dart': (1, '長押しかどうかの判定'),
         'lib/widgets/progress_dialog.dart': (1, '待っている間のひとことを10秒ごとに替える'),
+        'lib/screens/autofill/reference_image_panel.dart': (
+          1,
+          '透明な所を押すよう伝える吹き出しを2.6秒で消す（画面下の知らせではない）',
+        ),
+        'lib/screens/timeline/widgets/smart_autofill_dialog.dart': (
+          1,
+          '印付けの後のプレビュー作り直しをまとめる',
+        ),
       };
       final timers = timerUses(lib);
       expect(

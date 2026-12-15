@@ -12117,6 +12117,42 @@ abstract class AppLocalizations {
   /// **'中心Y'**
   String get layerKeyframeAnchorYLabel;
 
+  /// No description provided for @layerKeyframePositionXLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'位置X'**
+  String get layerKeyframePositionXLabel;
+
+  /// No description provided for @layerKeyframePositionYLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'位置Y'**
+  String get layerKeyframePositionYLabel;
+
+  /// No description provided for @layerKeyframeRotationXLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'回転X'**
+  String get layerKeyframeRotationXLabel;
+
+  /// No description provided for @layerKeyframeRotationYLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'回転Y'**
+  String get layerKeyframeRotationYLabel;
+
+  /// No description provided for @layerKeyframeSkewXLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'スキューX'**
+  String get layerKeyframeSkewXLabel;
+
+  /// No description provided for @layerKeyframeSkewYLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'スキューY'**
+  String get layerKeyframeSkewYLabel;
+
   /// レイヤーの詳細設定：キーフレームが1つ以下のとき、拡大縮小・回転がレイヤー全体に効くことの案内。menuはキーフレームの項目名
   ///
   /// In ja, this message translates to:

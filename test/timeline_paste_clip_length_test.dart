@@ -130,6 +130,25 @@ Future<void> copyClipsAndSeek(
     expect(finder, findsWidgets);
   }
 
+  // A built clip or cell can still sit outside the viewport (the track
+  // label column is wider in some languages, so ensureVisible alone does
+  // not scroll the horizontal tracks). Drag the frame strip, which
+  // scrolls every track together, until the target centre is on screen.
+  Future<void> scrollCentreIntoView(Finder finder) async {
+    final width = tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    for (var i = 0; i < 16; i++) {
+      final centre = tester.getRect(finder).center;
+      // The track-label column overlays the left of the tracks, so a
+      // centre merely inside the viewport can still be under it.
+      if (centre.dx >= 140 && centre.dx <= width - 20) return;
+      await tester.dragFrom(
+        stripCenter,
+        Offset(centre.dx > width - 20 ? -240 : 240, 0),
+      );
+      await tester.pump();
+    }
+  }
+
   var selected = 0;
   for (final clipId in clipIds) {
     final clipFinder = find.byKey(
@@ -139,6 +158,7 @@ Future<void> copyClipsAndSeek(
     await scrollUntilBuilt(clipFinder);
     await tester.ensureVisible(clipFinder);
     await tester.pump();
+    await scrollCentreIntoView(clipFinder);
     final clip = find.byKey(ValueKey('timelineClip-$clipId'));
     selected++;
     // A tap can land on the playhead line or a neighbouring cell instead
@@ -177,7 +197,11 @@ Future<void> copyClipsAndSeek(
   ScaffoldMessenger.of(
     tester.element(find.byType(TimelineScreen)),
   ).hideCurrentSnackBar();
-  await tester.pump(const Duration(milliseconds: 300));
+  // Wait until the toast has actually left, not just started fading: a
+  // tap while it still covers the strip is swallowed by it.
+  for (var i = 0; i < 40 && find.byType(SnackBar).evaluate().isNotEmpty; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
 
   // Move the playhead to the paste target (the frame strip builds its
   // cells lazily, so scroll it until the cell exists).
@@ -188,8 +212,13 @@ Future<void> copyClipsAndSeek(
   await scrollUntilBuilt(cell);
   await tester.ensureVisible(cell);
   await tester.pump();
-  await tester.tap(cell);
-  await tester.pump();
+  await scrollCentreIntoView(cell);
+  for (var attempt = 0; attempt < 4; attempt++) {
+    await tester.tapAt(tester.getRect(cell).center);
+    await tester.pump();
+    if (find.text('${targetFrame + 1}/30').evaluate().isNotEmpty) break;
+    await scrollCentreIntoView(cell);
+  }
   expect(find.text('${targetFrame + 1}/30'), findsOneWidget);
 }
 

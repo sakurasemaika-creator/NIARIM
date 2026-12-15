@@ -3761,6 +3761,12 @@
   "layerKeyframeScaleYLabel": "縦の拡大率",
   "layerKeyframeAnchorXLabel": "中心X",
   "layerKeyframeAnchorYLabel": "中心Y",
+  "layerKeyframePositionXLabel": "位置X",
+  "layerKeyframePositionYLabel": "位置Y",
+  "layerKeyframeRotationXLabel": "回転X",
+  "layerKeyframeRotationYLabel": "回転Y",
+  "layerKeyframeSkewXLabel": "スキューX",
+  "layerKeyframeSkewYLabel": "スキューY",
   "layerTransformWholeHint": "レイヤー全体に同じ大きさと角度が使われます。動かすときは「{menu}」で設定してください。",
   "@layerTransformWholeHint": {
     "description": "レイヤーの詳細設定：キーフレームが1つ以下のとき、拡大縮小・回転がレイヤー全体に効くことの案内。menuはキーフレームの項目名",

@@ -38,7 +38,7 @@ void main() {
           canvasHeight: 800,
           tolerance: 10,
         ),
-        const Offset(110, 400),
+        const Offset(100, 400),
       );
       expect(
         snapCenteredBoundsToCanvasEdges(

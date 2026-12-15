@@ -42,6 +42,9 @@ const _errorColourAllowed = <String, int>{
 const _rawRedAllowed = <String, int>{
   // オニオンスキンの前後のコマの色の選択肢。
   'lib/screens/canvas/widgets/onion_skin_panel.dart': 3,
+  // 自動塗りの参考画像への印付けの色（消しゴムの赤と、選んだ範囲の
+  // 桃色の重ね）。警告ではなく絵の上に置く印の色。
+  'lib/screens/timeline/widgets/smart_autofill_dialog.dart': 3,
 };
 
 /// テーマの`updateMarkColor`・`warningColor`を直接読んでよい所（色を決める・

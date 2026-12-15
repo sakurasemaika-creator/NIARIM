@@ -684,7 +684,7 @@ class _LayerKeyframeListSheetState extends State<_LayerKeyframeListSheet> {
                           '${l10n.layerKeyframeScaleShort}:${kf.scale.toStringAsFixed(2)} '
                           '${l10n.layerKeyframeRotationShort}:${kf.rotation.round()}° '
                           '${layerKeyframeEasingLabel(l10n, kf.easing)}'
-                          '${layerKeyframePropertyGroupNames(l10n, kf).isEmpty ? '' : ' · ${layerKeyframePropertyGroupNames(l10n, kf).join('・')}'}',
+                          '${layerKeyframePropertyGroupNames(l10n, kf).isEmpty ? '' : ' · ${layerKeyframePropertyGroupNames(l10n, kf).join(' · ')}'}',
                           style: const TextStyle(fontSize: 12),
                         ),
                         onTap: () => _editKeyframe(kf, isNew: false),

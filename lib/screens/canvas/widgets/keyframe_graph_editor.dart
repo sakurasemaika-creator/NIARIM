@@ -65,19 +65,19 @@ class _GraphSheetState extends State<_GraphSheet> {
 
   String _propertyLabel(AppLocalizations l10n, KeyframeProperty p) =>
       switch (p) {
-        KeyframeProperty.x => 'X',
-        KeyframeProperty.y => 'Y',
+        KeyframeProperty.x => l10n.layerKeyframePositionXLabel,
+        KeyframeProperty.y => l10n.layerKeyframePositionYLabel,
         KeyframeProperty.scale => l10n.layerKeyframeScaleLabel,
         KeyframeProperty.scaleX => l10n.layerKeyframeScaleXLabel,
         KeyframeProperty.scaleY => l10n.layerKeyframeScaleYLabel,
         KeyframeProperty.rotation => l10n.layerKeyframeRotationLabel,
-        KeyframeProperty.rotationX => '${l10n.layerKeyframeRotationLabel} X',
-        KeyframeProperty.rotationY => '${l10n.layerKeyframeRotationLabel} Y',
+        KeyframeProperty.rotationX => l10n.layerKeyframeRotationXLabel,
+        KeyframeProperty.rotationY => l10n.layerKeyframeRotationYLabel,
         KeyframeProperty.opacity => l10n.layerKeyframeOpacityLabel,
         KeyframeProperty.anchorX => l10n.layerKeyframeAnchorXLabel,
         KeyframeProperty.anchorY => l10n.layerKeyframeAnchorYLabel,
-        KeyframeProperty.skewX => 'Skew X',
-        KeyframeProperty.skewY => 'Skew Y',
+        KeyframeProperty.skewX => l10n.layerKeyframeSkewXLabel,
+        KeyframeProperty.skewY => l10n.layerKeyframeSkewYLabel,
       };
 
   @override

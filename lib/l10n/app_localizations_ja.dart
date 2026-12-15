@@ -6738,6 +6738,24 @@ class AppLocalizationsJa extends AppLocalizations {
   String get layerKeyframeAnchorYLabel => '中心Y';
 
   @override
+  String get layerKeyframePositionXLabel => '位置X';
+
+  @override
+  String get layerKeyframePositionYLabel => '位置Y';
+
+  @override
+  String get layerKeyframeRotationXLabel => '回転X';
+
+  @override
+  String get layerKeyframeRotationYLabel => '回転Y';
+
+  @override
+  String get layerKeyframeSkewXLabel => 'スキューX';
+
+  @override
+  String get layerKeyframeSkewYLabel => 'スキューY';
+
+  @override
   String layerTransformWholeHint(String menu) {
     return 'レイヤー全体に同じ大きさと角度が使われます。動かすときは「$menu」で設定してください。';
   }

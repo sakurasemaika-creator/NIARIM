@@ -110,20 +110,20 @@ void main() {
   test('_canvasPositionと_toCanvasPointは同じ逆Transform→fit変換順を維持する', () {
     final toPoint = methodBody(
       'StrokePoint _toCanvasPoint(StrokePoint screen)',
-      '\n  Offset _canvasPosition(Offset screenPos)',
+      '\n  Offset _canvasPosition(Offset screenPos, [Size? knownSize])',
     );
     final canvasPosition = methodBody(
-      'Offset _canvasPosition(Offset screenPos)',
+      'Offset _canvasPosition(Offset screenPos, [Size? knownSize])',
       '\n\n  // ─── 合成',
     );
 
     for (final body in <String>[toPoint, canvasPosition]) {
       // 画面に映している変換（ズーム・パン・回転＋表示の反転）の逆。
       // _transformControllerの値だけだと、反転した表示で鏡の位置に描く。
-      expect(body, contains('Matrix4.inverted(_shownView())'));
+      expect(body, contains('Matrix4.inverted(_shownView('));
       expect(body, isNot(contains('Matrix4.inverted(_transformController')));
       expect(body, contains('MatrixUtils.transformPoint(inv,'));
-      expect(body, contains('_widgetLocalToCanvasPixel(local)'));
+      expect(body, contains('_widgetLocalToCanvasPixel(local'));
     }
   });
 }

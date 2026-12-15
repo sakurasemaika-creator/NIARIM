@@ -1543,7 +1543,7 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
             final path = preset.referenceImagePath;
             return Scaffold(
               appBar: AppBar(
-                title: Text(l10n.autofillReferenceOpenColorScreen),
+                title: FitOrHideTitle(l10n.autofillReferenceOpenColorScreen),
               ),
               body: SafeArea(
                 child: Padding(

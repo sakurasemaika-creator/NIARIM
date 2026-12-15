@@ -459,7 +459,10 @@ void main() {
         case _Screen.export:
           if (at == _Screen.timeline) {
             final exportButton =
-                find.byKey(const Key('timelineExportButton')).evaluate().isNotEmpty
+                find
+                    .byKey(const Key('timelineExportButton'))
+                    .evaluate()
+                    .isNotEmpty
                 ? find.byKey(const Key('timelineExportButton'))
                 : find.byKey(const ValueKey('pcCommandExport'));
             await tapF(c, exportButton, rounds: 6);

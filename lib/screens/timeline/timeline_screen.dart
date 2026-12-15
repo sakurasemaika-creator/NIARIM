@@ -5731,27 +5731,26 @@ class _TimelineScreenState extends State<TimelineScreen> {
       // position to bring it into the cache, then correct with its real bounds.
       unawaited(
         Future<void>(() {
-              _sceneTabsScrollController.jumpTo(target);
-            })
-            .then((_) {
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (!mounted ||
-                    _selectedSceneId != sceneId ||
-                    _isSceneCursorActive) {
-                  return;
-                }
-                final builtRow = _sceneTabRowKeys[sceneId]?.currentContext;
-                if (builtRow == null) return;
-                unawaited(
-                  Scrollable.ensureVisible(
-                    builtRow,
-                    alignment: 0.5,
-                    duration: Duration.zero,
-                    curve: Curves.easeOut,
-                  ),
-                );
-              });
-            }),
+          _sceneTabsScrollController.jumpTo(target);
+        }).then((_) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted ||
+                _selectedSceneId != sceneId ||
+                _isSceneCursorActive) {
+              return;
+            }
+            final builtRow = _sceneTabRowKeys[sceneId]?.currentContext;
+            if (builtRow == null) return;
+            unawaited(
+              Scrollable.ensureVisible(
+                builtRow,
+                alignment: 0.5,
+                duration: Duration.zero,
+                curve: Curves.easeOut,
+              ),
+            );
+          });
+        }),
       );
     });
   }
