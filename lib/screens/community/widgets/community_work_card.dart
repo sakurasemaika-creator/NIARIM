@@ -184,11 +184,11 @@ class CommunityWorkCard extends StatelessWidget {
     final sheet = menuSurfaceScheme(context);
     final textColor = sheet.onSurface;
     final detailColor = sheet.onSurfaceVariant;
-    // ブックマーク・おすすめの丸は済・未で色を反転し、三点リーダは未の色に
-    // そろえる（community_toggle_colors.dart）。
+    // ブックマーク・おすすめの丸だけ済・未で色を反転する
+    // （community_toggle_colors.dart）。三点リーダは数の表示と同じ
+    // colorScheme.onSurfaceVariant と通常のアクション枠を使う。
     final bookmarkColors = communityToggleColors(context, done: isBookmarked);
     final repostColors = communityToggleColors(context, done: isReposted);
-    final menuColors = communityToggleColors(context, done: false);
     final obscured = isUnavailable || isMuted || isBlocked;
     final author = work.authorName.trim().isEmpty
         ? l10n.communityCreatorLabel
@@ -593,8 +593,6 @@ class CommunityWorkCard extends StatelessWidget {
                             const CollectionActionGap(),
                           if (onMuteToggle != null)
                             CollectionActionFrame(
-                              fillColor: menuColors.background,
-                              borderColor: menuColors.border,
                               child: PopupMenuButton<String>(
                                 key: ValueKey('communityMuteMenu-${work.id}'),
                                 padding: EdgeInsets.zero,
@@ -606,7 +604,7 @@ class CommunityWorkCard extends StatelessWidget {
                                     : CommunityPlazaLabels.of(context).muteWork,
                                 icon: Icon(
                                   Icons.more_vert,
-                                  color: menuColors.foreground,
+                                  color: scheme.onSurfaceVariant,
                                 ),
                                 onSelected: (_) => onMuteToggle!(),
                                 itemBuilder: (_) => [
