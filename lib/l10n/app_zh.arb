@@ -4650,5 +4650,11 @@
   "brushRandomSaturationJitterLabel": "饱和度抖动",
   "brushRandomBrightnessJitterLabel": "亮度抖动",
   "brushPressureResponseCurveLabel": "压感响应曲线",
-  "brushPressureResponseCurveHint": "拖动中间的三个控制点，调整画笔对压力的响应。"
+  "brushPressureResponseCurveHint": "拖动中间的三个控制点，调整画笔对压力的响应。",
+  "brushSurfaceTextureTitle": "表面纹理",
+  "brushSurfaceTextureHelp": "使用灰度图像作为纸张纹理。较暗区域会减少墨迹，白色区域保留所选颜色。",
+  "brushSurfaceTextureAddButton": "添加纹理图像",
+  "brushSurfaceTextureRemoveButton": "移除纹理",
+  "brushSurfaceTextureStrengthLabel": "纹理强度",
+  "brushSurfaceTextureScaleLabel": "纹理缩放"
 }
