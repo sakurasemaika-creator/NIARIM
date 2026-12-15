@@ -5628,8 +5628,6 @@ class CanvasAreaState extends State<CanvasArea> {
           RulerType.diagonalMethod ||
           RulerType.dynamicSymmetry:
             return moved;
-          default:
-            return moved;
         }
       case 'rotate':
         return r.copyWith(rotation: (canvasPos - r.position).direction);
