@@ -77,6 +77,16 @@ void blendPremultipliedPixel(
   int sourceAlpha, LayerBlendMode mode, Float64List scratch,
 ) {
   if (sourceAlpha <= 0) return;
+  final backdropAlphaByte = pixels[offset + 3];
+  if (mode == LayerBlendMode.addition) {
+    int plus(int old, int source) =>
+        (old + source * sourceAlpha / 255.0).round().clamp(0, 255);
+    pixels[offset] = plus(pixels[offset], red);
+    pixels[offset + 1] = plus(pixels[offset + 1], green);
+    pixels[offset + 2] = plus(pixels[offset + 2], blue);
+    pixels[offset + 3] = (backdropAlphaByte + sourceAlpha).clamp(0, 255);
+    return;
+  }
   final backdropAlpha = pixels[offset + 3] / 255.0;
   final sourceWeight = sourceAlpha / 255.0;
   final backdropRed = backdropAlpha > 0 ? pixels[offset] / 255.0 / backdropAlpha : 0.0;

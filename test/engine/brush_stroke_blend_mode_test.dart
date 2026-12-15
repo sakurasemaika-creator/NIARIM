@@ -8,6 +8,11 @@ void main(){
   blendPremultipliedPixel(pixels,0,255,0,0,128,LayerBlendMode.multiply,Float64List(3));
   expect(pixels[0],0);expect(pixels[1],0);expect(pixels[2],127);expect(pixels[3],255);
  });
+ test('addition uses premultiplied plus compositing at partial opacity',(){
+  final pixels=Uint8List.fromList([40,30,20,80]);
+  blendPremultipliedPixel(pixels,0,200,100,50,128,LayerBlendMode.addition,Float64List(3));
+  expect(pixels[0],140);expect(pixels[1],80);expect(pixels[2],45);expect(pixels[3],208);
+ });
  test('screen blend preserves alpha over transparent backdrop',(){
   final pixels=Uint8List(4);
   blendPremultipliedPixel(pixels,0,20,80,200,128,LayerBlendMode.screen,Float64List(3));
