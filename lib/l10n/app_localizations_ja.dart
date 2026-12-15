@@ -6053,6 +6053,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get timelineClipOverlapDialogBody =>
       '貼り付け先が既存のクリップと重なっています。どのように配置しますか？';
 
+  /// In en, this message translates to:
+  /// **'選択したクリップ群が貼り付け先のシーンに収まりません。先にシーンを長くしてください。'**
+  @override
+  String get timelineClipPasteTooLong =>
+      '選択したクリップ群が貼り付け先のシーンに収まりません。先にシーンを長くしてください。';
+
   @override
   String get timelineClipOverlapPlaceBefore => '前に配置する';
 
