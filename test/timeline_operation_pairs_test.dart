@@ -2418,7 +2418,10 @@ void main() {
     for (var i = 0; i < 12; i++) {
       if (textClip(id).hitTestable().evaluate().isNotEmpty) return;
       if (textClip(id).evaluate().isNotEmpty) {
-        await c.tester.ensureVisible(textClip(id).first, alignment: 0.5);
+        await Scrollable.ensureVisible(
+          c.tester.element(textClip(id).first),
+          alignment: 0.5,
+        );
       }
       await c.tester.pump(const Duration(milliseconds: 500));
     }
