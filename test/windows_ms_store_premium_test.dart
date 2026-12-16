@@ -151,10 +151,7 @@ void main() {
   test('purchase becomes premium only after server verification', () async {
     final store = _FakeMsStore();
     final service = await _windowsService(store);
-    expect(
-      await service.buy(PremiumService.monthlyProductId),
-      isTrue,
-    );
+    expect(await service.buy(PremiumService.monthlyProductId), isTrue);
     expect(store.purchasedStoreId, '9XXXXXXXXmonthly');
     expect(store.collectionsPublisherUserId, 'Nbuyer');
     expect(service.isPremium, isTrue);
@@ -189,57 +186,66 @@ void main() {
     service.dispose();
   });
 
-  test('an Android purchase premiums Windows through the unified read',
-      () async {
-    final service = await _windowsService(
-      _FakeMsStore(),
-      verifyAnswer: () => {
-        'verified': false,
-        'source': 'microsoftStore',
-        'recordCleared': false,
-      },
-    );
-    final server = DateTime.now().millisecondsSinceEpoch;
-    service.bindServerPremiumRefresher(() async => {
-      'premium': {
-        'source': 'googlePlay',
-        'productId': PremiumService.yearlyProductId,
-        'expiresAtEpochMs':
-            server + const Duration(days: 300).inMilliseconds,
-        'verifiedUntilEpochMs': server,
-        'autoRenewing': null,
-      },
-      'serverTimeEpochMs': server,
-    });
-    await service.refreshBenefits();
-    expect(service.isPremium, isTrue);
-    expect(service.premiumSource, 'googlePlay');
-    expect(
-      service.verifiedSubscriptionProductId,
-      PremiumService.yearlyProductId,
-    );
-    service.dispose();
-  });
+  test(
+    'an Android purchase premiums Windows through the unified read',
+    () async {
+      final service = await _windowsService(
+        _FakeMsStore(),
+        verifyAnswer: () => {
+          'verified': false,
+          'source': 'microsoftStore',
+          'recordCleared': false,
+        },
+      );
+      final server = DateTime.now().millisecondsSinceEpoch;
+      service.bindServerPremiumRefresher(
+        () async => {
+          'premium': {
+            'source': 'googlePlay',
+            'productId': PremiumService.yearlyProductId,
+            'expiresAtEpochMs':
+                server + const Duration(days: 300).inMilliseconds,
+            'verifiedUntilEpochMs': server,
+            'autoRenewing': null,
+          },
+          'serverTimeEpochMs': server,
+        },
+      );
+      await service.refreshBenefits();
+      expect(service.isPremium, isTrue);
+      expect(service.premiumSource, 'googlePlay');
+      expect(
+        service.verifiedSubscriptionProductId,
+        PremiumService.yearlyProductId,
+      );
+      service.dispose();
+    },
+  );
 
-  test('a Windows purchase premiums Android through the unified read',
-      () async {
-    // Android mode: no Microsoft Store client in play.
-    final service = PremiumService(null, _FakeMsStore(), false);
-    service.bindGoogleAuth(_Auth());
-    final server = DateTime.now().millisecondsSinceEpoch;
-    service.bindServerPremiumRefresher(() async => {
-      'premium': {
-        'source': 'microsoftStore',
-        'productId': PremiumService.monthlyProductId,
-        'expiresAtEpochMs': server + const Duration(days: 30).inMilliseconds,
-        'verifiedUntilEpochMs': server,
-        'autoRenewing': null,
-      },
-      'serverTimeEpochMs': server,
-    });
-    await service.refreshBenefits();
-    expect(service.isPremium, isTrue);
-    expect(service.premiumSource, 'microsoftStore');
-    service.dispose();
-  });
+  test(
+    'a Windows purchase premiums Android through the unified read',
+    () async {
+      // Android mode: no Microsoft Store client in play.
+      final service = PremiumService(null, _FakeMsStore(), false);
+      service.bindGoogleAuth(_Auth());
+      final server = DateTime.now().millisecondsSinceEpoch;
+      service.bindServerPremiumRefresher(
+        () async => {
+          'premium': {
+            'source': 'microsoftStore',
+            'productId': PremiumService.monthlyProductId,
+            'expiresAtEpochMs':
+                server + const Duration(days: 30).inMilliseconds,
+            'verifiedUntilEpochMs': server,
+            'autoRenewing': null,
+          },
+          'serverTimeEpochMs': server,
+        },
+      );
+      await service.refreshBenefits();
+      expect(service.isPremium, isTrue);
+      expect(service.premiumSource, 'microsoftStore');
+      service.dispose();
+    },
+  );
 }

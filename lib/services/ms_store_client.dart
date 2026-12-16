@@ -140,8 +140,7 @@ class MethodChannelMsStoreClient implements MsStoreClient {
         'storeIds': storeIds,
       });
       return [
-        for (final value in raw ?? const [])
-          if (MsStoreProduct.fromChannel(value) case final product?) product,
+        for (final value in raw ?? const []) ?MsStoreProduct.fromChannel(value),
       ];
     } on MissingPluginException {
       return const [];
@@ -180,10 +179,7 @@ class MethodChannelMsStoreClient implements MsStoreClient {
     try {
       final key = await _channel.invokeMethod<String>(
         'getCustomerCollectionsId',
-        {
-          'serviceTicket': serviceTicket,
-          'publisherUserId': publisherUserId,
-        },
+        {'serviceTicket': serviceTicket, 'publisherUserId': publisherUserId},
       );
       return key == null || key.isEmpty ? null : key;
     } on MissingPluginException {

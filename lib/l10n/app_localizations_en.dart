@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1280,16 +1281,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn’t open the subscriptions page in Google Play.';
 
   @override
-  String get premiumCheckoutStartFailedMicrosoft => 'Microsoft Store checkout could not open. Select a plan to try again.';
+  String get premiumCheckoutStartFailedMicrosoft =>
+      'Microsoft Store checkout could not open. Select a plan to try again.';
 
   @override
-  String get premiumManageSubscriptionMicrosoft => 'Manage subscription in your Microsoft account';
+  String get premiumManageSubscriptionMicrosoft =>
+      'Manage subscription in your Microsoft account';
 
   @override
-  String get premiumManageSubscriptionFailedMicrosoft => 'Couldn’t open the subscriptions page in your Microsoft account.';
+  String get premiumManageSubscriptionFailedMicrosoft =>
+      'Couldn’t open the subscriptions page in your Microsoft account.';
 
   @override
-  String get premiumAutoRenewNoteMicrosoft => 'Monthly and annual plans renew automatically until you cancel. You can cancel at any time in your Microsoft account under “Services & subscriptions”.';
+  String get premiumAutoRenewNoteMicrosoft =>
+      'Monthly and annual plans renew automatically until you cancel. You can cancel at any time in your Microsoft account under “Services & subscriptions”.';
 
   @override
   String get premiumCancelSubscription => 'Cancel subscription';
@@ -4474,8 +4479,7 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other:
           'Also sends the $count autofill settings this project uses. The recipient can choose colors and run autofill without reassigning parts.',
-      one:
-          'Also sends the autofill setting this project uses. The recipient can choose colors and run autofill without reassigning parts.',
+      one: 'Also sends the autofill setting this project uses. The recipient can choose colors and run autofill without reassigning parts.',
     );
     return '$_temp0';
   }
@@ -5829,8 +5833,7 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other:
           '$count autofill layers have no part, so they weren’t filled. Choose one with “Assign part” in each layer’s menu.',
-      one:
-          '1 autofill layer has no part, so it wasn’t filled. Choose one with “Assign part” in the layer’s menu.',
+      one: '1 autofill layer has no part, so it wasn’t filled. Choose one with “Assign part” in the layer’s menu.',
     );
     return '$_temp0';
   }
@@ -10509,9 +10512,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String projectListUpdatedOn(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Updated $dateString';
@@ -10519,9 +10521,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String projectListFolderCreatedOn(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Created $dateString';
@@ -10557,8 +10558,7 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other:
           '$count saved items could not be read. Their original data is kept, and the app tries to read them again the next time it starts.',
-      one:
-          '1 saved item could not be read. Its original data is kept, and the app tries to read it again the next time it starts.',
+      one: '1 saved item could not be read. Its original data is kept, and the app tries to read it again the next time it starts.',
     );
     return '$_temp0';
   }
@@ -11301,9 +11301,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipExpiresAt(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Expires: $expiryString';
@@ -11311,9 +11310,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipCoinExpiresAt(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Unlocked with Opals · Expires: $expiryString';
@@ -12356,9 +12354,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rewardUnlockRedeemExtendNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'You are already using Premium benefits. Redeeming is expected to extend them until $expiryString. Continue?';
@@ -12366,9 +12363,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rewardUnlockRedeemExpiryNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Expiry after redeeming (estimate): $expiryString';
@@ -12376,9 +12372,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rewardUnlockReviewPlayPremiumUntil(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'You are a Premium member (until $expiryString).';
@@ -12390,9 +12385,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rewardUnlockReviewCoinPremiumUntil(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'You are using Premium benefits (until $expiryString).';
@@ -12410,9 +12404,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rewardUnlockReviewItem(String benefit, DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit: estimated new expiry $expiryString';
@@ -12429,13 +12422,11 @@ class AppLocalizationsEn extends AppLocalizations {
     DateTime start,
     DateTime expiry,
   ) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit: from $startString to $expiryString (starts after the benefit you are using ends)';
@@ -12447,13 +12438,11 @@ class AppLocalizationsEn extends AppLocalizations {
     DateTime before,
     DateTime after,
   ) {
-    final intl.DateFormat beforeDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat beforeDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String beforeString = beforeDateFormat.format(before);
-    final intl.DateFormat afterDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat afterDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String afterString = afterDateFormat.format(after);
 
     return '$benefit: now until $beforeString → until $afterString';
@@ -12465,9 +12454,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rewardUnlockRedeemedUntil(String benefit, DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit: available until $expiryString';
@@ -12479,13 +12467,11 @@ class AppLocalizationsEn extends AppLocalizations {
     DateTime start,
     DateTime expiry,
   ) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit: available from $startString until $expiryString';
@@ -12493,13 +12479,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipPeriod(DateTime start, DateTime expiry) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$startString to $expiryString';
@@ -12507,13 +12491,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipWaiting(DateTime start, DateTime expiry) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$startString to $expiryString (starts after the benefit you are using ends)';
@@ -12530,9 +12512,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String premiumCoinPremiumPausesNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Your Premium from Opals lasts until $expiryString. If you subscribe on Google Play, your Opal Premium pauses while you are subscribed and continues for the time it had left afterwards.';
@@ -12669,9 +12650,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String homeExportedWorkMetadata(DateTime date, String size) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return '$dateString · $size';
@@ -12795,11 +12775,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String shareCardWrongKind(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
       'brush': 'This is a brush share card. Import it from the brush list.',
-      'tone':
-          'This is a screentone share card. Import it from the screentone list.',
+      'tone': 'This is a screentone share card. Import it from the screentone list.',
       'stamp': 'This is a stamp share card. Import it from the stamp list.',
-      'other':
-          'This share card cannot be imported from this list. Import it from the list for the kind shown on the card.',
+      'other': 'This share card cannot be imported from this list. Import it from the list for the kind shown on the card.',
     });
     return '$_temp0';
   }
@@ -12873,9 +12851,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String communityMyWorksStatusScheduled(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Scheduled • $dateString';
@@ -12883,9 +12860,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String communityMyWorksStatusScheduledHidden(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Scheduled • $dateString • Hidden in the Work Plaza';
@@ -13066,9 +13042,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String communityPostScheduleAt(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Scheduled for $dateString';
@@ -13745,9 +13720,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String opalGiftClaimUntil(DateTime deadline) {
-    final intl.DateFormat deadlineDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat deadlineDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String deadlineString = deadlineDateFormat.format(deadline);
 
     return 'Receive by $deadlineString';

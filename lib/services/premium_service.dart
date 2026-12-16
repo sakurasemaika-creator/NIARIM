@@ -34,8 +34,7 @@ class PremiumService extends ChangeNotifier {
   ]) : _msStore = msStoreClient ?? const MethodChannelMsStoreClient();
 
   static const checkoutStartFailed = 'Google Playの購入画面を開けませんでした';
-  static const checkoutStartFailedMicrosoft =
-      'Microsoft Storeの購入画面を開けませんでした';
+  static const checkoutStartFailedMicrosoft = 'Microsoft Storeの購入画面を開けませんでした';
 
   // Why a purchase could not start or be confirmed. These are identifiers;
   // the screen shows each one as a translated message.
@@ -69,8 +68,7 @@ class PremiumService extends ChangeNotifier {
   /// Which store sold the verified subscription now in force
   /// ('googlePlay' or 'microsoftStore'), null when none is.
   String? _premiumSource;
-  String? get premiumSource =>
-      hasVerifiedPlayPremium ? _premiumSource : null;
+  String? get premiumSource => hasVerifiedPlayPremium ? _premiumSource : null;
 
   Future<Map<String, dynamic>> Function()? _msStoreAvailability;
   Future<Map<String, dynamic>> Function()? _msStoreTicket;
@@ -236,8 +234,7 @@ class PremiumService extends ChangeNotifier {
     _serverPremiumFetcher = fetch;
   }
 
-  bool get _canRestoreSilently =>
-      _useMsStore
+  bool get _canRestoreSilently => _useMsStore
       ? _msStoreVerifier != null
       : _storeAvailable && _playVerifier != null;
 

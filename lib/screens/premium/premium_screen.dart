@@ -156,8 +156,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                     onPressed: () => _openSubscriptionCenter(
                       context,
                       premium.verifiedSubscriptionProductId,
-                      microsoftStore:
-                          premium.premiumSource == 'microsoftStore',
+                      microsoftStore: premium.premiumSource == 'microsoftStore',
                     ),
                     icon: const Icon(Icons.open_in_new),
                     // 韓国語の語の途中で折らない（「관 / 리」と折れた）。
@@ -506,9 +505,8 @@ class _PremiumScreenState extends State<PremiumScreen> {
       PlayCancelResult.signInRequired => l10n.premiumErrorSignInRequired,
       PlayCancelResult.failed => l10n.premiumErrorCancelFailed,
     };
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: messageText(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: messageText(message)));
   }
 
   /// Google Playの定期購入のページ（この商品を開く。分からなければ一覧）。
