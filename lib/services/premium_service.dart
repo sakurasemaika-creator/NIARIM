@@ -916,8 +916,22 @@ class PremiumService extends ChangeNotifier {
   }
 
   bool _loadingStoreProducts = false;
+  Future<void>? _storeProductsRefresh;
 
-  Future<void> refreshStoreProducts() async {
+  /// Concurrent callers share the in-flight load instead of reading a
+  /// half-loaded store state (bindMsStore starts one at startup; the
+  /// premium screen's retry must wait for that same load).
+  Future<void> refreshStoreProducts() {
+    final inFlight = _storeProductsRefresh;
+    if (inFlight != null) return inFlight;
+    final refresh = _refreshStoreProductsOnce().whenComplete(() {
+      _storeProductsRefresh = null;
+    });
+    _storeProductsRefresh = refresh;
+    return refresh;
+  }
+
+  Future<void> _refreshStoreProductsOnce() async {
     if (_useMsStore) {
       await _refreshMsStoreProducts();
       return;
