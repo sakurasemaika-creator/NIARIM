@@ -727,6 +727,25 @@ sk`DAY`、属性は`itemType`・`quotaDay`・`units`・`viewerUnits`・`accountU
    - Playのライセンステスターで月額・年額をそれぞれ購入し、Premium付与、解約・返金後の権利失効を実機確認する。
    商品IDは`niarim_premium_monthly`（月額550円）・`niarim_premium_yearly`（年額5,500円）から変更しない。
    FCMのWorkload Identityや送信サービスアカウントを購入確認に流用しない。
+   購入はアカウントに束縛する：アプリは購入画面を開く前に
+   `/me/premium/play/availability`が返す`obfuscatedAccountId`（アカウントIDの
+   ハッシュ。個人情報ではない）をBillingの`applicationUserName`
+   （obfuscatedAccountId）として渡し、サーバーは別アカウントの値を持つ購入を
+   確かめ・解約のどちらでも断る。値を持たない購入（束縛前の購入・旧アプリ）は
+   既存の加入者を切らないため受け付け、購入トークンのハッシュ行で最初に
+   確かめたアカウントに束縛する。Microsoft Store側は`publisherUserId`で同じ
+   束縛を既に行っている。
+   Real-time Developer Notifications（RTDN）は`POST /play/rtdn`で受ける
+   （既定オフ）。有効化は所有者の作業：Google CloudでPub/Subトピックと
+   pushサブスクリプション（送信先はAPIのFunction URL＋`play/rtdn`、OIDC
+   トークン用のサービスアカウント付き）を作り、Play Consoleの
+   「収益化のセットアップ」でそのトピックをRTDNに設定し、
+   `backend/cdk.json`のcontextに`playRtdnAudience`（push送信先URL）と
+   `playRtdnServiceAccountEmail`（OIDC用サービスアカウント）を入れて
+   デプロイする。設定が無い間、エンドポイントは全配信を断る。通知本文は
+   ヒントとしてだけ扱い、定期購入の変更はsubscriptionsv2でGoogleへ
+   照会し直して記録し、返金（voided）通知はvoidedpurchases一覧と
+   照合してからプレミアムを即時に外す。
 6. **通報レート制限の窓は固定境界**：`src/lib/reportQuota.ts`は10分窓と
    1日窓の2段構えで、いずれも固定境界（スライディングウィンドウではない）。
    窓の境目では短時間に最大2倍まで通り得るが、1回のUpdateItemで判定できる

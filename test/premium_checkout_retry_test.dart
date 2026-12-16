@@ -78,7 +78,7 @@ void main() {
   test(
     'only one plan launches while verification or checkout is in progress',
     () async {
-      final ready = Completer<bool>();
+      final ready = Completer<String?>();
       service.bindPlayVerifier(
         (_, _) async => {},
         canPurchase: () => ready.future,
@@ -87,7 +87,7 @@ void main() {
       expect(service.purchasePending, isTrue);
       expect(await service.buy(yearly), isFalse);
       expect(store.launched, isEmpty);
-      ready.complete(true);
+      ready.complete('test-obfuscated-account');
       expect(await first, isTrue);
       expect(await service.buy(yearly), isFalse);
       expect(store.launched, [monthly]);
@@ -121,7 +121,7 @@ void main() {
       () async {
         service.bindPlayVerifier(
           (_, _) async => {},
-          canPurchase: () async => true,
+          canPurchase: () async => 'test-obfuscated-account',
         );
         store.open = () async {
           if (throwsError) throw PlatformException(code: 'store-unavailable');

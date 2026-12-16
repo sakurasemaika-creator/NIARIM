@@ -229,6 +229,7 @@ describe("which routes are limited", () => {
     if (path.startsWith("/triage-bot/")) return true;
     if (signature === "POST /inquiries") return true; // server-to-server, shared secret
     if (signature === "GET /admob/ssv") return true; // Google's signed callback
+    if (signature === "POST /play/rtdn") return true; // Pub/Sub push, OIDC-authenticated
     return method === "GET";
   };
 

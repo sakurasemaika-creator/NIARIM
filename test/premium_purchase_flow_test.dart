@@ -45,6 +45,7 @@ class _Auth extends GoogleAuthService {
 class _Store extends Fake implements InAppPurchase {
   final updates = StreamController<List<PurchaseDetails>>.broadcast(sync: true);
   final completed = <String>[];
+  final launchedApplicationUserNames = <String?>[];
   List<PurchaseDetails> owned = const [];
 
   @override
@@ -72,8 +73,10 @@ class _Store extends Fake implements InAppPurchase {
       );
 
   @override
-  Future<bool> buyNonConsumable({required PurchaseParam purchaseParam}) async =>
-      true;
+  Future<bool> buyNonConsumable({required PurchaseParam purchaseParam}) async {
+    launchedApplicationUserNames.add(purchaseParam.applicationUserName);
+    return true;
+  }
 
   @override
   Future<void> restorePurchases({String? applicationUserName}) async {
@@ -139,7 +142,7 @@ void main() {
     premium = PremiumService(store)..bindGoogleAuth(auth);
     premium.bindPlayVerifier(
       (_, _) async => _answer(),
-      canPurchase: () async => true,
+      canPurchase: () async => 'test-obfuscated-account',
     );
     await premium.refreshStoreProducts();
   }
@@ -155,6 +158,10 @@ void main() {
     await start();
     expect(premium.isPremium, isFalse);
     expect(await premium.buy(PremiumService.monthlyProductId), isTrue);
+    // Checkout binds the purchase to the signed-in NIARIM account: the
+    // backend-issued obfuscated account id goes to Billing as
+    // applicationUserName, so another account cannot verify it later.
+    expect(store.launchedApplicationUserNames, ['test-obfuscated-account']);
     store.updates.add([_purchase(PurchaseStatus.purchased)]);
     await _settle();
 

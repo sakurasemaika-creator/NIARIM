@@ -49,6 +49,7 @@ import { editSessionAction } from "./routes/creatorEditSession";
 import { getMyPlazaMissions, pulseMyPlazaMissions, claimMyPlazaMission }
   from "./routes/plazaMissions";
 import { verifyMyPlayPremium, cancelMyPlayPremium, getPlayPurchaseAvailability } from "./routes/playPremium";
+import { receivePlayRtdn } from "./routes/playRtdn";
 import { verifyMyMsStorePremium, getMsStorePurchaseAvailability, postMsStoreCollectionsTicket, getMyPremium } from "./routes/msStorePremium";
 import { updateWork } from "./routes/worksUpdate";
 import { deleteWork } from "./routes/worksDelete";
@@ -197,6 +198,10 @@ const routes: Route[] = [
   route("POST", "/me/rewards/redeem", (e) => redeemCoins(e)),
   // Public Google-to-server callback; signature and one-time nonce mandatory.
   route("GET", "/admob/ssv", (e) => receiveRewardedAdSsv(e)),
+  // Google Play RTDN via Pub/Sub push; the delivery's OIDC token for the
+  // configured service account is mandatory, and the body is only a hint
+  // that is re-queried at Google (playRtdn.ts).
+  route("POST", "/play/rtdn", (e) => receivePlayRtdn(e)),
   route("GET", "/me/gifts", (e) => getMyGifts(e)),
   route("POST", "/me/gifts/presents/{id}/claim", (e, p) => claimMyPresent(e, p.id)),
   route("POST", "/me/gifts/coupons/redeem", (e) => redeemMyCoupon(e)),

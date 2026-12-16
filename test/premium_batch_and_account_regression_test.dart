@@ -120,7 +120,7 @@ void main() {
     premium = PremiumService(store)..bindGoogleAuth(auth);
     premium.bindPlayVerifier(
       (productId, _) async => _answerFor(productId),
-      canPurchase: () async => true,
+      canPurchase: () async => 'test-obfuscated-account',
     );
     await premium.refreshStoreProducts();
   });

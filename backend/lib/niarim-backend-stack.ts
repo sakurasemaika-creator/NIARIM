@@ -130,6 +130,31 @@ export class NiarimBackendStack extends Stack {
       });
     }
 
+    // Least-privilege table access per function, instead of
+    // table.grantReadWriteData() everywhere (which also grants Scan and
+    // BatchGet to functions whose code never issues them). Each action
+    // set below is the DynamoDB commands in that function's import
+    // graph, plus ConditionCheckItem where it sends TransactWrite
+    // condition checks. Only the two sweeps that really scan the table
+    // (account erasure, statistics sweep) keep dynamodb:Scan; the
+    // public API, moderation worker, minute jobs and mail poller
+    // cannot scan the table even if their code is compromised.
+    const tableResources = [table.tableArn, `${table.tableArn}/index/*`];
+    const grantTableActions = (
+      fn: lambda.Function, actions: readonly string[],
+    ) => {
+      fn.addToRolePolicy(new iam.PolicyStatement({
+        actions: actions.map((action) => `dynamodb:${action}`),
+        resources: tableResources,
+      }));
+    };
+    // Get/Put/Update/Delete/Query/BatchGet/BatchWrite/TransactWrite, no Scan.
+    const tableActionsNoScan = [
+      "BatchGetItem", "GetItem", "Query",
+      "BatchWriteItem", "PutItem", "UpdateItem", "DeleteItem",
+      "ConditionCheckItem",
+    ] as const;
+
     const commonEnvironment = {
       TABLE_NAME: table.tableName,
       // 【要設定】15章のOAuth審査で確定するOAuthクライアントID。
@@ -258,6 +283,15 @@ export class NiarimBackendStack extends Stack {
           String(this.node.tryGetContext("playWifAudience") ?? ""),
         PLAY_VERIFIER_SERVICE_ACCOUNT:
           String(this.node.tryGetContext("playVerifierServiceAccount") ?? ""),
+        // Real-time Developer Notifications (POST /play/rtdn, Pub/Sub
+        // push). Default-off: both identifiers must be set (the push
+        // endpoint URL as OIDC audience and the push subscription's
+        // service account email) before any delivery is processed;
+        // unset, the endpoint refuses everything.
+        PLAY_RTDN_AUDIENCE:
+          String(this.node.tryGetContext("playRtdnAudience") ?? ""),
+        PLAY_RTDN_SERVICE_ACCOUNT_EMAIL:
+          String(this.node.tryGetContext("playRtdnServiceAccountEmail") ?? ""),
         // Payout economics and wallet/moderation signoff are independent.
         // Early community policy permits multiple accounts and reciprocal
         // bookmarks; exactly-once credits are still mandatory.
@@ -384,7 +418,7 @@ export class NiarimBackendStack extends Stack {
       },
       bundling: { minify: true, sourceMap: false },
     });
-    table.grantReadWriteData(apiFunction);
+    grantTableActions(apiFunction, tableActionsNoScan);
     // The API reads only the moderator allowlist and the inquiry ingest secret.
     // SecureStrings use the AWS managed key aws/ssm, whose key policy already
     // allows decryption through SSM for this account (a customer managed key
@@ -494,7 +528,7 @@ export class NiarimBackendStack extends Stack {
       },
       bundling: { minify: true, sourceMap: false },
     });
-    table.grantReadWriteData(moderationFunction);
+    grantTableActions(moderationFunction, tableActionsNoScan);
     moderationFunction.addToRolePolicy(new iam.PolicyStatement({
       actions: ["ssm:GetParameter"],
       resources: [parameterArn(MODERATION_PARAMETERS.resendApiKey)],
@@ -541,7 +575,7 @@ export class NiarimBackendStack extends Stack {
       },
       bundling: { minify: true, sourceMap: false },
     });
-    table.grantReadWriteData(releaseFunction);
+    grantTableActions(releaseFunction, tableActionsNoScan);
     releaseFunction.addToRolePolicy(new iam.PolicyStatement({
       actions: ["ssm:GetParameter"],
       resources: [parameterArn(YOUTUBE_API_KEY_PARAMETER)],
@@ -563,7 +597,11 @@ export class NiarimBackendStack extends Stack {
       environment: { TABLE_NAME: table.tableName },
       bundling: { minify: true, sourceMap: false },
     });
-    table.grantReadWriteData(accountErasureFunction);
+    grantTableActions(accountErasureFunction, [
+      "GetItem", "Query", "Scan",
+      "BatchWriteItem", "PutItem", "UpdateItem", "DeleteItem",
+      "ConditionCheckItem",
+    ]);
     new events.Rule(this, "AccountErasureMinuteRule", {
       schedule: events.Schedule.rate(Duration.minutes(1)),
       targets: [new targets.LambdaFunction(accountErasureFunction)],
@@ -646,7 +684,9 @@ export class NiarimBackendStack extends Stack {
       },
       bundling: { minify: true, sourceMap: false },
     });
-    table.grantReadWriteData(statsSweepFunction);
+    grantTableActions(statsSweepFunction, [
+      ...tableActionsNoScan, "Scan",
+    ]);
     statsSweepFunction.addToRolePolicy(new iam.PolicyStatement({
       actions: ["ssm:GetParameter"],
       resources: [parameterArn(YOUTUBE_API_KEY_PARAMETER)],
@@ -693,7 +733,9 @@ export class NiarimBackendStack extends Stack {
       },
       bundling: { minify: true, sourceMap: false },
     });
-    table.grantReadWriteData(inquiryMailPollFunction);
+    grantTableActions(inquiryMailPollFunction, [
+      "PutItem", "UpdateItem", "DeleteItem",
+    ]);
     // SecureString values use the AWS-managed aws/ssm key, which the SSM
     // service decrypts for callers allowed ssm:GetParameter.
     inquiryMailPollFunction.addToRolePolicy(new iam.PolicyStatement({

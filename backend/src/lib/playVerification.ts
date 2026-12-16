@@ -1,4 +1,5 @@
-import { GoogleAuth } from "google-auth-library";
+import { createHash, timingSafeEqual } from "node:crypto";
+import { GoogleAuth, OAuth2Client } from "google-auth-library";
 
 export const PLAY_PACKAGE_NAME = "com.niarim.niarim" as const;
 export const PLAY_SUBSCRIPTION_PRODUCTS = [
@@ -47,6 +48,54 @@ export function evaluatePlaySubscription(
     autoRenewing: active && autoRenewing &&
       data.subscriptionState === "SUBSCRIPTION_STATE_ACTIVE",
   };
+}
+
+/**
+ * The obfuscated account id the app passes to Google Play Billing as
+ * `applicationUserName` (Billing's obfuscatedAccountId) when it opens
+ * checkout for this NIARIM account. It is a one-way hash of the account
+ * id, never the id itself or any personal data, and exactly Google's
+ * 64-character limit. The server hands it to the signed-in account only
+ * (availability answer); a purchase made while signed in as account A
+ * therefore carries A's value, and presenting that purchase token while
+ * signed in as B is refused at verify/cancel time even before the
+ * token-owner row is consulted.
+ */
+export function playObfuscatedAccountId(niarimUserId: string): string {
+  return createHash("sha256")
+    .update(`niarim-play-account:${niarimUserId}`, "utf8")
+    .digest("hex");
+}
+
+/** The obfuscatedExternalAccountId of a subscriptionsv2 answer, if any. */
+export function playExternalAccountId(raw: unknown): string | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const identifiers = (raw as { externalAccountIdentifiers?: unknown })
+    .externalAccountIdentifiers;
+  if (!identifiers || typeof identifiers !== "object" ||
+      Array.isArray(identifiers)) return null;
+  const value = (identifiers as { obfuscatedExternalAccountId?: unknown })
+    .obfuscatedExternalAccountId;
+  return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+/**
+ * Whether a subscriptionsv2 answer may be recorded for this account.
+ * A purchase carrying another account's obfuscated id never may. A
+ * purchase carrying none is a legacy purchase made before the app set
+ * the id (or by an older app); it stays acceptable so existing
+ * subscribers are not cut off, and the hashed-token owner row still
+ * binds it to the first account that verified it.
+ */
+export function playPurchaseBelongsToAccount(
+  raw: unknown, niarimUserId: string,
+): boolean {
+  const external = playExternalAccountId(raw);
+  if (external === null) return true;
+  const expected = Buffer.from(playObfuscatedAccountId(niarimUserId), "utf8");
+  const presented = Buffer.from(external, "utf8");
+  return presented.length === expected.length &&
+    timingSafeEqual(presented, expected);
 }
 
 /** The subscription state string of a subscriptionsv2 answer, if present. */
@@ -128,4 +177,116 @@ export async function cancelGooglePlaySubscription(
     "/purchases/subscriptions/" + encodeURIComponent(productId) +
     "/tokens/" + encodeURIComponent(purchaseToken) + ":cancel";
   await client.request({ url, method: "POST", data: {} });
+}
+
+/**
+ * The purchase tokens Google lists as voided (refunded / charged back)
+ * since `startTimeMs`, from purchases.voidedpurchases.list. This is the
+ * reconciliation source when a voided-purchase RTDN is missed or when a
+ * subscription answer still looks active after a refund: the caller
+ * compares hashes, so raw tokens never leave this module's caller
+ * except as the one token it already holds. Pages are followed with a
+ * hard cap; an answer that cannot be read throws instead of silently
+ * reporting "not voided".
+ */
+export function voidedPurchaseTokens(raw: unknown): {
+  tokens: string[]; nextPageToken: string | null;
+} {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new Error("Invalid Play voided-purchases response");
+  }
+  const data = raw as {
+    voidedPurchases?: unknown;
+    tokenPagination?: { nextPageToken?: unknown };
+  };
+  if (data.voidedPurchases !== undefined &&
+      !Array.isArray(data.voidedPurchases)) {
+    throw new Error("Invalid Play voided-purchases response");
+  }
+  const tokens: string[] = [];
+  for (const entry of data.voidedPurchases ?? []) {
+    if (entry && typeof entry === "object" &&
+        typeof (entry as { purchaseToken?: unknown }).purchaseToken ===
+          "string") {
+      tokens.push((entry as { purchaseToken: string }).purchaseToken);
+    }
+  }
+  const next = data.tokenPagination?.nextPageToken;
+  return {
+    tokens,
+    nextPageToken: typeof next === "string" && next.length > 0 ? next : null,
+  };
+}
+
+export async function queryGooglePlayVoidedPurchaseTokens(
+  packageName: typeof PLAY_PACKAGE_NAME, startTimeMs: number,
+): Promise<string[]> {
+  const client = createPlayApiClient();
+  const tokens: string[] = [];
+  let pageToken: string | null = null;
+  // At most 10 pages of 100: a voided list larger than that inside the
+  // reconciliation window is an operator problem, not a reason to loop
+  // (and spend API quota) forever inside one notification.
+  for (let page = 0; page < 10; page++) {
+    const url = "https://androidpublisher.googleapis.com/androidpublisher/v3/" +
+      "applications/" + encodeURIComponent(packageName) +
+      "/purchases/voidedpurchases?startTime=" +
+      encodeURIComponent(String(Math.max(0, Math.floor(startTimeMs)))) +
+      "&maxResults=100" +
+      (pageToken ? "&token=" + encodeURIComponent(pageToken) : "");
+    const response = await client.request({ url, method: "GET" });
+    const parsed = voidedPurchaseTokens(response.data);
+    tokens.push(...parsed.tokens);
+    pageToken = parsed.nextPageToken;
+    if (pageToken === null) return tokens;
+  }
+  throw new Error("Play voided-purchases list is too large to reconcile");
+}
+
+/**
+ * Real-time Developer Notifications arrive as Pub/Sub push deliveries.
+ * The endpoint is public (Function URL, no IAM), so the delivery is
+ * trusted only when it carries the OIDC token Pub/Sub mints for the
+ * push subscription's service account: audience is this endpoint's URL
+ * and the verified email is that service account. Both are configured
+ * by the owner (PLAY_RTDN_AUDIENCE / PLAY_RTDN_SERVICE_ACCOUNT_EMAIL);
+ * unset means RTDN is off and every delivery is refused, never
+ * processed unauthenticated.
+ */
+export function playRtdnConfig():
+    { audience: string; serviceAccountEmail: string } | null {
+  const audience = (process.env.PLAY_RTDN_AUDIENCE ?? "").trim();
+  const serviceAccountEmail =
+    (process.env.PLAY_RTDN_SERVICE_ACCOUNT_EMAIL ?? "").trim().toLowerCase();
+  if (!/^https:\/\/[^\s]+$/.test(audience) ||
+      !/^[A-Za-z0-9._-]+@[A-Za-z0-9.-]+\.iam\.gserviceaccount\.com$/
+        .test(serviceAccountEmail)) {
+    return null;
+  }
+  return { audience, serviceAccountEmail };
+}
+
+const rtdnOauthClient = new OAuth2Client();
+
+export async function verifyPlayRtdnDelivery(
+  authorizationHeader: string | undefined,
+): Promise<boolean> {
+  const config = playRtdnConfig();
+  if (!config) return false;
+  if (!authorizationHeader?.startsWith("Bearer ")) return false;
+  const idToken = authorizationHeader.slice("Bearer ".length);
+  if (!idToken || idToken.length > 8192 || /[\r\n]/.test(idToken)) {
+    return false;
+  }
+  try {
+    const ticket = await rtdnOauthClient.verifyIdToken({
+      idToken, audience: config.audience,
+    });
+    const payload = ticket.getPayload();
+    return payload?.email_verified === true &&
+      typeof payload.email === "string" &&
+      payload.email.trim().toLowerCase() === config.serviceAccountEmail;
+  } catch {
+    return false;
+  }
 }

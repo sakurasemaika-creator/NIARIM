@@ -89,7 +89,10 @@ class PremiumService extends ChangeNotifier {
   Timer? _playExpiryTimer;
   Timer? _playRefreshTimer;
   Future<Map<String, dynamic>> Function(String, String)? _playVerifier;
-  Future<bool> Function()? _playPreflight;
+  // Checkout preflight: the account-bound obfuscated account id to
+  // pass to Billing as applicationUserName ('' from an older backend
+  // that does not issue one), or null when checkout must not open.
+  Future<String?> Function()? _playPreflight;
   Future<Map<String, dynamic>> Function(String, String)? _playCanceller;
   // The purchase token of the subscription last verified in this session.
   // Memory only, like the purchase flow itself: never written to the
@@ -184,7 +187,7 @@ class PremiumService extends ChangeNotifier {
       String purchaseToken,
     )
     verify, {
-    required Future<bool> Function() canPurchase,
+    required Future<String?> Function() canPurchase,
   }) {
     _playVerifier = verify;
     _playPreflight = canPurchase;
@@ -1223,18 +1226,26 @@ class PremiumService extends ChangeNotifier {
     notifyListeners();
     try {
       // Keep both plans disabled while checking the account with the backend.
-      final ready = await Future<bool>.sync(
+      final obfuscatedAccountId = await Future<String?>.sync(
         _playPreflight!,
-      ).onError((_, _) => false);
+      ).onError((_, _) => null);
       if (_disposed) return false;
-      if (!ready || _boundGoogleAuth?.account?.id != startingAccount) {
+      if (obfuscatedAccountId == null ||
+          _boundGoogleAuth?.account?.id != startingAccount) {
         _purchaseError = verifierUnavailable;
         return false;
       }
       if (_pendingProductIds.isNotEmpty) return false;
       _pendingProductIds.add(productId);
       final started = await _iap.buyNonConsumable(
-        purchaseParam: PurchaseParam(productDetails: product),
+        purchaseParam: PurchaseParam(
+          productDetails: product,
+          // Bind the purchase to this NIARIM account at checkout
+          // (Billing's obfuscatedAccountId); the backend refuses a
+          // purchase carrying another account's value at verify time.
+          applicationUserName:
+              obfuscatedAccountId.isEmpty ? null : obfuscatedAccountId,
+        ),
       );
       if (!started) {
         _pendingProductIds.remove(productId);

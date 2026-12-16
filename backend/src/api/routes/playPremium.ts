@@ -12,8 +12,10 @@ import { ApiError, badRequest, conflict, forbidden, ok } from "../../lib/respons
 import { parseJsonObject } from "../../lib/request";
 import {
   PLAY_PACKAGE_NAME, PLAY_SUBSCRIPTION_PRODUCTS, cancelGooglePlaySubscription,
-  evaluatePlaySubscription, playSubscriptionState, queryGooglePlaySubscription,
-  playWorkloadIdentityConfig, type PlayProductId,
+  evaluatePlaySubscription, playObfuscatedAccountId,
+  playPurchaseBelongsToAccount, playSubscriptionState,
+  queryGooglePlaySubscription, playWorkloadIdentityConfig,
+  type PlayProductId,
 } from "../../lib/playVerification";
 import { coveredBy, movedPast } from "../../lib/entitlementSchedule";
 
@@ -29,12 +31,21 @@ export function playVerificationEnabled(): boolean {
 
 /** A purchase must never open Billing when backend verification is off. */
 export async function getPlayPurchaseAvailability(event: APIGatewayProxyEventV2) {
-  await authenticate(
+  const auth = await authenticate(
     event.headers["authorization"] ?? event.headers["Authorization"],
   );
+  const enabled = playVerificationEnabled();
   return ok({
-    enabled: playVerificationEnabled(),
-    products: playVerificationEnabled() ? PLAY_SUBSCRIPTION_PRODUCTS : [],
+    enabled,
+    products: enabled ? PLAY_SUBSCRIPTION_PRODUCTS : [],
+    // The app passes this to Billing as applicationUserName
+    // (obfuscatedAccountId) so the purchase is bound to this account
+    // before money moves; verify/cancel refuse a purchase carrying
+    // another account's value. Only the signed-in account's own value
+    // is ever returned, and only while checkout may open.
+    ...(enabled
+      ? { obfuscatedAccountId: playObfuscatedAccountId(auth.niarimUserId) }
+      : {}),
   });
 }
 
@@ -69,6 +80,12 @@ export async function verifyMyPlayPremium(event: APIGatewayProxyEventV2) {
   } catch {
     throw new ApiError(503, "Google Playで購入状態を確認できません",
       "PLAY_VERIFICATION_UNAVAILABLE");
+  }
+  if (!playPurchaseBelongsToAccount(purchase, auth.niarimUserId)) {
+    // Bought while signed in as another NIARIM account: never record it
+    // here, however valid the token is at Google.
+    forbidden("この購入はご本人のものとして確認できません",
+      "PLAY_PURCHASE_NOT_OWNED");
   }
   const hash = createHash("sha256").update(token, "utf8").digest("hex");
   // Two tries: an Opal exchange committing at the same moment changes the
@@ -130,6 +147,10 @@ export async function cancelMyPlayPremium(event: APIGatewayProxyEventV2) {
   } catch {
     throw new ApiError(503, "Google Playで購入状態を確認できません",
       "PLAY_VERIFICATION_UNAVAILABLE");
+  }
+  if (!playPurchaseBelongsToAccount(purchase, auth.niarimUserId)) {
+    forbidden("この購入はご本人のものとして確認できません",
+      "PLAY_PURCHASE_NOT_OWNED");
   }
   if (cancelRejected &&
       playSubscriptionState(purchase) !== "SUBSCRIPTION_STATE_CANCELED") {
@@ -354,4 +375,68 @@ async function recordVerification(
     serverTimeEpochMs: now,
     autoRenewing: inspected.active ? inspected.autoRenewing : null,
   });
+}
+
+/**
+ * RTDN re-sync (playRtdn.ts): the notification is only a hint. The
+ * subscription is re-queried at Google and recorded through exactly the
+ * same path a verify uses — same token-owner row, same entitlement
+ * shifting, same lease — so a renewal, hold, grace period, revocation
+ * or expiry reaches the account even while no app is running, instead
+ * of waiting for the next verify or the lease to lapse. The purchase
+ * must still belong to the account the token row names.
+ */
+export async function resyncPlayPremiumFromNotification(
+  niarimUserId: string, productId: PlayProductId, purchaseToken: string,
+): Promise<boolean> {
+  const purchase = await queryGooglePlaySubscription(
+    PLAY_PACKAGE_NAME, purchaseToken);
+  if (!playPurchaseBelongsToAccount(purchase, niarimUserId)) return false;
+  const hash = createHash("sha256").update(purchaseToken, "utf8")
+    .digest("hex");
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await recordVerification(niarimUserId, productId, purchase, hash);
+      return true;
+    } catch (error) {
+      if (attempt === 0 && error instanceof TransactionCanceledException) {
+        continue;
+      }
+      throw error;
+    }
+  }
+}
+
+/**
+ * A voided (refunded / charged-back) purchase ends Premium at once,
+ * even if the subscriptionsv2 answer still shows time left. Only the
+ * account whose recorded purchase hashes to this token is touched; a
+ * token recorded for another account, or not recorded, changes nothing.
+ * Returns whether a record was cleared.
+ */
+export async function expireVoidedPlayPremium(
+  niarimUserId: string, purchaseToken: string,
+): Promise<boolean> {
+  const hash = createHash("sha256").update(purchaseToken, "utf8")
+    .digest("hex");
+  const now = Date.now();
+  try {
+    await ddb.send(new UpdateCommand({
+      TableName: tableName(),
+      Key: Keys.user(niarimUserId),
+      UpdateExpression:
+        "SET playPremiumExpiresAtEpochMs = :zero, " +
+        "playPremiumVerifiedUntilEpochMs = :zero, " +
+        "playPremiumCheckedAtMs = :now",
+      ConditionExpression:
+        "itemType = :user AND playPremiumTokenHash = :hash",
+      ExpressionAttributeValues: {
+        ":user": "USER", ":hash": hash, ":zero": 0, ":now": now,
+      },
+    }));
+    return true;
+  } catch (error) {
+    if (error instanceof ConditionalCheckFailedException) return false;
+    throw error;
+  }
 }

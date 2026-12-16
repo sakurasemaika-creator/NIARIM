@@ -159,7 +159,7 @@ class _Api extends CommunityApi {
       throw NiarimApiException(status, code, code: code);
 
   @override
-  Future<bool> canVerifyPlayPurchases() async => true;
+  Future<String?> playPurchasePreflight() async => 'pairs-obfuscated';
 
   @override
   Future<ApiMyWorks> myWorks({String? cursor}) async =>

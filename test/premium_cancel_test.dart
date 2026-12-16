@@ -121,7 +121,7 @@ void main() {
       premium = PremiumService(store)..bindGoogleAuth(auth);
       premium.bindPlayVerifier(
         (_, _) async => _answer(autoRenewing: true),
-        canPurchase: () async => true,
+        canPurchase: () async => 'test-obfuscated-account',
       );
       premium.bindPlayCanceller((productId, purchaseToken) async {
         cancelCalls.add((productId, purchaseToken));
@@ -172,7 +172,7 @@ void main() {
       premium = PremiumService(store)..bindGoogleAuth(auth);
       premium.bindPlayVerifier(
         (_, _) async => _answer(autoRenewing: true),
-        canPurchase: () async => true,
+        canPurchase: () async => 'test-obfuscated-account',
       );
       premium.bindPlayCanceller((productId, purchaseToken) async {
         cancelCalls.add((productId, purchaseToken));

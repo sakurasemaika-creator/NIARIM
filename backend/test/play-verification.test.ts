@@ -17,7 +17,10 @@ vi.mock("../src/lib/playVerification", async (original) => ({
   queryGooglePlaySubscription: googleLookup,
 }));
 import { verifyMyPlayPremium, getPlayPurchaseAvailability } from "../src/api/routes/playPremium";
-import { evaluatePlaySubscription, playWorkloadIdentityConfig } from "../src/lib/playVerification";
+import {
+  evaluatePlaySubscription, playObfuscatedAccountId,
+  playPurchaseBelongsToAccount, playWorkloadIdentityConfig,
+} from "../src/lib/playVerification";
 const productId = "niarim_premium_monthly";
 const purchaseToken = "long-google-play-token-1234567890";
 const valid = {
@@ -198,5 +201,53 @@ describe("Google Play purchase verification", () => {
     expect(evaluatePlaySubscription({...valid,
       lineItems:[{productId:"other",expiryTime:"2028-01-01T00:00:00Z"}]},
       productId,now).active).toBe(false);
+  });
+});
+
+describe("obfuscated account binding", () => {
+  it("issues this account's obfuscated id only while checkout may open", async () => {
+    process.env.PLAY_PURCHASE_VERIFICATION_ENABLED = "true";
+    const out = await getPlayPurchaseAvailability(request({}));
+    const body = JSON.parse(out.body ?? "{}");
+    expect(body.obfuscatedAccountId).toBe(
+      playObfuscatedAccountId("Nverified-account"));
+    expect(body.obfuscatedAccountId).toMatch(/^[0-9a-f]{64}$/);
+    expect(body.obfuscatedAccountId).not.toContain("Nverified-account");
+  });
+
+  it("refuses a purchase bought under another account, writing nothing", async () => {
+    process.env.PLAY_PURCHASE_VERIFICATION_ENABLED = "true";
+    googleLookup.mockResolvedValue({
+      ...valid,
+      externalAccountIdentifiers: {
+        obfuscatedExternalAccountId:
+          playObfuscatedAccountId("Nanother-account"),
+      },
+    });
+    await expect(verifyMyPlayPremium(request({ productId, purchaseToken })))
+      .rejects.toMatchObject({ code: "PLAY_PURCHASE_NOT_OWNED" });
+    expect(send.mock.calls.some(
+      ([command]) => command instanceof TransactWriteCommand)).toBe(false);
+  });
+
+  it("accepts its own bound purchase and a legacy unbound one", async () => {
+    process.env.PLAY_PURCHASE_VERIFICATION_ENABLED = "true";
+    googleLookup.mockResolvedValue({
+      ...valid,
+      externalAccountIdentifiers: {
+        obfuscatedExternalAccountId:
+          playObfuscatedAccountId("Nverified-account"),
+      },
+    });
+    expect(JSON.parse((await verifyMyPlayPremium(
+      request({ productId, purchaseToken }))).body ?? "{}").verified)
+      .toBe(true);
+    // No external id at all: bought before the app set one. The hashed
+    // token-owner row still binds it to the first verifying account.
+    expect(playPurchaseBelongsToAccount(valid, "Nverified-account"))
+      .toBe(true);
+    expect(playPurchaseBelongsToAccount(
+      { externalAccountIdentifiers: { obfuscatedExternalAccountId: "x" } },
+      "Nverified-account")).toBe(false);
   });
 });

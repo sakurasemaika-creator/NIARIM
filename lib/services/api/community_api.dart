@@ -281,16 +281,24 @@ class CommunityApi {
   Future<Map<String, dynamic>> myRewardState() =>
       _client.getJson('/me/rewards', authenticated: true);
 
-  /// Verify readiness before opening the Google Play Billing purchase sheet.
-  Future<bool> canVerifyPlayPurchases() async {
+  /// Verify readiness before opening the Google Play Billing purchase
+  /// sheet. Returns the account-bound obfuscated account id the backend
+  /// issued for this signed-in account (passed to Billing as
+  /// applicationUserName, so the purchase is bound to the account
+  /// before money moves), an empty string when an older backend does
+  /// not issue one yet, or null when checkout must not open.
+  Future<String?> playPurchasePreflight() async {
     final result = await _client.getJson(
       '/me/premium/play/availability',
       authenticated: true,
     );
-    return result['enabled'] == true &&
+    final ready = result['enabled'] == true &&
         result['products'] is List &&
         (result['products'] as List).contains('niarim_premium_monthly') &&
         (result['products'] as List).contains('niarim_premium_yearly');
+    if (!ready) return null;
+    final obfuscated = result['obfuscatedAccountId'];
+    return obfuscated is String ? obfuscated : '';
   }
 
   /// Google Play purchase token is sent only to the authenticated backend.

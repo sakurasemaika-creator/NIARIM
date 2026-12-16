@@ -356,8 +356,8 @@ Future<List<SingleChildWidget>> _buildAppProviders(
     },
     canPurchase: () async {
       final api = communityService.api;
-      if (api == null) return false;
-      return api.canVerifyPlayPurchases();
+      if (api == null) return null;
+      return api.playPurchasePreflight();
     },
   );
   // The in-app cancel button goes through the same authenticated API: the
