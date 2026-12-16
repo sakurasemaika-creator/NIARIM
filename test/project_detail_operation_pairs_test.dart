@@ -666,14 +666,10 @@ void main() {
           find.byTooltip(c.l10n.timelineBackToProjectListTooltip).first,
         );
         await settle(c, 8);
-        final dialog = find.byType(AlertDialog);
-        if (dialog.evaluate().isNotEmpty) {
-          await c.tester.tap(
-            find
-                .descendant(of: dialog, matching: find.byType(TextButton))
-                .at(1),
-          );
-          await settle(c, 8);
+        // No save confirmation on the way back.
+        if (find.byType(AlertDialog).evaluate().isNotEmpty) {
+          c.problem('the timeline asked for a save confirmation');
+          break;
         }
       }
     }),

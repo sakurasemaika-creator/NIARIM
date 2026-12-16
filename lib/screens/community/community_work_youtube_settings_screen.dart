@@ -24,7 +24,6 @@ import '../../widgets/grouped_sheet.dart';
 import '../../widgets/icon_notice.dart';
 import '../../widgets/keep_together_text.dart' show wordsText;
 import '../../widgets/responsive.dart';
-import '../../widgets/unsaved_changes_guard.dart';
 import 'community_error_text.dart';
 import 'widgets/community_thumbnail_placeholder.dart';
 
@@ -102,7 +101,6 @@ class _CommunityWorkYoutubeSettingsScreenState
   String? _token;
   bool _loading = true;
   bool _saving = false;
-  bool _discardPromptOpen = false;
   _Problem? _loadProblem;
 
   /// Why the last save did not happen, shown above the save button.
@@ -470,27 +468,14 @@ class _CommunityWorkYoutubeSettingsScreenState
     navigator.pop(CommunityYoutubeSettingsSaved(work));
   }
 
-  /// 未保存の変更があるまま戻ろうとしたら、破棄してよいか聞く。
-  Future<void> _confirmDiscardAndPop() async {
-    if (_discardPromptOpen || _saving) return;
-    _discardPromptOpen = true;
-    try {
-      final discard = await showUnsavedChangesDiscardDialog(context);
-      if (discard && mounted) Navigator.of(context).pop();
-    } finally {
-      _discardPromptOpen = false;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final settings = _settings;
+    // 戻るときに未保存変更の破棄確認は出さない（ユーザー決定）。
+    // 保存の最中だけ戻れない。
     return PopScope(
-      canPop: !_saving && !_changed,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && !_saving && _changed) _confirmDiscardAndPop();
-      },
+      canPop: !_saving,
       child: Scaffold(
         appBar: AppBar(
           title: FitOrHideTitle(l10n.communityWorkYoutubeSettingsTitle),

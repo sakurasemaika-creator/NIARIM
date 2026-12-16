@@ -79,7 +79,9 @@ void main() {
         baseUrl: 'https://example.invalid',
         httpClient: MockClient((request) async {
           requests?.add(request);
-          final reposts = request.url.path == '/ranking/reposts';
+          final reposts =
+              request.url.queryParameters['metric'] == 'reposts' ||
+              request.url.path == '/ranking/reposts';
           final body = request.url.path.startsWith('/ranking')
               ? {
                   'period': reposts ? 'reposts' : 'daily',
@@ -164,7 +166,7 @@ void main() {
     // Period and metric are single choices in joined segmented controls
     // (like the orientation switch): no check marks, only the chosen
     // segment is coloured. Periods run shortest first, and the initial
-    // selection is still all-time bookmarks.
+    // selection is daily bookmarks (not all-time).
     expect(find.byIcon(Icons.check), findsNothing);
     final periodSwitch = tester.widget<SegmentedButton>(
       find.byKey(const Key('communityRankingPeriodSwitch')),
@@ -177,7 +179,7 @@ void main() {
       '_RankingPeriod.yearly',
       '_RankingPeriod.allTime',
     ]);
-    expect(periodSwitch.selected.single.toString(), '_RankingPeriod.allTime');
+    expect(periodSwitch.selected.single.toString(), '_RankingPeriod.daily');
     final metricSwitch = tester.widget<SegmentedButton>(
       find.byKey(const Key('communityRankingMetricSwitch')),
     );
@@ -195,16 +197,19 @@ void main() {
       ),
     );
 
-    // Ranking metric selectors now live beside the period chips. The
-    // popup menu is reserved for posted-date ordering.
+    // Ranking metric selectors live beside the period chips. There is
+    // no posted-date ordering menu beside them any more.
+    expect(find.byIcon(Icons.more_horiz), findsNothing);
     await tester.tap(find.byKey(const Key('communityRankingRepostsPill')));
     await tester.pumpAndSettle();
-    expect(requests.last.url.path, '/ranking/reposts');
+    expect(requests.last.url.path, '/ranking/daily');
+    expect(requests.last.url.queryParameters['metric'], 'reposts');
     expect(requests.last.url.queryParameters['ascending'], isNull);
 
     await tester.tap(find.byTooltip('降順（多い順）'));
     await tester.pumpAndSettle();
-    expect(requests.last.url.path, '/ranking/reposts');
+    expect(requests.last.url.path, '/ranking/daily');
+    expect(requests.last.url.queryParameters['metric'], 'reposts');
     expect(requests.last.url.queryParameters['ascending'], 'true');
     expect(tester.takeException(), isNull);
   });
@@ -229,7 +234,7 @@ void main() {
   });
 
   // 幅1024では左レール（96＋区切り1）の分だけ本文が927しかなく、
-  // 期間520＋指標300＋右の操作144＋余白で73はみ出していた。境界の
+  // 期間520＋指標300＋右の操作96＋余白ではみ出していた。境界の
   // 幅と、右に表示サイズのセグメントが増える大きなサムネイル表示でも
   // 1行に収まることを確かめる。
   testWidgets('ranking controls fit the body width at PC boundary widths', (

@@ -40,14 +40,21 @@ import '../../widgets/scrollable_sheet_body.dart';
 import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/typing_dialog_inset.dart';
 import '../../utils/file_failure_reason.dart';
+import '../../utils/runtime_platform.dart';
 import '../../widgets/icon_notice.dart';
 
 class WorkspaceSettingsScreen extends StatelessWidget {
-  const WorkspaceSettingsScreen({super.key});
+  const WorkspaceSettingsScreen({super.key, this.showPcModeSwitch});
+
+  /// スマホ版UI／PC版UIの切り替え（自動・PC固定・スマホ固定）を出すか。
+  /// 省略時はWindows版で出さず、それ以外（Androidのスマホ／DeX）で出す。
+  /// Windows版は常にPCの作業画面で、切り替え自体が要らない。
+  final bool? showPcModeSwitch;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final showPcModeSwitch = this.showPcModeSwitch ?? !isWindowsDesktop;
     final settings = context.watch<SettingsService>();
     final presetService = context.watch<WorkspacePresetService>();
     final premium = context.watch<PremiumService>();
@@ -123,6 +130,7 @@ class WorkspaceSettingsScreen extends StatelessWidget {
                           // 場合でも実際の表示は横画面時のみ（canShowPanTool）。
                           final isPanForcedOff =
                               id == ToolbarItemId.pan &&
+                              showPcModeSwitch &&
                               settings.forcePcMode == false;
                           return CheckboxListTile(
                             title: Text(id.label(l10n)),
@@ -184,7 +192,8 @@ class WorkspaceSettingsScreen extends StatelessWidget {
                 // 開いていても有効にしておく必要がある。横画面へ回転した時に
                 // 初めてパネルがドッキング表示され、左利きモードが必要になる
                 // ため）。強制スマホモード時のみ無効化する。
-                final forceMobile = settings.forcePcMode == false;
+                final forceMobile =
+                    showPcModeSwitch && settings.forcePcMode == false;
                 return GroupedSheet(
                   title: l10n.workspacePanelLayoutSection,
                   children: [
@@ -202,35 +211,37 @@ class WorkspaceSettingsScreen extends StatelessWidget {
                 );
               },
             ),
-            const SizedBox(height: 24),
-            GroupedSheet(
-              title: l10n.workspacePcModeSection,
-              footer: l10n.workspacePcModeHint,
-              children: [
-                // 選択状態と変更通知はRadioGroupがまとめて持つ
-                // （各ラジオのgroupValue/onChangedはFlutter 3.32で非推奨）。
-                RadioGroup<bool?>(
-                  groupValue: settings.forcePcMode,
-                  onChanged: (v) => settings.setForcePcMode(v),
-                  child: Column(
-                    children: [
-                      RadioListTile<bool?>(
-                        title: Text(l10n.workspacePcModeAuto),
-                        value: null,
-                      ),
-                      RadioListTile<bool?>(
-                        title: Text(l10n.workspacePcModeAlwaysPc),
-                        value: true,
-                      ),
-                      RadioListTile<bool?>(
-                        title: Text(l10n.workspacePcModeAlwaysMobile),
-                        value: false,
-                      ),
-                    ],
+            if (showPcModeSwitch) ...[
+              const SizedBox(height: 24),
+              GroupedSheet(
+                title: l10n.workspacePcModeSection,
+                footer: l10n.workspacePcModeHint,
+                children: [
+                  // 選択状態と変更通知はRadioGroupがまとめて持つ
+                  // （各ラジオのgroupValue/onChangedはFlutter 3.32で非推奨）。
+                  RadioGroup<bool?>(
+                    groupValue: settings.forcePcMode,
+                    onChanged: (v) => settings.setForcePcMode(v),
+                    child: Column(
+                      children: [
+                        RadioListTile<bool?>(
+                          title: Text(l10n.workspacePcModeAuto),
+                          value: null,
+                        ),
+                        RadioListTile<bool?>(
+                          title: Text(l10n.workspacePcModeAlwaysPc),
+                          value: true,
+                        ),
+                        RadioListTile<bool?>(
+                          title: Text(l10n.workspacePcModeAlwaysMobile),
+                          value: false,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
+            ],
             const SizedBox(height: 24),
             GroupedSheet(
               title: l10n.workspaceDockPanelSection,

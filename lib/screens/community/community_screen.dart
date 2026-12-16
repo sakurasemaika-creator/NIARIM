@@ -58,7 +58,9 @@ import '../../widgets/pc_layout.dart';
 
 enum _RankingPeriod { allTime, yearly, monthly, weekly, daily }
 
-enum _RankingSort { posted, bookmarks, reposts }
+// ランキングの指標はブックマーク数とおすすめ数の2つだけ。投稿日時順の
+// 並び替えは置かない（新着タブが投稿日時順そのもの）。
+enum _RankingSort { bookmarks, reposts }
 
 enum _PlazaSort { newest, name, bookmarks, reposts }
 
@@ -304,10 +306,10 @@ class _CommunityScreenState extends State<CommunityScreen>
   bool _plazaSortChosen = false;
   bool _showDetails = false;
 
-  bool get _ascendingRankingScore =>
-      _sort != _RankingSort.posted && _sortAscending;
+  bool get _ascendingRankingScore => _sortAscending;
   late final TabController _tabController;
-  _RankingPeriod _period = _RankingPeriod.allTime;
+  // 既定はデイリー（累計ではない）。
+  _RankingPeriod _period = _RankingPeriod.daily;
   _RankingSort _sort = _RankingSort.bookmarks;
   bool _sortAscending = false;
   String _searchQuery = '';
@@ -1174,18 +1176,6 @@ class _CommunityScreenState extends State<CommunityScreen>
       ascending: _ascendingRankingScore,
       sortBookmarks: order != _RankingSort.reposts,
     );
-    if (order != _RankingSort.posted) return;
-    while (mounted &&
-        _apiRankingPeriod == period &&
-        _sort == order &&
-        service.hasMoreRanking) {
-      if (!await service.loadMoreRanking(
-        period,
-        sortBookmarks: order != _RankingSort.reposts,
-      )) {
-        break;
-      }
-    }
   }
 
   /// Refresh the selected tab only; other tab requests, scroll positions and
@@ -2519,8 +2509,9 @@ class _CommunityScreenState extends State<CommunityScreen>
                             // （3段に分かれて一覧の始まりが下がっていた）。
                             // 期間520＋指標300の固定上限のままだと、幅1024
                             // では左レール（96＋区切り1）の分だけ本文が
-                            // 927しかなく、右の操作144と余白を合わせて
-                            // 1000必要で73はみ出していた。本文幅から右の
+                            // 927しかなく、右の操作（昇順・降順と表示の
+                            // 切り替えの2つで96）と余白を合わせて1000
+                            // 必要ではみ出していた。本文幅から右の
                             // 操作と余白を引いた分へ期間と指標を縮めて
                             // 1行に収める。大きなサムネイル表示では右に
                             // 表示サイズのセグメントも増えるので、その分も引く。
@@ -2560,7 +2551,7 @@ class _CommunityScreenState extends State<CommunityScreen>
                                               ) +
                                           2
                                     : 0.0;
-                                final rightReserve = 144 + tileSegmentReserve;
+                                final rightReserve = 96 + tileSegmentReserve;
                                 final segmentBudget = pc
                                     ? math.max(
                                         0.0,
@@ -2699,7 +2690,6 @@ class _CommunityScreenState extends State<CommunityScreen>
                                                 'communityRankingMetricSwitch',
                                               ),
                                               showSelectedIcon: false,
-                                              emptySelectionAllowed: true,
                                               expandedInsets: EdgeInsets.zero,
                                               style: const ButtonStyle(
                                                 visualDensity:
@@ -2741,16 +2731,8 @@ class _CommunityScreenState extends State<CommunityScreen>
                                                   ),
                                                 ),
                                               ],
-                                              selected: {
-                                                if (_sort ==
-                                                        _RankingSort
-                                                            .bookmarks ||
-                                                    _sort ==
-                                                        _RankingSort.reposts)
-                                                  _sort,
-                                              },
+                                              selected: {_sort},
                                               onSelectionChanged: (selection) {
-                                                if (selection.isEmpty) return;
                                                 final sort = selection.first;
                                                 if (_sort == sort) return;
                                                 setState(() {
@@ -2777,35 +2759,6 @@ class _CommunityScreenState extends State<CommunityScreen>
                                         ),
                                         child: Row(
                                           children: [
-                                            PopupMenuButton<_RankingSort>(
-                                              tooltip: l10n.communitySortLabel,
-                                              iconColor: paperMenuButtonInk(
-                                                context,
-                                              ),
-                                              icon: const Icon(
-                                                Icons.more_horiz,
-                                              ),
-                                              onSelected: (sort) {
-                                                if (sort == _sort) return;
-                                                setState(() {
-                                                  _sort = sort;
-                                                  _sortAscending = false;
-                                                  _resetPage(1);
-                                                });
-                                                unawaited(_fetchRanking());
-                                              },
-                                              itemBuilder: (_) => [
-                                                CheckedPopupMenuItem(
-                                                  value: _RankingSort.posted,
-                                                  checked:
-                                                      _sort ==
-                                                      _RankingSort.posted,
-                                                  child: Text(
-                                                    l10n.communityAuthorSortPosted,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
                                             const Spacer(),
                                             IconButton(
                                               icon: Icon(
@@ -2822,10 +2775,7 @@ class _CommunityScreenState extends State<CommunityScreen>
                                                       !_sortAscending;
                                                   _resetPage(1);
                                                 });
-                                                if (_sort !=
-                                                    _RankingSort.posted) {
-                                                  _fetchRanking();
-                                                }
+                                                _fetchRanking();
                                               },
                                             ),
                                             PopupMenuButton<
@@ -2924,16 +2874,7 @@ class _CommunityScreenState extends State<CommunityScreen>
                                           filtered[i].id:
                                               places[filtered[i].id] ?? i + 1,
                                       };
-                                final ranked = _visible(
-                                  _sort == _RankingSort.posted
-                                      ? sortCommunityWorks(
-                                          filtered,
-                                          byName: false,
-                                          ascending: _sortAscending,
-                                        )
-                                      : filtered,
-                                  1,
-                                );
+                                final ranked = _visible(filtered, 1);
                                 if (ranked.isEmpty) {
                                   return _buildPlazaEmptyState(
                                     l10n,

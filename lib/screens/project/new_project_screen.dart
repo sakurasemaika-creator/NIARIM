@@ -22,7 +22,6 @@ import '../../widgets/frame_preview_background.dart';
 import '../../widgets/name_entry_dialog.dart';
 import '../../widgets/responsive.dart';
 import '../../widgets/pc_layout.dart';
-import '../../widgets/unsaved_changes_guard.dart';
 import '../../widgets/help_button.dart';
 import '../../widgets/ad_banner_mock_widget.dart';
 import 'canvas_size_preset_manage_screen.dart';
@@ -54,45 +53,14 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
   bool _nameInitialized = false;
   bool _creating = false;
 
-  // 開いたときの入力の写し。変えたまま戻ろうとしたら破棄を確認する
-  // （名前を打ってから誤って戻ると、入力が黙って消えていた）。
-  String? _initialInput;
-  bool _dirtyShown = false;
-
-  String get _inputSnapshot => [
-    _nameController.text,
-    _fps,
-    _durationSeconds,
-    _backgroundColor.toARGB32(),
-    _exportWidth,
-    _exportHeight,
-    _customSize,
-    _drawingAreaEnabled,
-    _drawingAreaScale,
-    _makingEnabled,
-    _enabledPresetIds?.join(','),
-  ].join('|');
-
-  bool get _hasUnsavedInput =>
-      _initialInput != null && _inputSnapshot != _initialInput;
-
-  bool _discardPromptOpen = false;
-
-  Future<void> _requestLeave() async {
-    if (_creating || _discardPromptOpen) return;
-    _discardPromptOpen = true;
-    try {
-      if (_hasUnsavedInput && !await showUnsavedChangesDiscardDialog(context)) {
-        return;
-      }
-      if (!mounted) return;
-      if (Navigator.of(context).canPop()) {
-        Navigator.of(context).pop();
-      } else {
-        context.go('/home');
-      }
-    } finally {
-      _discardPromptOpen = false;
+  // 戻るときに破棄の確認は出さない（ユーザー決定。アプリ内全体）。
+  // 入力は保存されないので、戻ると名前や設定の入力は消える。
+  void _requestLeave() {
+    if (_creating) return;
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    } else {
+      context.go('/home');
     }
   }
 
@@ -203,23 +171,11 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
         context,
       )!.newProjectDefaultName;
       _nameInitialized = true;
-      _initialInput = _inputSnapshot;
-      _nameController.addListener(_syncDirtyShown);
-    }
-  }
-
-  // 名前の入力は画面を作り直さないので、破棄確認の要否（PopScopeの
-  // canPop）が変わったときだけ作り直す。
-  void _syncDirtyShown() {
-    final dirty = _hasUnsavedInput;
-    if (dirty != _dirtyShown && mounted) {
-      setState(() => _dirtyShown = dirty);
     }
   }
 
   @override
   void dispose() {
-    _nameController.removeListener(_syncDirtyShown);
     _nameController.dispose();
     _customWidthController.dispose();
     _customHeightController.dispose();
@@ -928,16 +884,13 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
       ),
     ];
     return PopScope(
-      canPop: !_creating && !_hasUnsavedInput,
+      canPop: !_creating,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _requestLeave();
       },
       child: PcRailShell(
         current: PcDestination.newProject,
-        onNavigate: () async =>
-            !_creating &&
-            (!_hasUnsavedInput ||
-                await showUnsavedChangesDiscardDialog(context)),
+        onNavigate: () async => !_creating,
         child: Scaffold(
           appBar: AppBar(
             // 履歴が無いとき（直接開いたとき）もホームへ戻れるようにする。

@@ -4,7 +4,9 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/l10n/app_localizations.dart';
+import 'package:niarim/screens/settings/workspace_settings_screen.dart';
 import 'package:niarim/screens/community/community_followers_screen.dart';
 import 'package:niarim/screens/community/community_following_list_screen.dart';
 import 'package:niarim/screens/community/widgets/community_work_description.dart';
@@ -99,6 +101,79 @@ void main() {
     await settings.setForcePcMode(true);
     await pumpAt(tester, const Size(800, 400), probe(), providers: providers);
     expect(wide, isTrue);
+  });
+
+  // Windows版はスマホ版UIへの切り替えが無い：保存済み・取り込んだ
+  // スマホ固定（forcePcMode=false）が残っていてもPCの作業画面になり、
+  // ワークスペース設定に切り替えの選択肢自体を出さない。Android
+  // （スマホ／DeX）では従来どおり切り替えられる。
+  testWidgets('Windows always uses the PC workspace and hides the switch', (
+    tester,
+  ) async {
+    final settings = SettingsService();
+    await settings.init();
+    await settings.setForcePcMode(false);
+    WorkspaceLayout? layout;
+    bool? pan;
+    Widget probe() => Builder(
+      builder: (context) {
+        layout = workspaceLayout(context, windowsDesktop: true);
+        pan = canShowPanTool(context, windowsDesktop: true);
+        return const SizedBox.expand();
+      },
+    );
+    final providers = [
+      ChangeNotifierProvider<SettingsService>.value(value: settings),
+    ];
+    await pumpAt(tester, const Size(1280, 800), probe(), providers: providers);
+    expect(layout, WorkspaceLayout.desktop);
+    expect(pan, isTrue);
+    // 同じスマホ固定でも、Windowsでなければスマホの並びのまま。
+    Widget androidProbe() => Builder(
+      builder: (context) {
+        layout = workspaceLayout(context, windowsDesktop: false);
+        pan = canShowPanTool(context, windowsDesktop: false);
+        return const SizedBox.expand();
+      },
+    );
+    await pumpAt(
+      tester,
+      const Size(1280, 800),
+      androidProbe(),
+      providers: providers,
+    );
+    expect(layout, WorkspaceLayout.phone);
+    expect(pan, isFalse);
+
+    final appProviders = (await tester.runAsync(buildAppProviders))!;
+    final ja = lookupAppLocalizations(const Locale('ja'));
+    tester.view.physicalSize = const Size(1280, 1600);
+    tester.view.devicePixelRatio = 1;
+    for (final show in [false, true]) {
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: appProviders,
+          child: MaterialApp(
+            locale: const Locale('ja'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: WorkspaceSettingsScreen(showPcModeSwitch: show),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(
+        find.text(ja.workspacePcModeSection),
+        show ? findsOneWidget : findsNothing,
+        reason: 'showPcModeSwitch=$show',
+      );
+      expect(
+        find.text(ja.workspacePcModeAlwaysMobile),
+        show ? findsOneWidget : findsNothing,
+        reason: 'showPcModeSwitch=$show',
+      );
+    }
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('bottom action bar follows desktopCentered width', (

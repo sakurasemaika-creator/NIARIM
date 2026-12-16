@@ -45,6 +45,7 @@ void main() {
     double scale = 1,
     AppThemePreset? theme,
     List<ChangeNotifier>? services,
+    String route = '/home',
   }) async {
     await tester.pumpWidget(const SizedBox.shrink());
     if (services != null) disposeServices(services);
@@ -78,7 +79,7 @@ void main() {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     tester.platformDispatcher.textScaleFactorTestValue = scale;
-    appRouter.go('/home');
+    appRouter.go(route);
     final providers = await tester.runAsync(
       () => buildAppProviders(debugOnCreated: services?.add),
     );
@@ -89,6 +90,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    if (route != '/home') return lookupAppLocalizations(Locale(language));
     return AppLocalizations.of(tester.element(find.byType(HomeScreen)))!;
   }
 
@@ -170,6 +172,35 @@ void main() {
       appRouter.go('/home');
       await tester.pumpAndSettle();
       expect(find.text(l10n.homeFirstLaunchMessage), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  // 起動画面で「作品をつくる」を押してすぐ、初回の案内が出る（設定画面へ
+  // 行って戻るまで出なかった不具合の見張り）。PCの横画面でも同じ。
+  testWidgets(
+    'first-use guidance shows right after opening create from splash',
+    (tester) async {
+      final l10n = await open(
+        tester,
+        first: true,
+        pc: true,
+        size: const Size(1280, 800),
+        route: '/',
+      );
+      expect(find.byType(AppTutorial), findsNothing);
+      await tester.tap(find.byKey(const Key('splashCreateActionButton')));
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.byType(AppTutorial), findsOneWidget);
+      expect(find.text(l10n.homeFirstLaunchMessage), findsOneWidget);
+      await tester.tap(find.byKey(const Key('tutorialSkip')));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppTutorial), findsNothing);
+      expect(
+        (await SharedPreferences.getInstance()).getBool('first_launch'),
+        isFalse,
+      );
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );

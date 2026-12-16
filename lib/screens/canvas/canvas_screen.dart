@@ -15,9 +15,7 @@ import 'package:provider/provider.dart';
 import '../../widgets/layer_locked_notice.dart';
 import '../../widgets/project_autosave_notice.dart';
 import '../../widgets/last_saved_label.dart';
-import '../../services/save_tree_service.dart';
 import '../../services/first_use_tooltip_service.dart';
-import '../save_tree/widgets/save_thumbnail_capture.dart';
 import '../../services/project_service.dart';
 import '../../services/layer_clipboard_service.dart';
 import '../../services/brush_service.dart';
@@ -48,7 +46,6 @@ import '../../widgets/typing_dialog_inset.dart';
 import '../../utils/immersive_mode.dart';
 import '../../utils/text_contrast.dart';
 import '../../utils/app_error_reporter.dart';
-import '../../utils/file_failure_reason.dart';
 import '../../utils/custom_automation_labels.dart';
 import '../../utils/filter_display_name.dart';
 import '../../utils/making_strings.dart';
@@ -6024,7 +6021,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
           tooltip: l10n.timelineBackToProjectListTooltip,
           // ペンで長めに押しても戻る（以前のPCの上部バーと同じ）。
           longPressTooltip: false,
-          onPressed: _confirmBackToProjectList,
+          onPressed: _backToProjectList,
         ),
         PcToolButton(
           key: _timelineModeButtonKey,
@@ -6107,7 +6104,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
           Icons.home_outlined,
           iconSize: 23,
           target: target,
-          onPressed: _confirmBackToProjectList,
+          onPressed: _backToProjectList,
           tooltip: l10n.timelineBackToProjectListTooltip,
         ),
         // Direction cue beside the timeline symbol, sharing one hit target.
@@ -6201,7 +6198,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
   /// Androidの「戻る」。前の画面があればいつもどおり戻る。新規作成・
   /// タイムラインから来たキャンバスは履歴がこの画面だけで、戻る操作が
   /// 何にも届かずアプリが閉じていた：そのときはホームのボタンと同じく
-  /// プロジェクト一覧へ戻る（変えていれば保存するかを聞く）。
+  /// プロジェクト一覧へ戻る（保存の確認は出さない）。
   Widget _withSystemBack(BuildContext context, Widget child) {
     // Routerの外（部品だけを載せたtest）では戻る操作を受ける所が無い。
     if (Router.maybeOf(context) == null) return child;
@@ -6216,9 +6213,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
           return true;
         }
         if (Navigator.of(context).canPop()) return false;
-        // 確かめのダイアログを待たずに戻る操作を受け取ったと答える（待つと、
-        // ダイアログの間の「戻る」がダイアログへ届かない）。
-        unawaited(_confirmBackToProjectList());
+        _backToProjectList();
         return true;
       },
       // 予測型「戻る」でOSがアプリを閉じないよう、戻る前の画面が無いときは
@@ -6233,145 +6228,12 @@ class _CanvasScreenState extends State<CanvasScreen> {
     );
   }
 
-  /// プロジェクト一覧へ戻るボタン：タップ時に「保存して戻る」か
-  /// 「保存せず戻る」かをポップアップで選べるようにする
-  /// （timeline_screen.dartの同名メソッドと同じ挙動）。
-  Future<void> _confirmBackToProjectList() async {
-    // 開いてから（手動保存してから）何も変えていなければ、聞かずに戻る（以前は
-    // 開いて閉じただけ・再生しただけでも「保存してから戻りますか」と聞いた）。
-    if (context.read<ProjectService>().unchangedSinceEditStart(
-      widget.projectId,
-    )) {
-      context.go('/home');
-      return;
-    }
-    final l10n = AppLocalizations.of(context)!;
-    final saves = context.read<SaveTreeService>();
-    // 前回の手動保存があれば、保存の画面を開かずに同じ場所へ1回で
-    // 保存できる選択肢も出す（無ければ「保存して戻る」だけ）。
-    final hasPreviousSave = saves.getNodes(widget.projectId).isNotEmpty;
-    final choice = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        // 狭い画面では左右の空きを縮め、ボタンの語を途中で折らない。
-        insetPadding: dialogInsetPadding(ctx),
-        // 題・本文・ボタンの韓国語の語は、1行に入れば途中で折らない（普通の
-        // Textでは「프로젝트 목록으로 돌아가 / 기」と折れた）。
-        title: messageText(l10n.timelineBackToProjectListDialogTitle),
-        content: messageText(l10n.timelineBackToProjectListDialogBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(l10n.commonCancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, 'discard'),
-            child: messageText(l10n.timelineBackToProjectListDiscardButton),
-          ),
-          if (hasPreviousSave)
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, 'quickSave'),
-              child: messageText(l10n.timelineBackToProjectListQuickSaveButton),
-            ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, 'save'),
-            child: messageText(l10n.timelineBackToProjectListSaveButton),
-          ),
-        ],
-      ),
-    );
-    if (choice == null || !mounted) return;
-    if (choice == 'quickSave') {
-      // 前回と同じ場所に1回で保存して戻る。失敗したら知らせて残る。
-      if (await _quickSaveToLatest()) {
-        if (mounted) context.go('/home');
-      }
-      return;
-    }
-    if (choice == 'save') {
-      // 「保存して戻る」は、キャンバス画面の「保存」ボタンと同じ
-      // セーブツリー画面（手動セーブ）を経由させる。
-      final before = saves.latestSaveOf(widget.projectId);
-      await context.push('/save-tree/${widget.projectId}?then=back');
-      if (!mounted) return;
-      // 保存せずに戻った（取り消した・保存に失敗した・保存を消しただけ）
-      // ときは一覧へ移らず、キャンバスに残る。
-      if (!saves.savedSince(widget.projectId, before)) return;
-    }
-    if (mounted) context.go('/home');
-  }
-
-  /// 「前回と同じ場所に保存」：直近の手動保存と同じスロット（スロット方式）
-  /// またはその子（ツリー方式）へ、保存の画面を開かずに保存する。
-  /// 成功すればtrue。サムネイルが作れなくても保存自体は行う。
-  Future<bool> _quickSaveToLatest() async {
-    final saves = context.read<SaveTreeService>();
-    final nodes = saves.getNodes(widget.projectId);
-    if (nodes.isEmpty) return false;
-    final latest = nodes.reduce((a, b) => a.savedAt.isAfter(b.savedAt) ? a : b);
-    final ps = context.read<ProjectService>();
-    final project = ps.projects
-        .where((p) => p.id == widget.projectId)
-        .firstOrNull;
-    if (project == null) return false;
-    final scenes = ps.scenesOf(widget.projectId);
-    final tileManager = ps.tileManagerOf(widget.projectId);
-    Uint8List? thumb;
-    try {
-      thumb = await captureSaveThumbnail(ps, widget.projectId);
-    } catch (_) {
-      thumb = null;
-    }
-    // 押したときに最新だった保存を置き換える（保存している間に一覧を
-    // 読み直しても、見せていない保存は消さない）。
-    final slotSave = latest.slotIndex >= 0
-        ? saves.beginSlotSave(
-            widget.projectId,
-            latest.slotIndex,
-            replacing: latest.id,
-          )
-        : null;
-    try {
-      if (slotSave != null) {
-        await saves.saveToSlot(
-          projectId: widget.projectId,
-          slotIndex: latest.slotIndex,
-          project: project,
-          scenes: scenes,
-          tileManager: tileManager,
-          comment: latest.comment,
-          thumbnailPngBytes: thumb,
-          intent: slotSave,
-        );
-      } else {
-        await saves.saveAsChild(
-          projectId: widget.projectId,
-          project: project,
-          scenes: scenes,
-          tileManager: tileManager,
-          parentId: latest.id,
-          comment: latest.comment,
-          thumbnailPngBytes: thumb,
-        );
-      }
-      return true;
-    } catch (error, stack) {
-      // 例外の文はエラーの記録にだけ残し、画面には理由を画面の言語で出す。
-      AppErrorReporter.record(error, stack);
-      if (mounted) {
-        final l10n = AppLocalizations.of(context)!;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              l10n.saveTreeSaveFailedSnackbar(fileFailureReason(l10n, error)),
-            ),
-          ),
-        );
-      }
-      return false;
-    } finally {
-      slotSave?.end();
-    }
+  /// プロジェクト一覧へ戻る。手動保存していなくても確認は出さない
+  /// （ユーザー決定）：作品は自動保存され、画面を離れるときにも
+  /// プロジェクトファイルと自動保存へ書き出される。手動保存の節を
+  /// 残したいときは保存ボタンから保存する。
+  void _backToProjectList() {
+    context.go('/home');
   }
 
   /// フレーム複数選択モード時のアクションバー（大量処理実行時の

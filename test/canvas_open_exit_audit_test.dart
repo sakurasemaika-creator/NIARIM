@@ -563,10 +563,9 @@ void main() {
           kind: PointerDeviceKind.mouse,
         );
         await settleIo(tester, 3);
-        expect(
-          find.text(l10n.timelineBackToProjectListDialogBody),
-          findsOneWidget,
-        );
+        // 手動保存していなくても確認は出ず、そのまま一覧へ戻る。
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.byType(HomeScreen), findsOneWidget);
       }
       expect(tester.takeException(), isNull);
     });

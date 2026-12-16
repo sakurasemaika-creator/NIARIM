@@ -5,7 +5,6 @@ import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/services/palette_service.dart';
 import 'package:niarim/widgets/fallback_back_button.dart';
 import 'package:niarim/widgets/last_saved_label.dart';
-import 'package:niarim/widgets/unsaved_changes_guard.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Widget _app(Widget home) => MaterialApp(
@@ -60,36 +59,6 @@ void main() {
     expect(find.byKey(const Key('lastSavedLabel')), findsNothing);
     expect(find.textContaining('…'), findsNothing);
     expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('未保存の破棄確認はキャンセルで残り、破棄でtrueを返す', (tester) async {
-    bool? result;
-    await tester.pumpWidget(
-      _app(
-        Scaffold(
-          body: Builder(
-            builder: (context) => FilledButton(
-              onPressed: () async {
-                result = await showUnsavedChangesDiscardDialog(context);
-              },
-              child: const Text('open'),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
-    expect(find.text('保存していない変更があります'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('unsavedChangesKeepEditing')));
-    await tester.pumpAndSettle();
-    expect(result, isFalse);
-
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('unsavedChangesDiscard')));
-    await tester.pumpAndSettle();
-    expect(result, isTrue);
   });
 
   testWidgets('履歴が無い画面の戻るはフォールバック先へ行く', (tester) async {

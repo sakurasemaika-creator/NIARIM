@@ -26,11 +26,12 @@ import '../home/widgets/project_list_widget.dart';
 import '../../widgets/theme_rescue_button.dart';
 import '../../utils/splash_gradient.dart';
 
-/// 起動画面。ロゴを中央に表示し、その上に「作品広場」（コミュニティ
-/// 画面への導線。1行目に大きく「作品広場」、2行目にやや小さく
-/// 「投稿作品をみる」と表示する2行構成）、下に「作品をつくる」の
-/// 2つの大きな導線ボタンを配置する。どちらかをタップするまで自動遷移は
-/// しない。
+/// 起動画面。ロゴを中央に表示し、その上に「作品をつくる」、下に
+/// 「作品広場」（コミュニティ画面への導線。1行目に大きく「作品広場」、
+/// 2行目にやや小さく「投稿作品をみる」と表示する2行構成）の
+/// 2つの大きな導線ボタンを配置する。横画面では左が「作品をつくる」、
+/// 右が「作品広場」で、縦画面の上から下と同じ順に並ぶ。どちらかを
+/// タップするまで自動遷移はしない。
 ///
 /// 表示している間に、ホーム画面の各タブが必要とするデータの先読みを
 /// 裏で進めておく（[_preloadHomeData]）。これにより、「アニメを作る」を
@@ -341,25 +342,27 @@ class _SplashScreenState extends State<SplashScreen> {
         64.0,
       );
     }
+    // 並びは「作品をつくる」→「作品広場」。横画面は左から右、縦画面は
+    // 上から下へ同じ順に読めるよう、どちらもつくる側を先に置く。
     final arrangement = isLandscape
         ? Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              communityButton,
+              createButton,
               SizedBox(width: gap),
               logo,
               SizedBox(width: gap),
-              createButton,
+              communityButton,
             ],
           )
         : Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              communityButton,
+              createButton,
               SizedBox(height: gap),
               logo,
               SizedBox(height: gap),
-              createButton,
+              communityButton,
             ],
           );
     // PC・タブレットの広い画面では、スマホと同じ寸法のままだと画面の中央に

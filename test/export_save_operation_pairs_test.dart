@@ -1364,6 +1364,8 @@ void main() {
         c.problem('the automatic saves are not shown after choosing them');
       }
     }),
+    // ホームのボタンは、手動保存していなくても確認を出さずに一覧へ
+    // 戻る（保存して戻る選択肢のある確認は無くなった）。
     _Op('saveThenBack', (c) async {
       if (!await goTo(c, _Screen.timeline)) return;
       await tapF(
@@ -1371,26 +1373,12 @@ void main() {
         find.byTooltip(c.l10n.timelineBackToProjectListTooltip).first,
         rounds: 5,
       );
-      if (c.screen == _Screen.home) {
-        c.log.add('saveThenBack: nothing changed, went home');
+      if (find.byType(AlertDialog).evaluate().isNotEmpty) {
+        c.problem('ホーム asked for a save confirmation');
         return;
       }
-      final save = inDialog(
-        find.text(c.l10n.timelineBackToProjectListSaveButton),
-      );
-      if (save.evaluate().isEmpty) {
-        c.problem('ホーム asked nothing and stayed on ${c.screen}');
-        return;
-      }
-      await tapF(c, save, rounds: 6);
-      if (c.screen != _Screen.save) {
-        c.problem('保存して戻る did not open the save screen');
-        return;
-      }
-      final id = await saveNewHere(c, 'B', andReturn: true);
-      await settle(c, 6);
-      if (id != null && c.screen != _Screen.home) {
-        c.problem('保存して戻る saved but stayed on ${c.screen}');
+      if (c.screen != _Screen.home) {
+        c.problem('ホーム stayed on ${c.screen}');
       }
     }),
 

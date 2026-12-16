@@ -285,7 +285,7 @@ void main() {
     await _capture(tester, 'ja390_ranking_rapid');
   });
 
-  testWidgets('B ja390: post leave/return, back spam one discard dialog', (
+  testWidgets('B ja390: post leave/return, back spam leaves at once', (
     tester,
   ) async {
     addTearDown(tester.view.resetPhysicalSize);
@@ -332,41 +332,15 @@ void main() {
       '再監査タイトル',
     );
     await tester.pumpAndSettle();
-    // 戻る連打: 破棄確認は1つだけ。
+    // 戻る連打: 破棄確認は出ず、そのまま離脱する。
     final navigator = tester.state<NavigatorState>(find.byType(Navigator));
     navigator.maybePop();
     navigator.maybePop();
     navigator.maybePop();
     await tester.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsOneWidget);
-    await _capture(tester, 'ja390_post_discard_dialog');
-    // 取消（最初のTextButton）で入力保持。
-    await tester.tap(
-      find
-          .descendant(
-            of: find.byType(AlertDialog),
-            matching: find.byType(TextButton),
-          )
-          .first,
-    );
-    await tester.pumpAndSettle();
-    final field = tester.widget<TextField>(
-      find.byKey(const Key('communityPostTitle')),
-    );
-    expect(field.controller?.text, '再監査タイトル');
-    // 破棄して離脱、再入で空。
-    navigator.maybePop();
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find
-          .descendant(
-            of: find.byType(AlertDialog),
-            matching: find.byType(FilledButton),
-          )
-          .first,
-    );
-    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
     expect(find.byKey(const Key('openPost')), findsOneWidget);
+    await _capture(tester, 'ja390_post_back_no_dialog');
     await tester.tap(find.byKey(const Key('openPost')));
     await tester.pumpAndSettle();
     final field2 = tester.widget<TextField>(

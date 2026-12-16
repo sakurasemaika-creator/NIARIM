@@ -917,15 +917,9 @@ void main() {
           find.byTooltip(c.l10n.timelineBackToProjectListTooltip).first,
         );
         await settle(c, 8);
-        final dialog = find.byType(AlertDialog);
-        if (dialog.evaluate().isNotEmpty) {
-          // Leave without saving the untouched canvas.
-          await c.tester.tap(
-            find
-                .descendant(of: dialog, matching: find.byType(TextButton))
-                .at(1),
-          );
-          await settle(c, 8);
+        // No save confirmation: the canvas goes straight back home.
+        if (find.byType(AlertDialog).evaluate().isNotEmpty) {
+          c.problem('the canvas asked for a save confirmation');
         }
         if (!c.onHome) c.problem('the canvas did not go back home');
       },

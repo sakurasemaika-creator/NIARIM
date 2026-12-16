@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../services/settings_service.dart';
+import '../utils/runtime_platform.dart';
 
 /// 窓の大きさの3段階（Material 3のwindow size class）。幅と高さで別々に
 /// 判定する：幅は compact <600 / medium 600–839 / expanded 840以上、
@@ -57,13 +58,25 @@ const double kMinTabletPortraitDockHeight = 900;
 ///
 /// 窓の幅が[kMinPcWorkspaceWidth]より狭いときは、PCモードを選んでいても
 /// スマホの画面にする（狭い窓ではドックの中身がはみ出し使えなかった）。
-WorkspaceLayout workspaceLayout(BuildContext context, {bool listen = true}) {
+///
+/// Windows版は常にPCの作業画面にする。スマホ版UIへの切り替えはAndroid
+/// （スマホ／DeX）のためのもので、Windows版の設定には出さない。そのため
+/// 保存済み・取り込んだプリセットのforcePcModeがスマホ固定（false）でも
+/// Windowsでは効かせない（切り替えUIが無く、戻せなくなるため）。
+/// [windowsDesktop]はテスト用（省略時は実行環境で決める）。
+WorkspaceLayout workspaceLayout(
+  BuildContext context, {
+  bool listen = true,
+  bool? windowsDesktop,
+}) {
   final settings = listen
       ? context.watch<SettingsService>()
       : context.read<SettingsService>();
   final size = MediaQuery.sizeOf(context);
   if (size.width < kMinPcWorkspaceWidth) return WorkspaceLayout.phone;
-  final forced = settings.forcePcMode;
+  final forced = (windowsDesktop ?? isWindowsDesktop)
+      ? true
+      : settings.forcePcMode;
   final bool workspace;
   if (forced != null) {
     workspace = forced;
@@ -105,11 +118,18 @@ const double kMinPcWorkspaceWidth = 600;
 /// モード等で横画面になった際に自動でツールが現れるようにする。
 /// [listen]は既定でtrue。isWideScreen同様、イベントハンドラから呼ぶ
 /// 場合はfalseを渡すこと。
-bool canShowPanTool(BuildContext context, {bool listen = true}) {
+bool canShowPanTool(
+  BuildContext context, {
+  bool listen = true,
+  bool? windowsDesktop,
+}) {
   final settings = listen
       ? context.watch<SettingsService>()
       : context.read<SettingsService>();
-  final forced = settings.forcePcMode;
+  // Windows版はスマホ固定にならない（workspaceLayoutと同じ）。
+  final forced = (windowsDesktop ?? isWindowsDesktop)
+      ? true
+      : settings.forcePcMode;
   if (forced == false) return false;
   final size = MediaQuery.sizeOf(context);
   return size.width > size.height;

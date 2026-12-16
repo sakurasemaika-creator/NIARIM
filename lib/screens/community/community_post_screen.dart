@@ -45,7 +45,6 @@ import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/icon_notice.dart';
 import '../../widgets/keep_together_text.dart' show wordsText;
 import '../../widgets/legal_consent.dart';
-import '../../widgets/unsaved_changes_guard.dart';
 
 /// Where posting stands, shown under the form.
 enum _PostStatus {
@@ -296,11 +295,6 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
   bool _submitInFlight = false;
   bool _restoringPending = true;
 
-  /// 入力の初期状態（保留の復元と初期動画の反映が終わった時点）。
-  /// これと違うまま戻ろうとしたら破棄確認を出す。
-  String? _initialInputSignature;
-  bool _discardPromptOpen = false;
-  bool _lastHasUnsavedInput = false;
   double _progress = 0;
   _PostStatus? _status;
   Object? _error;
@@ -331,74 +325,11 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
   @override
   void initState() {
     super.initState();
-    // 文字入力は画面を作り直さないので、破棄確認の要否（PopScopeの
-    // canPop）が追随するよう、入力が変わったら作り直す。
-    for (final controller in [
-      _titleController,
-      _youtubeTitleController,
-      _descriptionController,
-      _youtubeDescriptionController,
-    ]) {
-      controller.addListener(_onInputChanged);
-    }
     _restorePendingUpload();
-  }
-
-  void _onInputChanged() {
-    if (!mounted || _initialInputSignature == null) return;
-    // 破棄確認の要否が切り替わるときだけ作り直す（1文字ごとに
-    // フォーム全体を作り直さない）。
-    final dirty = _hasUnsavedInput;
-    if (dirty != _lastHasUnsavedInput) {
-      _lastHasUnsavedInput = dirty;
-      setState(() {});
-    }
-  }
-
-  /// 今の入力の写し。初期状態と比べるためだけに使う。
-  String get _inputSignature => [
-    _titleController.text,
-    _youtubeTitleController.text,
-    _descriptionController.text,
-    _youtubeDescriptionController.text,
-    _videoFile?.path ?? '',
-    _thumbnailFile?.path ?? '',
-    _scheduledPublishAt?.toIso8601String() ?? '',
-    _youtubeVideoId ?? '',
-    '$_isShort',
-    '$_youtubeContainsSyntheticMedia',
-    '$_youtubeMadeForKids',
-    _youtubePrivacyStatus,
-    '$_isNiarimPublished',
-    '$_containsGenerativeAiImageOrVideo',
-  ].join('\u0000');
-
-  bool get _hasUnsavedInput =>
-      _initialInputSignature != null &&
-      _inputSignature != _initialInputSignature;
-
-  /// 未保存の入力があるまま戻ろうとしたら、破棄してよいか聞く。
-  Future<void> _confirmDiscardAndPop() async {
-    if (_discardPromptOpen || _busy) return;
-    _discardPromptOpen = true;
-    try {
-      final discard = await showUnsavedChangesDiscardDialog(context);
-      if (discard && mounted) Navigator.of(context).pop();
-    } finally {
-      _discardPromptOpen = false;
-    }
   }
 
   @override
   void dispose() {
-    for (final controller in [
-      _titleController,
-      _youtubeTitleController,
-      _descriptionController,
-      _youtubeDescriptionController,
-    ]) {
-      controller.removeListener(_onInputChanged);
-    }
     _uploadCancellation?.cancel();
     _titleController.dispose();
     _youtubeTitleController.dispose();
@@ -561,11 +492,6 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
         _youtubeVideoId == null &&
         _videoFile == null) {
       await _useVideo(initial, File(initial).uri.pathSegments.last);
-    }
-    // 復元・初期動画の反映が終わった状態を「入力前」とする。ここから
-    // 変えた分だけが破棄確認の対象になる。
-    if (mounted) {
-      setState(() => _initialInputSignature = _inputSignature);
     }
   }
 
@@ -2665,15 +2591,14 @@ class _CommunityPostScreenState extends State<CommunityPostScreen> {
       ],
       const SizedBox(height: 20),
     ];
+    // 戻るときに未保存入力の破棄確認は出さない（ユーザー決定）。
+    // 投稿（アップロード）の最中だけは、戻る操作でアップロードの
+    // 取り消しを確認する（保存の確認ではない）。
     return PopScope(
-      canPop: !_busy && !_hasUnsavedInput,
+      canPop: !_busy,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        if (_busy) {
-          _handleBusyBack();
-        } else if (_hasUnsavedInput) {
-          _confirmDiscardAndPop();
-        }
+        if (_busy) _handleBusyBack();
       },
       child: Scaffold(
         appBar: AppBar(

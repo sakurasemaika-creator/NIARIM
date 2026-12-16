@@ -975,7 +975,7 @@ class _HomeScreenState extends State<HomeScreen>
     _loadWorksViewMode();
     _loadSharedViewMode();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _checkFirstLaunch();
+      _scheduleFirstLaunchCheck();
       _initShareIntentHandling();
     });
   }
@@ -1101,10 +1101,27 @@ class _HomeScreenState extends State<HomeScreen>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _messenger = ScaffoldMessenger.maybeOf(context);
-    final covered = ModalRoute.of(context)?.secondaryAnimation;
+    final route = ModalRoute.of(context);
+    final covered = route?.secondaryAnimation;
     if (!identical(covered, _coveredBy)) {
       _coveredBy?.removeStatusListener(_onCoveredChanged);
+      _enteringBy?.removeStatusListener(_onEnteringChanged);
       _coveredBy = covered?..addStatusListener(_onCoveredChanged);
+    }
+    final entering = route?.animation;
+    if (!identical(entering, _enteringBy)) {
+      _enteringBy?.removeStatusListener(_onEnteringChanged);
+      _enteringBy = entering?..addStatusListener(_onEnteringChanged);
+    }
+    _scheduleFirstLaunchCheck();
+  }
+
+  // この画面へ入る動き。終わったところで初回の案内を出す。
+  Animation<double>? _enteringBy;
+
+  void _onEnteringChanged(AnimationStatus status) {
+    if (status == AnimationStatus.completed) {
+      _scheduleFirstLaunchCheck();
     }
   }
 
@@ -1116,6 +1133,10 @@ class _HomeScreenState extends State<HomeScreen>
     if (status == AnimationStatus.forward ||
         status == AnimationStatus.completed) {
       _closeClipboardNotice();
+    }
+    // 上の画面が閉じてホームへ戻ったところでも、初回の案内がまだなら出す。
+    if (status == AnimationStatus.dismissed) {
+      _scheduleFirstLaunchCheck();
     }
   }
 
@@ -1226,9 +1247,52 @@ class _HomeScreenState extends State<HomeScreen>
     _tabController.animateTo(2);
   }
 
+  // 初回の案内を出している間・出し終わった後。同じホームで二重に出さない。
+  bool _firstLaunchGuideOpen = false;
+  bool _firstLaunchGuideDone = false;
+  bool _firstLaunchCheckQueued = false;
+
+  /// 初回の案内を、ホームが前面に出て遷移が終わったところで出す。
+  ///
+  /// 以前はinitState直後の1回だけ調べていた。その時点でホームがまだ
+  /// 前面でない・遷移の途中だと案内が出ず、次にホームが作り直される
+  /// （PCのレールで設定へ行って戻る等）まで出なかった。前面に戻るたび・
+  /// 遷移が終わるたびに調べ直し、前面で遷移が終わっているときだけ出す。
+  void _scheduleFirstLaunchCheck() {
+    if (_firstLaunchGuideOpen || _firstLaunchGuideDone) return;
+    if (_firstLaunchCheckQueued) return;
+    _firstLaunchCheckQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _firstLaunchCheckQueued = false;
+      if (!mounted || _firstLaunchGuideOpen || _firstLaunchGuideDone) return;
+      final route = ModalRoute.of(context);
+      // Routerの外（部品だけを載せたtest）では今までどおりすぐ出す。
+      if (route != null) {
+        if (!route.isCurrent) return;
+        final animation = route.animation;
+        if (animation != null &&
+            animation.status != AnimationStatus.completed &&
+            animation.status != AnimationStatus.dismissed) {
+          // 遷移の途中。終わったところで _onEnteringChanged が調べ直す。
+          return;
+        }
+        final covered = route.secondaryAnimation;
+        if (covered != null && covered.status != AnimationStatus.dismissed) {
+          // 上に別の画面がいる。閉じたところで _onCoveredChanged が調べ直す。
+          return;
+        }
+      }
+      _checkFirstLaunch();
+    });
+  }
+
   void _checkFirstLaunch() {
     final settings = context.read<SettingsService>();
-    if (!settings.isFirstLaunch) return;
+    if (!settings.isFirstLaunch) {
+      _firstLaunchGuideDone = true;
+      return;
+    }
+    _firstLaunchGuideOpen = true;
     // 初回起動は図つきの使い方（6ページ）。「スキップ」「はじめる」は見たことを
     // 保存できてから閉じる。使い方のあとに1度だけ、ログインボーナスの
     // ログインのお誘いを出す（初回起動に規約同意の画面は無いため、初回起動の
@@ -1237,7 +1301,11 @@ class _HomeScreenState extends State<HomeScreen>
       AppTutorial.show(context, onFinish: settings.markFirstLaunchDone).then((
         _,
       ) {
-        if (mounted) {
+        _firstLaunchGuideOpen = false;
+        // 見たことが保存できていれば二度と出さない。保存できずに閉じた
+        // （画面の置き換え等）ときは、次に前面へ戻ったところでまた出す。
+        _firstLaunchGuideDone = !settings.isFirstLaunch;
+        if (mounted && _firstLaunchGuideDone) {
           unawaited(maybeShowFirstLaunchLoginBonusInvite(context));
         }
       }),

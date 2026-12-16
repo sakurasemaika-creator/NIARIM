@@ -519,4 +519,51 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
   });
+
+  // 並びは「作品をつくる」→「作品広場」。横画面（PC・スマホ横）は左が
+  // つくる・右が広場、縦画面（スマホ縦）は上がつくる・下が広場で、
+  // 読む順がそろう。
+  testWidgets(
+    'create comes before community, left-to-right and top-to-bottom',
+    (tester) async {
+      final providers = (await tester.runAsync(buildAppProviders))!;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      tester.view.devicePixelRatio = 1;
+      Future<({Rect create, Rect community})> tilesAt(Size size) async {
+        tester.view.physicalSize = size;
+        await tester.pumpWidget(
+          MultiProvider(
+            providers: providers,
+            child: const MaterialApp(
+              locale: Locale('ja'),
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: [
+                AppLocalizations.delegate,
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
+              home: SplashScreen(),
+            ),
+          ),
+        );
+        await tester.pump();
+        return (
+          create: tester.getRect(
+            find.byKey(const Key('splashCreateActionButton')),
+          ),
+          community: tester.getRect(
+            find.byKey(const Key('splashCommunityActionButton')),
+          ),
+        );
+      }
+
+      final landscape = await tilesAt(const Size(1280, 800));
+      expect(landscape.create.right, lessThan(landscape.community.left));
+      final portrait = await tilesAt(const Size(390, 844));
+      expect(portrait.create.bottom, lessThan(portrait.community.top));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

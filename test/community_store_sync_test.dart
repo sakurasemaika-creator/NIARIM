@@ -269,7 +269,8 @@ void main() {
       await tester.pump();
       expect(
         requests.map((r) => r.url.path),
-        containsAll(['/works/latest', '/ranking/bookmarks']),
+        // The ranking opens on the daily period by default.
+        containsAll(['/works/latest', '/ranking/daily']),
       );
       expect(service.byId('fresh'), isNotNull);
       expect(service.byId('ranked'), isNotNull);

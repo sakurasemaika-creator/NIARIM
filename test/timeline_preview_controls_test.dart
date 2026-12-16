@@ -24,6 +24,7 @@ import 'package:niarim/models/audio_clip.dart';
 import 'package:niarim/models/camera_keyframe.dart';
 import 'package:niarim/models/effect_filter_instance.dart';
 import 'package:niarim/screens/canvas/canvas_screen.dart';
+import 'package:niarim/screens/home/home_screen.dart';
 import 'package:niarim/screens/canvas/widgets/canvas_area.dart';
 import 'package:niarim/screens/canvas/widgets/canvas_preview_navigator.dart';
 import 'package:niarim/screens/canvas/widgets/layer_panel.dart';
@@ -226,7 +227,7 @@ void main() {
           find.byTooltip(l10n.timelineBackToCanvasTooltip).hitTestable().first,
         );
         expect(find.byType(CanvasArea), findsOneWidget);
-        // 作品を変えたまま戻る（何も変えていなければ、聞かずに一覧へ戻る）。
+        // 作品を変えたまま戻っても、保存の確認は出ずに一覧へ戻る。
         history.push(
           ProjectEditUndoAction('Canvas action', () {}, () {}),
           projectId: id,
@@ -237,11 +238,8 @@ void main() {
               .hitTestable()
               .first,
         );
-        expect(find.byType(AlertDialog), findsOneWidget);
-        expect(
-          find.text(l10n.timelineBackToProjectListDialogBody),
-          findsOneWidget,
-        );
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.byType(HomeScreen), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );
@@ -275,7 +273,7 @@ void main() {
       await tester.pump();
     }
     expect(canvas, findsOneWidget);
-    // 作品を変えておく（何も変えていなければ、聞かずに一覧へ戻る）。
+    // 作品を変えておく（変えていても、聞かずに一覧へ戻る）。
     tester
         .element(canvas)
         .read<UndoManager>()
@@ -290,7 +288,8 @@ void main() {
     // The outgoing timeline transition has not been pumped to completion.
     await tester.tapAt(tester.getCenter(home), kind: PointerDeviceKind.mouse);
     await tester.pump();
-    expect(find.text(l10n.timelineBackToProjectListDialogBody), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(HomeScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

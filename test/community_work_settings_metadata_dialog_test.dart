@@ -79,10 +79,9 @@ void main() {
             : find.text('キャンセル'),
       );
       if (action == 'cancel') {
-        // 変えたまま閉じようとすると破棄の確認が出る。
-        await tester.pumpAndSettle();
-        expect(find.byKey(const Key('unsavedChangesDiscard')), findsOneWidget);
-        await tester.tap(find.byKey(const Key('unsavedChangesDiscard')));
+        // 変えたまま閉じても破棄の確認は出ず、そのまま閉じる。
+        await tester.pump();
+        expect(find.byKey(const Key('unsavedChangesDiscard')), findsNothing);
       }
       // The dialog closes and the keyboard slides away with it: every
       // frame of the closing animation lays the dialog out again.
