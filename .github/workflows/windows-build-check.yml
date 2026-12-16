@@ -119,7 +119,7 @@ jobs:
           if (-not $install) { throw "Visual Studio C++ tools not found" }
           New-Item -ItemType Directory -Force -Path mp4-encode-check | Out-Null
           $vcvars = "$install\VC\Auxiliary\Build\vcvars64.bat"
-          cmd /c "`"$vcvars`" >nul && cl /nologo /std:c++17 /EHsc /W4 /DUNICODE /D_UNICODE windows\tools\mp4_encode_check.cpp windows\runner\mf_video_encoder.cpp /Fo:mp4-encode-check\ /Fe:mp4-encode-check\mp4_encode_check.exe mfplat.lib mfreadwrite.lib mfuuid.lib mf.lib ole32.lib windowscodecs.lib"
+          cmd /c "`"$vcvars`" >nul && cl /nologo /std:c++17 /EHsc /W4 /DUNICODE /D_UNICODE windows\tools\mp4_encode_check.cpp windows\runner\mf_video_encoder.cpp /Fo:mp4-encode-check\ /Fe:mp4-encode-check\mp4_encode_check.exe mfplat.lib mfreadwrite.lib mfuuid.lib mf.lib ole32.lib oleaut32.lib windowscodecs.lib"
           if ($LASTEXITCODE -ne 0) { throw "mp4_encode_check build failed" }
           & .\mp4-encode-check\mp4_encode_check.exe "$PWD\mp4-encode-check\out"
           if ($LASTEXITCODE -ne 0) { throw "MP4 encode check failed" }

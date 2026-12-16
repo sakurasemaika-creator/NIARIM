@@ -40,6 +40,7 @@ target_link_libraries(${BINARY_NAME} PRIVATE "dwmapi.lib")
 # the post screen's video_frame channel), plus WIC for frame images.
 target_link_libraries(${BINARY_NAME} PRIVATE
   "mfplat.lib" "mfreadwrite.lib" "mfuuid.lib" "mf.lib" "ole32.lib"
+  "oleaut32.lib"
   "windowscodecs.lib")
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 
