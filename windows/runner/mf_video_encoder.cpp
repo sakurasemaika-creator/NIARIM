@@ -754,9 +754,22 @@ bool ExtractVideoFrameJpeg(const std::wstring& path, int64_t time_ms,
       static_cast<DWORD>(MF_SOURCE_READER_ALL_STREAMS), FALSE);
   reader->SetStreamSelection(
       static_cast<DWORD>(MF_SOURCE_READER_FIRST_VIDEO_STREAM), TRUE);
+  // A partial media type (major type, subtype, frame size only): pinning
+  // frame rate / aspect ratio / interlace to values that differ from the
+  // file makes SetCurrentMediaType reject the type on some decoders.
   ComPtr<IMFMediaType> out_type;
-  HRESULT hr = MakeVideoType(&out_type, MFVideoFormat_RGB32, width, height,
-                             30, 0);
+  HRESULT hr = MFCreateMediaType(&out_type);
+  if (SUCCEEDED(hr)) {
+    hr = out_type->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
+  }
+  if (SUCCEEDED(hr)) {
+    hr = out_type->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_RGB32);
+  }
+  if (SUCCEEDED(hr)) {
+    hr = MFSetAttributeSize(out_type.Get(), MF_MT_FRAME_SIZE,
+                            static_cast<UINT32>(width),
+                            static_cast<UINT32>(height));
+  }
   if (SUCCEEDED(hr)) {
     hr = reader->SetCurrentMediaType(
         static_cast<DWORD>(MF_SOURCE_READER_FIRST_VIDEO_STREAM), nullptr,

@@ -140,6 +140,9 @@ int64_t FileSize(const std::wstring& path) {
 }  // namespace
 
 int wmain(int argc, wchar_t** argv) {
+  // Unbuffered output, so the CI log shows exactly which check failed
+  // even when stdout is redirected to a pipe.
+  setvbuf(stdout, nullptr, _IONBF, 0);
   if (argc < 2) {
     printf("usage: mp4_encode_check <output-dir>\n");
     return 2;
