@@ -1,0 +1,66 @@
+name: Windows build check
+
+# Feasibility check for a Windows desktop build of NIARIM.
+# Runs only when this workflow itself changes, or when dispatched manually,
+# so ordinary pushes do not spend Windows runner time.
+on:
+  push:
+    branches: [dev_branch]
+    paths:
+      - '.github/workflows/windows-build-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-build-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-windows:
+    name: Flutter Windows release build
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.2"
+          channel: stable
+          cache: true
+      - name: Show Flutter and Windows toolchain
+        run: |
+          flutter --version
+          flutter doctor -v
+      - name: Get packages
+        run: flutter pub get
+      - name: Build Windows release
+        run: flutter build windows --release
+      - name: List build output
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Path build\windows -Recurse -Filter *.exe |
+            Where-Object { $_.FullName -match 'Release' } |
+            Select-Object -First 1
+          if (-not $exe) { throw "No release exe found under build\windows" }
+          Write-Host "EXE: $($exe.FullName)"
+          $dir = $exe.Directory.FullName
+          Get-ChildItem -Path $dir -Recurse -File |
+            Sort-Object Length -Descending |
+            Select-Object -First 40 @{Name='MB';Expression={[math]::Round($_.Length/1MB,2)}}, FullName |
+            Format-Table -AutoSize
+          $total = (Get-ChildItem -Path $dir -Recurse -File | Measure-Object Length -Sum).Sum
+          Write-Host ("TOTAL MB: {0}" -f [math]::Round($total/1MB,2))
+          New-Item -ItemType Directory -Force -Path windows-build-output | Out-Null
+          Copy-Item -Path "$dir\*" -Destination windows-build-output -Recurse -Force
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: niarim-windows-build
+          path: windows-build-output
+          if-no-files-found: error
+          retention-days: 14
