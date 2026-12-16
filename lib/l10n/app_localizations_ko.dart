@@ -1247,6 +1247,18 @@ class AppLocalizationsKo extends AppLocalizations {
       'Google Play의 정기 결제 페이지를 열 수 없습니다.';
 
   @override
+  String get premiumCheckoutStartFailedMicrosoft => 'Microsoft Store 결제 화면을 열 수 없습니다. 요금제를 다시 선택해 주세요.';
+
+  @override
+  String get premiumManageSubscriptionMicrosoft => 'Microsoft 계정에서 정기 결제 관리';
+
+  @override
+  String get premiumManageSubscriptionFailedMicrosoft => 'Microsoft 계정의 정기 결제 페이지를 열 수 없습니다.';
+
+  @override
+  String get premiumAutoRenewNoteMicrosoft => '월간·연간 플랜은 해지할 때까지 자동으로 갱신됩니다. 해지는 Microsoft 계정의 “서비스 및 구독”에서 언제든지 할 수 있습니다.';
+
+  @override
   String get premiumCancelSubscription => '정기 결제 해지';
 
   @override

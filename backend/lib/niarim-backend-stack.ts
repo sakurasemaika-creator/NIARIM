@@ -299,6 +299,24 @@ export class NiarimBackendStack extends Stack {
           this.node.tryGetContext("plazaMissionPayoutsEnabled") === "true"
             ? "true" : "false",
         PLAY_ANDROID_PACKAGE_NAME: "com.niarim.niarim",
+        // Microsoft Store premium (Windows版). Default-off like Play:
+        // verification stays disabled until the Partner Center add-ons
+        // and the Entra application exist and their IDs are passed via
+        // cdk.context.json or `-c msStoreTenantId=...` etc. The Entra
+        // client secret itself lives in SSM Parameter Store
+        // (/niarim/msstore/client-secret); only the name is here.
+        MSSTORE_PURCHASE_VERIFICATION_ENABLED:
+          this.node.tryGetContext("msStorePurchaseVerificationEnabled") === "true"
+            ? "true" : "false",
+        MSSTORE_TENANT_ID:
+          String(this.node.tryGetContext("msStoreTenantId") ?? ""),
+        MSSTORE_CLIENT_ID:
+          String(this.node.tryGetContext("msStoreClientId") ?? ""),
+        MSSTORE_MONTHLY_STORE_ID:
+          String(this.node.tryGetContext("msStoreMonthlyStoreId") ?? ""),
+        MSSTORE_YEARLY_STORE_ID:
+          String(this.node.tryGetContext("msStoreYearlyStoreId") ?? ""),
+        MSSTORE_CLIENT_SECRET_PARAMETER: "/niarim/msstore/client-secret",
         // YouTube由来のランキングは追加指標利用の承認があるまで非公開。
         // Playback preflight reads the public YouTube video status server-side.
         // Never ship this API key in the Flutter binary or an API response.
@@ -366,6 +384,10 @@ export class NiarimBackendStack extends Stack {
       resources: [
         parameterArn(MODERATION_PARAMETERS.adminEmails),
         parameterArn(inquiryIngestSecretParameter),
+        // Microsoft Store (Windows) Entra client secret; the parameter
+        // is created by the owner when the feature is configured, and
+        // a missing parameter simply keeps verification disabled.
+        parameterArn("/niarim/msstore/client-secret"),
       ],
     }));
 

@@ -363,6 +363,30 @@ Future<List<SingleChildWidget>> _buildAppProviders(
   // The in-app cancel button goes through the same authenticated API: the
   // backend checks the purchase is the caller's own before it asks Google
   // Play to stop the renewal.
+  // Microsoft Store premium (Windows) beside Play, and the unified
+  // account premium read so a purchase on either store premiums both.
+  premiumService.bindMsStore(
+    availability: () async {
+      final api = communityService.api;
+      if (api == null) return {'enabled': false, 'products': []};
+      return api.msStoreAvailability();
+    },
+    ticket: () async {
+      final api = communityService.api;
+      if (api == null) throw StateError('NIARIM backend unavailable');
+      return api.msStoreCollectionsTicket();
+    },
+    verify: (storeIdKey) async {
+      final api = communityService.api;
+      if (api == null) throw StateError('NIARIM backend unavailable');
+      return api.verifyMyMsStoreSubscription(storeIdKey: storeIdKey);
+    },
+  );
+  premiumService.bindServerPremiumRefresher(() async {
+    final api = communityService.api;
+    if (api == null) return {'premium': null};
+    return api.myPremium();
+  });
   premiumService.bindPlayCanceller((productId, purchaseToken) async {
     final api = communityService.api;
     if (api == null) throw StateError('NIARIM backend unavailable');

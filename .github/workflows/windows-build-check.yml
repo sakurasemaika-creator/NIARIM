@@ -17,6 +17,9 @@ on:
       - 'lib/services/google_auth_service.dart'
       - 'lib/services/desktop_oauth/**'
       - 'test/windows_desktop_oauth_test.dart'
+      - 'lib/services/premium_service.dart'
+      - 'lib/services/ms_store_client.dart'
+      - 'test/windows_ms_store_premium_test.dart'
   workflow_dispatch:
 
 permissions:
@@ -51,6 +54,8 @@ jobs:
         run: flutter test test/windows_youtube_player_test.dart
       - name: Windows desktop OAuth test
         run: flutter test test/windows_desktop_oauth_test.dart
+      - name: Windows Microsoft Store premium test
+        run: flutter test test/windows_ms_store_premium_test.dart
       - name: Build Windows release
         # Placeholder Google client IDs make the launch check exercise
         # the configured-auth startup path (on Windows that is the

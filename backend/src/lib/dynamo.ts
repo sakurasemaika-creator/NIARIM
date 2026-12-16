@@ -42,6 +42,8 @@ export const Keys = {
   }),
   /** A Play purchase token is bound to a single account by its SHA256 hash. */
   playPurchaseToken: (hash: string) => ({ pk: `PLAY_PURCHASE#${hash}`, sk: "META" }),
+  /** A Microsoft Store subscription item bound to one account by hash. */
+  msStorePurchaseItem: (hash: string) => ({ pk: `MSSTORE_PURCHASE#${hash}`, sk: "META" }),
   /** Reward entitlement is server-issued only; clients cannot write this key. */
   rewardEntitlement: (niarimUserId: string, entitlement: string) => ({
     pk: `USER#${niarimUserId}`,

@@ -1310,6 +1310,18 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo abrir la página de suscripciones de Google Play.';
 
   @override
+  String get premiumCheckoutStartFailedMicrosoft => 'No se pudo abrir la pantalla de compra de Microsoft Store. Vuelve a seleccionar un plan.';
+
+  @override
+  String get premiumManageSubscriptionMicrosoft => 'Gestionar la suscripción en tu cuenta de Microsoft';
+
+  @override
+  String get premiumManageSubscriptionFailedMicrosoft => 'No se pudo abrir la página de suscripciones de tu cuenta de Microsoft.';
+
+  @override
+  String get premiumAutoRenewNoteMicrosoft => 'Los planes mensual y anual se renuevan automáticamente hasta que los canceles. Puedes cancelarlos en cualquier momento en tu cuenta de Microsoft, en «Servicios y suscripciones».';
+
+  @override
   String get premiumCancelSubscription => 'Cancelar la suscripción';
 
   @override

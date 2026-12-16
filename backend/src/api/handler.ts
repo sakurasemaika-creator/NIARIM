@@ -47,6 +47,7 @@ import { editSessionAction } from "./routes/creatorEditSession";
 import { getMyPlazaMissions, pulseMyPlazaMissions, claimMyPlazaMission }
   from "./routes/plazaMissions";
 import { verifyMyPlayPremium, cancelMyPlayPremium, getPlayPurchaseAvailability } from "./routes/playPremium";
+import { verifyMyMsStorePremium, getMsStorePurchaseAvailability, postMsStoreCollectionsTicket, getMyPremium } from "./routes/msStorePremium";
 import { updateWork } from "./routes/worksUpdate";
 import { deleteWork } from "./routes/worksDelete";
 import { updateTags } from "./routes/tags";
@@ -181,6 +182,12 @@ const routes: Route[] = [
   route("POST", "/me/premium/play/verify", (e) => verifyMyPlayPremium(e)),
   route("POST", "/me/premium/play/cancel", (e) => cancelMyPlayPremium(e)),
   route("GET", "/me/premium/play/availability", (e) => getPlayPurchaseAvailability(e)),
+  // Microsoft Store premium (Windows) and the unified account premium
+  // read. Disabled unless the MSSTORE_* environment is configured.
+  route("GET", "/me/premium", (e) => getMyPremium(e)),
+  route("GET", "/me/premium/msstore/availability", (e) => getMsStorePurchaseAvailability(e)),
+  route("POST", "/me/premium/msstore/ticket", (e) => postMsStoreCollectionsTicket(e)),
+  route("POST", "/me/premium/msstore/verify", (e) => verifyMyMsStorePremium(e)),
   route("GET", "/me/rewards/history", (e) => getMyCoinHistory(e)),
   route("POST", "/me/rewards/ad-session", (e) => startRewardedAdSession(e)),
   route("GET", "/me/rewards/ad-status", (e) => getRewardedAdStatus(e)),

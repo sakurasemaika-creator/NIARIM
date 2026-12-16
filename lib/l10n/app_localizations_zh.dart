@@ -1217,6 +1217,30 @@ class AppLocalizationsZh extends AppLocalizations {
   String get premiumManageSubscriptionFailed => '无法打开Google Play的订阅页面。';
 
   @override
+  String get premiumCheckoutStartFailedMicrosoft => '無法開啟 Microsoft Store 購買頁面。請重新選擇方案。';
+
+  @override
+  String get premiumManageSubscriptionMicrosoft => '在Microsoft帳戶中管理訂閱';
+
+  @override
+  String get premiumManageSubscriptionFailedMicrosoft => '無法開啟Microsoft帳戶的訂閱頁面。';
+
+  @override
+  String get premiumAutoRenewNoteMicrosoft => '月繳方案及年繳方案在取消之前會自動續訂。可隨時於Microsoft帳戶之「服務與訂閱」中取消。';
+
+  @override
+  String get premiumCheckoutStartFailedMicrosoft => '无法打开 Microsoft Store 购买页面。请重新选择方案。';
+
+  @override
+  String get premiumManageSubscriptionMicrosoft => '在Microsoft账户中管理订阅';
+
+  @override
+  String get premiumManageSubscriptionFailedMicrosoft => '无法打开Microsoft账户的订阅页面。';
+
+  @override
+  String get premiumAutoRenewNoteMicrosoft => '月度方案和年度方案在取消之前会自动续订。可随时在Microsoft账户的“服务和订阅”中取消。';
+
+  @override
   String get premiumCancelSubscription => '取消订阅';
 
   @override

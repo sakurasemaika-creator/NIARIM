@@ -10,6 +10,7 @@ add_executable(${BINARY_NAME} WIN32
   "flutter_window.cpp"
   "main.cpp"
   "media_channels.cpp"
+  "store_channels.cpp"
   "mf_video_encoder.cpp"
   "utils.cpp"
   "win32_window.cpp"
@@ -42,6 +43,9 @@ target_link_libraries(${BINARY_NAME} PRIVATE
   "mfplat.lib" "mfreadwrite.lib" "mfuuid.lib" "mf.lib" "ole32.lib"
   "oleaut32.lib"
   "windowscodecs.lib")
+# Windows.Services.Store (Microsoft Store subscription purchase) via
+# C++/WinRT projection headers from the Windows SDK.
+target_link_libraries(${BINARY_NAME} PRIVATE "windowsapp.lib")
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 
 # Run the Flutter tool portions of the build. This must not be removed.

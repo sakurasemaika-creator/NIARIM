@@ -1306,6 +1306,18 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible d’ouvrir la page des abonnements de Google Play.';
 
   @override
+  String get premiumCheckoutStartFailedMicrosoft => 'Impossible d’ouvrir la page d’achat de Microsoft Store. Sélectionnez à nouveau une formule.';
+
+  @override
+  String get premiumManageSubscriptionMicrosoft => 'Gérer l’abonnement dans votre compte Microsoft';
+
+  @override
+  String get premiumManageSubscriptionFailedMicrosoft => 'Impossible d’ouvrir la page des abonnements de votre compte Microsoft.';
+
+  @override
+  String get premiumAutoRenewNoteMicrosoft => 'Les formules mensuelle et annuelle sont renouvelées automatiquement jusqu’à leur résiliation. Vous pouvez résilier à tout moment dans votre compte Microsoft, sous « Services et abonnements ».';
+
+  @override
   String get premiumCancelSubscription => 'Résilier l’abonnement';
 
   @override

@@ -6,6 +6,7 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'google_auth_service.dart';
+import 'ms_store_client.dart';
 import '../utils/runtime_platform.dart';
 import '../utils/tolerant_preferences.dart';
 
@@ -26,9 +27,15 @@ import '../utils/tolerant_preferences.dart';
 /// サーバー検証された購入、またはサーバー発行の有効なコイン権限のみ。
 /// 日付やビルドフラグによる全ユーザーへの自動無料開放は行わない。
 class PremiumService extends ChangeNotifier {
-  PremiumService([this._store]);
+  PremiumService([
+    this._store,
+    MsStoreClient? msStoreClient,
+    this._windowsStoreOverride,
+  ]) : _msStore = msStoreClient ?? const MethodChannelMsStoreClient();
 
   static const checkoutStartFailed = 'Google Playの購入画面を開けませんでした';
+  static const checkoutStartFailedMicrosoft =
+      'Microsoft Storeの購入画面を開けませんでした';
 
   // Why a purchase could not start or be confirmed. These are identifiers;
   // the screen shows each one as a translated message.
@@ -50,6 +57,26 @@ class PremiumService extends ChangeNotifier {
   // Billing Clientをサポートしない環境のテストで初期化しないよう遅延生成する。
   final InAppPurchase? _store;
   InAppPurchase get _iap => _store ?? InAppPurchase.instance;
+
+  // Windows版はMicrosoft Store（Windows.Services.Store）で買う。権利は
+  // Googleアカウント単位でバックエンドに統一されるので、Androidで
+  // 買った契約はWindowsでも、Windowsで買った契約はAndroidでも有効。
+  final MsStoreClient _msStore;
+  final bool? _windowsStoreOverride;
+  bool get _useMsStore =>
+      _windowsStoreOverride ?? (_store == null && isWindowsDesktop);
+
+  /// Which store sold the verified subscription now in force
+  /// ('googlePlay' or 'microsoftStore'), null when none is.
+  String? _premiumSource;
+  String? get premiumSource =>
+      hasVerifiedPlayPremium ? _premiumSource : null;
+
+  Future<Map<String, dynamic>> Function()? _msStoreAvailability;
+  Future<Map<String, dynamic>> Function()? _msStoreTicket;
+  Future<Map<String, dynamic>> Function(String storeIdKey)? _msStoreVerifier;
+  Future<Map<String, dynamic>> Function()? _serverPremiumFetcher;
+  Map<String, String> _msStoreIds = const {};
   StreamSubscription<List<PurchaseDetails>>? _subscription;
 
   bool _isPremium = false;
@@ -104,7 +131,14 @@ class PremiumService extends ChangeNotifier {
         final refreshCoin = _coinRefresher;
         final results = await Future.wait([
           if (refreshCoin != null) refreshCoin(owner),
-          if (_storeAvailable && _playVerifier != null) _refreshVerifiedPlay(),
+          if (_useMsStore)
+            _refreshMsStore(owner)
+          else if (_storeAvailable && _playVerifier != null)
+            _refreshVerifiedPlay(),
+          // The other store's purchase, unified on the account: an
+          // Android purchase premiums Windows and the reverse. Best
+          // effort beside this store's own verification.
+          if (_serverPremiumFetcher != null) _refreshServerPremium(owner),
         ]).timeout(const Duration(seconds: 8));
         if (identical(_refreshMarker, marker)) {
           _verificationUnavailable = results.contains(false);
@@ -156,7 +190,7 @@ class PremiumService extends ChangeNotifier {
   }) {
     _playVerifier = verify;
     _playPreflight = canPurchase;
-    if (_storeAvailable && _boundGoogleAuth?.account != null) {
+    if (_canRestoreSilently && _boundGoogleAuth?.account != null) {
       unawaited(_restorePlayPurchasesSilently());
     }
   }
@@ -175,6 +209,38 @@ class PremiumService extends ChangeNotifier {
 
   bool get cancelPending => _cancellingPlaySubscription;
 
+  /// Windows版のMicrosoft Store検証を結ぶ。購入前にバックエンドの
+  /// 準備状態（availability）を確認し、購入後はcollections IDキーを
+  /// バックエンドで検証してから権利にする（Playと同じ形）。
+  void bindMsStore({
+    required Future<Map<String, dynamic>> Function() availability,
+    required Future<Map<String, dynamic>> Function() ticket,
+    required Future<Map<String, dynamic>> Function(String storeIdKey) verify,
+  }) {
+    _msStoreAvailability = availability;
+    _msStoreTicket = ticket;
+    _msStoreVerifier = verify;
+    if (_useMsStore) {
+      unawaited(refreshStoreProducts());
+      if (_boundGoogleAuth?.account != null) {
+        unawaited(_restorePlayPurchasesSilently());
+      }
+    }
+  }
+
+  /// The unified account premium read (GET /me/premium): whichever
+  /// store sold the subscription, the account carries it everywhere.
+  void bindServerPremiumRefresher(
+    Future<Map<String, dynamic>> Function() fetch,
+  ) {
+    _serverPremiumFetcher = fetch;
+  }
+
+  bool get _canRestoreSilently =>
+      _useMsStore
+      ? _msStoreVerifier != null
+      : _storeAvailable && _playVerifier != null;
+
   Future<void> _restorePlayPurchasesSilently() async {
     try {
       await restorePurchases();
@@ -189,6 +255,7 @@ class PremiumService extends ChangeNotifier {
     _playVerifiedUntil = null;
     _playEntitledUntil = null;
     _playAutoRenewing = null;
+    _premiumSource = null;
     _playVerifiedOwner = null;
     _verifiedPurchaseToken = null;
     _verifiedPurchaseTokenProductId = null;
@@ -271,6 +338,10 @@ class PremiumService extends ChangeNotifier {
     _playVerifiedUntil = DateTime.fromMillisecondsSinceEpoch(untilMs - skew);
     final renewing = response['autoRenewing'];
     _playAutoRenewing = renewing is bool ? renewing : null;
+    final source = response['source'];
+    _premiumSource = source == 'microsoftStore'
+        ? 'microsoftStore'
+        : 'googlePlay';
     // The saved record must name this plan, never the previous one; the
     // purchase date belongs to the old plan until setPremium replaces it.
     final product = response['productId'];
@@ -389,7 +460,7 @@ class PremiumService extends ChangeNotifier {
     if (_savedAccount != null && current != _savedAccount) {
       _forgetAllRights();
     }
-    if (_storeAvailable && _playVerifier != null) {
+    if (_canRestoreSilently) {
       unawaited(_restorePlayPurchasesSilently());
     }
     notifyListeners();
@@ -589,6 +660,7 @@ class PremiumService extends ChangeNotifier {
             'until': _playEntitledUntil?.millisecondsSinceEpoch,
             'expires': _verifiedExpiryDate?.millisecondsSinceEpoch,
             'renewing': _playAutoRenewing,
+            'source': _premiumSource,
             'purchased': _purchaseDate?.millisecondsSinceEpoch,
           }
         : null;
@@ -665,6 +737,9 @@ class PremiumService extends ChangeNotifier {
           : _playEntitledUntil;
       final renewing = play['renewing'];
       _playAutoRenewing = renewing is bool ? renewing : null;
+      _premiumSource = play['source'] == 'microsoftStore'
+          ? 'microsoftStore'
+          : 'googlePlay';
       final product = play['product'];
       if (product is String && _productIds.contains(product)) {
         _purchasedProductId = product;
@@ -843,6 +918,10 @@ class PremiumService extends ChangeNotifier {
   bool _loadingStoreProducts = false;
 
   Future<void> refreshStoreProducts() async {
+    if (_useMsStore) {
+      await _refreshMsStoreProducts();
+      return;
+    }
     if ((_store == null && !supportsMobilePluginRuntime) ||
         _loadingStoreProducts ||
         _disposed) {
@@ -866,6 +945,189 @@ class PremiumService extends ChangeNotifier {
     }
   }
 
+  /// Windows版の商品読み込み。価格はMicrosoft Storeから取る（550円等を
+  /// 埋め込まない）。未設定（バックエンド未構成・Store ID無し・
+  /// パッケージ無しビルド）では商品なし＝購入ボタン無効で安全に止まる。
+  Future<void> _refreshMsStoreProducts() async {
+    if (_loadingStoreProducts || _disposed) return;
+    _loadingStoreProducts = true;
+    try {
+      final storeIds = await _resolveMsStoreIds();
+      if (storeIds == null || !await _msStore.isAvailable()) {
+        _storeAvailable = false;
+        _products = [];
+        return;
+      }
+      final found = await _msStore.getProducts(storeIds.values.toList());
+      final byStoreId = {for (final product in found) product.storeId: product};
+      _products = [
+        for (final entry in storeIds.entries)
+          if (byStoreId[entry.value] case final product?
+              when product.isSubscription)
+            ProductDetails(
+              id: entry.key,
+              title: product.title,
+              description: product.description,
+              price: product.formattedPrice,
+              rawPrice: product.rawPrice,
+              currencyCode: product.currencyCode,
+            ),
+      ];
+      _storeAvailable = _products.isNotEmpty;
+    } catch (_) {
+      _storeAvailable = false;
+      _products = [];
+    } finally {
+      _loadingStoreProducts = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  /// Plan product id -> Microsoft Store add-on Store ID, from
+  /// --dart-define when given, else from the backend availability
+  /// answer (which also proves server verification is configured).
+  /// Null when unconfigured.
+  Future<Map<String, String>?> _resolveMsStoreIds() async {
+    final defined = MsStoreConfig.definedStoreIds;
+    final availability = _msStoreAvailability;
+    if (availability == null) return defined;
+    try {
+      final answer = await availability();
+      if (answer['enabled'] != true) return null;
+      if (defined != null) {
+        _msStoreIds = defined;
+        return defined;
+      }
+      final ids = <String, String>{};
+      final products = answer['products'];
+      if (products is List) {
+        for (final raw in products) {
+          if (raw is Map &&
+              raw['productId'] is String &&
+              raw['storeId'] is String &&
+              _productIds.contains(raw['productId'])) {
+            ids[raw['productId'] as String] = raw['storeId'] as String;
+          }
+        }
+      }
+      if (ids.length != _productIds.length) return null;
+      _msStoreIds = ids;
+      return ids;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Verifies this device's Microsoft Store subscription with the
+  /// backend (ticket -> collections ID key -> server verification) and
+  /// applies the answer like a Play verification. Returns whether the
+  /// check itself completed.
+  Future<bool> _verifyMsStore(String ownerId) async {
+    final ticket = _msStoreTicket;
+    final verifier = _msStoreVerifier;
+    if (ticket == null || verifier == null) return false;
+    // Unconfigured backend: no ticket is requested and nothing is
+    // granted, exactly like the Play preflight rule.
+    if (await _resolveMsStoreIds() == null) return false;
+    try {
+      final grant = await ticket();
+      final serviceTicket = grant['serviceTicket'];
+      final publisherUserId = grant['publisherUserId'];
+      if (serviceTicket is! String || publisherUserId is! String) {
+        return false;
+      }
+      final key = await _msStore.getCustomerCollectionsId(
+        serviceTicket: serviceTicket,
+        publisherUserId: publisherUserId,
+      );
+      if (key == null) return false;
+      final result = await verifier(key);
+      if (_disposed || _boundGoogleAuth?.account?.id != ownerId) return false;
+      if (result['verified'] == true) {
+        final productId = result['productId'];
+        if (productId is String &&
+            isValidPlayVerification(result, productId, DateTime.now())) {
+          _applyVerifiedPlayPremium(result, ownerId);
+          _purchaseError = null;
+          return true;
+        }
+        return false;
+      }
+      // Inactive: only a cleared record ends a Microsoft-bought term;
+      // an answer from another Microsoft account must not cancel it,
+      // and a Play-bought term is never touched here.
+      if (result['recordCleared'] == true &&
+          _premiumSource == 'microsoftStore') {
+        _invalidatePlayPremium();
+      }
+      return true;
+    } catch (_) {
+      _verificationUnavailable = true;
+      return false;
+    }
+  }
+
+  Future<bool> _refreshMsStore(String ownerId) async {
+    if (_msStoreVerifier == null) return true;
+    return _verifyMsStore(ownerId);
+  }
+
+  /// Applies the unified account premium when the other store sold it.
+  /// This store's own verification stays authoritative for its own
+  /// purchases, so Android behaviour is unchanged apart from a
+  /// Windows-bought term appearing (and the reverse on Windows).
+  Future<bool> _refreshServerPremium(String ownerId) async {
+    final fetch = _serverPremiumFetcher;
+    if (fetch == null) return true;
+    try {
+      final answer = await fetch();
+      if (_disposed || _boundGoogleAuth?.account?.id != ownerId) return true;
+      final premium = answer['premium'];
+      final crossSource = _useMsStore ? 'googlePlay' : 'microsoftStore';
+      if (premium is! Map) {
+        if (_premiumSource == crossSource) _invalidatePlayPremium();
+        return true;
+      }
+      if (premium['source'] != crossSource) return true;
+      final productId = premium['productId'];
+      final expiry = premium['expiresAtEpochMs'];
+      final serverTime = answer['serverTimeEpochMs'];
+      if (productId is! String ||
+          !_productIds.contains(productId) ||
+          expiry is! int ||
+          serverTime is! int ||
+          expiry <= serverTime) {
+        return true;
+      }
+      // Never shorten a term this store verified for longer.
+      final currentEnd = _playEntitledUntil?.millisecondsSinceEpoch;
+      if (hasVerifiedPlayPremium &&
+          _premiumSource != crossSource &&
+          currentEnd != null &&
+          currentEnd >= expiry) {
+        return true;
+      }
+      _applyVerifiedPlayPremium({
+        'verified': true,
+        'source': crossSource,
+        'productId': productId,
+        'expiresAtEpochMs': expiry,
+        // The record's own lease may be old (the other platform has
+        // not run since); re-read the unified record on the same
+        // cadence as a verification lease instead.
+        'verifiedUntilEpochMs': expiry < serverTime + 15 * 60 * 1000
+            ? expiry
+            : serverTime + 15 * 60 * 1000,
+        'serverTimeEpochMs': serverTime,
+        'autoRenewing': premium['autoRenewing'],
+      }, ownerId);
+      return true;
+    } catch (_) {
+      // Best effort beside this store's own verification.
+      return true;
+    }
+  }
+
   void _subscribeToPurchases() {
     _subscription ??= _iap.purchaseStream.listen(
       (purchases) async {
@@ -875,6 +1137,7 @@ class PremiumService extends ChangeNotifier {
         // is no longer kept.
         if (purchases.isEmpty &&
             _playEntitledUntil != null &&
+            _premiumSource != 'microsoftStore' &&
             _boundGoogleAuth?.account != null) {
           _invalidatePlayPremium();
         }
@@ -925,6 +1188,7 @@ class PremiumService extends ChangeNotifier {
         return false;
       }
     }
+    if (_useMsStore) return _buyMsStore(productId);
     if (_playVerifier == null || _playPreflight == null) {
       _purchaseError = signInRequired;
       notifyListeners();
@@ -975,12 +1239,96 @@ class PremiumService extends ChangeNotifier {
     }
   }
 
+  /// Windows版の購入：Microsoft Storeの購入画面を開き、成功したら
+  /// バックエンドで検証してから権利にする。購入画面を閉じただけ
+  /// （notPurchased）はエラーにしない（Playのキャンセルと同じ）。
+  Future<bool> _buyMsStore(String productId) async {
+    final accountId = _boundGoogleAuth!.account!.id;
+    if (_msStoreVerifier == null || _msStoreAvailability == null) {
+      _purchaseError = signInRequired;
+      notifyListeners();
+      return false;
+    }
+    if (!_storeAvailable) {
+      _purchaseError = storeUnavailable;
+      notifyListeners();
+      return false;
+    }
+    final product = _products.where((p) => p.id == productId).firstOrNull;
+    final storeId = _msStoreIds[productId];
+    if (product == null || storeId == null) {
+      _purchaseError = productUnavailable;
+      notifyListeners();
+      return false;
+    }
+    _openingCheckout = true;
+    _purchaseError = null;
+    notifyListeners();
+    try {
+      // Never open the purchase dialog while server verification is
+      // off (the same preflight rule as Google Play Billing).
+      final ids = await _resolveMsStoreIds();
+      if (_disposed) return false;
+      if (ids == null || _boundGoogleAuth?.account?.id != accountId) {
+        _purchaseError = verifierUnavailable;
+        return false;
+      }
+      _pendingProductIds.add(productId);
+      final status = await _msStore.requestPurchase(ids[productId]!);
+      if (_disposed || _boundGoogleAuth?.account?.id != accountId) {
+        return false;
+      }
+      switch (status) {
+        case MsStorePurchaseStatus.succeeded:
+        case MsStorePurchaseStatus.alreadyPurchased:
+          final checked = await _verifyMsStore(accountId);
+          if (!checked || !hasVerifiedPlayPremium) {
+            _purchaseError = verificationFailed;
+            return false;
+          }
+          _purchaseError = null;
+          return true;
+        case MsStorePurchaseStatus.notPurchased:
+          return false;
+        case MsStorePurchaseStatus.networkError:
+          _purchaseError = storeUnavailable;
+          return false;
+        case MsStorePurchaseStatus.serverError:
+        case MsStorePurchaseStatus.unknown:
+          _purchaseError = checkoutStartFailedMicrosoft;
+          return false;
+      }
+    } catch (_) {
+      _purchaseError = checkoutStartFailedMicrosoft;
+      return false;
+    } finally {
+      _pendingProductIds.remove(productId);
+      _openingCheckout = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
   /// 「購入を復元」：Google Playの購入を読み直し、サーバーで確かめ終えて
   /// から結果を返す（以前は読み直しを頼んだだけで「復元しました」と出し、
   /// 未ログイン・購入が無いときも同じ文だった）。
   Future<PlayRestoreResult> restorePlayPurchase() async {
     if (_disposed) return PlayRestoreResult.failed;
-    if (_boundGoogleAuth?.account == null || _playVerifier == null) {
+    final accountId = _boundGoogleAuth?.account?.id;
+    if (_useMsStore) {
+      if (accountId == null || _msStoreVerifier == null) {
+        return PlayRestoreResult.signInRequired;
+      }
+      if (!_storeAvailable && _serverPremiumFetcher == null) {
+        return PlayRestoreResult.storeUnavailable;
+      }
+      final checked = await _verifyMsStore(accountId);
+      await _refreshServerPremium(accountId);
+      if (hasVerifiedPlayPremium) return PlayRestoreResult.restored;
+      return checked
+          ? PlayRestoreResult.nothingFound
+          : PlayRestoreResult.failed;
+    }
+    if (accountId == null || _playVerifier == null) {
       return PlayRestoreResult.signInRequired;
     }
     if (!_storeAvailable) return PlayRestoreResult.storeUnavailable;
@@ -1006,6 +1354,12 @@ class PremiumService extends ChangeNotifier {
     final canceller = _playCanceller;
     if (accountId == null || canceller == null) {
       return PlayCancelResult.signInRequired;
+    }
+    // Microsoft Store subscriptions are cancelled on Microsoft's
+    // account page (the screen links there); there is no in-app
+    // cancel API to call.
+    if (_premiumSource == 'microsoftStore') {
+      return PlayCancelResult.failed;
     }
     _cancellingPlaySubscription = true;
     notifyListeners();
@@ -1066,6 +1420,14 @@ class PremiumService extends ChangeNotifier {
 
   /// 購入の復元（機種変更・再インストール時）。
   Future<void> restorePurchases() async {
+    if (_useMsStore) {
+      final accountId = _boundGoogleAuth?.account?.id;
+      if (accountId != null) {
+        await _verifyMsStore(accountId);
+        await _refreshServerPremium(accountId);
+      }
+      return;
+    }
     if (!_storeAvailable) return;
     await _iap.restorePurchases();
   }
@@ -1168,9 +1530,10 @@ class PremiumService extends ChangeNotifier {
       // verified, the remembered period is over (like an empty answer).
       // A lone purchase event for the other plan ending is the tail of a
       // plan change and leaves the verified plan running.
-      if (sawRestored ||
-          currentProduct == null ||
-          invalidProducts.contains(currentProduct)) {
+      if (_premiumSource != 'microsoftStore' &&
+          (sawRestored ||
+              currentProduct == null ||
+              invalidProducts.contains(currentProduct))) {
         _invalidatePlayPremium();
         _purchaseError = noValidPurchase;
       }

@@ -21,6 +21,7 @@ import '../../widgets/keep_together_text.dart';
 import '../../widgets/action_beside_or_below.dart';
 import '../../utils/line_break.dart';
 import '../../utils/yearly_plan_value.dart';
+import '../../utils/runtime_platform.dart';
 
 /// プレミアム画面。ユーザー作品そのものを除くUI色はColorSchemeへ集約する。
 class PremiumScreen extends StatefulWidget {
@@ -144,7 +145,9 @@ class _PremiumScreenState extends State<PremiumScreen> {
                   // 解約の道が無かった）。
                   const SizedBox(height: 12),
                   messageText(
-                    l10n.premiumAutoRenewNote,
+                    premium.premiumSource == 'microsoftStore'
+                        ? l10n.premiumAutoRenewNoteMicrosoft
+                        : l10n.premiumAutoRenewNote,
                     style: menuSurfaceThemeData(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 8),
@@ -153,10 +156,16 @@ class _PremiumScreenState extends State<PremiumScreen> {
                     onPressed: () => _openSubscriptionCenter(
                       context,
                       premium.verifiedSubscriptionProductId,
+                      microsoftStore:
+                          premium.premiumSource == 'microsoftStore',
                     ),
                     icon: const Icon(Icons.open_in_new),
                     // 韓国語の語の途中で折らない（「관 / 리」と折れた）。
-                    label: messageText(l10n.premiumManageSubscription),
+                    label: messageText(
+                      premium.premiumSource == 'microsoftStore'
+                          ? l10n.premiumManageSubscriptionMicrosoft
+                          : l10n.premiumManageSubscription,
+                    ),
                   ),
                   // 自動更新が続いている間だけ、この画面から解約
                   // できる。解約済みなら上の利用期限の表示がその
@@ -333,7 +342,9 @@ class _PremiumScreenState extends State<PremiumScreen> {
         ),
         const SizedBox(height: 12),
         messageText(
-          l10n.premiumAutoRenewNote,
+          isWindowsDesktop
+              ? l10n.premiumAutoRenewNoteMicrosoft
+              : l10n.premiumAutoRenewNote,
           key: const Key('premiumAutoRenewNote'),
           style: Theme.of(context).textTheme.bodySmall,
         ),
@@ -423,6 +434,8 @@ class _PremiumScreenState extends State<PremiumScreen> {
     String error,
   ) => switch (error) {
     PremiumService.checkoutStartFailed => l10n.premiumCheckoutStartFailed,
+    PremiumService.checkoutStartFailedMicrosoft =>
+      l10n.premiumCheckoutStartFailedMicrosoft,
     PremiumService.signInRequired => l10n.premiumErrorSignInRequired,
     PremiumService.storeUnavailable => l10n.premiumErrorStoreUnavailable,
     PremiumService.productUnavailable => l10n.premiumErrorProductUnavailable,
@@ -501,12 +514,17 @@ class _PremiumScreenState extends State<PremiumScreen> {
   /// Google Playの定期購入のページ（この商品を開く。分からなければ一覧）。
   Future<void> _openSubscriptionCenter(
     BuildContext context,
-    String? productId,
-  ) async {
+    String? productId, {
+    bool microsoftStore = false,
+  }) async {
     if (_manageOpen) return;
     _manageOpen = true;
     try {
-      await _openSubscriptionCenterOnce(context, productId);
+      await _openSubscriptionCenterOnce(
+        context,
+        productId,
+        microsoftStore: microsoftStore,
+      );
     } finally {
       _manageOpen = false;
     }
@@ -514,16 +532,22 @@ class _PremiumScreenState extends State<PremiumScreen> {
 
   Future<void> _openSubscriptionCenterOnce(
     BuildContext context,
-    String? productId,
-  ) async {
-    final failed = AppLocalizations.of(
-      context,
-    )!.premiumManageSubscriptionFailed;
+    String? productId, {
+    bool microsoftStore = false,
+  }) async {
+    final l10n = AppLocalizations.of(context)!;
+    final failed = microsoftStore
+        ? l10n.premiumManageSubscriptionFailedMicrosoft
+        : l10n.premiumManageSubscriptionFailed;
     final messenger = ScaffoldMessenger.of(context);
-    final url = Uri.https('play.google.com', '/store/account/subscriptions', {
-      'sku': ?productId,
-      'package': 'com.niarim.niarim',
-    });
+    // Microsoft Store subscriptions are managed (and cancelled) on the
+    // Microsoft account services page; there is no in-app cancel API.
+    final url = microsoftStore
+        ? Uri.https('account.microsoft.com', '/services')
+        : Uri.https('play.google.com', '/store/account/subscriptions', {
+            'sku': ?productId,
+            'package': 'com.niarim.niarim',
+          });
     var opened = false;
     try {
       opened = await launchUrl(url, mode: LaunchMode.externalApplication);

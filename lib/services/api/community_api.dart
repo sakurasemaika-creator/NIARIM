@@ -315,6 +315,30 @@ class CommunityApi {
     body: {'productId': productId, 'purchaseToken': purchaseToken},
   );
 
+  /// The account's unified subscription premium, whichever store
+  /// (Google Play / Microsoft Store) sold it.
+  Future<Map<String, dynamic>> myPremium() =>
+      _client.getJson('/me/premium', authenticated: true);
+
+  /// Microsoft Store (Windows) purchase preflight: enabled only when
+  /// the backend can verify collections with Microsoft.
+  Future<Map<String, dynamic>> msStoreAvailability() =>
+      _client.getJson('/me/premium/msstore/availability', authenticated: true);
+
+  /// Collections ID key ticket for StoreContext on Windows.
+  Future<Map<String, dynamic>> msStoreCollectionsTicket() =>
+      _client.postJson('/me/premium/msstore/ticket', authenticated: true);
+
+  /// The Microsoft Store ID key is sent only to the authenticated
+  /// backend, which verifies it with Microsoft's collection API.
+  Future<Map<String, dynamic>> verifyMyMsStoreSubscription({
+    required String storeIdKey,
+  }) => _client.postJson(
+    '/me/premium/msstore/verify',
+    authenticated: true,
+    body: {'storeIdKey': storeIdKey},
+  );
+
   /// Read-only server journal. Its opaque cursor remains account-scoped.
   Future<Map<String, dynamic>> myCoinHistory({
     String? cursor,

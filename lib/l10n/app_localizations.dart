@@ -2313,6 +2313,18 @@ abstract class AppLocalizations {
   /// **'Google Playの定期購入のページを開けませんでした。'**
   String get premiumManageSubscriptionFailed;
 
+  /// Microsoft Store (Windows) counterpart.
+  String get premiumCheckoutStartFailedMicrosoft;
+
+  /// Microsoft Store (Windows) counterpart.
+  String get premiumManageSubscriptionMicrosoft;
+
+  /// Microsoft Store (Windows) counterpart.
+  String get premiumManageSubscriptionFailedMicrosoft;
+
+  /// Microsoft Store (Windows) counterpart.
+  String get premiumAutoRenewNoteMicrosoft;
+
   /// No description provided for @premiumCancelSubscription.
   ///
   /// In ja, this message translates to:

@@ -1240,6 +1240,18 @@ class AppLocalizationsJa extends AppLocalizations {
       'Google Playの定期購入のページを開けませんでした。';
 
   @override
+  String get premiumCheckoutStartFailedMicrosoft => 'Microsoft Storeの購入画面を開けませんでした。もう一度プランを選んでください。';
+
+  @override
+  String get premiumManageSubscriptionMicrosoft => 'Microsoftアカウントで定期購入を管理';
+
+  @override
+  String get premiumManageSubscriptionFailedMicrosoft => 'Microsoftアカウントの定期購入のページを開けませんでした。';
+
+  @override
+  String get premiumAutoRenewNoteMicrosoft => '月額・年額プランは、解約しない限り自動で更新されます。解約はMicrosoftアカウントの「サービスとサブスクリプション」からいつでもできます。';
+
+  @override
   String get premiumCancelSubscription => '定期購入を解約';
 
   @override
