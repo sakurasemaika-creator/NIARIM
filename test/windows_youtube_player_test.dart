@@ -1,7 +1,9 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/screens/community/widgets/community_youtube_player_windows.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   group('parseWindowsYoutubeMessage', () {
     test('ready', () {
       final parsed = parseWindowsYoutubeMessage('{"type":"ready"}');
@@ -51,6 +53,94 @@ void main() {
       expect(isValidWindowsYoutubeVideoId('dQw4w9WgXcQQ'), isFalse);
       expect(isValidWindowsYoutubeVideoId(''), isFalse);
       expect(isValidWindowsYoutubeVideoId('dQw4w9WgXc/'), isFalse);
+    });
+  });
+
+  group('canRunWebView2Bootstrapper', () {
+    test('only an existing, signature-verified bootstrapper may run', () {
+      expect(
+        canRunWebView2Bootstrapper(
+          bootstrapperExists: true,
+          signatureValid: true,
+        ),
+        isTrue,
+      );
+      expect(
+        canRunWebView2Bootstrapper(
+          bootstrapperExists: true,
+          signatureValid: false,
+        ),
+        isFalse,
+      );
+      expect(
+        canRunWebView2Bootstrapper(
+          bootstrapperExists: false,
+          signatureValid: true,
+        ),
+        isFalse,
+      );
+      expect(
+        canRunWebView2Bootstrapper(
+          bootstrapperExists: false,
+          signatureValid: false,
+        ),
+        isFalse,
+      );
+    });
+  });
+
+  group('verifyWebView2BootstrapperSignature', () {
+    const channel = MethodChannel('test/authenticode');
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+    });
+
+    test('passes the path and accepts only a true answer', () async {
+      Object? seenArguments;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            expect(call.method, 'verifyMicrosoftSignature');
+            seenArguments = call.arguments;
+            return true;
+          });
+      expect(
+        await verifyWebView2BootstrapperSignature(
+          r'C:\app\MicrosoftEdgeWebview2Setup.exe',
+          channel: channel,
+        ),
+        isTrue,
+      );
+      expect(seenArguments, {'path': r'C:\app\MicrosoftEdgeWebview2Setup.exe'});
+    });
+
+    test('fails closed on false, null, and channel errors', () async {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async => false);
+      expect(
+        await verifyWebView2BootstrapperSignature('x', channel: channel),
+        isFalse,
+      );
+      messenger.setMockMethodCallHandler(channel, (call) async => null);
+      expect(
+        await verifyWebView2BootstrapperSignature('x', channel: channel),
+        isFalse,
+      );
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        throw PlatformException(code: 'verify_failed');
+      });
+      expect(
+        await verifyWebView2BootstrapperSignature('x', channel: channel),
+        isFalse,
+      );
+      // No handler at all (non-Windows / older runner): also false.
+      messenger.setMockMethodCallHandler(channel, null);
+      expect(
+        await verifyWebView2BootstrapperSignature('x', channel: channel),
+        isFalse,
+      );
     });
   });
 

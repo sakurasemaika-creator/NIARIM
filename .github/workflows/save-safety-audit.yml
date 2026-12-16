@@ -131,8 +131,8 @@ jobs:
         test/community_search_tabs_test.dart
         test/community_tag_limit_ui_test.dart
     steps:
-      - uses: actions/checkout@v6
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: "3.47.2"
           channel: stable
@@ -149,7 +149,7 @@ jobs:
           mkdir -p artifacts/community-contract
           dart format $COMMUNITY_TESTS
           git diff --binary -- $COMMUNITY_TESTS > artifacts/community-contract/canonical.patch
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: community-contract-${{ github.sha }}
@@ -171,8 +171,8 @@ jobs:
         test/generated_filter_redo_test.dart
         test/helpers/pump_real_async.dart
     steps:
-      - uses: actions/checkout@v6
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: "3.47.2"
           channel: stable
@@ -204,7 +204,7 @@ jobs:
           dart format $AUTO_LINEART_SOURCES
           git add -N test/generated_filter_redo_test.dart
           git diff --binary -- $AUTO_LINEART_SOURCES > artifacts/auto-lineart/canonical.patch
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: auto-lineart-regressions-${{ github.sha }}
@@ -236,8 +236,8 @@ jobs:
         test/direct_service_coverage_batch08_test.dart
         test/export_transparent_frame_test.dart
     steps:
-      - uses: actions/checkout@v6
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: "3.47.2"
           channel: stable
@@ -259,7 +259,7 @@ jobs:
         run: |
           set -o pipefail
           flutter test --no-pub --reporter expanded test/direct_service_coverage_batch08_test.dart --plain-name 'StorageInfoService direct coverage' 2>&1 | tee artifacts/storage-cache/direct-storage.log
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: storage-cache-regressions-${{ github.sha }}
@@ -270,8 +270,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v6
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: "3.47.2"
           channel: stable
@@ -288,7 +288,7 @@ jobs:
           mkdir -p artifacts/save-safety
           set -o pipefail
           flutter test --no-pub --reporter expanded test/storage_cache_isolation_test.dart test/storage_info_service_test.dart test/project_save_safety_test.dart test/project_folder_persistence_test.dart test/project_folder_transaction_test.dart test/project_folder_edit_ui_test.dart test/shared_empty_folder_widget_test.dart test/home_library_sort_layout_test.dart test/project_trash_persistence_test.dart test/project_trash_recovery_test.dart test/project_trash_dialog_test.dart test/project_favorite_delete_guard_test.dart test/home_selection_toolbar_layout_test.dart test/home_favorites_responsive_test.dart test/tile_manager_test.dart test/save_slot_overwrite_test.dart test/save_slot_confirmation_dialog_test.dart test/save_slot_action_buttons_test.dart test/save_tree_lazy_list_test.dart 2>&1 | tee artifacts/save-safety/green.log
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: save-safety-regressions-${{ github.sha }}
@@ -299,8 +299,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v6
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: "3.47.2"
           channel: stable
@@ -327,7 +327,7 @@ jobs:
           git checkout -- lib test tool
       - name: Upload format diagnostics immediately
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: global-format-diagnostics-${{ github.sha }}
           path: |
@@ -354,7 +354,7 @@ jobs:
           flutter analyze --no-pub 2>&1 | tee artifacts/save-safety/analyze.log
       - name: Upload full analyzer diagnostics immediately
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: full-analyzer-diagnostics-${{ github.sha }}
           path: artifacts/save-safety/analyze.log
@@ -374,7 +374,7 @@ jobs:
           dart format lib test tool
           git add -N test/generated_filter_redo_test.dart
           git diff --binary -- lib test tool > artifacts/save-safety/canonical.patch
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: save-safety-full-gates-${{ github.sha }}
@@ -393,8 +393,8 @@ jobs:
         test/canvas_angle_boundary_visual_audit_test.dart
         test/custom_automation_draft_reorder_test.dart
     steps:
-      - uses: actions/checkout@v6
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: "3.47.2"
           channel: stable
@@ -427,7 +427,7 @@ jobs:
                       print(data[offset:offset + 76])
                   print('AUDIT_IMAGE_END')
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: audit-gate-repairs-${{ github.sha }}
@@ -440,8 +440,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
       - name: Format checkpoint documents with the repository formatter
@@ -454,7 +454,7 @@ jobs:
           npx --yes prettier@3.8.1 --write .github/workflows/save-safety-audit.yml
           git diff --binary > artifacts/save-safety-format/format.patch
           git diff --exit-code
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: save-safety-format-${{ github.sha }}

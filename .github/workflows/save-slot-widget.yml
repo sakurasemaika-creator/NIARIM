@@ -26,12 +26,12 @@ jobs:
 
     steps:
       - name: リポジトリ取得
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: dev_branch
 
       - name: Flutter セットアップ
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
           cache: true
@@ -50,7 +50,7 @@ jobs:
 
       - name: 目視監査用キャプチャを保存
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: save-slot-visual-audit-${{ github.sha }}
           path: build/save-slot-visual-audit/*.png

@@ -7,6 +7,7 @@ project(runner LANGUAGES CXX)
 #
 # Any new source files that you add to the application should be added here.
 add_executable(${BINARY_NAME} WIN32
+  "authenticode_channels.cpp"
   "flutter_window.cpp"
   "main.cpp"
   "media_channels.cpp"
@@ -54,6 +55,9 @@ target_link_libraries(${BINARY_NAME} PRIVATE
 # Windows.Services.Store (Microsoft Store subscription purchase) via
 # C++/WinRT projection headers from the Windows SDK.
 target_link_libraries(${BINARY_NAME} PRIVATE "windowsapp.lib")
+# Authenticode verification of the bundled WebView2 bootstrapper
+# before it is executed (WinVerifyTrust + signer certificate checks).
+target_link_libraries(${BINARY_NAME} PRIVATE "wintrust.lib" "crypt32.lib")
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 
 # Run the Flutter tool portions of the build. This must not be removed.

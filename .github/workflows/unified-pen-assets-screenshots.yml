@@ -21,8 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 22
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
       - run: flutter pub get
@@ -30,7 +30,7 @@ jobs:
         run: flutter test test/visual/unified_pen_and_color_capture_test.dart --reporter expanded
       - name: Retain shots even if later assertions fail
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: unified-brush-tone-stamp-and-sp-color
           path: build/unified-pen-assets-screens/*.png

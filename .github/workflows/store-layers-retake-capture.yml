@@ -21,12 +21,12 @@ jobs:
         lang: [ja, en, es, fr, ko, zh, zh_Hant]
     steps:
       - name: Get current NIARIM source
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: dev_branch
 
       - name: Install Flutter stable
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
           cache: true
@@ -81,7 +81,7 @@ jobs:
 
       - name: Upload the composed layers screenshot
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: store-layers-retake-${{ matrix.set }}-${{ matrix.lang }}
           path: build/store-out/

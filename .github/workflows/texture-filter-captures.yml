@@ -35,11 +35,11 @@ jobs:
       contents: read
     steps:
       - name: Checkout dev_branch
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: dev_branch
       - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: '3.47.2'
           channel: stable
@@ -62,7 +62,7 @@ jobs:
           done
       - name: Upload texture filter captures
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: texture-filter-captures
           path: build/texture-filter-captures/**/*.png

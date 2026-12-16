@@ -29,8 +29,8 @@ jobs:
     env:
       FLUTTER_SUPPRESS_ANALYTICS: 'true'
     steps:
-      - uses: actions/checkout@v6
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: '3.47.2'
           channel: stable
@@ -42,7 +42,7 @@ jobs:
           mkdir -p artifacts/startup
           set -o pipefail
           flutter test --no-pub --reporter expanded test/startup_settings_recovery_test.dart 2>&1 | tee artifacts/startup/reproduction.log
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: startup-contracts-${{ github.sha }}

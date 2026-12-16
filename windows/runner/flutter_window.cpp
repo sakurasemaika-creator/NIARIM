@@ -2,6 +2,7 @@
 
 #include <optional>
 
+#include "authenticode_channels.h"
 #include "flutter/generated_plugin_registrant.h"
 #include "media_channels.h"
 #include "store_channels.h"
@@ -33,6 +34,9 @@ bool FlutterWindow::OnCreate() {
   // Microsoft Store subscription purchase and collections ID for
   // server-side premium verification.
   RegisterStoreChannels(flutter_controller_->engine(), GetHandle());
+  // Authenticode verification for the bundled WebView2 bootstrapper;
+  // Dart must get a true answer here before executing it.
+  RegisterAuthenticodeChannels(flutter_controller_->engine());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() { this->Show(); });

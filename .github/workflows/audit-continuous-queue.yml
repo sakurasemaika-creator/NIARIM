@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: dev_branch
           fetch-depth: 0
@@ -33,7 +33,7 @@ jobs:
           ISSUE_NUMBER: '3'
           BRANCH: dev_branch
         run: python3 audit-dashboard/update_dashboard.py
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
           cache: true
@@ -65,7 +65,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: dev_branch
       - name: ダッシュボードを現在工程へ更新
@@ -75,14 +75,14 @@ jobs:
           ISSUE_NUMBER: '3'
           BRANCH: dev_branch
         run: python3 audit-dashboard/update_dashboard.py
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
           cache: true
       - run: flutter pub get
       - run: flutter test test/strict_visual_evidence_audit_test.dart --reporter expanded
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: queue-01-strict-visual
           path: build/strict-visual-evidence
@@ -95,7 +95,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: dev_branch
       - name: ダッシュボードを現在工程へ更新
@@ -105,7 +105,7 @@ jobs:
           ISSUE_NUMBER: '3'
           BRANCH: dev_branch
         run: python3 audit-dashboard/update_dashboard.py
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
           cache: true
@@ -121,7 +121,7 @@ jobs:
             timeout 300s flutter test "$t" --reporter expanded 2>&1 | tee "build/audit-logs/batch${n}.log"
           done
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: queue-02-real-operation
           path: |
@@ -136,7 +136,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: dev_branch
       - name: ダッシュボードを現在工程へ更新
@@ -146,14 +146,14 @@ jobs:
           ISSUE_NUMBER: '3'
           BRANCH: dev_branch
         run: python3 audit-dashboard/update_dashboard.py
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
           cache: true
       - run: flutter pub get
       - run: flutter test test/canvas_panel_screenshot_audit_test.dart --reporter expanded
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: queue-03-canvas-panels
           path: build/**/*.png
@@ -166,7 +166,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: dev_branch
       - name: ダッシュボードを現在工程へ更新
@@ -176,7 +176,7 @@ jobs:
           ISSUE_NUMBER: '3'
           BRANCH: dev_branch
         run: python3 audit-dashboard/update_dashboard.py
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
           cache: true
@@ -184,7 +184,7 @@ jobs:
       - run: flutter test test/all_routes_screenshot_audit_test.dart --reporter expanded
       - run: flutter test test/visual_reaudit_filters_test.dart --reporter expanded
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: queue-04-routes-filters
           path: build/**/*.png
@@ -197,7 +197,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: dev_branch
       - name: ダッシュボードを現在工程へ更新
@@ -207,14 +207,14 @@ jobs:
           ISSUE_NUMBER: '3'
           BRANCH: dev_branch
         run: python3 audit-dashboard/update_dashboard.py
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
           cache: true
       - run: flutter pub get
       - run: flutter test --coverage --reporter compact
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: queue-05-coverage
           path: coverage/lcov.info
@@ -227,7 +227,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: dev_branch
       - name: ダッシュボードを現在工程へ更新
@@ -237,7 +237,7 @@ jobs:
           ISSUE_NUMBER: '3'
           BRANCH: dev_branch
         run: python3 audit-dashboard/update_dashboard.py
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
           cache: true
@@ -251,7 +251,7 @@ jobs:
     needs: final_regression
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: dev_branch
       - name: ダッシュボードを現在工程へ更新

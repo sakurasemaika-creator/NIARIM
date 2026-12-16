@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_windows/webview_windows.dart';
@@ -20,6 +21,8 @@ import 'community_youtube_player.dart' show CommunityPlayerHandle;
 /// WebView2ランタイムが無い環境では、同梱したMicrosoft公式の
 /// Evergreen Bootstrapper（MicrosoftEdgeWebview2Setup.exe、exeの隣に
 /// 配置）でランタイムを入れてから、そのまま再生を再開する。
+/// 実行前に必ずAuthenticode署名（Microsoft Corporation署名）を
+/// ネイティブ側で検証し、検証できないファイルは決して実行しない。
 /// 「YouTubeでみる」は予備として小さく残す。
 class WindowsYoutubePlayer extends StatefulWidget {
   const WindowsYoutubePlayer({
@@ -159,6 +162,33 @@ bool isValidWindowsYoutubeVideoId(String videoId) =>
   }
 }
 
+/// ブートストラッパーを実行してよいかの判定。ファイルが存在し、かつ
+/// Authenticode署名の検証（Microsoft Corporation署名）が通った場合
+/// だけ実行を許す。検証結果が得られない場合はfalse側に倒す。
+bool canRunWebView2Bootstrapper({
+  required bool bootstrapperExists,
+  required bool signatureValid,
+}) => bootstrapperExists && signatureValid;
+
+/// ネイティブ側（windows/runner/authenticode_channels.cpp）の
+/// WinVerifyTrust＋署名者確認で、ブートストラッパーの署名を検証する。
+/// チャネルが無い・例外・true以外はすべて検証失敗として扱う
+/// （fail closed）。テストではチャネルを差し替えられるよう引数で受ける。
+Future<bool> verifyWebView2BootstrapperSignature(
+  String path, {
+  MethodChannel channel = const MethodChannel('com.niarim.niarim/authenticode'),
+}) async {
+  try {
+    final result = await channel.invokeMethod<bool>(
+      'verifyMicrosoftSignature',
+      <String, String>{'path': path},
+    );
+    return result == true;
+  } catch (_) {
+    return false;
+  }
+}
+
 class _WindowsYoutubePlayerState extends State<WindowsYoutubePlayer> {
   WebviewController? _controller;
   StreamSubscription<dynamic>? _messages;
@@ -215,11 +245,21 @@ class _WindowsYoutubePlayerState extends State<WindowsYoutubePlayer> {
     try {
       final version = await WebviewController.getWebViewVersion();
       if (version == null) {
-        // WebView2ランタイムが無い。同梱ブートストラッパーがあれば
-        // インストール案内を出し、無ければ従来どおり失敗表示にする。
+        // WebView2ランタイムが無い。同梱ブートストラッパーが存在し、
+        // Microsoft署名の検証も通る場合だけインストール案内を出す。
+        // 署名が検証できないファイル（差し替え・破損）は実行候補に
+        // せず、従来どおり失敗表示（YouTubeでみる）にする。
+        final bootstrapper = _bootstrapperFile();
+        final exists = bootstrapper.existsSync();
+        final signatureValid =
+            exists &&
+            await verifyWebView2BootstrapperSignature(bootstrapper.path);
         if (mounted) {
           setState(() {
-            if (_bootstrapperFile().existsSync()) {
+            if (canRunWebView2Bootstrapper(
+              bootstrapperExists: exists,
+              signatureValid: signatureValid,
+            )) {
               _runtimeMissing = true;
             } else {
               _failed = true;
@@ -234,8 +274,9 @@ class _WindowsYoutubePlayerState extends State<WindowsYoutubePlayer> {
         '${supportDir.path}${Platform.pathSeparator}youtube_player',
       );
       await playerDir.create(recursive: true);
-      await File('${playerDir.path}${Platform.pathSeparator}index.html')
-          .writeAsString(windowsYoutubePlayerHtml);
+      await File(
+        '${playerDir.path}${Platform.pathSeparator}index.html',
+      ).writeAsString(windowsYoutubePlayerHtml);
 
       final controller = WebviewController();
       _controller = controller;
@@ -397,7 +438,19 @@ class _WindowsYoutubePlayerState extends State<WindowsYoutubePlayer> {
     });
     var installed = false;
     try {
-      final result = await Process.run(_bootstrapperFile().path, const [
+      // 実行の直前にもう一度署名を検証する（案内表示から実行までの
+      // 間にファイルが差し替えられていても実行しない）。
+      final bootstrapper = _bootstrapperFile();
+      final signatureValid = await verifyWebView2BootstrapperSignature(
+        bootstrapper.path,
+      );
+      if (!canRunWebView2Bootstrapper(
+        bootstrapperExists: bootstrapper.existsSync(),
+        signatureValid: signatureValid,
+      )) {
+        throw StateError('WebView2 bootstrapper signature not verified');
+      }
+      final result = await Process.run(bootstrapper.path, const [
         '/silent',
         '/install',
       ]).timeout(const Duration(minutes: 10));
