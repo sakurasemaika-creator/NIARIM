@@ -10,6 +10,8 @@
 # - gitleaks: push / PR の差分コミットに秘密情報が混入していないか検査。
 #   全履歴の監査は非公開化前に別途実施する前提で、ここでは差分のみ。
 #   個人アカウント所有リポジトリのため GITLEAKS_LICENSE は不要。
+# - Semgrep: ローカルルール(.semgrep/security.yml)でDart/TSを週次・手動で
+#   非ブロッキング検査。誤検知率を見てからゲート化を判断する。
 # - OSV-Scanner: 依存関係（pubspec.lock / backend/package-lock.json 等）の
 #   既知脆弱性を週次で全件検査。コードが変わらなくても新規公表された
 #   脆弱性を拾うため schedule 実行にする。脆弱性があれば失敗する。
@@ -92,3 +94,24 @@ jobs:
           scan-args: |-
             --recursive
             ./
+
+  semgrep:
+    name: Semgrep (weekly, non-blocking)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Findings must not stop CI while the local rule set is being tuned.
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Semgrep (pinned)
+        run: python3 -m pip install --disable-pip-version-check "semgrep==1.189.0"
+      - name: Run Semgrep with local rules
+        run: >-
+          semgrep scan --config .semgrep/security.yml --metrics=off
+          --error --exclude node_modules --exclude build
+          lib backend/src

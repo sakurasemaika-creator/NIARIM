@@ -12,6 +12,13 @@ import 'config/ported_code_licenses.dart';
 import 'utils/app_error_reporter.dart';
 
 void main() async {
+  // Release builds must not write diagnostic logs (error objects can carry
+  // URLs, ids or other details) to the device log. debugPrint is not
+  // stripped automatically in release mode, so silence it before any
+  // other initialization runs. Debug/profile builds keep their logs.
+  if (kReleaseMode) {
+    debugPrint = (String? message, {int? wrapWidth}) {};
+  }
   WidgetsFlutterBinding.ensureInitialized();
 
   // 画面が真っ白になる（＝リリースビルドの既定ErrorWidgetが文字の無い

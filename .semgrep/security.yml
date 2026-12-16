@@ -1,0 +1,70 @@
+# NIARIM-local Semgrep rules (high-confidence only).
+#
+# Run non-blocking from .github/workflows/security-scan.yml (weekly +
+# manual). Findings are a review queue, not a CI gate, until the false
+# positive rate is known. Rules are kept local and pinned instead of
+# pulling a remote registry config, so the scan is reproducible and
+# works without a Semgrep account (--metrics=off in CI).
+rules:
+  - id: niarim-dart-bad-certificate-callback
+    languages: [dart]
+    severity: ERROR
+    message: >-
+      badCertificateCallback must never accept invalid certificates.
+      Remove the override and fix the certificate chain instead.
+    pattern-regex: badCertificateCallback
+    paths:
+      include:
+        - "lib/**/*.dart"
+
+  - id: niarim-dart-insecure-random
+    languages: [dart]
+    severity: WARNING
+    message: >-
+      Random() is not cryptographically secure. Use Random.secure()
+      for tokens, ids, nonces, or anything security-relevant.
+    patterns:
+      - pattern: Random()
+    paths:
+      include:
+        - "lib/**/*.dart"
+      # Drawing/filter engines use Random() for scatter and texture,
+      # where determinism matters and secrecy does not.
+      exclude:
+        - "lib/engine/**/*.dart"
+        - "lib/widgets/**/*.dart"
+        - "lib/screens/**/*.dart"
+
+  - id: niarim-dart-cleartext-http-url
+    languages: [dart]
+    severity: WARNING
+    message: >-
+      Cleartext http:// URL in app code. Use https:// (loopback
+      OAuth redirects are the only expected exception; review and
+      suppress with a nosemgrep comment naming the reason).
+    pattern-regex: '"http://(?!127\.0\.0\.1|localhost|\[::1\]|www\.w3\.org/)'
+    paths:
+      include:
+        - "lib/**/*.dart"
+
+  - id: niarim-js-eval
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: eval() / new Function() on dynamic input is code injection.
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+    paths:
+      include:
+        - "backend/src/**/*.ts"
+
+  - id: niarim-js-child-process-exec
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      Shell execution in backend code. The API must never spawn a
+      shell; use a library call with structured arguments instead.
+    pattern-regex: 'child_process|execSync|execFile|spawnSync'
+    paths:
+      include:
+        - "backend/src/**/*.ts"

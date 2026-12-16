@@ -80,12 +80,30 @@ def main() -> int:
     for permission in sorted(required_permissions - permissions):
         errors.append(f"expected merged permission is missing: {permission}")
 
+    # Permissions NIARIM never uses. A plugin/SDK update must not silently
+    # add one to the merged manifest: location (above all), biometric
+    # prompts (removed in the app manifest; session storage is Keystore
+    # only), microphone/camera/contacts, and broad storage access
+    # (imports go through the photo picker / SAF / MediaStore instead).
     forbidden_permissions = {
         "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA",
+        "android.permission.READ_CONTACTS",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.MANAGE_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_MEDIA_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.REQUEST_INSTALL_PACKAGES",
     }
     for permission in sorted(forbidden_permissions & permissions):
-        errors.append(f"unexpected location permission: {permission}")
+        errors.append(f"unexpected forbidden permission: {permission}")
 
     application = root.find("application")
     if application is None:

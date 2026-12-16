@@ -177,13 +177,16 @@ async function touchLastUsed(settings: StoredBotSettings, hash: string): Promise
  * → 401 UNAUTHORIZED.
  */
 export async function authenticateTriageBot(event: APIGatewayProxyEventV2): Promise<void> {
+  // Reject a missing/malformed credential before touching the database:
+  // an unauthenticated flood must not cost a settings read per request,
+  // and a database hiccup must not turn a plain 401 into a 500.
+  const match = /^Bearer\s+(\S+)\s*$/i.exec(headerValue(event, "authorization") ?? "");
+  const token = match?.[1];
+  if (!token || token.length > MAX_TOKEN_CHARS) unauthorized();
   const settings = await cachedBotSettings();
   if (!settings.tokenHash) {
     forbidden("判定用のトークンが設定されていません", "TRIAGE_BOT_DISABLED");
   }
-  const match = /^Bearer\s+(\S+)\s*$/i.exec(headerValue(event, "authorization") ?? "");
-  const token = match?.[1];
-  if (!token || token.length > MAX_TOKEN_CHARS) unauthorized();
   const hash = hashTriageBotToken(token);
   if (!sameHash(hash, settings.tokenHash)) unauthorized();
   await touchLastUsed(settings, hash);
