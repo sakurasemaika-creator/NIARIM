@@ -2,9 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TransactionCanceledException } from "@aws-sdk/client-dynamodb";
 import { GetCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 
-const { send, tokenPayload } = vi.hoisted(() => ({
+const { send, tokenPayload, verifyIdToken } = vi.hoisted(() => ({
   send: vi.fn(),
   tokenPayload: { sub: "google-sub", iat: 1500 } as Record<string, unknown>,
+  verifyIdToken: vi.fn(),
 }));
 vi.mock("../src/lib/dynamo", async (original) => ({
   ...(await original<typeof import("../src/lib/dynamo")>()),
@@ -12,7 +13,8 @@ vi.mock("../src/lib/dynamo", async (original) => ({
 }));
 vi.mock("google-auth-library", () => ({
   OAuth2Client: class {
-    async verifyIdToken() {
+    async verifyIdToken(options: unknown) {
+      verifyIdToken(options);
       return { getPayload: () => tokenPayload };
     }
   },
@@ -26,9 +28,11 @@ const conflict = () =>
 
 beforeEach(() => {
   send.mockReset();
+  verifyIdToken.mockReset();
   for (const key of Object.keys(tokenPayload)) delete tokenPayload[key];
   Object.assign(tokenPayload, { sub: "google-sub", iat: 1500 });
   process.env.GOOGLE_CLIENT_ID = "test-client";
+  delete process.env.GOOGLE_DESKTOP_CLIENT_ID;
   process.env.TABLE_NAME = "test-table";
 });
 
@@ -163,5 +167,27 @@ describe("contact email for moderation notices", () => {
       .mockResolvedValueOnce({ Item: { ...user, contactEmail: "author@example.com" } });
     await authenticate("Bearer token");
     expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it("verifies against the web client audience only by default", async () => {
+    send.mockResolvedValueOnce({ Item: lookup }).mockResolvedValueOnce({ Item: user });
+    await authenticate("Bearer token");
+    expect(verifyIdToken).toHaveBeenCalledWith({
+      idToken: "token",
+      audience: "test-client",
+    });
+  });
+
+  it("also accepts the desktop client audience when configured", async () => {
+    // Windows版（デスクトップOAuth）のIDトークン用。同じGoogle Cloud
+    // プロジェクトのデスクトップ用クライアントIDが設定されている
+    // 環境でのみ、追加のaudienceを受け付ける。
+    process.env.GOOGLE_DESKTOP_CLIENT_ID = "test-desktop-client";
+    send.mockResolvedValueOnce({ Item: lookup }).mockResolvedValueOnce({ Item: user });
+    await authenticate("Bearer token");
+    expect(verifyIdToken).toHaveBeenCalledWith({
+      idToken: "token",
+      audience: ["test-client", "test-desktop-client"],
+    });
   });
 });

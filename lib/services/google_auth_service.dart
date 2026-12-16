@@ -8,6 +8,8 @@ import 'package:google_sign_in_platform_interface/google_sign_in_platform_interf
     as gsi_platform;
 
 import '../utils/app_error_reporter.dart';
+import '../utils/runtime_platform.dart';
+import 'desktop_oauth/desktop_oauth.dart';
 
 /// A NIARIM login session issued by the backend in exchange for a verified
 /// Google ID token (POST /auth/session). The token is opaque; the backend
@@ -167,6 +169,127 @@ class _RestoredGoogleSignInAccount implements GoogleSignInAccount {
       );
 }
 
+/// Where the Windows desktop OAuth credentials are kept between launches.
+/// Injectable for tests; the default is the platform secure storage
+/// (Windows Credential Manager via flutter_secure_storage).
+abstract interface class DesktopCredentialStore {
+  Future<String?> read();
+  Future<void> write(String value);
+  Future<void> clear();
+}
+
+class _SecureDesktopCredentialStore implements DesktopCredentialStore {
+  static const _key = 'niarim_desktop_google_oauth_v1';
+  final _storage = const FlutterSecureStorage();
+
+  @override
+  Future<String?> read() => _storage.read(key: _key);
+
+  @override
+  Future<void> write(String value) => _storage.write(key: _key, value: value);
+
+  @override
+  Future<void> clear() => _storage.delete(key: _key);
+}
+
+/// WindowsデスクトップOAuthで保持する資格情報。リフレッシュトークンと、
+/// 付与済みスコープ、アカウントの表示情報。アクセストークンは保持せず、
+/// 必要なときにリフレッシュトークンから取り直す。
+class _StoredDesktopCredentials {
+  const _StoredDesktopCredentials({
+    required this.accountId,
+    required this.email,
+    required this.displayName,
+    required this.refreshToken,
+    required this.grantedScopes,
+  });
+
+  final String accountId;
+  final String email;
+  final String? displayName;
+  final String refreshToken;
+  final List<String> grantedScopes;
+
+  bool covers(List<String> scopes) => scopes.every(grantedScopes.contains);
+
+  String encode() => jsonEncode({
+    'version': 1,
+    'accountId': accountId,
+    'email': email,
+    'displayName': displayName,
+    'refreshToken': refreshToken,
+    'grantedScopes': grantedScopes,
+  });
+
+  static _StoredDesktopCredentials? tryDecode(String raw) {
+    try {
+      final json = jsonDecode(raw);
+      if (json is! Map<String, dynamic> || json['version'] != 1) return null;
+      final accountId = json['accountId'];
+      final email = json['email'];
+      final displayName = json['displayName'];
+      final refreshToken = json['refreshToken'];
+      final grantedScopes = json['grantedScopes'];
+      if (accountId is! String || accountId.isEmpty) return null;
+      if (email is! String || email.isEmpty) return null;
+      if (displayName is! String?) return null;
+      if (refreshToken is! String || refreshToken.isEmpty) return null;
+      if (grantedScopes is! List ||
+          grantedScopes.any((scope) => scope is! String)) {
+        return null;
+      }
+      return _StoredDesktopCredentials(
+        accountId: accountId,
+        email: email,
+        displayName: displayName,
+        refreshToken: refreshToken,
+        grantedScopes: grantedScopes.cast<String>(),
+      );
+    } on FormatException {
+      return null;
+    }
+  }
+}
+
+/// The signed-in identity on Windows, from the desktop OAuth flow.
+/// [authentication] carries the latest ID token obtained from Google
+/// (null right after a restart, until a refresh mints one);
+/// [authorizationClient] is unusable, as with a restored session —
+/// YouTube tokens go through [GoogleAuthService]'s methods.
+class _DesktopGoogleSignInAccount implements GoogleSignInAccount {
+  const _DesktopGoogleSignInAccount({
+    required this.id,
+    required this.email,
+    required this.displayName,
+    required this.idToken,
+  });
+
+  @override
+  final String id;
+
+  @override
+  final String email;
+
+  @override
+  final String? displayName;
+
+  final String? idToken;
+
+  @override
+  String? get photoUrl => null;
+
+  @override
+  GoogleSignInAuthentication get authentication =>
+      GoogleSignInAuthentication(idToken: idToken);
+
+  @override
+  GoogleSignInAuthorizationClient get authorizationClient =>
+      throw UnsupportedError(
+        'A desktop OAuth account has no Google authorization client; '
+        'use GoogleAuthService YouTube token methods',
+      );
+}
+
 /// NIARIMバックエンド認証とYouTube投稿認可を同じGoogleアカウントへ
 /// ひも付けるサービス。
 ///
@@ -186,16 +309,46 @@ class _RestoredGoogleSignInAccount implements GoogleSignInAccount {
 /// `GOOGLE_CLIENT_ID` と同じWeb OAuth client IDにすること。Androidで
 /// google-services.jsonを使わない構成ではgoogle_sign_inのserverClientId
 /// としても利用する。
+///
+/// Windowsではgoogle_sign_inに実装が無いため、同じGoogle Cloud
+/// プロジェクトのデスクトップ用OAuthクライアントで、ブラウザ経由の
+/// PKCE + ループバックリダイレクトを使う（desktop_oauth/）。
+/// クライアントIDとシークレットは
+/// `--dart-define=NIARIM_GOOGLE_DESKTOP_CLIENT_ID=...` /
+/// `NIARIM_GOOGLE_DESKTOP_CLIENT_SECRET=...` で渡す。デスクトップ
+/// アプリのシークレットは秘匿できない前提で、横取り対策はPKCEと
+/// state照合が担う。IDトークンのaudienceはデスクトップ用クライアント
+/// IDになるため、バックエンドは `GOOGLE_DESKTOP_CLIENT_ID` 環境変数が
+/// 設定されている場合に限りそのaudienceも受け付ける。スコープの
+/// 段階付与（ログイン→投稿→YouTube設定）はAndroid版と同一。
 class GoogleAuthService extends ChangeNotifier {
   GoogleAuthService({
     GoogleSignIn? signIn,
     this._clientId = googleClientId,
     AuthSessionStore? sessionStore,
     RememberedYoutubeTokenProvider? rememberedYoutubeTokenProvider,
+    bool? useDesktopOAuth,
+    DesktopOAuthConfig desktopOAuthConfig = DesktopOAuthConfig.fromEnvironment,
+    DesktopOAuthFlow? desktopOAuthFlow,
+    DesktopCredentialStore? desktopCredentialStore,
   }) : _signIn = signIn ?? GoogleSignIn.instance,
        _sessionStore = sessionStore ?? _SecureAuthSessionStore(),
        _rememberedYoutubeTokenProvider =
-           rememberedYoutubeTokenProvider ?? _platformRememberedYoutubeToken;
+           rememberedYoutubeTokenProvider ?? _platformRememberedYoutubeToken,
+       _useDesktopOAuth = useDesktopOAuth ?? isWindowsDesktop,
+       _desktopOAuthConfig = desktopOAuthConfig,
+       _desktopOAuthFlow =
+           desktopOAuthFlow ?? createDesktopOAuthFlow(desktopOAuthConfig),
+       _desktopCredentialStore =
+           desktopCredentialStore ?? _SecureDesktopCredentialStore();
+
+  /// ログイン時に要求するスコープ。Android版の対話ログインが返す
+  /// IDトークン＋メール＋表示名に相当する分だけ。
+  static const List<String> _desktopSignInScopes = <String>[
+    'openid',
+    'email',
+    'profile',
+  ];
 
   static const String googleClientId = String.fromEnvironment(
     'NIARIM_GOOGLE_CLIENT_ID',
@@ -231,6 +384,14 @@ class GoogleAuthService extends ChangeNotifier {
   final String _clientId;
   final AuthSessionStore _sessionStore;
   final RememberedYoutubeTokenProvider _rememberedYoutubeTokenProvider;
+
+  /// WindowsデスクトップOAuth経路を使うかどうか。既定はWindowsのとき
+  /// だけ真で、Android/iOSでは常に偽（従来経路のまま）。
+  final bool _useDesktopOAuth;
+  final DesktopOAuthConfig _desktopOAuthConfig;
+  final DesktopOAuthFlow? _desktopOAuthFlow;
+  final DesktopCredentialStore _desktopCredentialStore;
+  _StoredDesktopCredentials? _desktopCredentials;
   StreamSubscription<GoogleSignInAuthenticationEvent>? _authSubscription;
 
   /// GoogleSignInごとの`initialize`。SDKは1プロセスにつき1回しか
@@ -294,7 +455,9 @@ class GoogleAuthService extends ChangeNotifier {
   /// The last verified paid rights are kept in the second case only.
   bool get signedOutByUser => _signedOutByUser;
   bool _signedOutByUser = false;
-  bool get isConfigured => _clientId.isNotEmpty;
+  bool get isConfigured => _useDesktopOAuth
+      ? _desktopOAuthConfig.isConfigured && _desktopOAuthFlow != null
+      : _clientId.isNotEmpty;
   bool get isInitialized => _initialized;
   bool get isSignedIn => _account != null;
   bool get authOperationInProgress =>
@@ -347,6 +510,15 @@ class GoogleAuthService extends ChangeNotifier {
     // before anything else reads the identity (premium binding, plaza
     // owner, login bonus). This never shows sign-in UI.
     await _restoreStoredSession();
+    if (_useDesktopOAuth) {
+      // Windows: google_sign_in SDKは初期化しない（実装が無く、
+      // 匿名モードへ落とす対象でもない）。保存済みのデスクトップ
+      // 資格情報があれば、そのアカウントをログイン済みとして復元する。
+      await _restoreDesktopCredentials();
+      if (_disposed) return;
+      _initialized = true;
+      return;
+    }
     await _initializeSdkOnce();
     if (_disposed) return;
     _initialized = true;
@@ -409,6 +581,78 @@ class GoogleAuthService extends ChangeNotifier {
         email: session.email,
         displayName: session.displayName,
       );
+
+  /// Windows: 保存済みのデスクトップ資格情報を復元する。セッションが
+  /// 既に復元されている場合は、そのアカウントと一致するときだけ
+  /// 資格情報を採用する（別アカウントの資格情報でYouTubeトークンを
+  /// 取らないため）。セッションが無い場合は資格情報のアカウントを
+  /// ログイン済みとして扱い、セッション確立はIDトークンの更新から
+  /// 行う（bindSessionExchange）。
+  Future<void> _restoreDesktopCredentials() async {
+    final String? raw;
+    try {
+      raw = await _desktopCredentialStore.read();
+    } on Object catch (error) {
+      debugPrint('Could not read the stored desktop credentials: $error');
+      return;
+    }
+    if (_disposed || raw == null) return;
+    final credentials = _StoredDesktopCredentials.tryDecode(raw);
+    if (credentials == null) {
+      await _clearDesktopCredentials();
+      return;
+    }
+    final session = _session;
+    if (session != null && session.googleAccountId != credentials.accountId) {
+      await _clearDesktopCredentials();
+      return;
+    }
+    _desktopCredentials = credentials;
+    _googleAccount = _DesktopGoogleSignInAccount(
+      id: credentials.accountId,
+      email: credentials.email,
+      displayName: credentials.displayName,
+      idToken: null,
+    );
+    if (session == null) _setIdentity(_googleAccount);
+  }
+
+  Future<void> _storeDesktopCredentials(
+    _StoredDesktopCredentials credentials,
+  ) async {
+    _desktopCredentials = credentials;
+    try {
+      await _queueSessionStoreOp(() async {
+        if (!identical(_desktopCredentials, credentials)) return;
+        await _desktopCredentialStore.write(credentials.encode());
+      });
+    } on Object catch (error) {
+      debugPrint('Could not store the desktop credentials: $error');
+    }
+  }
+
+  /// ローカルのデスクトップ資格情報を消す。[revoke] のときはGoogle側の
+  /// 認可そのものも取り消す（disconnect）。失敗してもローカルの
+  /// ログアウトは成立させる。
+  Future<void> _clearDesktopCredentials({bool revoke = false}) async {
+    final credentials = _desktopCredentials;
+    _desktopCredentials = null;
+    try {
+      await _queueSessionStoreOp(_desktopCredentialStore.clear);
+    } on Object catch (error) {
+      debugPrint('Could not clear the desktop credentials: $error');
+    }
+    final flow = _desktopOAuthFlow;
+    if (revoke && credentials != null && flow != null) {
+      try {
+        await flow
+            .revoke(credentials.refreshToken)
+            .timeout(const Duration(seconds: 15));
+      } on Object catch (error) {
+        debugPrint('Could not revoke the desktop authorization: $error');
+      }
+    }
+  }
 
   Future<void> _initializeSdkOnce() async {
     final pending =
@@ -570,6 +814,7 @@ class GoogleAuthService extends ChangeNotifier {
 
   Future<GoogleSignInAccount> _signInInteractivelyInternal() async {
     _ensureReadyForGoogle();
+    if (_useDesktopOAuth) return _desktopSignInInteractively();
     if (!_signIn.supportsAuthenticate()) {
       throw UnsupportedError('このプラットフォームでは対話Googleログインに未対応です');
     }
@@ -578,6 +823,75 @@ class GoogleAuthService extends ChangeNotifier {
     // Persist the sign-in across restarts. Failure keeps this process
     // signed in with Google ID tokens (see _ensureSession).
     await _ensureSession(force: true);
+    return user;
+  }
+
+  /// Windowsの対話ログイン。システムブラウザでアカウント選択と同意を
+  /// 行い、IDトークンからアカウントを確定して、Android版と同じく
+  /// NIARIMセッションを確立する。明示的に呼ばれたらアカウント選択を
+  /// 出す（アカウント切替）点もAndroid版と同じ。
+  Future<GoogleSignInAccount> _desktopSignInInteractively() async {
+    final flow = _desktopOAuthFlow;
+    if (flow == null) {
+      throw UnsupportedError('このプラットフォームでは対話Googleログインに未対応です');
+    }
+    final tokens = await flow.authorize(
+      scopes: _desktopSignInScopes,
+      // アカウント選択を常に出し、リフレッシュトークンを確実に受け取る。
+      prompt: 'select_account consent',
+    );
+    final user = await _adoptDesktopTokens(
+      tokens,
+      requestedScopes: _desktopSignInScopes,
+    );
+    await _ensureSession(force: true);
+    return user;
+  }
+
+  /// デスクトップOAuthのトークンをアカウントとして採用し、資格情報を
+  /// 保存する。[expectedAccountId] があるとき（YouTubeスコープの
+  /// 段階付与）は、別アカウントで認可されたら採用せず失敗させる。
+  Future<_DesktopGoogleSignInAccount> _adoptDesktopTokens(
+    DesktopOAuthTokens tokens, {
+    required List<String> requestedScopes,
+    String? expectedAccountId,
+  }) async {
+    final idToken = tokens.idToken;
+    if (idToken == null) {
+      throw const DesktopOAuthException('missing_id_token');
+    }
+    final claims = parseDesktopIdTokenClaims(idToken);
+    if (expectedAccountId != null && claims.subject != expectedAccountId) {
+      throw StateError('ログイン中のアカウントとは別のアカウントが認可されました');
+    }
+    final previous = _desktopCredentials;
+    final refreshToken =
+        tokens.refreshToken ??
+        (previous?.accountId == claims.subject ? previous!.refreshToken : null);
+    if (refreshToken == null) {
+      throw const DesktopOAuthException('missing_refresh_token');
+    }
+    final granted = <String>{
+      if (previous?.accountId == claims.subject) ...previous!.grantedScopes,
+      ...requestedScopes,
+      ...tokens.grantedScopes,
+    }.toList();
+    await _storeDesktopCredentials(
+      _StoredDesktopCredentials(
+        accountId: claims.subject,
+        email: claims.email,
+        displayName: claims.displayName,
+        refreshToken: refreshToken,
+        grantedScopes: granted,
+      ),
+    );
+    final user = _DesktopGoogleSignInAccount(
+      id: claims.subject,
+      email: claims.email,
+      displayName: claims.displayName,
+      idToken: idToken,
+    );
+    _setGoogleAccount(user);
     return user;
   }
 
@@ -702,7 +1016,9 @@ class GoogleAuthService extends ChangeNotifier {
     try {
       GoogleSignInAccount? renewed;
       try {
-        renewed = await _signIn.attemptLightweightAuthentication();
+        renewed = _useDesktopOAuth
+            ? await _renewDesktopAccount(user)
+            : await _signIn.attemptLightweightAuthentication();
       } on Object {
         // A failed renewal is handled like an expired session.
       }
@@ -741,6 +1057,51 @@ class GoogleAuthService extends ChangeNotifier {
       renewal.complete(replacement);
       if (!_disposed) notifyListeners();
     }
+  }
+
+  /// Windows: リフレッシュトークンからIDトークンを取り直す。UIは
+  /// 出ない。資格情報が無い・別アカウント・失効済みの場合はnullを
+  /// 返し、呼び出し側の失敗処理（セッションがあれば維持、無ければ
+  /// ログアウト）に任せる。
+  Future<GoogleSignInAccount?> _renewDesktopAccount(
+    GoogleSignInAccount user,
+  ) async {
+    final flow = _desktopOAuthFlow;
+    final credentials = _desktopCredentials;
+    if (flow == null ||
+        credentials == null ||
+        credentials.accountId != user.id) {
+      return null;
+    }
+    final DesktopOAuthTokens tokens;
+    try {
+      tokens = await flow.refresh(credentials.refreshToken);
+    } on DesktopOAuthException catch (error) {
+      if (error.isInvalidGrant) await _clearDesktopCredentials();
+      return null;
+    }
+    final idToken = tokens.idToken;
+    if (idToken == null) return null;
+    final claims = parseDesktopIdTokenClaims(idToken);
+    if (claims.subject != user.id) return null;
+    if (tokens.refreshToken != null &&
+        tokens.refreshToken != credentials.refreshToken) {
+      await _storeDesktopCredentials(
+        _StoredDesktopCredentials(
+          accountId: credentials.accountId,
+          email: claims.email,
+          displayName: claims.displayName ?? credentials.displayName,
+          refreshToken: tokens.refreshToken!,
+          grantedScopes: credentials.grantedScopes,
+        ),
+      );
+    }
+    return _DesktopGoogleSignInAccount(
+      id: claims.subject,
+      email: claims.email,
+      displayName: claims.displayName ?? credentials.displayName,
+      idToken: idToken,
+    );
   }
 
   /// 動画の投稿と、登録時のチャンネル・動画の所有確認に使う。
@@ -819,6 +1180,12 @@ class GoogleAuthService extends ChangeNotifier {
     required bool promptIfNecessary,
   }) => _runExclusive(() async {
     _ensureReadyForGoogle();
+    if (_useDesktopOAuth) {
+      return _desktopYoutubeAccessToken(
+        scopes,
+        promptIfNecessary: promptIfNecessary,
+      );
+    }
     var user = _googleAccount;
     if (user == null) {
       final identity = _account;
@@ -852,6 +1219,68 @@ class GoogleAuthService extends ChangeNotifier {
     return _account?.id == user.id ? authorization?.accessToken : null;
   });
 
+  /// WindowsのYouTubeトークン取得。付与済みスコープの範囲内なら
+  /// リフレッシュトークンからUIなしで取り、足りないスコープは
+  /// ユーザー操作のときにだけブラウザで段階付与する（Android版と
+  /// 同じタイミング）。認可はログイン中のアカウントに寄せ、別
+  /// アカウントで認可されたら採用しない。
+  Future<String?> _desktopYoutubeAccessToken(
+    List<String> scopes, {
+    required bool promptIfNecessary,
+  }) async {
+    final flow = _desktopOAuthFlow;
+    if (flow == null) {
+      throw UnsupportedError('このプラットフォームではGoogleログインに未対応です');
+    }
+    var identity = _account;
+    if (identity == null) {
+      if (!promptIfNecessary) return null;
+      identity = await _desktopSignInInteractively();
+    }
+    final credentials = _desktopCredentials;
+    if (credentials != null &&
+        credentials.accountId == identity.id &&
+        credentials.covers(scopes)) {
+      try {
+        final tokens = await flow.refresh(credentials.refreshToken);
+        if (tokens.refreshToken != null &&
+            tokens.refreshToken != credentials.refreshToken) {
+          await _storeDesktopCredentials(
+            _StoredDesktopCredentials(
+              accountId: credentials.accountId,
+              email: credentials.email,
+              displayName: credentials.displayName,
+              refreshToken: tokens.refreshToken!,
+              grantedScopes: credentials.grantedScopes,
+            ),
+          );
+        }
+        return _account?.id == identity.id ? tokens.accessToken : null;
+      } on DesktopOAuthException catch (error) {
+        if (!error.isInvalidGrant) rethrow;
+        // 認可が取り消されている。資格情報を捨て、下の段階付与へ進む
+        // （promptIfNecessaryが偽ならUIを出さずにnullを返す）。
+        await _clearDesktopCredentials();
+        if (!promptIfNecessary) return null;
+      }
+    } else if (!promptIfNecessary) {
+      return null;
+    }
+    final requestedScopes = <String>[..._desktopSignInScopes, ...scopes];
+    final tokens = await flow.authorize(
+      scopes: requestedScopes,
+      loginHint: identity.email,
+      prompt: 'consent',
+      includeGrantedScopes: true,
+    );
+    await _adoptDesktopTokens(
+      tokens,
+      requestedScopes: requestedScopes,
+      expectedAccountId: identity.id,
+    );
+    return _account?.id == identity.id ? tokens.accessToken : null;
+  }
+
   static Future<String?> _platformRememberedYoutubeToken(
     List<String> scopes, {
     required String accountId,
@@ -882,10 +1311,15 @@ class GoogleAuthService extends ChangeNotifier {
     _signedOutByUser = true;
     _setIdentity(null);
     await _clearStoredSession(revokeToken: sessionToken);
+    // Windows: ローカルの資格情報も消し、次回は別アカウントで
+    // ログインできるようにする。Google側の認可は取り消さない
+    // （Android版のsignOutと同じ）。
+    if (_useDesktopOAuth) await _clearDesktopCredentials();
     await _signOutGoogleBestEffort();
   });
 
   Future<void> _signOutGoogleBestEffort() async {
+    if (_useDesktopOAuth) return;
     if (!isConfigured || !_initialized || _googleSignInUnsupported) return;
     try {
       await _signIn.signOut();
@@ -920,6 +1354,7 @@ class GoogleAuthService extends ChangeNotifier {
       _signedOutByUser = true;
       _setIdentity(null);
       await _clearStoredSession();
+      if (_useDesktopOAuth) await _clearDesktopCredentials();
       await _signOutGoogleBestEffort();
     });
   }
@@ -932,6 +1367,10 @@ class GoogleAuthService extends ChangeNotifier {
     _signedOutByUser = true;
     _setIdentity(null);
     await _clearStoredSession(revokeToken: sessionToken);
+    if (_useDesktopOAuth) {
+      await _clearDesktopCredentials(revoke: true);
+      return;
+    }
     if (isConfigured && _initialized && !_googleSignInUnsupported) {
       try {
         await _signIn.disconnect();
@@ -999,7 +1438,11 @@ class GoogleAuthService extends ChangeNotifier {
       throw StateError('GoogleAuthService.init() がまだ呼ばれていません');
     }
     if (!isConfigured) {
-      throw StateError('NIARIM_GOOGLE_CLIENT_ID が未設定です。Google認証は匿名モードです');
+      throw StateError(
+        _useDesktopOAuth
+            ? 'NIARIM_GOOGLE_DESKTOP_CLIENT_ID が未設定です。Google認証は匿名モードです'
+            : 'NIARIM_GOOGLE_CLIENT_ID が未設定です。Google認証は匿名モードです',
+      );
     }
     if (_googleSignInUnsupported) {
       throw UnsupportedError('このプラットフォームではGoogleログインに未対応です');

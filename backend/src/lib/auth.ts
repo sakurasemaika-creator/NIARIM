@@ -39,8 +39,13 @@ import { noteFeedChanges } from "./feedChanges";
  * アカウント削除と管理APIはセッショントークンでは通らない
  * （verifyGoogleIdentityでGoogleのIDトークンを直接確かめる）。
  *
- * NIARIM_GOOGLE_CLIENT_ID環境変数は、15章のOAuth審査で確定するWebまたは
+ * GOOGLE_CLIENT_ID環境変数は、15章のOAuth審査で確定するWebまたは
  * モバイル向けOAuthクライアントIDを設定する（audience検証に使う）。
+ * Windows版は同じGoogle Cloudプロジェクトのデスクトップ用OAuth
+ * クライアントでログインするため、そのIDトークンのaudienceは
+ * デスクトップ用クライアントIDになる。GOOGLE_DESKTOP_CLIENT_ID
+ * 環境変数が設定されている場合に限り、そのaudienceも受け付ける
+ * （未設定の環境では従来どおりWebクライアントのみ）。
  */
 const oauthClient = new OAuth2Client();
 
@@ -279,12 +284,18 @@ export async function verifyGoogleIdentity(authorizationHeader: string | undefin
   const clientId = process.env.GOOGLE_CLIENT_ID;
   if (!clientId)
     throw new Error("GOOGLE_CLIENT_ID環境変数が設定されていません");
+  // Windows版（デスクトップOAuth）のIDトークンだけ、追加のaudienceを
+  // 受け付ける。環境変数が無ければ従来の単一audience検証のまま。
+  const desktopClientId = process.env.GOOGLE_DESKTOP_CLIENT_ID?.trim();
+  const audience = desktopClientId
+    ? [clientId, desktopClientId]
+    : clientId;
 
   let payload: TokenPayload | undefined;
   try {
     const ticket = await oauthClient.verifyIdToken({
       idToken,
-      audience: clientId,
+      audience,
     });
     payload = ticket.getPayload();
   } catch {

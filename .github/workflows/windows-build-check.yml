@@ -14,6 +14,9 @@ on:
       - 'lib/screens/community/widgets/community_youtube_player.dart'
       - 'lib/screens/community/widgets/community_youtube_player_windows.dart'
       - 'test/windows_youtube_player_test.dart'
+      - 'lib/services/google_auth_service.dart'
+      - 'lib/services/desktop_oauth/**'
+      - 'test/windows_desktop_oauth_test.dart'
   workflow_dispatch:
 
 permissions:
@@ -46,13 +49,15 @@ jobs:
         run: flutter pub get
       - name: Windows YouTube player bridge test
         run: flutter test test/windows_youtube_player_test.dart
+      - name: Windows desktop OAuth test
+        run: flutter test test/windows_desktop_oauth_test.dart
       - name: Build Windows release
-        # A placeholder Google client ID makes the launch check exercise
-        # the configured-auth startup path (google_sign_in has no Windows
-        # implementation, so startup must fall back to anonymous mode
-        # instead of failing). This build is for verification only and
-        # must not be distributed.
-        run: flutter build windows --release --dart-define=NIARIM_GOOGLE_CLIENT_ID=windows-launch-check-placeholder
+        # Placeholder Google client IDs make the launch check exercise
+        # the configured-auth startup path (on Windows that is the
+        # desktop OAuth route: startup must restore or stay signed out
+        # without opening a browser). This build is for verification
+        # only and must not be distributed.
+        run: flutter build windows --release --dart-define=NIARIM_GOOGLE_CLIENT_ID=windows-launch-check-placeholder --dart-define=NIARIM_GOOGLE_DESKTOP_CLIENT_ID=windows-launch-check-placeholder --dart-define=NIARIM_GOOGLE_DESKTOP_CLIENT_SECRET=windows-launch-check-placeholder
       - name: List build output
         shell: pwsh
         run: |

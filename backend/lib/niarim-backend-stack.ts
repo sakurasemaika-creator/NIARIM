@@ -126,6 +126,17 @@ export class NiarimBackendStack extends Stack {
       // cdk.context.jsonまたは `-c googleClientId=...` で上書きする。
       GOOGLE_CLIENT_ID:
         this.node.tryGetContext("googleClientId") ?? "REPLACE_ME",
+      // Windows版（デスクトップOAuth）のIDトークンaudience。同じ
+      // Google Cloudプロジェクトのデスクトップ用クライアントIDを
+      // cdk.context.jsonまたは `-c googleDesktopClientId=...` で渡す。
+      // 未設定なら環境変数自体を付けず、従来の検証のままにする。
+      ...(this.node.tryGetContext("googleDesktopClientId")
+        ? {
+            GOOGLE_DESKTOP_CLIENT_ID: String(
+              this.node.tryGetContext("googleDesktopClientId"),
+            ),
+          }
+        : {}),
       // 2026-11: Keyless AWS -> Google Cloud Workload Identity Federation.
       // All three values are identifiers, NOT service account private keys.
       // Provider's CEL condition must restrict requests to this Lambda role.
