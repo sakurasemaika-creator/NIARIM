@@ -12,7 +12,7 @@ void main() {
           ({String name, String target, String amount, String luminance})
         >{
           'ja': (
-            name: 'バリュー揃え',
+            name: 'バリューそろえ',
             target: '基準輝度',
             amount: '適用量',
             luminance: '輝度',
@@ -77,13 +77,13 @@ void main() {
 
   test('a copy saved under the old name shows the new built-in name', () {
     final l10n = lookupAppLocalizations(const Locale('ja'));
-    for (final oldName in ['バリュー', 'バリューフィルター']) {
+    for (final oldName in ['バリュー揃え', 'バリュー', 'バリューフィルター']) {
       final copy = FilterDef(
         id: 'custom_old_value',
         name: oldName,
         kind: FilterKind.value,
       );
-      expect(filterDisplayName(l10n, copy), 'バリュー揃え', reason: oldName);
+      expect(filterDisplayName(l10n, copy), 'バリューそろえ', reason: oldName);
     }
   });
 }
