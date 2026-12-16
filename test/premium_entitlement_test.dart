@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('Fresh installation stays Free without campaign entitlement', () async {
+  test('Fresh installation stays Free without an entitlement', () async {
     SharedPreferences.setMockInitialValues({});
     final premium = PremiumService();
     addTearDown(premium.dispose);

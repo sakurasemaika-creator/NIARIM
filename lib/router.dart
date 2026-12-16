@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
 
 import 'services/ad_modal_visibility_observer.dart';
 import 'screens/splash/splash_screen.dart';
@@ -29,8 +28,6 @@ import 'screens/settings/watermark_settings_screen.dart';
 import 'screens/export/export_screen.dart';
 import 'screens/help/guide_hub_screen.dart';
 import 'screens/premium/premium_screen.dart';
-import 'screens/premium/release_campaign_screen.dart';
-import 'services/premium_service.dart';
 import 'screens/rewards/coin_benefits_screen.dart';
 import 'screens/rewards/membership_benefits_screen.dart';
 import 'screens/autofill/autofill_preset_screen.dart';
@@ -261,18 +258,8 @@ final appRouter = GoRouter(
     ),
     GoRoute(
       path: '/premium',
-      builder: (context, state) {
-        // キャンペーン中は購入ボタンのあるプレミアム画面を出さず、案内画面
-        // を出す（購入フロー自体も PremiumService が受け付けない）。
-        final campaignActive = context
-            .watch<PremiumService>()
-            .releaseCampaignActive;
-        return AdMockPageFrame(
-          child: campaignActive
-              ? const ReleaseCampaignScreen()
-              : const PremiumScreen(),
-        );
-      },
+      builder: (context, state) =>
+          const AdMockPageFrame(child: PremiumScreen()),
     ),
     GoRoute(
       path: '/rewards',

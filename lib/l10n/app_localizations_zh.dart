@@ -1132,16 +1132,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get premiumActiveLabel => 'Premium已开通';
 
   @override
-  String get releaseCampaignTitle => '发布纪念活动';
-
-  @override
-  String get releaseCampaignBody => '在2026年内，所有Premium功能均可免费使用，无需购买。';
-
-  @override
-  String get releaseCampaignEndsNote =>
-      '活动截至2026年12月31日。从2027年1月1日起，Premium将恢复正常。';
-
-  @override
   String get premiumVsTitle => '免费版 vs Premium';
 
   @override
@@ -10581,9 +10571,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rewardNavigationMembershipFree => '免费会员';
 
   @override
-  String get rewardNavigationMembershipCampaign => '活动期间享受Premium';
-
-  @override
   String get rewardNavigationMembershipMonthly => 'Premium 会员（月付）';
 
   @override
@@ -14031,16 +14018,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get premiumActiveLabel => 'Premium已啟用';
-
-  @override
-  String get releaseCampaignTitle => '發佈紀念活動';
-
-  @override
-  String get releaseCampaignBody => '在2026年內，所有Premium功能均可免費使用，無需購買。';
-
-  @override
-  String get releaseCampaignEndsNote =>
-      '活動截至2026年12月31日。從2027年1月1日起，Premium將恢復正常。';
 
   @override
   String get premiumVsTitle => '免費版 vs Premium';
@@ -23483,9 +23460,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get rewardNavigationMembershipFree => '免費會員';
-
-  @override
-  String get rewardNavigationMembershipCampaign => '活動期間享受Premium';
 
   @override
   String get rewardNavigationMembershipMonthly => 'Premium 會員（月付）';

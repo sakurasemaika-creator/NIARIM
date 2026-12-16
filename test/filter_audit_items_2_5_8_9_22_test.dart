@@ -50,7 +50,7 @@ Future<FilterService> _pumpPanel(
   // トーンカーブはプレミアムの機能で、無料のままだと札が錠前付きに
   // なって押せない。編集そのものを確かめる試験では権利を与える。
   // setPremium(true) だけでは検証済みの権利にならない（PremiumService は
-  // 検証済みの Play／コイン／キャンペーンの権利だけを本物のプレミアムと
+  // 検証済みの Play／コインの権利だけを本物のプレミアムと
   // 見る）ので、isPremium を真にする二重身をあとから差し込む。
   bool premium = false,
 }) async {

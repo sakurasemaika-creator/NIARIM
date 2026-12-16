@@ -121,8 +121,6 @@ class NiatraSerializer {
     'premium_purchase_date',
     // サーバーで確かめた最後の契約（このアカウント・この端末のもの）。
     'premium.verifiedRights.v1',
-    // 年末キャンペーンのサーバー回答のキャッシュ（この端末のもの）。
-    'premium.releaseCampaign.v1',
     'default_preset',
     'first_launch',
     // ログイン特典の案内をこの端末で出したこと。
@@ -499,9 +497,9 @@ class NiatraSerializer {
     );
     final dataFile = archive.findFile(_dataFile);
     if (dataFile == null) throw const FormatException('data.json not found');
-    final data =
-        jsonDecode(utf8.decode(dataFile.content as List<int>))
-            as Map<String, dynamic>;
+    final data = jsonDecode(
+      utf8.decode(dataFile.content as List<int>),
+    ) as Map<String, dynamic>;
     return NiatraData(data, archive);
   }
 

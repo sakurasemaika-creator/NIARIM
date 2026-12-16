@@ -33,7 +33,6 @@ Package: `com.niarim.niarim`
   - 年額: `niarim_premium_yearly`（バックエンド運用資料の想定価格は年額5,500円。Play Consoleの現行地域価格を優先）
 - Base Plan ID / offers / billing period / trial: `[Play Consoleで現行値を確認して記載。商品IDから推測しない]`
 - テスターが利用する購入方法: `[有効なテストトラックとライセンステスター設定を確認して記載]`
-- 審査時キャンペーン: `releaseCampaignActive=false` であることを確認し、キャンペーン用の案内画面ではなく通常の購入画面が表示される状態にする。
 
 ## YouTube API / 投稿時の注意
 
@@ -52,6 +51,5 @@ YouTube OAuth verification (`youtube.force-ssl`) が未完了の場合、審査�
 - [ ] 審査対象AABのversionCode / versionName（最終ソースをテストして作る新AABの値を入力。build 7は旧ソースのため使用禁止）
 - [ ] デモ作品が審査アカウントから表示されること
 - [ ] Play Consoleに登録された現行Base Plan / price / billing period / test-track設定
-- [ ] Premium購入画面の到達性、restore導線、審査時キャンペーンがOFFであること
 - [ ] 審査時に制限されるYouTube投稿/OAuth機能と回避・確認手順
 - [ ] Child Safety Point of ContactとしてPlay Consoleに登録した担当個人

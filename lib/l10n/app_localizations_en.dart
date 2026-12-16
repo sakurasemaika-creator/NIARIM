@@ -1182,17 +1182,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get premiumActiveLabel => 'Premium Active';
 
   @override
-  String get releaseCampaignTitle => 'Release Celebration Campaign';
-
-  @override
-  String get releaseCampaignBody =>
-      'Premium features are free for everyone until the end of 2026. No purchase is needed.';
-
-  @override
-  String get releaseCampaignEndsNote =>
-      'The campaign ends on December 31, 2026. From January 1, 2027, Premium returns to normal.';
-
-  @override
   String get premiumVsTitle => 'Free vs Premium';
 
   @override
@@ -11267,9 +11256,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rewardNavigationMembershipFree => 'Free member';
-
-  @override
-  String get rewardNavigationMembershipCampaign => 'Premium with the campaign';
 
   @override
   String get rewardNavigationMembershipMonthly => 'Premium (monthly)';
