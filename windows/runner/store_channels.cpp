@@ -164,7 +164,9 @@ EncodableValue ProductToValue(const Store::StoreProduct& product) {
   if (price != nullptr) {
     value[EncodableValue("formattedPrice")] =
         EncodableValue(HStringToUtf8(price.FormattedPrice()));
-    value[EncodableValue("rawPrice")] = EncodableValue(price.BasePrice());
+    // StorePrice exposes only formatted text, no numeric amount; the
+    // Dart side parses rawPrice out of the formatted price.
+    value[EncodableValue("rawPrice")] = EncodableValue(0.0);
     value[EncodableValue("currencyCode")] =
         EncodableValue(HStringToUtf8(price.CurrencyCode()));
   } else {
@@ -192,7 +194,7 @@ void HandleGetProducts(const EncodableMap& args,
   }
   try {
     Store::StoreContext context = MakeStoreContext();
-    std::vector<winrt::hstring> kinds{L"Durable"};
+    auto kinds = winrt::single_threaded_vector<winrt::hstring>({L"Durable"});
     auto operation = context.GetAssociatedStoreProductsAsync(kinds);
     RunStoreOperation(
         operation, std::move(result),

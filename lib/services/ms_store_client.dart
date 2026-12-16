@@ -61,6 +61,31 @@ class MsStoreProduct {
   final String currencyCode;
   final bool isSubscription;
 
+  /// Numeric amount out of the Store's formatted price text
+  /// (StorePrice has no numeric field). Handles "¥550", "$5.49",
+  /// "5,49 €" and "1.234,56 €" shapes; 0 when unreadable, which
+  /// only hides the yearly per-month comparison.
+  static double parseFormattedPrice(String formatted) {
+    final cleaned = formatted.replaceAll(RegExp(r'[^0-9.,]'), '');
+    if (cleaned.isEmpty) return 0;
+    final lastDot = cleaned.lastIndexOf('.');
+    final lastComma = cleaned.lastIndexOf(',');
+    String normalized;
+    if (lastDot >= 0 && lastComma >= 0) {
+      normalized = lastDot > lastComma
+          ? cleaned.replaceAll(',', '')
+          : cleaned.replaceAll('.', '').replaceAll(',', '.');
+    } else if (lastComma >= 0) {
+      final decimals = cleaned.length - lastComma - 1;
+      normalized = decimals == 2
+          ? cleaned.replaceAll(',', '.')
+          : cleaned.replaceAll(',', '');
+    } else {
+      normalized = cleaned;
+    }
+    return double.tryParse(normalized) ?? 0;
+  }
+
   static MsStoreProduct? fromChannel(Object? value) {
     if (value is! Map) return null;
     final storeId = value['storeId'];
@@ -75,7 +100,9 @@ class MsStoreProduct {
           ? value['description'] as String
           : '',
       formattedPrice: formattedPrice,
-      rawPrice: rawPrice is num ? rawPrice.toDouble() : 0,
+      rawPrice: rawPrice is num && rawPrice > 0
+          ? rawPrice.toDouble()
+          : parseFormattedPrice(formattedPrice),
       currencyCode: value['currencyCode'] is String
           ? value['currencyCode'] as String
           : '',
