@@ -6,3 +6,5 @@ cdk.out/
 !jest.config.js
 !vitest.config.js
 .env
+# Local CDK context may hold the YouTube API key (youtubeApiKey): never commit it.
+cdk.context.json

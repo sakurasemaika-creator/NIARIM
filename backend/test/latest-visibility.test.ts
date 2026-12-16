@@ -71,6 +71,12 @@ beforeEach(() => {
 });
 
 describe("latest/search public metadata privacy", () => {
+  it("refuses an over-long search query before reading the table", async () => {
+    await expect(getLatestWorks(event("a ".repeat(150))))
+      .rejects.toMatchObject({ code: "SEARCH_QUERY_TOO_LONG" });
+    expect(send).not.toHaveBeenCalled();
+  });
+
   it("does not disclose a newly private work from stale GSI4 metadata", async () => {
     const result = body(await getLatestWorks(event()));
     expect(result.works.map((w: any) => w.workId)).toEqual([a, c]);

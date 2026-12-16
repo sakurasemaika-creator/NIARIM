@@ -121,6 +121,35 @@ describe("login sessions", () => {
     ).toBe(false);
   });
 
+  it("counts a verified Microsoft Store term as premium, like Play", async () => {
+    const msUser = {
+      ...userItem,
+      coinPremiumExpiresAtEpochMs: undefined,
+      msStorePremiumExpiresAtEpochMs: Date.now() + 30 * DAY_MS,
+      msStorePremiumVerifiedUntilEpochMs: Date.now() + 10 * 60_000,
+    };
+    serveItems({
+      [`USER#${NIARIM_USER_ID}|AUTH_SESSION#${SECRET_HASH}`]:
+        sessionItem(Date.now() + 300 * DAY_MS),
+      [`USER#${NIARIM_USER_ID}|META`]: msUser,
+    });
+    expect((await authenticate(`Bearer ${SESSION_TOKEN}`)).membershipTier)
+      .toBe("premium");
+
+    // The paid term alone is not enough: an expired verification lease
+    // (the Windows app has not re-verified) reads as free, as Play does.
+    serveItems({
+      [`USER#${NIARIM_USER_ID}|AUTH_SESSION#${SECRET_HASH}`]:
+        sessionItem(Date.now() + 300 * DAY_MS),
+      [`USER#${NIARIM_USER_ID}|META`]: {
+        ...msUser,
+        msStorePremiumVerifiedUntilEpochMs: Date.now() - 1000,
+      },
+    });
+    expect((await authenticate(`Bearer ${SESSION_TOKEN}`)).membershipTier)
+      .toBe("free");
+  });
+
   it("extends a session that is near expiry, even if the write fails", async () => {
     const items = {
       [`USER#${NIARIM_USER_ID}|AUTH_SESSION#${SECRET_HASH}`]:

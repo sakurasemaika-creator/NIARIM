@@ -149,6 +149,7 @@ describe("fail-closed one-month full Premium coin redemption", () => {
     expect(rows[3].Update?.ExpressionAttributeValues?.[":user"]).toBe("USER");
     expect(rows[3].Update?.ConditionExpression).toContain("membershipTier = :free");
     expect(rows[3].Update?.ConditionExpression).toContain("playPremiumExpiresAtEpochMs");
+    expect(rows[3].Update?.ConditionExpression).toContain("msStorePremiumExpiresAtEpochMs");
     expect(rows[3].Update?.ConditionExpression)
       .not.toContain("playPremiumVerifiedUntilEpochMs");
     // The 11 covered-entitlement guards sit before the history row.
@@ -222,6 +223,22 @@ describe("fail-closed one-month full Premium coin redemption", () => {
       priceVersion: "v8-complete-pack-half-20261116", requestId,
     }))).rejects.toMatchObject({code:"REDEMPTION_SUBSCRIPTION_CONFLICT"});
     expect(send.mock.calls.some(([x]) => x instanceof TransactWriteCommand)).toBe(false);
+  });
+
+  it("rejects Microsoft Store term overlap even after the lease expires", async () => {
+    enable();
+    const now = Date.now();
+    vi.mocked(getUser).mockResolvedValueOnce({
+      itemType: "USER", membershipTier: "free",
+      msStorePremiumExpiresAtEpochMs: now + 20 * 86400_000,
+      msStorePremiumVerifiedUntilEpochMs: now - 1000,
+    } as Awaited<ReturnType<typeof getUser>>);
+    await expect(redeemCoins(req({
+      target: "fullPremium", months: 1,
+      priceVersion: "v8-complete-pack-half-20261116", requestId,
+    }))).rejects.toMatchObject({code: "REDEMPTION_SUBSCRIPTION_CONFLICT"});
+    expect(send.mock.calls.some(([x]) => x instanceof TransactWriteCommand))
+      .toBe(false);
   });
 
   it("retrying a committed transaction returns the old receipt, never debits twice", async () => {

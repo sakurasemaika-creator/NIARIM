@@ -136,15 +136,18 @@ class _CommunityYoutubeCommentsSectionState
   Widget _comment(Map<String, dynamic> data, {bool reply = false}) {
     final scheme = Theme.of(context).colorScheme;
     final author = data['author'] as String? ?? '';
-    final avatar = data['avatar'] as String? ?? '';
+    // Only an https avatar is fetched (as with work thumbnails): a
+    // plain-http or non-URL value from the server is never requested.
+    final avatarRaw = data['avatar'] as String? ?? '';
+    final avatar = avatarRaw.startsWith('https://') ? avatarRaw : '';
     final body = data['text'] as String? ?? '';
     final publishedAt = DateTime.tryParse(data['publishedAt'] as String? ?? '');
     // 日時は表示言語の書き方（作品の詳細の投稿日時と同じ`yMd`＋`Hm`）。
     final stamp = publishedAt == null
         ? ''
-        : DateFormat.yMd(
-            appLocalizationsOf(context).localeName,
-          ).add_Hm().format(publishedAt.toLocal());
+        : DateFormat.yMd(appLocalizationsOf(context).localeName)
+              .add_Hm()
+              .format(publishedAt.toLocal());
     return Padding(
       padding: EdgeInsets.only(left: reply ? 28 : 0, top: 10, bottom: 10),
       child: Row(

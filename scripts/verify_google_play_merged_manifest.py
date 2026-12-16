@@ -95,6 +95,12 @@ def main() -> int:
             errors.append("application allowBackup must remain false")
         if application.get(ANDROID + "usesCleartextTraffic") != "false":
             errors.append("application usesCleartextTraffic must remain false")
+        if application.get(ANDROID + "networkSecurityConfig") is None:
+            errors.append("application networkSecurityConfig must remain set")
+        if application.get(ANDROID + "allowAudioPlaybackCapture") != "false":
+            errors.append("application allowAudioPlaybackCapture must remain false")
+        if application.get(ANDROID + "debuggable") == "true":
+            errors.append("release application must not be debuggable")
 
         metadata = {
             item.get(ANDROID + "name"): item.get(ANDROID + "value")

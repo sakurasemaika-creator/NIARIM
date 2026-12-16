@@ -18,6 +18,9 @@ on:
 
 # A newer push to the same branch replaces an older push run that is
 # still waiting or running. Manual and scheduled runs are not cancelled.
+permissions:
+  contents: read
+
 concurrency:
   group: verify-pinch-save-restore-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'push' }}

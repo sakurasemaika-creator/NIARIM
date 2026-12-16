@@ -35,6 +35,22 @@ void main() {
       expect(parseWindowsYoutubeMessage(42), isNull);
       expect(parseWindowsYoutubeMessage(null), isNull);
       expect(parseWindowsYoutubeMessage('{"state":1}'), isNull);
+      expect(parseWindowsYoutubeMessage('{"type":"navigate"}'), isNull);
+    });
+  });
+
+  group('isValidWindowsYoutubeVideoId', () {
+    test('accepts a real 11-character video ID', () {
+      expect(isValidWindowsYoutubeVideoId('dQw4w9WgXcQ'), isTrue);
+      expect(isValidWindowsYoutubeVideoId('a-b_c123456'), isTrue);
+    });
+
+    test('rejects script-injection and malformed IDs', () {
+      expect(isValidWindowsYoutubeVideoId('");evil();//'), isFalse);
+      expect(isValidWindowsYoutubeVideoId('short'), isFalse);
+      expect(isValidWindowsYoutubeVideoId('dQw4w9WgXcQQ'), isFalse);
+      expect(isValidWindowsYoutubeVideoId(''), isFalse);
+      expect(isValidWindowsYoutubeVideoId('dQw4w9WgXc/'), isFalse);
     });
   });
 

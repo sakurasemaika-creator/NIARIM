@@ -250,7 +250,12 @@ async function eraseRow(row: Row, accountId: string) {
       row.reporterId === accountId) {
     return remove(rowKey(row), "reporterId", accountId);
   }
-  if ((row.itemType === TABLE_ITEM_TYPE.DailyCounter || row.itemType === "PLAY_PURCHASE_TOKEN") &&
+  // Store purchase bindings (Play token / Microsoft Store item) name the
+  // account: leaving one behind would keep personal data after erasure
+  // and block the same subscription from binding to a fresh account.
+  if ((row.itemType === TABLE_ITEM_TYPE.DailyCounter ||
+       row.itemType === "PLAY_PURCHASE_TOKEN" ||
+       row.itemType === "MSSTORE_PURCHASE_ITEM") &&
       row.niarimUserId === accountId) {
     return remove(rowKey(row), "niarimUserId", accountId);
   }

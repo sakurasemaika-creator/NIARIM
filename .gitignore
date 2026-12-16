@@ -54,6 +54,18 @@ app.*.map.json
 /android/**/build/
 /android/.gradle/
 
+# Secrets / credentials — never commit (signing keys below, plus env files,
+# private keys and service-account JSON; google-services.json is public
+# Firebase client configuration and stays tracked on purpose)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*service-account*.json
+credentials.json
+*.mobileprovision
+
 # Android signing keys and local signing credentials — never commit
 *.jks
 *.keystore

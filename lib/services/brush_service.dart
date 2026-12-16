@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/app_error_reporter.dart';
 
+import '../engine/archive_security.dart';
 import '../engine/brush_texture_cache.dart';
 import '../models/asset_tags.dart';
 import '../models/brush.dart';
@@ -2103,13 +2104,17 @@ class BrushService extends ChangeNotifier {
     String filePath, {
     String? imagesDirectory,
   }) async {
+    // A received file: cap its size before reading it whole, and decode
+    // through ArchiveSecurity so a forged entry size cannot expand a
+    // ZIP bomb into memory (the declared sizes alone prove nothing).
+    ArchiveSecurity.validateFileSize(await File(filePath).length());
     final bytes = await File(filePath).readAsBytes();
-    final archive = ZipDecoder().decodeBytes(bytes);
+    final archive = ArchiveSecurity.decodeZip(bytes);
     final dataFile = archive.findFile(_bundleDataFile);
     if (dataFile == null) throw const FormatException('data.json not found');
-    final json =
-        jsonDecode(utf8.decode(dataFile.content as List<int>))
-            as Map<String, dynamic>;
+    final json = jsonDecode(
+      utf8.decode(dataFile.content as List<int>),
+    ) as Map<String, dynamic>;
     final imported = Brush.fromJson(json);
     var epoch = DateTime.now().microsecondsSinceEpoch;
     var id = 'Brush$epoch';

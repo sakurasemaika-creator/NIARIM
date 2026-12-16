@@ -36,6 +36,26 @@ internal object SharedFileIntake {
         if (uri.scheme != "content" && uri.scheme != "file") {
             throw IllegalArgumentException("unsupported URI scheme")
         }
+        if (maxBytes <= 0) throw IllegalArgumentException("maxBytes must be positive")
+        if (uri.scheme == "file") {
+            // MainActivity is exported: a forged ACTION_VIEW intent could
+            // otherwise point this copy at the app's own private storage
+            // (preferences, databases, session data) and have it parsed as
+            // a received work. A real file manager only ever offers a
+            // .niashare file outside the app sandbox.
+            val source = File(uri.path ?: throw IllegalArgumentException("no file path"))
+                .canonicalFile
+            if (!source.name.endsWith(".niashare", ignoreCase = true)) {
+                throw IllegalArgumentException("not a .niashare file")
+            }
+            val privateRoots = listOfNotNull(
+                context.dataDir, context.filesDir, context.cacheDir,
+                context.codeCacheDir, context.noBackupFilesDir,
+            ).map { it.canonicalFile.path + File.separator }
+            if (privateRoots.any { source.path.startsWith(it) }) {
+                throw IllegalArgumentException("file is inside the app sandbox")
+            }
+        }
         val cacheRoot = context.cacheDir.canonicalFile.path + File.separator
         val file = target.canonicalFile
         if (!file.path.startsWith(cacheRoot)) {

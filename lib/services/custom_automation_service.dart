@@ -443,6 +443,9 @@ class CustomAutomationService extends ChangeNotifier {
   }
 
   Future<CustomAutomation> importJson(String raw, {bool keepId = false}) async {
+    if (raw.length > 16 * 1024 * 1024) {
+      throw const FormatException('Automation file exceeds the size limit');
+    }
     final parsed = CustomAutomation.fromJsonString(raw);
     if (parsed.name.trim().isEmpty || parsed.steps.isEmpty) {
       throw const FormatException(

@@ -89,7 +89,7 @@ class AppErrorReporter {
     caseSensitive: false,
   );
   static final _credentials = RegExp(
-    r'''(\b(?:(?:access|id|refresh|auth|session|device|firebase|fcm)[_-]?)?token\b|\b(?:api[_-]?key|key|authorization|code|client[_-]?secret|secret|password|auth|cookie|set-cookie|email(?:[_-]?address)?|phone(?:[_-]?number)?|user[_-]?id|uid|display[_-]?name|project[_-]?name|filename)\b)(["']?\s*[:=]\s*)(?:(?:"(?:\\.|[^"\\])*")|(?:'(?:\\.|[^'\\])*')|[^\s,&;\]}]+)''',
+    r'''(\b(?:(?:access|id|refresh|auth|session|device|firebase|fcm)[_-]?)?token\b|\b(?:api[_-]?key|key|authorization|code|client[_-]?secret|secret|password|auth|cookie|upload[_-]?id|set-cookie|email(?:[_-]?address)?|phone(?:[_-]?number)?|user[_-]?id|uid|display[_-]?name|project[_-]?name|filename)\b)(["']?\s*[:=]\s*)(?:(?:"(?:\\.|[^"\\])*")|(?:'(?:\\.|[^'\\])*')|[^\s,&;\]}]+)''',
     caseSensitive: false,
   );
   static final _cookieHeader = RegExp(

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hashDeviceToken, invalidFcmRegistration, fcmNotificationForDevice } from "../src/lib/push";
+import { hashDeviceToken, invalidFcmRegistration, fcmNotificationForDevice, newestDeviceTokens, MAX_PUSH_DEVICES_PER_USER } from "../src/lib/push";
 
 describe("hashDeviceToken", () => {
   it("同じトークンからは同じハッシュになる（再登録が上書きになる）", () => {
@@ -99,5 +99,22 @@ describe("FCM Android payload compatibility", () => {
     expect(legacy).toMatchObject({ data: notice.data });
     expect(legacy?.data).not.toHaveProperty("firstKey");
     expect(legacy?.data).not.toHaveProperty("niarimNoticeVersion");
+  });
+});
+
+describe("push fan-out cap", () => {
+  it("keeps only the newest registrations", () => {
+    const device = (index: number) => ({
+      pk: "USER#test", sk: `DEVICE#${index}`, itemType: "DEVICE_TOKEN",
+      niarimUserId: "test", token: `token-${index}`, platform: "android",
+      updatedAt: new Date(1_700_000_000_000 + index * 1000).toISOString(),
+      ttl: 2_000_000_000,
+    }) as Parameters<typeof newestDeviceTokens>[0][number];
+    const many = Array.from({ length: MAX_PUSH_DEVICES_PER_USER + 30 },
+      (_, index) => device(index));
+    const kept = newestDeviceTokens(many);
+    expect(kept).toHaveLength(MAX_PUSH_DEVICES_PER_USER);
+    expect(kept[0].token).toBe(`token-${many.length - 1}`);
+    expect(kept.at(-1)?.token).toBe("token-30");
   });
 });

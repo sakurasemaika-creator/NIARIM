@@ -65,28 +65,42 @@ void PostError(std::shared_ptr<MethodResult<EncodableValue>> result,
 }
 
 std::wstring Utf8ToWide(const std::string& text) {
-  if (text.empty()) {
+  // Paths and IDs crossing this channel are short; refuse anything that
+  // cannot be represented safely instead of truncating the length cast.
+  if (text.empty() || text.size() > 32768) {
     return std::wstring();
   }
   const int length = MultiByteToWideChar(
-      CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
+      CP_UTF8, MB_ERR_INVALID_CHARS, text.data(),
+      static_cast<int>(text.size()), nullptr, 0);
+  if (length <= 0) {
+    return std::wstring();
+  }
   std::wstring wide(static_cast<size_t>(length), L'\0');
-  MultiByteToWideChar(CP_UTF8, 0, text.data(),
-                      static_cast<int>(text.size()), wide.data(), length);
+  if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(),
+                          static_cast<int>(text.size()), wide.data(),
+                          length) != length) {
+    return std::wstring();
+  }
   return wide;
 }
 
 std::string WideToUtf8(const std::wstring& text) {
-  if (text.empty()) {
+  if (text.empty() || text.size() > 32768) {
     return std::string();
   }
   const int length = WideCharToMultiByte(
-      CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0,
-      nullptr, nullptr);
+      CP_UTF8, WC_ERR_INVALID_CHARS, text.data(),
+      static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);
+  if (length <= 0) {
+    return std::string();
+  }
   std::string utf8(static_cast<size_t>(length), '\0');
-  WideCharToMultiByte(CP_UTF8, 0, text.data(),
-                      static_cast<int>(text.size()), utf8.data(), length,
-                      nullptr, nullptr);
+  if (WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, text.data(),
+                          static_cast<int>(text.size()), utf8.data(), length,
+                          nullptr, nullptr) != length) {
+    return std::string();
+  }
   return utf8;
 }
 

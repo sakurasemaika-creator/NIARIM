@@ -229,6 +229,15 @@ export interface UserItem {
   playPremiumCheckedAtMs?: number;
   playPremiumProductId?: string;
   playPremiumTokenHash?: string;
+  // Microsoft Store subscription, recorded beside the Play one
+  // (msStorePremium.ts); the same short verification lease applies.
+  msStorePremiumExpiresAtEpochMs?: number;
+  msStorePremiumVerifiedUntilEpochMs?: number;
+  msStorePremiumCheckedAtMs?: number;
+  msStorePremiumProductId?: string;
+  msStorePremiumItemHash?: string;
+  msStoreShiftedUntilEpochMs?: number;
+  playShiftedUntilEpochMs?: number;
   // Coin redemptions extend subscription-level capabilities atomically.
   coinPremiumExpiresAtEpochMs?: number;
 

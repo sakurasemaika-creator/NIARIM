@@ -1,5 +1,5 @@
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
-import { ok } from "../../lib/response";
+import { badRequest, ok } from "../../lib/response";
 import { decodePageCursor, encodePageCursor, requestedPageSize } from "../../lib/pagination";
 import type { WorkItem } from "../../lib/types";
 import { TABLE_ITEM_TYPE } from "../../lib/types";
@@ -25,6 +25,12 @@ export async function getLatestWorks(event: APIGatewayProxyEventV2) {
   const qp = event.queryStringParameters ?? {};
   const limit = requestedPageSize(qp.limit);
   const query = (qp.q ?? "").trim().toLowerCase();
+  // Bound the term-matching work one request can demand: a query is a
+  // handful of words, never thousands of terms to test against every
+  // scanned work (anonymous searches are not rate-limited per account).
+  if (query.length > 200) {
+    badRequest("検索語が長すぎます", "SEARCH_QUERY_TOO_LONG");
+  }
   const tagMode = qp.tagMode === "true";
   const exact = qp.exact === "true";
   // One side of the plaza (landscape or portrait works) when `side` is given.

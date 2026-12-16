@@ -19,6 +19,7 @@
     android:fullBackupContent="@xml/backup_rules"
     android:dataExtractionRules="@xml/data_extraction_rules"
     android:usesCleartextTraffic="false"
+    android:allowAudioPlaybackCapture="false"
     android:networkSecurityConfig="@xml/network_security_config"
   >
         <!-- FCM must not create an installation/token until the user opts in. -->

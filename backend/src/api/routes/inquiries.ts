@@ -512,8 +512,12 @@ export function inquiryReplyMail(
   from: InquiryReplyFrom = "support@miranima-studio.com",
 ) {
   const sender = INQUIRY_REPLY_SENDERS[from];
-  const subject = item.subject
-    ? `Re: ${item.subject}`
+  // The stored subject is sender-supplied text (form or mail): flatten
+  // control characters so it can never break out of the Subject header.
+  const originalSubject = (item.subject ?? "")
+    .replace(/[\u0000-\u001f\u007f]+/g, " ").trim();
+  const subject = originalSubject
+    ? `Re: ${originalSubject}`
     : `Re: ${sender.displayName} お問い合わせ`;
   const name = (item.name ?? "").trim();
   const body = [

@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../engine/archive_security.dart';
 import '../engine/procedural_texture.dart';
 import '../models/asset_tags.dart';
 import '../models/stamp.dart';
@@ -788,13 +789,17 @@ class StampService extends ChangeNotifier {
   }
 
   Future<Stamp> importStampFile(String filePath) async {
+    // A received file: cap its size before reading it whole, and decode
+    // through ArchiveSecurity so a forged entry size cannot expand a
+    // ZIP bomb into memory (the declared sizes alone prove nothing).
+    ArchiveSecurity.validateFileSize(await File(filePath).length());
     final bytes = await File(filePath).readAsBytes();
-    final archive = ZipDecoder().decodeBytes(bytes);
+    final archive = ArchiveSecurity.decodeZip(bytes);
     final dataFile = archive.findFile(_bundleDataFile);
     if (dataFile == null) throw const FormatException('data.json not found');
-    final json =
-        jsonDecode(utf8.decode(dataFile.content as List<int>))
-            as Map<String, dynamic>;
+    final json = jsonDecode(
+      utf8.decode(dataFile.content as List<int>),
+    ) as Map<String, dynamic>;
     final imported = Stamp.fromJson(json);
     if (_usesRetiredBuiltIn(imported)) {
       throw const FormatException('This bundled stamp has been retired.');

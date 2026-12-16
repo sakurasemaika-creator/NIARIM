@@ -121,6 +121,19 @@ window.niarimTime = function () {
 </html>
 ''';
 
+/// YouTube動画IDの形式（11文字）。videoIdはサーバー／投稿データ由来で、
+/// executeScriptの文字列へ埋め込むため、形式外の値は一切WebViewへ渡さない
+/// （引用符や括弧を含む値でのJSインジェクション防止）。
+
+/// The script that loads [videoId] in the player page. The id is
+/// JSON-encoded, never interpolated raw, so no id value can break out
+/// of the string literal into the page's script.
+String windowsYoutubeLoadScript(String videoId, {required bool autoplay}) =>
+    'window.niarimLoad(${jsonEncode(videoId)}, $autoplay)';
+
+bool isValidWindowsYoutubeVideoId(String videoId) =>
+    RegExp(r'^[A-Za-z0-9_-]{11}$').hasMatch(videoId);
+
 /// JSブリッジから届くメッセージの解釈。テストで確かめられるよう純関数にする。
 ({String type, int? state, int? code})? parseWindowsYoutubeMessage(
   Object? message,
@@ -130,7 +143,12 @@ window.niarimTime = function () {
     final decoded = jsonDecode(message);
     if (decoded is! Map) return null;
     final type = decoded['type'];
-    if (type is! String) return null;
+    // The bridge only ever sends these three; anything else (a navigated
+    // page posting forged messages) is ignored.
+    if (type is! String ||
+        (type != 'ready' && type != 'state' && type != 'error')) {
+      return null;
+    }
     return (
       type: type,
       state: decoded['state'] is int ? decoded['state'] as int : null,
@@ -190,6 +208,10 @@ class _WindowsYoutubePlayerState extends State<WindowsYoutubePlayer> {
   }
 
   Future<void> _init() async {
+    if (!isValidWindowsYoutubeVideoId(widget.videoId)) {
+      if (mounted) setState(() => _failed = true);
+      return;
+    }
     try {
       final version = await WebviewController.getWebViewVersion();
       if (version == null) {
@@ -212,9 +234,8 @@ class _WindowsYoutubePlayerState extends State<WindowsYoutubePlayer> {
         '${supportDir.path}${Platform.pathSeparator}youtube_player',
       );
       await playerDir.create(recursive: true);
-      await File(
-        '${playerDir.path}${Platform.pathSeparator}index.html',
-      ).writeAsString(windowsYoutubePlayerHtml);
+      await File('${playerDir.path}${Platform.pathSeparator}index.html')
+          .writeAsString(windowsYoutubePlayerHtml);
 
       final controller = WebviewController();
       _controller = controller;
@@ -270,9 +291,13 @@ class _WindowsYoutubePlayerState extends State<WindowsYoutubePlayer> {
           _endedReported = true;
           widget.onEnded?.call(() {
             if (mounted && widget.active) {
-              unawaited(
-                _script('window.niarimLoad("${widget.videoId}", true)'),
-              );
+              if (isValidWindowsYoutubeVideoId(widget.videoId)) {
+                unawaited(
+                  _script(
+                    windowsYoutubeLoadScript(widget.videoId, autoplay: true),
+                  ),
+                );
+              }
             }
           });
         }
@@ -323,8 +348,14 @@ class _WindowsYoutubePlayerState extends State<WindowsYoutubePlayer> {
     if (oldWidget.videoId != widget.videoId) {
       _endedReported = false;
       _lastState = -1;
+      if (!isValidWindowsYoutubeVideoId(widget.videoId)) {
+        if (!_failed) setState(() => _failed = true);
+        return;
+      }
       final autoplay = widget.playing && widget.active;
-      unawaited(_script('window.niarimLoad("${widget.videoId}", $autoplay)'));
+      unawaited(
+        _script(windowsYoutubeLoadScript(widget.videoId, autoplay: autoplay)),
+      );
       return;
     }
     if (oldWidget.playing != widget.playing ||
@@ -403,6 +434,7 @@ class _WindowsYoutubePlayerState extends State<WindowsYoutubePlayer> {
   }
 
   Future<void> _openOnYoutube() async {
+    if (!isValidWindowsYoutubeVideoId(widget.videoId)) return;
     final url = Uri.https('www.youtube.com', '/watch', {'v': widget.videoId});
     try {
       await launchUrl(url, mode: LaunchMode.externalApplication);

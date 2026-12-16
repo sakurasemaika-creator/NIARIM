@@ -20,6 +20,7 @@
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <iterator>
 #include <memory>
 #include <utility>
 
@@ -122,6 +123,11 @@ bool DecodeFrameBgra(IWICImagingFactory* factory, const std::wstring& path,
   UINT image_width = 0;
   UINT image_height = 0;
   converter->GetSize(&image_width, &image_height);
+  if (image_width > 16384 || image_height > 16384 ||
+      static_cast<uint64_t>(image_width) * image_height > 64ull * 1024 * 1024) {
+    *error = L"フレーム画像が大きすぎます: " + path;
+    return false;
+  }
   bgra->assign(static_cast<size_t>(width) * height * 4, 0);
   // Alpha is ignored by the encoder input; make the padding opaque black.
   for (size_t i = 3; i < bgra->size(); i += 4) {
@@ -664,6 +670,16 @@ bool EncodeMp4WithMediaFoundation(const Mp4EncodeRequest& request,
     *error = L"fps/width/height must be positive";
     return false;
   }
+  // Allocation guard: frame buffers are width*height*4 bytes, so an
+  // unbounded size from a corrupt project would exhaust memory (or wrap
+  // the int arithmetic in the NV12 conversion) instead of failing cleanly.
+  // The caps sit far above any real canvas/export size.
+  if (request.fps > 240 || request.width > 16384 || request.height > 16384 ||
+      static_cast<int64_t>(request.width) * request.height > 64 * 1024 * 1024 ||
+      request.frame_paths.size() > 1000000) {
+    *error = L"fps/width/height/frame count is over the export limit";
+    return false;
+  }
   MfSession session;
   if (!StartMediaFoundation(&session, error)) {
     return false;
@@ -735,9 +751,14 @@ bool NativeVideoSize(IMFSourceReader* reader, int* width, int* height) {
   if (rotation % 180 != 0) {
     std::swap(w, h);
   }
+  // A crafted container can claim absurd dimensions; never let them reach
+  // an int cast or a frame allocation.
+  if (w == 0 || h == 0 || w > 16384 || h > 16384) {
+    return false;
+  }
   *width = static_cast<int>(w);
   *height = static_cast<int>(h);
-  return w > 0 && h > 0;
+  return true;
 }
 
 }  // namespace
@@ -830,7 +851,9 @@ bool ExtractVideoFrameJpeg(const std::wstring& path, int64_t time_ms,
   PROPVARIANT position;
   PropVariantInit(&position);
   position.vt = VT_I8;
-  position.hVal.QuadPart = std::max<int64_t>(0, time_ms) * 10000;
+  // Clamp before scaling so a huge time_ms cannot overflow int64.
+  position.hVal.QuadPart =
+      std::clamp<int64_t>(time_ms, 0, 7LL * 24 * 60 * 60 * 1000) * 10000;
   reader->SetCurrentPosition(GUID_NULL, position);
   PropVariantClear(&position);
 
@@ -880,7 +903,15 @@ bool ExtractVideoFrameJpeg(const std::wstring& path, int64_t time_ms,
     *error = HresultText(L"動画から画像を抽出できません", hr);
     return false;
   }
-  const LONG row_bytes = std::abs(stride);
+  const LONG row_bytes = stride < 0 ? -stride : stride;
+  if (row_bytes < width * 4 ||
+      static_cast<uint64_t>(row_bytes) * static_cast<uint64_t>(height - 1) +
+              static_cast<uint64_t>(width) * 4 >
+          length) {
+    buffer->Unlock();
+    *error = L"動画から画像を抽出できません";
+    return false;
+  }
   std::vector<uint8_t> bgr(static_cast<size_t>(width) * height * 3);
   for (int y = 0; y < height; y++) {
     const int src_y = stride < 0 ? y : (height - 1 - y);
@@ -902,12 +933,19 @@ bool ExtractVideoFrameJpeg(const std::wstring& path, int64_t time_ms,
     *error = L"一時フォルダを使えません";
     return false;
   }
-  static volatile LONG counter = 0;
-  wchar_t file_name[128];
-  swprintf_s(file_name, L"niarim_video_frame_%llu_%ld.jpg",
-             static_cast<unsigned long long>(GetTickCount64()),
-             InterlockedIncrement(&counter));
-  *jpeg_path = std::wstring(temp_dir) + file_name;
+  // Unpredictable name: a tick+counter name in the shared temp folder can
+  // be pre-planted (file or symlink) so the JPEG write truncates a file
+  // the attacker chose.
+  GUID guid{};
+  wchar_t guid_text[64] = {};
+  if (FAILED(CoCreateGuid(&guid)) ||
+      StringFromGUID2(guid, guid_text,
+                      static_cast<int>(std::size(guid_text))) == 0) {
+    *error = L"一時ファイル名を作れません";
+    return false;
+  }
+  *jpeg_path = std::wstring(temp_dir) + L"niarim_video_frame_" + guid_text +
+               L".jpg";
 
   ComPtr<IWICImagingFactory> wic;
   hr = CoCreateInstance(CLSID_WICImagingFactory, nullptr,

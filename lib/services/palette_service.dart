@@ -219,6 +219,11 @@ class PaletteService extends ChangeNotifier {
   }
 
   Future<ColorPalette> importPaletteFile(String filePath) async {
+    // A palette JSON is small; never read an unbounded received file
+    // whole into memory.
+    if (await File(filePath).length() > 16 * 1024 * 1024) {
+      throw const FormatException('Palette file exceeds the size limit');
+    }
     final content = await File(filePath).readAsString();
     return importPaletteJson(content);
   }

@@ -1,4 +1,18 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <network-security-config>
-    <base-config cleartextTrafficPermitted="false" />
+    <!-- No cleartext anywhere, and release builds trust only the system
+         CA store: a user-installed CA (the usual TLS-interception setup)
+         must not be able to intercept API / sign-in traffic. -->
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <!-- Debuggable builds only: allow a developer's proxy CA so network
+         traffic can still be inspected while developing. -->
+    <debug-overrides>
+        <trust-anchors>
+            <certificates src="user" />
+        </trust-anchors>
+    </debug-overrides>
 </network-security-config>

@@ -23,6 +23,14 @@ add_executable(${BINARY_NAME} WIN32
 # that need different build settings.
 apply_standard_settings(${BINARY_NAME})
 
+# Binary hardening, stated explicitly instead of relying on toolchain
+# defaults: ASLR (incl. high-entropy VA), DEP/NX, Control Flow Guard and
+# stack cookies. /sdl adds the SDL checks (banned-function and related
+# warnings become errors, on top of the existing /W4 /WX).
+target_compile_options(${BINARY_NAME} PRIVATE /guard:cf /GS /sdl)
+target_link_options(${BINARY_NAME} PRIVATE
+  /DYNAMICBASE /NXCOMPAT /HIGHENTROPYVA /guard:cf)
+
 # Add preprocessor definitions for the build version.
 target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION=\"${FLUTTER_VERSION}\"")
 target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION_MAJOR=${FLUTTER_VERSION_MAJOR}")

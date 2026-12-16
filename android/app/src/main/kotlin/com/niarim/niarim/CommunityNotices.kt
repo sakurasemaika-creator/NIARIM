@@ -217,9 +217,17 @@ internal object CommunityNotices {
             .build())
     }
 
+    // Routes a home-screen widget may open (home_widget_service.dart
+    // homeWidgetRoute). MainActivity is exported, so any app can send it an
+    // explicit intent with a forged route extra; without an owner extra the
+    // route must be one of these three, never an arbitrary in-app route
+    // (settings, premium, account screens, ...).
+    private val widgetRoutes = setOf("/", "/new-project", "/community")
+
     fun tappedRoute(context: Context, intent: Intent?): String? {
         val route = intent?.getStringExtra(WIDGET_ROUTE_EXTRA) ?: return null
-        val owner = intent.getStringExtra(OWNER_EXTRA) ?: return route // Existing home widgets.
+        val owner = intent.getStringExtra(OWNER_EXTRA)
+            ?: return route.takeIf { it in widgetRoutes }
         return route.takeIf {
             owner == prefs(context).getString("flutter.$ACTIVE_OWNER", null) &&
                 (route == MY_WORKS || route == MISSIONS || workRoute.matches(route))

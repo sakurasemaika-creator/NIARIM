@@ -113,9 +113,13 @@ export async function redeemIndividualCoins(
   const playActive=typeof user?.playPremiumExpiresAtEpochMs === "number" &&
     Number.isSafeInteger(user.playPremiumExpiresAtEpochMs) &&
     user.playPremiumExpiresAtEpochMs > now;
+  // The Microsoft Store term is the same account premium as Play's.
+  const msStoreActive=typeof user?.msStorePremiumExpiresAtEpochMs === "number" &&
+    Number.isSafeInteger(user.msStorePremiumExpiresAtEpochMs) &&
+    user.msStorePremiumExpiresAtEpochMs > now;
   if (!user || user.itemType !== "USER" ||
-      user.membershipTier !== "free" || playActive) {
-    forbidden("Google Playでプレミアムに加入している間は、特典と交換できません",
+      user.membershipTier !== "free" || playActive || msStoreActive) {
+    forbidden("プレミアムに加入している間は、特典と交換できません",
       "REDEMPTION_SUBSCRIPTION_CONFLICT");
   }
 
@@ -299,7 +303,7 @@ export async function redeemIndividualCoins(
           },
         }},
         ...entitlementWrites,
-        // A Play verification or membership change can commit between the
+        // A store verification or membership change can commit between the
         // preflight getUser read and this transaction. Verify the user state
         // atomically with the debit, rather than trusting the stale read.
         {ConditionCheck:{
@@ -308,7 +312,9 @@ export async function redeemIndividualCoins(
           ConditionExpression:
             "itemType = :user AND membershipTier = :free AND " +
             "(attribute_not_exists(playPremiumExpiresAtEpochMs) OR " +
-            "playPremiumExpiresAtEpochMs <= :now)",
+            "playPremiumExpiresAtEpochMs <= :now) AND " +
+            "(attribute_not_exists(msStorePremiumExpiresAtEpochMs) OR " +
+            "msStorePremiumExpiresAtEpochMs <= :now)",
           ExpressionAttributeValues:{
             ":user":"USER",":free":"free",":now":now,
           },

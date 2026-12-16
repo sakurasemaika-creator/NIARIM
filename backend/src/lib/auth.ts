@@ -93,6 +93,14 @@ function membershipTierOf(user: UserItem): MembershipTier {
      typeof user.playPremiumVerifiedUntilEpochMs === "number" &&
      user.playPremiumExpiresAtEpochMs > now &&
      user.playPremiumVerifiedUntilEpochMs > now) ||
+    // A Microsoft Store subscription is the same account premium as a
+    // Play one (msStorePremium.ts), under the same verification lease:
+    // without this a Windows subscriber kept the free posting limit and
+    // a free membershipTier on every server-side check.
+    (typeof user.msStorePremiumExpiresAtEpochMs === "number" &&
+     typeof user.msStorePremiumVerifiedUntilEpochMs === "number" &&
+     user.msStorePremiumExpiresAtEpochMs > now &&
+     user.msStorePremiumVerifiedUntilEpochMs > now) ||
     (typeof user.coinPremiumExpiresAtEpochMs === "number" &&
      user.coinPremiumExpiresAtEpochMs > now)
       ? "premium" : user.membershipTier;

@@ -1,5 +1,6 @@
 import '../config/signal_colors.dart';
 import '../services/shared_asset_card_service.dart';
+
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -310,12 +311,15 @@ class CustomAutomationManagerSheet extends StatelessWidget {
       type: FileType.custom,
       allowedExtensions: const ['json', 'png'],
       allowMultiple: false,
-      withData: true,
+      // Not withData: the picker must not load an unbounded received
+      // file whole into memory before its size can be checked. A card
+      // PNG is capped at 40 MiB and an automation JSON is far smaller.
+      withData: false,
     );
     if (result == null || result.files.isEmpty || !context.mounted) return;
     final file = result.files.single;
-    Uint8List? bytes = file.bytes;
-    if (bytes == null && file.path != null) {
+    Uint8List? bytes;
+    if (file.size <= 40 * 1024 * 1024 && file.path != null) {
       bytes = await file.xFile.readAsBytes();
     }
     if (bytes == null || !context.mounted) return;

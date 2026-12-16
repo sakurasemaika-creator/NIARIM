@@ -26,6 +26,8 @@ import { TABLE_ITEM_TYPE } from "./types";
  */
 
 const TOKEN_TTL_DAYS = 180;
+/** Devices one account's push may fan out to (newest registrations). */
+export const MAX_PUSH_DEVICES_PER_USER = 20;
 const FCM_SCOPE = "https://www.googleapis.com/auth/firebase.messaging";
 
 /** トークン本体をキーに出さないためのハッシュ（types.tsのDeviceTokenItem参照）。 */
@@ -97,11 +99,27 @@ async function listDeviceTokens(
   const bindings = await batchGetItems(ownerKeys, { consistentRead: true });
   // BatchGet preserves strong consistency while avoiding one GetItem request
   // per device. Existing registrations without a reverse binding remain usable.
-  return active.filter((item) => {
+  const owned = active.filter((item) => {
     const key = Keys.deviceOwner(hashDeviceToken(item.token));
     const binding = bindings.get(itemKey(key));
     return !binding || binding.owner === niarimUserId;
   });
+  return newestDeviceTokens(owned);
+}
+
+/**
+ * The newest [limit] registrations. Registration itself is unbounded
+ * (one row per token a signed-in client presents), so the send side
+ * caps the fan-out: a flood of registered tokens must not turn one
+ * notice into thousands of FCM calls.
+ */
+export function newestDeviceTokens(
+  items: DeviceTokenItem[],
+  limit: number = MAX_PUSH_DEVICES_PER_USER,
+): DeviceTokenItem[] {
+  return [...items]
+    .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""))
+    .slice(0, limit);
 }
 
 // External-account credentials contain only non-secret WIF metadata. AWS Lambda

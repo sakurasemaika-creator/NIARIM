@@ -240,6 +240,11 @@ class WorkspacePresetService extends ChangeNotifier {
   }
 
   Future<WorkspacePreset> importPresetFile(String filePath) async {
+    // A workspace JSON is small; never read an unbounded received file
+    // whole into memory.
+    if (await File(filePath).length() > 16 * 1024 * 1024) {
+      throw const FormatException('Workspace file exceeds the size limit');
+    }
     final content = await File(filePath).readAsString();
     return importPresetJson(content);
   }

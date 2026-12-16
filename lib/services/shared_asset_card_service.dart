@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../config/font_fallback.dart';
+import '../engine/archive_security.dart';
 import '../l10n/app_localizations.dart';
 import '../models/brush.dart';
 import '../models/custom_automation.dart';
@@ -355,7 +356,15 @@ class SharedAssetCardService {
     String path, {
     required String kind,
   }) async {
-    if (!path.toLowerCase().endsWith('.png')) return File(path).readAsString();
+    if (!path.toLowerCase().endsWith('.png')) {
+      // A settings JSON is small; never read an unbounded received file
+      // whole into memory.
+      final file = File(path);
+      if (await file.length() > SharedAssetCardCodec.maxAssetBytes) {
+        throw const FormatException('Settings file exceeds the size limit');
+      }
+      return file.readAsString();
+    }
     final (settings, _) = await readSettingsCard(File(path), kind: kind);
     return settings;
   }
@@ -376,7 +385,10 @@ class SharedAssetCardService {
   }) {
     final card = _inspectBytes(bytes);
     if (card.kind != kind) throw const FormatException('Wrong asset type');
-    final archive = ZipDecoder().decodeBytes(card.data);
+    final archive = ArchiveSecurity.decodeZip(
+      card.data,
+      limits: ArchiveLimits.assetCard,
+    );
     final data = archive.findFile('data.json')!;
     final image = archive.findFile('image.png');
     return (
@@ -520,7 +532,10 @@ class SharedAssetCardService {
     final card = SharedAssetCardCodec.extract(bytes);
     // Validate ZIP sizes and paths before expanding the archive.
     _validateZipEnvelope(card.data);
-    final archive = ZipDecoder().decodeBytes(card.data);
+    final archive = ArchiveSecurity.decodeZip(
+      card.data,
+      limits: ArchiveLimits.assetCard,
+    );
     var total = 0;
     for (final entry in archive.files) {
       if (!entry.isFile) continue;
@@ -714,7 +729,10 @@ class SharedAssetCardService {
       // Reuse the tested archive importer, then restore fields that older
       // tone/stamp importers historically dropped (tags and pattern key).
       await file.writeAsBytes(card.data, flush: true);
-      final archive = ZipDecoder().decodeBytes(card.data);
+      final archive = ArchiveSecurity.decodeZip(
+        card.data,
+        limits: ArchiveLimits.assetCard,
+      );
       final dataFile = archive.findFile('data.json');
       if (dataFile == null) {
         throw const FormatException('Shared asset settings are missing');
@@ -866,7 +884,10 @@ class SharedAssetCardService {
     );
 
     final images = <ui.Image>[];
-    final archive = ZipDecoder().decodeBytes(originalArchive);
+    final archive = ArchiveSecurity.decodeZip(
+      originalArchive,
+      limits: ArchiveLimits.assetCard,
+    );
     final sourceEntries = archive.files
         .where(
           (entry) =>
@@ -965,13 +986,9 @@ class SharedAssetCardService {
         sample.dispose();
       }
     } else if (images.isEmpty) {
-      final settings =
-          jsonDecode(
-                utf8.decode(
-                  archive.findFile('data.json')!.content as List<int>,
-                ),
-              )
-              as Map<String, dynamic>;
+      final settings = jsonDecode(
+        utf8.decode(archive.findFile('data.json')!.content as List<int>),
+      ) as Map<String, dynamic>;
       var rendered = false;
       if (kind == 'filter') {
         try {

@@ -123,11 +123,18 @@ export async function redeemCoins(event: APIGatewayProxyEventV2) {
     typeof user?.playPremiumExpiresAtEpochMs === "number" &&
     Number.isSafeInteger(user.playPremiumExpiresAtEpochMs) &&
     user.playPremiumExpiresAtEpochMs > preflightNow;
+  // The Microsoft Store term is the same account premium: exchanging
+  // coins during it would double-pay for time already covered.
+  const msStoreTermNotExpired =
+    typeof user?.msStorePremiumExpiresAtEpochMs === "number" &&
+    Number.isSafeInteger(user.msStorePremiumExpiresAtEpochMs) &&
+    user.msStorePremiumExpiresAtEpochMs > preflightNow;
   if (!user || user.itemType !== "USER" ||
-      user.membershipTier !== "free" || playTermNotExpired) {
+      user.membershipTier !== "free" || playTermNotExpired ||
+      msStoreTermNotExpired) {
     // A coin-funded Premium membership is allowed to add another month.
-    // An active Play subscription still requires separate pause/resume logic.
-    forbidden("Google Playでプレミアムに加入している間は、オパールで延長できません",
+    // An active store subscription still requires separate pause/resume logic.
+    forbidden("プレミアムに加入している間は、オパールで延長できません",
       "REDEMPTION_SUBSCRIPTION_CONFLICT");
   }
 
@@ -334,6 +341,8 @@ export async function redeemCoins(event: APIGatewayProxyEventV2) {
               "itemType = :user AND membershipTier = :free AND " +
               "(attribute_not_exists(playPremiumExpiresAtEpochMs) OR " +
               "playPremiumExpiresAtEpochMs <= :now) AND " +
+              "(attribute_not_exists(msStorePremiumExpiresAtEpochMs) OR " +
+              "msStorePremiumExpiresAtEpochMs <= :now) AND " +
               "(attribute_not_exists(coinPremiumExpiresAtEpochMs) OR " +
               "coinPremiumExpiresAtEpochMs <= :expires)",
             ExpressionAttributeValues: {

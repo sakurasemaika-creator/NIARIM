@@ -26,6 +26,7 @@ import { ddb } from "../src/lib/dynamo";
 import { handler } from "../src/api/handler";
 import {
   inquiryDeleteAtEpochSeconds,
+  inquiryReplyMail,
   mailInquiryId,
 } from "../src/api/routes/inquiries";
 import { PutCommand } from "@aws-sdk/lib-dynamodb";
@@ -917,5 +918,24 @@ describe("POST /admin/inquiries/{id}/reply", () => {
     );
     expect(response.status).toBe(404);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("inquiry reply mail subject", () => {
+  it("flattens control characters in the sender-supplied subject", () => {
+    const item = {
+      name: "Sender", subject: "Hello\r\nBcc: victim@example.invalid",
+    } as Parameters<typeof inquiryReplyMail>[0];
+    const mail = inquiryReplyMail(item, "reply text");
+    expect(mail.subject).toBe("Re: Hello Bcc: victim@example.invalid");
+    expect(mail.subject).not.toMatch(/[\r\n]/);
+  });
+
+  it("falls back when the subject is only control characters", () => {
+    const item = {
+      name: "", subject: "\r\n\u0000",
+    } as Parameters<typeof inquiryReplyMail>[0];
+    expect(inquiryReplyMail(item, "reply text").subject)
+      .toBe("Re: NIARIM お問い合わせ");
   });
 });

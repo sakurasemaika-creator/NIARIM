@@ -90,6 +90,8 @@ describe("fail closed individual benefit redemption",()=>{
       .toContain("membershipTier = :free");
     expect(rows[4].ConditionCheck?.ConditionExpression)
       .toContain("playPremiumExpiresAtEpochMs <= :now");
+    expect(rows[4].ConditionCheck?.ConditionExpression)
+      .toContain("msStorePremiumExpiresAtEpochMs <= :now");
     expect(rows[4].ConditionCheck?.ExpressionAttributeValues?.[":free"])
       .toBe("free");
     expect(rows[5].ConditionCheck?.Key?.sk).toBe("ENTITLEMENT#fullPremium");
@@ -140,6 +142,17 @@ describe("fail closed individual benefit redemption",()=>{
     vi.mocked(getUser).mockResolvedValueOnce({
       itemType:"USER",membershipTier:"free",
       playPremiumExpiresAtEpochMs:Date.now()+120000,
+    } as Awaited<ReturnType<typeof getUser>>);
+    await expect(redeemIndividualCoins("Naccount",input()))
+      .rejects.toMatchObject({code:"REDEMPTION_SUBSCRIPTION_CONFLICT"});
+    expect(send.mock.calls.some(([cmd])=>cmd instanceof TransactWriteCommand))
+      .toBe(false);
+  });
+  it("refuses to charge an account with an active Microsoft Store Premium term",async()=>{
+    enable();
+    vi.mocked(getUser).mockResolvedValueOnce({
+      itemType:"USER",membershipTier:"free",
+      msStorePremiumExpiresAtEpochMs:Date.now()+120000,
     } as Awaited<ReturnType<typeof getUser>>);
     await expect(redeemIndividualCoins("Naccount",input()))
       .rejects.toMatchObject({code:"REDEMPTION_SUBSCRIPTION_CONFLICT"});

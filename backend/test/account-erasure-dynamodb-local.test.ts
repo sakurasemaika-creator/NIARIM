@@ -109,6 +109,7 @@ describe.skipIf(process.env.NIARIM_DYNAMODB_LOCAL_TESTS !== "1")("self-service a
     const transferredDevice = { ...Keys.deviceOwner("rebound-hash"), itemType: "DEVICE_OWNER_V1", owner: other };
     const ownReport = { ...Keys.report(otherWork, owner, createdAt), itemType: "REPORT", reporterId: owner, reason: "test-only" };
     const playBinding = { ...Keys.playPurchaseToken("test-purchase"), itemType: "PLAY_PURCHASE_TOKEN", niarimUserId: owner };
+    const msBinding = { ...Keys.msStorePurchaseItem("test-ms-item"), itemType: "MSSTORE_PURCHASE_ITEM", niarimUserId: owner };
     const rewardReceipt = {
       ...Keys.admobReceipt("test-ad"), itemType: "REWARDED_AD_RECEIPT",
       transactionId: "test-ad", niarimUserId: owner, sessionNonce: "test-only", ttl: 9999999999,
@@ -132,7 +133,7 @@ describe.skipIf(process.env.NIARIM_DYNAMODB_LOCAL_TESTS !== "1")("self-service a
     };
     const rows = [
       profile(owner, sub), profile(other, otherSub), lookup(owner, sub), lookup(other, otherSub),
-      ownWallet, otherWallet, ownerDevice, transferredDevice, ownReport, playBinding, rewardReceipt,
+      ownWallet, otherWallet, ownerDevice, transferredDevice, ownReport, playBinding, msBinding, rewardReceipt,
       postReservation,
       { ...Keys.work(ownWork), workId: ownWork, authorId: owner, itemType: "WORK", title: "my title" },
       { ...Keys.workDetail(ownWork), authorId: owner, itemType: "WORK_DETAIL", description: "my details" },
@@ -185,7 +186,7 @@ describe.skipIf(process.env.NIARIM_DYNAMODB_LOCAL_TESTS !== "1")("self-service a
       Keys.repost(owner, otherWork), Keys.repostTime(owner, repostedAt, otherWork),
       Keys.repostRankingScore(otherWork),
       Keys.followerRecord(other, owner),
-      Keys.followingRecord(owner, other), ownWallet, ownerDevice, ownReport, playBinding, key,
+      Keys.followingRecord(owner, other), ownWallet, ownerDevice, ownReport, playBinding, msBinding, key,
       postReservation,
       ...userRows,
     ]) {

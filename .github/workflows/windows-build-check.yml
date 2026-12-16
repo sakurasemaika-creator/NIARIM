@@ -36,11 +36,11 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           flutter-version: "3.47.2"
           channel: stable
@@ -181,7 +181,7 @@ jobs:
             Select-Object Name, Length | Format-Table -AutoSize
       - name: Upload MP4 encode check evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: niarim-windows-mp4-check
           path: mp4-encode-check/out
@@ -241,14 +241,14 @@ jobs:
           Write-Host "Launch check passed"
       - name: Upload launch check evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: niarim-windows-launch-check
           path: launch-check
           if-no-files-found: warn
           retention-days: 14
       - name: Upload Windows build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: niarim-windows-build
           path: windows-build-output

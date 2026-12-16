@@ -34,6 +34,18 @@ class ArchiveLimits {
     entries: 20000,
   );
 
+  /// A shared asset card's payload (brush/tone/stamp/settings PNG cards):
+  /// the card format itself caps the payload at 32 MiB, so nothing in it
+  /// may expand past that either. The settings entry can carry base64
+  /// brush archives, so it is not held to the smaller metadata cap.
+  static const assetCard = ArchiveLimits._(
+    compressedBytes: 32 * 1024 * 1024,
+    expandedBytes: 32 * 1024 * 1024,
+    singleEntryBytes: 32 * 1024 * 1024,
+    metadataEntryBytes: 32 * 1024 * 1024,
+    entries: 64,
+  );
+
   /// A work file, autosave or save the app itself wrote into its own
   /// storage. Whatever the app can write it must read back: a long or large
   /// work (a 1080×1080 canvas fills 6.25 MiB a layer per frame) passed the
