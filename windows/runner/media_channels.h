@@ -12,7 +12,7 @@
 // Work runs on a background thread; results are posted back to |window| and
 // delivered when FlutterWindow forwards kMediaChannelsResultMessage to
 // DispatchMediaChannelResults on the platform thread.
-constexpr UINT kMediaChannelsResultMessage = WM_APP + 0x4E49;
+constexpr UINT kMediaChannelsResultMessage = WM_APP + 0x49;
 
 void RegisterMediaChannels(flutter::FlutterEngine* engine, HWND window);
 void DispatchMediaChannelResults();
