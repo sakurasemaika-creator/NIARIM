@@ -105,7 +105,7 @@ void main() {
         caSaturation: 30,
         caBrightness: 20,
         caContrast: 25,
-        valueFilterLuminance: 210,
+        valueFilterValue: 210,
         valueFilterSaturation: -25,
         thresholdValue: 110,
         lensCenterOffsetX: 0.5,
@@ -156,7 +156,7 @@ void main() {
 
     final identity = applyValueFilter(
       source,
-      targetLuminance: 190,
+      targetValue: 190,
       amount: 0,
     );
     expect(
@@ -167,7 +167,7 @@ void main() {
 
     final changed = applyValueFilter(
       source,
-      targetLuminance: 190,
+      targetValue: 190,
       amount: 100,
     );
     expect(changed, hasLength(source.length));

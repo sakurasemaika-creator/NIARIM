@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -2122,7 +2123,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpDrawingFilterDesc =>
-      'Filters applied directly to the selected layer (as opposed to effect filters, which apply across the whole timeline or a scene, draw filters work per layer). The 28 included filters are Gaussian Blur, Lens Blur, Anime Style, Tone Curve, Levels, Outline, Sharpen, Unsharp Mask, Vignette, Retro Anime, CRT, Threshold, Fisheye Lens, Chromatic Aberration, Lens Distortion, Pixel Art, Texture, Background Blend, Ink Pooling, Auto Line Art, Prism, Invert colors, Mosaic, Noise, Sphere Shading, Watercolor Edge, Monitor Screen, and Value Filter. Watercolor Edge only adds color gathered along the edges of what is painted on the working layer, deepening them like dried watercolor (inside the edges the paint stays as it was painted; with “Also at color borders”, borders between neighboring colors get an edge too). Monitor Screen makes the picture look as if seen on a screen. A small “Pixel size” gives the fine pixels of a PC monitor or TV, a large one the round dots of a giant LED screen at a live venue. The nearer the “Viewing distance”, the sharper the dots and the gaps between them; the farther, the more the dots blend together and the wider the light of bright areas spreads. Anime Style reduces the colors and draws a line of the “Border width” on the darker side of every border where neighboring colors differ by at least the “Color difference threshold” (line art doesn’t get thicker). Prism paints each shape on the layer with the six rainbow colors (red, green, cyan, blue, purple, red), blurs it and sets the layer to Linear Dodge. Draw small, slender leaf-like shapes in a dark color on their own layer first, and you get soft rainbow streaks of light over your picture (Blur amount is measured like an ordinary Gaussian blur). Sphere Shading lays a light color inside an elliptical light and a shadow color outside it, only where something is drawn (the light’s position and size can also be dragged on the canvas). Outline does not rewrite the original layer — it draws just the outlined result onto a new layer. Lens Distortion applies a localized warp, like looking through a strong eyeglass lens, only to the area painted on the canvas with the panel’s “Pen” and “Bucket” (corrected with “Eraser”; it starts from the selection or Selection layer if there is one). When the canvas has a selection, draw filters apply only inside it. Pixel Art also lets you choose a color mode (no limit, specify colors, specify color count, or choose from a palette). When colors are limited, areas no single allowed color comes close to are made of two or three allowed colors laid out in a regular pattern (dithering) that looks closer to the original; edges stay crisp. With a color count, the colors are taken from what most of the picture is made of. Dithering can be switched off, to fill each dot with the nearest single color. Its size can be set with the block size (100 steps, 1 to 100) or with sliders for the dots across and down (1 at the left end, the canvas size at the right); moving one moves the other, keeping the picture’s proportions, and the two ways of setting it stay in step. Either way the dots stay square, with no semi-transparent edge. Auto Line Art lets you edit temporary vector control points before applying the filter. Drag a point to move only that point. Choose “Add control point” next to Apply and tap a line to add a point, or choose “Delete control point” and tap a point to delete it (with neither chosen, tapping a point asks before deleting it). The edited geometry is used directly for the applied result, and moving, adding or deleting points can be undone and redone one at a time with the filter editor’s Undo and Redo. On the Tone Curve, tap an empty spot to add a point, drag a point to move it and long-press it to delete it; the R, G and B curves apply after the RGB curve. Levels can also be set for R, G and B on their own, and Gamma changes the midtones. The Outline’s “Reach inside” widens the edge into the original shape, and the outline’s new layer is placed right below the original layer. Chromatic Aberration lets you share the shift between X (sideways), Y (up and down) and Z (outward from the center). The Fisheye’s center and radius can also be dragged on the canvas, with the + and the knob on the circle. Vignette softly darkens the four corners of the whole canvas (transparent, undrawn areas get the shadow too). “Range” sets how far in from the corners it reaches, and “Density” how dark the corners get. Lens Distortion works like real strong glasses: what is seen through the lens shrinks evenly towards the lens center (negative values, for nearsightedness) or grows (positive values, for farsightedness), and the outline steps out of line at the lens rim. Ink Pooling collects only inside corners where lines meet at the “Max angle” or less (at the default 90°, acute and right angles: a V, the narrow side of a crossing, a T-junction, a square corner), never in wider ones: at the meeting point it is the “Center width” beyond the line’s edge, and it thins in a straight slope to nothing, a smooth point, at the end of the “Range” (however large the “Center width”, it never bulges past the straight line between the two pools’ ends: at its widest the middle is flat); where a line ends sooner, the pool along that line thins to nothing where the line ends, so each line can have its own length, and the two pools still meet in the middle of the corner, as thick from either line (the longer line’s pool thins on from there to the end of the range). Auto line art traces the center of the rough lines and draws them thin. Lines running close together stay separate lines as long as any gap shows between them; only tiny specks of paper inside a stroke are filled. Where two lines run into each other, they come together gradually as in the rough, rather than turning into one line down the middle. Where lines cross or lie over each other, each line carries on as drawn in the rough (it does not bend into the crossing, and two overlapping lines do not melt into one). Lines crossing at a shallow slant carry straight on through the crossing, and lines that only touch (such as a hair outline drawn along the head) stay separate lines, each on its own side. Dots such as eyes stay filled dots. Branches shorter than the “Rough line width” are left out. “Taper the ends” can be switched on or off; when off, lines keep the same width right to their ends. Background Blend lays the background’s light and shadow over the picture in the “Hard Light” blend mode (the shadow color is not black or gray but the color of the background’s own shadows, darkened). The surroundings’ color goes over the whole picture in “Overlay” to set its overall color, light bouncing up from below and reflected from around goes on in “Screen”, and a strong colored light such as neon glows along the outline in “Addition (Glow)”. “Match the background’s tones” brings colors brighter or more vivid than the background back into its range, and gives the dark, middle and light tones the color cast of the background’s tones of the same brightness (black line art stays as it is). “Blur amount” is how much the background is blurred before its colors are taken. Color Adjust lets you set Saturation, Brightness, Contrast and Luminance, each from -100 to 100. Brightness adds to or subtracts from every color including black, while Luminance adjusts how bright the picture is in black and white (its luminance), so black stays black and the hue is kept while the picture gets brighter or darker (-100 makes it black, +100 doubles the luminance). Vivid colors move toward white as their luminance rises, so they keep getting brighter instead of stopping at their strongest channel. The Value Filter aligns the luminance of the whole picture to the target luminance you set, keeping hue and colour as far as possible, in the manner of continental-style painting; lowering the amount keeps more of the original luminance, and Saturation adjusts how strong the colours are.';
+      'Filters applied directly to the selected layer (as opposed to effect filters, which apply across the whole timeline or a scene, draw filters work per layer). The 28 included filters are Gaussian Blur, Lens Blur, Anime Style, Tone Curve, Levels, Outline, Sharpen, Unsharp Mask, Vignette, Retro Anime, CRT, Threshold, Fisheye Lens, Chromatic Aberration, Lens Distortion, Pixel Art, Texture, Background Blend, Ink Pooling, Auto Line Art, Prism, Invert colors, Mosaic, Noise, Sphere Shading, Watercolor Edge, Monitor Screen, and Value Filter. Watercolor Edge only adds color gathered along the edges of what is painted on the working layer, deepening them like dried watercolor (inside the edges the paint stays as it was painted; with “Also at color borders”, borders between neighboring colors get an edge too). Monitor Screen makes the picture look as if seen on a screen. A small “Pixel size” gives the fine pixels of a PC monitor or TV, a large one the round dots of a giant LED screen at a live venue. The nearer the “Viewing distance”, the sharper the dots and the gaps between them; the farther, the more the dots blend together and the wider the light of bright areas spreads. Anime Style reduces the colors and draws a line of the “Border width” on the darker side of every border where neighboring colors differ by at least the “Color difference threshold” (line art doesn’t get thicker). Prism paints each shape on the layer with the six rainbow colors (red, green, cyan, blue, purple, red), blurs it and sets the layer to Linear Dodge. Draw small, slender leaf-like shapes in a dark color on their own layer first, and you get soft rainbow streaks of light over your picture (Blur amount is measured like an ordinary Gaussian blur). Sphere Shading lays a light color inside an elliptical light and a shadow color outside it, only where something is drawn (the light’s position and size can also be dragged on the canvas). Outline does not rewrite the original layer — it draws just the outlined result onto a new layer. Lens Distortion applies a localized warp, like looking through a strong eyeglass lens, only to the area painted on the canvas with the panel’s “Pen” and “Bucket” (corrected with “Eraser”; it starts from the selection or Selection layer if there is one). When the canvas has a selection, draw filters apply only inside it. Pixel Art also lets you choose a color mode (no limit, specify colors, specify color count, or choose from a palette). When colors are limited, areas no single allowed color comes close to are made of two or three allowed colors laid out in a regular pattern (dithering) that looks closer to the original; edges stay crisp. With a color count, the colors are taken from what most of the picture is made of. Dithering can be switched off, to fill each dot with the nearest single color. Its size can be set with the block size (100 steps, 1 to 100) or with sliders for the dots across and down (1 at the left end, the canvas size at the right); moving one moves the other, keeping the picture’s proportions, and the two ways of setting it stay in step. Either way the dots stay square, with no semi-transparent edge. Auto Line Art lets you edit temporary vector control points before applying the filter. Drag a point to move only that point. Choose “Add control point” next to Apply and tap a line to add a point, or choose “Delete control point” and tap a point to delete it (with neither chosen, tapping a point asks before deleting it). The edited geometry is used directly for the applied result, and moving, adding or deleting points can be undone and redone one at a time with the filter editor’s Undo and Redo. On the Tone Curve, tap an empty spot to add a point, drag a point to move it and long-press it to delete it; the R, G and B curves apply after the RGB curve. Levels can also be set for R, G and B on their own, and Gamma changes the midtones. The Outline’s “Reach inside” widens the edge into the original shape, and the outline’s new layer is placed right below the original layer. Chromatic Aberration lets you share the shift between X (sideways), Y (up and down) and Z (outward from the center). The Fisheye’s center and radius can also be dragged on the canvas, with the + and the knob on the circle. Vignette softly darkens the four corners of the whole canvas (transparent, undrawn areas get the shadow too). “Range” sets how far in from the corners it reaches, and “Density” how dark the corners get. Lens Distortion works like real strong glasses: what is seen through the lens shrinks evenly towards the lens center (negative values, for nearsightedness) or grows (positive values, for farsightedness), and the outline steps out of line at the lens rim. Ink Pooling collects only inside corners where lines meet at the “Max angle” or less (at the default 90°, acute and right angles: a V, the narrow side of a crossing, a T-junction, a square corner), never in wider ones: at the meeting point it is the “Center width” beyond the line’s edge, and it thins in a straight slope to nothing, a smooth point, at the end of the “Range” (however large the “Center width”, it never bulges past the straight line between the two pools’ ends: at its widest the middle is flat); where a line ends sooner, the pool along that line thins to nothing where the line ends, so each line can have its own length, and the two pools still meet in the middle of the corner, as thick from either line (the longer line’s pool thins on from there to the end of the range). Auto line art traces the center of the rough lines and draws them thin. Lines running close together stay separate lines as long as any gap shows between them; only tiny specks of paper inside a stroke are filled. Where two lines run into each other, they come together gradually as in the rough, rather than turning into one line down the middle. Where lines cross or lie over each other, each line carries on as drawn in the rough (it does not bend into the crossing, and two overlapping lines do not melt into one). Lines crossing at a shallow slant carry straight on through the crossing, and lines that only touch (such as a hair outline drawn along the head) stay separate lines, each on its own side. Dots such as eyes stay filled dots. Branches shorter than the “Rough line width” are left out. “Taper the ends” can be switched on or off; when off, lines keep the same width right to their ends. Background Blend lays the background’s light and shadow over the picture in the “Hard Light” blend mode (the shadow color is not black or gray but the color of the background’s own shadows, darkened). The surroundings’ color goes over the whole picture in “Overlay” to set its overall color, light bouncing up from below and reflected from around goes on in “Screen”, and a strong colored light such as neon glows along the outline in “Addition (Glow)”. “Match the background’s tones” brings colors brighter or more vivid than the background back into its range, and gives the dark, middle and light tones the color cast of the background’s tones of the same brightness (black line art stays as it is). “Blur amount” is how much the background is blurred before its colors are taken. Color Adjust lets you set Saturation, Brightness, Contrast and Luminance, each from -100 to 100. Brightness adds to or subtracts from every color including black, while Luminance adjusts how bright the picture is in black and white (its luminance), so black stays black and the hue is kept while the picture gets brighter or darker (-100 makes it black, +100 doubles the luminance). Vivid colors move toward white as their luminance rises, so they keep getting brighter instead of stopping at their strongest channel. The Value Filter fixes the HSB/HSV brightness (B/V) at the target value and aligns the whole picture to it, keeping hue and saturation, in the manner of continental-style painting. Reds and blues stay vivid. Lowering the amount keeps more of the original brightness, and Saturation adjusts how strong the colours are.';
 
   @override
   String get helpLayerKeyframeTitle => 'Layer keyframes (per-part animation)';
@@ -4462,8 +4463,7 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other:
           'Also sends the $count autofill settings this project uses. The recipient can choose colors and run autofill without reassigning parts.',
-      one:
-          'Also sends the autofill setting this project uses. The recipient can choose colors and run autofill without reassigning parts.',
+      one: 'Also sends the autofill setting this project uses. The recipient can choose colors and run autofill without reassigning parts.',
     );
     return '$_temp0';
   }
@@ -5817,8 +5817,7 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other:
           '$count autofill layers have no part, so they weren’t filled. Choose one with “Assign part” in each layer’s menu.',
-      one:
-          '1 autofill layer has no part, so it wasn’t filled. Choose one with “Assign part” in the layer’s menu.',
+      one: '1 autofill layer has no part, so it wasn’t filled. Choose one with “Assign part” in the layer’s menu.',
     );
     return '$_temp0';
   }
@@ -9977,14 +9976,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filterNameValue => 'Value Filter';
 
   @override
-  String get filterValueTargetLuminance => 'Target luminance';
+  String get filterValueTargetBrightness => 'Target brightness (V)';
 
   @override
   String get filterValueAmount => 'Amount';
 
   @override
   String get filterValueDescription =>
-      'Aligns the luminance of the whole picture to the target luminance you set, preserving hue and colour as far as possible, in the manner of continental-style painting. Lowering the amount keeps more of the original luminance, and Saturation adjusts how strong the colours are.';
+      'Fixes the HSB/HSV brightness (B/V) at the target value and aligns the whole picture to it, keeping hue and saturation, in the manner of continental-style painting. Reds and blues stay vivid. Lowering the amount keeps more of the original brightness, and Saturation adjusts how strong the colours are.';
 
   @override
   String get filterFisheyeCanvasHint =>
@@ -10494,9 +10493,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String projectListUpdatedOn(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Updated $dateString';
@@ -10504,9 +10502,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String projectListFolderCreatedOn(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Created $dateString';
@@ -10542,8 +10539,7 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other:
           '$count saved items could not be read. Their original data is kept, and the app tries to read them again the next time it starts.',
-      one:
-          '1 saved item could not be read. Its original data is kept, and the app tries to read it again the next time it starts.',
+      one: '1 saved item could not be read. Its original data is kept, and the app tries to read it again the next time it starts.',
     );
     return '$_temp0';
   }
@@ -11286,9 +11282,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipExpiresAt(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Expires: $expiryString';
@@ -11296,9 +11291,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipCoinExpiresAt(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Unlocked with Opals · Expires: $expiryString';
@@ -12341,9 +12335,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rewardUnlockRedeemExtendNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'You are already using Premium benefits. Redeeming is expected to extend them until $expiryString. Continue?';
@@ -12351,9 +12344,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rewardUnlockRedeemExpiryNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Expiry after redeeming (estimate): $expiryString';
@@ -12361,9 +12353,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rewardUnlockReviewPlayPremiumUntil(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'You are a Premium member (until $expiryString).';
@@ -12375,9 +12366,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rewardUnlockReviewCoinPremiumUntil(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'You are using Premium benefits (until $expiryString).';
@@ -12395,9 +12385,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rewardUnlockReviewItem(String benefit, DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit: estimated new expiry $expiryString';
@@ -12414,13 +12403,11 @@ class AppLocalizationsEn extends AppLocalizations {
     DateTime start,
     DateTime expiry,
   ) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit: from $startString to $expiryString (starts after the benefit you are using ends)';
@@ -12432,13 +12419,11 @@ class AppLocalizationsEn extends AppLocalizations {
     DateTime before,
     DateTime after,
   ) {
-    final intl.DateFormat beforeDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat beforeDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String beforeString = beforeDateFormat.format(before);
-    final intl.DateFormat afterDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat afterDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String afterString = afterDateFormat.format(after);
 
     return '$benefit: now until $beforeString → until $afterString';
@@ -12450,9 +12435,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rewardUnlockRedeemedUntil(String benefit, DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit: available until $expiryString';
@@ -12464,13 +12448,11 @@ class AppLocalizationsEn extends AppLocalizations {
     DateTime start,
     DateTime expiry,
   ) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$benefit: available from $startString until $expiryString';
@@ -12478,13 +12460,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipPeriod(DateTime start, DateTime expiry) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$startString to $expiryString';
@@ -12492,13 +12472,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rewardNavigationMembershipWaiting(DateTime start, DateTime expiry) {
-    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat startDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String startString = startDateFormat.format(start);
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return '$startString to $expiryString (starts after the benefit you are using ends)';
@@ -12515,9 +12493,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String premiumCoinPremiumPausesNotice(DateTime expiry) {
-    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat expiryDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String expiryString = expiryDateFormat.format(expiry);
 
     return 'Your Premium from Opals lasts until $expiryString. If you subscribe on Google Play, your Opal Premium pauses while you are subscribed and continues for the time it had left afterwards.';
@@ -12654,9 +12631,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String homeExportedWorkMetadata(DateTime date, String size) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return '$dateString · $size';
@@ -12780,11 +12756,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String shareCardWrongKind(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
       'brush': 'This is a brush share card. Import it from the brush list.',
-      'tone':
-          'This is a screentone share card. Import it from the screentone list.',
+      'tone': 'This is a screentone share card. Import it from the screentone list.',
       'stamp': 'This is a stamp share card. Import it from the stamp list.',
-      'other':
-          'This share card cannot be imported from this list. Import it from the list for the kind shown on the card.',
+      'other': 'This share card cannot be imported from this list. Import it from the list for the kind shown on the card.',
     });
     return '$_temp0';
   }
@@ -12858,9 +12832,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String communityMyWorksStatusScheduled(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Scheduled • $dateString';
@@ -12868,9 +12841,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String communityMyWorksStatusScheduledHidden(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Scheduled • $dateString • Hidden in the Work Plaza';
@@ -13037,9 +13009,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String communityPostScheduleAt(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMd(localeName)
+        .add_jm();
     final String dateString = dateDateFormat.format(date);
 
     return 'Scheduled for $dateString';
@@ -13716,9 +13687,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String opalGiftClaimUntil(DateTime deadline) {
-    final intl.DateFormat deadlineDateFormat = intl.DateFormat.yMMMd(
-      localeName,
-    ).add_jm();
+    final intl.DateFormat deadlineDateFormat = intl.DateFormat.yMMMd(localeName)
+        .add_jm();
     final String deadlineString = deadlineDateFormat.format(deadline);
 
     return 'Receive by $deadlineString';

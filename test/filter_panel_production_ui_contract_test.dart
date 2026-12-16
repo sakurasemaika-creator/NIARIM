@@ -439,14 +439,14 @@ void main() {
         }
         if (filter.kind == FilterKind.value) {
           final jaL10n = lookupAppLocalizations(const Locale('ja'));
-          final luminanceLabel = jaL10n.filterValueTargetLuminance;
+          final brightnessLabel = jaL10n.filterValueTargetBrightness;
           final amountLabel = jaL10n.filterValueAmount;
           final saturationLabel = jaL10n.filterColorAdjustSaturationLabel;
-          expect(find.text(luminanceLabel), findsOneWidget);
+          expect(find.text(brightnessLabel), findsOneWidget);
           expect(find.text(amountLabel), findsOneWidget);
           expect(find.text(saturationLabel), findsOneWidget);
           expect(find.text(jaL10n.filterValueDescription), findsOneWidget);
-          // No target-colour picker any more: the luminance itself is set.
+          // No target-colour picker: the brightness (V) itself is set.
           expect(find.byType(ColorPickerPanel), findsNothing);
 
           LabeledSlider sliderFor(String label) {
@@ -457,15 +457,15 @@ void main() {
             return tester.widget<LabeledSlider>(finder);
           }
 
-          final luminance = sliderFor(luminanceLabel);
-          expect(luminance.min, 0);
-          expect(luminance.max, 255);
-          luminance.onChanged!(240);
+          final brightness = sliderFor(brightnessLabel);
+          expect(brightness.min, 0);
+          expect(brightness.max, 255);
+          brightness.onChanged!(240);
           await tester.pump();
           expect(
-            service.currentFilter!.valueFilterLuminance,
+            service.currentFilter!.valueFilterValue,
             240,
-            reason: 'the luminance slider updates the Value Filter target',
+            reason: 'the brightness slider updates the Value Filter target',
           );
 
           final amount = sliderFor(amountLabel);

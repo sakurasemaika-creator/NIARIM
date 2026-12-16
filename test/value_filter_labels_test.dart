@@ -10,38 +10,43 @@ void main() {
         >{
           'ja': (
             name: 'バリューフィルター',
-            target: '基準輝度',
+            target: '基準明度（V）',
             amount: '適用量',
             luminance: '輝度',
           ),
           'en': (
             name: 'Value Filter',
-            target: 'Target luminance',
+            target: 'Target brightness (V)',
             amount: 'Amount',
             luminance: 'Luminance',
           ),
           'fr': (
             name: 'Filtre de valeur',
-            target: 'Luminance cible',
+            target: 'Luminosité cible (V)',
             amount: 'Intensité',
             luminance: 'Luminance',
           ),
           'es': (
             name: 'Filtro de valor',
-            target: 'Luminancia de referencia',
+            target: 'Brillo de referencia (V)',
             amount: 'Intensidad',
             luminance: 'Luminancia',
           ),
           'ko': (
             name: '밸류 필터',
-            target: '기준 휘도',
+            target: '기준 명도(V)',
             amount: '적용량',
             luminance: '휘도',
           ),
-          'zh': (name: '明度统一', target: '基准辉度', amount: '应用量', luminance: '辉度'),
+          'zh': (
+            name: '明度统一',
+            target: '基准明度（V）',
+            amount: '应用量',
+            luminance: '辉度',
+          ),
           'zh-Hant': (
             name: '明度統一',
-            target: '基準輝度',
+            target: '基準明度（V）',
             amount: '套用量',
             luminance: '輝度',
           ),
@@ -56,14 +61,14 @@ void main() {
       final labels = expected[locale.toLanguageTag()]!;
       expect(l10n.filterNameValue, labels.name, reason: locale.toString());
       expect(
-        l10n.filterValueTargetLuminance,
+        l10n.filterValueTargetBrightness,
         labels.target,
         reason: locale.toString(),
       );
       expect(l10n.filterValueAmount, labels.amount, reason: locale.toString());
       expect(l10n.filterValueDescription, isNotEmpty, reason: '$locale');
-      // The colour-adjustment slider is luminance, not the aligning
-      // Value Filter, so the two are not confused.
+      // The colour-adjustment slider is luminance, distinct from the
+      // Value Filter brightness (V), so the two are not confused.
       expect(
         l10n.filterColorAdjustValueLabel,
         labels.luminance,

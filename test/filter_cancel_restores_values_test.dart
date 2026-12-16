@@ -37,7 +37,7 @@ void main() {
   });
 
   test(
-    'cancelling Value Filter restores its luminance, amount and saturation',
+    'cancelling Value Filter restores its brightness, amount and saturation',
     () async {
       final filters = await service();
       final before = filters.filters.singleWhere(
@@ -46,14 +46,14 @@ void main() {
       filters.selectFilter(before.id);
       filters.updateFilterParams(
         before.id,
-        valueFilterLuminance: 200,
+        valueFilterValue: 200,
         valueFilterSaturation: -40,
         strength: 73,
       );
       expect(
         filters.filters
             .singleWhere((f) => f.id == before.id)
-            .valueFilterLuminance,
+            .valueFilterValue,
         200,
       );
       expect(
@@ -63,7 +63,7 @@ void main() {
 
       filters.clearCurrentFilter();
       final restored = filters.filters.singleWhere((f) => f.id == before.id);
-      expect(restored.valueFilterLuminance, before.valueFilterLuminance);
+      expect(restored.valueFilterValue, before.valueFilterValue);
       expect(restored.valueFilterSaturation, before.valueFilterSaturation);
       expect(restored.strength, before.strength);
       expect(filters.currentFilter, isNull);

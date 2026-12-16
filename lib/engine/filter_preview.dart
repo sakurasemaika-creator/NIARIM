@@ -227,7 +227,7 @@ Uint8List runFilterPreview(FilterPreviewJob job) {
     case FilterKind.value:
       return applyValueFilter(
         data,
-        targetLuminance: filter.valueFilterLuminance,
+        targetValue: filter.valueFilterValue,
         amount: filter.strength,
         saturation: filter.valueFilterSaturation,
       );
