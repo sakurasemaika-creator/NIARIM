@@ -257,7 +257,7 @@ function isObservationNewer(
   if (!Number.isFinite(observedMs)) return false;
   if (lastFetchedAt === undefined) return true;
   const storedMs = Date.parse(lastFetchedAt);
-  return !Number.isFinite(storedMs) || observedMs > storedMs;
+  return !Number.isFinite(storedMs) || observedMs >= storedMs;
 }
 
 /**
@@ -338,7 +338,7 @@ async function refreshCountsOnOpen(
   const seen = typeof work.lastFetchedAt === "string" ? work.lastFetchedAt : undefined;
   if (seen !== undefined) values[":seen"] = seen;
   const condition = returned
-    ? "itemType = :type AND (attribute_not_exists(lastFetchedAt) OR lastFetchedAt < :observedAt)"
+    ? "itemType = :type AND (attribute_not_exists(lastFetchedAt) OR lastFetchedAt <= :observedAt)"
     : seen !== undefined
       ? "itemType = :type AND lastFetchedAt = :seen"
       : "itemType = :type AND attribute_not_exists(lastFetchedAt)";

@@ -186,7 +186,7 @@ describe("playback-status on-open statistics refresh", () => {
       ":likes": 9,
       ":comments": 4,
     });
-    expect(updates()[0].input.UpdateExpression).toContain("lastFetchedAt = :now");
+    expect(updates()[0].input.UpdateExpression).toContain("lastFetchedAt = :observedAt");
   });
 
   it("does not write when the video has no observable statistics", async () => {
@@ -432,7 +432,7 @@ describe("playback-status on-open writes", () => {
     expect(updates()[0].input.ExpressionAttributeValues).not.toHaveProperty(":likes");
     expect(updates()[0].input.ExpressionAttributeValues).not.toHaveProperty(":comments");
     expect(updates()[0].input.ConditionExpression).toContain(
-      "lastFetchedAt < :observedAt",
+      "lastFetchedAt <= :observedAt",
     );
   });
 
@@ -470,7 +470,7 @@ describe("playback-status on-open writes", () => {
     answer({ viewCount: "150", likeCount: "5", commentCount: "2" });
     await getPlaybackStatus("abcdefghijk");
     expect(updates()[0].input.ConditionExpression).toContain(
-      "lastFetchedAt < :observedAt",
+      "lastFetchedAt <= :observedAt",
     );
     expect(Date.parse(updates()[0].input.ExpressionAttributeValues[":observedAt"] as string))
       .toBeGreaterThan(Date.parse(seen));
