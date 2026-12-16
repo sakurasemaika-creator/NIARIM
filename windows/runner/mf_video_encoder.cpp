@@ -3,6 +3,7 @@
 #include <windows.h>
 
 #include <codecapi.h>
+#include <icodecapi.h>
 #include <mfapi.h>
 #include <mferror.h>
 #include <mfidl.h>
@@ -330,7 +331,8 @@ bool CheckPlayable(const std::wstring& path, std::wstring* error) {
   }
   PROPVARIANT duration;
   PropVariantInit(&duration);
-  hr = reader->GetPresentationAttribute(MF_SOURCE_READER_MEDIASOURCE,
+  hr = reader->GetPresentationAttribute(
+      static_cast<DWORD>(MF_SOURCE_READER_MEDIASOURCE),
                                         MF_PD_DURATION, &duration);
   const int64_t duration_hns =
       (SUCCEEDED(hr) && duration.vt == VT_UI8)
@@ -703,7 +705,8 @@ bool ReadVideoInfo(const std::wstring& path, int64_t* duration_ms, int* width,
     PROPVARIANT duration;
     PropVariantInit(&duration);
     HRESULT hr = reader->GetPresentationAttribute(
-        MF_SOURCE_READER_MEDIASOURCE, MF_PD_DURATION, &duration);
+        static_cast<DWORD>(MF_SOURCE_READER_MEDIASOURCE), MF_PD_DURATION,
+        &duration);
     *duration_ms = (SUCCEEDED(hr) && duration.vt == VT_UI8)
                        ? static_cast<int64_t>(duration.uhVal.QuadPart / 10000)
                        : 0;
