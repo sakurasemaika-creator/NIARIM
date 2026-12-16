@@ -1,5 +1,8 @@
 #include "mf_video_encoder.h"
 
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <windows.h>
 
 #include <codecapi.h>

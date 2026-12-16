@@ -7,6 +7,9 @@
 // one without (odd size, to cover the even-size rounding), then reads the
 // results back: duration, displayed size, and a JPEG frame extraction.
 
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <windows.h>
 
 #include <wincodec.h>
