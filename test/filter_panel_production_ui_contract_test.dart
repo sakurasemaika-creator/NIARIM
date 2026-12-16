@@ -446,20 +446,8 @@ void main() {
           expect(find.text(amountLabel), findsOneWidget);
           expect(find.text(saturationLabel), findsOneWidget);
           expect(find.text(jaL10n.filterValueDescription), findsOneWidget);
-          // Calculation-method pull-down, Rec.601 by default.
-          expect(find.text(jaL10n.filterValueMethod), findsOneWidget);
-          final methodDropdown = tester
-              .widget<DropdownButtonFormField<ValueFilterMethod>>(
-                find.byType(DropdownButtonFormField<ValueFilterMethod>),
-              );
-          expect(methodDropdown.initialValue, ValueFilterMethod.rec601);
-          methodDropdown.onChanged!(ValueFilterMethod.rec709);
-          await tester.pump();
-          expect(
-            service.currentFilter!.valueFilterMethod,
-            ValueFilterMethod.rec709,
-            reason: 'the pull-down updates the calculation method',
-          );
+          // No calculation-method pull-down: Rec.2020 only.
+          expect(find.text('計算方法'), findsNothing);
           // No target-colour picker any more: the luminance itself is set.
           expect(find.byType(ColorPickerPanel), findsNothing);
 

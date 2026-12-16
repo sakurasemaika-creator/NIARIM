@@ -5,24 +5,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/engine/filter_engine.dart';
 import 'package:niarim/models/filter_def.dart';
 
-double _luminance(
-  Uint8List rgba,
-  int offset, [
-  ValueFilterMethod method = ValueFilterMethod.rec601,
-]) {
+double _luminance(Uint8List rgba, int offset) {
   final alpha = rgba[offset + 3];
   if (alpha == 0) return 0;
   int straight(int channel) =>
       (channel * 255 / alpha).round().clamp(0, 255).toInt();
   // Luma on the sRGB-encoded channels: the brightness the colour has
   // when turned black and white.
-  return method.redWeight * straight(rgba[offset]) +
-      method.greenWeight * straight(rgba[offset + 1]) +
-      method.blueWeight * straight(rgba[offset + 2]);
+  // Rec.2020 luma weights, the Value Filter's only calculation.
+  return 0.2627 * straight(rgba[offset]) +
+      0.678 * straight(rgba[offset + 1]) +
+      0.0593 * straight(rgba[offset + 2]);
 }
 
 void main() {
-  test('Value Filter matches target Rec.601 luminance and keeps alpha', () {
+  test('Value Filter matches target Rec.2020 luminance and keeps alpha', () {
     const target = 176.0;
     final input = Uint8List.fromList([
       255,
@@ -110,9 +107,9 @@ void main() {
     }
   });
 
-  test('colours already aligned by Rec.601 keep their colour', () {
-    // Red/blue/yellow whose Rec.601 luma is already about 134, like the
-    // value-aligned cone in the reference figure: aligning to 134 must
+  test('colours already aligned by Rec.2020 keep their colour', () {
+    // Red/blue/yellow whose Rec.2020 luma is already about 134:
+    // aligning to 134 must
     // leave them almost unchanged.
     const colours = [
       [255, 90, 60],
@@ -128,48 +125,13 @@ void main() {
     }
   });
 
-  test('each calculation method aligns to its own luminance', () {
-    final input = Uint8List.fromList([
-      255, 0, 0, 255, //
-      0, 200, 0, 255,
-      0, 0, 255, 255,
-      250, 220, 30, 255,
-    ]);
-    for (final method in ValueFilterMethod.values) {
-      final result = applyValueFilter(
-        input,
-        targetLuminance: 140,
-        amount: 100,
-        method: method,
-      );
-      for (var i = 0; i < 4; i++) {
-        expect(
-          _luminance(result, i * 4, method),
-          closeTo(140, 1.5),
-          reason: method.label,
-        );
-      }
-    }
-    // The methods genuinely differ: Rec.709 green is brighter than
-    // Rec.601 green, so aligning pure green differs between them.
-    final by601 = applyValueFilter(input, targetLuminance: 140, amount: 100);
-    final by709 = applyValueFilter(
-      input,
-      targetLuminance: 140,
-      amount: 100,
-      method: ValueFilterMethod.rec709,
-    );
-    expect(by709, isNot(by601));
-    // No method given means Rec.601, the default.
-    expect(
-      by601,
-      applyValueFilter(
-        input,
-        targetLuminance: 140,
-        amount: 100,
-        method: ValueFilterMethod.rec601,
-      ),
-    );
+  test('calculation is Rec.2020 only', () {
+    final input = Uint8List.fromList([0, 200, 0, 255]);
+    final result = applyValueFilter(input, targetLuminance: 140, amount: 100);
+    expect(_luminance(result, 0), closeTo(140, 1.5));
+    // Pure green's Rec.2020 luma is 135.6, so it barely moves; under
+    // Rec.601 (117.4) it would have brightened far more.
+    expect(result[1], greaterThan(190));
   });
 
   test('legacy target colour migrates to its luminance', () {
@@ -182,8 +144,8 @@ void main() {
     });
     expect(restored.valueFilterLuminance, closeTo(128, 1));
     expect(restored.valueFilterSaturation, 0);
-    // Saves from before the pull-down were drawn with Rec.601.
-    expect(restored.valueFilterMethod, ValueFilterMethod.rec601);
+    // Old saves may carry a valueFilterMethod key; it is ignored.
+    expect(restored.toJson().containsKey('valueFilterMethod'), isFalse);
   });
 
   test('Value Filter amount zero is an exact no-op', () {
@@ -199,13 +161,12 @@ void main() {
       strength: 73,
       valueFilterLuminance: 240,
       valueFilterSaturation: -40,
-      valueFilterMethod: ValueFilterMethod.rec2020,
     );
     final restored = FilterDef.fromJson(filter.toJson());
     expect(restored.kind, FilterKind.value);
     expect(restored.strength, 73);
     expect(restored.valueFilterLuminance, 240);
     expect(restored.valueFilterSaturation, -40);
-    expect(restored.valueFilterMethod, ValueFilterMethod.rec2020);
+    expect(restored.toJson().containsKey('valueFilterMethod'), isFalse);
   });
 }

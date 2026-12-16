@@ -52,29 +52,6 @@ enum ToneCurvePreset {
   invert,
 }
 
-/// How the Value Filter measures luminance (the brightness a colour has
-/// when turned black and white): the Rec.601, Rec.709 or Rec.2020 luma
-/// weights, applied to the sRGB-encoded channels. Rec.601 is the default,
-/// matching the value-palette tool and the reference figure.
-enum ValueFilterMethod {
-  rec601(0.299, 0.587, 0.114),
-  rec709(0.2126, 0.7152, 0.0722),
-  rec2020(0.2627, 0.678, 0.0593);
-
-  const ValueFilterMethod(this.redWeight, this.greenWeight, this.blueWeight);
-
-  final double redWeight;
-  final double greenWeight;
-  final double blueWeight;
-
-  /// The label shown in the pull-down, the same in every language.
-  String get label => switch (this) {
-    ValueFilterMethod.rec601 => 'Rec.601',
-    ValueFilterMethod.rec709 => 'Rec.709',
-    ValueFilterMethod.rec2020 => 'Rec.2020',
-  };
-}
-
 enum AuroraHologramPreset {
   silverHologram,
   sampledGold,
@@ -100,10 +77,8 @@ int generatedLayerInsertIndex(FilterKind kind, int sourceIndex) =>
 
 /// Names the layer a filter that draws onto a new layer makes from the
 /// layer called [sourceName] (in the app's language, where one is known).
-typedef GeneratedLayerNamer = String Function(
-  String sourceName,
-  FilterDef filter,
-);
+typedef GeneratedLayerNamer =
+    String Function(String sourceName, FilterDef filter);
 
 /// [created], a filter's new layer inserted at [insertIndex] among
 /// [before] (the layers before it was added, index 0 = the top), set up to
@@ -249,8 +224,6 @@ class FilterDef {
   /// バリューフィルターの彩度（-100〜100。0が元の色味のまま）。
   final double valueFilterSaturation;
 
-  /// バリューフィルターの輝度の計算方法（初期値はRec.601）。
-  final ValueFilterMethod valueFilterMethod;
   final double thresholdValue;
   final double lensCenterOffsetX;
   final double lensCenterOffsetY;
@@ -422,7 +395,6 @@ class FilterDef {
     this.caValue = 0,
     this.valueFilterLuminance = 128,
     this.valueFilterSaturation = 0,
-    this.valueFilterMethod = ValueFilterMethod.rec601,
     this.thresholdValue = 128,
     this.lensCenterOffsetX = 0,
     this.lensCenterOffsetY = 0,
@@ -577,7 +549,6 @@ class FilterDef {
     double? caValue,
     double? valueFilterLuminance,
     double? valueFilterSaturation,
-    ValueFilterMethod? valueFilterMethod,
     double? thresholdValue,
     double? lensCenterOffsetX,
     double? lensCenterOffsetY,
@@ -692,7 +663,6 @@ class FilterDef {
       valueFilterLuminance: valueFilterLuminance ?? this.valueFilterLuminance,
       valueFilterSaturation:
           valueFilterSaturation ?? this.valueFilterSaturation,
-      valueFilterMethod: valueFilterMethod ?? this.valueFilterMethod,
       thresholdValue: thresholdValue ?? this.thresholdValue,
       lensCenterOffsetX: lensCenterOffsetX ?? this.lensCenterOffsetX,
       lensCenterOffsetY: lensCenterOffsetY ?? this.lensCenterOffsetY,
@@ -823,7 +793,6 @@ class FilterDef {
     'caValue': caValue,
     'valueFilterLuminance': valueFilterLuminance,
     'valueFilterSaturation': valueFilterSaturation,
-    'valueFilterMethod': valueFilterMethod.name,
     'thresholdValue': thresholdValue,
     'lensCenterOffsetX': lensCenterOffsetX,
     'lensCenterOffsetY': lensCenterOffsetY,
@@ -1027,11 +996,7 @@ class FilterDef {
         'valueFilterSaturation',
         0,
       ).clamp(-100, 100).toDouble(),
-      // 計算方法が無かった頃の保存はRec.601で描かれていた。
-      valueFilterMethod: ValueFilterMethod.values.firstWhere(
-        (e) => e.name == j['valueFilterMethod'],
-        orElse: () => ValueFilterMethod.rec601,
-      ),
+      // 旧保存の valueFilterMethod は読まない（Rec.2020固定）。
       toneCurvePreset: ToneCurvePreset.values.firstWhere(
         (e) => e.name == j['toneCurvePreset'],
         orElse: () => ToneCurvePreset.linear,
@@ -1145,15 +1110,15 @@ class FilterDef {
   }
 }
 
-/// 旧保存値の基準色（ARGB）から、その色と同じ輝度（Rec.601、白黒にした
+/// 旧保存値の基準色（ARGB）から、その色と同じ輝度（Rec.2020、白黒にした
 /// ときの明るさ）のグレー値（0〜255）を求める。基準色が無い・読めない
 /// 保存では中間の128。
 double _legacyValueFilterLuminance(Object? color) {
   if (color is! num || !color.isFinite) return 128;
   final argb = color.toInt();
   final y =
-      0.299 * ((argb >> 16) & 0xFF) +
-      0.587 * ((argb >> 8) & 0xFF) +
-      0.114 * (argb & 0xFF);
+      0.2627 * ((argb >> 16) & 0xFF) +
+      0.678 * ((argb >> 8) & 0xFF) +
+      0.0593 * (argb & 0xFF);
   return y.clamp(0, 255).toDouble();
 }

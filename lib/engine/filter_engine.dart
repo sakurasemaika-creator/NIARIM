@@ -297,7 +297,6 @@ Uint8List applyDrawFilterForFrameInIsolate(
       targetLuminance: filter.valueFilterLuminance,
       amount: filter.strength,
       saturation: filter.valueFilterSaturation,
-      method: filter.valueFilterMethod,
     ),
     FilterKind.threshold => engine.applyThreshold(
       data,
@@ -751,7 +750,7 @@ final Map<String, (Uint8List, int, int)?> _scatterSpriteCache = {};
 
 /// Match pixels to a target luminance while retaining their RGB chroma
 /// direction as far as the sRGB gamut allows. [targetLuminance] is the
-/// grey value (0 to 255) whose luma — measured with [method]'s weights
+/// grey value (0 to 255) whose luma — measured with the Rec.2020 weights
 /// on the sRGB-encoded channels, the brightness a colour has when turned
 /// black and white — every pixel is aligned to; [saturation] (-100 to
 /// 100) scales the chroma vector before gamut compression, so the aligned
@@ -762,7 +761,6 @@ Uint8List applyValueFilter(
   required double targetLuminance,
   double amount = 100,
   double saturation = 0,
-  ValueFilterMethod method = ValueFilterMethod.rec601,
 }) {
   final mix = (amount / 100).clamp(0.0, 1.0).toDouble();
   if (mix <= 0) return Uint8List.fromList(premultipliedRgba);
@@ -776,15 +774,14 @@ Uint8List applyValueFilter(
       final r = straight[i].toDouble();
       final g = straight[i + 1].toDouble();
       final b = straight[i + 2].toDouble();
-      final y =
-          method.redWeight * r + method.greenWeight * g + method.blueWeight * b;
+      final y = 0.2627 * r + 0.678 * g + 0.0593 * b;
       final dr = (r - y) * chromaFactor;
       final dg = (g - y) * chromaFactor;
       final db = (b - y) * chromaFactor;
 
       // Retain the chroma vector's direction. Compress chroma only when
       // required to fit the requested luminance inside sRGB. Because the
-      // method weights sum to 1, the mapped colour keeps luma targetY.
+      // Rec.2020 weights sum to 1, the mapped colour keeps luma targetY.
       var chromaScale = 1.0;
       for (final delta in [dr, dg, db]) {
         if (delta > 1e-12) {
