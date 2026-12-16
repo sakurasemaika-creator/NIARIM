@@ -505,8 +505,9 @@ class _PremiumScreenState extends State<PremiumScreen> {
       PlayCancelResult.signInRequired => l10n.premiumErrorSignInRequired,
       PlayCancelResult.failed => l10n.premiumErrorCancelFailed,
     };
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: messageText(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: messageText(message)));
   }
 
   /// Google Playの定期購入のページ（この商品を開く。分からなければ一覧）。

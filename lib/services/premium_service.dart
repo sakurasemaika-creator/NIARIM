@@ -1223,8 +1223,9 @@ class PremiumService extends ChangeNotifier {
     notifyListeners();
     try {
       // Keep both plans disabled while checking the account with the backend.
-      final ready = await Future<bool>.sync(_playPreflight!)
-          .onError((_, _) => false);
+      final ready = await Future<bool>.sync(
+        _playPreflight!,
+      ).onError((_, _) => false);
       if (_disposed) return false;
       if (!ready || _boundGoogleAuth?.account?.id != startingAccount) {
         _purchaseError = verifierUnavailable;
