@@ -2,38 +2,38 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/l10n/app_localizations.dart';
 
 void main() {
-  test('Value Filter name and controls are localized in all app languages', () {
+  test('Value name and controls are localized in all app languages', () {
     const expected =
         <
           String,
           ({String name, String target, String amount, String luminance})
         >{
           'ja': (
-            name: 'バリューフィルター',
+            name: 'バリュー',
             target: '基準輝度',
             amount: '適用量',
             luminance: '輝度',
           ),
           'en': (
-            name: 'Value Filter',
+            name: 'Value',
             target: 'Target luminance',
             amount: 'Amount',
             luminance: 'Luminance',
           ),
           'fr': (
-            name: 'Filtre de valeur',
+            name: 'Valeur',
             target: 'Luminance cible',
             amount: 'Intensité',
             luminance: 'Luminance',
           ),
           'es': (
-            name: 'Filtro de valor',
+            name: 'Valor',
             target: 'Luminancia de referencia',
             amount: 'Intensidad',
             luminance: 'Luminancia',
           ),
           'ko': (
-            name: '밸류 필터',
+            name: '밸류',
             target: '기준 휘도',
             amount: '적용량',
             luminance: '휘도',
@@ -63,7 +63,7 @@ void main() {
       expect(l10n.filterValueAmount, labels.amount, reason: locale.toString());
       expect(l10n.filterValueDescription, isNotEmpty, reason: '$locale');
       // The colour-adjustment slider is luminance, not the aligning
-      // Value Filter, so the two are not confused.
+      // Value, so the two are not confused.
       expect(
         l10n.filterColorAdjustValueLabel,
         labels.luminance,

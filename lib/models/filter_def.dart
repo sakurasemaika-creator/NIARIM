@@ -217,11 +217,11 @@ class FilterDef {
   /// バリューを足す前の保存には無く、既定の0で従来と同じ絵になる。
   final double caValue;
 
-  /// バリューフィルターの基準輝度（0〜255。白黒にしたときの明るさで、
+  /// バリューの基準輝度（0〜255。白黒にしたときの明るさで、
   /// 絵全体の輝度をこの値に揃える）。
   final double valueFilterLuminance;
 
-  /// バリューフィルターの彩度（-100〜100。0が元の色味のまま）。
+  /// バリューの彩度（-100〜100。0が元の色味のまま）。
   final double valueFilterSaturation;
 
   final double thresholdValue;

@@ -368,7 +368,7 @@ class FilterService extends ChangeNotifier {
     FilterDef(id: monitorFilterId, name: 'モニター風', kind: FilterKind.monitor),
     FilterDef(
       id: valueFilterId,
-      name: 'バリューフィルター',
+      name: 'バリュー',
       kind: FilterKind.value,
       strength: 100,
       valueFilterLuminance: 128,
