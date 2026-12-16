@@ -188,6 +188,14 @@ const answerCache = new Map<string, {
   result: Promise<{ answer: YoutubeStatusAnswer; fetchedAt: string }>;
 }>();
 
+/** One videos.list call (status + statistics) within the viewers' quota. */
+async function askYoutube(
+  videoId: string, apiKey: string,
+): Promise<YoutubeStatusAnswer> {
+  if (!await takeYoutubeQuota("viewer")) throw new YoutubeQuotaUsedUp();
+  return fetchYoutubeStatuses([videoId], apiKey, 10_000, true);
+}
+
 function cachedYoutubeAnswer(videoId: string, apiKey: string): Promise<{
   answer: YoutubeStatusAnswer;
   fetchedAt: string;
