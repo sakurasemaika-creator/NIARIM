@@ -35,12 +35,12 @@ jobs:
           npm ci
           npm run build
           npm test
-          npx cdk synth --quiet -c googleClientId=ci-dummy -c youtubeApiKey=ci-dummy
+          npx cdk synth --quiet -c googleClientId=ci-dummy
           cp cdk.out/NiarimBackendStack.template.json "$RUNNER_TEMP/baseline-template.json"
           npm install --save-exact aws-cdk-lib@2.278.0
           npm run build
           npm test
-          npx cdk synth --quiet -c googleClientId=ci-dummy -c youtubeApiKey=ci-dummy
+          npx cdk synth --quiet -c googleClientId=ci-dummy
       - name: Enforce infrastructure equivalence and security threshold
         run: |
           set -euo pipefail

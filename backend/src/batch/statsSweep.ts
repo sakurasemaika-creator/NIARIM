@@ -41,6 +41,7 @@ import {
   type YoutubeGoneWriteOptions,
 } from "../lib/youtubeStatus";
 import { takeYoutubeQuota } from "../lib/youtubeQuotaBudget";
+import { youtubeApiKey } from "../lib/youtubeApiKey";
 import type { BatchStateItem, WorkItem } from "../lib/types";
 import { TABLE_ITEM_TYPE } from "../lib/types";
 
@@ -247,7 +248,12 @@ export async function handler(
 export async function runStatsSweep(
   options: StatsSweepOptions = {},
 ): Promise<StatsSweepSummary> {
-  const apiKey = requireEnv("YOUTUBE_API_KEY");
+  const apiKey = await youtubeApiKey();
+  if (!apiKey) {
+    throw new Error(
+      "YouTube APIキーが設定されていません" +
+      "（SSMパラメータ YOUTUBE_API_KEY_PARAMETER）");
+  }
   const run = new SweepRun(options, apiKey);
   await run.run();
   return run.summary;

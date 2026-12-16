@@ -1,6 +1,7 @@
-// Per-account limits counted in the Lambda instance's memory: a flood from one
+// Limits counted in the Lambda instance's memory: a flood from one
 // signed-in account is turned away with 429 before it reads or writes the
-// table, while everyone else and every anonymous read go on as before.
+// table, and the public reads anyone may make signed out are bounded per
+// source address, far above a shared-address crowd.
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -27,9 +28,11 @@ vi.mock("../src/lib/ssmParameters", () => ({
 import { handler, routeSignatures } from "../src/api/handler";
 import { tryAuthenticate, verifyGoogleIdentity } from "../src/lib/auth";
 import {
+  PUBLIC_READ_ROUTES,
   RATE_LIMIT_RULES,
   RATE_LIMITED_MESSAGE,
   RATE_LIMITED_ROUTES,
+  chargePublicReadRateLimit,
   rateLimitBucketFor,
   resetRateLimitsForTest,
   takeRateLimitToken,
@@ -37,7 +40,7 @@ import {
 } from "../src/lib/rateLimit";
 import { ApiError, errorToResponse } from "../src/lib/response";
 
-function event(method: string, path: string, init: { token?: string; query?: Record<string, string>; body?: unknown } = {}) {
+function event(method: string, path: string, init: { token?: string; query?: Record<string, string>; body?: unknown; sourceIp?: string } = {}) {
   return {
     version: "2.0",
     rawPath: path,
@@ -46,7 +49,7 @@ function event(method: string, path: string, init: { token?: string; query?: Rec
     queryStringParameters: init.query,
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
     isBase64Encoded: false,
-    requestContext: { http: { method, path } },
+    requestContext: { http: { method, path, sourceIp: init.sourceIp } },
   } as unknown as APIGatewayProxyEventV2;
 }
 
@@ -176,12 +179,41 @@ describe("the API", () => {
     }
     const limited = await handler(event("GET", "/works/latest", { token: "searcher", query: { q: "cat" } }));
     expect(limited.statusCode).toBe(429);
-    // The latest list without a query and anonymous searches are not counted.
+    // The latest list without a query is not counted against the account,
+    // and ordinary anonymous reading stays far under the address limit.
     expect((await handler(event("GET", "/works/latest", { token: "searcher" }))).statusCode).not.toBe(429);
     for (let i = 0; i < 100; i++) {
       const res = await handler(event("GET", "/works/latest", { query: { q: "cat" } }));
       expect(res.statusCode).not.toBe(429);
     }
+  });
+
+  it("bounds a public-read flood from one address before the table", async () => {
+    const capacity = RATE_LIMIT_RULES.publicRead.capacity;
+    for (let i = 0; i < capacity; i++) {
+      chargePublicReadRateLimit(
+        "GET /works/latest",
+        event("GET", "/works/latest", { sourceIp: "203.0.113.9" }),
+      );
+    }
+    const callsBefore = send.mock.calls.length;
+    const refused = await handler(
+      event("GET", "/works/latest", { sourceIp: "203.0.113.9" }));
+    expect(refused.statusCode).toBe(429);
+    expect(Number(refused.headers?.["retry-after"])).toBeGreaterThanOrEqual(1);
+    expect(JSON.parse(refused.body ?? "{}")).toMatchObject({
+      code: "RATE_LIMITED",
+    });
+    expect(send.mock.calls.length).toBe(callsBefore);
+    // Another address, and a signed-in caller at another address, go on.
+    expect((await handler(
+      event("GET", "/works/latest", { sourceIp: "203.0.113.10" }),
+    )).statusCode).not.toBe(429);
+    // Non-public routes are not charged to the address bucket.
+    expect(() => chargePublicReadRateLimit(
+      "POST /reports",
+      event("POST", "/reports", { sourceIp: "203.0.113.9" }),
+    )).not.toThrow();
   });
 
   it("the 429 response carries the header and the usual JSON body", () => {
@@ -216,7 +248,17 @@ describe("which routes are limited", () => {
     }
   });
 
-  it("only a search with a query is counted among the reads", () => {
+  it("the public reads counted per address are real routes", () => {
+    const signatures = new Set(routeSignatures);
+    for (const signature of PUBLIC_READ_ROUTES) {
+      expect(signatures.has(signature), signature).toBe(true);
+    }
+    expect(PUBLIC_READ_ROUTES.has("GET /works/latest")).toBe(true);
+    expect(PUBLIC_READ_ROUTES.has("GET /me/works")).toBe(false);
+    expect(PUBLIC_READ_ROUTES.has("GET /admin/reports")).toBe(false);
+  });
+
+  it("only a search with a query is counted among the account reads", () => {
     expect(rateLimitBucketFor("GET /admin/me", event("GET", "/admin/me"))).toBe("admin");
     expect(rateLimitBucketFor("POST /admin/reports/{id}/hide", event("POST", "/admin/reports/x/hide"))).toBe("admin");
     expect(rateLimitBucketFor("GET /works/latest", event("GET", "/works/latest", { query: { q: " cat " } }))).toBe("search");

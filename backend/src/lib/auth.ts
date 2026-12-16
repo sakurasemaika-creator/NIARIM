@@ -19,6 +19,7 @@ import type {
 import { TABLE_ITEM_TYPE } from "./types";
 import { ApiError, conflict, unauthorized } from "./response";
 import { chargeRateLimit } from "./rateLimit";
+import { premiumRecordActive } from "./premiumLease";
 import { noteFeedChanges } from "./feedChanges";
 
 /**
@@ -89,18 +90,23 @@ function toAuthenticatedUser(user: UserItem, googleSub: string): AuthenticatedUs
 
 function membershipTierOf(user: UserItem): MembershipTier {
   const now = Date.now();
-  return (typeof user.playPremiumExpiresAtEpochMs === "number" &&
-     typeof user.playPremiumVerifiedUntilEpochMs === "number" &&
-     user.playPremiumExpiresAtEpochMs > now &&
-     user.playPremiumVerifiedUntilEpochMs > now) ||
-    // A Microsoft Store subscription is the same account premium as a
-    // Play one (msStorePremium.ts), under the same verification lease:
-    // without this a Windows subscriber kept the free posting limit and
-    // a free membershipTier on every server-side check.
-    (typeof user.msStorePremiumExpiresAtEpochMs === "number" &&
-     typeof user.msStorePremiumVerifiedUntilEpochMs === "number" &&
-     user.msStorePremiumExpiresAtEpochMs > now &&
-     user.msStorePremiumVerifiedUntilEpochMs > now) ||
+  // A recorded store term premium-enables the account only within the
+  // record lease (premiumLease.ts): the selling platform re-verifies
+  // while its app runs, and a refund/revocation there clears the record
+  // at once; without a fresh verification the record stops counting
+  // after the lease instead of at the paid-through date, on every
+  // platform. A Microsoft Store subscription is the same account
+  // premium as a Play one (msStorePremium.ts) under the same lease.
+  return premiumRecordActive({
+      expiresAtEpochMs: user.playPremiumExpiresAtEpochMs,
+      verifiedUntilEpochMs: user.playPremiumVerifiedUntilEpochMs,
+      checkedAtMs: user.playPremiumCheckedAtMs,
+    }, now) ||
+    premiumRecordActive({
+      expiresAtEpochMs: user.msStorePremiumExpiresAtEpochMs,
+      verifiedUntilEpochMs: user.msStorePremiumVerifiedUntilEpochMs,
+      checkedAtMs: user.msStorePremiumCheckedAtMs,
+    }, now) ||
     (typeof user.coinPremiumExpiresAtEpochMs === "number" &&
      user.coinPremiumExpiresAtEpochMs > now)
       ? "premium" : user.membershipTier;
@@ -109,10 +115,22 @@ function membershipTierOf(user: UserItem): MembershipTier {
 // --- ログインセッション -------------------------------------------------
 
 const SESSION_TOKEN_PREFIX = "ns1.";
-/** A session lasts a year from its last extension (see below). */
-const SESSION_LIFETIME_MS = 365 * 24 * 60 * 60 * 1000;
+/**
+ * A session's sliding lifetime: it expires this long after issue or its
+ * last extension, so a device left unused (or a token copied off it)
+ * stops working within a quarter instead of a year.
+ */
+const SESSION_LIFETIME_MS = 90 * 24 * 60 * 60 * 1000;
 /** Using a session with less than this left extends it by a full lifetime. */
-const SESSION_EXTEND_WITHIN_MS = 180 * 24 * 60 * 60 * 1000;
+const SESSION_EXTEND_WITHIN_MS = 45 * 24 * 60 * 60 * 1000;
+/**
+ * Absolute cap from issue, however often the session is used: sliding
+ * extension alone made a session effectively indefinite, so a stolen
+ * token could be kept alive forever by using it. At the cap the app
+ * falls back to its existing recovery (a fresh session from a live
+ * Google account, else signing in again) — at most once a year.
+ */
+const SESSION_ABSOLUTE_LIFETIME_MS = 365 * 24 * 60 * 60 * 1000;
 const NIARIM_USER_ID_PATTERN = /^N[0-9a-f]{32}$/;
 /** 32 random bytes, base64url without padding. */
 const SESSION_SECRET_PATTERN = /^[A-Za-z0-9_-]{43}$/;
@@ -252,11 +270,24 @@ async function authenticateWithSessionToken(
   if (user.googleSub !== session.googleSub) {
     unauthorized("セッションの有効期限が切れています");
   }
-  if (session.expiresAtEpochMs - now < SESSION_EXTEND_WITHIN_MS) {
+  // The absolute cap runs from issue. A session whose issue time is
+  // unreadable gets no extension beyond the expiry it already carries.
+  const createdAtMs = typeof session.createdAt === "string"
+    ? Date.parse(session.createdAt) : Number.NaN;
+  const absoluteExpiryMs = Number.isFinite(createdAtMs)
+    ? createdAtMs + SESSION_ABSOLUTE_LIFETIME_MS
+    : session.expiresAtEpochMs;
+  if (absoluteExpiryMs <= now) {
+    unauthorized("セッションの有効期限が切れています");
+  }
+  if (session.expiresAtEpochMs - now < SESSION_EXTEND_WITHIN_MS &&
+      session.expiresAtEpochMs < absoluteExpiryMs) {
     // Sliding expiry: an app in regular use never has its session expire
-    // under it. Best effort; a failed extension must not fail the request
-    // (the session is still valid until its current expiry).
-    const expiresAtEpochMs = now + SESSION_LIFETIME_MS;
+    // under it, but never past the absolute cap. Best effort; a failed
+    // extension must not fail the request (the session is still valid
+    // until its current expiry).
+    const expiresAtEpochMs = Math.min(
+      now + SESSION_LIFETIME_MS, absoluteExpiryMs);
     try {
       await ddb.send(new UpdateCommand({
         TableName: tableName(),

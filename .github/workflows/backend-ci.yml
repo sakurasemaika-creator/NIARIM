@@ -15,8 +15,12 @@
 #
 # GitHub Actions OIDCとIAMロール `NIARIM-GitHub-Deploy-dev` はAWS側で設定済み。
 # 信頼ポリシーはこのリポジトリのdev_branchだけを許可する。長期アクセスキーは使わない。
-# ロールARNは秘密情報ではないためワークフローに固定し、GOOGLE_CLIENT_IDと
-# YOUTUBE_API_KEYは既存のniarim-api Lambda環境から取得する（ログや成果物には出さない）。
+# ロールARNは秘密情報ではないためワークフローに固定し、GOOGLE_CLIENT_IDは
+# 既存のniarim-api Lambda環境から取得する（ログや成果物には出さない）。
+# YouTube Data APIキーはSSM Parameter StoreのSecureString
+# （/niarim/youtube/api-key）に置き、Lambda環境変数・CDKコンテキストには
+# 平文で入れない。旧環境変数しか無い初回デプロイでは、デプロイ前にその値を
+# SecureStringへ移す（移せなければデプロイを止め、本番はそのまま）。
 # 初回のCDK bootstrapも完了済みであることを前提にする。
 #
 # FCMサービスアカウントJSONはCloudFormationテンプレートへの秘密鍵の埋め込みを
@@ -83,7 +87,7 @@ jobs:
       - name: cdk synth（Always Free枠の容量検証もここで走る）
         # 合成のみで認証情報は要らない。実在しないダミー値を渡して、
         # コンテキスト未設定による分岐差が出ないようにする。
-        run: npx cdk synth --quiet -c googleClientId=ci-dummy -c youtubeApiKey=ci-dummy
+        run: npx cdk synth --quiet -c googleClientId=ci-dummy
 
   plaza_e2e:
     name: 作品広場 DynamoDB Local E2E
@@ -242,7 +246,7 @@ jobs:
           jq '.Variables' "$RUNNER_TEMP/niarim-live-config.json" > "$RUNNER_TEMP/niarim-live-env.json"
           # Reuse the already validated live application settings instead of
           # duplicating them in GitHub Secrets. Never print the values.
-          for name in GOOGLE_CLIENT_ID YOUTUBE_API_KEY; do
+          for name in GOOGLE_CLIENT_ID; do
             value="$(jq -er --arg key "$name" '.[$key] | strings | select(length > 0)' "$RUNNER_TEMP/niarim-live-env.json" 2>/dev/null)" || value=""
             if [[ -z "$value" || "$value" == "REPLACE_ME" ]]; then
               echo "::error::$name is missing or invalid in the existing niarim-api Lambda environment."
@@ -253,6 +257,40 @@ jobs:
             echo "::add-mask::$value"
             printf '%s=%s\n' "$name" "$value" >> "$GITHUB_ENV"
           done
+          # The YouTube API key lives in SSM (SecureString), not in the
+          # Lambda environment. On the first deploy after that change the
+          # live environment still holds the plaintext key: move it into
+          # the parameter (never printed) before deploying, and block the
+          # deploy if that is not possible, so production never loses the
+          # key silently. Later deploys only check the parameter exists.
+          youtube_parameter_type="$(aws ssm get-parameter \
+            --name /niarim/youtube/api-key \
+            --query 'Parameter.Type' --output text 2>/dev/null || true)"
+          if [[ "$youtube_parameter_type" == "SecureString" ]]; then
+            echo "YouTube API key parameter present (SecureString)."
+          elif [[ -n "$youtube_parameter_type" && "$youtube_parameter_type" != "None" ]]; then
+            echo "::error::/niarim/youtube/api-key must be a SecureString parameter."
+            exit 1
+          else
+            youtube_live_key="$(jq -er '.YOUTUBE_API_KEY | strings | select(length > 0)' "$RUNNER_TEMP/niarim-live-env.json" 2>/dev/null)" || youtube_live_key=""
+            if [[ -z "$youtube_live_key" || "$youtube_live_key" == "REPLACE_ME" ]]; then
+              echo "::error::Create the SecureString parameter /niarim/youtube/api-key with the YouTube Data API key, then run the deploy again."
+              exit 1
+            fi
+            echo "::add-mask::$youtube_live_key"
+            jq -n --arg value "$youtube_live_key" \
+              '{Name: "/niarim/youtube/api-key", Type: "SecureString", Value: $value}' \
+              > "$RUNNER_TEMP/niarim-youtube-parameter.json"
+            if ! aws ssm put-parameter \
+                --cli-input-json "file://$RUNNER_TEMP/niarim-youtube-parameter.json" \
+                >/dev/null 2>&1; then
+              rm -f "$RUNNER_TEMP/niarim-youtube-parameter.json"
+              echo "::error::Could not create /niarim/youtube/api-key. Create it as a SecureString with the YouTube Data API key, then run the deploy again."
+              exit 1
+            fi
+            rm -f "$RUNNER_TEMP/niarim-youtube-parameter.json"
+            echo "Moved the YouTube API key from the Lambda environment into SSM."
+          fi
           if [[ -z "$NIARIM_REWARDED_AD_COUNTRY_LAYER_ARN" && -z "$NIARIM_REWARDED_AD_COUNTRY_DATA" ]] && \
             jq -e '.REWARDED_AD_COUNTRY_DB == "/opt/country.mmdb"' "$RUNNER_TEMP/niarim-live-env.json" >/dev/null; then
             NIARIM_REWARDED_AD_COUNTRY_LAYER_ARN="$(jq -r '.LayerArns[]? | select(test(":layer:niarim-reward-country-data:[0-9]+$"))' "$RUNNER_TEMP/niarim-live-config.json")"
@@ -331,7 +369,6 @@ jobs:
           npx cdk deploy NiarimBackendStack --require-approval never \
             --outputs-file "$RUNNER_TEMP/niarim-cdk-outputs.json" \
             -c googleClientId="$GOOGLE_CLIENT_ID" \
-            -c youtubeApiKey="$YOUTUBE_API_KEY" \
             "${regional_args[@]}"
       - name: Smoke test deployed public works API
         shell: bash

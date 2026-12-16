@@ -6,6 +6,7 @@ import { TABLE_ITEM_TYPE } from "../lib/types";
 import { takeYoutubeQuota } from "../lib/youtubeQuotaBudget";
 import { YOUTUBE_UNPUBLISHED_PARTITION } from "../lib/youtubeStatus";
 import { noteFeedChanges } from "../lib/feedChanges";
+import { youtubeApiKey } from "../lib/youtubeApiKey";
 
 /**
  * EventBridge minute tick: retrieve ONLY due scheduled works through the
@@ -14,8 +15,8 @@ import { noteFeedChanges } from "../lib/feedChanges";
  * work. Retries use a short index-only backoff to protect quota.
  */
 export async function handler(): Promise<void> {
-  const apiKey = process.env.YOUTUBE_API_KEY;
-  if (!apiKey || apiKey === "REPLACE_ME") {
+  const apiKey = await youtubeApiKey();
+  if (!apiKey) {
     console.warn("Scheduled release disabled: YouTube API key not configured");
     return;
   }

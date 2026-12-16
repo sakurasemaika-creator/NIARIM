@@ -3,6 +3,7 @@ import { GetCommand, PutCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys } from "../lib/dynamo";
 import { jstDay } from "../lib/moderation";
 import { takeYoutubeQuota, youtubeQuotaAllows } from "../lib/youtubeQuotaBudget";
+import { youtubeApiKey } from "../lib/youtubeApiKey";
 import { queryPlazaIndex } from "../lib/plazaIndexes";
 import { TABLE_ITEM_TYPE, type WorkItem } from "../lib/types";
 import {
@@ -115,8 +116,10 @@ export type YoutubeStatusStepOutcome =
 
 export async function runYoutubeStatusCheckStep(
   now = new Date(),
-  apiKey = process.env.YOUTUBE_API_KEY,
+  // Tests pass a key directly; production resolves it from SSM.
+  apiKey?: string,
 ): Promise<YoutubeStatusStepOutcome> {
+  apiKey ??= await youtubeApiKey();
   if (!apiKey || apiKey === "REPLACE_ME") return "disabled";
   const loaded = await ddb.send(new GetCommand({
     TableName: tableName(), Key: Keys.youtubeStatusCheck(), ConsistentRead: true,

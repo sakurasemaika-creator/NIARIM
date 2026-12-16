@@ -5,6 +5,7 @@ import { ddb, tableName, Keys } from "../../lib/dynamo";
 import { TABLE_ITEM_TYPE, type WorkItem } from "../../lib/types";
 import { ApiError, badRequest, notFound, ok } from "../../lib/response";
 import { takeYoutubeQuota } from "../../lib/youtubeQuotaBudget";
+import { youtubeApiKey } from "../../lib/youtubeApiKey";
 
 // Best-effort 45s cache per warm Lambda instance; no DynamoDB storage.
 // This is not a quota guarantee across cold starts or multiple instances.
@@ -73,8 +74,8 @@ export async function getYoutubeComments(event: APIGatewayProxyEventV2, workId: 
   const cacheKey = `${workId}:${pageSize}:${cursor}`;
   const cached = commentCache.get(cacheKey);
   if (cached && cached.expiryMs > Date.now()) return respond(cached.payload);
-  const key = process.env.YOUTUBE_API_KEY;
-  if (!key || key === "REPLACE_ME") {
+  const key = await youtubeApiKey();
+  if (!key) {
     throw new ApiError(503, "コメントの表示は一時的に停止しています", "YOUTUBE_NOT_CONFIGURED");
   }
   // The viewers' share of the day's YouTube quota is used up

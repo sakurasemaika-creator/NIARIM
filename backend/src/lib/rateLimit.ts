@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { createHash } from "node:crypto";
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import { ApiError } from "./response";
 
@@ -17,13 +18,21 @@ import { ApiError } from "./response";
  * out and before any table read (`chargeRateLimit`), so a flood from one
  * account is refused without using read or write capacity. The bucket comes
  * from the route the dispatcher matched (`rateLimitBucketFor`), which runs
- * the route inside `withRateLimit`. Routes without a bucket (admin, the
- * triage bot, the inquiry ingest, AdMob SSV, anonymous reads) are never
- * charged. Admin routes use their own account bucket so invalid tokens are
- * rejected before SSM reads and authenticated admin traffic cannot flood the
- * moderation store. Anonymous requests have no account and are not counted:
- * per-IP blocking is deliberately not used (carrier-grade NAT puts many
- * people behind one address).
+ * the route inside `withRateLimit`. Routes without a bucket (the triage
+ * bot, the inquiry ingest, AdMob SSV) are never charged. Admin routes use
+ * their own account bucket so invalid tokens are rejected before SSM reads
+ * and authenticated admin traffic cannot flood the moderation store.
+ *
+ * The public reads (the plaza lists and author pages anyone may open
+ * signed out) have no account to charge, so they are counted per source
+ * address instead (`chargePublicReadRateLimit`, called by the dispatcher
+ * before the route runs, signed in or not — an account must not be a way
+ * around it, and the signed-in search bucket still applies on top).
+ * Carrier-grade NAT and the website's server-side plaza feed put many
+ * people behind one address, so the limit is deliberately far above any
+ * shared-address crowd and only bounds a single-address flood, which
+ * would otherwise spend the table's provisioned read capacity and the
+ * YouTube quota unchecked. Only a hash of the address is kept, in memory.
  *
  * Each bucket is a token bucket: `capacity` actions at once, refilled at
  * `refillPerMinute`. The capacities let a person act as fast as they can tap
@@ -44,7 +53,8 @@ export type RateLimitBucket =
   | "background"
   | "account"
   | "search"
-  | "admin";
+  | "admin"
+  | "publicRead";
 
 export interface RateLimitRule {
   /** Actions allowed at once (the bucket's size). */
@@ -82,7 +92,30 @@ export const RATE_LIMIT_RULES: Readonly<Record<RateLimitBucket, RateLimitRule>> 
   // Moderation dashboard: enough burst for parallel panels, while bounding
   // report, inquiry and account actions per verified administrator.
   admin: { capacity: 30, refillPerMinute: 10 },
+  // Public reads per source address: a whole carrier-NAT crowd or the
+  // website feed's shared egress stays far under 20 reads a second
+  // sustained; a flood script does not.
+  publicRead: { capacity: 1200, refillPerMinute: 1200 },
 };
+
+/**
+ * The reads anyone may make signed out (handler.ts lists them first).
+ * Counted per source address; every other route needs an account (or a
+ * machine secret) and is counted, or deliberately exempt, elsewhere.
+ */
+export const PUBLIC_READ_ROUTES: ReadonlySet<string> = new Set([
+  "GET /ranking/visibility",
+  "GET /ranking/{period}",
+  "GET /works/latest",
+  "GET /works/{id}/playback-status",
+  "GET /works/{id}/metadata",
+  "GET /works/{id}/youtube-comments",
+  "GET /users/{id}/works",
+  "GET /users/{id}/social-counts",
+  "GET /users/{id}/following",
+  "GET /users/{id}/followers",
+  "GET /users/{id}/reposts",
+]);
 
 /**
  * The bucket of each limited route, keyed by `METHOD /route/{pattern}` as the
@@ -233,6 +266,35 @@ export function chargeRateLimit(account: string): void {
   if (!current || current.charged) return;
   current.charged = true;
   const retryAfterSeconds = takeRateLimitToken(current.bucket, account);
+  if (retryAfterSeconds > 0) {
+    throw new ApiError(
+      429,
+      RATE_LIMITED_MESSAGE,
+      "RATE_LIMITED",
+      { retryAfterSeconds },
+      { "retry-after": String(retryAfterSeconds) },
+    );
+  }
+}
+
+/**
+ * Charges one public read to the request's source address, before the
+ * route reads the table or spends YouTube quota. Throws 429
+ * `RATE_LIMITED` with `Retry-After` when the address is flooding. A
+ * request with no source address (never in production: the Function URL
+ * always sets it) shares one bucket rather than escaping the limit.
+ * `x-forwarded-for` is not consulted: a direct caller could forge it.
+ */
+export function chargePublicReadRateLimit(
+  route: string,
+  event: APIGatewayProxyEventV2,
+): void {
+  if (!PUBLIC_READ_ROUTES.has(route)) return;
+  const sourceIp = event.requestContext?.http?.sourceIp;
+  const key = typeof sourceIp === "string" && sourceIp
+    ? createHash("sha256").update(sourceIp).digest("hex").slice(0, 32)
+    : "unknown";
+  const retryAfterSeconds = takeRateLimitToken("publicRead", key);
   if (retryAfterSeconds > 0) {
     throw new ApiError(
       429,

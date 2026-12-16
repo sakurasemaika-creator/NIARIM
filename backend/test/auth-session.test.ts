@@ -45,15 +45,15 @@ const userItem = {
   createdAt: "2026-12-01T00:00:00.000Z",
 };
 
-function sessionItem(expiresAtEpochMs: number) {
+function sessionItem(expiresAtEpochMs: number, createdAt = "2026-12-01T00:00:00.000Z") {
   return {
     itemType: "AUTH_SESSION",
     pk: `USER#${NIARIM_USER_ID}`,
     sk: `AUTH_SESSION#${SECRET_HASH}`,
     niarimUserId: NIARIM_USER_ID,
     googleSub: "google-sub",
-    createdAt: "2026-12-01T00:00:00.000Z",
-    lastUsedAt: "2026-12-01T00:00:00.000Z",
+    createdAt,
+    lastUsedAt: createdAt,
     expiresAtEpochMs,
     ttl: Math.floor(expiresAtEpochMs / 1000),
   };
@@ -88,7 +88,9 @@ describe("login sessions", () => {
     expect(created.sessionToken).toMatch(
       new RegExp(`^ns1\\.${NIARIM_USER_ID}\\.[A-Za-z0-9_-]{43}$`),
     );
-    expect(created.expiresAtEpochMs).toBeGreaterThan(Date.now() + 364 * DAY_MS);
+    // A 90-day sliding lifetime (the absolute cap is a year from issue).
+    expect(created.expiresAtEpochMs).toBeGreaterThan(Date.now() + 89 * DAY_MS);
+    expect(created.expiresAtEpochMs).toBeLessThan(Date.now() + 91 * DAY_MS);
 
     const put = send.mock.calls
       .map(([c]) => c)
@@ -136,8 +138,38 @@ describe("login sessions", () => {
     expect((await authenticate(`Bearer ${SESSION_TOKEN}`)).membershipTier)
       .toBe("premium");
 
-    // The paid term alone is not enough: an expired verification lease
-    // (the Windows app has not re-verified) reads as free, as Play does.
+    // Within the 7-day record lease the term still counts even though
+    // the 15-minute verification lease has run out: this is the
+    // cross-platform grant (bought on Windows, used on Android).
+    serveItems({
+      [`USER#${NIARIM_USER_ID}|AUTH_SESSION#${SECRET_HASH}`]:
+        sessionItem(Date.now() + 300 * DAY_MS),
+      [`USER#${NIARIM_USER_ID}|META`]: {
+        ...msUser,
+        msStorePremiumVerifiedUntilEpochMs: Date.now() - 1000,
+        msStorePremiumCheckedAtMs: Date.now() - DAY_MS,
+      },
+    });
+    expect((await authenticate(`Bearer ${SESSION_TOKEN}`)).membershipTier)
+      .toBe("premium");
+
+    // Past the record lease without a fresh verification (a refund the
+    // selling platform has not reported back), the paid term alone no
+    // longer premiums the account.
+    serveItems({
+      [`USER#${NIARIM_USER_ID}|AUTH_SESSION#${SECRET_HASH}`]:
+        sessionItem(Date.now() + 300 * DAY_MS),
+      [`USER#${NIARIM_USER_ID}|META`]: {
+        ...msUser,
+        msStorePremiumVerifiedUntilEpochMs: Date.now() - 8 * DAY_MS,
+        msStorePremiumCheckedAtMs: Date.now() - 8 * DAY_MS,
+      },
+    });
+    expect((await authenticate(`Bearer ${SESSION_TOKEN}`)).membershipTier)
+      .toBe("free");
+
+    // A legacy record with no check time falls back to its short
+    // verification lease, as Play does.
     serveItems({
       [`USER#${NIARIM_USER_ID}|AUTH_SESSION#${SECRET_HASH}`]:
         sessionItem(Date.now() + 300 * DAY_MS),
@@ -164,8 +196,12 @@ describe("login sessions", () => {
     expect(update).toBeDefined();
     expect(update!.input.UpdateExpression).toContain("#ttl = :ttl");
     expect(update!.input.ExpressionAttributeNames).toEqual({ "#ttl": "ttl" });
-    expect(update!.input.ExpressionAttributeValues![":expires"]).toBeGreaterThan(
-      Date.now() + 364 * DAY_MS,
+    // Extended by the 90-day lifetime, but never past the absolute cap
+    // of a year from issue (2026-12-01 + 365 days).
+    const extended = update!.input.ExpressionAttributeValues![":expires"] as number;
+    expect(extended).toBeGreaterThan(Date.now() + 89 * DAY_MS);
+    expect(extended).toBeLessThanOrEqual(
+      Date.parse("2026-12-01T00:00:00.000Z") + 365 * DAY_MS,
     );
     expect(update!.input.ExpressionAttributeValues![":ttl"]).toBe(
       Math.floor(
@@ -200,6 +236,22 @@ describe("login sessions", () => {
     await expect(authenticate(`Bearer ${SESSION_TOKEN}`)).rejects.toMatchObject({
       code: "UNAUTHORIZED",
     });
+  });
+
+  it("refuses a session past its absolute cap, however recently extended", async () => {
+    const issued = new Date(Date.now() - 400 * DAY_MS).toISOString();
+    serveItems({
+      [`USER#${NIARIM_USER_ID}|AUTH_SESSION#${SECRET_HASH}`]:
+        sessionItem(Date.now() + 30 * DAY_MS, issued),
+      [`USER#${NIARIM_USER_ID}|META`]: userItem,
+    });
+    await expect(authenticate(`Bearer ${SESSION_TOKEN}`)).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+    // And it is not extended further on the way out.
+    expect(
+      send.mock.calls.some(([c]) => c instanceof UpdateCommand),
+    ).toBe(false);
   });
 
   it("tells the app when the account behind a session was erased", async () => {

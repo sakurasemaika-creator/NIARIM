@@ -48,6 +48,36 @@ describe("YouTube status check infrastructure", () => {
     });
   });
 
+  it("keeps the YouTube API key in SSM, never in an environment variable", () => {
+    for (const functionName of [
+      "niarim-api", "niarim-scheduled-release", "niarim-stats-sweep",
+    ]) {
+      template.hasResourceProperties("AWS::Lambda::Function", {
+        FunctionName: functionName,
+        Environment: {
+          Variables: {
+            YOUTUBE_API_KEY_PARAMETER: "/niarim/youtube/api-key",
+          },
+        },
+      });
+    }
+    const functions = Object.values(
+      template.findResources("AWS::Lambda::Function")) as Array<{
+        Properties: {
+          Environment?: { Variables?: Record<string, string> };
+        };
+      }>;
+    for (const fn of functions) {
+      expect(fn.Properties.Environment?.Variables ?? {})
+        .not.toHaveProperty("YOUTUBE_API_KEY");
+    }
+    // Each of the three functions may read exactly that parameter.
+    const policies = JSON.stringify(
+      template.findResources("AWS::IAM::Policy"));
+    expect(policies.split("parameter/niarim/youtube/api-key").length - 1)
+      .toBeGreaterThanOrEqual(3);
+  });
+
   it("adds no index and stays within the free capacity", () => {
     const [table] = Object.values(template.findResources("AWS::DynamoDB::Table")) as Array<{
       Properties: {

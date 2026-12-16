@@ -33,7 +33,7 @@ jobs:
           npm ci
           npm run build
           npm test
-          npx cdk synth --quiet -c googleClientId=ci-dummy -c youtubeApiKey=ci-dummy
+          npx cdk synth --quiet -c googleClientId=ci-dummy
           mkdir -p "$RUNNER_TEMP/niarim-cdk-baseline"
           cp cdk.out/NiarimBackendStack.template.json "$RUNNER_TEMP/niarim-cdk-baseline/template.json"
       - name: Apply candidate update only in the ephemeral runner
@@ -42,7 +42,7 @@ jobs:
           npm install --save-exact aws-cdk-lib@2.278.0
           npm run build
           npm test
-          npx cdk synth --quiet -c googleClientId=ci-dummy -c youtubeApiKey=ci-dummy
+          npx cdk synth --quiet -c googleClientId=ci-dummy
       - name: Compare synthesized CloudFormation templates
         run: |
           set -euo pipefail

@@ -70,6 +70,16 @@ export const INQUIRY_MAILBOX_PARAMETERS = {
   password: "/niarim/inquiry/imap-password",
 } as const;
 
+/**
+ * SSM SecureString holding the YouTube Data API key. Only the NAME is in
+ * the repository/template/environment; the owner creates the value in
+ * the AWS console before deploying (backend/README.md). A missing
+ * parameter disables the YouTube checks, as a missing key did before.
+ * The key must never go back into a Lambda environment variable or a
+ * CDK context value, where it would sit in plaintext in the template.
+ */
+export const YOUTUBE_API_KEY_PARAMETER = "/niarim/youtube/api-key";
+
 export const MODERATION_PARAMETERS = {
   adminEmails: "/niarim/moderation/admin-emails",
   resendApiKey: "/niarim/moderation/resend-api-key",
@@ -319,9 +329,9 @@ export class NiarimBackendStack extends Stack {
         MSSTORE_CLIENT_SECRET_PARAMETER: "/niarim/msstore/client-secret",
         // YouTube由来のランキングは追加指標利用の承認があるまで非公開。
         // Playback preflight reads the public YouTube video status server-side.
-        // Never ship this API key in the Flutter binary or an API response.
-        YOUTUBE_API_KEY:
-          this.node.tryGetContext("youtubeApiKey") ?? "REPLACE_ME",
+        // The API key itself lives in SSM (YOUTUBE_API_KEY_PARAMETER above);
+        // never ship it in the Flutter binary or an API response.
+        YOUTUBE_API_KEY_PARAMETER: YOUTUBE_API_KEY_PARAMETER,
         ...youtubeStatusCanaryEnvironment,
         // All reward issuance remains OFF until real AdMob verification,
         // economics review and explicit human production approval.
@@ -388,6 +398,7 @@ export class NiarimBackendStack extends Stack {
         // is created by the owner when the feature is configured, and
         // a missing parameter simply keeps verification disabled.
         parameterArn("/niarim/msstore/client-secret"),
+        parameterArn(YOUTUBE_API_KEY_PARAMETER),
       ],
     }));
 
@@ -525,13 +536,16 @@ export class NiarimBackendStack extends Stack {
       reservedConcurrentExecutions: 1,
       environment: {
         TABLE_NAME: table.tableName,
-        YOUTUBE_API_KEY:
-          this.node.tryGetContext("youtubeApiKey") ?? "REPLACE_ME",
+        YOUTUBE_API_KEY_PARAMETER: YOUTUBE_API_KEY_PARAMETER,
         ...youtubeStatusCanaryEnvironment,
       },
       bundling: { minify: true, sourceMap: false },
     });
     table.grantReadWriteData(releaseFunction);
+    releaseFunction.addToRolePolicy(new iam.PolicyStatement({
+      actions: ["ssm:GetParameter"],
+      resources: [parameterArn(YOUTUBE_API_KEY_PARAMETER)],
+    }));
     new events.Rule(this, "ScheduledReleaseMinuteRule", {
       schedule: events.Schedule.rate(Duration.minutes(1)),
       targets: [new targets.LambdaFunction(releaseFunction)],
@@ -624,8 +638,7 @@ export class NiarimBackendStack extends Stack {
       reservedConcurrentExecutions: 1,
       environment: {
         TABLE_NAME: table.tableName,
-        YOUTUBE_API_KEY:
-          this.node.tryGetContext("youtubeApiKey") ?? "REPLACE_ME",
+        YOUTUBE_API_KEY_PARAMETER: YOUTUBE_API_KEY_PARAMETER,
         SELF_FUNCTION_NAME: "niarim-stats-sweep",
         // 作品広場にない作品の「YouTubeで削除」の判定に使う公開状態の
         // 取得でも、毎日の確認と同じ参照の動画で答えを確かめる。
@@ -634,6 +647,10 @@ export class NiarimBackendStack extends Stack {
       bundling: { minify: true, sourceMap: false },
     });
     table.grantReadWriteData(statsSweepFunction);
+    statsSweepFunction.addToRolePolicy(new iam.PolicyStatement({
+      actions: ["ssm:GetParameter"],
+      resources: [parameterArn(YOUTUBE_API_KEY_PARAMETER)],
+    }));
     // 残りがある実行が続きを始める自己呼び出しに必要。grantInvoke（ロールへの
     // ポリシー追加）では関数とロールの依存が循環するため、関数の
     // リソースポリシーで自分のロールの呼び出しを許可する。

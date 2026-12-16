@@ -9,6 +9,7 @@ import { ddb, Keys, tableName } from "../../lib/dynamo";
 import { ApiError, badRequest, conflict, forbidden, ok } from "../../lib/response";
 import { parseJsonObject } from "../../lib/request";
 import { coveredBy, movedPast } from "../../lib/entitlementSchedule";
+import { premiumRecordLeaseUntil } from "../../lib/premiumLease";
 import {
   MSSTORE_COLLECTIONS_TICKET_AUDIENCE, evaluateMsStoreCollections,
   fetchEntraAccessToken, msStoreConfig, queryMsStoreCollections,
@@ -367,7 +368,12 @@ async function recordVerification(
  * This is what makes an Android purchase premium on Windows (which has
  * no Play to restore from) and a Windows purchase premium on Android.
  * Each record is refreshed by its own store's verify whenever that
- * platform's app runs; the paid-through date bounds the grant here.
+ * platform's app runs. The grant is bounded by the record lease
+ * (premiumLease.ts), not just the paid-through date: this platform
+ * cannot ask the other store whether the term was refunded or revoked,
+ * so a record nobody has re-verified within the lease no longer
+ * premiums the account here. `verifiedUntilEpochMs` carries that lease
+ * end.
  */
 export async function getMyPremium(event: APIGatewayProxyEventV2) {
   const auth = await authenticate(
@@ -384,29 +390,37 @@ export async function getMyPremium(event: APIGatewayProxyEventV2) {
     productId: unknown,
     expiresAt: unknown,
     verifiedUntil: unknown,
-  ) =>
-    typeof productId === "string" && productId &&
-    Number.isSafeInteger(expiresAt) && (expiresAt as number) > now
+    checkedAt: unknown,
+  ) => {
+    const leaseUntil = premiumRecordLeaseUntil({
+      expiresAtEpochMs: expiresAt,
+      verifiedUntilEpochMs: verifiedUntil,
+      checkedAtMs: checkedAt,
+    });
+    return typeof productId === "string" && productId &&
+        Number.isSafeInteger(expiresAt) && (expiresAt as number) > now &&
+        leaseUntil !== null && leaseUntil > now
       ? {
           source,
           productId,
           expiresAtEpochMs: expiresAt as number,
-          verifiedUntilEpochMs: Number.isSafeInteger(verifiedUntil)
-            ? Math.min(verifiedUntil as number, expiresAt as number)
-            : null,
+          verifiedUntilEpochMs: leaseUntil,
           autoRenewing: null,
         }
       : null;
+  };
   const candidates = [
     candidate(
       "googlePlay", item?.playPremiumProductId,
       item?.playPremiumExpiresAtEpochMs,
       item?.playPremiumVerifiedUntilEpochMs,
+      item?.playPremiumCheckedAtMs,
     ),
     candidate(
       "microsoftStore", item?.msStorePremiumProductId,
       item?.msStorePremiumExpiresAtEpochMs,
       item?.msStorePremiumVerifiedUntilEpochMs,
+      item?.msStorePremiumCheckedAtMs,
     ),
   ].filter((value) => value !== null);
   candidates.sort((a, b) => b!.expiresAtEpochMs - a!.expiresAtEpochMs);

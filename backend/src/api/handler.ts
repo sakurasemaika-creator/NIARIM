@@ -11,7 +11,9 @@ import {
   payloadTooLarge,
 } from "../lib/response";
 import { handleNotificationStream } from "../lib/communityNotifications";
-import { rateLimitBucketFor, withRateLimit } from "../lib/rateLimit";
+import {
+  chargePublicReadRateLimit, rateLimitBucketFor, withRateLimit,
+} from "../lib/rateLimit";
 import { getAccountDeletionStatus, startAccountDeletion, verifyAccountDeletion } from "./routes/accountDeletion";
 import { deleteAuthSession, postAuthSession } from "./routes/authSession";
 import { getRanking, getRankingVisibility } from "./routes/ranking";
@@ -365,6 +367,9 @@ async function dispatch(
         params[name] = value;
       });
       const bucket = rateLimitBucketFor(r.signature, normalizedEvent);
+      // Public reads are bounded per source address before they can
+      // spend table capacity or YouTube quota (rateLimit.ts).
+      chargePublicReadRateLimit(r.signature, normalizedEvent);
       return await withRateLimit(bucket, () => r.handler(normalizedEvent, params));
     }
 

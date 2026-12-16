@@ -236,6 +236,44 @@ describe("unified premium read", () => {
     expect(body.premium.productId).toBe("niarim_premium_yearly");
   });
 
+  it("keeps a cross-platform term only within the record lease", async () => {
+    const day = 24 * 3600_000;
+    const checkedAt = Date.now() - day;
+    send.mockResolvedValue({ Item: {
+      itemType: "USER",
+      playPremiumProductId: "niarim_premium_yearly",
+      playPremiumExpiresAtEpochMs: Date.now() + 300 * day,
+      // The 15-minute lease is long gone; the 7-day record lease stands.
+      playPremiumVerifiedUntilEpochMs: checkedAt + 15 * 60_000,
+      playPremiumCheckedAtMs: checkedAt,
+    } });
+    const body = JSON.parse((await getMyPremium(request({}))).body ?? "{}");
+    expect(body.premium.source).toBe("googlePlay");
+    expect(body.premium.verifiedUntilEpochMs).toBe(checkedAt + 7 * day);
+  });
+
+  it("drops a term nobody has re-verified within the lease (refund)", async () => {
+    const day = 24 * 3600_000;
+    send.mockResolvedValue({ Item: {
+      itemType: "USER",
+      // Paid through far in the future, but last verified 8 days ago:
+      // a refund on the selling store must not premium this platform
+      // until the paid-through date.
+      msStorePremiumProductId: "niarim_premium_yearly",
+      msStorePremiumExpiresAtEpochMs: Date.now() + 300 * day,
+      msStorePremiumVerifiedUntilEpochMs: Date.now() - 8 * day,
+      msStorePremiumCheckedAtMs: Date.now() - 8 * day,
+      // A fresher, shorter Play term still counts.
+      playPremiumProductId: "niarim_premium_monthly",
+      playPremiumExpiresAtEpochMs: Date.now() + 20 * day,
+      playPremiumVerifiedUntilEpochMs: Date.now() - day,
+      playPremiumCheckedAtMs: Date.now() - day,
+    } });
+    const body = JSON.parse((await getMyPremium(request({}))).body ?? "{}");
+    expect(body.premium.source).toBe("googlePlay");
+    expect(body.premium.productId).toBe("niarim_premium_monthly");
+  });
+
   it("returns null when both records have ended", async () => {
     const past = Date.now() - 1000;
     send.mockResolvedValue({ Item: {

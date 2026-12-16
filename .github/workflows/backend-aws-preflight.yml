@@ -118,4 +118,4 @@ jobs:
           npx cdk diff NiarimBackendStack \
             --method=template \
             -c googleClientId=ci-placeholder \
-            -c youtubeApiKey=ci-placeholder
+           

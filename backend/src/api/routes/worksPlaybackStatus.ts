@@ -17,6 +17,7 @@ import {
   type YoutubeVerdict,
 } from "../../lib/youtubeStatus";
 import { noteFeedChanges } from "../../lib/feedChanges";
+import { youtubeApiKey } from "../../lib/youtubeApiKey";
 
 /**
  * Cheap, metadata-free preflight before opening a video. Public YouTube API
@@ -67,8 +68,8 @@ export async function getPlaybackStatus(workId: string, event?: APIGatewayProxyE
 
   // A stale cached 'public' flag is insufficient: check YouTube on opening,
   // so removals between ranking fetches do not lead into a player error.
-  const apiKey = process.env.YOUTUBE_API_KEY;
-  if (!apiKey || apiKey === "REPLACE_ME") {
+  const apiKey = await youtubeApiKey();
+  if (!apiKey) {
     return reply({ status: hiddenByCheck ? hiddenPlaybackStatus(work) : "unknown" });
   }
   let verdict: YoutubeVerdict;
