@@ -77,8 +77,10 @@ int generatedLayerInsertIndex(FilterKind kind, int sourceIndex) =>
 
 /// Names the layer a filter that draws onto a new layer makes from the
 /// layer called [sourceName] (in the app's language, where one is known).
-typedef GeneratedLayerNamer =
-    String Function(String sourceName, FilterDef filter);
+typedef GeneratedLayerNamer = String Function(
+  String sourceName,
+  FilterDef filter,
+);
 
 /// [created], a filter's new layer inserted at [insertIndex] among
 /// [before] (the layers before it was added, index 0 = the top), set up to
@@ -216,7 +218,13 @@ class FilterDef {
   /// 0が変化なし）。
   /// バリューを足す前の保存には無く、既定の0で従来と同じ絵になる。
   final double caValue;
-  final int valueFilterColor;
+
+  /// バリューフィルターの基準輝度（0〜255。白黒にしたときの明るさで、
+  /// 絵全体の輝度をこの値に揃える）。
+  final double valueFilterLuminance;
+
+  /// バリューフィルターの彩度（-100〜100。0が元の色味のまま）。
+  final double valueFilterSaturation;
   final double thresholdValue;
   final double lensCenterOffsetX;
   final double lensCenterOffsetY;
@@ -386,7 +394,8 @@ class FilterDef {
     this.caBrightness = 0,
     this.caContrast = 0,
     this.caValue = 0,
-    this.valueFilterColor = 0xFF808080,
+    this.valueFilterLuminance = 128,
+    this.valueFilterSaturation = 0,
     this.thresholdValue = 128,
     this.lensCenterOffsetX = 0,
     this.lensCenterOffsetY = 0,
@@ -539,7 +548,8 @@ class FilterDef {
     double? caBrightness,
     double? caContrast,
     double? caValue,
-    int? valueFilterColor,
+    double? valueFilterLuminance,
+    double? valueFilterSaturation,
     double? thresholdValue,
     double? lensCenterOffsetX,
     double? lensCenterOffsetY,
@@ -651,7 +661,9 @@ class FilterDef {
       caBrightness: caBrightness ?? this.caBrightness,
       caContrast: caContrast ?? this.caContrast,
       caValue: caValue ?? this.caValue,
-      valueFilterColor: valueFilterColor ?? this.valueFilterColor,
+      valueFilterLuminance: valueFilterLuminance ?? this.valueFilterLuminance,
+      valueFilterSaturation:
+          valueFilterSaturation ?? this.valueFilterSaturation,
       thresholdValue: thresholdValue ?? this.thresholdValue,
       lensCenterOffsetX: lensCenterOffsetX ?? this.lensCenterOffsetX,
       lensCenterOffsetY: lensCenterOffsetY ?? this.lensCenterOffsetY,
@@ -780,7 +792,8 @@ class FilterDef {
     'caBrightness': caBrightness,
     'caContrast': caContrast,
     'caValue': caValue,
-    'valueFilterColor': valueFilterColor,
+    'valueFilterLuminance': valueFilterLuminance,
+    'valueFilterSaturation': valueFilterSaturation,
     'thresholdValue': thresholdValue,
     'lensCenterOffsetX': lensCenterOffsetX,
     'lensCenterOffsetY': lensCenterOffsetY,
@@ -970,7 +983,16 @@ class FilterDef {
       caBrightness: d('caBrightness', 0),
       caContrast: d('caContrast', 0),
       caValue: d('caValue', 0),
-      valueFilterColor: i('valueFilterColor', 0xFF808080),
+      // 基準色で保存されていた頃の設定は、その色の輝度へ移行する
+      // （基準色は明るさしか使われていなかったため絵は変わらない）。
+      valueFilterLuminance: d(
+        'valueFilterLuminance',
+        _legacyValueFilterLuminance(j['valueFilterColor']),
+      ).clamp(0, 255).toDouble(),
+      valueFilterSaturation: d(
+        'valueFilterSaturation',
+        0,
+      ).clamp(-100, 100).toDouble(),
       toneCurvePreset: ToneCurvePreset.values.firstWhere(
         (e) => e.name == j['toneCurvePreset'],
         orElse: () => ToneCurvePreset.linear,
@@ -1082,4 +1104,26 @@ class FilterDef {
       monitorVignette: d('monitorVignette', kMonitorDefaultVignette),
     );
   }
+}
+
+/// 旧保存値の基準色（ARGB）から、その色と同じ輝度のグレー値（0〜255）を
+/// 求める。基準色が無い・読めない保存では中間の128。
+double _legacyValueFilterLuminance(Object? color) {
+  if (color is! num || !color.isFinite) return 128;
+  final argb = color.toInt();
+  double linear(int channel) {
+    final c = channel / 255.0;
+    return c <= 0.04045
+        ? c / 12.92
+        : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
+  }
+
+  final y =
+      0.2126 * linear((argb >> 16) & 0xFF) +
+      0.7152 * linear((argb >> 8) & 0xFF) +
+      0.0722 * linear(argb & 0xFF);
+  final encoded = y <= 0.0031308
+      ? 12.92 * y
+      : 1.055 * math.pow(y, 1 / 2.4) - 0.055;
+  return (encoded * 255).clamp(0, 255).toDouble();
 }

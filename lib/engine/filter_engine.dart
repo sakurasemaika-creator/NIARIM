@@ -22,6 +22,7 @@ import 'filter_keyframe_engine.dart';
 import 'premultiplied.dart';
 import 'tile_manager.dart' show roundHalfAway;
 import 'tone_curve.dart';
+
 import 'package:image/image.dart' as img;
 
 /// Preview, apply and recorded replay share the same seeded noise settings.
@@ -293,8 +294,9 @@ Uint8List applyDrawFilterForFrameInIsolate(
     ),
     FilterKind.value => applyValueFilter(
       data,
-      targetColor: filter.valueFilterColor,
+      targetLuminance: filter.valueFilterLuminance,
       amount: filter.strength,
+      saturation: filter.valueFilterSaturation,
     ),
     FilterKind.threshold => engine.applyThreshold(
       data,
@@ -746,20 +748,25 @@ final Map<String, (Uint8List, int, int)?> _scatterSpriteCache = {};
   return decoded;
 }
 
-/// Match pixels to a target Rec.709 relative luminance while retaining their
-/// RGB chroma direction as far as the sRGB gamut allows. Calculations run in
-/// linear-light RGB. Alpha and transparent pixels are unchanged.
+/// Match pixels to a target luminance while retaining their RGB chroma
+/// direction as far as the sRGB gamut allows. [targetLuminance] is the
+/// grey value (0 to 255) whose Rec.709 relative luminance every pixel is
+/// aligned to; [saturation] (-100 to 100) scales the chroma vector before
+/// gamut compression, so the aligned luminance is kept either way.
+/// Calculations run in linear-light RGB. Alpha and transparent pixels are
+/// unchanged.
 Uint8List applyValueFilter(
   Uint8List premultipliedRgba, {
-  required int targetColor,
+  required double targetLuminance,
   double amount = 100,
+  double saturation = 0,
 }) {
   final mix = (amount / 100).clamp(0.0, 1.0).toDouble();
   if (mix <= 0) return Uint8List.fromList(premultipliedRgba);
-  final targetR = _valueSrgbToLinear((targetColor >> 16) & 0xFF);
-  final targetG = _valueSrgbToLinear((targetColor >> 8) & 0xFF);
-  final targetB = _valueSrgbToLinear(targetColor & 0xFF);
-  final targetY = 0.2126 * targetR + 0.7152 * targetG + 0.0722 * targetB;
+  final targetY = _valueSrgbToLinear(
+    targetLuminance.round().clamp(0, 255).toInt(),
+  );
+  final chromaFactor = 1 + saturation.clamp(-100, 100) / 100;
 
   return onStraightColour(premultipliedRgba, (straight) {
     final out = Uint8List.fromList(straight);
@@ -769,9 +776,9 @@ Uint8List applyValueFilter(
       final g = _valueSrgbToLinear(straight[i + 1]);
       final b = _valueSrgbToLinear(straight[i + 2]);
       final y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-      final dr = r - y;
-      final dg = g - y;
-      final db = b - y;
+      final dr = (r - y) * chromaFactor;
+      final dg = (g - y) * chromaFactor;
+      final db = (b - y) * chromaFactor;
 
       // Retain the chroma vector's direction. Compress chroma only when
       // required to fit the requested luminance inside linear sRGB.

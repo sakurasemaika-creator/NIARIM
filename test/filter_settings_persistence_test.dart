@@ -29,7 +29,8 @@ void main() {
       toneCurveRedPoints: [0, 0.1, 0.5, 0.6, 1, 1],
       toneCurveGreenPoints: [0, 0, 0.4, 0.3, 1, 0.9],
       toneCurveBluePoints: [0, 0.2, 1, 0.8],
-      valueFilterColor: 0xFF34A5C7,
+      valueFilterLuminance: 173,
+      valueFilterSaturation: -35,
       outlineColor: 0xFF123456,
       outlineWidth: 17,
       outlineErosion: 63,
@@ -79,7 +80,8 @@ void main() {
       restored.toneCurveBluePoints,
       orderedEquals(def.toneCurveBluePoints),
     );
-    expect(restored.valueFilterColor, 0xFF34A5C7);
+    expect(restored.valueFilterLuminance, 173);
+    expect(restored.valueFilterSaturation, -35);
     expect(restored.outlineColor, 0xFF123456);
     expect(restored.outlineWidth, 17);
     expect(restored.outlineErosion, 63);
@@ -169,7 +171,8 @@ void main() {
       ),
       idOf(FilterKind.value): (id) => before.updateFilterParams(
         id,
-        valueFilterColor: 0xFF6A8FC0,
+        valueFilterLuminance: 190,
+        valueFilterSaturation: 45,
         strength: 82,
       ),
     };

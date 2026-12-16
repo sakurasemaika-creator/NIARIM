@@ -1454,14 +1454,9 @@ class _FilterPanelState extends State<FilterPanel> {
       );
       final path = selection?.files.firstOrNull?.path;
       if (path == null || !mounted) return;
-      final data =
-          jsonDecode(
-                await SharedAssetCardService.readSettingsFile(
-                  path,
-                  kind: 'filter',
-                ),
-              )
-              as Map<String, dynamic>;
+      final data = jsonDecode(
+        await SharedAssetCardService.readSettingsFile(path, kind: 'filter'),
+      ) as Map<String, dynamic>;
       if (!FilterDef.hasKnownKind(data)) {
         throw const FormatException('Unknown filter');
       }
@@ -2260,9 +2255,8 @@ class _FilterPanelState extends State<FilterPanel> {
         // 文字のボタンの左右の余白（テーマの指定か、Material 3の既定と同じく
         // 文字の大きさで12→8→4px）。
         final padding =
-            Theme.of(
-              context,
-            ).textButtonTheme.style?.padding?.resolve(const {}) ??
+            Theme.of(context).textButtonTheme.style?.padding
+                ?.resolve(const {}) ??
             ButtonStyleButton.scaledPadding(
               const EdgeInsets.symmetric(horizontal: 12),
               const EdgeInsets.symmetric(horizontal: 8),
@@ -3116,9 +3110,9 @@ class _FilterPanelState extends State<FilterPanel> {
                 };
                 if (stored.isEmpty) {
                   return _toneCurveChannel == 0
-                      ? toneCurvePoints(
-                          current.toneCurvePreset,
-                        ).map((p) => Offset(p.dx, p.dy)).toList()
+                      ? toneCurvePoints(current.toneCurvePreset)
+                            .map((p) => Offset(p.dx, p.dy))
+                            .toList()
                       : const [Offset(0, 0), Offset(1, 1)];
                 }
                 return [
@@ -3489,12 +3483,14 @@ class _FilterPanelState extends State<FilterPanel> {
       case FilterKind.value:
         return Column(
           children: [
-            _colorControl(
-              l10n.filterValueTargetColor,
-              current.valueFilterColor,
-              (color) => service.updateFilterParams(
+            _paramSlider(
+              l10n.filterValueTargetLuminance,
+              current.valueFilterLuminance,
+              0,
+              255,
+              (value) => service.updateFilterParams(
                 current.id,
-                valueFilterColor: color,
+                valueFilterLuminance: value,
               ),
             ),
             _paramSlider(
@@ -3504,6 +3500,16 @@ class _FilterPanelState extends State<FilterPanel> {
               100,
               (value) =>
                   service.updateFilterParams(current.id, strength: value),
+            ),
+            _paramSlider(
+              l10n.filterColorAdjustSaturationLabel,
+              current.valueFilterSaturation,
+              -100,
+              100,
+              (value) => service.updateFilterParams(
+                current.id,
+                valueFilterSaturation: value,
+              ),
             ),
             _hint(l10n.filterValueDescription),
           ],
@@ -4105,9 +4111,8 @@ class _FilterPanelState extends State<FilterPanel> {
             IconButton(
               visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.colorize, size: 18),
-              tooltip: AppLocalizations.of(
-                context,
-              )!.filterCanvasEyedropperTooltip,
+              tooltip: AppLocalizations.of(context)!
+                  .filterCanvasEyedropperTooltip,
               onPressed: () =>
                   widget.onStartCanvasEyedropper?.call(eyedropperTarget),
             ),

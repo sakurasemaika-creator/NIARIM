@@ -439,56 +439,56 @@ void main() {
         }
         if (filter.kind == FilterKind.value) {
           final jaL10n = lookupAppLocalizations(const Locale('ja'));
-          final targetLabel = jaL10n.filterValueTargetColor;
+          final luminanceLabel = jaL10n.filterValueTargetLuminance;
           final amountLabel = jaL10n.filterValueAmount;
-          expect(find.text(targetLabel), findsOneWidget);
+          final saturationLabel = jaL10n.filterColorAdjustSaturationLabel;
+          expect(find.text(luminanceLabel), findsOneWidget);
           expect(find.text(amountLabel), findsOneWidget);
+          expect(find.text(saturationLabel), findsOneWidget);
           expect(find.text(jaL10n.filterValueDescription), findsOneWidget);
-
-          final targetText = find.text(targetLabel);
-          final targetRow = find
-              .ancestor(of: targetText, matching: find.byType(Row))
-              .first;
-          final colourChip = find.descendant(
-            of: targetRow,
-            matching: find.byType(InkWell),
-          );
-          expect(colourChip, findsOneWidget);
-          await tester.tap(colourChip);
-          // Bounded pumps instead of pumpAndSettle: the preview behind the
-          // dialog can keep scheduling frames, so settling never returns
-          // (full-suite #1940 shard 4 timed out here).
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 400));
-          final picker = find.byType(ColorPickerPanel);
-          expect(picker, findsOneWidget);
-          tester
-              .widget<ColorPickerPanel>(picker)
-              .onColorChanged(const Color(0xFF3869C8));
-          await tester.pump();
-          expect(
-            service.currentFilter!.valueFilterColor,
-            0xFF3869C8,
-            reason: 'the colour picker updates the Value Filter target',
-          );
-          tester.widget<ColorPickerPanel>(picker).onClose();
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 400));
+          // No target-colour picker any more: the luminance itself is set.
           expect(find.byType(ColorPickerPanel), findsNothing);
 
-          final amount = find.byWidgetPredicate(
-            (widget) => widget is LabeledSlider && widget.label == amountLabel,
+          LabeledSlider sliderFor(String label) {
+            final finder = find.byWidgetPredicate(
+              (widget) => widget is LabeledSlider && widget.label == label,
+            );
+            expect(finder, findsOneWidget, reason: label);
+            return tester.widget<LabeledSlider>(finder);
+          }
+
+          final luminance = sliderFor(luminanceLabel);
+          expect(luminance.min, 0);
+          expect(luminance.max, 255);
+          luminance.onChanged!(240);
+          await tester.pump();
+          expect(
+            service.currentFilter!.valueFilterLuminance,
+            240,
+            reason: 'the luminance slider updates the Value Filter target',
           );
-          expect(amount, findsOneWidget);
-          final slider = tester.widget<LabeledSlider>(amount);
-          expect(slider.min, 0);
-          expect(slider.max, 100);
-          slider.onChanged!(68);
+
+          final amount = sliderFor(amountLabel);
+          expect(amount.min, 0);
+          expect(amount.max, 100);
+          expect(amount.value, 100, reason: 'amount defaults to 100');
+          amount.onChanged!(68);
           await tester.pump();
           expect(
             service.currentFilter!.strength,
             68,
             reason: 'the amount slider updates the Value Filter strength',
+          );
+
+          final saturation = sliderFor(saturationLabel);
+          expect(saturation.min, -100);
+          expect(saturation.max, 100);
+          saturation.onChanged!(-40);
+          await tester.pump();
+          expect(
+            service.currentFilter!.valueFilterSaturation,
+            -40,
+            reason: 'the saturation slider updates the Value Filter',
           );
         }
         expect(

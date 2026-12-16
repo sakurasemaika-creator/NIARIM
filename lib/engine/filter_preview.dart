@@ -227,8 +227,9 @@ Uint8List runFilterPreview(FilterPreviewJob job) {
     case FilterKind.value:
       return applyValueFilter(
         data,
-        targetColor: filter.valueFilterColor,
+        targetLuminance: filter.valueFilterLuminance,
         amount: filter.strength,
+        saturation: filter.valueFilterSaturation,
       );
     case FilterKind.threshold:
       return engine.applyThreshold(data, width, height, filter.thresholdValue);

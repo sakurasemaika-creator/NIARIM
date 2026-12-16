@@ -37,7 +37,7 @@ void main() {
   });
 
   test(
-    'cancelling Value Filter restores its target colour and amount',
+    'cancelling Value Filter restores its luminance, amount and saturation',
     () async {
       final filters = await service();
       final before = filters.filters.singleWhere(
@@ -46,12 +46,15 @@ void main() {
       filters.selectFilter(before.id);
       filters.updateFilterParams(
         before.id,
-        valueFilterColor: 0xFF3869C8,
+        valueFilterLuminance: 200,
+        valueFilterSaturation: -40,
         strength: 73,
       );
       expect(
-        filters.filters.singleWhere((f) => f.id == before.id).valueFilterColor,
-        0xFF3869C8,
+        filters.filters
+            .singleWhere((f) => f.id == before.id)
+            .valueFilterLuminance,
+        200,
       );
       expect(
         filters.filters.singleWhere((f) => f.id == before.id).strength,
@@ -60,7 +63,8 @@ void main() {
 
       filters.clearCurrentFilter();
       final restored = filters.filters.singleWhere((f) => f.id == before.id);
-      expect(restored.valueFilterColor, before.valueFilterColor);
+      expect(restored.valueFilterLuminance, before.valueFilterLuminance);
+      expect(restored.valueFilterSaturation, before.valueFilterSaturation);
       expect(restored.strength, before.strength);
       expect(filters.currentFilter, isNull);
     },
