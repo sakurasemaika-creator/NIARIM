@@ -3254,11 +3254,14 @@ class _LayerPanelState extends State<LayerPanel> {
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  _blendModeName(l10n, layer.blendMode),
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AccentTextTheme.of(context),
+                Flexible(
+                  child: Text(
+                    _blendModeName(l10n, layer.blendMode),
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AccentTextTheme.of(context),
+                    ),
                   ),
                 ),
                 Icon(Icons.chevron_right, color: AccentTextTheme.of(context)),
@@ -3451,8 +3454,8 @@ class _LayerPanelState extends State<LayerPanel> {
                 action: Align(
                   alignment: AlignmentDirectional.centerEnd,
                   widthFactor: 1,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
                     children: [
                       TextButton(
                         onPressed: () {

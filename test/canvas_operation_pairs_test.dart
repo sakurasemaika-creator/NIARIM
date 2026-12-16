@@ -547,10 +547,14 @@ void main() {
     return pcButton.evaluate().isNotEmpty ? pcButton : find.byIcon(icon).first;
   }
 
-  /// Leaves the selection tool (its window's ×) when it hides the tool bar,
-  /// as a user must to pick another tool on a phone.
+  /// Leaves a focus window (its ×) before picking another tool, as a
+  /// user must on a phone where it hides the tool bar. On a wide screen
+  /// the rail stays visible beside the selection window, but leaving
+  /// by the rail alone keeps the selection mask, so the next tool's
+  /// paint is clipped to the old selection and the probe line outside
+  /// it draws nothing; leaving by the × clears the selection in both
+  /// layouts.
   Future<void> reachToolbar(_Ctx c) async {
-    if (find.byType(ToolbarWidget).evaluate().isNotEmpty) return;
     for (final key in const [
       'selection-focus-menu',
       'filter-focus-menu',
@@ -577,8 +581,15 @@ void main() {
   /// built at all.
   Future<void> revealFrameCell(_Ctx c, Finder cell, {bool toEnd = true}) async {
     await reachToolbar(c);
-    for (var i = 0; i < 16; i++) {
+    for (var i = 0; i < 40; i++) {
       if (cell.hitTestable().evaluate().isNotEmpty) return;
+      // A notice along the bottom (the selection change, a layer flip)
+      // lies over the frame strip for a few seconds; a user waits for
+      // it to fade instead of pressing through it.
+      if (find.byType(SnackBar).evaluate().isNotEmpty) {
+        await c.tester.pump(const Duration(milliseconds: 500));
+        continue;
+      }
       if (cell.evaluate().isNotEmpty) {
         await c.tester.ensureVisible(cell.first);
         await c.tester.pump();
@@ -1139,6 +1150,12 @@ void main() {
           c.problem('no 自由変形 in the selection window');
           return;
         }
+        // The selection window starts showing its end (the apply row);
+        // at large text or in a long language the transform chips at
+        // the top of its scroll are above the fold, so scroll the chip
+        // into view as a user would before pressing it.
+        await c.tester.ensureVisible(chip.last);
+        await c.tester.pump();
         await waitHittable(c, chip.last);
         await c.tester.tap(chip.last);
         await settle(c, 6);
@@ -1210,6 +1227,8 @@ void main() {
           c.problem('no 全選択 in the selection window');
           return;
         }
+        await c.tester.ensureVisible(chip.last);
+        await c.tester.pump();
         await waitHittable(c, chip.last);
         await c.tester.tap(chip.last);
         await settle(c, 4);
@@ -2061,12 +2080,29 @@ void main() {
         c.notes['brushSize.before'] = before;
         c.notes['brushSize.brush'] = c.brushes.currentBrush?.id;
         final slider = find.byType(BrushSizeSlider);
-        await c.tester.tap(
-          find
-              .descendant(of: slider, matching: find.byIcon(Icons.opacity))
-              .first,
+        // The summary row's toggle, by its key: after a strength tool
+        // (lasso fill) the row shows a speed icon instead of the
+        // opacity one, and on a wide screen the sliders start open in
+        // their dock window, so only press the toggle when shut. A
+        // notice along the bottom can cover the row; wait for it.
+        final toggle = find.descendant(
+          of: slider,
+          matching: find.byKey(const Key('brushSizeSliderToggle')),
         );
-        await settle(c, 2);
+        var openedHere = false;
+        if (find
+            .descendant(of: slider, matching: find.byType(Slider))
+            .evaluate()
+            .isEmpty) {
+          if (toggle.evaluate().isEmpty) {
+            c.problem('the size slider did not open');
+            return;
+          }
+          await waitHittable(c, toggle.first);
+          await c.tester.tap(toggle.first);
+          await settle(c, 2);
+          openedHere = true;
+        }
         final bar = find.descendant(of: slider, matching: find.byType(Slider));
         if (bar.evaluate().isEmpty) {
           c.problem('the size slider did not open');
@@ -2091,12 +2127,11 @@ void main() {
           Offset(rect.left + rect.width * share, rect.center.dy),
         );
         await settle(c, 2);
-        await c.tester.tap(
-          find
-              .descendant(of: slider, matching: find.byIcon(Icons.opacity))
-              .first,
-        );
-        await settle(c, 2);
+        if (openedHere && toggle.evaluate().isNotEmpty) {
+          await waitHittable(c, toggle.first);
+          await c.tester.tap(toggle.first);
+          await settle(c, 2);
+        }
         c.notes['brushSize.after'] = c.brushes.currentBrush?.size;
       },
       check: (c, b, a) {
@@ -2423,10 +2458,10 @@ void main() {
   String exceptionText(Object e) {
     if (e is! FlutterError) return '$e';
     final detail = e.diagnostics
-        .take(14)
         .map((d) => d.toStringDeep().trim().replaceAll('\n', ' '))
         .join(' | ');
-    return '$e [$detail]';
+    final deep = e.toStringDeep().trim().replaceAll('\n', ' ');
+    return '$e [$detail] {$deep}';
   }
 
   /// Nothing left open by an operation, nothing stuck.
