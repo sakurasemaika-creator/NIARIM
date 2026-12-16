@@ -4,6 +4,7 @@ name: Windows build check
 # release exe, then launches it and verifies it stays alive with a window.
 # Runs only when this workflow or the Windows runner changes, or when
 # dispatched manually, so ordinary pushes do not spend Windows runner time.
+# 2026-12-16: retriggered to build the Windows real-device feedback fixes (groups A-C).
 on:
   push:
     branches: [dev_branch]
