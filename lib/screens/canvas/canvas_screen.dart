@@ -2855,7 +2855,18 @@ class _CanvasScreenState extends State<CanvasScreen> {
                     // Keep the drawing viewport stable when a tool hides the
                     // brush row or temporarily folds the lower rails.
                     if (!immersiveAdjusting &&
-                        (!isDesktop || !leftDockHasPanels))
+                        (!isDesktop ||
+                            !leftDockHasPanels ||
+                            // The docked slider is hidden when the left
+                            // dock folds to a narrow strip (tablet
+                            // portrait); keep the bottom row then, or
+                            // brush size has no control at all.
+                            _desktopDockColumnWidth(
+                                  right: false,
+                                  availableWidth: screenSize.width,
+                                  availableHeight: screenSize.height,
+                                ) <=
+                                52))
                       Visibility(
                         visible: _usesBrushSize(_currentTool),
                         maintainSize: !focusControlsActive,
