@@ -2422,6 +2422,13 @@ void main() {
           c.tester.element(textClip(id).first),
           alignment: 0.5,
         );
+        await c.tester.pump();
+        if (textClip(id).hitTestable().evaluate().isEmpty) {
+          // The selection bar can cover the row ensureVisible centred;
+          // drag the tracks up as a user would.
+          await c.tester.drag(textClip(id).first, const Offset(0, -120));
+          await c.tester.pump();
+        }
       }
       await c.tester.pump(const Duration(milliseconds: 500));
     }
@@ -2549,6 +2556,7 @@ void main() {
         'rows: fixture ${c.layer(c.textId)?.trackRow}, added '
         '${c.layer(added)?.trackRow}',
       );
+      await revealClip(c, c.textId);
       await tapF(c, find.byKey(const Key('timelineSelectionMenu')));
       await c.tester.tap(find.text(c.l10n.timelineSelectionClips).last);
       await settle(c, 3);
