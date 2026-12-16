@@ -57,12 +57,58 @@ jobs:
       - name: Windows Microsoft Store premium test
         run: flutter test test/windows_ms_store_premium_test.dart
       - name: Build Windows release
-        # Placeholder Google client IDs make the launch check exercise
-        # the configured-auth startup path (on Windows that is the
-        # desktop OAuth route: startup must restore or stay signed out
-        # without opening a browser). This build is for verification
-        # only and must not be distributed.
-        run: flutter build windows --release --dart-define=NIARIM_GOOGLE_CLIENT_ID=windows-launch-check-placeholder --dart-define=NIARIM_GOOGLE_DESKTOP_CLIENT_ID=windows-launch-check-placeholder --dart-define=NIARIM_GOOGLE_DESKTOP_CLIENT_SECRET=windows-launch-check-placeholder
+        # The artifact is meant to be usable for real testing, so it is
+        # built against the production backend (the same public
+        # NIARIM_API_BASE_URL build-apk.yml bakes into Android builds;
+        # without it the plaza is unconfigured and cannot post) and,
+        # when the repository secret is set, with the real desktop
+        # OAuth client (project niarim-513201; the client ID is public,
+        # the secret comes only from the Actions secret and is passed
+        # through the environment, never written into this file or
+        # echoed: GitHub masks secret values in logs, and the script
+        # below only ever expands variables). The Web client ID reuses
+        # the GOOGLE_CLIENT_ID secret the Android build already uses.
+        # When NIARIM_GOOGLE_DESKTOP_CLIENT_SECRET is not set, the build
+        # falls back to the previous placeholder IDs so the launch
+        # check still exercises the configured-auth startup path (on
+        # Windows that is the desktop OAuth route: startup must restore
+        # or stay signed out without opening a browser); Google sign-in
+        # itself then fails with invalid_client, as before. This build
+        # is for verification only and must not be distributed.
+        shell: pwsh
+        env:
+          NIARIM_API_BASE_URL: https://ibjfhyoqvfanle62ltokgz6sry0fjqfh.lambda-url.ap-northeast-1.on.aws/
+          NIARIM_GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          NIARIM_GOOGLE_DESKTOP_CLIENT_SECRET: ${{ secrets.NIARIM_GOOGLE_DESKTOP_CLIENT_SECRET }}
+        run: |
+          $desktopClientId = '673224289740-tgn6cknu98ek7omejfvorb6r5ahk007e.apps.googleusercontent.com'
+          $desktopClientSecret = $env:NIARIM_GOOGLE_DESKTOP_CLIENT_SECRET
+          if ([string]::IsNullOrEmpty($desktopClientSecret)) {
+            Write-Host 'NIARIM_GOOGLE_DESKTOP_CLIENT_SECRET is not set: placeholder desktop OAuth build (Google sign-in unavailable).'
+            $desktopClientId = 'windows-launch-check-placeholder'
+            $desktopClientSecret = 'windows-launch-check-placeholder'
+          } else {
+            # Belt and braces: register the value for log masking
+            # (GitHub already masks Actions secrets) without printing
+            # anything else about it.
+            Write-Host "::add-mask::$desktopClientSecret"
+            Write-Host 'NIARIM_GOOGLE_DESKTOP_CLIENT_SECRET is set: real desktop OAuth build.'
+          }
+          $webClientId = $env:NIARIM_GOOGLE_WEB_CLIENT_ID
+          if ([string]::IsNullOrEmpty($webClientId)) {
+            Write-Host 'GOOGLE_CLIENT_ID is not set: placeholder Web client ID.'
+            $webClientId = 'windows-launch-check-placeholder'
+          } else {
+            Write-Host "::add-mask::$webClientId"
+          }
+          flutter build windows --release `
+            --dart-define="NIARIM_API_BASE_URL=$env:NIARIM_API_BASE_URL" `
+            --dart-define="NIARIM_GOOGLE_CLIENT_ID=$webClientId" `
+            --dart-define="NIARIM_GOOGLE_DESKTOP_CLIENT_ID=$desktopClientId" `
+            --dart-define="NIARIM_GOOGLE_DESKTOP_CLIENT_SECRET=$desktopClientSecret"
+          if ($LASTEXITCODE -ne 0) {
+            throw "flutter build windows failed (exit code $LASTEXITCODE)"
+          }
       - name: List build output
         shell: pwsh
         run: |
