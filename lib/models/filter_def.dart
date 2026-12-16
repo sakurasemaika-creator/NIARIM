@@ -212,7 +212,8 @@ class FilterDef {
   final double caBrightness;
   final double caContrast;
 
-  /// 色調調整のバリュー（HSVのVへの倍率、-100〜100。0が変化なし）。
+  /// 色調調整のバリュー（白黒にしたときの輝度への倍率、-100〜100。
+  /// 0が変化なし）。
   /// バリューを足す前の保存には無く、既定の0で従来と同じ絵になる。
   final double caValue;
   final int valueFilterColor;

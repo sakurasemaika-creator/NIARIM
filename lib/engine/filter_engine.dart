@@ -3071,10 +3071,15 @@ class FilterEngine {
   /// （0が変化なし）。1画素あたりの計算のみで負荷は軽い。
   ///
   /// 明度は各チャンネルへの加算（黒も持ち上がる／沈む）なのに対し、
-  /// バリューはHSVのV（=最大チャンネル）への倍率で、RGBへ同じ倍率
-  /// （1 + value/100、-100で0倍・+100で2倍）を掛ける。黒は黒のまま、
-  /// 掛け算なので色相と彩度は変わらない（255で頭打ちになる分を除く）。
-  /// スライダーの並びどおり彩度→明度→コントラストの後に掛ける。
+  /// バリューは白黒にしたときの明るさ（輝度、Rec.601の
+  /// 0.299/0.587/0.114）への倍率（1 + value/100、-100で0倍・
+  /// +100で2倍）で、色相を保ったまま目標輝度へ寄せる。暗くする
+  /// ときはRGBへ同じ倍率を掛けるだけだが、明るくするときに飽和色は
+  /// RGB倍率では最大チャンネルが255で頭打ちになって輝度が上がら
+  /// ないため、色域の限界まで拡大した後は白へ寄せて残りの輝度を
+  /// 上げる（色相は保たれ、彩度だけが下がる）。黒は輝度0なので
+  /// 黒のまま。スライダーの並びどおり彩度→明度→コントラストの
+  /// 後に掛ける。
   Uint8List applyColorAdjust(
     Uint8List data,
     int width,
@@ -3119,9 +3124,48 @@ class FilterEngine {
         b = conF * (b - 128) + 128;
       }
       if (value != 0) {
-        r *= valueFactor;
-        g *= valueFactor;
-        b *= valueFactor;
+        // バリューは表示される色の輝度を基準にするため、先行する
+        // 彩度・明度・コントラストで範囲外へ出た分はここで収める。
+        r = _channelRange(r);
+        g = _channelRange(g);
+        b = _channelRange(b);
+        final luminance = r * 0.299 + g * 0.587 + b * 0.114;
+        if (luminance > 0) {
+          final target = math.min(255.0, luminance * valueFactor);
+          if (target <= luminance) {
+            // 暗くする側（-100で目標0＝黒）は倍率だけで色相も
+            // 彩度も保たれる。
+            final scale = target / luminance;
+            r *= scale;
+            g *= scale;
+            b *= scale;
+          } else {
+            final needed = target / luminance;
+            final maxChannel = math.max(r, math.max(g, b));
+            final gamutScale = 255.0 / maxChannel;
+            if (needed <= gamutScale) {
+              r *= needed;
+              g *= needed;
+              b *= needed;
+            } else {
+              // 飽和色は最大チャンネルが255で頭打ちになるため、
+              // 色域の限界まで拡大した後は白へ寄せて目標輝度まで
+              // 上げる。白への寄せはチャンネル差を一様に縮めるので
+              // 色相は保たれる。
+              r *= gamutScale;
+              g *= gamutScale;
+              b *= gamutScale;
+              final scaledLuminance = luminance * gamutScale;
+              final towardWhite = scaledLuminance >= 255.0
+                  ? 1.0
+                  : (target - scaledLuminance) / (255.0 - scaledLuminance);
+              r += (255.0 - r) * towardWhite;
+              g += (255.0 - g) * towardWhite;
+              b += (255.0 - b) * towardWhite;
+            }
+          }
+        }
+        // 輝度0（黒）は目標も0で、黒のまま変わらない。
       }
       result[i] = premultipliedChannel(_byteOf(r), alpha);
       result[i + 1] = premultipliedChannel(_byteOf(g), alpha);

@@ -7,8 +7,9 @@ import 'package:niarim/engine/filter_preview.dart';
 import 'package:niarim/models/effect_filter_instance.dart';
 import 'package:niarim/models/filter_def.dart';
 
-/// 色調調整のバリュー（HSVのVへの倍率）：黒は黒のまま、色相と彩度を
-/// 保って明るさだけが倍率で変わる。明度（加算）との違いが要点。
+/// 色調調整のバリュー（白黒にしたときの輝度への倍率）：黒は黒のまま、
+/// 色相を保って輝度だけが倍率で変わる。飽和色は白へ寄せて輝度を
+/// 上げる。明度（加算）との違いが要点。
 void main() {
   Uint8List adjust(
     List<int> pixels, {
@@ -57,12 +58,37 @@ void main() {
     ]);
   });
 
-  test('hue and saturation are kept: channels scale together', () {
-    // Halving keeps the 4:2:1 ratio (same hue, same HSV saturation).
+  test('hue is kept and luminance scales by the factor', () {
+    // Halving keeps the 4:2:1 ratio (same hue, same saturation).
     expect(adjust([200, 100, 50, 255], value: -50), [100, 50, 25, 255]);
-    // +50 is 1.5x until a channel reaches 255.
+    // +50 raises the Rec.601 luminance 1.5x by scaling the channels
+    // while they stay inside the gamut.
     expect(adjust([100, 60, 20, 255], value: 50), [150, 90, 30, 255]);
-    expect(adjust([200, 100, 50, 255], value: 100), [255, 200, 100, 255]);
+  });
+
+  test('saturated colours move toward white to reach the luminance', () {
+    double luminance(List<int> px) =>
+        px[0] * 0.299 + px[1] * 0.587 + px[2] * 0.114;
+    // Pure red is already at 255 in one channel, so channel scaling
+    // alone (the old HSV-V behaviour) could not brighten it at all.
+    // Value +40 raises its luminance 1.4x by moving toward white,
+    // keeping the hue (green and blue stay equal).
+    final red = adjust([255, 0, 0, 255], value: 40);
+    expect(red, [255, 44, 44, 255]);
+    expect(luminance(red), closeTo(luminance([255, 0, 0]) * 1.4, 1));
+    // Pure blue is dark in luminance, so +100 doubles it the same way.
+    final blue = adjust([0, 0, 255, 255], value: 100);
+    expect(blue, [33, 33, 255, 255]);
+    expect(luminance(blue), closeTo(luminance([0, 0, 255]) * 2, 1));
+    // A colour that only partly fits scales to the gamut edge first,
+    // then moves toward white for the rest: hue is kept throughout
+    // (channel differences keep their ratio).
+    final mixed = adjust([200, 100, 50, 255], value: 40);
+    expect(mixed, [255, 148, 94, 255]);
+    expect(luminance(mixed), closeTo(luminance([200, 100, 50]) * 1.4, 1));
+    // Doubling a mid colour's luminance lands near white, not clipped
+    // at the old channel cap.
+    expect(adjust([200, 100, 50, 255], value: 100), [255, 246, 242, 255]);
   });
 
   test('translucent paint responds like solid paint and stays valid', () {
