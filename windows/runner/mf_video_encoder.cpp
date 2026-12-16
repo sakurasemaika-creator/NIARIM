@@ -324,7 +324,8 @@ HRESULT WriteSample(IMFSinkWriter* writer, DWORD stream, const uint8_t* data,
   return hr;
 }
 
-bool CheckPlayable(const std::wstring& path, std::wstring* error) {
+bool CheckPlayable(const std::wstring& path, std::wstring* error,
+                   int64_t* duration_hns_out = nullptr) {
   ComPtr<IMFSourceReader> reader;
   HRESULT hr =
       MFCreateSourceReaderFromURL(path.c_str(), nullptr, &reader);
@@ -346,6 +347,9 @@ bool CheckPlayable(const std::wstring& path, std::wstring* error) {
     *error = L"書き出したMP4の長さを読めません";
     return false;
   }
+  if (duration_hns_out != nullptr) {
+    *duration_hns_out = duration_hns;
+  }
   return true;
 }
 
@@ -355,11 +359,18 @@ struct EncodeAttempt {
   // True when the failure happened while setting the sound up, before any
   // frame was written, so retrying without sound can still succeed.
   bool audio_setup_failed = false;
+  // True when the finished file is shorter than the frames handed over:
+  // the trailing frames never made it into the MP4. A free export ends
+  // with about five seconds of repeated end-card frames, so losing the
+  // tail silently drops the end card; the caller retries with the
+  // software encoder instead of delivering the short file.
+  bool duration_short = false;
   std::wstring error;
 };
 
 EncodeAttempt EncodeOnce(const Mp4EncodeRequest& request, bool use_audio,
-                         const WavInfo& wav) {
+                         const WavInfo& wav,
+                         bool use_hardware_transforms) {
   EncodeAttempt result;
   const int enc_width = (request.width + 1) / 2 * 2;
   const int enc_height = (request.height + 1) / 2 * 2;
@@ -373,11 +384,19 @@ EncodeAttempt EncodeOnce(const Mp4EncodeRequest& request, bool use_audio,
   }
 
   ComPtr<IMFAttributes> attributes;
-  hr = MFCreateAttributes(&attributes, 1);
+  hr = MFCreateAttributes(&attributes, 2);
   if (SUCCEEDED(hr)) {
     // Use a hardware encoder when the PC has one; Media Foundation falls
-    // back to Microsoft's software encoder otherwise.
-    attributes->SetUINT32(MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS, TRUE);
+    // back to Microsoft's software encoder otherwise. The retry after a
+    // short file (see EncodeAttempt::duration_short) turns hardware
+    // transforms off so Microsoft's software encoder does the work.
+    attributes->SetUINT32(MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS,
+                          use_hardware_transforms ? TRUE : FALSE);
+    // An export feeds frames as fast as they decode, not in real time:
+    // the sink writer must not throttle the input to playback speed or
+    // hold one stream back for the other (the sound is already
+    // interleaved with the frames below).
+    attributes->SetUINT32(MF_SINK_WRITER_DISABLE_THROTTLING, TRUE);
     ComPtr<IMFSinkWriter> writer;
     hr = MFCreateSinkWriterFromURL(request.output_path.c_str(), nullptr,
                                    attributes.Get(), &writer);
@@ -602,7 +621,23 @@ EncodeAttempt EncodeOnce(const Mp4EncodeRequest& request, bool use_audio,
     return result;
   }
 
-  if (!CheckPlayable(request.output_path, &result.error)) {
+  int64_t duration_hns = 0;
+  if (!CheckPlayable(request.output_path, &result.error, &duration_hns)) {
+    return result;
+  }
+  // Every frame handed over must be in the file: the presentation has to
+  // last (about) frame_count / fps. Allow half a second plus one frame
+  // for container rounding (a muxer may report the last sample's start
+  // rather than its end); anything shorter means the tail was lost,
+  // which for a free export is the end card.
+  const int64_t expected_hns =
+      static_cast<int64_t>(request.frame_paths.size()) * kHnsPerSecond /
+      request.fps;
+  const int64_t tolerance_hns =
+      kHnsPerSecond / 2 + kHnsPerSecond / request.fps;
+  if (duration_hns < expected_hns - tolerance_hns) {
+    result.duration_short = true;
+    result.error = L"書き出したMP4が途中で終わっています";
     return result;
   }
   result.ok = true;
@@ -635,14 +670,27 @@ bool EncodeMp4WithMediaFoundation(const Mp4EncodeRequest& request,
   }
 
   WavInfo wav;
-  const bool use_audio =
+  bool use_audio =
       !request.audio_path.empty() && ParseWav(request.audio_path, &wav);
-  EncodeAttempt attempt = EncodeOnce(request, use_audio, wav);
+  EncodeAttempt attempt = EncodeOnce(request, use_audio, wav, true);
   if (!attempt.ok && use_audio && attempt.audio_setup_failed) {
     // The sound could not be set up on this PC. The video is still written
     // without it, and the caller is told the sound was left out.
     DeleteFileQuietly(request.output_path);
-    attempt = EncodeOnce(request, false, wav);
+    use_audio = false;
+    attempt = EncodeOnce(request, use_audio, wav, true);
+  }
+  if (!attempt.ok && attempt.duration_short) {
+    // The encoder lost the trailing frames (for a free export, the
+    // end card). Encode again with Microsoft's software encoder rather
+    // than deliver a video that ends early.
+    DeleteFileQuietly(request.output_path);
+    attempt = EncodeOnce(request, use_audio, wav, false);
+    if (!attempt.ok && use_audio && attempt.audio_setup_failed) {
+      DeleteFileQuietly(request.output_path);
+      use_audio = false;
+      attempt = EncodeOnce(request, use_audio, wav, false);
+    }
   }
   if (!attempt.ok) {
     // No half-written MP4 is left behind, as on Android.

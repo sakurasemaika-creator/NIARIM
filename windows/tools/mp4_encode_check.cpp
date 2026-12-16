@@ -5,7 +5,11 @@
 //
 // It writes a few PNG frames and a short WAV, encodes an MP4 with sound and
 // one without (odd size, to cover the even-size rounding), then reads the
-// results back: duration, displayed size, and a JPEG frame extraction.
+// results back: duration, displayed size, and a JPEG frame extraction. It
+// also encodes a free export's shape -- a short body followed by about
+// five seconds of one repeated end-card frame -- and checks the result
+// really lasts body + end card and shows the end card near the end, so a
+// trailing-frame loss in the encoder cannot silently drop the end card.
 
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -42,6 +46,15 @@ bool WritePngFrame(IWICImagingFactory* factory, const std::wstring& path,
   for (int y = 0; y < height; y++) {
     for (int x = 0; x < width; x++) {
       uint8_t* pixel = bgra.data() + (static_cast<size_t>(y) * width + x) * 4;
+      if (frame_index < 0) {
+        // The end-card stand-in: one solid colour (the NIARIM badge
+        // pink, RGB 255/92/122) no body frame has at its centre.
+        pixel[0] = 122;
+        pixel[1] = 92;
+        pixel[2] = 255;
+        pixel[3] = 255;
+        continue;
+      }
       // A moving bright box on a gradient, so the encoder has real motion.
       const bool in_box = x >= frame_index * 16 && x < frame_index * 16 + 64 &&
                           y >= 80 && y < 160;
@@ -135,6 +148,43 @@ int64_t FileSize(const std::wstring& path) {
   }
   return (static_cast<int64_t>(data.nFileSizeHigh) << 32) |
          data.nFileSizeLow;
+}
+
+// The centre pixel of an image file as RGB, or false when it cannot be
+// read. Used to prove the frame near the end of the end-card encode is
+// the end card, not the last body frame.
+bool CentrePixel(IWICImagingFactory* factory, const std::wstring& path,
+                 int* red, int* green, int* blue) {
+  ComPtr<IWICBitmapDecoder> decoder;
+  HRESULT hr = factory->CreateDecoderFromFilename(
+      path.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnDemand,
+      &decoder);
+  ComPtr<IWICBitmapFrameDecode> frame;
+  if (SUCCEEDED(hr)) hr = decoder->GetFrame(0, &frame);
+  ComPtr<IWICFormatConverter> converter;
+  if (SUCCEEDED(hr)) hr = factory->CreateFormatConverter(&converter);
+  if (SUCCEEDED(hr)) {
+    hr = converter->Initialize(frame.Get(), GUID_WICPixelFormat32bppBGRA,
+                               WICBitmapDitherTypeNone, nullptr, 0.0,
+                               WICBitmapPaletteTypeCustom);
+  }
+  UINT width = 0;
+  UINT height = 0;
+  if (SUCCEEDED(hr)) hr = converter->GetSize(&width, &height);
+  if (FAILED(hr) || width == 0 || height == 0) {
+    return false;
+  }
+  WICRect rect = {static_cast<INT>(width / 2), static_cast<INT>(height / 2),
+                  1, 1};
+  uint8_t bgra[4] = {0, 0, 0, 0};
+  hr = converter->CopyPixels(&rect, 4, sizeof(bgra), bgra);
+  if (FAILED(hr)) {
+    return false;
+  }
+  *blue = bgra[0];
+  *green = bgra[1];
+  *red = bgra[2];
+  return true;
 }
 
 }  // namespace
@@ -253,6 +303,57 @@ int wmain(int argc, wchar_t** argv) {
   printf("silent duration_ms=%lld size=%dx%d\n",
          static_cast<long long>(duration_ms), width, height);
   Check(width == 322 && height == 242, "odd size rounded up to even");
+
+  // A free export's shape: one second of body (the frames above) plus
+  // about five seconds of one repeated end-card frame, exactly as the
+  // Dart export hands them over (the same path again and again). The
+  // result must last about six seconds and show the end card near the
+  // end; a shorter file means the encoder lost the trailing frames.
+  const std::wstring endcard_path = dir + L"\\endcard.png";
+  Check(WritePngFrame(factory.Get(), endcard_path, 320, 240, -1),
+        "write end-card PNG frame");
+  Mp4EncodeRequest with_endcard;
+  with_endcard.frame_paths = frames;
+  for (int i = 0; i < 12 * 5; i++) {
+    with_endcard.frame_paths.push_back(endcard_path);
+  }
+  with_endcard.fps = 12;
+  with_endcard.width = 320;
+  with_endcard.height = 240;
+  with_endcard.output_path = dir + L"\\with_endcard.mp4";
+  const bool endcard_encoded =
+      EncodeMp4WithMediaFoundation(with_endcard, &audio_included, &error);
+  if (!endcard_encoded) {
+    printf("endcard encode error: %ls\n", error.c_str());
+  }
+  Check(endcard_encoded, "encode MP4 with end card");
+  duration_ms = 0;
+  width = 0;
+  height = 0;
+  Check(ReadVideoInfo(with_endcard.output_path, &duration_ms, &width,
+                      &height, &error),
+        "read end-card MP4 info");
+  printf("endcard duration_ms=%lld size=%dx%d\n",
+         static_cast<long long>(duration_ms), width, height);
+  Check(duration_ms >= 5700 && duration_ms <= 6400,
+        "duration about 6s (body + end card)");
+  std::wstring endcard_jpeg;
+  const bool endcard_frame_ok = ExtractVideoFrameJpeg(
+      with_endcard.output_path, 5500, &endcard_jpeg, &error);
+  if (!endcard_frame_ok) {
+    printf("endcard frame error: %ls\n", error.c_str());
+  }
+  Check(endcard_frame_ok, "extract frame inside the end card");
+  int red = 0;
+  int green = 0;
+  int blue = 0;
+  const bool centre_ok = endcard_frame_ok &&
+                         CentrePixel(factory.Get(), endcard_jpeg, &red,
+                                     &green, &blue);
+  printf("endcard centre RGB=%d/%d/%d\n", red, green, blue);
+  Check(centre_ok && red > 200 && green > 40 && green < 150 && blue > 70 &&
+            blue < 180,
+        "frame near the end is the end card");
 
   // A missing frame must fail and leave no partial MP4 behind.
   Mp4EncodeRequest broken = silent;
