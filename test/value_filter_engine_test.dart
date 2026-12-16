@@ -56,6 +56,37 @@ void main() {
     expect(result[15], 0);
   });
 
+  test('Value Filter aligns scattered luminance to one value', () {
+    // Sky, sun, red/green/blue mountains, sea and meadow colours whose
+    // luminance is deliberately scattered before the filter.
+    const colours = [
+      [30, 180, 230],
+      [250, 220, 30],
+      [220, 40, 40],
+      [40, 200, 80],
+      [30, 60, 220],
+      [0, 110, 130],
+      [150, 210, 40],
+    ];
+    final input = Uint8List.fromList([
+      for (final c in colours) ...[...c, 255],
+    ]);
+    final before = [
+      for (var i = 0; i < colours.length; i++) _luminance(input, i * 4),
+    ];
+    // Scattered before: brightest is more than four times the darkest.
+    expect(before.reduce(math.max) / before.reduce(math.min), greaterThan(4));
+    final result = applyValueFilter(
+      input,
+      targetColor: 0xFF808080,
+      amount: 100,
+    );
+    final targetY = _linear(0x80);
+    for (var i = 0; i < colours.length; i++) {
+      expect(_luminance(result, i * 4), closeTo(targetY, 0.012));
+    }
+  });
+
   test('Value Filter amount zero is an exact no-op', () {
     final input = Uint8List.fromList([21, 80, 190, 170, 0, 0, 0, 0]);
     expect(applyValueFilter(input, targetColor: 0xFF808080, amount: 0), input);
