@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The filter panel always opens on its list of filters; this scrolls the
@@ -9,6 +9,13 @@ import 'package:flutter_test/flutter_test.dart';
 Future<void> pickFilterCard(WidgetTester tester, String filterId) async {
   // The panel returns to the unselected gallery in a post-frame callback after opening.
   await tester.pump();
+  // A notice along the bottom (the description a long press shows, the
+  // selection change) lies over the grid's centre, so the scroll drag
+  // lands on it and the grid never moves; a user waits for it to fade.
+  for (var i = 0; i < 20; i++) {
+    if (find.byType(SnackBar).evaluate().isEmpty) break;
+    await tester.pump(const Duration(milliseconds: 500));
+  }
   final card = find.byKey(ValueKey('filter-card-$filterId'));
   final grid = find.byKey(const ValueKey('filter-tile-grid'));
   await tester.scrollUntilVisible(

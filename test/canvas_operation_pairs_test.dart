@@ -57,6 +57,7 @@ import 'package:niarim/screens/canvas/widgets/color_picker_panel.dart';
 import 'package:niarim/screens/canvas/widgets/filter_panel.dart';
 import 'package:niarim/screens/canvas/widgets/frame_strip_widget.dart';
 import 'package:niarim/screens/canvas/widgets/layer_panel.dart';
+import 'package:niarim/screens/canvas/widgets/mesh_transform_panel.dart';
 import 'package:niarim/screens/canvas/widgets/onion_skin_panel.dart';
 import 'package:niarim/screens/canvas/widgets/pen_sub_tool_panel.dart';
 import 'package:niarim/screens/canvas/widgets/toolbar_widget.dart';
@@ -783,7 +784,10 @@ void main() {
     }
     if (changed.difference({key}).isNotEmpty) {
       c.problem(
-        '$op changed other layers than the current one ($key): $changed',
+        '$op changed other layers than the current one ($key): $changed '
+        '(layer before drag ${c.notes['$op.layerBeforeDrag']}, '
+        'after drag ${c.notes['$op.layerAfterDrag']}, '
+        'now ${c.area.currentLayerId})',
       );
     }
     final x = point.dx.round();
@@ -1164,10 +1168,18 @@ void main() {
           _selectDrag[1],
           _selectDrag[1] + const Offset(6, 6),
         ]);
-        final apply = find.descendant(
+        // On a phone the apply button sits in the action bar; on a
+        // wide screen the embedded mesh panel carries it instead.
+        var apply = find.descendant(
           of: find.byKey(const ValueKey('mesh-transform-action-bar')),
           matching: find.text(c.l10n.meshTransformApplyButton),
         );
+        if (apply.evaluate().isEmpty) {
+          apply = find.descendant(
+            of: find.byType(MeshTransformPanel),
+            matching: find.text(c.l10n.meshTransformApplyButton),
+          );
+        }
         if (apply.evaluate().isEmpty) {
           c.problem('no 適用 for the free transform');
           return;
@@ -1344,7 +1356,9 @@ void main() {
         await c.tester.tap(find.text(c.l10n.canvasShapeRect).last);
         await settle(c, 3);
         noteTarget(c, 'shapeRect');
+        c.notes['shapeRect.layerBeforeDrag'] = c.area.currentLayerId;
         await dragCanvas(c, _shapeDrag);
+        c.notes['shapeRect.layerAfterDrag'] = c.area.currentLayerId;
         c.notes['shapeRect.alpha'] = c.snap().alphaAt(
           c.notes['shapeRect.key']! as String,
           285,
@@ -1629,6 +1643,12 @@ void main() {
         c.notes['addFrame.current'] = c.area.currentFrame;
         final add = find.byKey(const ValueKey('frameStripAddCell'));
         await revealFrameCell(c, add);
+        c.notes['addFrame.addRect'] = add.evaluate().isEmpty
+            ? null
+            : c.tester.getRect(add.first);
+        c.notes['addFrame.addHittable'] =
+            add.hitTestable().evaluate().length;
+        await waitHittable(c, add.first);
         await c.tester.tap(add.first);
         await settle(c, 4);
       },
@@ -1637,7 +1657,13 @@ void main() {
           c.problem('adding a frame made ${a.frameCount} frames');
         }
         if (c.area.currentFrame != c.notes['addFrame.current']) {
-          c.problem('adding a frame changed the current frame');
+          c.problem(
+            'adding a frame changed the current frame '
+            '(${c.notes['addFrame.current']} -> ${c.area.currentFrame}, '
+            'count ${c.notes['addFrame.count']} -> ${a.frameCount}, '
+            'add cell ${c.notes['addFrame.addRect']}, '
+            'hittable ${c.notes['addFrame.addHittable']})',
+          );
         }
       },
       lastingCheck: (c, b, a) {
@@ -2098,6 +2124,8 @@ void main() {
             c.problem('the size slider did not open');
             return;
           }
+          await c.tester.ensureVisible(toggle.first);
+          await c.tester.pump();
           await waitHittable(c, toggle.first);
           await c.tester.tap(toggle.first);
           await settle(c, 2);
@@ -2105,7 +2133,12 @@ void main() {
         }
         final bar = find.descendant(of: slider, matching: find.byType(Slider));
         if (bar.evaluate().isEmpty) {
-          c.problem('the size slider did not open');
+          c.problem(
+            'the size slider did not open (tool ${c.area.currentTool}, '
+            'slider widgets ${slider.evaluate().length}, '
+            'toggle ${toggle.evaluate().length}, '
+            'toggle hittable ${toggle.hitTestable().evaluate().length})',
+          );
           return;
         }
         final rect = c.tester.getRect(bar.first);

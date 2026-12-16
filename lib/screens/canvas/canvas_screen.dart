@@ -5179,15 +5179,18 @@ class _CanvasScreenState extends State<CanvasScreen> {
       type: MaterialType.transparency,
       child: Padding(
         padding: const EdgeInsets.all(4),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
+        // At large text sizes the two labelled buttons no longer fit
+        // side by side in the narrow window (the apply button ran off
+        // the right edge); wrap the second one below instead.
+        child: Wrap(
+          spacing: 6,
+          runSpacing: 6,
           children: [
             FilledButton.tonalIcon(
               onPressed: _cancelMeshTransform,
               icon: const Icon(Icons.close),
               label: Text(l10n.commonCancel),
             ),
-            const SizedBox(width: 6),
             // 適用の導線。この2モード中はツールバーを畳んでいるため、
             // 確定して抜ける手段をここに置かないと戻れなくなる。
             FilledButton.icon(
