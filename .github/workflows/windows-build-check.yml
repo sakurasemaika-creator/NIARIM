@@ -105,6 +105,34 @@ jobs:
           } else {
             Write-Host "WebView2Loader.dll not bundled (runtime-provided)"
           }
+      - name: MP4 encode check (Media Foundation)
+        shell: pwsh
+        run: |
+          # Stage 4: compile the real encoder with its check harness and
+          # encode actual MP4s (with sound, without sound at an odd size,
+          # and a missing-frame failure) on the runner, then read them
+          # back. The harness exits non-zero on any failure.
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $install = & $vswhere -latest -products * `
+            -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 `
+            -property installationPath
+          if (-not $install) { throw "Visual Studio C++ tools not found" }
+          New-Item -ItemType Directory -Force -Path mp4-encode-check | Out-Null
+          $vcvars = "$install\VC\Auxiliary\Build\vcvars64.bat"
+          cmd /c "`"$vcvars`" >nul && cl /nologo /std:c++17 /EHsc /W4 /DUNICODE /D_UNICODE windows\tools\mp4_encode_check.cpp windows\runner\mf_video_encoder.cpp /Fo:mp4-encode-check\ /Fe:mp4-encode-check\mp4_encode_check.exe mfplat.lib mfreadwrite.lib mfuuid.lib mf.lib ole32.lib windowscodecs.lib"
+          if ($LASTEXITCODE -ne 0) { throw "mp4_encode_check build failed" }
+          & .\mp4-encode-check\mp4_encode_check.exe "$PWD\mp4-encode-check\out"
+          if ($LASTEXITCODE -ne 0) { throw "MP4 encode check failed" }
+          Get-ChildItem -Path mp4-encode-check\out -File |
+            Select-Object Name, Length | Format-Table -AutoSize
+      - name: Upload MP4 encode check evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: niarim-windows-mp4-check
+          path: mp4-encode-check/out
+          if-no-files-found: warn
+          retention-days: 14
       - name: Launch check (exe stays alive with a window)
         shell: pwsh
         run: |
