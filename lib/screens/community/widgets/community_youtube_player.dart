@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../utils/runtime_platform.dart';
+import 'community_youtube_player_windows.dart';
 
 /// The only YouTube media surface used by Community. Video files are never
 /// downloaded or played outside the official YouTube IFrame player.
@@ -106,7 +108,9 @@ class _CommunityYoutubePlayerState extends State<CommunityYoutubePlayer> {
 
   void _create() {
     if (!CommunityYoutubePlayer.isValidVideoId(widget.videoId) ||
-        CommunityYoutubePlayer.debugPlayerBuilder != null) {
+        CommunityYoutubePlayer.debugPlayerBuilder != null ||
+        // Windows版はWebView2側（WindowsYoutubePlayer）が再生する。
+        isWindowsDesktop) {
       return;
     }
     final controller = YoutubePlayerController.fromVideoId(
@@ -275,6 +279,30 @@ class _CommunityYoutubePlayerState extends State<CommunityYoutubePlayer> {
         context,
         widget.videoId,
         widget.active && widget.playing,
+      );
+    }
+    if (isWindowsDesktop) {
+      return LayoutBuilder(
+        builder: (context, box) {
+          // YouTube's own minimum embedded player viewport is 200 x 200.
+          if (box.maxWidth < 200 || box.maxHeight < 200) {
+            return Center(
+              child: Text(
+                AppLocalizations.of(context)!.communityPlayerTooSmall(200),
+              ),
+            );
+          }
+          return WindowsYoutubePlayer(
+            videoId: widget.videoId,
+            playing: widget.playing,
+            active: widget.active,
+            startSeconds: widget.startSeconds,
+            handle: widget.handle,
+            onEnded: widget.onEnded,
+            validatePlayback: widget.validatePlayback,
+            onPlayingChanged: widget.onPlayingChanged,
+          );
+        },
       );
     }
     if (_playerFailed) {

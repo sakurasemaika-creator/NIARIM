@@ -10,6 +10,10 @@ on:
     paths:
       - '.github/workflows/windows-build-check.yml'
       - 'windows/**'
+      - 'pubspec.yaml'
+      - 'lib/screens/community/widgets/community_youtube_player.dart'
+      - 'lib/screens/community/widgets/community_youtube_player_windows.dart'
+      - 'test/windows_youtube_player_test.dart'
   workflow_dispatch:
 
 permissions:
@@ -40,6 +44,8 @@ jobs:
           flutter doctor -v
       - name: Get packages
         run: flutter pub get
+      - name: Windows YouTube player bridge test
+        run: flutter test test/windows_youtube_player_test.dart
       - name: Build Windows release
         # A placeholder Google client ID makes the launch check exercise
         # the configured-auth startup path (google_sign_in has no Windows
@@ -64,6 +70,27 @@ jobs:
           Write-Host ("TOTAL MB: {0}" -f [math]::Round($total/1MB,2))
           New-Item -ItemType Directory -Force -Path windows-build-output | Out-Null
           Copy-Item -Path "$dir\*" -Destination windows-build-output -Recurse -Force
+      - name: Verify Windows playback plugin DLLs are bundled
+        shell: pwsh
+        run: |
+          # Stage 2: local video playback (video_player_win, Media
+          # Foundation) and plaza YouTube (webview_windows, WebView2)
+          # must ship their plugin DLLs next to the exe.
+          foreach ($dll in 'video_player_win_plugin.dll',
+                           'webview_windows_plugin.dll') {
+            $found = Get-ChildItem -Path windows-build-output -Recurse `
+              -Filter $dll | Select-Object -First 1
+            if (-not $found) { throw "Missing bundled DLL: $dll" }
+            Write-Host ("OK {0} ({1} KB)" -f $dll,
+              [math]::Round($found.Length / 1KB))
+          }
+          $loader = Get-ChildItem -Path windows-build-output -Recurse `
+            -Filter 'WebView2Loader.dll' | Select-Object -First 1
+          if ($loader) {
+            Write-Host "OK WebView2Loader.dll"
+          } else {
+            Write-Host "WebView2Loader.dll not bundled (runtime-provided)"
+          }
       - name: Launch check (exe stays alive with a window)
         shell: pwsh
         run: |

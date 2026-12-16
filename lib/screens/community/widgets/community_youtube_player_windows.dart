@@ -1,0 +1,382 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:webview_windows/webview_windows.dart';
+
+import '../../../l10n/app_localizations.dart';
+import 'community_youtube_player.dart' show CommunityPlayerHandle;
+
+/// Windows版の広場YouTube再生。Android/iOSの youtube_player_iframe は
+/// Windows未対応のため、WebView2 の中で公式YouTube IFrame APIをそのまま
+/// 表示する。動画ファイルの取得や生ストリーム再生はしない（Android側と
+/// 同じ決まり）。操作（再生・一時停止・シーク・全画面）はYouTubeの
+/// プレーヤー自身のものを使い、外側との連携（再生状態・終了・再生位置・
+/// 公開状態の再確認）だけをJSブリッジで受け渡す。
+///
+/// WebView2ランタイムが無い環境では再生できないので、その場合は
+/// 「YouTubeでみる」ボタンへ落とす。
+class WindowsYoutubePlayer extends StatefulWidget {
+  const WindowsYoutubePlayer({
+    super.key,
+    required this.videoId,
+    required this.playing,
+    this.active = true,
+    this.startSeconds,
+    this.handle,
+    this.onEnded,
+    this.validatePlayback,
+    this.onPlayingChanged,
+  });
+
+  final String videoId;
+  final bool playing;
+  final bool active;
+  final double? startSeconds;
+  final CommunityPlayerHandle? handle;
+  final void Function(VoidCallback replay)? onEnded;
+  final Future<bool> Function()? validatePlayback;
+  final ValueChanged<bool>? onPlayingChanged;
+
+  @override
+  State<WindowsYoutubePlayer> createState() => _WindowsYoutubePlayerState();
+}
+
+/// IFrame APIを読み込む最小のHTML。仮想ホスト（https://niarim.player）から
+/// 配信することで、YouTubeが求める識別可能なorigin/refererを持たせる
+/// （Android側が origin に applicationId を渡しているのと同じ理由。
+/// originが無いと Error 153 で再生できない）。
+const String windowsYoutubePlayerHtml = '''
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+html, body { margin: 0; padding: 0; background: #000; height: 100%; overflow: hidden; }
+#player, iframe { width: 100%; height: 100%; border: 0; }
+</style>
+</head>
+<body>
+<div id="player"></div>
+<script>
+var params = new URLSearchParams(location.search);
+var niarimPlayer = null;
+function niarimPost(obj) {
+  if (window.chrome && window.chrome.webview) {
+    window.chrome.webview.postMessage(JSON.stringify(obj));
+  }
+}
+var tag = document.createElement('script');
+tag.src = 'https://www.youtube.com/iframe_api';
+document.head.appendChild(tag);
+function onYouTubeIframeAPIReady() {
+  niarimPlayer = new YT.Player('player', {
+    host: 'https://www.youtube-nocookie.com',
+    videoId: params.get('v'),
+    playerVars: {
+      autoplay: params.get('autoplay') === '1' ? 1 : 0,
+      controls: 1,
+      playsinline: 1,
+      fs: 1,
+      rel: 0,
+      start: Math.floor(parseFloat(params.get('start') || '0')),
+      origin: location.origin,
+      widget_referrer: location.origin
+    },
+    events: {
+      onReady: function (e) { niarimPost({type: 'ready'}); },
+      onStateChange: function (e) { niarimPost({type: 'state', state: e.data}); },
+      onError: function (e) { niarimPost({type: 'error', code: e.data}); }
+    }
+  });
+}
+window.niarimPlay = function () {
+  if (niarimPlayer && niarimPlayer.playVideo) niarimPlayer.playVideo();
+};
+window.niarimPause = function () {
+  if (niarimPlayer && niarimPlayer.pauseVideo) niarimPlayer.pauseVideo();
+};
+window.niarimLoad = function (videoId, autoplay) {
+  if (!niarimPlayer) return;
+  if (autoplay) {
+    niarimPlayer.loadVideoById(videoId);
+  } else {
+    niarimPlayer.cueVideoById(videoId);
+  }
+};
+window.niarimTime = function () {
+  if (niarimPlayer && niarimPlayer.getCurrentTime) {
+    return niarimPlayer.getCurrentTime();
+  }
+  return 0;
+};
+</script>
+</body>
+</html>
+''';
+
+/// JSブリッジから届くメッセージの解釈。テストで確かめられるよう純関数にする。
+({String type, int? state, int? code})? parseWindowsYoutubeMessage(
+  Object? message,
+) {
+  if (message is! String) return null;
+  try {
+    final decoded = jsonDecode(message);
+    if (decoded is! Map) return null;
+    final type = decoded['type'];
+    if (type is! String) return null;
+    return (
+      type: type,
+      state: decoded['state'] is int ? decoded['state'] as int : null,
+      code: decoded['code'] is int ? decoded['code'] as int : null,
+    );
+  } catch (_) {
+    return null;
+  }
+}
+
+class _WindowsYoutubePlayerState extends State<WindowsYoutubePlayer> {
+  WebviewController? _controller;
+  StreamSubscription<dynamic>? _messages;
+  bool _ready = false;
+  bool _failed = false;
+  bool _endedReported = false;
+  bool _verifyingPlayback = false;
+
+  /// YT.PlayerState: -1未開始 / 0終了 / 1再生中 / 2一時停止 / 3バッファ中 / 5頭出し済み
+  int _lastState = -1;
+
+  static bool _environmentReady = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.handle?.bind(_position);
+    unawaited(_init());
+  }
+
+  Future<({double seconds, bool playing})?> _position() async {
+    final controller = _controller;
+    if (controller == null || !_ready) return null;
+    final value = await controller.executeScript('window.niarimTime()');
+    final seconds = value is num ? value.toDouble() : 0.0;
+    return (seconds: seconds, playing: _lastState == 1);
+  }
+
+  Future<void> _ensureEnvironment(Directory supportDir) async {
+    if (_environmentReady) return;
+    try {
+      await WebviewController.initializeEnvironment(
+        userDataPath: '${supportDir.path}${Platform.pathSeparator}webview2',
+        // 広場のプレーヤーは画面を開いたら再生する作り（Android側と同じ）。
+        // ユーザー操作なしの自動再生を許可しないと、再生ボタン待ちになる。
+        additionalArguments: '--autoplay-policy=no-user-gesture-required',
+      );
+    } catch (_) {
+      // 既に初期化済み（別のプレーヤーが先に作った）場合はそのまま使う。
+    }
+    _environmentReady = true;
+  }
+
+  Future<void> _init() async {
+    try {
+      final version = await WebviewController.getWebViewVersion();
+      if (version == null) {
+        // WebView2ランタイムが無い。再生欄では「YouTubeでみる」へ落とす。
+        if (mounted) setState(() => _failed = true);
+        return;
+      }
+      final supportDir = await getApplicationSupportDirectory();
+      await _ensureEnvironment(supportDir);
+      final playerDir = Directory(
+        '${supportDir.path}${Platform.pathSeparator}youtube_player',
+      );
+      await playerDir.create(recursive: true);
+      await File(
+        '${playerDir.path}${Platform.pathSeparator}index.html',
+      ).writeAsString(windowsYoutubePlayerHtml);
+
+      final controller = WebviewController();
+      _controller = controller;
+      await controller.initialize();
+      if (!mounted) return;
+      await controller.setBackgroundColor(Colors.black);
+      await controller.setPopupWindowPolicy(WebviewPopupWindowPolicy.deny);
+      _messages = controller.webMessage.listen(_onMessage);
+      await controller.addVirtualHostNameMapping(
+        'niarim.player',
+        playerDir.path,
+        WebviewHostResourceAccessKind.denyCors,
+      );
+      final autoplay = widget.playing && widget.active;
+      final start = widget.startSeconds ?? 0;
+      await controller.loadUrl(
+        'https://niarim.player/index.html'
+        '?v=${Uri.encodeComponent(widget.videoId)}'
+        '&autoplay=${autoplay ? 1 : 0}'
+        '&start=${start.toStringAsFixed(3)}',
+      );
+      if (mounted) setState(() {});
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  void _onMessage(dynamic message) {
+    if (!mounted) return;
+    final parsed = parseWindowsYoutubeMessage(message);
+    if (parsed == null) return;
+    switch (parsed.type) {
+      case 'ready':
+        _ready = true;
+        // 読み込み中に再生・停止の希望が変わっていたら合わせる。
+        unawaited(_applyPlayback());
+      case 'error':
+        if (!_failed) setState(() => _failed = true);
+      case 'state':
+        final state = parsed.state;
+        if (state == null || state == _lastState) return;
+        _lastState = state;
+        if (state == 1) {
+          _endedReported = false;
+          widget.onPlayingChanged?.call(true);
+          if (widget.validatePlayback != null && !_verifyingPlayback) {
+            unawaited(_recheckNativePlay());
+          }
+        } else if (state == 2 || state == 0) {
+          widget.onPlayingChanged?.call(false);
+        }
+        if (state == 0 && !_endedReported) {
+          _endedReported = true;
+          widget.onEnded?.call(() {
+            if (mounted && widget.active) {
+              unawaited(
+                _script('window.niarimLoad("${widget.videoId}", true)'),
+              );
+            }
+          });
+        }
+    }
+  }
+
+  Future<void> _recheckNativePlay() async {
+    if (_verifyingPlayback) return;
+    _verifyingPlayback = true;
+    bool allowed = false;
+    try {
+      allowed = await widget.validatePlayback?.call() ?? true;
+    } catch (_) {
+      allowed = false;
+    } finally {
+      _verifyingPlayback = false;
+    }
+    if (!allowed && mounted) {
+      await _script('window.niarimPause()');
+    }
+  }
+
+  Future<void> _script(String script) async {
+    final controller = _controller;
+    if (controller == null || !_ready) return;
+    try {
+      await controller.executeScript(script);
+    } catch (_) {
+      if (mounted && !_failed) setState(() => _failed = true);
+    }
+  }
+
+  Future<void> _applyPlayback() async {
+    if (widget.active && widget.playing) {
+      await _script('window.niarimPlay()');
+    } else {
+      await _script('window.niarimPause()');
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant WindowsYoutubePlayer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.handle, widget.handle)) {
+      oldWidget.handle?.unbind(_position);
+      widget.handle?.bind(_position);
+    }
+    if (oldWidget.videoId != widget.videoId) {
+      _endedReported = false;
+      _lastState = -1;
+      final autoplay = widget.playing && widget.active;
+      unawaited(_script('window.niarimLoad("${widget.videoId}", $autoplay)'));
+      return;
+    }
+    if (oldWidget.playing != widget.playing ||
+        oldWidget.active != widget.active) {
+      unawaited(_applyPlayback());
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.handle?.unbind(_position);
+    final messages = _messages;
+    _messages = null;
+    if (messages != null) unawaited(messages.cancel());
+    final controller = _controller;
+    _controller = null;
+    if (controller != null && controller.value.isInitialized) {
+      unawaited(controller.dispose());
+    }
+    super.dispose();
+  }
+
+  Future<void> _openOnYoutube() async {
+    final url = Uri.https('www.youtube.com', '/watch', {'v': widget.videoId});
+    try {
+      await launchUrl(url, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      // 開けなければ何もしない（再生欄の表示はそのまま）。
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    if (_failed) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Text(
+                l10n.communityPlayerPlaybackFailed,
+                textAlign: TextAlign.center,
+              ),
+            ),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: () => unawaited(_openOnYoutube()),
+              child: Text(l10n.communityWorkDetailViewOnYoutube),
+            ),
+          ],
+        ),
+      );
+    }
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) {
+      return const ColoredBox(
+        color: Colors.black,
+        child: Center(
+          child: SizedBox(
+            width: 32,
+            height: 32,
+            child: CircularProgressIndicator(strokeWidth: 3),
+          ),
+        ),
+      );
+    }
+    return ColoredBox(color: Colors.black, child: Webview(controller));
+  }
+}
