@@ -145,6 +145,10 @@ export const Keys = {
     pk: "BOOKMARK_PERIOD#" + period.toUpperCase() + "#" + windowId + "#" + workId,
     sk: "META",
   }),
+  periodRepostScore: (workId: string, period: string, windowId: string) => ({
+    pk: "REPOST_PERIOD#" + period.toUpperCase() + "#" + windowId + "#" + workId,
+    sk: "META",
+  }),
   repostRankingScore: (workId: string) => ({
     pk: `REPOST_RANKING#${workId}`, sk: "META",
   }),

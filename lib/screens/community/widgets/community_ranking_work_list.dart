@@ -38,6 +38,7 @@ class CommunityRankingWorkList extends StatelessWidget {
     required this.works,
     required this.layout,
     this.periodScores = const {},
+    this.periodReposts = false,
     this.showRanks = true,
     this.rankNumbers,
     required this.bookmarkedIds,
@@ -51,6 +52,9 @@ class CommunityRankingWorkList extends StatelessWidget {
 
   /// Selected JST period scores; cumulative bookmarkCount stays unchanged.
   final Map<String, int> periodScores;
+
+  /// The period scores count recommendations, not bookmarks.
+  final bool periodReposts;
   final CommunityRankingLayout layout;
   final bool showRanks;
   final Map<String, int>? rankNumbers;
@@ -85,6 +89,7 @@ class CommunityRankingWorkList extends StatelessWidget {
                         : rankNumbers![works[i].id]
                   : null,
               periodBookmarkCount: periodScores[works[i].id],
+              periodReposts: periodReposts,
               reservePeriodBookmarks: periodRoom,
               layout: layout,
               isSample: !service.isBackendConnected,
@@ -327,6 +332,7 @@ class CommunityRankingWorkCard extends StatelessWidget {
     required this.rank,
     required this.layout,
     this.periodBookmarkCount,
+    this.periodReposts = false,
     this.repostedByAuthorName,
     this.isSample = false,
     required this.isBookmarked,
@@ -348,6 +354,9 @@ class CommunityRankingWorkCard extends StatelessWidget {
   final int? rank;
   final CommunityRankingLayout layout;
   final int? periodBookmarkCount;
+
+  /// The period score counts recommendations, not bookmarks.
+  final bool periodReposts;
 
   /// Whether the card keeps the room of a period count and of a "reposted by"
   /// line even when its own work shows none, because other works of the list
@@ -582,6 +591,7 @@ class CommunityRankingWorkCard extends StatelessWidget {
       periodBookmarks: reservePeriodBookmarks || periodBookmarkCount != null
           ? 0
           : null,
+      periodReposts: periodReposts,
     );
     final author = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 44),
@@ -712,7 +722,11 @@ class CommunityRankingWorkCard extends StatelessWidget {
 
   Widget _counts(BuildContext context) => _obscured
       ? const SizedBox.shrink()
-      : CommunityWorkCounts(work: work, periodBookmarks: periodBookmarkCount);
+      : CommunityWorkCounts(
+          work: work,
+          periodBookmarks: periodBookmarkCount,
+          periodReposts: periodReposts,
+        );
 
   Widget _horizontal(BuildContext context, double width) {
     final thumbnailWidth = (width * .35).clamp(106.0, 230.0).toDouble();

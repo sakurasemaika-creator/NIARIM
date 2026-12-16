@@ -14,9 +14,10 @@ import { withAuthors } from "../../lib/authorProfiles";
 import { toHiddenRankingSlot, toPublicWork } from "./_publicWork";
 
 /**
- * All-time: total ACTIVE NIARIM bookmarks.
- * Daily/weekly/monthly/yearly: ACTIVE NEW bookmarks made in that JST calendar
- * window. No YouTube views/likes/comments are used as ranking signals.
+ * All-time: total ACTIVE NIARIM bookmarks (or recommendations with
+ * period=reposts). Daily/weekly/monthly/yearly: ACTIVE NEW bookmarks made
+ * in that JST calendar window, or ACTIVE NEW recommendations with
+ * ?metric=reposts. No YouTube views/likes/comments are used as signals.
  *
  * Period scores are updated in the very same transaction as bookmark toggles,
  * and queried from independent partitions on the existing GSI2. This avoids
@@ -64,16 +65,23 @@ export async function getRanking(event: APIGatewayProxyEventV2, period: string) 
     });
   }
   if (isBookmarkPeriod(period)) {
+    const metric = qp.metric === undefined || qp.metric === "bookmarks"
+      ? "bookmarks" : qp.metric === "reposts" ? "reposts" : null;
+    if (!metric) badRequest("ランキング指標が不正です", "INVALID_RANKING_METRIC");
     const { offset, windowId } = rankingCursor(qp.cursor, limit, period);
     const blocks = await blocksAroundViewer(event);
     const window = windowId ?? currentWindowId(period, new Date());
     const shown = await rankingList(
-      { kind: "period", period, windowId: window }, offset, limit, ascending, side);
+      { kind: "period", period, windowId: window, metric }, offset, limit, ascending, side);
     return ok({
-      period, metric: "periodBookmarks", windowId: window,
+      period,
+      metric: metric === "reposts" ? "periodReposts" : "periodBookmarks",
+      windowId: window,
       ...(side ? { side } : {}),
       works: await rankingSlots(shown.page, blocks, ({ work, score, place }) =>
-        ({ ...toPublicWork(work), periodBookmarkCount: score, rankingPlace: place })),
+        metric === "reposts"
+          ? { ...toPublicWork(work), periodRepostCount: score, rankingPlace: place }
+          : { ...toPublicWork(work), periodBookmarkCount: score, rankingPlace: place }),
       nextCursor: shown.more ? `${offset + limit}.${window}` : null,
     });
   }

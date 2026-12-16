@@ -3312,7 +3312,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpRankingPeriodDesc.
   ///
   /// In ja, this message translates to:
-  /// **'ランキングは、その期間に新しく付いたブックマークの数で順位が決まります。デイリーは日本時間の0時から24時、週間は月曜0時から日曜24時、月間は1日0時から月末24時、年間は1月1日0時から12月31日24時までです。期間中はブックマークが付くたびに順位が入れ替わり、期間が終わった時点の順位で確定します。ミッションの判定も、この確定した順位で行います。累計は全期間のブックマーク数の合計で、おすすめ数は累計のみです。'**
+  /// **'ランキングは、その期間に新しく付いたブックマーク数またはおすすめ数で順位が決まります。デイリーは日本時間の0時から24時、週間は月曜0時から日曜24時、月間は1日0時から月末24時、年間は1月1日0時から12月31日24時までです。期間中はブックマークやおすすめが付くたびに順位が入れ替わり、期間が終わった時点の順位で確定します。ミッションの判定も、この確定した順位で行います。累計は全期間の合計です。ブックマーク数とおすすめ数のどちらも、デイリー・週間・月間・年間・累計で切り替えられます。'**
   String get helpRankingPeriodDesc;
 
   /// No description provided for @helpGrievanceOfficerTitle.
@@ -18479,6 +18479,12 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'期間内ブックマーク'**
   String get communityRankingLayoutPeriodBookmarks;
+
+  /// No description provided for @communityRankingLayoutPeriodReposts.
+  ///
+  /// In ja, this message translates to:
+  /// **'期間内おすすめ'**
+  String get communityRankingLayoutPeriodReposts;
 
   /// No description provided for @communityWorkMetadataTitle.
   ///

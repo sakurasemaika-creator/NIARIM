@@ -1877,7 +1877,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpRankingPeriodDesc =>
-      'Las clasificaciones se basan en el número de marcadores nuevos añadidos en cada periodo. La diaria va de 00:00 a 24:00 (hora de Japón), la semanal del lunes 00:00 al domingo 24:00, la mensual del día 1 a las 00:00 al último día del mes a las 24:00, y la anual del 1 de enero a las 00:00 al 31 de diciembre a las 24:00. Las clasificaciones cambian en tiempo real con cada marcador nuevo y se fijan al final de cada periodo. Las misiones se juzgan con estas clasificaciones finales. El total suma todos los marcadores recibidos, y las recomendaciones solo se cuentan en el total.';
+      'Las clasificaciones se basan en el número de marcadores o recomendaciones nuevos añadidos en cada periodo. La diaria va de 00:00 a 24:00 (hora de Japón), la semanal del lunes 00:00 al domingo 24:00, la mensual del día 1 a las 00:00 al último día del mes a las 24:00, y la anual del 1 de enero a las 00:00 al 31 de diciembre a las 24:00. Las clasificaciones cambian en tiempo real con cada marcador o recomendación nuevos y se fijan al final de cada periodo. Las misiones se juzgan con estas clasificaciones finales. El total suma todo lo recibido. Tanto los marcadores como las recomendaciones se pueden ver por día, semana, mes, año o en total.';
 
   @override
   String get helpGrievanceOfficerTitle =>
@@ -11069,6 +11069,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get communityRankingLayoutPeriodBookmarks => 'Marcadores del período';
+
+  @override
+  String get communityRankingLayoutPeriodReposts =>
+      'Recomendaciones del período';
 
   @override
   String get communityWorkMetadataTitle => 'Título de la obra';

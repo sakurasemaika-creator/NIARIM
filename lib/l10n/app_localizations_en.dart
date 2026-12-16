@@ -1840,7 +1840,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpRankingPeriodDesc =>
-      'Rankings are based on the number of new bookmarks added during each period. Daily runs from 00:00 to 24:00 Japan time, weekly from Monday 00:00 to Sunday 24:00, monthly from 00:00 on the 1st to 24:00 on the last day of the month, and yearly from 00:00 on January 1 to 24:00 on December 31. Rankings update in real time as bookmarks are added, and are finalized at the end of each period. Missions are judged using these finalized rankings. All-time is the total number of bookmarks ever received, and recommendations are counted all-time only.';
+      'Rankings are based on the number of new bookmarks or recommendations added during each period. Daily runs from 00:00 to 24:00 Japan time, weekly from Monday 00:00 to Sunday 24:00, monthly from 00:00 on the 1st to 24:00 on the last day of the month, and yearly from 00:00 on January 1 to 24:00 on December 31. Rankings update in real time as bookmarks and recommendations are added, and are finalized at the end of each period. Missions are judged using these finalized rankings. All-time is the total ever received. Both bookmark counts and recommendation counts can be switched between daily, weekly, monthly, yearly, and all-time.';
 
   @override
   String get helpGrievanceOfficerTitle => 'Grievance Officer';
@@ -10899,6 +10899,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communityRankingLayoutPeriodBookmarks => 'Bookmarks this period';
+
+  @override
+  String get communityRankingLayoutPeriodReposts =>
+      'Recommendations this period';
 
   @override
   String get communityWorkMetadataTitle => 'Work title';

@@ -4,7 +4,9 @@ import {
   type BatchGetCommandOutput,
 } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys } from "./dynamo";
-import { bookmarkPeriodPartitionOf, type BookmarkPeriod } from "./periodBookmarkRanking";
+import {
+  periodPartitionOf, type BookmarkPeriod, type PeriodMetric,
+} from "./periodBookmarkRanking";
 import { queryPlazaIndex, readWorksById } from "./plazaIndexes";
 import type { WorkItem } from "./types";
 import { TABLE_ITEM_TYPE } from "./types";
@@ -74,7 +76,8 @@ export interface RankingEntry { work: WorkItem; score: number }
 export type RankingSource =
   | { kind: "all" }
   | { kind: "reposts" }
-  | { kind: "period"; period: BookmarkPeriod; windowId: string };
+  | { kind: "period"; period: BookmarkPeriod; windowId: string;
+      metric?: PeriodMetric };
 
 /**
  * Walks a ranking from the top and returns its public Top 50 (or the start
@@ -113,7 +116,8 @@ export async function readRankingTop(
     } : {
       KeyConditionExpression:"gsi2pk = :pk AND gsi2sk > :zero",
       ExpressionAttributeValues:{
-        ":pk":bookmarkPeriodPartitionOf(source.period,source.windowId),":zero":0,
+        ":pk":periodPartitionOf(source.metric ?? "bookmarks",source.period,source.windowId),
+        ":zero":0,
       },
       // Rank the highest-scoring 50 first, also for the ascending UI mode.
       ScanIndexForward:false,Limit:wanted,
@@ -126,6 +130,7 @@ export async function readRankingTop(
       ? reply.items.flatMap(x=>typeof x.workId==="string"
         ? [{workId:x.workId,score:undefined as number|undefined}] : [])
       : reply.items.flatMap(x=>(x.itemType==="BOOKMARK_PERIOD_SCORE" ||
+          x.itemType==="REPOST_PERIOD_SCORE" ||
           x.itemType==="REPOST_RANKING_SCORE") &&
           typeof x.workId==="string" && Number.isSafeInteger(x.score) && x.score!>0
         ? [{workId:x.workId,score:x.score as number|undefined}] : []);

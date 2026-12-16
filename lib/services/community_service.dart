@@ -808,8 +808,9 @@ class CommunityService extends ChangeNotifier {
         ..clear()
         ..addEntries([
           for (final work in page.works)
-            if (work.periodBookmarkCount != null)
-              MapEntry(work.workId, work.periodBookmarkCount!),
+            if ((work.periodBookmarkCount ?? work.periodRepostCount)
+                case final score?)
+              MapEntry(work.workId, score),
         ]);
       _rankingPlaces
         ..clear()
@@ -899,8 +900,8 @@ class CommunityService extends ChangeNotifier {
           continue;
         }
         listed.add(w.workId);
-        if (w.periodBookmarkCount != null) {
-          _periodRankingBookmarkCounts[w.workId] = w.periodBookmarkCount!;
+        if ((w.periodBookmarkCount ?? w.periodRepostCount) case final score?) {
+          _periodRankingBookmarkCounts[w.workId] = score;
         }
         if (w.rankingPlace case final place? when place > 0) {
           _rankingPlaces[w.workId] = place;

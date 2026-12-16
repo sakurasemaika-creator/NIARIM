@@ -7,7 +7,10 @@ import type { TransactWriteCommandInput } from "@aws-sdk/lib-dynamodb";
 import { ddb, Keys, tableName } from "../lib/dynamo";
 import { recordedTime } from "../lib/ownLists";
 import { markRecentlyHidden } from "../lib/recentHides";
-import { PERIOD_SCORE_VERSION, periodBookmarkWrites, periodScoreKey, periodsStillInWindow } from "../lib/periodBookmarkRanking";
+import {
+  PERIOD_SCORE_VERSION, periodBookmarkWrites, periodScoreKey,
+  periodsStillInWindow,
+} from "../lib/periodBookmarkRanking";
 import { PRESENT_ITEM_TYPE } from "../lib/opalGifts";
 import { TABLE_ITEM_TYPE } from "../lib/types";
 import { noteFeedChanges } from "../lib/feedChanges";
@@ -128,16 +131,18 @@ async function removeReaction(row: Row, accountId: string) {
         changes.push({ Delete: { TableName: tableName(), Key: Keys.repostRankingScore(workId) } });
       }
     }
-    if (bookmark && row.periodScoreVersion === PERIOD_SCORE_VERSION &&
+    if (row.periodScoreVersion === PERIOD_SCORE_VERSION &&
         typeof row.periodScoreRecordedAt === "string") {
+      const metric = bookmark ? "bookmarks" : "reposts";
       const now = new Date();
       const periods = periodsStillInWindow(row.periodScoreRecordedAt, now);
       const countedAt = new Date(row.periodScoreRecordedAt);
       // Older or manually repaired counts may have no corresponding score.
       for (const period of periods) {
-        const score = await get(periodScoreKey(workId, period, countedAt));
+        const score = await get(periodScoreKey(workId, period, countedAt, metric));
         if (typeof score?.score === "number" && score.score > 0) {
-          changes.push(...periodBookmarkWrites(workId, [period], -1, now, countedAt));
+          changes.push(...periodBookmarkWrites(
+            workId, [period], -1, now, countedAt, metric));
         }
       }
     }

@@ -3,10 +3,12 @@ import { currentWindowId } from "./ranking";
 import { Keys, tableName } from "./dynamo";
 
 /**
- * Calendar-period leaderboards count new bookmarks in the named JST window.
- * Reuses existing GSI2 (no new provisioned indexes). Each score changes in
- * the SAME Dynamo transaction as bookmark creation/deletion and all-time count.
+ * Calendar-period leaderboards count new bookmarks and new recommendations
+ * (reposts) in the named JST window. Reuses existing GSI2 (no new
+ * provisioned indexes). Each score changes in the SAME Dynamo transaction
+ * as the bookmark/repost creation/deletion and its all-time count.
  */
+export type PeriodMetric = "bookmarks" | "reposts";
 export const BOOKMARK_PERIODS = ["daily","weekly","monthly","yearly"] as const;
 export type BookmarkPeriod = (typeof BOOKMARK_PERIODS)[number];
 export const PERIOD_SCORE_VERSION = 1;
@@ -18,10 +20,22 @@ export function bookmarkPeriodPartition(period: BookmarkPeriod, now: Date): stri
   return bookmarkPeriodPartitionOf(period, currentWindowId(period, now));
 }
 export function bookmarkPeriodPartitionOf(period: BookmarkPeriod, windowId: string): string {
-  return "BOOKMARK_PERIOD#" + period.toUpperCase() + "#" + windowId;
+  return periodPartitionOf("bookmarks", period, windowId);
 }
-export function periodScoreKey(workId: string, period: BookmarkPeriod, now: Date) {
-  return Keys.periodBookmarkScore(workId, period, currentWindowId(period, now));
+export function periodPartitionOf(
+  metric: PeriodMetric, period: BookmarkPeriod, windowId: string,
+): string {
+  return (metric === "reposts" ? "REPOST_PERIOD#" : "BOOKMARK_PERIOD#") +
+    period.toUpperCase() + "#" + windowId;
+}
+export function periodScoreKey(
+  workId: string, period: BookmarkPeriod, now: Date,
+  metric: PeriodMetric = "bookmarks",
+) {
+  const windowId = currentWindowId(period, now);
+  return metric === "reposts"
+    ? Keys.periodRepostScore(workId, period, windowId)
+    : Keys.periodBookmarkScore(workId, period, windowId);
 }
 /** Days a period score item lives after its last write (DynamoDB TTL). */
 export const PERIOD_SCORE_TTL_DAYS: Readonly<Record<BookmarkPeriod, number>> =
@@ -107,19 +121,20 @@ export function periodsStillInWindow(recordedAt: string|undefined, now: Date): B
 }
 type TxItems = NonNullable<TransactWriteCommandInput["TransactItems"]>;
 
-/** Unmarked bookmarks from before rollout must NOT decrement a missing
- * counter on removal; they were never added to period leaderboards.
- * [countedAt] picks the window: for a removal, the time the bookmark was
+/** Unmarked bookmarks/reposts from before rollout must NOT decrement a
+ * missing counter on removal; they were never added to period leaderboards.
+ * [countedAt] picks the window: for a removal, the time the record was
  * counted (its window is the one that holds the count). */
 export function periodBookmarkWrites(
   workId: string, periods: readonly BookmarkPeriod[],
   delta: 1|-1, now: Date, countedAt: Date = now,
+  metric: PeriodMetric = "bookmarks",
 ): TxItems {
   const expiresFrom = countedAt.getTime() > now.getTime() ? countedAt : now;
   return periods.map(period => ({
     Update: {
       TableName: tableName(),
-      Key: periodScoreKey(workId,period,countedAt),
+      Key: periodScoreKey(workId,period,countedAt,metric),
       UpdateExpression:
         "SET #kind = :kind, #work = :work, #period = :period, " +
         "#window = :window, #partition = :partition, #expiry = :expiry " +
@@ -133,12 +148,21 @@ export function periodBookmarkWrites(
         "#score":"score","#sort":"gsi2sk",
       },
       ExpressionAttributeValues: {
-        ":kind":"BOOKMARK_PERIOD_SCORE",":work":workId,
+        ":kind":metric === "reposts" ? "REPOST_PERIOD_SCORE" : "BOOKMARK_PERIOD_SCORE",
+        ":work":workId,
         ":period":period,":window":currentWindowId(period,countedAt),
-        ":partition":bookmarkPeriodPartition(period,countedAt),
+        ":partition":periodPartitionOf(metric,period,currentWindowId(period,countedAt)),
         ":expiry":periodScoreTtl(period,expiresFrom),
         ":delta":delta,...(delta<0?{":one":1}:{}),
       },
     },
   }));
+}
+
+/** Period writes for the recommendation (repost) ranking. */
+export function periodRepostWrites(
+  workId: string, periods: readonly BookmarkPeriod[],
+  delta: 1|-1, now: Date, countedAt: Date = now,
+): TxItems {
+  return periodBookmarkWrites(workId, periods, delta, now, countedAt, "reposts");
 }

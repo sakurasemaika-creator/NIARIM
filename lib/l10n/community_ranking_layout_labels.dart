@@ -22,4 +22,5 @@ class CommunityRankingLayoutLabels {
   /// 単位の語だけを返してコードで数とつながない。
   String rankedPlace(int rank) => _l10n.communityRankingLayoutRankedPlace(rank);
   String get periodBookmarks => _l10n.communityRankingLayoutPeriodBookmarks;
+  String get periodReposts => _l10n.communityRankingLayoutPeriodReposts;
 }

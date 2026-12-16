@@ -66,10 +66,17 @@ enum RankingPeriod {
   week('weekly'),
   day('daily'),
   bookmarks('bookmarks'),
-  reposts('reposts');
+  reposts('reposts'),
+  repostYear('yearly', metric: 'reposts'),
+  repostMonth('monthly', metric: 'reposts'),
+  repostWeek('weekly', metric: 'reposts'),
+  repostDay('daily', metric: 'reposts');
 
-  const RankingPeriod(this.pathValue);
+  const RankingPeriod(this.pathValue, {this.metric});
   final String pathValue;
+
+  /// Period rankings rank bookmarks unless this names recommendations.
+  final String? metric;
 }
 
 enum CommunityTagAction { add, remove, rename, lock, unlock }
@@ -254,6 +261,7 @@ class CommunityApi {
         'cursor': ?cursor,
         if (ascending) 'ascending': 'true',
         if (sortBookmarks) 'sort': 'bookmarks',
+        'metric': ?period.metric,
       },
     );
     return ApiRankingPage.fromJson(json);

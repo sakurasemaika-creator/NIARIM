@@ -16,6 +16,10 @@ import { ownListPage, recordedTime, type TimedList } from "../../lib/ownLists";
 import type { OwnListTimeKeyItem, RepostItem, WorkItem } from "../../lib/types";
 import { TABLE_ITEM_TYPE } from "../../lib/types";
 import { feedWorkKey, noteFeedChanges } from "../../lib/feedChanges";
+import {
+  BOOKMARK_PERIODS, periodRepostWrites, periodsStillInWindow,
+  PERIOD_SCORE_VERSION,
+} from "../../lib/periodBookmarkRanking";
 
 function isWorkPublic(work: WorkItem): boolean {
   return (
@@ -113,7 +117,16 @@ export async function toggleRepost(
     notFound("作品が見つかりません");
   }
   if (!isReposted && await isBlockedBetween(auth.niarimUserId, work.authorId)) notFound();
-  const now = new Date().toISOString();
+  const actionAt = new Date();
+  const now = actionAt.toISOString();
+  // Period recommendation scores, exactly like period bookmarks: only
+  // records counted at creation take their count back on removal, and only
+  // from a window that is still open.
+  const counted = existingRepost.Item &&
+      (existingRepost.Item as RepostItem).periodScoreVersion === PERIOD_SCORE_VERSION
+    ? (existingRepost.Item as RepostItem).periodScoreRecordedAt : undefined;
+  const periodRemovals = periodsStillInWindow(counted, actionAt);
+  const countedAt = counted ? new Date(counted) : actionAt;
 
   try {
     if (isReposted) {
@@ -137,6 +150,7 @@ export async function toggleRepost(
             ...(nextCount > 0
               ? [{ Put: { TableName: tableName(), Item: repostRankingScoreItem(workId, nextCount) } }]
               : [{ Delete: { TableName: tableName(), Key: Keys.repostRankingScore(workId) } }]),
+            ...periodRepostWrites(workId, periodRemovals, -1, actionAt, countedAt),
           ],
         }),
       );
@@ -147,6 +161,8 @@ export async function toggleRepost(
         niarimUserId: auth.niarimUserId,
         workId,
         repostedAt: now,
+        periodScoreVersion: PERIOD_SCORE_VERSION,
+        periodScoreRecordedAt: now,
       };
       const repostTime: OwnListTimeKeyItem = {
         itemType: TABLE_ITEM_TYPE.RepostTime,
@@ -183,6 +199,7 @@ export async function toggleRepost(
               },
             },
             { Put: { TableName: tableName(), Item: repostRankingScoreItem(workId, nextCount) } },
+            ...periodRepostWrites(workId, BOOKMARK_PERIODS, 1, actionAt),
           ],
         }),
       );

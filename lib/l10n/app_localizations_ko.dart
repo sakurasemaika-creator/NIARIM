@@ -1798,7 +1798,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get helpRankingPeriodDesc =>
-      '랭킹은 각 기간에 새로 받은 북마크 수로 순위가 정해집니다. 데일리는 일본 시간 0시부터 24시, 주간은 월요일 0시부터 일요일 24시, 월간은 1일 0시부터 말일 24시, 연간은 1월 1일 0시부터 12월 31일 24시까지입니다. 기간 중에는 북마크가 추가될 때마다 순위가 바뀌고, 기간이 끝나는 시점의 순위로 확정됩니다. 미션 판정도 이 확정된 순위로 합니다. 누적은 전체 기간의 북마크 수 합계이며, 추천 수는 누적만 있습니다.';
+      '랭킹은 각 기간에 새로 받은 북마크 수 또는 추천 수로 순위가 정해집니다. 데일리는 일본 시간 0시부터 24시, 주간은 월요일 0시부터 일요일 24시, 월간은 1일 0시부터 말일 24시, 연간은 1월 1일 0시부터 12월 31일 24시까지입니다. 기간 중에는 북마크나 추천이 추가될 때마다 순위가 바뀌고, 기간이 끝나는 시점의 순위로 확정됩니다. 미션 판정도 이 확정된 순위로 합니다. 누적은 전체 기간의 합계입니다. 북마크 수와 추천 수 모두 일간·주간·월간·연간·누적으로 전환할 수 있습니다.';
 
   @override
   String get helpGrievanceOfficerTitle => '고충 처리 담당자(Grievance Officer)';
@@ -10430,6 +10430,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get communityRankingLayoutPeriodBookmarks => '기간 내 북마크';
+
+  @override
+  String get communityRankingLayoutPeriodReposts => '기간 내 추천';
 
   @override
   String get communityWorkMetadataTitle => '작품 제목';

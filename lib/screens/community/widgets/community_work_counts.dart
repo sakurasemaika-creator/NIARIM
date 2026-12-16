@@ -13,6 +13,7 @@ class CommunityWorkCounts extends StatelessWidget {
     super.key,
     required this.work,
     this.periodBookmarks,
+    this.periodReposts = false,
     this.compact = false,
     this.fontSize = 12,
     this.postedLabel,
@@ -28,6 +29,9 @@ class CommunityWorkCounts extends StatelessWidget {
 
   final CommunityWork work;
   final int? periodBookmarks;
+
+  /// The period score counts recommendations, not bookmarks.
+  final bool periodReposts;
   final bool compact;
   final double fontSize;
   final String? postedLabel;
@@ -167,7 +171,9 @@ class CommunityWorkCounts extends StatelessWidget {
         metric(
           'period-bookmark',
           Icons.date_range_outlined,
-          CommunityRankingLayoutLabels.of(context).periodBookmarks,
+          periodReposts
+              ? CommunityRankingLayoutLabels.of(context).periodReposts
+              : CommunityRankingLayoutLabels.of(context).periodBookmarks,
           score,
         ),
     ];

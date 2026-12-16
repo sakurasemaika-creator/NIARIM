@@ -1764,7 +1764,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get helpRankingPeriodDesc =>
-      '排行榜按每个期间内新增的收藏数决定名次。每日为日本时间0时至24时，每周为周一0时至周日24时，每月为1日0时至月末24时，每年为1月1日0时至12月31日24时。期间内每新增一个收藏，名次都会实时变化，并在期间结束时确定最终名次。任务判定也以这一最终名次为准。累计为全部期间的收藏总数，推荐数只有累计。';
+      '排行榜按每个期间内新增的收藏数或推荐数决定名次。每日为日本时间0时至24时，每周为周一0时至周日24时，每月为1日0时至月末24时，每年为1月1日0时至12月31日24时。期间内每新增一个收藏或推荐，名次都会实时变化，并在期间结束时确定最终名次。任务判定也以这一最终名次为准。累计为全部期间的总数。收藏数和推荐数都可以切换每日、每周、每月、每年和累计。';
 
   @override
   String get helpGrievanceOfficerTitle => '投诉处理负责人（Grievance Officer）';
@@ -10242,6 +10242,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityRankingLayoutPeriodBookmarks => '本期收藏';
 
   @override
+  String get communityRankingLayoutPeriodReposts => '本期推荐';
+
+  @override
   String get communityWorkMetadataTitle => '作品标题';
 
   @override
@@ -14653,7 +14656,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get helpRankingPeriodDesc =>
-      '排行榜依每個期間內新增的書籤數決定名次。每日為日本時間0時至24時，每週為週一0時至週日24時，每月為1日0時至月末24時，每年為1月1日0時至12月31日24時。期間內每新增一個書籤，名次都會即時變化，並在期間結束時確定最終名次。任務判定也以這一最終名次為準。累計為全部期間的書籤總數，推薦數只有累計。';
+      '排行榜依每個期間內新增的書籤數或推薦數決定名次。每日為日本時間0時至24時，每週為週一0時至週日24時，每月為1日0時至月末24時，每年為1月1日0時至12月31日24時。期間內每新增一個書籤或推薦，名次都會即時變化，並在期間結束時確定最終名次。任務判定也以這一最終名次為準。累計為全部期間的總數。書籤數和推薦數都可以切換每日、每週、每月、每年和累計。';
 
   @override
   String get helpGrievanceOfficerTitle => '申訴處理負責人（Grievance Officer）';
@@ -23131,6 +23134,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get communityRankingLayoutPeriodBookmarks => '本期收藏';
+
+  @override
+  String get communityRankingLayoutPeriodReposts => '本期推薦';
 
   @override
   String get communityWorkMetadataTitle => '作品標題';

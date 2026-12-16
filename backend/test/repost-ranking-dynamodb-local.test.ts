@@ -4,7 +4,7 @@ import { type Actor, getItem, post, signIn } from "./e2e/plazaActors";
 
 const endpoint = localDynamoEndpoint();
 
-describe.skipIf(!endpoint)("cumulative repost ranking (DynamoDB Local)", () => {
+describe.skipIf(!endpoint)("repost ranking, cumulative and period (DynamoDB Local)", () => {
   let plaza: LocalPlaza;
 
   beforeAll(async () => {
@@ -78,6 +78,23 @@ describe.skipIf(!endpoint)("cumulative repost ranking (DynamoDB Local)", () => {
     expect((await fans[0].post(`/works/${works[1]}/repost`)).json).toEqual({ reposted: false });
     await expect(getItem(plaza, { pk: `REPOST_RANKING#${works[1]}`, sk: "META" }))
       .resolves.toBeUndefined();
+    // Period rankings count the recommendations still standing in the
+    // current JST window, like period bookmarks: works[2] and works[0]
+    // hold 2 each now, works[1] was taken back to zero.
+    for (const period of ["daily", "weekly", "monthly", "yearly"]) {
+      const reply = await plaza.call(
+        "GET", `/ranking/${period}?metric=reposts&limit=25`);
+      expect(reply.status, reply.text).toBe(200);
+      expect(reply.json).toMatchObject({ period, metric: "periodReposts" });
+      const shown = reply.json.works.filter(
+        (work: { workId: string }) => works.includes(work.workId));
+      expect(shown.map((work: { workId: string }) => work.workId).sort())
+        .toEqual([works[0], works[2]].sort());
+      for (const work of shown) expect(work.periodRepostCount).toBe(2);
+    }
+    const badMetric = await plaza.call("GET", "/ranking/daily?metric=views");
+    expect(badMetric.status).toBe(400);
+
     const remaining = (await read()).map((work: { workId: string }) => work.workId);
     expect(remaining).toHaveLength(2);
     expect(remaining).toEqual(expect.arrayContaining([works[0], works[2]]));

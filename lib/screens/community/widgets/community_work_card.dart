@@ -131,6 +131,7 @@ class CommunityWorkCard extends StatelessWidget {
   final VoidCallback? onAuthorTap;
   final int? rankNumber;
   final int? periodBookmarks;
+  final bool periodReposts;
   final String? repostedByAuthorName;
   final bool isMuted;
   final bool isUnavailable;
@@ -156,6 +157,7 @@ class CommunityWorkCard extends StatelessWidget {
     this.onAuthorTap,
     this.rankNumber,
     this.periodBookmarks,
+    this.periodReposts = false,
     this.repostedByAuthorName,
     this.isMuted = false,
     this.isUnavailable = false,
@@ -501,6 +503,7 @@ class CommunityWorkCard extends StatelessWidget {
                                         child: CommunityWorkCounts(
                                           work: work,
                                           periodBookmarks: periodBookmarks,
+                                          periodReposts: periodReposts,
                                           compact: constraints.maxWidth < 160,
                                           fontSize: 11,
                                         ),
@@ -860,6 +863,9 @@ class CommunityWorkGrid extends StatelessWidget {
   final double bottomPadding;
   final CollectionViewSize viewSize;
   final Map<String, int> periodScores;
+
+  /// The period scores count recommendations, not bookmarks.
+  final bool periodReposts;
   final bool detail;
 
   /// フォロー中タブ: 横幅いっぱいのカードで出し、おすすめで流れてきた
@@ -880,6 +886,7 @@ class CommunityWorkGrid extends StatelessWidget {
     this.bottomPadding = 12,
     this.viewSize = CollectionViewSize.medium,
     this.periodScores = const {},
+    this.periodReposts = false,
     this.detail = false,
     this.followingFeed = false,
   });
@@ -915,6 +922,7 @@ class CommunityWorkGrid extends StatelessWidget {
             rank: rankNumbers?[work.id],
             layout: CommunityRankingLayout.horizontal,
             periodBookmarkCount: periodScores[work.id],
+            periodReposts: periodReposts,
             reservePeriodBookmarks: periodRoom,
             reserveRepostLine: repostRoom,
             isBookmarked: bookmarkedIds.contains(work.id),
@@ -984,6 +992,7 @@ class CommunityWorkGrid extends StatelessWidget {
           compactActions: viewSize == CollectionViewSize.small,
           rankNumber: rankNumbers?[work.id],
           periodBookmarks: periodScores[work.id],
+          periodReposts: periodReposts,
           repostedByAuthorName: repostedByNames?[work.id],
           isMuted: veil.muted,
           isUnavailable: veil.unavailable,

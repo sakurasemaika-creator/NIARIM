@@ -367,17 +367,18 @@ class _CommunityScreenState extends State<CommunityScreen>
     if (controller.hasClients) controller.jumpTo(0);
   }
 
-  RankingPeriod get _apiRankingPeriod => _sort == _RankingSort.reposts
-      ? RankingPeriod.reposts
-      : _period == _RankingPeriod.allTime
-      ? RankingPeriod.bookmarks
-      : switch (_period) {
-          _RankingPeriod.allTime => RankingPeriod.all,
-          _RankingPeriod.yearly => RankingPeriod.year,
-          _RankingPeriod.monthly => RankingPeriod.month,
-          _RankingPeriod.weekly => RankingPeriod.week,
-          _RankingPeriod.daily => RankingPeriod.day,
-        };
+  RankingPeriod get _apiRankingPeriod => switch ((_sort, _period)) {
+    (_RankingSort.reposts, _RankingPeriod.allTime) => RankingPeriod.reposts,
+    (_RankingSort.reposts, _RankingPeriod.yearly) => RankingPeriod.repostYear,
+    (_RankingSort.reposts, _RankingPeriod.monthly) => RankingPeriod.repostMonth,
+    (_RankingSort.reposts, _RankingPeriod.weekly) => RankingPeriod.repostWeek,
+    (_RankingSort.reposts, _RankingPeriod.daily) => RankingPeriod.repostDay,
+    (_, _RankingPeriod.allTime) => RankingPeriod.bookmarks,
+    (_, _RankingPeriod.yearly) => RankingPeriod.year,
+    (_, _RankingPeriod.monthly) => RankingPeriod.month,
+    (_, _RankingPeriod.weekly) => RankingPeriod.week,
+    (_, _RankingPeriod.daily) => RankingPeriod.day,
+  };
 
   /// 表示フィルター（投稿日・長さ・再生数・ブックマーク数）で絞っているか。
   bool get _narrowsByFilters =>
@@ -2656,13 +2657,6 @@ class _CommunityScreenState extends State<CommunityScreen>
                                                 ])
                                                   ButtonSegment(
                                                     value: period,
-                                                    enabled:
-                                                        _sort !=
-                                                            _RankingSort
-                                                                .reposts ||
-                                                        period ==
-                                                            _RankingPeriod
-                                                                .allTime,
                                                     label: Text(
                                                       _periodLabel(
                                                         l10n,
@@ -2759,11 +2753,6 @@ class _CommunityScreenState extends State<CommunityScreen>
                                                 if (_sort == sort) return;
                                                 setState(() {
                                                   _sort = sort;
-                                                  if (sort ==
-                                                      _RankingSort.reposts) {
-                                                    _period =
-                                                        _RankingPeriod.allTime;
-                                                  }
                                                   _sortAscending = false;
                                                   _resetPage(1);
                                                 });
@@ -2798,11 +2787,6 @@ class _CommunityScreenState extends State<CommunityScreen>
                                                 if (sort == _sort) return;
                                                 setState(() {
                                                   _sort = sort;
-                                                  if (sort ==
-                                                      _RankingSort.reposts) {
-                                                    _period =
-                                                        _RankingPeriod.allTime;
-                                                  }
                                                   _sortAscending = false;
                                                   _resetPage(1);
                                                 });
@@ -2965,6 +2949,8 @@ class _CommunityScreenState extends State<CommunityScreen>
                                     rankNumbers: rankNumbers,
                                     periodScores: communityService
                                         .periodRankingBookmarkCounts,
+                                    periodReposts:
+                                        _sort == _RankingSort.reposts,
                                     bookmarkedIds: bookmarkedIds,
                                     onTapWork: (w) =>
                                         _openRankingPreview(w, ranked),
@@ -2986,6 +2972,7 @@ class _CommunityScreenState extends State<CommunityScreen>
                                   rankNumbers: rankNumbers,
                                   periodScores: communityService
                                       .periodRankingBookmarkCounts,
+                                  periodReposts: _sort == _RankingSort.reposts,
                                   bookmarkedIds: bookmarkedIds,
                                   onTapWork: (work) {
                                     _openRankingPreview(work, ranked);

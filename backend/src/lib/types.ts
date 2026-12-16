@@ -49,6 +49,7 @@ export const TABLE_ITEM_TYPE = {
   DeviceToken: "DEVICE_TOKEN",
   BookmarkPeriodScore: "BOOKMARK_PERIOD_SCORE",
   RepostRankingScore: "REPOST_RANKING_SCORE",
+  RepostPeriodScore: "REPOST_PERIOD_SCORE",
   BatchState: "BATCH_STATE",
   /** The day's shared YouTube Data API count (youtubeQuotaBudget.ts). */
   YoutubeQuotaDay: "YOUTUBE_QUOTA_DAY",
@@ -325,6 +326,9 @@ export interface RepostItem {
   niarimUserId: string;
   workId: string;
   repostedAt: string;
+  /** Only newly recorded visible reposts participate in period ranking. */
+  periodScoreVersion?: number;
+  periodScoreRecordedAt?: string;
 }
 
 /**

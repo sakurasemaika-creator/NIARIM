@@ -236,6 +236,23 @@ void main() {
       expect(page.works.single.repostCount, 2);
     });
 
+    test('期間別おすすめランキングはmetric=repostsで読み期間内数を受け取る', () async {
+      final m = mock(
+        (_) => {
+          'period': 'daily',
+          'metric': 'periodReposts',
+          'works': [
+            {...workJson(), 'periodRepostCount': 4},
+          ],
+          'nextCursor': null,
+        },
+      );
+      final page = await apiWith(m.client).ranking(RankingPeriod.repostDay);
+      expect(m.requests.single.url.path, '/api/ranking/daily');
+      expect(m.requests.single.url.queryParameters['metric'], 'reposts');
+      expect(page.works.single.periodRepostCount, 4);
+    });
+
     test('累計ランキングはcomputedAtがnullでも壊れない', () async {
       final m = mock(
         (_) => {
