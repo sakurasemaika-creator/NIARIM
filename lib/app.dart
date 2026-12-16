@@ -23,6 +23,7 @@ import 'services/settings_service.dart';
 import 'services/theme_service.dart';
 import 'utils/app_error_reporter.dart';
 import 'utils/app_locale.dart';
+import 'utils/runtime_platform.dart';
 import 'widgets/app_scroll_behavior.dart';
 import 'widgets/app_chip_theme.dart';
 import 'widgets/app_toast_messenger.dart';
@@ -170,6 +171,11 @@ class _NiarimAppState extends State<NiarimApp> with WidgetsBindingObserver {
     ThemeService themeService,
     Locale locale,
   ) {
+    // ホーム画面ウィジェットはAndroid/iOSだけの仕組み。Windows等の
+    // デスクトップでは置く場所が無いので、意匠PNGの焼き直し自体を行わない
+    // （ネイティブ側の更新要求はHomeWidgetBridgeが握りつぶすが、画像生成の
+    // 無駄な負荷まで起動直後に払わない）。
+    if (!supportsMobilePluginRuntime) return;
     // 3種類とも作品のフレームを表示できるので、どの種類の選んだ作品・
     // 見た目が変わっても書き出し直す。
     final selections = context.select<HomeWidgetService, String>(

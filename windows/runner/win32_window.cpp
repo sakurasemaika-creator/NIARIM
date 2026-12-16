@@ -207,6 +207,18 @@ Win32Window::MessageHandler(HWND hwnd, UINT const message, WPARAM const wparam,
       }
       return 0;
 
+    case WM_GETMINMAXINFO: {
+      // Keep the window large enough for the PC-mode workspace: below
+      // this the canvas toolbars crowd out the drawing area. Logical
+      // 800x560, scaled to the window's DPI.
+      auto* info = reinterpret_cast<MINMAXINFO*>(lparam);
+      UINT dpi = GetDpiForWindow(hwnd);
+      double scale = dpi == 0 ? 1.0 : dpi / 96.0;
+      info->ptMinTrackSize.x = Scale(800, scale);
+      info->ptMinTrackSize.y = Scale(560, scale);
+      return 0;
+    }
+
     case WM_DWMCOLORIZATIONCOLORCHANGED:
       UpdateTheme(hwnd);
       return 0;

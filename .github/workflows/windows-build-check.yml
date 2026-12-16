@@ -1,13 +1,15 @@
 name: Windows build check
 
-# Feasibility check for a Windows desktop build of NIARIM.
-# Runs only when this workflow itself changes, or when dispatched manually,
-# so ordinary pushes do not spend Windows runner time.
+# Feasibility check for a Windows desktop build of NIARIM: builds the
+# release exe, then launches it and verifies it stays alive with a window.
+# Runs only when this workflow or the Windows runner changes, or when
+# dispatched manually, so ordinary pushes do not spend Windows runner time.
 on:
   push:
     branches: [dev_branch]
     paths:
       - '.github/workflows/windows-build-check.yml'
+      - 'windows/**'
   workflow_dispatch:
 
 permissions:
@@ -39,7 +41,12 @@ jobs:
       - name: Get packages
         run: flutter pub get
       - name: Build Windows release
-        run: flutter build windows --release
+        # A placeholder Google client ID makes the launch check exercise
+        # the configured-auth startup path (google_sign_in has no Windows
+        # implementation, so startup must fall back to anonymous mode
+        # instead of failing). This build is for verification only and
+        # must not be distributed.
+        run: flutter build windows --release --dart-define=NIARIM_GOOGLE_CLIENT_ID=windows-launch-check-placeholder
       - name: List build output
         shell: pwsh
         run: |
@@ -57,6 +64,66 @@ jobs:
           Write-Host ("TOTAL MB: {0}" -f [math]::Round($total/1MB,2))
           New-Item -ItemType Directory -Force -Path windows-build-output | Out-Null
           Copy-Item -Path "$dir\*" -Destination windows-build-output -Recurse -Force
+      - name: Launch check (exe stays alive with a window)
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Path windows-build-output -Filter *.exe |
+            Select-Object -First 1
+          if (-not $exe) { throw "No exe in windows-build-output" }
+          New-Item -ItemType Directory -Force -Path launch-check | Out-Null
+          $proc = Start-Process -FilePath $exe.FullName -PassThru `
+            -WorkingDirectory $exe.Directory.FullName `
+            -RedirectStandardOutput launch-check\stdout.log `
+            -RedirectStandardError launch-check\stderr.log
+          Write-Host "Started $($exe.Name) pid=$($proc.Id)"
+          $deadline = (Get-Date).AddSeconds(20)
+          while ((Get-Date) -lt $deadline) {
+            Start-Sleep -Seconds 2
+            $proc.Refresh()
+            if ($proc.HasExited) {
+              Write-Host "Process exited early with code $($proc.ExitCode)"
+              Get-Content launch-check\stdout.log, launch-check\stderr.log `
+                -ErrorAction SilentlyContinue | Write-Host
+              throw "NIARIM exited during startup"
+            }
+            Write-Host ("alive t+{0}s windowHandle={1} title='{2}'" -f `
+              [int]($deadline - (Get-Date)).TotalSeconds, `
+              $proc.MainWindowHandle, $proc.MainWindowTitle)
+          }
+          $proc.Refresh()
+          if ($proc.MainWindowHandle -eq 0) {
+            throw "NIARIM stayed alive but never created a main window"
+          }
+          Write-Host "Main window OK: '$($proc.MainWindowTitle)'"
+          # Screenshot of the runner desktop as visual evidence (best effort).
+          try {
+            Add-Type -AssemblyName System.Windows.Forms
+            Add-Type -AssemblyName System.Drawing
+            $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+            $gfx = [System.Drawing.Graphics]::FromImage($bmp)
+            $gfx.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+            $bmp.Save("$PWD\launch-check\launch-screenshot.png",
+              [System.Drawing.Imaging.ImageFormat]::Png)
+            $gfx.Dispose(); $bmp.Dispose()
+            Write-Host "Screenshot saved"
+          } catch {
+            Write-Host "Screenshot failed (non-fatal): $_"
+          }
+          $proc.CloseMainWindow() | Out-Null
+          if (-not $proc.WaitForExit(10000)) {
+            Write-Host "Did not close on request; killing"
+            $proc.Kill()
+          }
+          Write-Host "Launch check passed"
+      - name: Upload launch check evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: niarim-windows-launch-check
+          path: launch-check
+          if-no-files-found: warn
+          retention-days: 14
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
         with:
