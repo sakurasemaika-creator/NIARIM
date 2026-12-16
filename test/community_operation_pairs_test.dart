@@ -50,7 +50,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/first_use_tooltips.dart';
 import 'helpers/project_storage.dart';
-import 'package:niarim/widgets/spaced_segmented_button.dart';
 
 /// The pairs run when nothing is chosen: those that found a bug (they
 /// failed before the fix) and a few that show the ordinary flow still works.
@@ -398,7 +397,7 @@ void main() {
     final switchFinder = find.byKey(const Key('communityOrientationSwitch'));
     if (switchFinder.evaluate().isNotEmpty) {
       final selected = c.tester
-          .widget<SpacedSegmentedButton<CommunityOrientation>>(switchFinder.first)
+          .widget<SegmentedButton<CommunityOrientation>>(switchFinder.first)
           .selected;
       if (!selected.contains(s.plazaOrientation)) {
         c.problem(

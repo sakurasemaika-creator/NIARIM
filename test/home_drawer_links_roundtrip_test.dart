@@ -7,7 +7,6 @@ import 'package:niarim/screens/home/home_screen.dart';
 import 'package:niarim/widgets/sort_mode_control.dart';
 
 import 'helpers/home_matrix_harness.dart';
-import 'package:niarim/widgets/spaced_segmented_button.dart';
 
 /// ホームの引き出しの6つの行き先（コイン・特典／プレミアム／契約状態／使い方／
 /// 設定／容量削減）を、本物のアプリで押して開き、戻ってくる。
@@ -187,7 +186,7 @@ Map<String, Object?> _state(HomeMatrix m) {
     },
     if (shared.evaluate().length == 1)
       'outgoing': m.tester
-          .widget<SpacedSegmentedButton<bool>>(shared)
+          .widget<SegmentedButton<bool>>(shared)
           .selected
           .single,
     'trashKinds': [

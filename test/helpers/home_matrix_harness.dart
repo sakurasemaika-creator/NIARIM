@@ -52,7 +52,6 @@ import 'package:shared_preferences_platform_interface/types.dart';
 import 'first_use_tooltips.dart';
 import 'load_app_fonts.dart';
 import 'paragraph_lines.dart';
-import 'package:niarim/widgets/spaced_segmented_button.dart';
 
 part 'home_matrix_checks.dart';
 
@@ -676,7 +675,7 @@ class HomeMatrix {
     if (tab == 2) {
       final outgoing = view == HomeView.sharedOutgoing;
       final control = find.byKey(const Key('sharedDirectionSegmentedControl'));
-      if (tester.widget<SpacedSegmentedButton<bool>>(control).selected.single !=
+      if (tester.widget<SegmentedButton<bool>>(control).selected.single !=
           outgoing) {
         await tester.tap(
           find.byKey(
@@ -1176,10 +1175,10 @@ class HomeMatrix {
     if (menuFinder.evaluate().isNotEmpty) {
       current = tester.widget<ProjectViewModeMenu>(menuFinder).value;
     } else {
-      final layout = tester.widget<SpacedSegmentedButton<bool>>(
+      final layout = tester.widget<SegmentedButton<bool>>(
         find.byKey(const Key('homeViewLayoutSegment')),
       );
-      final size = tester.widget<SpacedSegmentedButton<CollectionViewSize>>(
+      final size = tester.widget<SegmentedButton<CollectionViewSize>>(
         find.byKey(const Key('homeViewSizeSegment')),
       );
       current = ProjectViewMode.of(
@@ -1945,7 +1944,7 @@ class HomeMatrix {
           const Key('sharedDirectionSegmentedControl'),
         );
         if (control.evaluate().length == 1 &&
-            tester.widget<SpacedSegmentedButton<bool>>(control).selected.single) {
+            tester.widget<SegmentedButton<bool>>(control).selected.single) {
           return HomeView.sharedOutgoing;
         }
         return HomeView.sharedReceived;

@@ -58,7 +58,6 @@ import '../../widgets/typing_aware_shortcuts.dart';
 import '../../widgets/whole_picture.dart';
 import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/pc_layout.dart';
-import '../../widgets/spaced_segmented_button.dart';
 import '../../widgets/frame_preview_background.dart';
 import '../../widgets/menu_action_label.dart';
 import 'widgets/project_list_widget.dart';
@@ -5120,7 +5119,7 @@ class _HomeViewModeSegment extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SpacedSegmentedButton<bool>(
+          SegmentedButton<bool>(
             key: const Key('homeViewLayoutSegment'),
             showSelectedIcon: false,
             style: style,
@@ -5142,7 +5141,7 @@ class _HomeViewModeSegment extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          SpacedSegmentedButton<CollectionViewSize>(
+          SegmentedButton<CollectionViewSize>(
             key: const Key('homeViewSizeSegment'),
             showSelectedIcon: false,
             style: style,

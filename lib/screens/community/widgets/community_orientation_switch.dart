@@ -4,7 +4,6 @@ import '../../../l10n/app_localizations.dart';
 import '../../../models/community_orientation.dart';
 import '../../../widgets/first_that_fits.dart';
 import '../../../widgets/keep_together_text.dart' show wordsText;
-import '../../../widgets/spaced_segmented_button.dart';
 
 extension CommunityOrientationLabels on CommunityOrientation {
   /// 側の名前（作品のカードの「横画面」「縦画面」と同じ文）。
@@ -72,7 +71,7 @@ class CommunityOrientationSwitch extends StatelessWidget {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
-            child: SpacedSegmentedButton<CommunityOrientation>(
+            child: SegmentedButton<CommunityOrientation>(
               key: Key('${keyPrefix}Switch'),
               showSelectedIcon: false,
               expandedInsets: EdgeInsets.zero,

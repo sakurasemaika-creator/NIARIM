@@ -19,7 +19,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'community_header_quality_test.dart' as quality;
 import 'helpers/load_app_fonts.dart';
-import 'package:niarim/widgets/spaced_segmented_button.dart';
 
 void main() {
   WidgetController.hitTestWarningShouldBeFatal = true;
@@ -201,7 +200,7 @@ void main() {
               await tester.pumpAndSettle();
               expect(
                 tester
-                    .widget<SpacedSegmentedButton<CommunityOrientation>>(
+                    .widget<SegmentedButton<CommunityOrientation>>(
                       find.byKey(const Key('communityOrientationSwitch')),
                     )
                     .selected,
@@ -229,7 +228,7 @@ void main() {
             if (state == 'search' || state == 'tag-search') {
               final toggle = find.byKey(const Key('communitySearchModeToggle'));
               expect(toggle, findsOneWidget);
-              expect(find.byType(SpacedSegmentedButton<bool>), findsNothing);
+              expect(find.byType(SegmentedButton<bool>), findsNothing);
               // 幅540px未満では今の探し方の印だけ（吹き出しと同じく今の
               // 探し方を言う）、それ以上は2つの探し方の名前を並べる。画面の
               // 状態はケースの間で続くので、どちらの探し方の印かは問わない。

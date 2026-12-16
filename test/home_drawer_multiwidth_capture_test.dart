@@ -19,7 +19,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/first_use_tooltips.dart';
 import 'helpers/load_app_fonts.dart';
-import 'package:niarim/widgets/spaced_segmented_button.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -155,7 +154,7 @@ void main() {
           const Key('sharedDirectionSegmentedControl'),
         );
         expect(direction, findsOneWidget, reason: 'width $width');
-        final directionBefore = tester.widget<SpacedSegmentedButton<bool>>(direction);
+        final directionBefore = tester.widget<SegmentedButton<bool>>(direction);
         expect(directionBefore.multiSelectionEnabled, isFalse);
         expect(directionBefore.emptySelectionAllowed, isFalse);
         expect(directionBefore.showSelectedIcon, isFalse);
@@ -199,7 +198,7 @@ void main() {
         for (var frame = 0; frame < 5; frame++) {
           await tester.pump(const Duration(milliseconds: 80));
         }
-        expect(tester.widget<SpacedSegmentedButton<bool>>(direction).selected, {
+        expect(tester.widget<SegmentedButton<bool>>(direction).selected, {
           true,
         });
         expect(sharedAddFolderFab, findsNothing);
@@ -220,7 +219,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 350));
         await tester.tap(find.byKey(const Key('sharedReceivedFilter')));
         await tester.pump(const Duration(milliseconds: 250));
-        expect(tester.widget<SpacedSegmentedButton<bool>>(direction).selected, {
+        expect(tester.widget<SegmentedButton<bool>>(direction).selected, {
           false,
         });
         await tester.ensureVisible(find.byKey(const ValueKey('home_tab_1')));

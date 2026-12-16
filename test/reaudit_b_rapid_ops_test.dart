@@ -20,7 +20,6 @@ import 'package:niarim/services/community_preview_service.dart';
 import 'package:niarim/services/community_service.dart';
 import 'package:niarim/services/google_auth_service.dart';
 import 'package:niarim/services/settings_service.dart';
-import 'package:niarim/widgets/spaced_segmented_button.dart';
 
 const _locales = <Locale>[
   Locale('ja'),
@@ -268,7 +267,7 @@ void main() {
     await tester.pumpWidget(_app(CommunityService()));
     await tester.pumpAndSettle();
     await _goTab(tester, 1);
-    final segments = find.byType(SpacedSegmentedButton<dynamic>);
+    final segments = find.byType(SegmentedButton<dynamic>);
     for (var round = 0; round < 3; round++) {
       for (final segment in segments.evaluate()) {
         final buttons = find.descendant(

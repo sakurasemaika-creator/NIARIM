@@ -53,7 +53,6 @@ import '../helpers/load_app_fonts.dart';
 import '../helpers/paragraph_lines.dart';
 import '../helpers/pump_real_async.dart';
 import '../helpers/word_breaks.dart';
-import 'package:niarim/widgets/spaced_segmented_button.dart';
 
 const _pathChannel = MethodChannel('plugins.flutter.io/path_provider');
 const _makingProject = 'post_audit_making';
@@ -207,7 +206,7 @@ List<String> _smallTargets(WidgetTester tester, Finder scope, String where) {
       (w) =>
           w is ButtonStyleButton ||
           w is IconButton ||
-          w is SpacedSegmentedButton ||
+          w is SegmentedButton ||
           w is RawChip,
     ),
   );
@@ -220,7 +219,7 @@ List<String> _smallTargets(WidgetTester tester, Finder scope, String where) {
     var skip = false;
     element.visitAncestorElements((a) {
       if ((element.widget is ButtonStyleButton &&
-              a.widget is SpacedSegmentedButton) ||
+              a.widget is SegmentedButton) ||
           a.widget is SteppedSlider) {
         skip = true;
       }

@@ -23,7 +23,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'helpers/first_use_tooltips.dart';
 import 'helpers/load_app_fonts.dart';
 import 'helpers/paragraph_lines.dart';
-import 'package:niarim/widgets/spaced_segmented_button.dart';
 
 // ホームの小さな直しの見張り（文の折り返し・色・並び・タブの状態）。
 // 本物のアプリを起動処理から組み立てて、ホームを開いて確かめる。
@@ -210,7 +209,7 @@ void main() {
     await _showTab(tester, 2);
     await check('shared received', [l10n.homeSharedEmpty]);
     tester
-        .widget<SpacedSegmentedButton<bool>>(
+        .widget<SegmentedButton<bool>>(
           find.byKey(const Key('sharedDirectionSegmentedControl')),
         )
         .onSelectionChanged!({true});
@@ -575,7 +574,7 @@ void main() {
       'another tab', (tester) async {
     await _openHome(tester);
     Set<bool> selected() => tester
-        .widget<SpacedSegmentedButton<bool>>(
+        .widget<SegmentedButton<bool>>(
           find.byKey(const Key('sharedDirectionSegmentedControl')),
         )
         .selected;

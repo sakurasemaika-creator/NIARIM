@@ -1,4 +1,3 @@
-import 'package:niarim/widgets/spaced_segmented_button.dart';
 part of 'home_matrix_harness.dart';
 
 /// 続きのマトリクス（`home_matrix2_*_test.dart`）で、各セルに足す確かめ。
@@ -144,7 +143,7 @@ extension HomeMatrixChecks on HomeMatrix {
     'ProjectsLoadFailureNotice',
     'SortModeControl',
     'FilterChip',
-    'SpacedSegmentedButton<bool>',
+    'SegmentedButton<bool>',
     'ExportedWorkCard',
     'CollectionActionFrame',
     'FloatingActionButton',

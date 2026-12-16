@@ -11,7 +11,6 @@ import 'helpers/cut_controls.dart';
 import 'package:niarim/widgets/playback_controls.dart';
 
 import 'helpers/home_keyboard_harness.dart';
-import 'package:niarim/widgets/spaced_segmented_button.dart';
 
 void main() {
   for (final language in ['ja', 'fr', 'es']) {
@@ -34,7 +33,7 @@ void main() {
       final rect = tester.getRect(sizeSegment);
       expect(rect.height, greaterThanOrEqualTo(44));
       String selected() => tester
-          .widget<SpacedSegmentedButton<dynamic>>(sizeSegment)
+          .widget<SegmentedButton<dynamic>>(sizeSegment)
           .selected
           .toString();
       final before = selected();

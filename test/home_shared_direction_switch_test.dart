@@ -19,7 +19,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/first_use_tooltips.dart';
 import 'helpers/load_app_fonts.dart';
-import 'package:niarim/widgets/spaced_segmented_button.dart';
 
 // 共有タブの「受け取ったもの／自分が作成したもの」の切り替え（所有者の判断3）。
 // 2つの名前が元の大きさのまま入る幅では文字、入らない幅ではアイコンだけにし、
@@ -108,7 +107,7 @@ Future<void> _close(WidgetTester tester) async {
 }
 
 Set<bool> _selected(WidgetTester tester) =>
-    tester.widget<SpacedSegmentedButton<bool>>(_switch).selected;
+    tester.widget<SegmentedButton<bool>>(_switch).selected;
 
 /// 切り替えを縮めて描いているか（描いた幅÷本来の幅）。
 double _drawnScale(WidgetTester tester) {
@@ -380,7 +379,7 @@ void main() {
       of: _switch,
       matching: find.ancestor(
         of: find.byIcon(_outgoingIcon),
-        matching: find.byType(FilledButton),
+        matching: find.byType(TextButton),
       ),
     );
     bool focusInside() {
@@ -402,7 +401,7 @@ void main() {
     }
     expect(focusInside(), isTrue, reason: 'Tab never reached the icon');
     // フォーカスを表す色が付く（押せる場所が見える）。
-    final states = tester.widget<FilledButton>(outgoing).statesController!.value;
+    final states = tester.widget<TextButton>(outgoing).statesController!.value;
     expect(states, contains(WidgetState.focused));
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await _settleIo(tester);

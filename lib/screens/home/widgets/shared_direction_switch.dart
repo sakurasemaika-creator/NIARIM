@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
-import '../../../widgets/spaced_segmented_button.dart';
 
 /// 共有タブの「受け取ったもの／自分が作成したもの」の切り替え。
 ///
@@ -67,11 +66,9 @@ class SharedDirectionSwitch extends StatelessWidget {
       painter.dispose();
     }
     final segment = widest + _segmentPadding * 2;
-    // 区画同士の余白（6px）も含める。
     final needed =
         labels.length *
-            (segment > _segmentMinWidth ? segment : _segmentMinWidth) +
-        6 * (labels.length - 1);
+        (segment > _segmentMinWidth ? segment : _segmentMinWidth);
     // 区画の幅の端数の丸めぶんだけ余裕を見る。
     return needed + 1 <= maxWidth;
   }
@@ -131,7 +128,7 @@ class SharedDirectionSwitch extends StatelessWidget {
                 data: TooltipTheme.of(
                   context,
                 ).copyWith(excludeFromSemantics: true),
-                child: SpacedSegmentedButton<bool>(
+                child: SegmentedButton<bool>(
                   key: const Key('sharedDirectionSegmentedControl'),
                   showSelectedIcon: false,
                   multiSelectionEnabled: false,

@@ -68,7 +68,6 @@ import '../../../models/asset_tags.dart';
 import '../../../widgets/asset_tag_label.dart';
 import 'asset_tag_dialog.dart';
 import 'creative_folder_sheets.dart';
-import '../../../widgets/spaced_segmented_button.dart';
 
 enum FilterColorEyedropperTarget { inkPool, outline }
 
@@ -2665,7 +2664,7 @@ class _FilterPanelState extends State<FilterPanel> {
 
         return Column(
           children: [
-            SpacedSegmentedButton<bool>(
+            SegmentedButton<bool>(
               key: const ValueKey('pixel-art-size-mode'),
               segments: [
                 ButtonSegment(
@@ -3063,7 +3062,7 @@ class _FilterPanelState extends State<FilterPanel> {
             Row(
               children: [
                 Expanded(
-                  child: SpacedSegmentedButton<int>(
+                  child: SegmentedButton<int>(
                     key: const ValueKey('tone-curve-channel-selector'),
                     segments: const [
                       ButtonSegment(value: 0, label: Text('RGB')),
@@ -3219,7 +3218,7 @@ class _FilterPanelState extends State<FilterPanel> {
         }
         return Column(
           children: [
-            SpacedSegmentedButton<int>(
+            SegmentedButton<int>(
               key: const ValueKey('levels-channel-selector'),
               segments: const [
                 ButtonSegment(value: 0, label: Text('RGB')),
@@ -3831,7 +3830,7 @@ class _FilterPanelState extends State<FilterPanel> {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: SpacedSegmentedButton<FilterLensMaskTool>(
+                child: SegmentedButton<FilterLensMaskTool>(
                   key: const ValueKey('lens-mask-tool'),
                   segments: [
                     ButtonSegment(
@@ -3947,7 +3946,7 @@ class _FilterPanelState extends State<FilterPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SpacedSegmentedButton<bool>(
+        SegmentedButton<bool>(
           key: const ValueKey('sphere-shading-mode'),
           segments: [
             ButtonSegment(
