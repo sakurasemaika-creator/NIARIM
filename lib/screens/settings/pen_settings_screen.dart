@@ -14,6 +14,7 @@ import '../../widgets/grouped_sheet.dart';
 import '../../widgets/labeled_slider.dart';
 import 'widgets/settings_value_tile.dart';
 import '../../widgets/fit_or_hide_title.dart';
+import '../../widgets/spaced_segmented_button.dart';
 
 /// ペン入力設定。
 /// 筆圧の「無効／サイズ／不透明度／両方」反映モードはブラシ個別設定のため、
@@ -251,19 +252,22 @@ class PenSettingsScreen extends StatelessWidget {
       builder: (context, constraints) {
         // All horizontal segments have the same width. Fit the widest
         // translated label with equal padding on both sides of every segment.
+        // 区画同士の余白（6px）も含めて入るか見る。
         final fits =
-            (widest.ceil() + 2 * horizontalPadding) * labels.length <=
+            (widest.ceil() + 2 * horizontalPadding) * labels.length +
+                6 * (labels.length - 1) <=
             constraints.maxWidth;
-        return SegmentedButton<PenPressureCurve>(
+        return SpacedSegmentedButton<PenPressureCurve>(
           direction: fits ? Axis.horizontal : Axis.vertical,
           showSelectedIcon: !fits,
-          style: SegmentedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(
-              horizontal: horizontalPadding,
-              vertical: 8,
+          style: ButtonStyle(
+            padding: const WidgetStatePropertyAll(
+              EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 8),
             ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(fits ? 24 : 16),
+            shape: WidgetStatePropertyAll(
+              RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(fits ? 24 : 16),
+              ),
             ),
           ),
           segments: [

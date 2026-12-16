@@ -456,6 +456,7 @@ class _OpalGiftActionsState extends State<OpalGiftActions> {
     );
     return Wrap(
       spacing: 4,
+      runSpacing: 6,
       children: [
         ...widget.leading,
         TextButton.icon(

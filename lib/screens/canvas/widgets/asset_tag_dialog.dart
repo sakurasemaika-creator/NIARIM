@@ -71,7 +71,7 @@ Future<void> showAssetTagDialog(
                     const SizedBox(height: 12),
                     Wrap(
                       spacing: 6,
-                      runSpacing: 2,
+                      runSpacing: 6,
                       children: [
                         for (final tag in suggestions)
                           FilterChip(

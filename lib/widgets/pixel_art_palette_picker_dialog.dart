@@ -382,6 +382,8 @@ class _PixelArtPalettePickerDialogState
                     overflowSpacing: 4,
                     children: [
                       Wrap(
+                        spacing: 4,
+                        runSpacing: 4,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           TextButton.icon(
@@ -600,7 +602,7 @@ class _PaletteRow extends StatelessWidget {
                     data: IconButtonThemeData(
                       style: IconButton.styleFrom(foregroundColor: iconColor),
                     ),
-                    child: Wrap(children: actions),
+                    child: Wrap(spacing: 4, runSpacing: 4, children: actions),
                   ),
                 ),
               ],
@@ -621,6 +623,7 @@ class _ColorSwatchRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Wrap(
       spacing: 3,
+      runSpacing: 6,
       children: [
         for (final c in colors.take(12))
           Container(

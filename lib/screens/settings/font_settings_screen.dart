@@ -313,6 +313,8 @@ class _DownloadedFontsTabState extends State<_DownloadedFontsTab>
                               ],
                             ),
                             action: Wrap(
+                              spacing: 4,
+                              runSpacing: 4,
                               alignment: WrapAlignment.end,
                               children: [
                                 // ピクセルモード：ON時は

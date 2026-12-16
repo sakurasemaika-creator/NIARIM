@@ -517,6 +517,7 @@ class _ColorAdjustSheetState extends State<ColorAdjustSheet> {
       child: Wrap(
         alignment: WrapAlignment.end,
         spacing: 8,
+        runSpacing: 8,
         children: [
           TextButton(onPressed: _cancel, child: Text(l10n.commonCancel)),
           FilledButton(

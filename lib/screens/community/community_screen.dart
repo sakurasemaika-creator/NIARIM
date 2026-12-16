@@ -55,6 +55,7 @@ import '../../widgets/empty_state_placeholder.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/menu_surface.dart';
 import '../../widgets/pc_layout.dart';
+import '../../widgets/spaced_segmented_button.dart';
 
 enum _RankingPeriod { allTime, yearly, monthly, weekly, daily }
 
@@ -2629,60 +2630,69 @@ class _CommunityScreenState extends State<CommunityScreen>
                                             constraints: BoxConstraints(
                                               maxWidth: periodMaxWidth,
                                             ),
-                                            child: SegmentedButton<_RankingPeriod>(
-                                              key: const Key(
-                                                'communityRankingPeriodSwitch',
-                                              ),
-                                              showSelectedIcon: false,
-                                              expandedInsets: EdgeInsets.zero,
-                                              style: const ButtonStyle(
-                                                visualDensity:
-                                                    VisualDensity.standard,
-                                                tapTargetSize:
-                                                    MaterialTapTargetSize
-                                                        .padded,
-                                                padding: WidgetStatePropertyAll(
-                                                  EdgeInsets.symmetric(
-                                                    horizontal: 4,
+                                            child:
+                                                SpacedSegmentedButton<
+                                                  _RankingPeriod
+                                                >(
+                                                  key: const Key(
+                                                    'communityRankingPeriodSwitch',
                                                   ),
+                                                  showSelectedIcon: false,
+                                                  expandedInsets:
+                                                      EdgeInsets.zero,
+                                                  style: const ButtonStyle(
+                                                    visualDensity:
+                                                        VisualDensity.standard,
+                                                    tapTargetSize:
+                                                        MaterialTapTargetSize
+                                                            .padded,
+                                                    padding:
+                                                        WidgetStatePropertyAll(
+                                                          EdgeInsets.symmetric(
+                                                            horizontal: 4,
+                                                          ),
+                                                        ),
+                                                  ),
+                                                  segments: [
+                                                    for (final period in const [
+                                                      _RankingPeriod.daily,
+                                                      _RankingPeriod.weekly,
+                                                      _RankingPeriod.monthly,
+                                                      _RankingPeriod.yearly,
+                                                      _RankingPeriod.allTime,
+                                                    ])
+                                                      ButtonSegment(
+                                                        value: period,
+                                                        label: Text(
+                                                          _periodLabel(
+                                                            l10n,
+                                                            period,
+                                                          ),
+                                                          key: Key(
+                                                            'communityRankingPeriod_${period.name}',
+                                                          ),
+                                                          maxLines: 1,
+                                                          softWrap: false,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                        ),
+                                                      ),
+                                                  ],
+                                                  selected: {_period},
+                                                  onSelectionChanged:
+                                                      (selection) {
+                                                        final period =
+                                                            selection.first;
+                                                        if (_period == period) {
+                                                          return;
+                                                        }
+                                                        setState(() {
+                                                          _period = period;
+                                                          _resetPage(1);
+                                                        });
+                                                        _fetchRanking();
+                                                      },
                                                 ),
-                                              ),
-                                              segments: [
-                                                for (final period in const [
-                                                  _RankingPeriod.daily,
-                                                  _RankingPeriod.weekly,
-                                                  _RankingPeriod.monthly,
-                                                  _RankingPeriod.yearly,
-                                                  _RankingPeriod.allTime,
-                                                ])
-                                                  ButtonSegment(
-                                                    value: period,
-                                                    label: Text(
-                                                      _periodLabel(
-                                                        l10n,
-                                                        period,
-                                                      ),
-                                                      key: Key(
-                                                        'communityRankingPeriod_${period.name}',
-                                                      ),
-                                                      maxLines: 1,
-                                                      softWrap: false,
-                                                      overflow:
-                                                          TextOverflow.ellipsis,
-                                                    ),
-                                                  ),
-                                              ],
-                                              selected: {_period},
-                                              onSelectionChanged: (selection) {
-                                                final period = selection.first;
-                                                if (_period == period) return;
-                                                setState(() {
-                                                  _period = period;
-                                                  _resetPage(1);
-                                                });
-                                                _fetchRanking();
-                                              },
-                                            ),
                                           ),
                                           SizedBox(
                                             width: pc ? 8 : 0,
@@ -2692,7 +2702,7 @@ class _CommunityScreenState extends State<CommunityScreen>
                                             constraints: BoxConstraints(
                                               maxWidth: metricMaxWidth,
                                             ),
-                                            child: SegmentedButton<_RankingSort>(
+                                            child: SpacedSegmentedButton<_RankingSort>(
                                               key: const Key(
                                                 'communityRankingMetricSwitch',
                                               ),

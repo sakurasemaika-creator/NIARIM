@@ -454,7 +454,8 @@ class CustomAutomationManagerSheet extends StatelessWidget {
               title: Text(l10n.customAutomationAdd),
               onTap: () => _startNew(context),
               trailing: Wrap(
-                spacing: 0,
+                spacing: 4,
+                runSpacing: 4,
                 children: [
                   IconButton(
                     key: const ValueKey('custom-automation-favorites-only'),

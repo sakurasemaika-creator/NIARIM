@@ -58,6 +58,7 @@ import '../../engine/text_render.dart';
 import '../../engine/undo_manager.dart';
 import '../../engine/custom_automation_executor.dart';
 import '../../engine/filter_lens_mask.dart';
+import '../../widgets/spaced_segmented_button.dart';
 import '../../engine/finger_tool_strokes.dart' show FingerToolStrength;
 import '../../l10n/app_localizations.dart';
 import '../../utils/duplicate_name.dart';
@@ -5010,22 +5011,25 @@ class _CanvasScreenState extends State<CanvasScreen> {
       return widest;
     }
 
-    Widget referenceSource({required bool labelled}) => SegmentedButton<bool>(
-      key: const ValueKey('selection-reference-source'),
-      segments: referenceSegments(labelled: labelled),
-      selected: {settings.selectionReferenceAllVisible},
-      onSelectionChanged: (value) =>
-          settings.setSelectionReferenceAllVisible(value.first),
-      showSelectedIcon: false,
-      // 窓の幅いっぱいに広げ、上下のボタンの格子と左右の端をそろえる
-      // （名前の幅のままだと、右の端がボタンの列と関係ない所で止まった）。
-      expandedInsets: EdgeInsets.zero,
-      style: const ButtonStyle(
-        visualDensity: VisualDensity.compact,
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8)),
-      ),
-    );
+    Widget referenceSource({required bool labelled}) =>
+        SpacedSegmentedButton<bool>(
+          key: const ValueKey('selection-reference-source'),
+          segments: referenceSegments(labelled: labelled),
+          selected: {settings.selectionReferenceAllVisible},
+          onSelectionChanged: (value) =>
+              settings.setSelectionReferenceAllVisible(value.first),
+          showSelectedIcon: false,
+          // 窓の幅いっぱいに広げ、上下のボタンの格子と左右の端をそろえる
+          // （名前の幅のままだと、右の端がボタンの列と関係ない所で止まった）。
+          expandedInsets: EdgeInsets.zero,
+          style: const ButtonStyle(
+            visualDensity: VisualDensity.compact,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            padding: WidgetStatePropertyAll(
+              EdgeInsets.symmetric(horizontal: 8),
+            ),
+          ),
+        );
 
     // Selection controls have no outer panel decoration. Only the individual
     // theme-colored buttons are visible over the canvas.
@@ -6151,6 +6155,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Wrap(
+                  runSpacing: 4,
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: items,
@@ -7120,7 +7125,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: SegmentedButton<TextAlign>(
+                          child: SpacedSegmentedButton<TextAlign>(
                             segments: const [
                               ButtonSegment(
                                 value: TextAlign.left,

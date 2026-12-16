@@ -144,6 +144,7 @@ class _PitchControlState extends State<PitchControl> {
         ),
         Wrap(
           spacing: 8,
+          runSpacing: 4,
           children: [
             TextButton.icon(
               key: const ValueKey('pitchMatchSpeed'),

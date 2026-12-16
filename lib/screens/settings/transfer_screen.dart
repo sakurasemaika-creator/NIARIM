@@ -132,6 +132,7 @@ class _TransferScreenState extends State<TransferScreen> {
       children: [
         Wrap(
           spacing: 8,
+          runSpacing: 6,
           children: [
             TextButton(
               onPressed: _isBusy ? null : selectAll,
@@ -145,6 +146,7 @@ class _TransferScreenState extends State<TransferScreen> {
         ),
         Wrap(
           spacing: 4,
+          runSpacing: 6,
           children: [
             IconButton(
               tooltip: l10n.homeSelectionAllSelect,

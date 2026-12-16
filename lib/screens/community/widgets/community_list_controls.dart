@@ -5,6 +5,7 @@ import '../../../models/community_work.dart';
 import '../../../utils/name_collation.dart';
 import '../../../widgets/checked_menu_item.dart';
 import '../../../widgets/collection_tile_layout.dart';
+import '../../../widgets/spaced_segmented_button.dart';
 
 enum CommunityWorkView { detail, large, medium, small }
 
@@ -107,7 +108,7 @@ class CommunityWorkViewSegment extends StatelessWidget {
     final selected = detail
         ? CommunityWorkView.detail
         : CommunityWorkView.values.firstWhere((v) => v.tileSize == size);
-    return SegmentedButton<CommunityWorkView>(
+    return SpacedSegmentedButton<CommunityWorkView>(
       showSelectedIcon: false,
       style: const ButtonStyle(
         visualDensity: VisualDensity.compact,

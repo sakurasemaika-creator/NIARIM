@@ -1909,6 +1909,8 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
           ],
         ),
         action: Wrap(
+          spacing: 4,
+          runSpacing: 4,
           alignment: WrapAlignment.end,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
@@ -2903,6 +2905,7 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
                     ),
                     Wrap(
                       spacing: 6,
+                      runSpacing: 6,
                       children: AutofillGradientType.values
                           .map(
                             (t) => ChoiceChip(

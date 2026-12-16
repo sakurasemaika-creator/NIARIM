@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../models/layer_mask.dart';
 import 'labeled_slider.dart';
+import 'spaced_segmented_button.dart';
 
 /// Shape choice of a mask, including none.
 enum _MaskChoice { none, rectangle, ellipse }
@@ -55,7 +56,7 @@ class LayerMaskEditor extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        SegmentedButton<_MaskChoice>(
+        SpacedSegmentedButton<_MaskChoice>(
           segments: [
             ButtonSegment(
               value: _MaskChoice.none,

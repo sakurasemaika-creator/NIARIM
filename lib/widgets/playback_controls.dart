@@ -177,7 +177,12 @@ class PlaybackTransportBar extends StatelessWidget {
     if (currentTime == null && totalTime == null) {
       // A narrow dialog wraps the buttons onto a second row instead of
       // shrinking them.
-      return Wrap(alignment: WrapAlignment.center, children: buttons);
+      return Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 4,
+        runSpacing: 4,
+        children: buttons,
+      );
     }
     Widget time(Widget? child, Alignment alignment) => Flexible(
       flex: 1,

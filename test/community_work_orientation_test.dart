@@ -24,6 +24,7 @@ import 'package:niarim/services/premium_service.dart';
 import 'package:niarim/services/settings_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:niarim/widgets/spaced_segmented_button.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -70,7 +71,7 @@ void main() {
 
     final sideSwitch = find.byKey(const Key('communityWorkOrientationSwitch'));
     Set<CommunityOrientation> selected() => tester
-        .widget<SegmentedButton<CommunityOrientation>>(sideSwitch)
+        .widget<SpacedSegmentedButton<CommunityOrientation>>(sideSwitch)
         .selected;
     await tester.ensureVisible(sideSwitch);
     expect(find.text(l10n.communityOrientationTitle), findsOneWidget);

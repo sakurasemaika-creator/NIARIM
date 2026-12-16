@@ -192,7 +192,7 @@ class LabeledSlider extends StatelessWidget {
             child: ActionBesideOrBelow(
               minTextFraction: 0,
               gap: 8,
-              spacing: 2,
+              spacing: 4,
               text: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -365,7 +365,7 @@ class LabeledRangeSlider extends StatelessWidget {
             child: ActionBesideOrBelow(
               minTextFraction: 0,
               gap: 8,
-              spacing: 2,
+              spacing: 4,
               text: Text(
                 label,
                 style: const TextStyle(fontSize: 13, height: 1.35),
@@ -388,6 +388,7 @@ class LabeledRangeSlider extends StatelessWidget {
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
               spacing: 8,
+              runSpacing: 6,
               children: [
                 _side(
                   context,

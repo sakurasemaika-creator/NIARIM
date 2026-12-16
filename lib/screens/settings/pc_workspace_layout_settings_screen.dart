@@ -259,6 +259,7 @@ class _PcWorkspaceLayoutSettingsScreenState
                     children: [
                       Wrap(
                         spacing: 8,
+                        runSpacing: 6,
                         children: [
                           for (final action in resetActions)
                             labelledReset(action),
@@ -267,6 +268,7 @@ class _PcWorkspaceLayoutSettingsScreenState
                       Wrap(
                         alignment: WrapAlignment.end,
                         spacing: 4,
+                        runSpacing: 6,
                         children: [
                           for (final action in resetActions)
                             IconButton(
@@ -286,6 +288,7 @@ class _PcWorkspaceLayoutSettingsScreenState
                 : Wrap(
                     alignment: WrapAlignment.end,
                     spacing: 8,
+                    runSpacing: 6,
                     children: [
                       for (final action in resetActions) labelledReset(action),
                     ],

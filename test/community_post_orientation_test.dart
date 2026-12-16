@@ -21,6 +21,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/community_post_exported_video.dart';
+import 'package:niarim/widgets/spaced_segmented_button.dart';
 
 class _Account implements GoogleSignInAccount {
   @override
@@ -105,8 +106,8 @@ void main() {
   final l10n = lookupAppLocalizations(const Locale('ja'));
 
   final sideSwitch = find.byKey(const Key('communityPostOrientationSwitch'));
-  SegmentedButton<CommunityOrientation> side(WidgetTester tester) =>
-      tester.widget<SegmentedButton<CommunityOrientation>>(sideSwitch);
+  SpacedSegmentedButton<CommunityOrientation> side(WidgetTester tester) =>
+      tester.widget<SpacedSegmentedButton<CommunityOrientation>>(sideSwitch);
   String note(WidgetTester tester) => tester
       .widget<Text>(find.byKey(const Key('communityPostOrientationNote')))
       .data!;

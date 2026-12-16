@@ -249,7 +249,7 @@ class PresetStrokeRow extends StatelessWidget {
                               compactStyle,
                             ),
                             gap: 8,
-                            spacing: 2,
+                            spacing: 4,
                           ),
                         const SizedBox(height: 2),
                         preview,

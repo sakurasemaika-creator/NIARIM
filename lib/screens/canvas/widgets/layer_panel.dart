@@ -678,6 +678,7 @@ class _LayerPanelState extends State<LayerPanel> {
           color: Theme.of(context).colorScheme.surfaceContainerHighest,
           child: Wrap(
             spacing: 4,
+            runSpacing: 4,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               TextButton(
@@ -3456,6 +3457,8 @@ class _LayerPanelState extends State<LayerPanel> {
                   widthFactor: 1,
                   child: Wrap(
                     alignment: WrapAlignment.end,
+                    spacing: 4,
+                    runSpacing: 4,
                     children: [
                       TextButton(
                         onPressed: () {

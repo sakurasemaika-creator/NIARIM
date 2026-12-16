@@ -1458,6 +1458,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
+          runSpacing: 6,
           children: [
             TextButton.icon(
               onPressed: () => reportCommunityContent(context, workId: work.id),

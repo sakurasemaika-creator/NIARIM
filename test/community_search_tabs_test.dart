@@ -11,6 +11,7 @@ import 'package:niarim/services/community_preview_service.dart';
 import 'package:niarim/services/community_service.dart';
 import 'package:niarim/services/settings_service.dart';
 import 'package:niarim/services/google_auth_service.dart';
+import 'package:niarim/widgets/spaced_segmented_button.dart';
 
 void main() {
   Widget app({String? initialTag, Locale locale = const Locale('ja')}) {
@@ -100,7 +101,7 @@ void main() {
       findsOneWidget,
       reason: 'Tag mode is selectable immediately beside Search',
     );
-    expect(find.byType(SegmentedButton<bool>), findsNothing);
+    expect(find.byType(SpacedSegmentedButton<bool>), findsNothing);
 
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.controller?.text, '手描き');
@@ -121,7 +122,7 @@ void main() {
     await tester.tap(toggle);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('communitySearchModePill')), findsOneWidget);
-    expect(find.byType(SegmentedButton<bool>), findsNothing);
+    expect(find.byType(SpacedSegmentedButton<bool>), findsNothing);
     expect(
       tester.widget<TextField>(find.byType(TextField)).controller?.text,
       '',
@@ -389,7 +390,7 @@ void main() {
       await selectSearch(tester);
       expect(find.byKey(const Key('communitySearchButton')), findsOneWidget);
       await tester.pumpAndSettle();
-      expect(find.byType(SegmentedButton<bool>), findsNothing);
+      expect(find.byType(SpacedSegmentedButton<bool>), findsNothing);
       expect(
         find.byKey(const Key('communitySearchModeToggle')),
         findsOneWidget,

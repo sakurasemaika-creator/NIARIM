@@ -35,6 +35,7 @@ import '../../../widgets/typing_dialog_inset.dart';
 import '../../../widgets/menu_surface.dart';
 import '../../../widgets/responsive.dart';
 import '../../../widgets/text_font_picker.dart';
+import '../../../widgets/spaced_segmented_button.dart';
 
 enum _Section { text, transform, duration, crop, region, mask, video }
 
@@ -975,7 +976,7 @@ class _TimelineMaterialEditPanelState extends State<TimelineMaterialEditPanel> {
               Text(l10n.canvasTextAlign, style: const TextStyle(fontSize: 12)),
               const SizedBox(width: 8),
               Expanded(
-                child: SegmentedButton<TextAlign>(
+                child: SpacedSegmentedButton<TextAlign>(
                   segments: const [
                     ButtonSegment(
                       value: TextAlign.left,

@@ -95,8 +95,8 @@ class PanelHeaderRow extends StatelessWidget {
             ? ActionBesideOrBelow(
                 text: title,
                 action: trailing,
-                gap: 0,
-                spacing: 0,
+                gap: 4,
+                spacing: 4,
                 minTextFraction: 0,
                 actionAboveAtEnd: true,
               )

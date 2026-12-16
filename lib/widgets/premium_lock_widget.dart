@@ -451,6 +451,7 @@ class _PremiumBannerDialog extends StatelessWidget {
                       textAlign: TextAlign.center,
                     ),
                   ),
+                  const SizedBox(height: 8),
                   OutlinedButton.icon(
                     icon: const Icon(Icons.diamond_outlined),
                     onPressed: () => onChoose('rewards'),
@@ -474,6 +475,7 @@ class _PremiumBannerDialog extends StatelessWidget {
                       ],
                     ),
                   ),
+                  const SizedBox(height: 8),
                   TextButton(
                     onPressed: () =>
                         onChoose(continueLabel == null ? 'close' : 'continue'),

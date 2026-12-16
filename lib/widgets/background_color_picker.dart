@@ -54,6 +54,7 @@ class BackgroundColorSwatchPicker extends StatelessWidget {
     final other = !kProjectBackgroundColorChoices.contains(selectedColor);
     return Wrap(
       spacing: 12,
+      runSpacing: 6,
       children: [
         for (final color in kProjectBackgroundColorChoices)
           _Swatch(

@@ -1442,6 +1442,7 @@ class _ThemeSampleScreen extends StatelessWidget {
             // The counts move to a second line rather than being cut.
             Wrap(
               spacing: 9,
+              runSpacing: 6,
               children: [
                 for (final (icon, count) in [
                   (Icons.play_arrow, '16,998'),
@@ -2384,6 +2385,7 @@ class _ThemeSampleScreen extends StatelessWidget {
       const SizedBox(height: 8),
       Wrap(
         spacing: 8,
+        runSpacing: 6,
         children: [
           for (final n in [8, 12, 24])
             ChoiceChip(
@@ -2396,6 +2398,8 @@ class _ThemeSampleScreen extends StatelessWidget {
       const SizedBox(height: 24),
       // The button moves under the label when both do not fit on a line.
       Wrap(
+        spacing: 8,
+        runSpacing: 4,
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../config/font_fallback.dart';
 import '../../../models/export_preset.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../widgets/spaced_segmented_button.dart';
 
 /// Keep the three choices inline only when their full scaled labels fit.
 class ExportPresetSelector extends StatelessWidget {
@@ -60,7 +61,7 @@ class ExportPresetSelector extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth >= requiredWidth) {
-          return SegmentedButton<ExportPreset>(
+          return SpacedSegmentedButton<ExportPreset>(
             key: const Key('exportPresetSegments'),
             style: const ButtonStyle(
               minimumSize: WidgetStatePropertyAll(Size(48, 48)),

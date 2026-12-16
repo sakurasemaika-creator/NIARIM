@@ -209,6 +209,7 @@ class _OnionSkinPanelState extends State<OnionSkinPanel> {
                       const SizedBox(height: 4),
                       Wrap(
                         spacing: 4,
+                        runSpacing: 6,
                         children: OnionSkinSettings.frameIntervalOptions
                             .map(
                               (interval) => ChoiceChip(

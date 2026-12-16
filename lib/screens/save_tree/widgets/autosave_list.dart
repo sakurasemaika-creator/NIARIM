@@ -36,6 +36,7 @@ class SaveSourcePicker extends StatelessWidget {
         // （上にそろえると、メニューだけ4px上に浮いた）。
         crossAxisAlignment: WrapCrossAlignment.center,
         spacing: 8,
+        runSpacing: 6,
         children: [
           ChoiceChip(
             label: Text(l10n.saveDataManualTab),

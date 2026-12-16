@@ -118,6 +118,8 @@ class PcCommandBar extends StatelessWidget {
               return Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                 child: Wrap(
+                  spacing: 4,
+                  runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [...leading, ...trailing],
                 ),
@@ -223,7 +225,8 @@ class PcToolButton extends StatelessWidget {
       ),
     );
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 1),
+      // 隣のボタンと選択背景同士が接しないよう左右に余白を置く。
+      padding: const EdgeInsets.symmetric(horizontal: 3),
       child: longPressTooltip
           ? button
           : Tooltip(

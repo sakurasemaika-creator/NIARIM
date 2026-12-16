@@ -18,6 +18,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/load_app_fonts.dart';
+import 'package:niarim/widgets/spaced_segmented_button.dart';
 
 /// The number on each ranked work is the server's place within its side of
 /// the plaza (ties share the better place), the place the ranking missions
@@ -166,7 +167,7 @@ void main() {
     // segment is coloured. Periods run shortest first, and the initial
     // selection is still all-time bookmarks.
     expect(find.byIcon(Icons.check), findsNothing);
-    final periodSwitch = tester.widget<SegmentedButton>(
+    final periodSwitch = tester.widget<SpacedSegmentedButton>(
       find.byKey(const Key('communityRankingPeriodSwitch')),
     );
     expect(periodSwitch.showSelectedIcon, isFalse);
@@ -178,7 +179,7 @@ void main() {
       '_RankingPeriod.allTime',
     ]);
     expect(periodSwitch.selected.single.toString(), '_RankingPeriod.allTime');
-    final metricSwitch = tester.widget<SegmentedButton>(
+    final metricSwitch = tester.widget<SpacedSegmentedButton>(
       find.byKey(const Key('communityRankingMetricSwitch')),
     );
     expect(metricSwitch.showSelectedIcon, isFalse);

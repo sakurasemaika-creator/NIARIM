@@ -278,6 +278,8 @@ class _StampPanelState extends State<StampPanel> {
                           stamp: stamp,
                           selected: isSelected,
                           trailing: Wrap(
+                            spacing: 4,
+                            runSpacing: 4,
                             // 狭い幅で操作が名前の下へ回ったときも、操作が
                             // 行の幅に収まるよう折り返す（Row だと右へ
                             // はみ出す。ドック幅 120 で 26px）。

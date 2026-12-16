@@ -298,6 +298,7 @@ class _ProjectTrashDialogState extends State<ProjectTrashDialog> {
             onPressed: _working ? null : _apply,
             child: Wrap(
               spacing: 8,
+              runSpacing: 6,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 if (_working)

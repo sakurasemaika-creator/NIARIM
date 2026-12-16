@@ -474,6 +474,7 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
       Wrap(
         alignment: WrapAlignment.spaceBetween,
         spacing: 8,
+        runSpacing: 6,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           sectionLabel(l10n.newProjectSizeLabel),

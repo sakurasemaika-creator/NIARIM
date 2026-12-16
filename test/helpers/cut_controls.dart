@@ -20,6 +20,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:niarim/widgets/spaced_segmented_button.dart';
 
 /// The controls on the current screen that a clipping box cuts part of, as
 /// "what — where — cut by what" lines (empty when nothing is cut).
@@ -30,7 +31,7 @@ List<String> cutControls(WidgetTester tester, {double tolerance = 0.5}) {
         widget is RawChip ||
         widget is ButtonStyleButton ||
         widget is FloatingActionButton ||
-        widget is SegmentedButton,
+        widget is SpacedSegmentedButton,
   );
   for (final element in controls.evaluate()) {
     final route = ModalRoute.of(element);

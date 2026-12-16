@@ -3014,6 +3014,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(6, 4, 6, 2),
           child: Wrap(
+            spacing: 4,
+            runSpacing: 4,
             children: [
               for (final (type, icon, _) in groups)
                 PcToolButton(
@@ -15671,6 +15673,7 @@ class _ClipDetailSheetState extends State<_ClipDetailSheet> {
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Wrap(
               spacing: 4,
+              runSpacing: 4,
               children: [
                 TextButton.icon(
                   key: const ValueKey('timelineClipSheetDuplicate'),
