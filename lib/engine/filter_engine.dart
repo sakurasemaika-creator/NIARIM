@@ -750,11 +750,12 @@ final Map<String, (Uint8List, int, int)?> _scatterSpriteCache = {};
 
 /// Match pixels to a target luminance while retaining their RGB chroma
 /// direction as far as the sRGB gamut allows. [targetLuminance] is the
-/// grey value (0 to 255) whose Rec.709 relative luminance every pixel is
+/// grey value (0 to 255) whose Rec.601 luma
+/// (0.299R + 0.587G + 0.114B, on the sRGB-encoded channels — the
+/// brightness a colour has when turned black and white) every pixel is
 /// aligned to; [saturation] (-100 to 100) scales the chroma vector before
 /// gamut compression, so the aligned luminance is kept either way.
-/// Calculations run in linear-light RGB. Alpha and transparent pixels are
-/// unchanged.
+/// Alpha and transparent pixels are unchanged.
 Uint8List applyValueFilter(
   Uint8List premultipliedRgba, {
   required double targetLuminance,
@@ -763,58 +764,44 @@ Uint8List applyValueFilter(
 }) {
   final mix = (amount / 100).clamp(0.0, 1.0).toDouble();
   if (mix <= 0) return Uint8List.fromList(premultipliedRgba);
-  final targetY = _valueSrgbToLinear(
-    targetLuminance.round().clamp(0, 255).toInt(),
-  );
+  final targetY = targetLuminance.round().clamp(0, 255).toDouble();
   final chromaFactor = 1 + saturation.clamp(-100, 100) / 100;
 
   return onStraightColour(premultipliedRgba, (straight) {
     final out = Uint8List.fromList(straight);
     for (var i = 0; i + 3 < straight.length; i += 4) {
       if (straight[i + 3] == 0) continue;
-      final r = _valueSrgbToLinear(straight[i]);
-      final g = _valueSrgbToLinear(straight[i + 1]);
-      final b = _valueSrgbToLinear(straight[i + 2]);
-      final y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      final r = straight[i].toDouble();
+      final g = straight[i + 1].toDouble();
+      final b = straight[i + 2].toDouble();
+      final y = 0.299 * r + 0.587 * g + 0.114 * b;
       final dr = (r - y) * chromaFactor;
       final dg = (g - y) * chromaFactor;
       final db = (b - y) * chromaFactor;
 
       // Retain the chroma vector's direction. Compress chroma only when
-      // required to fit the requested luminance inside linear sRGB.
+      // required to fit the requested luminance inside sRGB. Because the
+      // Rec.601 weights sum to 1, the mapped colour keeps luma targetY.
       var chromaScale = 1.0;
       for (final delta in [dr, dg, db]) {
         if (delta > 1e-12) {
-          chromaScale = math.min(chromaScale, (1 - targetY) / delta).toDouble();
+          chromaScale = math.min(chromaScale, (255 - targetY) / delta);
         } else if (delta < -1e-12) {
-          chromaScale = math.min(chromaScale, targetY / -delta).toDouble();
+          chromaScale = math.min(chromaScale, targetY / -delta);
         }
       }
       chromaScale = chromaScale.clamp(0.0, 1.0).toDouble();
-      final mappedR = (targetY + dr * chromaScale).clamp(0.0, 1.0).toDouble();
-      final mappedG = (targetY + dg * chromaScale).clamp(0.0, 1.0).toDouble();
-      final mappedB = (targetY + db * chromaScale).clamp(0.0, 1.0).toDouble();
-      out[i] = _valueLinearToSrgb(r + (mappedR - r) * mix);
-      out[i + 1] = _valueLinearToSrgb(g + (mappedG - g) * mix);
-      out[i + 2] = _valueLinearToSrgb(b + (mappedB - b) * mix);
+      int channel(double original, double delta) =>
+          (original + (targetY + delta * chromaScale - original) * mix)
+              .round()
+              .clamp(0, 255)
+              .toInt();
+      out[i] = channel(r, dr);
+      out[i + 1] = channel(g, dg);
+      out[i + 2] = channel(b, db);
     }
     return out;
   });
-}
-
-double _valueSrgbToLinear(int channel) {
-  final value = channel / 255.0;
-  return value <= 0.04045
-      ? value / 12.92
-      : math.pow((value + 0.055) / 1.055, 2.4).toDouble();
-}
-
-int _valueLinearToSrgb(double channel) {
-  final value = channel.clamp(0.0, 1.0);
-  final encoded = value <= 0.0031308
-      ? 12.92 * value
-      : 1.055 * math.pow(value, 1 / 2.4) - 0.055;
-  return (encoded * 255).round().clamp(0, 255).toInt();
 }
 
 class FilterEngine {

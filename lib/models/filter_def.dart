@@ -1110,24 +1110,15 @@ class FilterDef {
   }
 }
 
-/// 旧保存値の基準色（ARGB）から、その色と同じ輝度のグレー値（0〜255）を
-/// 求める。基準色が無い・読めない保存では中間の128。
+/// 旧保存値の基準色（ARGB）から、その色と同じ輝度（Rec.601、白黒にした
+/// ときの明るさ）のグレー値（0〜255）を求める。基準色が無い・読めない
+/// 保存では中間の128。
 double _legacyValueFilterLuminance(Object? color) {
   if (color is! num || !color.isFinite) return 128;
   final argb = color.toInt();
-  double linear(int channel) {
-    final c = channel / 255.0;
-    return c <= 0.04045
-        ? c / 12.92
-        : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
-  }
-
   final y =
-      0.2126 * linear((argb >> 16) & 0xFF) +
-      0.7152 * linear((argb >> 8) & 0xFF) +
-      0.0722 * linear(argb & 0xFF);
-  final encoded = y <= 0.0031308
-      ? 12.92 * y
-      : 1.055 * math.pow(y, 1 / 2.4) - 0.055;
-  return (encoded * 255).clamp(0, 255).toDouble();
+      0.299 * ((argb >> 16) & 0xFF) +
+      0.587 * ((argb >> 8) & 0xFF) +
+      0.114 * (argb & 0xFF);
+  return y.clamp(0, 255).toDouble();
 }

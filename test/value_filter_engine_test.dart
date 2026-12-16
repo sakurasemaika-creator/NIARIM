@@ -5,25 +5,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/engine/filter_engine.dart';
 import 'package:niarim/models/filter_def.dart';
 
-double _linear(int value) {
-  final c = value / 255.0;
-  return c <= 0.04045
-      ? c / 12.92
-      : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
-}
-
 double _luminance(Uint8List rgba, int offset) {
   final alpha = rgba[offset + 3];
   if (alpha == 0) return 0;
   int straight(int channel) =>
       (channel * 255 / alpha).round().clamp(0, 255).toInt();
-  return 0.2126 * _linear(straight(rgba[offset])) +
-      0.7152 * _linear(straight(rgba[offset + 1])) +
-      0.0722 * _linear(straight(rgba[offset + 2]));
+  // Rec.601 luma on the sRGB-encoded channels: the brightness the colour
+  // has when turned black and white.
+  return 0.299 * straight(rgba[offset]) +
+      0.587 * straight(rgba[offset + 1]) +
+      0.114 * straight(rgba[offset + 2]);
 }
 
 void main() {
-  test('Value Filter matches target relative luminance and keeps alpha', () {
+  test('Value Filter matches target Rec.601 luminance and keeps alpha', () {
     const target = 176.0;
     final input = Uint8List.fromList([
       255,
@@ -48,10 +43,10 @@ void main() {
       targetLuminance: target,
       amount: 100,
     );
-    final targetY = _linear(0xB0);
+    const targetY = 176.0;
 
     for (var i = 0; i < 3; i++) {
-      expect(_luminance(result, i * 4), closeTo(targetY, 0.012));
+      expect(_luminance(result, i * 4), closeTo(targetY, 1.5));
       expect(result[i * 4 + 3], input[i * 4 + 3]);
     }
     expect(result[12], 0);
@@ -78,12 +73,12 @@ void main() {
     final before = [
       for (var i = 0; i < colours.length; i++) _luminance(input, i * 4),
     ];
-    // Scattered before: brightest is more than four times the darkest.
-    expect(before.reduce(math.max) / before.reduce(math.min), greaterThan(4));
+    // Scattered before: brightest is more than twice the darkest.
+    expect(before.reduce(math.max) / before.reduce(math.min), greaterThan(2));
     final result = applyValueFilter(input, targetLuminance: 128, amount: 100);
-    final targetY = _linear(0x80);
+    const targetY = 128.0;
     for (var i = 0; i < colours.length; i++) {
-      expect(_luminance(result, i * 4), closeTo(targetY, 0.012));
+      expect(_luminance(result, i * 4), closeTo(targetY, 1.5));
     }
   });
 
@@ -99,7 +94,7 @@ void main() {
       for (var i = 0; i < 2; i++) {
         expect(
           _luminance(result, i * 4),
-          closeTo(_linear(240), 0.012),
+          closeTo(240, 1.5),
           reason: 'saturation $saturation',
         );
       }
@@ -108,6 +103,24 @@ void main() {
         expect(result.sublist(0, 3), [240, 240, 240]);
         expect(result.sublist(4, 7), [240, 240, 240]);
       }
+    }
+  });
+
+  test('colours already aligned by Rec.601 keep their colour', () {
+    // Red/blue/yellow whose Rec.601 luma is already about 134, like the
+    // value-aligned cone in the reference figure: aligning to 134 must
+    // leave them almost unchanged.
+    const colours = [
+      [255, 90, 60],
+      [90, 120, 255],
+      [180, 140, 20],
+    ];
+    final input = Uint8List.fromList([
+      for (final c in colours) ...[...c, 255],
+    ]);
+    final result = applyValueFilter(input, targetLuminance: 134, amount: 100);
+    for (var i = 0; i < input.length; i++) {
+      expect((result[i] - input[i]).abs(), lessThanOrEqualTo(24));
     }
   });
 
