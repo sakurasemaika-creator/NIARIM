@@ -58,16 +58,16 @@ void main() {
     expect(pixel(96, 15), pixel(82, 15));
   });
 
-  test('the Value Filter sample follows its target brightness and amount', () {
+  test('the Value Filter sample follows its target luminance and amount', () {
     final value = filters.singleWhere((f) => f.kind == FilterKind.value);
     final warm = filterSamplePixels(
-      value.copyWith(valueFilterValue: 220, strength: 100),
+      value.copyWith(valueFilterLuminance: 220, strength: 100),
     );
     final cool = filterSamplePixels(
-      value.copyWith(valueFilterValue: 90, strength: 100),
+      value.copyWith(valueFilterLuminance: 90, strength: 100),
     );
     final unchanged = filterSamplePixels(
-      value.copyWith(valueFilterValue: 220, strength: 0),
+      value.copyWith(valueFilterLuminance: 220, strength: 0),
     );
 
     expect(differing(warm, cool), greaterThan(0));

@@ -3484,13 +3484,13 @@ class _FilterPanelState extends State<FilterPanel> {
         return Column(
           children: [
             _paramSlider(
-              l10n.filterValueTargetBrightness,
-              current.valueFilterValue,
+              l10n.filterValueTargetLuminance,
+              current.valueFilterLuminance,
               0,
               255,
               (value) => service.updateFilterParams(
                 current.id,
-                valueFilterValue: value,
+                valueFilterLuminance: value,
               ),
             ),
             _paramSlider(

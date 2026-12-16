@@ -219,9 +219,9 @@ class FilterDef {
   /// バリューを足す前の保存には無く、既定の0で従来と同じ絵になる。
   final double caValue;
 
-  /// バリューフィルターの基準明度（0〜255。HSB/HSVのB/Vで、
-  /// 絵全体の明度をこの値に揃える）。
-  final double valueFilterValue;
+  /// バリューフィルターの基準輝度（0〜255。白黒にしたときの明るさで、
+  /// 絵全体の輝度をこの値に揃える）。
+  final double valueFilterLuminance;
 
   /// バリューフィルターの彩度（-100〜100。0が元の色味のまま）。
   final double valueFilterSaturation;
@@ -394,7 +394,7 @@ class FilterDef {
     this.caBrightness = 0,
     this.caContrast = 0,
     this.caValue = 0,
-    this.valueFilterValue = 220,
+    this.valueFilterLuminance = 128,
     this.valueFilterSaturation = 0,
     this.thresholdValue = 128,
     this.lensCenterOffsetX = 0,
@@ -548,7 +548,7 @@ class FilterDef {
     double? caBrightness,
     double? caContrast,
     double? caValue,
-    double? valueFilterValue,
+    double? valueFilterLuminance,
     double? valueFilterSaturation,
     double? thresholdValue,
     double? lensCenterOffsetX,
@@ -661,7 +661,7 @@ class FilterDef {
       caBrightness: caBrightness ?? this.caBrightness,
       caContrast: caContrast ?? this.caContrast,
       caValue: caValue ?? this.caValue,
-      valueFilterValue: valueFilterValue ?? this.valueFilterValue,
+      valueFilterLuminance: valueFilterLuminance ?? this.valueFilterLuminance,
       valueFilterSaturation:
           valueFilterSaturation ?? this.valueFilterSaturation,
       thresholdValue: thresholdValue ?? this.thresholdValue,
@@ -792,7 +792,7 @@ class FilterDef {
     'caBrightness': caBrightness,
     'caContrast': caContrast,
     'caValue': caValue,
-    'valueFilterValue': valueFilterValue,
+    'valueFilterLuminance': valueFilterLuminance,
     'valueFilterSaturation': valueFilterSaturation,
     'thresholdValue': thresholdValue,
     'lensCenterOffsetX': lensCenterOffsetX,
@@ -983,14 +983,15 @@ class FilterDef {
       caBrightness: d('caBrightness', 0),
       caContrast: d('caContrast', 0),
       caValue: d('caValue', 0),
-      // 基準色・基準輝度で保存されていた頃の設定は、その明るさを
-      // 基準明度として引き継ぐ。
-      valueFilterValue: d(
-        'valueFilterValue',
-        d(
-          'valueFilterLuminance',
-          _legacyValueFilterValue(j['valueFilterColor']),
-        ),
+      // 基準色で保存されていた頃の設定は、その色の輝度へ移行する
+      // （基準色は明るさしか使われていなかったため絵は変わらない）。
+      valueFilterLuminance: d(
+        'valueFilterLuminance',
+        // 明度（V）固定方式で保存された設定は、初期値220が基準輝度128に
+        // 対応するよう換算して移行する。
+        j['valueFilterValue'] is num
+            ? (j['valueFilterValue'] as num).toDouble() * 128 / 220
+            : _legacyValueFilterLuminance(j['valueFilterColor']),
       ).clamp(0, 255).toDouble(),
       valueFilterSaturation: d(
         'valueFilterSaturation',
@@ -1109,12 +1110,24 @@ class FilterDef {
   }
 }
 
-/// 旧保存値の基準色（ARGB）から、その色の明度（HSB/HSVのB/V、
-/// RGBの最大値）を求める。基準色が無い・読めない保存では220。
-double _legacyValueFilterValue(Object? color) {
-  if (color is! num || !color.isFinite) return 220;
+/// 旧保存値の基準色（ARGB）から、その色と同じ輝度のグレー値（0〜255）を
+/// 求める。基準色が無い・読めない保存では中間の128。
+double _legacyValueFilterLuminance(Object? color) {
+  if (color is! num || !color.isFinite) return 128;
   final argb = color.toInt();
-  return math
-      .max(math.max((argb >> 16) & 0xFF, (argb >> 8) & 0xFF), argb & 0xFF)
-      .toDouble();
+  double linear(int channel) {
+    final c = channel / 255.0;
+    return c <= 0.04045
+        ? c / 12.92
+        : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
+  }
+
+  final y =
+      0.2126 * linear((argb >> 16) & 0xFF) +
+      0.7152 * linear((argb >> 8) & 0xFF) +
+      0.0722 * linear(argb & 0xFF);
+  final encoded = y <= 0.0031308
+      ? 12.92 * y
+      : 1.055 * math.pow(y, 1 / 2.4) - 0.055;
+  return (encoded * 255).clamp(0, 255).toDouble();
 }

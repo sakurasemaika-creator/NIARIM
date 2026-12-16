@@ -294,7 +294,7 @@ Uint8List applyDrawFilterForFrameInIsolate(
     ),
     FilterKind.value => applyValueFilter(
       data,
-      targetValue: filter.valueFilterValue,
+      targetLuminance: filter.valueFilterLuminance,
       amount: filter.strength,
       saturation: filter.valueFilterSaturation,
     ),
@@ -748,78 +748,73 @@ final Map<String, (Uint8List, int, int)?> _scatterSpriteCache = {};
   return decoded;
 }
 
-/// Align every pixel to a target HSB/HSV brightness (B/V), keeping hue
-/// and saturation — the way continental-style painting fixes B in the
-/// colour picker and builds colours from hue and saturation alone.
-/// [targetValue] is the brightness (0 to 255, the largest RGB channel)
-/// every pixel is aligned to; [saturation] (-100 to 100) scales the HSV
-/// saturation, so red and blue stay vivid instead of washing out the way
-/// they do when luminance is aligned. [amount] interpolates both the
-/// brightness and the saturation change. Alpha and transparent pixels
-/// are unchanged.
+/// Match pixels to a target luminance while retaining their RGB chroma
+/// direction as far as the sRGB gamut allows. [targetLuminance] is the
+/// grey value (0 to 255) whose Rec.709 relative luminance every pixel is
+/// aligned to; [saturation] (-100 to 100) scales the chroma vector before
+/// gamut compression, so the aligned luminance is kept either way.
+/// Calculations run in linear-light RGB. Alpha and transparent pixels are
+/// unchanged.
 Uint8List applyValueFilter(
   Uint8List premultipliedRgba, {
-  required double targetValue,
+  required double targetLuminance,
   double amount = 100,
   double saturation = 0,
 }) {
   final mix = (amount / 100).clamp(0.0, 1.0).toDouble();
   if (mix <= 0) return Uint8List.fromList(premultipliedRgba);
-  final target = targetValue.clamp(0, 255).toDouble();
-  final saturationFactor = 1 + saturation.clamp(-100, 100) / 100;
+  final targetY = _valueSrgbToLinear(
+    targetLuminance.round().clamp(0, 255).toInt(),
+  );
+  final chromaFactor = 1 + saturation.clamp(-100, 100) / 100;
 
   return onStraightColour(premultipliedRgba, (straight) {
     final out = Uint8List.fromList(straight);
     for (var i = 0; i + 3 < straight.length; i += 4) {
       if (straight[i + 3] == 0) continue;
-      final r = straight[i].toDouble();
-      final g = straight[i + 1].toDouble();
-      final b = straight[i + 2].toDouble();
-      final maxChannel = math.max(r, math.max(g, b));
-      final minChannel = math.min(r, math.min(g, b));
-      final chroma = maxChannel - minChannel;
-      final hsvSaturation = maxChannel <= 0 ? 0.0 : chroma / maxChannel;
-      final newValue = maxChannel + (target - maxChannel) * mix;
-      final adjustedSaturation = (hsvSaturation * saturationFactor).clamp(
-        0.0,
-        1.0,
-      );
-      final newSaturation =
-          hsvSaturation + (adjustedSaturation - hsvSaturation) * mix;
-      final newChroma = newValue * newSaturation;
-      final base = newValue - newChroma;
-      double mappedR;
-      double mappedG;
-      double mappedB;
-      if (chroma <= 0) {
-        mappedR = mappedG = mappedB = newValue;
-      } else {
-        // Hue sector from the original colour; the channel that was the
-        // maximum becomes exactly newValue, the minimum becomes base.
-        final huePrime = switch (maxChannel) {
-          _ when maxChannel == r => ((g - b) / chroma) % 6,
-          _ when maxChannel == g => (b - r) / chroma + 2,
-          _ => (r - g) / chroma + 4,
-        };
-        final x = newChroma * (1 - (huePrime % 2 - 1).abs());
-        final (rr, gg, bb) = switch (huePrime.floor()) {
-          0 => (newChroma, x, 0.0),
-          1 => (x, newChroma, 0.0),
-          2 => (0.0, newChroma, x),
-          3 => (0.0, x, newChroma),
-          4 => (x, 0.0, newChroma),
-          _ => (newChroma, 0.0, x),
-        };
-        mappedR = rr + base;
-        mappedG = gg + base;
-        mappedB = bb + base;
+      final r = _valueSrgbToLinear(straight[i]);
+      final g = _valueSrgbToLinear(straight[i + 1]);
+      final b = _valueSrgbToLinear(straight[i + 2]);
+      final y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      final dr = (r - y) * chromaFactor;
+      final dg = (g - y) * chromaFactor;
+      final db = (b - y) * chromaFactor;
+
+      // Retain the chroma vector's direction. Compress chroma only when
+      // required to fit the requested luminance inside linear sRGB.
+      var chromaScale = 1.0;
+      for (final delta in [dr, dg, db]) {
+        if (delta > 1e-12) {
+          chromaScale = math.min(chromaScale, (1 - targetY) / delta).toDouble();
+        } else if (delta < -1e-12) {
+          chromaScale = math.min(chromaScale, targetY / -delta).toDouble();
+        }
       }
-      out[i] = mappedR.round().clamp(0, 255).toInt();
-      out[i + 1] = mappedG.round().clamp(0, 255).toInt();
-      out[i + 2] = mappedB.round().clamp(0, 255).toInt();
+      chromaScale = chromaScale.clamp(0.0, 1.0).toDouble();
+      final mappedR = (targetY + dr * chromaScale).clamp(0.0, 1.0).toDouble();
+      final mappedG = (targetY + dg * chromaScale).clamp(0.0, 1.0).toDouble();
+      final mappedB = (targetY + db * chromaScale).clamp(0.0, 1.0).toDouble();
+      out[i] = _valueLinearToSrgb(r + (mappedR - r) * mix);
+      out[i + 1] = _valueLinearToSrgb(g + (mappedG - g) * mix);
+      out[i + 2] = _valueLinearToSrgb(b + (mappedB - b) * mix);
     }
     return out;
   });
+}
+
+double _valueSrgbToLinear(int channel) {
+  final value = channel / 255.0;
+  return value <= 0.04045
+      ? value / 12.92
+      : math.pow((value + 0.055) / 1.055, 2.4).toDouble();
+}
+
+int _valueLinearToSrgb(double channel) {
+  final value = channel.clamp(0.0, 1.0);
+  final encoded = value <= 0.0031308
+      ? 12.92 * value
+      : 1.055 * math.pow(value, 1 / 2.4) - 0.055;
+  return (encoded * 255).round().clamp(0, 255).toInt();
 }
 
 class FilterEngine {
