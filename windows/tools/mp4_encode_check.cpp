@@ -263,6 +263,10 @@ int wmain(int argc, wchar_t** argv) {
   Check(!broken_encoded, "missing frame fails");
   Check(FileSize(broken.output_path) < 0, "no partial MP4 left behind");
 
+  // Release the WIC factory before CoUninitialize: letting its destructor
+  // run after COM is shut down crashes the process on exit, which made
+  // this harness report failure even when every check passed.
+  factory.Reset();
   CoUninitialize();
   printf(g_failures == 0 ? "ALL PASS\n" : "%d FAILURES\n", g_failures);
   return g_failures == 0 ? 0 : 1;
