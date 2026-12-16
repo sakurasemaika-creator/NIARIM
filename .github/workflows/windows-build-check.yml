@@ -89,6 +89,13 @@ jobs:
             Write-Host ("OK {0} ({1} KB)" -f $dll,
               [math]::Round($found.Length / 1KB))
           }
+          $bootstrapper = Get-ChildItem -Path windows-build-output `
+            -Filter 'MicrosoftEdgeWebview2Setup.exe' | Select-Object -First 1
+          if (-not $bootstrapper) {
+            throw "Missing bundled WebView2 bootstrapper"
+          }
+          Write-Host ("OK MicrosoftEdgeWebview2Setup.exe ({0} KB)" -f `
+            [math]::Round($bootstrapper.Length / 1KB))
           $loader = Get-ChildItem -Path windows-build-output -Recurse `
             -Filter 'WebView2Loader.dll' | Select-Object -First 1
           if ($loader) {

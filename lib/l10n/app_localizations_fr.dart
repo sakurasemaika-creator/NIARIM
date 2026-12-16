@@ -13123,6 +13123,20 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible de lire la vidéo YouTube';
 
   @override
+  String get communityPlayerRuntimeMissing =>
+      'Un composant nécessaire à la lecture (le runtime WebView2) n’est pas installé';
+
+  @override
+  String get communityPlayerRuntimeInstall => 'Installer et lire';
+
+  @override
+  String get communityPlayerRuntimeInstalling => 'Installation…';
+
+  @override
+  String get communityPlayerRuntimeInstallFailed =>
+      'L’installation a échoué. Veuillez réessayer';
+
+  @override
   String communityPlayerTooSmall(int size) {
     return 'La lecture de la vidéo nécessite un espace d’au moins $size × $size px';
   }

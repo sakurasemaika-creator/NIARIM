@@ -12891,6 +12891,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityPlayerPlaybackFailed => 'Couldn’t play the YouTube video';
 
   @override
+  String get communityPlayerRuntimeMissing =>
+      'A component needed for playback (the WebView2 Runtime) isn’t installed';
+
+  @override
+  String get communityPlayerRuntimeInstall => 'Install and play';
+
+  @override
+  String get communityPlayerRuntimeInstalling => 'Installing…';
+
+  @override
+  String get communityPlayerRuntimeInstallFailed =>
+      'Couldn’t install. Please try again';
+
+  @override
   String communityPlayerTooSmall(int size) {
     return 'Video playback needs at least $size × $size px of space';
   }

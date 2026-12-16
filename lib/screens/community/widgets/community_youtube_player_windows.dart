@@ -17,8 +17,10 @@ import 'community_youtube_player.dart' show CommunityPlayerHandle;
 /// プレーヤー自身のものを使い、外側との連携（再生状態・終了・再生位置・
 /// 公開状態の再確認）だけをJSブリッジで受け渡す。
 ///
-/// WebView2ランタイムが無い環境では再生できないので、その場合は
-/// 「YouTubeでみる」ボタンへ落とす。
+/// WebView2ランタイムが無い環境では、同梱したMicrosoft公式の
+/// Evergreen Bootstrapper（MicrosoftEdgeWebview2Setup.exe、exeの隣に
+/// 配置）でランタイムを入れてから、そのまま再生を再開する。
+/// 「YouTubeでみる」は予備として小さく残す。
 class WindowsYoutubePlayer extends StatefulWidget {
   const WindowsYoutubePlayer({
     super.key,
@@ -144,6 +146,11 @@ class _WindowsYoutubePlayerState extends State<WindowsYoutubePlayer> {
   StreamSubscription<dynamic>? _messages;
   bool _ready = false;
   bool _failed = false;
+
+  /// WebView2ランタイムが無く、同梱ブートストラッパーで入れられる状態。
+  bool _runtimeMissing = false;
+  bool _installingRuntime = false;
+  bool _runtimeInstallFailed = false;
   bool _endedReported = false;
   bool _verifyingPlayback = false;
 
@@ -186,8 +193,17 @@ class _WindowsYoutubePlayerState extends State<WindowsYoutubePlayer> {
     try {
       final version = await WebviewController.getWebViewVersion();
       if (version == null) {
-        // WebView2ランタイムが無い。再生欄では「YouTubeでみる」へ落とす。
-        if (mounted) setState(() => _failed = true);
+        // WebView2ランタイムが無い。同梱ブートストラッパーがあれば
+        // インストール案内を出し、無ければ従来どおり失敗表示にする。
+        if (mounted) {
+          setState(() {
+            if (_bootstrapperFile().existsSync()) {
+              _runtimeMissing = true;
+            } else {
+              _failed = true;
+            }
+          });
+        }
         return;
       }
       final supportDir = await getApplicationSupportDirectory();
@@ -331,6 +347,61 @@ class _WindowsYoutubePlayerState extends State<WindowsYoutubePlayer> {
     super.dispose();
   }
 
+  /// 同梱したMicrosoft公式Evergreen Bootstrapper。ビルド時にexeの隣へ
+  /// 配置される（windows/CMakeLists.txtのinstall）。
+  File _bootstrapperFile() {
+    final exeDir = File(Platform.resolvedExecutable).parent.path;
+    return File(
+      '$exeDir${Platform.pathSeparator}MicrosoftEdgeWebview2Setup.exe',
+    );
+  }
+
+  /// ブートストラッパーを静かに実行してWebView2ランタイムを入れ、
+  /// 入ったことを確認できたらアプリ再起動なしでそのまま再生を始める。
+  Future<void> _installRuntime() async {
+    if (_installingRuntime) return;
+    setState(() {
+      _installingRuntime = true;
+      _runtimeInstallFailed = false;
+    });
+    var installed = false;
+    try {
+      final result = await Process.run(_bootstrapperFile().path, const [
+        '/silent',
+        '/install',
+      ]).timeout(const Duration(minutes: 10));
+      // 終了コードだけでは入ったと言い切れないため、実際に
+      // ランタイムが見えるまで少し待って確かめる。
+      if (result.exitCode == 0) {
+        for (var attempt = 0; attempt < 30; attempt++) {
+          if (await WebviewController.getWebViewVersion() != null) {
+            installed = true;
+            break;
+          }
+          await Future<void>.delayed(const Duration(seconds: 2));
+        }
+      }
+    } catch (_) {
+      installed = false;
+    }
+    if (!mounted) return;
+    if (installed) {
+      setState(() {
+        _installingRuntime = false;
+        _runtimeMissing = false;
+      });
+      // ランタイムが無い間に環境初期化を試みていた場合に備え、
+      // 初期化済みフラグを戻してから再生初期化をやり直す。
+      _environmentReady = false;
+      await _init();
+    } else {
+      setState(() {
+        _installingRuntime = false;
+        _runtimeInstallFailed = true;
+      });
+    }
+  }
+
   Future<void> _openOnYoutube() async {
     final url = Uri.https('www.youtube.com', '/watch', {'v': widget.videoId});
     try {
@@ -343,6 +414,48 @@ class _WindowsYoutubePlayerState extends State<WindowsYoutubePlayer> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    if (_runtimeMissing) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Text(
+                _runtimeInstallFailed
+                    ? l10n.communityPlayerRuntimeInstallFailed
+                    : l10n.communityPlayerRuntimeMissing,
+                textAlign: TextAlign.center,
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (_installingRuntime)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2.5),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(l10n.communityPlayerRuntimeInstalling),
+                ],
+              )
+            else
+              FilledButton(
+                onPressed: () => unawaited(_installRuntime()),
+                child: Text(l10n.communityPlayerRuntimeInstall),
+              ),
+            const SizedBox(height: 4),
+            TextButton(
+              onPressed: () => unawaited(_openOnYoutube()),
+              child: Text(l10n.communityWorkDetailViewOnYoutube),
+            ),
+          ],
+        ),
+      );
+    }
     if (_failed) {
       return Center(
         child: Column(

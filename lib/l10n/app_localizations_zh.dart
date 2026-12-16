@@ -11883,6 +11883,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityPlayerPlaybackFailed => '无法播放YouTube视频';
 
   @override
+  String get communityPlayerRuntimeMissing => '缺少播放所需的组件（WebView2 运行时）';
+
+  @override
+  String get communityPlayerRuntimeInstall => '安装并播放';
+
+  @override
+  String get communityPlayerRuntimeInstalling => '正在安装…';
+
+  @override
+  String get communityPlayerRuntimeInstallFailed => '安装失败，请重试';
+
+  @override
   String communityPlayerTooSmall(int size) {
     return '播放视频需要至少$size×${size}px的显示区域';
   }
@@ -24776,6 +24788,18 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get communityPlayerPlaybackFailed => '無法播放YouTube影片';
+
+  @override
+  String get communityPlayerRuntimeMissing => '缺少播放所需的元件（WebView2 執行階段）';
+
+  @override
+  String get communityPlayerRuntimeInstall => '安裝並播放';
+
+  @override
+  String get communityPlayerRuntimeInstalling => '正在安裝…';
+
+  @override
+  String get communityPlayerRuntimeInstallFailed => '安裝失敗，請再試一次';
 
   @override
   String communityPlayerTooSmall(int size) {

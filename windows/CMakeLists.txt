@@ -93,6 +93,16 @@ if(PLUGIN_BUNDLED_LIBRARIES)
     COMPONENT Runtime)
 endif()
 
+# Microsoft公式のWebView2 Evergreen Bootstrapper（約2MB）。広場YouTube
+# 再生に必要なWebView2ランタイムが無いPCで、アプリ内から入れるために
+# exeの隣へ同梱する。Microsoftの配布ドキュメントは、ブートストラッパーを
+# ダウンロードしてアプリと一緒にパッケージする方法を認めている。
+# 取得元: https://go.microsoft.com/fwlink/p/?LinkId=2124703
+# SHA-256: aa0d34bc63ae42c4f6164c2ee6ecfdf573004a2d073234ef23394a8d8ada2577
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/redist/MicrosoftEdgeWebview2Setup.exe"
+  DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+  COMPONENT Runtime)
+
 # Copy the native assets provided by the build.dart from all packages.
 set(NATIVE_ASSETS_DIR "${PROJECT_BUILD_DIR}native_assets/windows/")
 install(DIRECTORY "${NATIVE_ASSETS_DIR}"

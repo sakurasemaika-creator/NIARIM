@@ -13066,6 +13066,20 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo reproducir el vídeo de YouTube';
 
   @override
+  String get communityPlayerRuntimeMissing =>
+      'Falta un componente necesario para reproducir (el entorno de ejecución WebView2)';
+
+  @override
+  String get communityPlayerRuntimeInstall => 'Instalar y reproducir';
+
+  @override
+  String get communityPlayerRuntimeInstalling => 'Instalando…';
+
+  @override
+  String get communityPlayerRuntimeInstallFailed =>
+      'No se pudo instalar. Inténtalo de nuevo';
+
+  @override
   String communityPlayerTooSmall(int size) {
     return 'Para reproducir el vídeo se necesita un espacio de al menos $size × $size px';
   }

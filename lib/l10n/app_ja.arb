@@ -7415,6 +7415,22 @@
   "@communityPlayerPlaybackFailed": {
     "description": "埋め込みのプレーヤー：再生できなかった"
   },
+  "communityPlayerRuntimeMissing": "再生に必要な部品（WebView2ランタイム）が入っていません",
+  "communityPlayerRuntimeInstall": "インストールして再生",
+  "communityPlayerRuntimeInstalling": "インストールしています…",
+  "communityPlayerRuntimeInstallFailed": "インストールできませんでした。もう一度お試しください",
+  "@communityPlayerRuntimeMissing": {
+    "description": "Windows版の埋め込みプレーヤー：WebView2ランタイムが無い"
+  },
+  "@communityPlayerRuntimeInstall": {
+    "description": "Windows版の埋め込みプレーヤー：ランタイムを入れて再生するボタン"
+  },
+  "@communityPlayerRuntimeInstalling": {
+    "description": "Windows版の埋め込みプレーヤー：ランタイムを入れている間"
+  },
+  "@communityPlayerRuntimeInstallFailed": {
+    "description": "Windows版の埋め込みプレーヤー：ランタイムを入れられなかった"
+  },
   "communityPlayerTooSmall": "動画を再生するには、縦横{size}px以上の表示の場所が必要です",
   "@communityPlayerTooSmall": {
     "description": "埋め込みのプレーヤー：表示の場所が小さすぎる（sizeは必要な幅・高さのpx）",

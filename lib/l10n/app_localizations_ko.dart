@@ -12093,6 +12093,19 @@ class AppLocalizationsKo extends AppLocalizations {
   String get communityPlayerPlaybackFailed => 'YouTube 동영상을 재생하지 못했습니다';
 
   @override
+  String get communityPlayerRuntimeMissing =>
+      '재생에 필요한 구성 요소(WebView2 런타임)가 설치되어 있지 않습니다';
+
+  @override
+  String get communityPlayerRuntimeInstall => '설치하고 재생';
+
+  @override
+  String get communityPlayerRuntimeInstalling => '설치 중…';
+
+  @override
+  String get communityPlayerRuntimeInstallFailed => '설치하지 못했습니다. 다시 시도해 주세요';
+
+  @override
   String communityPlayerTooSmall(int size) {
     return '동영상을 재생하려면 가로세로 ${size}px 이상의 표시 공간이 필요합니다';
   }

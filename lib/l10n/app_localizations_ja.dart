@@ -12030,6 +12030,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get communityPlayerPlaybackFailed => 'YouTube動画を再生できませんでした';
 
   @override
+  String get communityPlayerRuntimeMissing => '再生に必要な部品（WebView2ランタイム）が入っていません';
+
+  @override
+  String get communityPlayerRuntimeInstall => 'インストールして再生';
+
+  @override
+  String get communityPlayerRuntimeInstalling => 'インストールしています…';
+
+  @override
+  String get communityPlayerRuntimeInstallFailed =>
+      'インストールできませんでした。もう一度お試しください';
+
+  @override
   String communityPlayerTooSmall(int size) {
     return '動画を再生するには、縦横${size}px以上の表示の場所が必要です';
   }

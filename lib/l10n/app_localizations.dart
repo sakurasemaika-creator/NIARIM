@@ -20898,6 +20898,30 @@ abstract class AppLocalizations {
   /// **'YouTube動画を再生できませんでした'**
   String get communityPlayerPlaybackFailed;
 
+  /// Windows版の埋め込みプレーヤー：WebView2ランタイムが無い
+  ///
+  /// In ja, this message translates to:
+  /// **'再生に必要な部品（WebView2ランタイム）が入っていません'**
+  String get communityPlayerRuntimeMissing;
+
+  /// Windows版の埋め込みプレーヤー：ランタイムを入れて再生するボタン
+  ///
+  /// In ja, this message translates to:
+  /// **'インストールして再生'**
+  String get communityPlayerRuntimeInstall;
+
+  /// Windows版の埋め込みプレーヤー：ランタイムを入れている間
+  ///
+  /// In ja, this message translates to:
+  /// **'インストールしています…'**
+  String get communityPlayerRuntimeInstalling;
+
+  /// Windows版の埋め込みプレーヤー：ランタイムを入れられなかった
+  ///
+  /// In ja, this message translates to:
+  /// **'インストールできませんでした。もう一度お試しください'**
+  String get communityPlayerRuntimeInstallFailed;
+
   /// 埋め込みのプレーヤー：表示の場所が小さすぎる（sizeは必要な幅・高さのpx）
   ///
   /// In ja, this message translates to:
