@@ -3791,6 +3791,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get colorPickerTitle => 'Selección de color';
 
   @override
+  String get colorPickerWheelTab => 'Rueda de color';
+
+  @override
+  String get colorPickerSlidersTab => 'Deslizadores';
+
+  @override
   String get colorPickerOpacityLabel => 'Opacidad';
 
   @override

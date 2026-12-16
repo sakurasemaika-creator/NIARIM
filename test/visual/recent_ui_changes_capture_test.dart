@@ -367,11 +367,15 @@ void main() {
     expect(toolbarLeftHanded.right, lessThanOrEqualTo(1501));
 
     // Explicitly exercise the tiny viewport described in the user report.
+    // The colour picker is drawn at real size and scrolls in a short
+    // window (2026-12-16: no fit-scaling into a narrow strip inside the
+    // square dock window), so at 200x140 the wheel keeps its width and
+    // shape and its lower part is reached by scrolling.
     await settings.setLeftHanded(false);
     await settings.setDesktopDockCollapsed(CanvasDockPanel.layer, true);
     await settings.setDesktopDockWidth(CanvasDockPanel.colorPicker, 200);
     await settings.setDesktopDockHeight(CanvasDockPanel.colorPicker, 140);
-    await _shot(tester, root, '24_pc_color_picker_200x140_entire_wheel');
+    await _shot(tester, root, '24_pc_color_picker_200x140_wheel_scrolls');
     final wheel = tester.getRect(
       find.byKey(const ValueKey('color-picker-hue-ring')),
     );
@@ -381,7 +385,6 @@ void main() {
     expect(wheel.left, greaterThanOrEqualTo(dock.left - 1));
     expect(wheel.right, lessThanOrEqualTo(dock.right + 1));
     expect(wheel.top, greaterThanOrEqualTo(dock.top - 1));
-    expect(wheel.bottom, lessThanOrEqualTo(dock.bottom + 1));
     expect((wheel.width - wheel.height).abs(), lessThan(1.0));
 
     await settings.setDesktopDockWidth(CanvasDockPanel.colorPicker, 480);

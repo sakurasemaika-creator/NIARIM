@@ -3786,6 +3786,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get colorPickerTitle => 'Sélection de couleur';
 
   @override
+  String get colorPickerWheelTab => 'Cercle chromatique';
+
+  @override
+  String get colorPickerSlidersTab => 'Curseurs';
+
+  @override
   String get colorPickerOpacityLabel => 'Opacité';
 
   @override

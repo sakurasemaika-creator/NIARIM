@@ -81,6 +81,9 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
   // HSV／RGBのどちらのスライダーを出すか（アプリを閉じるまで覚える）。
   static bool _lastShowHsvSliders = true;
   bool _showHsvSliders = _lastShowHsvSliders;
+  // PCドックのタブ（カラーサークル／スライダー）。アプリを閉じるまで覚える。
+  static bool _lastShowWheelTab = true;
+  bool _showWheelTab = _lastShowWheelTab;
   // つまみ・スライダーの調整で「最近使った色」へ入れた色。同じ調整の続き
   // （描く・別の色を選ぶまで）は、足さずにこの色を置き換える（以前は
   // スライダーを離すたびに足され、ほとんど同じ色で埋まった）。
@@ -275,214 +278,270 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // カラーサークルは常時表示。右下のピルで数値スライダーを
-                    // HSV/RGBから切り替える。現在色の値はモード変更で変えない。
+                    // PCドックでは縦長にしない：カラーサークルのタブと
+                    // スライダーのタブを小さなボタン一つで切り替え、色履歴と
+                    // カラーパレットは両タブの下に共通で出す（所有者の依頼、
+                    // 2026-12-16）。カラーコードはスライダータブ側だけ。
+                    // スマホの浮かぶパネルは従来どおり全部を縦に並べる。
+                    if (docked)
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: TextButton.icon(
+                          key: const ValueKey('color-picker-tab-toggle'),
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(0, 32),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          onPressed: () => setState(
+                            () => _showWheelTab = _lastShowWheelTab =
+                                !_showWheelTab,
+                          ),
+                          icon: Icon(
+                            _showWheelTab
+                                ? Icons.tune
+                                : Icons.color_lens_outlined,
+                            size: 16,
+                          ),
+                          label: Text(
+                            _showWheelTab
+                                ? l10n.colorPickerSlidersTab
+                                : l10n.colorPickerWheelTab,
+                          ),
+                        ),
+                      ),
+                    // カラーサークル。スマホでは右下のピルで数値スライダーを
+                    // HSV/RGBから切り替える（PCドックではピルはスライダー
+                    // タブ側）。現在色の値はモード変更で変えない。
                     // 正方形（彩度・明度）＋外側カラーサークル（色相）でタップ選択できる
                     // 方式。円の
                     // 外側・左下の空きスペースには透明色切り替えボタンを配置する。
-                    Center(
-                      child: LayoutBuilder(
-                        builder: (context, constraints) => HsvColorWheel(
-                          // Leave room for the HSV/RGB pill below the hue ring even
-                          // in a compact PC dock; mobile keeps the larger wheel.
-                          // The mode pills use the panel's full width, not the
-                          // ring width; the wheel can therefore fill more space.
-                          // PCドックでは窓自体を低く始めるので、サークルも
-                          // 窓の既定の高さ（本文216）に収まる大きさにする
-                          // （所有者の依頼、2026-12-11）。スマホの浮かぶ
-                          // パネルは従来の200dpのまま。
-                          size: math.min(
-                            docked ? 176.0 : 200.0,
-                            constraints.maxWidth,
-                          ),
-                          controlsWidth: constraints.maxWidth,
-                          onEyedropperTap: widget.onEyedropperTap,
-                          eyedropperTooltip: l10n.toolbarItemEyedropper,
-                          hue: _hue,
-                          saturation: _saturation,
-                          value: _value,
-                          onHueChanged: (h) {
-                            _hue = h;
-                            _applyHsv();
-                          },
-                          onSvChanged: (s, v) {
-                            _saturation = s;
-                            _value = v;
-                            _applyHsv();
-                          },
-                          onChangeEnd: () => _commitToRecent(adjusting: true),
-                          isTransparent: _alpha == 0,
-                          onToggleTransparent: widget.opaqueOnly
-                              ? null
-                              : _toggleTransparent,
-                          showHsvSliders: _showHsvSliders,
-                          onSliderModeChanged: (hsv) => setState(
-                            () => _showHsvSliders = _lastShowHsvSliders = hsv,
-                          ),
-                        ),
-                      ),
-                    ),
-                    // Wheel controls already clear the ring: no extra spacer.
-                    if (_showHsvSliders) ...[
-                      _slider('H', _hue.roundToDouble(), 0, 360, (v) {
-                        _hue = v.roundToDouble();
-                        _applyHsv();
-                      }, (_) => _commitToRecent(adjusting: true)),
-                      _slider(
-                        'S',
-                        (_saturation * 100).roundToDouble(),
-                        0,
-                        100,
-                        (v) {
-                          _saturation = v.round() / 100;
-                          _applyHsv();
-                        },
-                        (_) => _commitToRecent(adjusting: true),
-                      ),
-                      _slider('V', (_value * 100).roundToDouble(), 0, 100, (v) {
-                        _value = v.round() / 100;
-                        _applyHsv();
-                      }, (_) => _commitToRecent(adjusting: true)),
-                    ] else ...[
-                      _slider('R', _r.toDouble(), 0, 255, (v) {
-                        _r = v.round();
-                        _applyRgb();
-                      }, (_) => _commitToRecent(adjusting: true)),
-                      _slider('G', _g.toDouble(), 0, 255, (v) {
-                        _g = v.round();
-                        _applyRgb();
-                      }, (_) => _commitToRecent(adjusting: true)),
-                      _slider('B', _b.toDouble(), 0, 255, (v) {
-                        _b = v.round();
-                        _applyRgb();
-                      }, (_) => _commitToRecent(adjusting: true)),
-                    ],
-                    const SizedBox(height: 4),
-                    // 不透明度スライダー（カラーピッカーは常に透明色も選択
-                    // できるようにする）。チェッカー柄の上にプレビューを
-                    // 重ねて透明度が視覚的に分かるようにする。見出しラベルを添え、
-                    // 現在色プレビューは一目で分かるよう大きめに表示する。
-                    // 0〜1で持つが、直接入力と同じく百分率で動かす。
-                    if (!widget.opaqueOnly)
-                      LabeledSlider(
-                        padding: EdgeInsets.zero,
-                        label: l10n.colorPickerOpacityLabel,
-                        value: _alpha * 100,
-                        min: 0,
-                        max: 100,
-                        sliderLabel: '${(_alpha * 100).round()}%',
-                        valueText: '${(_alpha * 100).round()}%',
-                        onChanged: (v) {
-                          _alpha = v / 100;
-                          _applyAlpha();
-                        },
-                        onChangeEnd: (_) => _commitToRecent(adjusting: true),
-                      ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        Text(
-                          '#',
-                          style: TextStyle(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: TextField(
-                            controller: _hexController,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.allow(
-                                RegExp('[0-9a-fA-F#]'),
-                              ),
-                              LengthLimitingTextInputFormatter(9),
-                            ],
-                            style: const TextStyle(fontSize: 14),
-                            decoration: const InputDecoration(
-                              isDense: true,
-                              contentPadding: EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 8,
-                              ),
-                              border: OutlineInputBorder(),
+                    if (!docked || _showWheelTab)
+                      Center(
+                        child: LayoutBuilder(
+                          builder: (context, constraints) => HsvColorWheel(
+                            // Leave room for the HSV/RGB pill below the hue ring even
+                            // in a compact PC dock; mobile keeps the larger wheel.
+                            // The mode pills use the panel's full width, not the
+                            // ring width; the wheel can therefore fill more space.
+                            // PCドックでは窓自体を低く始めるので、サークルも
+                            // 窓の既定の高さ（本文216）に収まる大きさにする
+                            // （所有者の依頼、2026-12-11）。スマホの浮かぶ
+                            // パネルは従来の200dpのまま。
+                            size: math.min(
+                              docked ? 176.0 : 200.0,
+                              constraints.maxWidth,
                             ),
-                            onSubmitted: (hex) {
-                              final color = _hexToColor(hex);
+                            controlsWidth: constraints.maxWidth,
+                            onEyedropperTap: widget.onEyedropperTap,
+                            eyedropperTooltip: l10n.toolbarItemEyedropper,
+                            hue: _hue,
+                            saturation: _saturation,
+                            value: _value,
+                            onHueChanged: (h) {
+                              _hue = h;
+                              _applyHsv();
+                            },
+                            onSvChanged: (s, v) {
+                              _saturation = s;
+                              _value = v;
+                              _applyHsv();
+                            },
+                            onChangeEnd: () => _commitToRecent(adjusting: true),
+                            isTransparent: _alpha == 0,
+                            onToggleTransparent: widget.opaqueOnly
+                                ? null
+                                : _toggleTransparent,
+                            showHsvSliders: _showHsvSliders,
+                            onSliderModeChanged: docked
+                                ? null
+                                : (hsv) => setState(
+                                    () => _showHsvSliders =
+                                        _lastShowHsvSliders = hsv,
+                                  ),
+                          ),
+                        ),
+                      ),
+                    // Wheel controls already clear the ring: no extra spacer.
+                    if (!docked || !_showWheelTab) ...[
+                      if (docked)
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: SliderModePill(
+                            showHsv: _showHsvSliders,
+                            onChanged: (hsv) => setState(
+                              () => _showHsvSliders = _lastShowHsvSliders = hsv,
+                            ),
+                            segment: SliderModePill.segmentSize(context),
+                          ),
+                        ),
+                      if (_showHsvSliders) ...[
+                        _slider('H', _hue.roundToDouble(), 0, 360, (v) {
+                          _hue = v.roundToDouble();
+                          _applyHsv();
+                        }, (_) => _commitToRecent(adjusting: true)),
+                        _slider(
+                          'S',
+                          (_saturation * 100).roundToDouble(),
+                          0,
+                          100,
+                          (v) {
+                            _saturation = v.round() / 100;
+                            _applyHsv();
+                          },
+                          (_) => _commitToRecent(adjusting: true),
+                        ),
+                        _slider('V', (_value * 100).roundToDouble(), 0, 100, (
+                          v,
+                        ) {
+                          _value = v.round() / 100;
+                          _applyHsv();
+                        }, (_) => _commitToRecent(adjusting: true)),
+                      ] else ...[
+                        _slider('R', _r.toDouble(), 0, 255, (v) {
+                          _r = v.round();
+                          _applyRgb();
+                        }, (_) => _commitToRecent(adjusting: true)),
+                        _slider('G', _g.toDouble(), 0, 255, (v) {
+                          _g = v.round();
+                          _applyRgb();
+                        }, (_) => _commitToRecent(adjusting: true)),
+                        _slider('B', _b.toDouble(), 0, 255, (v) {
+                          _b = v.round();
+                          _applyRgb();
+                        }, (_) => _commitToRecent(adjusting: true)),
+                      ],
+                      const SizedBox(height: 4),
+                      // 不透明度スライダー（カラーピッカーは常に透明色も選択
+                      // できるようにする）。チェッカー柄の上にプレビューを
+                      // 重ねて透明度が視覚的に分かるようにする。見出しラベルを添え、
+                      // 現在色プレビューは一目で分かるよう大きめに表示する。
+                      // 0〜1で持つが、直接入力と同じく百分率で動かす。
+                      if (!widget.opaqueOnly)
+                        LabeledSlider(
+                          padding: EdgeInsets.zero,
+                          label: l10n.colorPickerOpacityLabel,
+                          value: _alpha * 100,
+                          min: 0,
+                          max: 100,
+                          sliderLabel: '${(_alpha * 100).round()}%',
+                          valueText: '${(_alpha * 100).round()}%',
+                          onChanged: (v) {
+                            _alpha = v / 100;
+                            _applyAlpha();
+                          },
+                          onChangeEnd: (_) => _commitToRecent(adjusting: true),
+                        ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Text(
+                            '#',
+                            style: TextStyle(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: TextField(
+                              controller: _hexController,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.allow(
+                                  RegExp('[0-9a-fA-F#]'),
+                                ),
+                                LengthLimitingTextInputFormatter(9),
+                              ],
+                              style: const TextStyle(fontSize: 14),
+                              decoration: const InputDecoration(
+                                isDense: true,
+                                contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
+                                border: OutlineInputBorder(),
+                              ),
+                              onSubmitted: (hex) {
+                                final color = _hexToColor(hex);
+                                if (color != null) {
+                                  _applyColor(color);
+                                  _commitToRecent();
+                                } else {
+                                  _hexController.text = _colorToHex(
+                                    _currentColor,
+                                  );
+                                }
+                              },
+                            ),
+                          ),
+                          // HEXコピー・貼り付け（入力・コピー・貼り付けすべて対応）
+                          IconButton(
+                            constraints: docked
+                                ? dockedControlConstraints(context)
+                                : null,
+                            padding: docked
+                                ? EdgeInsets.zero
+                                : const EdgeInsets.all(8),
+                            style: docked
+                                ? IconButton.styleFrom(
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                  )
+                                : null,
+                            icon: const Icon(Icons.copy, size: 20),
+                            tooltip: l10n.commonCopy,
+                            onPressed: () {
+                              Clipboard.setData(
+                                ClipboardData(
+                                  text: '#${_colorToHex(_currentColor)}',
+                                ),
+                              );
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    l10n.colorPickerHexCopiedSnackbar,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                          IconButton(
+                            constraints: docked
+                                ? dockedControlConstraints(context)
+                                : null,
+                            padding: docked
+                                ? EdgeInsets.zero
+                                : const EdgeInsets.all(8),
+                            style: docked
+                                ? IconButton.styleFrom(
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                  )
+                                : null,
+                            icon: const Icon(Icons.paste, size: 20),
+                            tooltip: l10n.commonPaste,
+                            onPressed: () async {
+                              final data = await Clipboard.getData(
+                                Clipboard.kTextPlain,
+                              );
+                              final text = data?.text;
+                              if (text == null) return;
+                              final color = _hexToColor(text);
                               if (color != null) {
+                                _hexController.text = _colorToHex(color);
                                 _applyColor(color);
                                 _commitToRecent();
-                              } else {
-                                _hexController.text = _colorToHex(
-                                  _currentColor,
-                                );
                               }
                             },
                           ),
-                        ),
-                        // HEXコピー・貼り付け（入力・コピー・貼り付けすべて対応）
-                        IconButton(
-                          constraints: docked
-                              ? dockedControlConstraints(context)
-                              : null,
-                          padding: docked
-                              ? EdgeInsets.zero
-                              : const EdgeInsets.all(8),
-                          style: docked
-                              ? IconButton.styleFrom(
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                )
-                              : null,
-                          icon: const Icon(Icons.copy, size: 20),
-                          tooltip: l10n.commonCopy,
-                          onPressed: () {
-                            Clipboard.setData(
-                              ClipboardData(
-                                text: '#${_colorToHex(_currentColor)}',
-                              ),
-                            );
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  l10n.colorPickerHexCopiedSnackbar,
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                        IconButton(
-                          constraints: docked
-                              ? dockedControlConstraints(context)
-                              : null,
-                          padding: docked
-                              ? EdgeInsets.zero
-                              : const EdgeInsets.all(8),
-                          style: docked
-                              ? IconButton.styleFrom(
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                )
-                              : null,
-                          icon: const Icon(Icons.paste, size: 20),
-                          tooltip: l10n.commonPaste,
-                          onPressed: () async {
-                            final data = await Clipboard.getData(
-                              Clipboard.kTextPlain,
-                            );
-                            final text = data?.text;
-                            if (text == null) return;
-                            final color = _hexToColor(text);
-                            if (color != null) {
-                              _hexController.text = _colorToHex(color);
-                              _applyColor(color);
-                              _commitToRecent();
-                            }
-                          },
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 10),
                     Text(
                       l10n.colorPickerRecentColorsLabel,
@@ -513,9 +572,9 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                                 color: color,
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.outlineVariant,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .outlineVariant,
                                 ),
                               ),
                             ),
@@ -692,9 +751,9 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                             color: Color(active.colors[i]),
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.outlineVariant,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .outlineVariant,
                             ),
                           ),
                         ),

@@ -87,4 +87,42 @@ void main() {
       fresh.dispose();
     });
   });
+
+  // ストローク中の再合成は、直前の合成画像の上に変わったタイルだけを
+  // 描き直す（差分合成）。消して透明になった所・タイルごと消えた所も
+  // 含め、全タイル描き直した合成と1バイトも違わないこと。
+  testWidgets('a redrawn tile composites the same as a full redraw', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      const layer = 'L';
+      final tiles = TileManager(canvasWidth: 768, canvasHeight: 512);
+      final random = Random(42);
+      for (var ty = 0; ty < tiles.tilesY; ty++) {
+        for (var tx = 0; tx < tiles.tilesX; tx++) {
+          _fill(tiles.getOrCreateTile(layer, tx, ty), random);
+        }
+      }
+      final before = await _composite(tiles, layer);
+
+      // One tile partly erased to transparent, one tile removed whole,
+      // one tile repainted: only those are redrawn over the previous
+      // composite.
+      final erased = tiles.getOrCreateTile(layer, 1, 0);
+      erased.fillRange(0, erased.length ~/ 2, 0);
+      tiles.putTile(layer, '2,1', null);
+      _fill(tiles.getOrCreateTile(layer, 0, 1), random);
+      final after = await _composite(tiles, layer);
+      expect(after, isNot(before));
+
+      final fresh = TileManager(canvasWidth: 768, canvasHeight: 512);
+      for (final entry in tiles.exportAll()[layer]!.entries) {
+        final [tx, ty] = entry.key.split(',').map(int.parse).toList();
+        fresh.getOrCreateTile(layer, tx, ty).setAll(0, entry.value);
+      }
+      expect(await _composite(fresh, layer), after);
+      tiles.dispose();
+      fresh.dispose();
+    });
+  });
 }

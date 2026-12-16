@@ -44,34 +44,32 @@ void main() {
     }
   });
 
-  test(
-    'Closing adjustment restores chrome and desktop catalogue is normal',
-    () {
-      final filter = FilterService.builtInFilters.first;
-      expect(
-        shouldUseImmersiveFilterUi(
-          panelOpen: false,
-          desktop: true,
-          selectedFilter: filter,
-        ),
-        isFalse,
-      );
-      expect(
-        shouldUseImmersiveFilterUi(
-          panelOpen: true,
-          desktop: true,
-          selectedFilter: null,
-        ),
-        isFalse,
-      );
-      expect(
-        shouldUseImmersiveFilterUi(
-          panelOpen: true,
-          desktop: false,
-          selectedFilter: null,
-        ),
-        isTrue,
-      );
-    },
-  );
+  test('Closing adjustment restores chrome; the desktop catalogue is the '
+      'same pop-up as on phones (never the dock)', () {
+    final filter = FilterService.builtInFilters.first;
+    expect(
+      shouldUseImmersiveFilterUi(
+        panelOpen: false,
+        desktop: true,
+        selectedFilter: filter,
+      ),
+      isFalse,
+    );
+    expect(
+      shouldUseImmersiveFilterUi(
+        panelOpen: true,
+        desktop: true,
+        selectedFilter: null,
+      ),
+      isTrue,
+    );
+    expect(
+      shouldUseImmersiveFilterUi(
+        panelOpen: true,
+        desktop: false,
+        selectedFilter: null,
+      ),
+      isTrue,
+    );
+  });
 }

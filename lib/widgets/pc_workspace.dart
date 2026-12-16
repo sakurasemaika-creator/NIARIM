@@ -153,7 +153,8 @@ class PcCommandBar extends StatelessWidget {
 class PcToolButton extends StatelessWidget {
   const PcToolButton({
     super.key,
-    required this.icon,
+    this.icon,
+    this.iconBuilder,
     required this.tooltip,
     required this.onPressed,
     this.selected = false,
@@ -163,9 +164,16 @@ class PcToolButton extends StatelessWidget {
     this.trailingIcon,
     this.longPressTooltip = true,
     this.iconQuarterTurns = 0,
-  });
+  }) : assert(
+         icon != null || iconBuilder != null,
+         'iconかiconBuilderのどちらかを指定してください',
+       );
 
-  final IconData icon;
+  final IconData? icon;
+
+  /// Material Iconsにふさわしいグリフが無い印（オニオンスキン等）を
+  /// 描く部品。ボタンの文字色を受け取り、[icon]より優先される。
+  final Widget Function(Color color)? iconBuilder;
 
   /// [icon]を90度ずつ回して描く回数（左右反転の印を回した上下反転など）。
   final int iconQuarterTurns;
@@ -190,12 +198,12 @@ class PcToolButton extends StatelessWidget {
     final colors = PcWorkspaceColors.of(context);
     final fg = onPane ? colors.onPane : colors.onChrome;
     final base = onPane ? colors.pane : colors.chrome;
+    final rawGlyph = iconBuilder != null
+        ? iconBuilder!(onPressed == null ? fg.withValues(alpha: 0.35) : fg)
+        : Icon(icon, size: iconSize);
     final glyph = iconQuarterTurns == 0
-        ? Icon(icon, size: iconSize)
-        : RotatedBox(
-            quarterTurns: iconQuarterTurns,
-            child: Icon(icon, size: iconSize),
-          );
+        ? rawGlyph
+        : RotatedBox(quarterTurns: iconQuarterTurns, child: rawGlyph);
     final button = IconButton(
       icon: trailingIcon == null
           ? glyph

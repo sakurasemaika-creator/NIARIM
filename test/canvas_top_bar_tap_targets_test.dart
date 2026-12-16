@@ -342,21 +342,21 @@ void main() {
       const zoomReadout = Key('pcCanvasZoomReadout');
       const zoomIn = Key('pcCanvasZoomIn');
       const fitView = Key('pcCanvasFitView');
-      const viewMore = Key('pcCanvasViewMoreActions');
       const rotateLeft = Key('pcCanvasRotateLeft');
       const rotateRight = Key('pcCanvasRotateRight');
       const resetRotation = Key('pcCanvasResetRotation');
       expect(find.byKey(flipH), findsOneWidget);
       expect(find.byKey(const Key('pcCanvasViewFlipVertical')), findsNothing);
+      // 等倍表示のボタン（旧「…」メニュー）は置かない。
+      expect(find.byKey(const Key('pcCanvasViewMoreActions')), findsNothing);
       for (final key in [
         rotateLeft,
+        resetRotation,
         rotateRight,
         zoomOut,
         zoomReadout,
         zoomIn,
         fitView,
-        resetRotation,
-        viewMore,
       ]) {
         expect(find.byKey(key), findsOneWidget);
         final rect = tester.getRect(find.byKey(key));
@@ -438,16 +438,17 @@ void main() {
       await settleIo(tester, 3);
       expect(zoomPercent(), closeTo(initialZoom, 1));
 
-      // Fit and rotation are one click; actual pixels remain in the overflow.
+      // Fit is one click. There is no actual-size button any more, and
+      // reset rotation sits between rotate left and rotate right.
       await tester.tap(find.byKey(fitView));
       await settleIo(tester, 3);
       expect(zoomPercent(), closeTo(initialZoom, 1));
-      await tester.tap(find.byKey(viewMore));
-      await settleIo(tester, 2);
-      expect(find.text(l10n.canvasViewActualPixels), findsOneWidget);
-      expect(find.text(l10n.canvasViewRotateLeft), findsNothing);
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await tester.pump();
+      expect(find.text(l10n.canvasViewActualPixels), findsNothing);
+      final leftX = tester.getCenter(find.byKey(rotateLeft)).dx;
+      final resetX = tester.getCenter(find.byKey(resetRotation)).dx;
+      final rightX = tester.getCenter(find.byKey(rotateRight)).dx;
+      expect(leftX, lessThan(resetX));
+      expect(resetX, lessThan(rightX));
       CanvasArea area() => tester.widget<CanvasArea>(find.byType(CanvasArea));
       await tester.tap(find.byKey(flipH));
       await settleIo(tester, 2);

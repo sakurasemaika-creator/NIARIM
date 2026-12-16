@@ -587,10 +587,7 @@ void main() {
     }
 
     // The filter demo above leaves 'Filter0001' selected when its cancel
-    // tap misses (the button sits under the dock at this size): a selected
-    // filter hides the filter dock on the next canvas open, so the loop
-    // below would find no grip for it. Clear it here, as opening the
-    // filter panel itself does.
+    // tap misses. Clear it here, as opening the filter panel itself does.
     demoService.clearCurrentFilter();
     await settle();
 
@@ -631,6 +628,19 @@ void main() {
               .at(tabIndex),
         );
         await settle();
+      }
+      // The filter is a pop-up on PC too (2026-12-16), never a dock
+      // window, so it has no dock grip; its focus window is the proof.
+      if (panel == CanvasDockPanel.filter) {
+        if (find
+            .byKey(const ValueKey('filter-focus-menu'))
+            .evaluate()
+            .isNotEmpty) {
+          await shot('popup_fix_${panel.name}');
+        } else {
+          errors.add('popup_fix_${panel.name}: focus window missing');
+        }
+        continue;
       }
       final grip = find.byKey(ValueKey('dockDrag-${dock.name}'));
       if (grip.evaluate().isNotEmpty) {

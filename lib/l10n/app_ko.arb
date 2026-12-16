@@ -1245,6 +1245,8 @@
     }
   },
   "colorPickerTitle": "색상 선택",
+  "colorPickerWheelTab": "컬러 서클",
+  "colorPickerSlidersTab": "슬라이더",
   "colorPickerOpacityLabel": "불투명도",
   "colorPickerHexCopiedSnackbar": "HEX 값을 복사했습니다",
   "colorPickerRecentColorsLabel": "최근 사용한 색상",

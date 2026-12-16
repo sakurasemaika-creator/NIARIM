@@ -6447,6 +6447,18 @@ abstract class AppLocalizations {
   /// **'色選択'**
   String get colorPickerTitle;
 
+  /// No description provided for @colorPickerWheelTab.
+  ///
+  /// In ja, this message translates to:
+  /// **'カラーサークル'**
+  String get colorPickerWheelTab;
+
+  /// No description provided for @colorPickerSlidersTab.
+  ///
+  /// In ja, this message translates to:
+  /// **'スライダー'**
+  String get colorPickerSlidersTab;
+
   /// No description provided for @colorPickerOpacityLabel.
   ///
   /// In ja, this message translates to:

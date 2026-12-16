@@ -96,6 +96,7 @@ import '../../models/ruler.dart';
 import '../../widgets/responsive.dart';
 import '../../config/font_fallback.dart';
 import '../../widgets/tall_sheet.dart';
+import '../../widgets/onion_skin_icon.dart';
 import '../../widgets/pc_workspace.dart';
 import '../../widgets/scrollable_sheet_body.dart';
 import '../../widgets/custom_automation_manager_sheet.dart';
@@ -394,10 +395,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
 
   bool _visibleInDock(SettingsService settings, CanvasDockPanel panel) =>
       _desktopPanelVisible(panel) &&
-      // No free-positioned windows: every tool belongs to the left/right dock.
+      // 色調調整とフィルターは左右ドックではなく、スマホと同じ
+      // ポップアップ（集中表示の窓）で出す（所有者の依頼、2026-12-16。
+      // フィルターは一覧の段階からポップアップ）。
       panel != CanvasDockPanel.colorAdjust &&
-      !(panel == CanvasDockPanel.filter &&
-          context.read<FilterService>().currentFilter != null);
+      panel != CanvasDockPanel.filter;
 
   void _setDesktopDockDragging(bool active) {
     if (!mounted || _desktopDockDragActive == active) return;
@@ -1294,7 +1296,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
           ),
           _editMenuGroupLabel(ctx, l10n.canvasEditMenuGroupView, first: false),
           ListTile(
-            leading: const Icon(Icons.layers_outlined),
+            leading: const OnionSkinIcon(),
             title: wordsText(context, l10n.onionSkinTitle),
             subtitle: wordsText(context, l10n.canvasEditMenuOnionSkinSubtitle),
             onTap: () {
@@ -3277,8 +3279,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
       excludeFromSemantics: true,
       child: Semantics(
         label: title,
-        child: Icon(
-          _dockCollapsedIcon(panel),
+        child: _dockPanelIcon(
+          panel,
           size: iconSize,
           color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
@@ -3315,6 +3317,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
     CanvasDockPanel.tone => Icons.gradient_outlined,
     CanvasDockPanel.stamp => Icons.approval_outlined,
     CanvasDockPanel.penSubTool => Icons.draw_outlined,
+    // オニオンスキンは[_dockPanelIcon]が描いた印を出す（ここは使わない）。
     CanvasDockPanel.onionSkin => Icons.filter_none_outlined,
     CanvasDockPanel.ruler => Icons.straighten_outlined,
     CanvasDockPanel.filter => Icons.tune_outlined,
@@ -3323,6 +3326,16 @@ class _CanvasScreenState extends State<CanvasScreen> {
     CanvasDockPanel.canvasPreview => Icons.map_outlined,
     CanvasDockPanel.reference => Icons.dashboard_customize_outlined,
   };
+
+  /// ドックの窓の印。オニオンスキンだけはMaterial Iconsにふさわしい
+  /// グリフが無いので描いた印（[OnionSkinIcon]）を使う。
+  Widget _dockPanelIcon(
+    CanvasDockPanel panel, {
+    required double size,
+    Color? color,
+  }) => panel == CanvasDockPanel.onionSkin
+      ? OnionSkinIcon(size: size, color: color)
+      : Icon(_dockCollapsedIcon(panel), size: size, color: color);
 
   /// Full-scene tools keep their entire primary visual in view. Collection
   /// panels scale their contents by width, but retain vertical scrolling.
@@ -3342,9 +3355,10 @@ class _CanvasScreenState extends State<CanvasScreen> {
         ),
       );
     }
-    final isCompleteVisual =
-        panel == CanvasDockPanel.colorPicker ||
-        panel == CanvasDockPanel.canvasPreview;
+    // カラーピッカーは実寸で描き、足りない高さはスクロールする。
+    // 以前は全体を収める縮小（fit）で、既定の高さ216では内容が
+    // 横に縮んで「正方形の窓の中の縦長の窓」に見えた（2026-12-16）。
+    final isCompleteVisual = panel == CanvasDockPanel.canvasPreview;
     return DesktopDockContentViewport(
       key: ValueKey('dockViewport-${panel.name}'),
       mode: isCompleteVisual
@@ -3352,7 +3366,6 @@ class _CanvasScreenState extends State<CanvasScreen> {
           : DesktopDockContentMode.scroll,
       designWidth: panel == CanvasDockPanel.brush ? 280 : 288,
       minimumContentHeight: switch (panel) {
-        CanvasDockPanel.colorPicker => 310,
         CanvasDockPanel.canvasPreview => 220,
         CanvasDockPanel.brush => 460,
         _ => 260,
@@ -3511,7 +3524,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                           child: SizedBox(
                             width: 52,
                             height: 48,
-                            child: Icon(_dockCollapsedIcon(p), size: 24),
+                            child: _dockPanelIcon(p, size: 24),
                           ),
                         ),
                         childWhenDragging: const SizedBox(
@@ -3528,7 +3541,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(_dockCollapsedIcon(p), size: 18),
+                                _dockPanelIcon(p, size: 18),
                                 Icon(
                                   foldsLeft
                                       ? Icons.chevron_right
@@ -5500,7 +5513,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
             ),
             CanvasIconButton(
               key: const ValueKey('phoneLandscapeOnionToggle'),
-              icon: Icons.layers_outlined,
+              iconBuilder: (color) => OnionSkinIcon(size: 20, color: color),
               tooltip: l10n.onionSkinTitle,
               selected: onion.enabled,
               onPressed: () => setState(
@@ -5741,7 +5754,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
               // オニオン帯：入切と前後枚数ステッパーを常設する。
               PcToolButton(
                 key: const ValueKey('pcOnionToggle'),
-                icon: Icons.layers_outlined,
+                iconBuilder: (color) =>
+                    OnionSkinIcon(size: 18, color: color),
                 tooltip: l10n.onionSkinTitle,
                 selected: onion.enabled,
                 onPressed: () => setState(
@@ -5768,7 +5782,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
               ),
               PcToolButton(
                 key: const ValueKey('pcOnionSettings'),
-                icon: Icons.tune,
+                iconBuilder: (color) =>
+                    OnionSkinIcon(size: 18, color: color),
                 tooltip: l10n.onionSkinTitle,
                 selected: _showOnionSkinPanel,
                 onPressed: _toggleOnionSkinPanel,
@@ -5833,7 +5848,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
         ),
         PcToolButton(
           key: const ValueKey('pcCanvasEditOnion'),
-          icon: Icons.layers_outlined,
+          iconBuilder: (color) => OnionSkinIcon(size: 18, color: color),
           tooltip: l10n.onionSkinTitle,
           selected: _showOnionSkinPanel,
           onPressed: _toggleOnionSkinPanel,
@@ -5908,6 +5923,15 @@ class _CanvasScreenState extends State<CanvasScreen> {
           tooltip: l10n.canvasViewRotateLeft,
           onPressed: () => _requestCanvasView(CanvasViewAction.rotateLeft),
         ),
+        // 回転を戻すボタンは左右の回転の間（所有者の依頼、2026-12-16）。
+        PcToolButton(
+          key: const ValueKey('pcCanvasResetRotation'),
+          // 文字ではなくアイコンで示し、意味はツールチップで伝える。
+          // リセットは他の画面と同じ restart_alt にそろえる。
+          icon: Icons.restart_alt,
+          tooltip: l10n.canvasViewResetRotation,
+          onPressed: () => _requestCanvasView(CanvasViewAction.resetRotation),
+        ),
         PcToolButton(
           key: const ValueKey('pcCanvasRotateRight'),
           icon: Icons.rotate_right,
@@ -5968,27 +5992,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
           tooltip: l10n.pcViewFit,
           onPressed: () => _requestCanvasView(CanvasViewAction.fit),
         ),
-        PcToolButton(
-          key: const ValueKey('pcCanvasResetRotation'),
-          // 文字ではなくアイコンで示し、意味はツールチップで伝える。
-          // リセットは他の画面と同じ restart_alt にそろえる。
-          icon: Icons.restart_alt,
-          tooltip: l10n.canvasViewResetRotation,
-          onPressed: () => _requestCanvasView(CanvasViewAction.resetRotation),
-        ),
-        PopupMenuButton<CanvasViewAction>(
-          key: const ValueKey('pcCanvasViewMoreActions'),
-          tooltip: l10n.canvasViewActions,
-          style: barStyle,
-          icon: const Icon(Icons.more_horiz, size: 18),
-          onSelected: _requestCanvasView,
-          itemBuilder: (_) => [
-            for (final item in [
-              (CanvasViewAction.actualPixels, l10n.canvasViewActualPixels),
-            ])
-              PopupMenuItem(value: item.$1, child: Text(item.$2)),
-          ],
-        ),
+        // 等倍表示のボタンは置かない（所有者の依頼、2026-12-16。
+        // 等倍そのものはショートカットで使える）。
         PopupMenuButton<CanvasDockPanel>(
           key: const Key('desktopWindowVisibilityMenu'),
           tooltip: l10n.pcWorkspaceLayoutScreenTitle,

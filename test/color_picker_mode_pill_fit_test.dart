@@ -1,6 +1,7 @@
-// PC/DeXモードのキャンバスのドックの色の窓で、色の輪の右下のHSV/RGBの
-// 切り替え（ピル）が、輪・ほかの部品・下の数のスライダーに重ならず、
-// 名前が切れない（DISC246）。
+// PC/DeXモードのキャンバスのドックの色の窓で、スライダータブの
+// HSV/RGBの切り替え（ピル）が、下の数のスライダーに重ならず、
+// 名前が切れない（DISC246。2026-12-16にピルは輪の右下から
+// スライダータブの上部へ移った）。
 //
 // ピルは「文字1倍で幅66px・高さ28px」と決め打ちして輪の右下の接線に置いて
 // いたので、文字2倍ではピルが広く高くなり、ドック200pxで輪に食い込み、
@@ -17,7 +18,6 @@
 // ことを見る。押せば切り替わること（区画を押すとスライダーがH/RとR/Hに
 // 替わる）も見る。
 import 'dart:io';
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -29,7 +29,6 @@ import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/router.dart';
 import 'package:niarim/screens/canvas/widgets/color_picker_panel.dart';
-import 'package:niarim/screens/canvas/widgets/hsv_color_wheel.dart';
 import 'package:niarim/screens/home/home_screen.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:provider/provider.dart';
@@ -80,31 +79,13 @@ void main() {
     Offset.zero & box.size,
   );
 
-  /// [rect]の中で[centre]にいちばん近い点までの距離。
-  double distanceTo(Rect rect, Offset centre) {
-    final dx = math.max(
-      0.0,
-      math.max(rect.left - centre.dx, centre.dx - rect.right),
-    );
-    final dy = math.max(
-      0.0,
-      math.max(rect.top - centre.dy, centre.dy - rect.bottom),
-    );
-    return math.sqrt(dx * dx + dy * dy);
-  }
-
   /// 色の窓の中のピルの問題。
   List<String> check(WidgetTester tester, String at) {
     final problems = <String>[];
     final picker = find.byType(ColorPickerPanel);
     if (picker.evaluate().isEmpty) return ['$at: no colour window'];
-    final wheel = find.descendant(
-      of: picker,
-      matching: find.byType(HsvColorWheel),
-    );
-    final wheelBox = tester.getRect(wheel);
-    final hsv = find.descendant(of: wheel, matching: find.byKey(_hsvKey));
-    final rgb = find.descendant(of: wheel, matching: find.byKey(_rgbKey));
+    final hsv = find.descendant(of: picker, matching: find.byKey(_hsvKey));
+    final rgb = find.descendant(of: picker, matching: find.byKey(_rgbKey));
     if (hsv.evaluate().isEmpty || rgb.evaluate().isEmpty) {
       return ['$at: the HSV/RGB switch is missing'];
     }
@@ -153,43 +134,15 @@ void main() {
         }
       }
     }
-    // 色の輪（色相の帯の外周）に重ならない。
-    final ring = tester.getRect(
-      find.descendant(
-        of: wheel,
-        matching: find.byKey(const ValueKey('color-picker-hue-ring')),
-      ),
-    );
-    final radius = ring.width / 2;
-    final centre = ring.center;
-    final gap = distanceTo(pill, centre) - radius;
-    if (gap < -0.5) {
-      problems.add(
-        '$at: the switch $pill cuts ${(-gap).toStringAsFixed(1)}px into '
-        'the hue ring (radius $radius at $centre)',
-      );
-    }
-    // ほかの部品に重ならない。
-    for (final key in const [
-      ValueKey('color-picker-transparent-toggle'),
-      ValueKey('color-picker-eyedropper'),
-    ]) {
-      final other = find.descendant(of: wheel, matching: find.byKey(key));
-      if (other.evaluate().isEmpty) continue;
-      final r = tester.getRect(other);
-      if (distanceTo(r, centre) < radius - 0.5) {
-        problems.add('$at: $key $r overlaps the hue ring $ring');
+    // 下のスライダーに重ならない（ピルはスライダータブの上部）。
+    final sliders = find.descendant(of: picker, matching: find.byType(Slider));
+    if (sliders.evaluate().isNotEmpty) {
+      final firstSlider = tester.getRect(sliders.first);
+      if (pill.bottom > firstSlider.top + 0.5) {
+        problems.add(
+          '$at: the switch $pill overlaps the slider below $firstSlider',
+        );
       }
-      if (r.overlaps(pill.deflate(0.5))) {
-        problems.add('$at: the switch $pill overlaps $key $r');
-      }
-    }
-    // 輪の部品の箱の中（下のスライダーに重ならない）。
-    if (pill.bottom > wheelBox.bottom + 0.5 || pill.top < wheelBox.top - 0.5) {
-      problems.add(
-        '$at: the switch $pill leaves the wheel box $wheelBox '
-        '(it overlaps the sliders below)',
-      );
     }
     // 色の窓の横幅に収まる。
     final panel = tester.getRect(picker);
@@ -201,7 +154,7 @@ void main() {
 
   for (final locale in AppLocalizations.supportedLocales) {
     final tag = locale.toLanguageTag();
-    testWidgets('the HSV/RGB switch fits beside the colour wheel in the PC '
+    testWidgets('the HSV/RGB switch fits on the slider tab in the PC '
         'dock ($tag)', (tester) async {
       if (!fontsLoaded) {
         await loadAppFonts(tester);
@@ -259,6 +212,21 @@ void main() {
             });
             appRouter.push('/canvas/$id');
             await settle(tester, 12);
+            // 色の窓はカラーサークル側で開く。スライダータブへ切り替える
+            // （前の組み合わせでスライダー側のままなら押さない）。
+            if (find.byKey(_hsvKey).evaluate().isEmpty) {
+              final toggle = find.byKey(
+                const ValueKey('color-picker-tab-toggle'),
+              );
+              if (toggle.evaluate().isEmpty) {
+                problems.add('$at: no colour tab toggle');
+              } else {
+                await tester.ensureVisible(toggle.first);
+                await tester.pump();
+                await tester.tap(toggle.first, warnIfMissed: false);
+                await settle(tester, 2);
+              }
+            }
             for (final mode in [_hsvKey, _rgbKey]) {
               final segment = find.byKey(mode);
               if (segment.evaluate().isEmpty) {
@@ -282,7 +250,7 @@ void main() {
               }
             }
             if (shots != null) {
-              final wheel = find.byType(HsvColorWheel);
+              final wheel = find.byType(ColorPickerPanel);
               await tester.ensureVisible(wheel);
               await tester.pump();
               await tester.runAsync(() async {

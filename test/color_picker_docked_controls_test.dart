@@ -56,6 +56,25 @@ void main() {
       const Size(176, 176),
     );
 
+    // PCドックはタブ切り替え（2026-12-16）：最初はカラーサークル側で、
+    // カラーコード（コピー・貼り付け）はスライダー側にだけある。
+    // 色履歴とカラーパレットは両タブの下に共通で出る。
+    expect(find.byIcon(Icons.copy), findsNothing);
+    expect(find.text('最近使った色'), findsOneWidget);
+    await tester.ensureVisible(find.text('パレット'));
+    expect(find.text('パレット'), findsOneWidget);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('color-picker-tab-toggle')),
+    );
+    await tester.tap(find.byKey(const ValueKey('color-picker-tab-toggle')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('color-picker-hue-ring')), findsNothing);
+    expect(find.byIcon(Icons.copy), findsOneWidget);
+    await tester.ensureVisible(find.text('最近使った色'));
+    expect(find.text('最近使った色'), findsOneWidget);
+    await tester.ensureVisible(find.text('パレット'));
+    expect(find.text('パレット'), findsOneWidget);
+
     for (final icon in [
       Icons.copy,
       Icons.paste,

@@ -174,6 +174,14 @@ void main() {
     expect(find.text(l10n.timelinePlaybackSkipNotice), findsOneWidget);
     await _capture(tester, '1_skipping');
 
+    // The note is brief (two seconds, like a toast): it must not cover
+    // the picture for the whole playback. Playback is still running.
+    for (var i = 0; i < 26; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(notice, findsNothing);
+    expect(find.byTooltip(l10n.commonPause), findsWidgets);
+
     // Stopped: nothing to tell; the next playback starts afresh.
     await tester.tap(find.byTooltip(l10n.commonPause).first);
     await tester.pump();

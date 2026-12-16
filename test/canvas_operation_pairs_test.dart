@@ -68,6 +68,7 @@ import 'package:niarim/services/project_service.dart';
 import 'package:niarim/widgets/tall_sheet.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:niarim/widgets/onion_skin_icon.dart';
 
 import 'helpers/canvas_paper.dart';
 import 'helpers/filter_focus_window.dart';
@@ -669,9 +670,12 @@ void main() {
     }
     await c.tester.tap(find.byIcon(Icons.settings).first);
     await settle(c, 3);
+    // オニオンスキンの印は描いたアイコン（OnionSkinIcon）。
     final entry = find.descendant(
       of: find.byType(BottomSheet),
-      matching: find.byIcon(icon),
+      matching: icon == Icons.layers_outlined
+          ? find.byType(OnionSkinIcon)
+          : find.byIcon(icon),
     );
     if (entry.evaluate().isEmpty) {
       // The sheet's list is lazy at large text sizes: scroll it until
@@ -1646,8 +1650,7 @@ void main() {
         c.notes['addFrame.addRect'] = add.evaluate().isEmpty
             ? null
             : c.tester.getRect(add.first);
-        c.notes['addFrame.addHittable'] =
-            add.hitTestable().evaluate().length;
+        c.notes['addFrame.addHittable'] = add.hitTestable().evaluate().length;
         await waitHittable(c, add.first);
         await c.tester.tap(add.first);
         await settle(c, 4);

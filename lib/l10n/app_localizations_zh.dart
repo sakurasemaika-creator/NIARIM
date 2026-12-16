@@ -3539,6 +3539,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get colorPickerTitle => '选择颜色';
 
   @override
+  String get colorPickerWheelTab => '色环';
+
+  @override
+  String get colorPickerSlidersTab => '滑杆';
+
+  @override
   String get colorPickerOpacityLabel => '不透明度';
 
   @override
@@ -16456,6 +16462,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get colorPickerTitle => '選擇顏色';
+
+  @override
+  String get colorPickerWheelTab => '色環';
+
+  @override
+  String get colorPickerSlidersTab => '滑桿';
 
   @override
   String get colorPickerOpacityLabel => '不透明度';

@@ -30,6 +30,7 @@ import 'package:niarim/services/project_service.dart';
 import 'package:niarim/utils/line_break.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:niarim/widgets/onion_skin_icon.dart';
 
 import 'helpers/first_use_tooltips.dart';
 import 'helpers/load_app_fonts.dart';
@@ -250,7 +251,7 @@ void main() {
         // オニオンスキン（メニューから）。
         final onion = find.descendant(
           of: sheet,
-          matching: find.byIcon(Icons.layers_outlined),
+          matching: find.byType(OnionSkinIcon),
         );
         await tester.ensureVisible(onion.first);
         await tester.tap(onion.first);

@@ -3592,6 +3592,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get colorPickerTitle => '색상 선택';
 
   @override
+  String get colorPickerWheelTab => '컬러 서클';
+
+  @override
+  String get colorPickerSlidersTab => '슬라이더';
+
+  @override
   String get colorPickerOpacityLabel => '불투명도';
 
   @override

@@ -560,6 +560,37 @@ class TileManager {
   final Map<String, ui.Image> _compositeCache =
       {}; // 挿入順=LRU順（Dart既定のMapはLinkedHashMap）
 
+  // タイル単位の書き込みで合成キャッシュが無効になったとき、直前の合成
+  // 画像を捨てずに残し、変わったタイルだけを描き直して次の合成を作る
+  // （ストローク中は1〜2タイルしか変わらないのに、レイヤーの全タイルを
+  // 描き直してキャンバス全体をラスタライズし直していた。Windowsのペン
+  // 入力はイベント密度が高く、この再合成がストロークの重さになっていた）。
+  // 残すのは直近の数レイヤーぶんだけ（1枚がキャンバス全体サイズのため）。
+  static const int _compositeBaseMax = 4;
+  final Map<String, ui.Image> _compositeBase = {};
+  final Map<String, Set<String>> _compositeStaleTiles = {};
+
+  void _markStaleTile(String layerId, String tileKey) {
+    (_compositeStaleTiles[layerId] ??= {}).add(tileKey);
+  }
+
+  void _retainCompositeBase(String layerId, ui.Image image) {
+    final previous = _compositeBase.remove(layerId);
+    if (previous != null && !identical(previous, image)) previous.dispose();
+    _compositeBase[layerId] = image;
+    while (_compositeBase.length > _compositeBaseMax) {
+      final oldest = _compositeBase.keys.first;
+      _compositeBase.remove(oldest)?.dispose();
+      _compositeStaleTiles.remove(oldest);
+    }
+  }
+
+  /// レイヤーの内容がまとめて変わったとき、差分合成の下地も捨てる。
+  void _dropCompositeBase(String layerId) {
+    _compositeBase.remove(layerId)?.dispose();
+    _compositeStaleTiles.remove(layerId);
+  }
+
   // タイル画像キャッシュ：タイル1枚（256x256）をデコードしたui.Imageを
   // 「レイヤーキー|タイルキー」単位でキャッシュする。
   //
@@ -581,10 +612,14 @@ class TileManager {
   int get rasterRevision => _rasterRevision;
   int _rasterRevision = 0;
 
-  /// レイヤー1枚ぶんの合成結果のみを捨てる（タイル画像は残す）。
+  /// レイヤー1枚ぶんの合成結果を無効にする（タイル画像は残す）。直前の
+  /// 合成画像は差分合成の下地として残す（変わったタイルは呼び出し側が
+  /// [_markStaleTile]で記録する。レイヤー全体が変わる場合は呼び出し側が
+  /// [_dropCompositeBase]で下地も捨てる）。
   void _invalidateComposite(String layerId) {
     _rasterRevision++;
-    _compositeCache.remove(layerId)?.dispose();
+    final cached = _compositeCache.remove(layerId);
+    if (cached != null) _retainCompositeBase(layerId, cached);
   }
 
   /// 指定タイルのデコード済み画像だけを捨てる。
@@ -615,6 +650,7 @@ class TileManager {
   /// 毎回全滅するため、[getOrCreateTile]だけは狭い無効化を使う。
   void _invalidateCache(String layerId) {
     _invalidateComposite(layerId);
+    _dropCompositeBase(layerId);
     final prefix = '$layerId|';
     _invalidateTileImagesWhere((k) => k.startsWith(prefix));
     for (final listener in List.of(_layerContentListeners)) {
@@ -666,6 +702,10 @@ class TileManager {
     for (final k in keys) {
       _compositeCache.remove(k)?.dispose();
     }
+    for (final k
+        in _compositeBase.keys.where((k) => k.startsWith(prefix)).toList()) {
+      _dropCompositeBase(k);
+    }
     // タイル画像のキーは「レイヤーキー|タイルキー」なので、レイヤーキーへの
     // 前方一致がそのまま使える。
     _invalidateTileImagesWhere((k) => k.startsWith(prefix));
@@ -677,6 +717,11 @@ class TileManager {
       img.dispose();
     }
     _compositeCache.clear();
+    for (final img in _compositeBase.values) {
+      img.dispose();
+    }
+    _compositeBase.clear();
+    _compositeStaleTiles.clear();
     for (final img in _tileImageCache.values) {
       img.dispose();
     }
@@ -749,7 +794,9 @@ class TileManager {
     // （返したバッファへ直後にblendPixel/erasePixelで書き込まれる）ため、
     // ここでキャッシュを無効化する。ただし無効になるのは「レイヤー1枚ぶんの
     // 合成結果」と「これから書き込むタイルのデコード済み画像」だけで、
-    // 同じレイヤーの他のタイルの画像はそのまま使い回せる。
+    // 同じレイヤーの他のタイルの画像はそのまま使い回せる。合成結果は
+    // 下地として残し、このタイルだけ描き直す。
+    _markStaleTile(layerId, key);
     _invalidateComposite(layerId);
     _invalidateTileImage(layerId, key);
     final layerMap = _tiles.putIfAbsent(layerId, () => {});
@@ -826,6 +873,7 @@ class TileManager {
   /// キャッシュ（デコード済み画像とレイヤーの合成結果）を捨てる。
   void invalidateTile(String layerId, int tx, int ty) {
     markDirty(layerId, tx, ty);
+    _markStaleTile(layerId, _tileKey(tx, ty));
     _invalidateComposite(layerId);
     _invalidateTileImage(layerId, _tileKey(tx, ty));
   }
@@ -989,12 +1037,36 @@ class TileManager {
     ui.Size? rasterSize,
   }) async {
     final cached = rasterSize == null ? _compositeCache[layerId] : null;
-    if (cached != null) {
+    if (cached != null && (_compositeStaleTiles[layerId]?.isEmpty ?? true)) {
       _touchCache(layerId, cached); // LRU順を更新（末尾へ移動）
       return cached.clone();
     }
 
     final revision = _rasterRevision;
+    final layerTiles = _tiles[layerId];
+    // 差分合成：直前の合成画像（下地）が残っていて、変わったタイルが
+    // レイヤーのタイル数より十分少なければ、下地の上に変わったタイル
+    // だけを描き直す（ストローク中の再合成が全タイル描き直し＋全体
+    // ラスタライズになっていた）。変わったタイルの所は一度消してから
+    // 今のタイルを描くので、消しゴムで透明になった所も正しく抜ける。
+    ui.Image? base;
+    var stale = const <String>{};
+    if (rasterSize == null) {
+      base = _compositeBase.remove(layerId);
+      stale = _compositeStaleTiles.remove(layerId) ?? const {};
+      if (base != null && stale.isEmpty) {
+        // タイルは変わっていない（記録開始の無効化だけ等）：下地が
+        // そのまま今の合成結果。
+        _touchCache(layerId, base);
+        return base.clone();
+      }
+      if (base != null && stale.length + 1 >= (layerTiles?.length ?? 0)) {
+        // 変わったタイルが多ければ全タイル描き直しの方が安い。
+        base.dispose();
+        base = null;
+      }
+    }
+
     final recorder = ui.PictureRecorder();
     final canvas = ui.Canvas(recorder);
     final width = rasterSize?.width.toInt() ?? canvasWidth;
@@ -1007,8 +1079,54 @@ class TileManager {
       );
       paint.filterQuality = ui.FilterQuality.medium;
     }
-    final layerTiles = _tiles[layerId];
-    if (layerTiles != null) {
+
+    Future<void> drawTile(String tileKey, StoredTile stored) async {
+      final parts = tileKey.split(',');
+      final tx = int.parse(parts[0]);
+      final ty = int.parse(parts[1]);
+      final ui.Image img;
+      if (stored._pixels == null) {
+        final decoded = await _compressedTileImage(
+          layerId,
+          tileKey,
+          stored,
+          revision,
+        );
+        if (decoded == null) return;
+        img = decoded;
+      } else {
+        final pixels = _viewOf(layerId, tileKey, _pixelsOf(stored));
+        if (pixels == null) return;
+        img = await _tileImage(layerId, tileKey, pixels, revision);
+      }
+      canvas.drawImage(
+        img,
+        ui.Offset(tx * tileSize.toDouble(), ty * tileSize.toDouble()),
+        paint,
+      );
+      img.dispose();
+    }
+
+    if (base != null) {
+      canvas.drawImage(base, ui.Offset.zero, paint);
+      final clear = ui.Paint()..blendMode = ui.BlendMode.clear;
+      for (final tileKey in stale) {
+        final parts = tileKey.split(',');
+        final tx = int.parse(parts[0]);
+        final ty = int.parse(parts[1]);
+        canvas.drawRect(
+          ui.Rect.fromLTWH(
+            tx * tileSize.toDouble(),
+            ty * tileSize.toDouble(),
+            tileSize.toDouble(),
+            tileSize.toDouble(),
+          ),
+          clear,
+        );
+        final stored = layerTiles?[tileKey];
+        if (stored != null) await drawTile(tileKey, stored);
+      }
+    } else if (layerTiles != null) {
       // 【不具合修正】entriesを直接for-inすると、このループ内のawait
       // （_tileToImage）で処理が中断している間に、進行中のストローク等が
       // 同じレイヤーへ新規タイルを書き込んだ場合（描画中にブラシが新しい
@@ -1019,31 +1137,7 @@ class TileManager {
       // （新しく増えたタイルは次回のcompositeLayerToImage呼び出しで
       // 反映されるため、プレビュー用の非破壊な合成としては問題ない）。
       for (final entry in layerTiles.entries.toList()) {
-        final parts = entry.key.split(',');
-        final tx = int.parse(parts[0]);
-        final ty = int.parse(parts[1]);
-        final stored = entry.value;
-        final ui.Image img;
-        if (stored._pixels == null) {
-          final decoded = await _compressedTileImage(
-            layerId,
-            entry.key,
-            stored,
-            revision,
-          );
-          if (decoded == null) continue;
-          img = decoded;
-        } else {
-          final pixels = _viewOf(layerId, entry.key, _pixelsOf(stored));
-          if (pixels == null) continue;
-          img = await _tileImage(layerId, entry.key, pixels, revision);
-        }
-        canvas.drawImage(
-          img,
-          ui.Offset(tx * tileSize.toDouble(), ty * tileSize.toDouble()),
-          paint,
-        );
-        img.dispose();
+        await drawTile(entry.key, entry.value);
       }
     }
     final picture = recorder.endRecording();
@@ -1052,6 +1146,7 @@ class TileManager {
       image = await picture.toImage(width, height);
     } finally {
       picture.dispose();
+      base?.dispose();
     }
     if (rasterSize != null || revision != _rasterRevision) return image;
     final handle = image.clone();
@@ -1968,6 +2063,7 @@ class TileManager {
       layerMap[tileKey] = _newTile(pixels);
     }
     _markTileChanged('$layerId:$tileKey');
+    _markStaleTile(layerId, tileKey);
     _invalidateComposite(layerId);
     _invalidateTileImage(layerId, tileKey);
   }

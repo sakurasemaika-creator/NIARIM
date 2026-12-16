@@ -3734,6 +3734,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get colorPickerTitle => 'Color picker';
 
   @override
+  String get colorPickerWheelTab => 'Color wheel';
+
+  @override
+  String get colorPickerSlidersTab => 'Sliders';
+
+  @override
   String get colorPickerOpacityLabel => 'Opacity';
 
   @override

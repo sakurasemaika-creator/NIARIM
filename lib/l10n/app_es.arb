@@ -1245,6 +1245,8 @@
     }
   },
   "colorPickerTitle": "Selección de color",
+  "colorPickerWheelTab": "Rueda de color",
+  "colorPickerSlidersTab": "Deslizadores",
   "colorPickerOpacityLabel": "Opacidad",
   "colorPickerHexCopiedSnackbar": "Código HEX copiado",
   "colorPickerRecentColorsLabel": "Colores recientes",

@@ -13,6 +13,7 @@ import 'package:niarim/app.dart';
 import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/router.dart';
 import 'package:niarim/widgets/ad_banner_widget.dart';
+import 'package:niarim/widgets/onion_skin_icon.dart';
 import 'package:niarim/screens/canvas/widgets/canvas_icon_button.dart';
 import 'package:niarim/screens/timeline/timeline_screen.dart';
 import 'package:niarim/services/project_service.dart';
@@ -204,7 +205,7 @@ void main() {
     final onionTileFinder = find.byWidgetPredicate((widget) {
       if (widget is! ListTile) return false;
       final leading = widget.leading;
-      return leading is Icon && leading.icon == Icons.layers_outlined;
+      return leading is OnionSkinIcon;
     }, skipOffstage: false);
     expect(onionTileFinder, findsWidgets);
     final onionTile = tester.widget<ListTile>(onionTileFinder.last);

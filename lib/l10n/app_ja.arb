@@ -1769,6 +1769,8 @@
     }
   },
   "colorPickerTitle": "色選択",
+  "colorPickerWheelTab": "カラーサークル",
+  "colorPickerSlidersTab": "スライダー",
   "colorPickerOpacityLabel": "不透明度",
   "colorPickerHexCopiedSnackbar": "HEXをコピーしました",
   "colorPickerRecentColorsLabel": "最近使った色",

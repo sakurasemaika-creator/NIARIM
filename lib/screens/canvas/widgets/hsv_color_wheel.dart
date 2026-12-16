@@ -82,8 +82,8 @@ class HsvColorWheel extends StatelessWidget {
     // The pill is measured at the current text size (its names are never
     // shrunk): a fixed 66×28 pill grew with large text, cut into the ring
     // and ran over the sliders below in a narrow PC dock.
-    final segment = _SliderModePill.segmentSize(context);
-    final pill = _SliderModePill.sizeFor(segment);
+    final segment = SliderModePill.segmentSize(context);
+    final pill = SliderModePill.sizeFor(segment);
     const pillRight = 6.0; // Keep clear of the scroll bar on phones.
     final pillLeft = width - pillRight - pill.width;
     double halfChord(double horizontalDistance) {
@@ -231,7 +231,7 @@ class HsvColorWheel extends StatelessWidget {
             Positioned(
               right: pillRight,
               top: modeTop,
-              child: _SliderModePill(
+              child: SliderModePill(
                 showHsv: showHsvSliders,
                 onChanged: onSliderModeChanged!,
                 segment: segment,
@@ -381,13 +381,15 @@ class _TransparentToggleButton extends StatelessWidget {
   }
 }
 
-/// 左下の透明色トグルと右下位置が対称になるように配置する。
+/// HSV／RGBスライダーの切り替えピル。スマホでは色の輪の右下（左下の
+/// 透明色トグルと対称の位置）、PCドックではスライダータブの上部に置く。
 /// 選択中のモードだけを強調し、タップしたモードの3スライダーを表示する。
 ///
 /// 区画の大きさは、今の文字の大きさで名前（HSV・RGB）が入る大きさ（少なくとも
 /// 32×26）。名前は縮めない（[HsvColorWheel]がこの大きさで置き場所を決める）。
-class _SliderModePill extends StatelessWidget {
-  const _SliderModePill({
+class SliderModePill extends StatelessWidget {
+  const SliderModePill({
+    super.key,
     required this.showHsv,
     required this.onChanged,
     required this.segment,

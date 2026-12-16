@@ -3573,6 +3573,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get colorPickerTitle => '色選択';
 
   @override
+  String get colorPickerWheelTab => 'カラーサークル';
+
+  @override
+  String get colorPickerSlidersTab => 'スライダー';
+
+  @override
   String get colorPickerOpacityLabel => '不透明度';
 
   @override

@@ -23,6 +23,7 @@ import 'package:niarim/services/project_service.dart';
 import 'package:niarim/services/theme_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:niarim/widgets/onion_skin_icon.dart';
 
 import 'helpers/first_use_tooltips.dart';
 import 'helpers/load_app_fonts.dart';
@@ -289,7 +290,7 @@ void main() {
     expect(find.byType(BottomSheet), findsWidgets);
     await capture('06_settings_edit_sheet');
 
-    await tapInSheet(find.byIcon(Icons.layers_outlined));
+    await tapInSheet(find.byType(OnionSkinIcon));
     await tester.pump(const Duration(milliseconds: 500));
     _expectNoException(tester, 'onion_skin_panel');
     expect(find.byType(OnionSkinPanel), findsOneWidget);

@@ -1245,6 +1245,8 @@
     }
   },
   "colorPickerTitle": "選擇顏色",
+  "colorPickerWheelTab": "色環",
+  "colorPickerSlidersTab": "滑桿",
   "colorPickerOpacityLabel": "不透明度",
   "colorPickerHexCopiedSnackbar": "已複製HEX值",
   "colorPickerRecentColorsLabel": "最近使用的顏色",

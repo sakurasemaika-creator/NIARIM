@@ -22,6 +22,7 @@ import 'package:niarim/screens/canvas/widgets/quick_tool_panel.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:niarim/widgets/onion_skin_icon.dart';
 
 import 'helpers/cut_controls.dart';
 import 'helpers/list_ink_leaks.dart';
@@ -489,7 +490,7 @@ void main() {
     // 探しても見つからない（Icons.loopはクイックツールで、これを
     // オニオンスキンだと思って叩くと別のパネルが開く）。
     Future<void> sweepPanelViaSettingsSheet(
-      IconData tileIcon,
+      Finder tileFinder,
       Type panelType,
       String name,
     ) async {
@@ -509,7 +510,7 @@ void main() {
       await settle();
       tester.takeException();
 
-      final tile = find.byIcon(tileIcon);
+      final tile = tileFinder;
       if (tile.evaluate().isEmpty) {
         gaps.add('canvas/$name: 設定シートに該当項目が無い');
         return;
@@ -643,12 +644,13 @@ void main() {
         failures.add('canvas/${entry.name}: 巡回に失敗: $e');
       }
     }
-    for (final entry in <({IconData icon, Type type, String name})>[
-      (icon: Icons.layers_outlined, type: OnionSkinPanel, name: 'onion'),
-      (icon: Icons.blur_on, type: FilterPanel, name: 'filter'),
+    for (final entry in <({Finder finder, Type type, String name})>[
+      // オニオンスキンの印は描いたアイコン（OnionSkinIcon）。
+      (finder: find.byType(OnionSkinIcon), type: OnionSkinPanel, name: 'onion'),
+      (finder: find.byIcon(Icons.blur_on), type: FilterPanel, name: 'filter'),
     ]) {
       try {
-        await sweepPanelViaSettingsSheet(entry.icon, entry.type, entry.name);
+        await sweepPanelViaSettingsSheet(entry.finder, entry.type, entry.name);
       } catch (e) {
         failures.add('canvas/${entry.name}: 巡回に失敗: $e');
       }

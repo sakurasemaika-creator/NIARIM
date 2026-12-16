@@ -4628,6 +4628,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                 padding: const EdgeInsets.only(top: 4),
                                 child: _PlaybackSkipNotice(
                                   text: l10n.timelinePlaybackSkipNotice,
+                                  autoHide: true,
                                 ),
                               ),
                       ),
@@ -13110,33 +13111,83 @@ class _PreviewOutputFpsChip extends StatelessWidget {
 /// the band's corner, its text in the card's own colours. Only the mark is
 /// in the caution colour ([IconNotice.caution]): nothing is lost, but a
 /// slow playback should be noticed.
-class _PlaybackSkipNotice extends StatelessWidget {
+///
+/// With [autoHide] the note shows only briefly when skipping starts (the
+/// same two seconds as the app's toasts, fading out) instead of covering
+/// the picture for the whole playback (the owner's request, 2026-12-16).
+/// Skipping is not something the viewer can act on mid-playback, and the
+/// reassurance that the export keeps every frame only needs telling once
+/// per playback; a note that stays would hide the very frames it talks
+/// about. The video-unavailable note stays: that frame is missing until
+/// it is fixed.
+class _PlaybackSkipNotice extends StatefulWidget {
   const _PlaybackSkipNotice({
     required this.text,
     this.icon = Icons.speed,
     this.noticeKey = const Key('timelinePlaybackSkipNotice'),
+    this.autoHide = false,
   });
 
   final String text;
   final IconData icon;
   final Key noticeKey;
+  final bool autoHide;
+
+  @override
+  State<_PlaybackSkipNotice> createState() => _PlaybackSkipNoticeState();
+}
+
+class _PlaybackSkipNoticeState extends State<_PlaybackSkipNotice> {
+  Timer? _hideTimer;
+  var _opacity = 1.0;
+  var _gone = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.autoHide) {
+      _hideTimer = Timer(const Duration(seconds: 2), () {
+        if (mounted) setState(() => _opacity = 0);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _hideTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (_gone) return const SizedBox.shrink();
     final theme = Theme.of(context);
     final colour =
         theme.popupMenuTheme.textStyle?.color ?? theme.colorScheme.onSurface;
-    return Material(
-      key: noticeKey,
+    final card = Material(
+      key: widget.noticeKey,
       color: theme.cardTheme.color ?? theme.colorScheme.surface,
       borderRadius: BorderRadius.circular(8),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         child: DefaultTextStyle.merge(
           style: theme.textTheme.bodySmall?.copyWith(color: colour),
-          child: IconNotice.caution(text, icon: icon, liveRegion: true),
+          child: IconNotice.caution(
+            widget.text,
+            icon: widget.icon,
+            liveRegion: true,
+          ),
         ),
       ),
+    );
+    if (!widget.autoHide) return card;
+    return AnimatedOpacity(
+      opacity: _opacity,
+      duration: const Duration(milliseconds: 300),
+      onEnd: () {
+        if (_opacity == 0 && mounted) setState(() => _gone = true);
+      },
+      child: IgnorePointer(ignoring: _opacity == 0, child: card),
     );
   }
 }
