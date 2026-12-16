@@ -1603,18 +1603,16 @@ void main() {
           c.log.add('splitText: no text to split here');
           return;
         }
-        if (find
-            .byKey(const Key('timelineSplitModeButton'))
-            .evaluate()
-            .isEmpty) {
+        Finder splitButton() =>
+            find.byKey(const Key('timelineSplitModeButton')).evaluate().isNotEmpty
+            ? find.byKey(const Key('timelineSplitModeButton'))
+            : find.byKey(const ValueKey('pcCommandSplit'));
+        if (splitButton().evaluate().isEmpty) {
           await endSelection(c);
           await closeEditPanel(c);
           await settle(c, 2);
         }
-        if (find
-            .byKey(const Key('timelineSplitModeButton'))
-            .evaluate()
-            .isEmpty) {
+        if (splitButton().evaluate().isEmpty) {
           c.log.add(
             'splitText: no split button (selection bar '
             '${find.byKey(const Key('timelineContextToolbar')).evaluate().length}, '
@@ -1622,7 +1620,7 @@ void main() {
           );
           return;
         }
-        await tapF(c, find.byKey(const Key('timelineSplitModeButton')));
+        await tapF(c, splitButton());
         // Go to the text's second frame.
         final target = range.$1 + (c.notes['split.offset'] as int? ?? 1);
         var guard = 0;
@@ -2414,6 +2412,23 @@ void main() {
     }
   }
 
+  /// Brings a clip bar into tappable view: scroll it to the middle and
+  /// wait out any notice covering the tracks.
+  Future<void> revealClip(_TCtx c, String id) async {
+    for (var i = 0; i < 12; i++) {
+      if (textClip(id).hitTestable().evaluate().isNotEmpty) return;
+      if (textClip(id).evaluate().isNotEmpty) {
+        await c.tester.ensureVisible(textClip(id).first, alignment: 0.5);
+      }
+      await c.tester.pump(const Duration(milliseconds: 500));
+    }
+    c.log.add(
+      'clip $id still not tappable (rect '
+      '${textClip(id).evaluate().isEmpty ? 'not built' : c.tester.getRect(textClip(id).first)}, '
+      'view ${c.tester.view.physicalSize / c.tester.view.devicePixelRatio})',
+    );
+  }
+
   // ─── Follow-ups of pairs that failed (by default and PAIRS_EXTRA=1) ────
   if (guard || extraOnly) {
     testWidgets('extra: play > open a clip > play > pause: it stops', (
@@ -2423,11 +2438,7 @@ void main() {
       await tapTooltip(c, c.l10n.commonPlay, rounds: 2);
       await tester.pump(const Duration(milliseconds: 400));
       // Open the text's panel while it plays (the bar is on screen at F1).
-      if (textClip(c.textId).hitTestable().evaluate().isEmpty &&
-          textClip(c.textId).evaluate().isNotEmpty) {
-        await tester.ensureVisible(textClip(c.textId).first);
-        await tester.pump();
-      }
+      await revealClip(c, c.textId);
       final bar = textClip(c.textId).hitTestable();
       expect(bar, findsOneWidget);
       await tester.tap(bar.first);
@@ -2539,11 +2550,7 @@ void main() {
       await c.tester.tap(find.text(c.l10n.timelineSelectionClips).last);
       await settle(c, 3);
       await tester.pump(const Duration(milliseconds: 400));
-      if (textClip(c.textId).hitTestable().evaluate().isEmpty &&
-          textClip(c.textId).evaluate().isNotEmpty) {
-        await tester.ensureVisible(textClip(c.textId).first);
-        await settle(c, 2);
-      }
+      await revealClip(c, c.textId);
       final bar = textClip(c.textId).hitTestable();
       await c.tester.tap(bar.first);
       await settle(c, 2);
