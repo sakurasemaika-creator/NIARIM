@@ -368,7 +368,7 @@ class FilterService extends ChangeNotifier {
     FilterDef(id: monitorFilterId, name: 'モニター風', kind: FilterKind.monitor),
     FilterDef(
       id: valueFilterId,
-      name: 'バリュー',
+      name: 'バリュー揃え',
       kind: FilterKind.value,
       strength: 100,
       valueFilterLuminance: 128,
@@ -1251,6 +1251,12 @@ class FilterService extends ChangeNotifier {
     // analog line-art extraction) is shipped too, though it is not in the list.
     if (_automationShippedFilterNames[filter.id] == filter.name) return true;
     final baseName = copySourceName(filter.name) ?? filter.name;
+    // Copies saved while the value-alignment filter was called バリュー
+    // (or バリューフィルター before that) keep the built-in name.
+    if (filter.kind == FilterKind.value &&
+        (baseName == 'バリュー' || baseName == 'バリューフィルター')) {
+      return true;
+    }
     return _shippedFilters.values.any(
       (builtin) => builtin.kind == filter.kind && builtin.name == baseName,
     );

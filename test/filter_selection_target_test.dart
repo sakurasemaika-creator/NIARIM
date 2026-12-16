@@ -292,7 +292,7 @@ void main() {
         'Filter0028', // 球体陰影
         'Filter0029', // 水彩境界
         'Filter0030', // モニター風
-        'Filter0031', // バリュー
+        'Filter0031', // バリュー揃え
       ]) {
         expect(
           find.byKey(ValueKey('filter-card-$id')),
