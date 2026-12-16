@@ -11,6 +11,7 @@ import {
   originalInbox,
   parseHeaderLines,
   planMail,
+  senderAuth,
   skipReason,
 } from "../lib/mailInquiry";
 import type { MailEnvelope, MailPlan, MailStructure, TextPartRef } from "../lib/mailInquiry";
@@ -304,6 +305,10 @@ async function handleMail(
     bodyCut: cut,
     toAddress,
     receivedAt: Number.isFinite(received.getTime()) ? received.toISOString() : new Date().toISOString(),
+    // The receiving server's SPF/DKIM/DMARC results, so the admin page
+    // can warn when the sender may be spoofed. Never a reason to drop
+    // the mail: a failed check is shown, the inquiry is still stored.
+    senderAuth: senderAuth(lines, addresses(message.envelope.from)[0] ?? ""),
   });
   if (!built) return { kind: "skip", code: "skipped:invalid-sender" };
   return {

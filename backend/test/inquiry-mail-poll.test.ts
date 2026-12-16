@@ -278,8 +278,14 @@ describe("storing and deleting", () => {
   });
 
   it("deletes mail that is not an inquiry and keeps the reason in the logs", async () => {
-    mailbox.add(1, { headers: ["X-Niarim-Origin: contact-form"] });
-    mailbox.add(2, { headers: ["X-Niarim-Origin: inquiry-reply"] });
+    mailbox.add(1, {
+      headers: ["X-Niarim-Origin: contact-form"],
+      from: [{ address: "support@miranima-studio.com" }],
+    });
+    mailbox.add(2, {
+      headers: ["X-Niarim-Origin: inquiry-reply"],
+      from: [{ address: "support@miranima-studio.com" }],
+    });
     mailbox.add(3, { headers: [], from: [{ address: "noreply@miranima-studio.com" }] });
     mailbox.add(4, { headers: [], from: [{ address: "MAILER-DAEMON@mx.example.com" }] });
     mailbox.add(5, { headers: ["Auto-Submitted: auto-replied"] });

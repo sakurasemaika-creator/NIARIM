@@ -1,5 +1,10 @@
 import type { NewInquiry } from "./inquiryRecord";
-import type { InquiryAttachment, InquiryToAddress } from "./types";
+import type {
+  InquiryAttachment,
+  InquirySenderAuth,
+  InquiryToAddress,
+  MailAuthResult,
+} from "./types";
 
 /**
  * One mail of the inquiry copy mailbox → one inquiry row. Pure: no network,
@@ -137,8 +142,12 @@ export type SkipReason =
  * the top content type; the text is never read, so a reply that quotes one of
  * our mails (our address, our headers) is still an inquiry.
  *
- * - own-service: `X-Niarim-Origin` (the contact form's mail, already stored
- *   when it was sent; the moderation notices; the admin page's replies).
+ * - own-service: `X-Niarim-Origin` on a mail whose From is our own domain
+ *   (the contact form's mail, already stored when it was sent; the
+ *   moderation notices; the admin page's replies — all sent by Resend
+ *   from support@ / contact@). The header alone proves nothing: anyone
+ *   can add it, so an outside sender who adds it is still an inquiry
+ *   instead of being silently dropped from the admin page.
  * - own-domain: From is our own domain or one of its subdomains.
  * - bounce: From is MAILER-DAEMON or postmaster, or the mail is a delivery
  *   report (multipart/report).
@@ -155,11 +164,15 @@ export function skipReason(input: {
   contentType?: string;
 }): SkipReason | null {
   const { lines } = input;
-  if (lines.some((line) => line.name === "x-niarim-origin")) return "own-service";
-
   const senders = input.fromAddresses.length
     ? [...input.fromAddresses]
     : valuesOf(lines, "from").flatMap(headerAddresses);
+  if (
+    senders.some(isOwnDomain) &&
+    lines.some((line) => line.name === "x-niarim-origin")
+  ) {
+    return "own-service";
+  }
   if (senders.some(isOwnDomain)) return "own-domain";
   if (senders.some((address) => ["mailer-daemon", "postmaster"].includes(localPartOf(address)))) {
     return "bounce";
@@ -221,6 +234,137 @@ export function originalInbox(input: {
     if (inbox) return { inbox, via: name };
   }
   return null;
+}
+
+// ---- Sender authentication (SPF / DKIM / DMARC) ---------------------------
+
+const AUTH_RESULTS: ReadonlySet<string> = new Set([
+  "pass",
+  "fail",
+  "softfail",
+  "neutral",
+  "none",
+  "temperror",
+  "permerror",
+]);
+
+function authResult(value: string | undefined): MailAuthResult {
+  const token = (value ?? "").toLowerCase();
+  return AUTH_RESULTS.has(token) ? (token as MailAuthResult) : "unknown";
+}
+
+/** Same domain, or one a subdomain of the other (DMARC relaxed alignment). */
+function alignedDomain(candidate: string, fromDomain: string): boolean {
+  if (!candidate || !fromDomain) return false;
+  return (
+    candidate === fromDomain ||
+    candidate.endsWith("." + fromDomain) ||
+    fromDomain.endsWith("." + candidate)
+  );
+}
+
+/**
+ * The receiving server's SPF/DKIM/DMARC results for a mail, for the admin
+ * page to warn about a possibly spoofed sender. Sakura (the MX for
+ * miranima-studio.com) reports them in an `ARC-Authentication-Results`
+ * header (authserv-id `*.sakura.ne.jp`); some setups use plain
+ * `Authentication-Results`, so both are read.
+ *
+ * Only a result that cannot be the sender's own forgery is trusted:
+ *
+ * - the authserv-id must be `sakura.ne.jp` or a subdomain of it, and
+ * - the header must sit above the last (bottom-most, earliest) `Received`
+ *   line. Everything a sender writes into the message is below every
+ *   `Received` line added in transit, while the receiving server's own
+ *   headers are prepended above them. A forged `*.sakura.ne.jp` result
+ *   added by the sender therefore never counts; when the genuine header
+ *   cannot be told apart this way, the answer is "unknown", never a pass.
+ * - of several such headers, the topmost (latest) one wins.
+ *
+ * `verdict` is "pass" only when DMARC passed (which already requires
+ * alignment with the From domain) or an SPF/DKIM pass is aligned with the
+ * From domain (`smtp.mailfrom` / `header.d`). A pass for some other
+ * domain — the usual shape of a spoof sent through a real provider —
+ * does not count. "fail" means the server reported a failure and nothing
+ * aligned passed. Anything else is "unknown": the admin page must treat
+ * the sender as unverified, which is also true of a pass for the person
+ * (it proves the domain only).
+ */
+export function senderAuth(
+  lines: readonly HeaderLine[],
+  fromAddress: string,
+): InquirySenderAuth {
+  const unknown: InquirySenderAuth = {
+    spf: "unknown",
+    dkim: "unknown",
+    dmarc: "unknown",
+    verdict: "unknown",
+  };
+  let lastReceived = -1;
+  lines.forEach((line, index) => {
+    if (line.name === "received") lastReceived = index;
+  });
+  const header = lines.find((line, index) => {
+    if (index >= lastReceived) return false;
+    if (
+      line.name !== "authentication-results" &&
+      line.name !== "arc-authentication-results"
+    ) {
+      return false;
+    }
+    // ARC form: "i=1; account.sakura.ne.jp; spf=pass …".
+    // Plain form: "account.sakura.ne.jp; spf=pass …".
+    const authserv = line.value
+      .split(";")
+      .map((part) => part.trim().toLowerCase())
+      .find((part) => part && !part.includes("="));
+    return (
+      authserv === "sakura.ne.jp" ||
+      (authserv?.endsWith(".sakura.ne.jp") ?? false)
+    );
+  });
+  if (!header) return unknown;
+
+  // Drop "(comment)" parts, then read "method=result key=value" clauses.
+  const clauses = header.value.replace(/\([^)]*\)/g, " ").split(";");
+  const results = new Map<string, { result: MailAuthResult; props: Map<string, string> }>();
+  for (const clause of clauses) {
+    const tokens = clause.trim().split(/\s+/).filter(Boolean);
+    const head = /^([a-z]+)=([a-z]+)$/.exec(tokens[0] ?? "");
+    if (!head || !["spf", "dkim", "dmarc"].includes(head[1])) continue;
+    if (results.has(head[1])) continue;
+    const props = new Map<string, string>();
+    for (const token of tokens.slice(1)) {
+      const eq = token.indexOf("=");
+      if (eq > 0) props.set(token.slice(0, eq).toLowerCase(), token.slice(eq + 1).toLowerCase());
+    }
+    results.set(head[1], { result: authResult(head[2]), props });
+  }
+  if (results.size === 0) return unknown;
+
+  const spf = results.get("spf")?.result ?? "unknown";
+  const dkim = results.get("dkim")?.result ?? "unknown";
+  const dmarc = results.get("dmarc")?.result ?? "unknown";
+  const fromDomain = domainOf(normalizeAddress(fromAddress));
+  const spfAligned =
+    spf === "pass" &&
+    alignedDomain(
+      domainOf(results.get("spf")?.props.get("smtp.mailfrom") ?? "") ||
+        (results.get("spf")?.props.get("smtp.mailfrom") ?? ""),
+      fromDomain,
+    );
+  const dkimAligned =
+    dkim === "pass" &&
+    alignedDomain(results.get("dkim")?.props.get("header.d") ?? "", fromDomain);
+  const verdict =
+    dmarc === "pass" || spfAligned || dkimAligned
+      ? "pass"
+      : dmarc === "fail" ||
+          ((spf === "fail" || spf === "softfail") && dkim !== "pass") ||
+          (dkim === "fail" && spf !== "pass")
+        ? "fail"
+        : "unknown";
+  return { spf, dkim, dmarc, verdict };
 }
 
 // ---- BODYSTRUCTURE -------------------------------------------------------
@@ -365,6 +509,8 @@ export function buildInquiry(input: {
   bodyCut: boolean;
   toAddress: InquiryToAddress;
   receivedAt: string;
+  /** The receiving server's SPF/DKIM/DMARC results ([senderAuth]). */
+  senderAuth?: InquirySenderAuth;
 }): { inquiry: NewInquiry; messageId?: string } | null {
   let truncated = input.plan.truncated || input.bodyCut;
   const sender = (input.envelope.from ?? []).find((entry) => isValidEmail(entry.address?.trim()));
@@ -390,6 +536,7 @@ export function buildInquiry(input: {
       message: message.text,
       attachments: input.plan.attachments,
       receivedAt: input.receivedAt,
+      ...(input.senderAuth ? { senderAuth: input.senderAuth } : {}),
       ...(truncated ? { truncated: true as const } : {}),
     },
     ...(messageId ? { messageId } : {}),

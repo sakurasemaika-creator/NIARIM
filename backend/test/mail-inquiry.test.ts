@@ -12,6 +12,7 @@ import {
   originalInbox,
   parseHeaderLines,
   planMail,
+  senderAuth,
   skipReason,
   TRUNCATION_MARK,
 } from "../src/lib/mailInquiry";
@@ -75,8 +76,14 @@ describe("skipReason", () => {
 
   it("skips our own services' mail by X-Niarim-Origin", () => {
     for (const origin of ["contact-form", "moderation-notice", "inquiry-reply"]) {
-      expect(judge([`X-Niarim-Origin: ${origin}`])).toBe("own-service");
+      expect(judge([`X-Niarim-Origin: ${origin}`], ["support@miranima-studio.com"]))
+        .toBe("own-service");
     }
+  });
+
+  it("does not let an outside sender hide an inquiry with X-Niarim-Origin", () => {
+    // Anyone can add the header; only our own services send from our domain.
+    expect(judge(["X-Niarim-Origin: contact-form"], ["sender@example.com"])).toBeNull();
   });
 
   it("skips our own domain and its subdomains by the parsed From", () => {
@@ -149,6 +156,60 @@ describe("skipReason", () => {
     expect(judge(["Precedence: junk"])).toBe("bulk");
     expect(judge(["List-Id: <news.example.com>"])).toBe("bulk");
     expect(judge(["Precedence: first-class"])).toBeNull();
+  });
+});
+
+describe("senderAuth", () => {
+  const auth = (headerLines: string[], from = "hanako@example.com") =>
+    senderAuth(lines(...headerLines), from);
+  const received = [
+    "Received: from mx.example.com by miranima-mail.sakura.ne.jp",
+    "Received: from sender by mx.example.com",
+    "From: Hanako <hanako@example.com>",
+  ];
+
+  it("reads Sakura's ARC-Authentication-Results above the Received lines", () => {
+    expect(auth([
+      "ARC-Authentication-Results: i=1; miranima.sakura.ne.jp; spf=pass smtp.mailfrom=hanako@example.com smtp.helo=mx.example.com; dkim=pass (good signature) header.d=example.com header.s=sel1; dmarc=pass header.from=example.com; arc=none",
+      ...received,
+    ])).toEqual({ spf: "pass", dkim: "pass", dmarc: "pass", verdict: "pass" });
+  });
+
+  it("reports a failure with no aligned pass as fail", () => {
+    expect(auth([
+      "Authentication-Results: miranima.sakura.ne.jp; spf=fail smtp.mailfrom=hanako@example.com; dkim=none; dmarc=fail header.from=example.com",
+      ...received,
+    ])).toEqual({ spf: "fail", dkim: "none", dmarc: "fail", verdict: "fail" });
+  });
+
+  it("does not count a pass for another domain (a spoof through a real provider)", () => {
+    expect(auth([
+      "ARC-Authentication-Results: i=1; miranima.sakura.ne.jp; spf=pass smtp.mailfrom=attacker@evil.example.net; dkim=pass header.d=evil.example.net; dmarc=fail header.from=example.com",
+      ...received,
+    ]).verdict).toBe("fail");
+  });
+
+  it("counts an aligned DKIM pass when forwarding broke SPF", () => {
+    expect(auth([
+      "ARC-Authentication-Results: i=1; miranima.sakura.ne.jp; spf=softfail smtp.mailfrom=list@lists.example.net; dkim=pass header.d=example.com",
+      ...received,
+    ]).verdict).toBe("pass");
+  });
+
+  it("ignores a result the sender forged below the Received lines", () => {
+    expect(auth([
+      ...received,
+      "ARC-Authentication-Results: i=1; miranima.sakura.ne.jp; spf=pass smtp.mailfrom=hanako@example.com; dkim=pass header.d=example.com; dmarc=pass header.from=example.com",
+    ])).toEqual({ spf: "unknown", dkim: "unknown", dmarc: "unknown", verdict: "unknown" });
+  });
+
+  it("ignores another server's result and a mail with no result", () => {
+    expect(auth([
+      "Authentication-Results: mx.google.com; spf=pass smtp.mailfrom=hanako@example.com; dmarc=pass header.from=example.com",
+      ...received,
+    ]).verdict).toBe("unknown");
+    expect(auth(received).verdict).toBe("unknown");
+    expect(auth([]).verdict).toBe("unknown");
   });
 });
 

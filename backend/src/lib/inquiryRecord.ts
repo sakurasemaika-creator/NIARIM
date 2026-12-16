@@ -5,6 +5,7 @@ import { ddb, Keys, tableName } from "./dynamo";
 import type {
   InquiryAttachment,
   InquiryItem,
+  InquirySenderAuth,
   InquirySource,
   InquiryStatus,
   InquiryToAddress,
@@ -32,6 +33,11 @@ export interface NewInquiry {
   receivedAt: string;
   /** Mail only, and only when the copy is shorter than the mail. */
   truncated?: true;
+  /**
+   * Mail only: the receiving server's SPF/DKIM/DMARC results. Only the
+   * mailbox poller sets this; `POST /inquiries` does not accept it.
+   */
+  senderAuth?: InquirySenderAuth;
 }
 
 /**

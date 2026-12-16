@@ -323,8 +323,16 @@ support@・contact@ に届いたメールを管理画面（`/admin/`）の「sup
 - **どのタブか**：`X-Original-To`、`Delivered-To`（控えのメールボックスのアドレスは飛ばす）、`To`、`Cc`の順に、
   support@・contact@ のどちらかが書かれた最初の行で決める。Bccで届いたメールは、メールサーバーが付ける
   `X-Original-To`・`Delivered-To`で見つかる。どれにも無ければ support@ にして、ログに`toaddress-fallback`を出す。
-- **取り込まないメール**（控えは消す。ログに`skipped:<理由>`）：`X-Niarim-Origin`のあるメール（`own-service`。フォームの
-  送信は`contact-form`、通報のお知らせは`moderation-notice`、管理画面からの返信は`inquiry-reply`）、Fromが
+- **差出人の認証（SPF・DKIM・DMARC）**：受信サーバー（さくら）が付けた`ARC-Authentication-Results`（または
+  `Authentication-Results`）のうち、authserv-idが`sakura.ne.jp`かそのサブドメインで、最後の`Received`より上にある
+  ものだけを読み（送り主が自分で書いた偽の結果は最後の`Received`より下に来るので数えない）、`senderAuth`
+  （`spf`・`dkim`・`dmarc`・`verdict`）として保存して管理画面に出す。`verdict`が`pass`なのはDMARCが成功したか、
+  Fromのドメインと合うSPF・DKIMが成功したときだけ。失敗・未確認でもメールは取り込む（管理画面で
+  「なりすましの可能性」「未確認」と出し、差出人を信用しない）。成功しても証明できるのは送信ドメインだけで、本人ではない。
+  `POST /inquiries`では`senderAuth`を受け付けない（送り主が成功を名乗れない）。
+- **取り込まないメール**（控えは消す。ログに`skipped:<理由>`）：Fromが自ドメインで`X-Niarim-Origin`のあるメール
+  （`own-service`。フォームの送信は`contact-form`、通報のお知らせは`moderation-notice`、管理画面からの返信は
+  `inquiry-reply`。外の送り主がこの行を付けても取り込みをやめない）、Fromが
   miranima-studio.com とそのサブドメイン（`own-domain`）、MAILER-DAEMON・postmaster・`multipart/report`（`bounce`）、
   送り主が付けた`Auto-Submitted`が`no`・`auto-forwarded`以外（`auto-submitted`）、`Precedence: bulk/junk/list`・
   `List-Id`（`bulk`）、Fromの読めないメール（`invalid-sender`）。転送されたこと自体では取り込みをやめない：転送の
@@ -344,7 +352,8 @@ support@・contact@ に届いたメールを管理画面（`/admin/`）の「sup
 - **メールの行に保存する項目**：`id`、`name`（送り主の名前、200字まで）、`email`、`subject`（500字まで）、`message`
   （本文のテキスト、10,000字まで。切ったときは末尾に印）、`attachments`（名前・種類・大きさ、10件まで）、
   `source: "mail"`、`toAddress`、`status`、`receivedAt`（メールボックスが受け取った時刻）、`createdAt`、`ttl`（受け取って
-  から365日、上の「お問い合わせの保存期間」）、`truncated`（一部だけを保存したときだけ）、対応したら`resolvedAt`・
+  から365日、上の「お問い合わせの保存期間」）、`truncated`（一部だけを保存したときだけ）、`senderAuth`（上の差出人の
+  認証）、対応したら`resolvedAt`・
   `resolvedBy`。Message-ID・HTML・添付の中身・ほかのヘッダーは保存しない。
 - **ログ**：1通ごとに`{"event":"inquiry-mail","code":…}`（`stored`・`duplicate`〔`toAddress`と、宛先を見つけた行
   `via`〕、`skipped:<理由>`、`parse-failed:<理由>`、`delete-failed:<エラー名>`、`toaddress-fallback`）、1回ごとに

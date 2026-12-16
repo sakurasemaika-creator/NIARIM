@@ -295,6 +295,9 @@ function inquiryView(item: InquiryItem) {
     resolvedAt: item.resolvedAt ?? null,
     resolvedBy: item.resolvedBy ?? null,
     truncated: item.truncated === true,
+    // Mail only; null for the form and for rows stored before the
+    // receiving server's SPF/DKIM/DMARC results were recorded.
+    senderAuth: item.senderAuth ?? null,
     deleteAt: typeof item.ttl === "number" ? new Date(item.ttl * 1000).toISOString() : null,
     replies: item.replies ?? [],
   };

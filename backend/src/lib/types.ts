@@ -455,6 +455,36 @@ export interface InquiryAttachment {
   size: number;
 }
 
+/** One SPF/DKIM/DMARC result as the receiving mail server reported it. */
+export type MailAuthResult =
+  | "pass"
+  | "fail"
+  | "softfail"
+  | "neutral"
+  | "none"
+  | "temperror"
+  | "permerror"
+  | "unknown";
+
+/**
+ * What the receiving mail server (Sakura) reported about a mail inquiry's
+ * sender authentication, read from its Authentication-Results /
+ * ARC-Authentication-Results header by the mailbox poller
+ * (`senderAuth` in `src/lib/mailInquiry.ts`). Mail only; the form has no
+ * such check, and `POST /inquiries` never accepts this field, so a sender
+ * cannot claim a pass. `verdict` is "pass" only when DMARC passed or an
+ * aligned SPF/DKIM passed, "fail" when the server reported a failure with
+ * no aligned pass, and "unknown" when no trustworthy result was present
+ * (including rows stored before this field existed, which have none).
+ * A pass proves the sending domain, not the person.
+ */
+export interface InquirySenderAuth {
+  spf: MailAuthResult;
+  dkim: MailAuthResult;
+  dmarc: MailAuthResult;
+  verdict: "pass" | "fail" | "unknown";
+}
+
 /**
  * 管理画面からの返信1件。送信に成功したものだけを残し、新しいものほど
  * 後ろに追加する（`replies` は送信順）。本文は管理者が書いた原文。
@@ -493,6 +523,8 @@ export interface InquiryItem {
    * The whole mail is in the mailbox.
    */
   truncated?: boolean;
+  /** Mail only: the receiving server's SPF/DKIM/DMARC results. */
+  senderAuth?: InquirySenderAuth;
   /**
    * DynamoDB TTL (epoch seconds): one year after `receivedAt`. Rows stored
    * before 2026-12-04 have none.
