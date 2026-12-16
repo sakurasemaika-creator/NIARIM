@@ -1,0 +1,83 @@
+# Dependabot version updates.
+#
+# - 対象は実際に使う ecosystem のみ（pub / npm(backend) / gradle(android) /
+#   github-actions）。
+# - cooldown: 公開直後の版（サプライチェーン攻撃の混入が発覚する前）を
+#   避けるため、通常更新は公開から7日（majorは14日）待つ。
+#   セキュリティ更新は cooldown の対象外で即時提案される。
+# - minor/patch は1つのPRにまとめる（grouping）。major は個別PR。
+# - 同時オープンPR数に上限を付け、レビュー負荷を抑える。
+# - 作業ブランチは dev_branch（main には直接出さない）。
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "dev_branch"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      timezone: "Asia/Tokyo"
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+    open-pull-requests-limit: 5
+    groups:
+      actions-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "chore(deps)"
+
+  - package-ecosystem: "pub"
+    directory: "/"
+    target-branch: "dev_branch"
+    schedule:
+      interval: "weekly"
+      day: "tuesday"
+      timezone: "Asia/Tokyo"
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+    open-pull-requests-limit: 3
+    groups:
+      pub-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "chore(deps)"
+
+  - package-ecosystem: "npm"
+    directory: "/backend"
+    target-branch: "dev_branch"
+    schedule:
+      interval: "weekly"
+      day: "wednesday"
+      timezone: "Asia/Tokyo"
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+    open-pull-requests-limit: 3
+    groups:
+      backend-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "chore(deps)"
+
+  - package-ecosystem: "gradle"
+    directory: "/android"
+    target-branch: "dev_branch"
+    schedule:
+      interval: "weekly"
+      day: "thursday"
+      timezone: "Asia/Tokyo"
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+    open-pull-requests-limit: 3
+    groups:
+      gradle-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "chore(deps)"

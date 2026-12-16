@@ -1,0 +1,94 @@
+# セキュリティCI（低リスク常設ゲート）。
+#
+# - zizmor: GitHub Actions ワークフロー定義の静的監査（未固定 uses、
+#   過剰 permissions、template injection、cache poisoning 等）。
+#   結果は SARIF で Security タブへ送る（advanced-security）。
+#   SARIF アップロードは公開リポジトリでは無料だが、非公開化後は
+#   GitHub Advanced Security（有料）が必要になる。非公開化する際は
+#   advanced-security: false + annotations: true に切り替えること
+#   （その場合、所見があるとジョブが失敗するブロッキング動作になる）。
+# - gitleaks: push / PR の差分コミットに秘密情報が混入していないか検査。
+#   全履歴の監査は非公開化前に別途実施する前提で、ここでは差分のみ。
+#   個人アカウント所有リポジトリのため GITLEAKS_LICENSE は不要。
+# - OSV-Scanner: 依存関係（pubspec.lock / backend/package-lock.json 等）の
+#   既知脆弱性を週次で全件検査。コードが変わらなくても新規公表された
+#   脆弱性を拾うため schedule 実行にする。脆弱性があれば失敗する。
+#
+# Action はすべてコミットSHA固定（Dependabot が更新PRを出す）。
+# permissions はジョブごとに最小限。timeout-minutes 付き。
+
+name: Security scan
+
+on:
+  # gitleaks は全 push / PR の差分を対象にするため paths では絞らない
+  # （zizmor も軽量なので同じトリガーで回す）。
+  push:
+    branches: [dev_branch]
+  pull_request:
+  schedule:
+    # 毎週月曜 03:30 JST（= 日曜 18:30 UTC）に OSV-Scanner を実行。
+    - cron: "30 18 * * 0"
+  workflow_dispatch:
+
+permissions: {}
+
+# A newer push to the same branch replaces an older push run that is
+# still waiting or running. Manual and scheduled runs are not cancelled.
+concurrency:
+  group: security-scan-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
+jobs:
+  zizmor:
+    name: zizmor (workflow audit)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run zizmor
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          version: "v1.33.1"
+
+  gitleaks:
+    name: gitleaks (secret scan, diff)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # 差分（push / PR のコミット範囲）を判定するため全履歴を取得する。
+          # スキャン対象はイベントのコミット範囲のみで、全履歴ではない。
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Run gitleaks
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  osv-scanner:
+    name: OSV-Scanner (weekly dependency scan)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run OSV-Scanner
+        uses: google/osv-scanner-action/osv-scanner-action@6bc832ee85d316ab9aeccf71929026841bd0e1ee # v2.7.1
+        with:
+          scan-args: |-
+            --recursive
+            ./
