@@ -5,16 +5,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/engine/filter_engine.dart';
 import 'package:niarim/models/filter_def.dart';
 
-double _luminance(Uint8List rgba, int offset) {
+double _luminance(
+  Uint8List rgba,
+  int offset, [
+  ValueFilterMethod method = ValueFilterMethod.rec601,
+]) {
   final alpha = rgba[offset + 3];
   if (alpha == 0) return 0;
   int straight(int channel) =>
       (channel * 255 / alpha).round().clamp(0, 255).toInt();
-  // Rec.601 luma on the sRGB-encoded channels: the brightness the colour
-  // has when turned black and white.
-  return 0.299 * straight(rgba[offset]) +
-      0.587 * straight(rgba[offset + 1]) +
-      0.114 * straight(rgba[offset + 2]);
+  // Luma on the sRGB-encoded channels: the brightness the colour has
+  // when turned black and white.
+  return method.redWeight * straight(rgba[offset]) +
+      method.greenWeight * straight(rgba[offset + 1]) +
+      method.blueWeight * straight(rgba[offset + 2]);
 }
 
 void main() {
@@ -124,6 +128,50 @@ void main() {
     }
   });
 
+  test('each calculation method aligns to its own luminance', () {
+    final input = Uint8List.fromList([
+      255, 0, 0, 255, //
+      0, 200, 0, 255,
+      0, 0, 255, 255,
+      250, 220, 30, 255,
+    ]);
+    for (final method in ValueFilterMethod.values) {
+      final result = applyValueFilter(
+        input,
+        targetLuminance: 140,
+        amount: 100,
+        method: method,
+      );
+      for (var i = 0; i < 4; i++) {
+        expect(
+          _luminance(result, i * 4, method),
+          closeTo(140, 1.5),
+          reason: method.label,
+        );
+      }
+    }
+    // The methods genuinely differ: Rec.709 green is brighter than
+    // Rec.601 green, so aligning pure green differs between them.
+    final by601 = applyValueFilter(input, targetLuminance: 140, amount: 100);
+    final by709 = applyValueFilter(
+      input,
+      targetLuminance: 140,
+      amount: 100,
+      method: ValueFilterMethod.rec709,
+    );
+    expect(by709, isNot(by601));
+    // No method given means Rec.601, the default.
+    expect(
+      by601,
+      applyValueFilter(
+        input,
+        targetLuminance: 140,
+        amount: 100,
+        method: ValueFilterMethod.rec601,
+      ),
+    );
+  });
+
   test('legacy target colour migrates to its luminance', () {
     final restored = FilterDef.fromJson({
       'id': 'Filter0031',
@@ -134,6 +182,8 @@ void main() {
     });
     expect(restored.valueFilterLuminance, closeTo(128, 1));
     expect(restored.valueFilterSaturation, 0);
+    // Saves from before the pull-down were drawn with Rec.601.
+    expect(restored.valueFilterMethod, ValueFilterMethod.rec601);
   });
 
   test('Value Filter amount zero is an exact no-op', () {
@@ -149,11 +199,13 @@ void main() {
       strength: 73,
       valueFilterLuminance: 240,
       valueFilterSaturation: -40,
+      valueFilterMethod: ValueFilterMethod.rec2020,
     );
     final restored = FilterDef.fromJson(filter.toJson());
     expect(restored.kind, FilterKind.value);
     expect(restored.strength, 73);
     expect(restored.valueFilterLuminance, 240);
     expect(restored.valueFilterSaturation, -40);
+    expect(restored.valueFilterMethod, ValueFilterMethod.rec2020);
   });
 }

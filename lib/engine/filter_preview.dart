@@ -230,6 +230,7 @@ Uint8List runFilterPreview(FilterPreviewJob job) {
         targetLuminance: filter.valueFilterLuminance,
         amount: filter.strength,
         saturation: filter.valueFilterSaturation,
+        method: filter.valueFilterMethod,
       );
     case FilterKind.threshold:
       return engine.applyThreshold(data, width, height, filter.thresholdValue);
