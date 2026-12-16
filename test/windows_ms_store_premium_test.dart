@@ -166,7 +166,16 @@ void main() {
   test('closing the purchase dialog is not an error', () async {
     final store = _FakeMsStore()
       ..purchaseStatus = MsStorePurchaseStatus.notPurchased;
-    final service = await _windowsService(store);
+    // No subscription owned yet: the silent restore at bind time
+    // verifies nothing, and closing the dialog grants nothing.
+    final service = await _windowsService(
+      store,
+      verifyAnswer: () => {
+        'verified': false,
+        'source': 'microsoftStore',
+        'recordCleared': false,
+      },
+    );
     expect(await service.buy(PremiumService.monthlyProductId), isFalse);
     expect(service.purchaseError, isNull);
     expect(service.isPremium, isFalse);
