@@ -8275,7 +8275,15 @@ class _TimelineScreenState extends State<TimelineScreen> {
                 ),
               ),
             ),
-            ...actions,
+            // Long labels at large text (e.g. Spanish placement buttons on
+            // a 320px phone) wrap under the title instead of overflowing.
+            Flexible(
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: actions,
+              ),
+            ),
           ],
         ),
       ),

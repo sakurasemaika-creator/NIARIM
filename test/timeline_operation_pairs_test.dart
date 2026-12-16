@@ -417,7 +417,7 @@ void main() {
   }
 
   Future<void> tapF(_TCtx c, Finder f, {int rounds = 4}) async {
-    await c.tester.ensureVisible(f.first);
+    await c.tester.ensureVisible(f.first, alignment: 0.5);
     await c.tester.pump();
     await c.tester.tap(f.first);
     await settle(c, rounds);
@@ -532,7 +532,6 @@ void main() {
   String exceptionText(Object e) {
     if (e is! FlutterError) return '$e';
     final detail = e.diagnostics
-        .take(14)
         .map((d) => d.toStringDeep().trim().replaceAll('\n', ' '))
         .join(' | ');
     return '$e [$detail]';
@@ -1172,7 +1171,8 @@ void main() {
         c.notes['dupScene.frames'] = c.snap().frames[s];
         await openSceneMenu(c, s);
         final sheet = find.byType(BottomSheet);
-        await c.tester.tap(
+        await tapF(
+          c,
           find
               .descendant(
                 of: sheet,
@@ -1201,9 +1201,9 @@ void main() {
         final s = currentScene(c);
         c.notes['delScene'] = s;
         await openSceneMenu(c, s);
-        await c.tester.tap(find.text(c.l10n.timelineSceneDeleteMenuItem).last);
-        await settle(c, 3);
-        await c.tester.tap(
+        await tapF(c, find.text(c.l10n.timelineSceneDeleteMenuItem).last);
+        await tapF(
+          c,
           find.descendant(
             of: find.byType(AlertDialog),
             matching: find.widgetWithText(FilledButton, c.l10n.commonDelete),
@@ -1603,6 +1603,25 @@ void main() {
           c.log.add('splitText: no text to split here');
           return;
         }
+        if (find
+            .byKey(const Key('timelineSplitModeButton'))
+            .evaluate()
+            .isEmpty) {
+          await endSelection(c);
+          await closeEditPanel(c);
+          await settle(c, 2);
+        }
+        if (find
+            .byKey(const Key('timelineSplitModeButton'))
+            .evaluate()
+            .isEmpty) {
+          c.log.add(
+            'splitText: no split button (selection bar '
+            '${find.byKey(const Key('timelineContextToolbar')).evaluate().length}, '
+            'panel ${find.byType(TimelineMaterialEditPanel).evaluate().length})',
+          );
+          return;
+        }
         await tapF(c, find.byKey(const Key('timelineSplitModeButton')));
         // Go to the text's second frame.
         final target = range.$1 + (c.notes['split.offset'] as int? ?? 1);
@@ -1680,7 +1699,8 @@ void main() {
       (c) async {
         final s = currentScene(c);
         await openSceneMenu(c, s);
-        await c.tester.tap(
+        await tapF(
+          c,
           find
               .descendant(
                 of: find.byType(BottomSheet),
@@ -2403,6 +2423,11 @@ void main() {
       await tapTooltip(c, c.l10n.commonPlay, rounds: 2);
       await tester.pump(const Duration(milliseconds: 400));
       // Open the text's panel while it plays (the bar is on screen at F1).
+      if (textClip(c.textId).hitTestable().evaluate().isEmpty &&
+          textClip(c.textId).evaluate().isNotEmpty) {
+        await tester.ensureVisible(textClip(c.textId).first);
+        await tester.pump();
+      }
       final bar = textClip(c.textId).hitTestable();
       expect(bar, findsOneWidget);
       await tester.tap(bar.first);
@@ -2514,6 +2539,11 @@ void main() {
       await c.tester.tap(find.text(c.l10n.timelineSelectionClips).last);
       await settle(c, 3);
       await tester.pump(const Duration(milliseconds: 400));
+      if (textClip(c.textId).hitTestable().evaluate().isEmpty &&
+          textClip(c.textId).evaluate().isNotEmpty) {
+        await tester.ensureVisible(textClip(c.textId).first);
+        await settle(c, 2);
+      }
       final bar = textClip(c.textId).hitTestable();
       await c.tester.tap(bar.first);
       await settle(c, 2);
