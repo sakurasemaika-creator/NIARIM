@@ -52,6 +52,7 @@
     "playPurchaseVerificationEnabled": "true",
     "playWifAudience": "//iam.googleapis.com/projects/673224289740/locations/global/workloadIdentityPools/niarim-aws-play/providers/niarim-api-play",
     "playVerifierServiceAccount": "niarim-play-verifier@niarim-513201.iam.gserviceaccount.com",
-    "plazaIndexStage": 10
+    "plazaIndexStage": 10,
+    "googleDesktopClientId": "673224289740-tgn6cknu98ek7omejfvorb6r5ahk007e.apps.googleusercontent.com"
   }
 }
