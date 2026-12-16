@@ -242,11 +242,21 @@ jobs:
         run: |
           set -euo pipefail
           df -h "$GITHUB_WORKSPACE"
-          flutter build apk --release \
+          flutter build apk --release --obfuscate --split-debug-info="$RUNNER_TEMP/niarim-symbols-apk" \
             --dart-define="NIARIM_API_BASE_URL=$NIARIM_API_BASE_URL" \
             --dart-define="NIARIM_GOOGLE_CLIENT_ID=$GOOGLE_WEB_CLIENT_ID" \
             --dart-define="NIARIM_ADMOB_ANDROID_BANNER_AD_UNIT_ID=$RELEASE_BANNER_ID" \
             --dart-define="NIARIM_ADMOB_ANDROID_RECTANGLE_AD_UNIT_ID=$RELEASE_RECTANGLE_ID"
+
+      - name: 難読化シンボルが生成され、配布物へ含まれていないことを確認
+        if: ${{ env.BUILD_TYPE == 'release' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Symbols stay in runner temp only: this repository is public,
+          # so uploading them as artifacts would undo the obfuscation.
+          test -n "$(find "$RUNNER_TEMP/niarim-symbols-apk" -type f -print -quit)"
+          echo "Obfuscation symbols generated in runner temp (not uploaded)."
 
       - name: 配布APKの署名を検証
         if: ${{ env.BUILD_TYPE == 'release' }}
@@ -270,7 +280,7 @@ jobs:
           set -euo pipefail
           df -h "$GITHUB_WORKSPACE"
           du -sh build "$HOME/.gradle" "$HOME/.pub-cache" 2>/dev/null || true
-          flutter build appbundle --release \
+          flutter build appbundle --release --obfuscate --split-debug-info="$RUNNER_TEMP/niarim-symbols-aab" \
             --dart-define="NIARIM_API_BASE_URL=$NIARIM_API_BASE_URL" \
             --dart-define="NIARIM_GOOGLE_CLIENT_ID=$GOOGLE_WEB_CLIENT_ID" \
             --dart-define="NIARIM_ADMOB_ANDROID_BANNER_AD_UNIT_ID=$RELEASE_BANNER_ID" \
@@ -281,6 +291,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          test -n "$(find "$RUNNER_TEMP/niarim-symbols-aab" -type f -print -quit)"
           manifest="$(find build/app/intermediates -type f -path '*merged_manifest*release*AndroidManifest.xml' -print -quit)"
           test -n "$manifest"
           test -s "$manifest"
@@ -385,8 +396,6 @@ jobs:
         with:
           name: niarim-release-r8-reports
           path: |
-            build/app/outputs/mapping/release/mapping.txt
-            build/app/outputs/mapping/release/seeds.txt
             build/app/outputs/mapping/release/usage.txt
           retention-days: 1
           if-no-files-found: warn

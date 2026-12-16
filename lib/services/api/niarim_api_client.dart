@@ -8,6 +8,7 @@ import 'niarim_api_exception.dart';
 typedef NiarimAuthTokenProvider = Future<String?> Function();
 typedef NiarimAuthTokenRefresher = Future<String?> Function(String rejected);
 typedef NiarimErasedSessionHandler = Future<void> Function(String token);
+typedef NiarimAppCheckTokenProvider = Future<String?> Function();
 
 class NiarimApiClient {
   final String baseUrl;
@@ -16,6 +17,7 @@ class NiarimApiClient {
   final NiarimAuthTokenProvider _tokenProvider;
   final NiarimAuthTokenRefresher? _refreshToken;
   final NiarimErasedSessionHandler? _onAccountErased;
+  final NiarimAppCheckTokenProvider? _appCheckTokenProvider;
 
   final Duration timeout;
   final int maxGetRetries;
@@ -27,6 +29,7 @@ class NiarimApiClient {
     NiarimAuthTokenProvider? tokenProvider,
     this._refreshToken,
     this._onAccountErased,
+    this._appCheckTokenProvider,
     this.timeout = const Duration(seconds: 15),
     this.maxGetRetries = 2,
     this.retryBackoff = const Duration(milliseconds: 400),
@@ -239,6 +242,18 @@ class NiarimApiClient {
     if (body != null) headers['content-type'] = 'application/json';
     if (token != null && token.isNotEmpty) {
       headers['authorization'] = 'Bearer $token';
+    }
+    // App Check is observe-only: attach the attestation token when
+    // available, never fail or delay the request for it.
+    try {
+      final appCheck = await _appCheckTokenProvider?.call().timeout(
+        const Duration(seconds: 2),
+      );
+      if (appCheck != null && appCheck.isNotEmpty) {
+        headers['x-firebase-appcheck'] = appCheck;
+      }
+    } catch (_) {
+      // Fail open by design until backend enforcement is decided.
     }
 
     final request = http.Request(method, uri)..headers.addAll(headers);

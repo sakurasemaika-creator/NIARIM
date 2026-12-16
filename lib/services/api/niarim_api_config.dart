@@ -1,5 +1,6 @@
 import 'package:http/http.dart' as http;
 
+import '../app_check_service.dart';
 import 'community_api.dart';
 import 'niarim_api_client.dart';
 
@@ -56,6 +57,7 @@ class NiarimApiConfig {
         tokenProvider: tokenProvider,
         refreshToken: refreshToken,
         onAccountErased: onAccountErased,
+        appCheckTokenProvider: AppCheckService.token,
         httpClient: httpClient,
       ),
     );

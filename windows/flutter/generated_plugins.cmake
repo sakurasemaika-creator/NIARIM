@@ -6,10 +6,11 @@ list(APPEND FLUTTER_PLUGIN_LIST
   audioplayers_windows
   disk_space_2
   ffmpeg_kit_flutter_new_video
+  firebase_app_check
   firebase_core
   flutter_secure_storage_windows
-  url_launcher_windows
   share_plus
+  url_launcher_windows
   video_player_win
   webview_windows
 )

@@ -90,7 +90,7 @@ jobs:
           echo "NIARIM_UPLOAD_KEYSTORE_PATH=$KEYSTORE" >> "$GITHUB_ENV"
           echo "NIARIM_UPLOAD_STORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
       - name: Build final signed release APK (arm64 gate artifact)
-        run: flutter build apk --release --target-platform android-arm64 --no-pub
+        run: flutter build apk --release --target-platform android-arm64 --no-pub --obfuscate --split-debug-info="$RUNNER_TEMP/niarim-symbols-gate"
       - name: Upload final APK
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:

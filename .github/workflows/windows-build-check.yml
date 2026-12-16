@@ -102,7 +102,7 @@ jobs:
           } else {
             Write-Host "::add-mask::$webClientId"
           }
-          flutter build windows --release `
+          flutter build windows --release --obfuscate --split-debug-info="$env:RUNNER_TEMP\niarim-symbols-windows" `
             --dart-define="NIARIM_API_BASE_URL=$env:NIARIM_API_BASE_URL" `
             --dart-define="NIARIM_GOOGLE_CLIENT_ID=$webClientId" `
             --dart-define="NIARIM_GOOGLE_DESKTOP_CLIENT_ID=$desktopClientId" `

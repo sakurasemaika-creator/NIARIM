@@ -36,6 +36,9 @@ dependencies:
   # Android-only FCM; Firestore/Storage/Auth are not used for NIARIM data.
   firebase_core: ^4.15.2
   firebase_messaging: ^16.7.1
+  # App Check (Play Integrity) observe-only: token is attached to API
+  # requests for coverage observation; never blocks the app.
+  firebase_app_check: ^0.4.9
   in_app_purchase: ^3.1.13
   video_player: ^2.8.2
   # Windows版の動画再生。video_player本体にWindows実装が無いため、

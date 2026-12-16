@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:firebase_core/firebase_core.dart';
 
+import 'services/app_check_service.dart';
 import 'services/push_notification_service.dart';
 
 import 'package:flutter/material.dart';
@@ -42,6 +43,7 @@ void main() async {
     try {
       await Firebase.initializeApp();
       PushNotificationService.firebaseAvailable = true;
+      await AppCheckService.activate();
     } catch (error) {
       debugPrint('FCM initialization unavailable: $error');
     }
