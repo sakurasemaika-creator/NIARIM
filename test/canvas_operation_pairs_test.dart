@@ -786,7 +786,15 @@ void main() {
       }
       return;
     }
-    if (changed.difference({key}).isNotEmpty) {
+    // A layer sharing another's tiles (a paste) notes the shared tile
+    // key, while the snapshot names the change under the layer itself.
+    final layerId = c.notes['$op.layerId'] as String?;
+    final frame = int.tryParse(key.split('#')[1]);
+    final allowed = {
+      key,
+      if (layerId != null && frame != null) c.keyOf(frame, layerId),
+    };
+    if (changed.difference(allowed).isNotEmpty) {
       c.problem(
         '$op changed other layers than the current one ($key): $changed '
         '(layer before drag ${c.notes['$op.layerBeforeDrag']}, '
@@ -802,7 +810,7 @@ void main() {
       if (was > 0 && now >= was) {
         c.problem('$op did not erase at $point on $key ($was → $now)');
       }
-    } else if (after.alphaAt(key, x, y) == 0) {
+    } else if (allowed.every((k) => after.alphaAt(k, x, y) == 0)) {
       c.problem('$op left no paint at $point on the current layer $key');
     }
   }
@@ -810,6 +818,7 @@ void main() {
   /// Notes the layer the screen shows as current before a drawing tool.
   void noteTarget(_Ctx c, String op) {
     c.notes['$op.key'] = c.currentKey;
+    c.notes['$op.layerId'] = c.area.currentLayerId;
     c.notes['$op.refused'] = c.currentRefuses;
     c.notes['$op.undoCount'] = c.undo.undoCount;
   }
@@ -1188,6 +1197,8 @@ void main() {
           c.problem('no 適用 for the free transform');
           return;
         }
+        await c.tester.ensureVisible(apply.first);
+        await c.tester.pump();
         await waitHittable(c, apply.first);
         await c.tester.tap(apply.first);
         await settle(c, 8);
@@ -1643,10 +1654,11 @@ void main() {
       'addFrame',
       (c) async {
         await reachToolbar(c);
-        c.notes['addFrame.count'] = c.service.frameCount(c.id, c.sceneId);
-        c.notes['addFrame.current'] = c.area.currentFrame;
         final add = find.byKey(const ValueKey('frameStripAddCell'));
         await revealFrameCell(c, add);
+        await settle(c, 3);
+        c.notes['addFrame.count'] = c.service.frameCount(c.id, c.sceneId);
+        c.notes['addFrame.current'] = c.area.currentFrame;
         c.notes['addFrame.addRect'] = add.evaluate().isEmpty
             ? null
             : c.tester.getRect(add.first);
@@ -2124,15 +2136,33 @@ void main() {
             .evaluate()
             .isEmpty) {
           if (toggle.evaluate().isEmpty) {
-            c.problem('the size slider did not open');
+            await settle(c, 3);
+            await choosePen(c);
+            await settle(c, 2);
+          }
+          if (toggle.evaluate().isEmpty &&
+              find
+                  .descendant(of: slider, matching: find.byType(Slider))
+                  .evaluate()
+                  .isEmpty) {
+            c.problem(
+              'the size slider did not open (tool ${c.area.currentTool}, '
+              'slider widgets ${slider.evaluate().length}, '
+              'toggle ${toggle.evaluate().length})',
+            );
             return;
           }
-          await c.tester.ensureVisible(toggle.first);
-          await c.tester.pump();
-          await waitHittable(c, toggle.first);
-          await c.tester.tap(toggle.first);
-          await settle(c, 2);
-          openedHere = true;
+          if (find
+              .descendant(of: slider, matching: find.byType(Slider))
+              .evaluate()
+              .isEmpty) {
+            await c.tester.ensureVisible(toggle.first);
+            await c.tester.pump();
+            await waitHittable(c, toggle.first);
+            await c.tester.tap(toggle.first);
+            await settle(c, 2);
+            openedHere = true;
+          }
         }
         final bar = find.descendant(of: slider, matching: find.byType(Slider));
         if (bar.evaluate().isEmpty) {
