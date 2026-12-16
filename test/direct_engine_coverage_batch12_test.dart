@@ -154,22 +154,14 @@ void main() {
       0, 0, 0, 0,
     ]);
 
-    final identity = applyValueFilter(
-      source,
-      targetLuminance: 190,
-      amount: 0,
-    );
+    final identity = applyValueFilter(source, targetLuminance: 190, amount: 0);
     expect(
       identity,
       orderedEquals(source),
       reason: 'zero strength is identity',
     );
 
-    final changed = applyValueFilter(
-      source,
-      targetLuminance: 190,
-      amount: 100,
-    );
+    final changed = applyValueFilter(source, targetLuminance: 190, amount: 100);
     expect(changed, hasLength(source.length));
     expect(
       _differs(source, changed),

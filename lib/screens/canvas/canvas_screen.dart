@@ -5754,8 +5754,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
               // オニオン帯：入切と前後枚数ステッパーを常設する。
               PcToolButton(
                 key: const ValueKey('pcOnionToggle'),
-                iconBuilder: (color) =>
-                    OnionSkinIcon(size: 18, color: color),
+                iconBuilder: (color) => OnionSkinIcon(size: 18, color: color),
                 tooltip: l10n.onionSkinTitle,
                 selected: onion.enabled,
                 onPressed: () => setState(
@@ -5782,8 +5781,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
               ),
               PcToolButton(
                 key: const ValueKey('pcOnionSettings'),
-                iconBuilder: (color) =>
-                    OnionSkinIcon(size: 18, color: color),
+                iconBuilder: (color) => OnionSkinIcon(size: 18, color: color),
                 tooltip: l10n.onionSkinTitle,
                 selected: _showOnionSkinPanel,
                 onPressed: _toggleOnionSkinPanel,

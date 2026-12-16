@@ -417,7 +417,7 @@ void main() {
   }
 
   Future<void> tapF(_TCtx c, Finder f, {int rounds = 4}) async {
-    await c.tester.ensureVisible(f.first, alignment: 0.5);
+    await Scrollable.ensureVisible(c.tester.element(f.first), alignment: 0.5);
     await c.tester.pump();
     await c.tester.tap(f.first);
     await settle(c, rounds);
