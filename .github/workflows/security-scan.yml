@@ -10,8 +10,11 @@
 # - gitleaks: push / PR の差分コミットに秘密情報が混入していないか検査。
 #   全履歴の監査は非公開化前に別途実施する前提で、ここでは差分のみ。
 #   個人アカウント所有リポジトリのため GITLEAKS_LICENSE は不要。
-# - Semgrep: ローカルルール(.semgrep/security.yml)でDart/TSを週次・手動で
-#   非ブロッキング検査。誤検知率を見てからゲート化を判断する。
+# - Semgrep: ローカルルール(.semgrep/security.yml)でDart/TSを
+#   push / PR / 週次 / 手動でブロッキング検査する。導入時の全件実走
+#   （749ファイル）で所見0件・誤検知0件だったため、2026-12-16に
+#   非ブロッキング週次からゲート化した。意図的な例外は理由を書いた
+#   nosemgrep コメントで個別に抑制する。
 # - OSV-Scanner: 依存関係（pubspec.lock / backend/package-lock.json 等）の
 #   既知脆弱性を週次で全件検査。コードが変わらなくても新規公表された
 #   脆弱性を拾うため schedule 実行にする。脆弱性があれば失敗する。
@@ -96,12 +99,9 @@ jobs:
             ./
 
   semgrep:
-    name: Semgrep (weekly, non-blocking)
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    name: Semgrep (blocking)
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Findings must not stop CI while the local rule set is being tuned.
-    continue-on-error: true
     permissions:
       contents: read
     steps:
