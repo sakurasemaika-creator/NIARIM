@@ -8,6 +8,7 @@
 import { vi } from "vitest";
 import { type CapacityMeter, dynamoItemSize } from "./capacityMeter";
 import type { LocalPlaza } from "./localPlaza";
+import { setAttributes } from "./plazaActors";
 
 export interface ApiReply<T = Record<string, any>> {
   status: number;
@@ -333,6 +334,13 @@ export class PlazaRankingSim {
         throw new Error(`could not create local user ${i}: ${reply.status}`);
       }
       user.id = reply.body.authorId;
+      // Automatic hiding weighs reporters by account age/activity, and a
+      // brand-new free account weighs 0. The model below hides a work at
+      // three distinct reporters, so age every sim account past 30 days
+      // (full weight 1.0, as established accounts) before the run starts.
+      await setAttributes(this.deps.plaza, { pk: `USER#${user.id}`, sk: "META" }, {
+        createdAt: new Date(Date.parse(this.deps.scale.start) - 31 * DAY).toISOString(),
+      });
       this.users.push(user);
     }
     // A few blocks between users, both directions recorded on each side.
@@ -723,7 +731,8 @@ export class PlazaRankingSim {
   private async report(): Promise<void> {
     const reporter = this.pickWeighted(this.users, (u) => u.weight);
     if (!reporter) return;
-    // Reports cluster on a few works, so some reach the threshold of three.
+    // Reports cluster on a few works, so some reach the weighted threshold
+    // (three established reporters at weight 1.0 each; see setup()).
     const targets = this.visibleFor(reporter).filter((w) => w.author !== reporter);
     if (!targets.length) return;
     const work = this.rand() < 0.5
