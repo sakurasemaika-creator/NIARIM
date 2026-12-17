@@ -32,7 +32,16 @@ describe.skipIf(!endpoint)("Work Plaza full journey, second run (local stack)", 
 
   const reporters = async (n: number, prefix = "reporter") => {
     const out: Actor[] = [];
-    for (let i = 0; i < n; i++) out.push(await signIn(plaza, `${prefix}${i}`));
+    for (let i = 0; i < n; i++) {
+      const actor = await signIn(plaza, `${prefix}${i}`);
+      // Automatic hiding weighs reporters by account age/activity, and a
+      // brand-new free account weighs 0: age these past 30 days so each
+      // counts the full 1.0, as established accounts do.
+      await setAttributes(plaza, { pk: `USER#${actor.id}`, sk: "META" }, {
+        createdAt: new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString(),
+      });
+      out.push(actor);
+    }
     return out;
   };
   const fcmFor = (token: string, type?: string) =>

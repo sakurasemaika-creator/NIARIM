@@ -96,7 +96,7 @@ export async function createReport(event: APIGatewayProxyEventV2) {
     { Put: { TableName, Item: report } },
   ] }));
   if (body.workId) {
-    // The report is stored. Hiding a work that reached the distinct-reporter
+    // The report is stored. Hiding a work that reached the weighted-reporter
     // threshold is best effort here: the moderation worker repeats the same
     // idempotent check, and a failure must never fail the reporter's request.
     try {

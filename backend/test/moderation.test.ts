@@ -39,9 +39,11 @@ import { createReport } from "../src/api/routes/reports";
 import { createWork } from "../src/api/routes/worksCreate";
 import { updateWork } from "../src/api/routes/worksUpdate";
 import {
+  applyReporterThreshold,
   decodeReportId,
   encodeReportId,
   moderationConfig,
+  reporterWeight,
 } from "../src/lib/moderation";
 import { CHILD_SAFETY_MAIL_DAILY_CAP, CHILD_SAFETY_SUBJECT_PREFIX, notifyNewReport, reportMail, SUBJECT_PREFIX } from "../src/lib/moderationNotify";
 import { processNewReport, handler as workerHandler } from "../src/batch/moderationWorker";
@@ -342,8 +344,140 @@ describe("automatic temporary hiding", () => {
       .toBe("child_safety");
   });
 
-  it("hides a work once three distinct accounts have open reports on it", async () => {
+  const daysAgo = (days: number) =>
+    new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+  /** Seeds fresh reporter accounts (hex chars not used by author/reporters). */
+  function seedReporters(
+    chars: string,
+    extra: Record<string, unknown> = {},
+    loginTotalDays?: number,
+  ): string[] {
+    return [...chars].map((c) => {
+      const id = "N" + c.repeat(32);
+      seedUser(id, extra);
+      if (loginTotalDays !== undefined) {
+        fake.put({
+          itemType: "LOGIN_BONUS_STATE_V1", pk: `USER#${id}`,
+          sk: "LOGIN_BONUS_STATE", totalDays: loginTotalDays,
+        });
+      }
+      return id;
+    });
+  }
+  const hidden = (workId = workIds[0]) =>
+    fake.get(`WORK#${workId}`, "META")!.moderationHidden === true;
+
+  it("weights reporters by account age, activity and premium", () => {
+    const now = Date.now();
+    // Exact ages from `now`, so the 7/30-day boundaries are not off by the
+    // milliseconds between capturing now and building each fixture.
+    const daysAgo = (days: number) =>
+      new Date(now - days * 24 * 60 * 60 * 1000).toISOString();
+    const user = (extra: Record<string, unknown>) => ({
+      itemType: "USER", pk: "USER#x", sk: "META", niarimUserId: "x",
+      googleSub: "x", membershipTier: "free", followerCount: 0,
+      followingCount: 0, createdAt: daysAgo(0), ...extra,
+    }) as never;
+    expect(reporterWeight(undefined, 99, now)).toBe(0);
+    expect(reporterWeight(user({ createdAt: daysAgo(31), postingSuspended: true }), 99, now)).toBe(0);
+    expect(reporterWeight(user({ createdAt: daysAgo(31), erasureReceipt: "r" }), 99, now)).toBe(0);
+    expect(reporterWeight(user({ createdAt: "not-a-date" }), 99, now)).toBe(0);
+    expect(reporterWeight(user({ createdAt: daysAgo(30) }), 0, now)).toBe(1);
+    expect(reporterWeight(user({ createdAt: daysAgo(7) }), 7, now)).toBe(1);
+    expect(reporterWeight(user({ createdAt: daysAgo(7) }), 6, now)).toBe(0.5);
+    expect(reporterWeight(user({ createdAt: daysAgo(7), membershipTier: "premium" }), 0, now)).toBe(1);
+    expect(reporterWeight(user({ createdAt: daysAgo(6) }), 99, now)).toBe(0);
+    expect(reporterWeight(user({
+      createdAt: daysAgo(6), coinPremiumExpiresAtEpochMs: now + 1000,
+    }), 0, now)).toBe(0.5);
+    expect(reporterWeight(user({
+      createdAt: daysAgo(6), coinPremiumExpiresAtEpochMs: now - 1000,
+    }), 0, now)).toBe(0);
+    expect(reporterWeight(user({
+      createdAt: daysAgo(6),
+      playPremiumExpiresAtEpochMs: now + 86_400_000,
+      playPremiumCheckedAtMs: now,
+    }), 0, now)).toBe(0.5);
+  });
+
+  it("never hides a work on brand-new free accounts alone, however many report", async () => {
     seedWork(workIds[0]);
+    const fresh = seedReporters("f01234", { createdAt: daysAgo(0) });
+    for (const id of fresh) {
+      expect((await report(id)).statusCode).toBe(201);
+    }
+    expect(hidden()).toBe(false);
+    const { stats, autoHidden } = await applyReporterThreshold(workIds[0]);
+    expect(autoHidden).toBe(false);
+    expect(stats).toMatchObject({ reporters: 6, weightedReporters: 0 });
+  });
+
+  it("weights child-safety reports the same, while still accepting them", async () => {
+    seedWork(workIds[0]);
+    const fresh = seedReporters("f01", { createdAt: daysAgo(0) });
+    for (const id of fresh) {
+      expect((await report(id, workIds[0], "[CSAE] 確認してください")).statusCode).toBe(201);
+    }
+    expect(hidden()).toBe(false);
+    const stored = [...fake.items.values()].filter((item) => item.itemType === "REPORT");
+    expect(stored).toHaveLength(3);
+    expect(stored.every((item) => item.category === "child_safety")).toBe(true);
+  });
+
+  it("hides on three week-old accounts with seven login days each", async () => {
+    seedWork(workIds[0]);
+    const active = seedReporters("f01", { createdAt: daysAgo(8) }, 7);
+    await report(active[0]);
+    await report(active[1]);
+    expect(hidden()).toBe(false);
+    await report(active[2]);
+    expect(hidden()).toBe(true);
+  });
+
+  it("needs six week-old inactive accounts (weight 0.5 each)", async () => {
+    seedWork(workIds[0]);
+    const inactive = seedReporters("f01234", { createdAt: daysAgo(8) }, 1);
+    for (const id of inactive.slice(0, 5)) await report(id);
+    expect(hidden()).toBe(false);
+    await report(inactive[5]);
+    expect(hidden()).toBe(true);
+  });
+
+  it("needs six brand-new premium accounts (weight 0.5 each)", async () => {
+    seedWork(workIds[0]);
+    const premium = seedReporters("f01234", {
+      createdAt: daysAgo(0),
+      coinPremiumExpiresAtEpochMs: Date.now() + 30 * 24 * 60 * 60 * 1000,
+    });
+    for (const id of premium.slice(0, 5)) await report(id);
+    expect(hidden()).toBe(false);
+    await report(premium[5]);
+    expect(hidden()).toBe(true);
+  });
+
+  it("does not count suspended or deleted reporters", async () => {
+    seedWork(workIds[0]);
+    const established = seedReporters("f0", { createdAt: daysAgo(31) });
+    const [suspended] = seedReporters("1", {
+      createdAt: daysAgo(31), postingSuspended: true,
+    });
+    await report(established[0]);
+    await report(established[1]);
+    await report(suspended);
+    // A report left behind by a deleted (missing) account counts for 0 too.
+    seedReport(workIds[0], "N" + "2".repeat(32), new Date().toISOString());
+    const { stats, autoHidden } = await applyReporterThreshold(workIds[0]);
+    expect(autoHidden).toBe(false);
+    expect(stats).toMatchObject({ reporters: 4, weightedReporters: 2 });
+    expect(hidden()).toBe(false);
+    const [third] = seedReporters("3", { createdAt: daysAgo(31) });
+    await report(third);
+    expect(hidden()).toBe(true);
+  });
+
+  it("hides a work once three established (30+ day) accounts have open reports on it", async () => {
+    seedWork(workIds[0]);
+    for (const id of reporters) seedUser(id, { createdAt: daysAgo(31) });
     await report(reporters[0]);
     await report(reporters[0]);
     await report(reporters[1]);

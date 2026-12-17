@@ -162,6 +162,14 @@ describe.skipIf(!endpoint)("ranking edges (DynamoDB Local)", () => {
     const [author, ...others] = await people("back", 6);
     const auto = (await post(author, { title: "Auto Hidden", privacyStatus: "public" })).workId;
     for (const r of others.slice(0, 4)) await r.post(`/works/${auto}/bookmark`);
+    // Automatic hiding weighs reporters by account age/activity, and a
+    // brand-new free account weighs 0: age the reporters past 30 days so
+    // each counts the full 1.0, as established accounts do.
+    for (const r of others.slice(0, 3)) {
+      await setAttributes(plaza, { pk: `USER#${r.id}`, sk: "META" }, {
+        createdAt: new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString(),
+      });
+    }
     for (const r of others.slice(0, 3)) {
       expect((await r.post("/reports", { workId: auto, reason: "test" })).status).toBe(201);
     }

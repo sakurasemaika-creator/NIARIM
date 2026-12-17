@@ -25,7 +25,16 @@ describe.skipIf(!endpoint)("Work Plaza moderation and account erasure (local sta
 
   const reporters = async (n: number) => {
     const out: Actor[] = [];
-    for (let i = 0; i < n; i++) out.push(await signIn(plaza, `reporter${i}`));
+    for (let i = 0; i < n; i++) {
+      const actor = await signIn(plaza, `reporter${i}`);
+      // Automatic hiding weighs reporters by account age/activity, and a
+      // brand-new free account weighs 0: age these past 30 days so each
+      // counts the full 1.0, as established accounts do.
+      await setAttributes(plaza, { pk: `USER#${actor.id}`, sk: "META" }, {
+        createdAt: new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString(),
+      });
+      out.push(actor);
+    }
     return out;
   };
 

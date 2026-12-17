@@ -5,7 +5,9 @@ import {
   TransactWriteCommand,
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
+import { batchGetItems, itemKey } from "./batchGetItems";
 import { ddb, Keys, tableName } from "./dynamo";
+import { premiumRecordActive } from "./premiumLease";
 import { markRecentlyHidden } from "./recentHides";
 import { conflict, forbidden, notFound } from "./response";
 import type { ReportItem, ReportStatus, UserItem, WorkItem } from "./types";
@@ -26,7 +28,11 @@ import { noteFeedChanges } from "./feedChanges";
  */
 
 export interface ModerationConfig {
-  /** Distinct reporters with open reports that hide a work pending review (0 = never). */
+  /**
+   * Weighted sum of distinct reporters with open reports that hides a work
+   * pending review (0 = never). One established account weighs 1.0, so the
+   * default 3 still means three such accounts (see reporterWeight).
+   */
   reportHideThreshold: number;
   /** Strikes (works hidden by a moderator) that suspend posting (0 = never). */
   strikeSuspendThreshold: number;
@@ -103,6 +109,12 @@ export function decodeReportId(raw: string): { pk: string; sk: string } | undefi
 export interface ReportStats {
   /** Distinct reporters with an open (pending/reviewing) report. */
   reporters: number;
+  /**
+   * Sum of those reporters' weights (reporterWeight). Only filled by
+   * applyReporterThreshold, which reads the reporter accounts; the plain
+   * counts above stay the numbers the admin screen and mails show.
+   */
+  weightedReporters?: number;
   /** Open reports. */
   open: number;
   /** All reports found (any status). */
@@ -181,19 +193,97 @@ export async function autoHideWork(
   }
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Whether the account is premium at `nowMs` (same records auth.ts trusts). */
+function reporterIsPremium(user: UserItem, nowMs: number): boolean {
+  return user.membershipTier === "premium" ||
+    premiumRecordActive({
+      expiresAtEpochMs: user.playPremiumExpiresAtEpochMs,
+      verifiedUntilEpochMs: user.playPremiumVerifiedUntilEpochMs,
+      checkedAtMs: user.playPremiumCheckedAtMs,
+    }, nowMs) ||
+    premiumRecordActive({
+      expiresAtEpochMs: user.msStorePremiumExpiresAtEpochMs,
+      verifiedUntilEpochMs: user.msStorePremiumVerifiedUntilEpochMs,
+      checkedAtMs: user.msStorePremiumCheckedAtMs,
+    }, nowMs) ||
+    (typeof user.coinPremiumExpiresAtEpochMs === "number" &&
+     user.coinPremiumExpiresAtEpochMs > nowMs);
+}
+
 /**
- * Hides a work once enough distinct accounts have open reports on it.
+ * How much one reporter's open report counts toward automatic hiding.
+ *
+ * Brand-new free accounts weigh 0, so no number of them can hide a work on
+ * their own (their reports are still accepted and a moderator can always
+ * hide by hand). An account earns the full weight of 1.0 after 30 days, or
+ * after 7 days with real activity (7 cumulative login days, which the
+ * server clock grants at most once a day, or a paid premium term). In
+ * between it weighs 0.5: a week-old inactive account, or a new premium one
+ * (each such account costs a subscription). Suspended, erased and missing
+ * accounts weigh 0. Child-safety reports use the same weights: the [CSAE]
+ * marker is self-declared, so exempting it would bypass the weighting by
+ * typing a prefix (its urgent mail lane is unchanged).
+ */
+export function reporterWeight(
+  user: UserItem | undefined,
+  loginTotalDays: unknown,
+  nowMs: number,
+): number {
+  if (!user || user.erasureReceipt || user.postingSuspended === true) return 0;
+  const createdMs = typeof user.createdAt === "string"
+    ? Date.parse(user.createdAt) : Number.NaN;
+  if (!Number.isFinite(createdMs)) return 0;
+  const ageMs = nowMs - createdMs;
+  if (ageMs >= 30 * DAY_MS) return 1;
+  const premium = reporterIsPremium(user, nowMs);
+  if (ageMs >= 7 * DAY_MS) {
+    const active = premium ||
+      (typeof loginTotalDays === "number" &&
+       Number.isSafeInteger(loginTotalDays) && loginTotalDays >= 7);
+    return active ? 1 : 0.5;
+  }
+  return premium ? 0.5 : 0;
+}
+
+/**
+ * Hides a work once the weighted sum of distinct accounts with open reports
+ * on it reaches the threshold. Weights are read from the accounts as they
+ * are at this check, so an account that grows up after reporting only
+ * counts more from the next report (or worker pass) on.
  * Idempotent: called after each report (and again by the moderation worker).
  */
 export async function applyReporterThreshold(
   workId: string,
   config = moderationConfig(),
+  nowMs = Date.now(),
 ): Promise<{ stats: ReportStats; autoHidden: boolean }> {
-  const stats = await reportStatsForTarget(Keys.work(workId).pk);
+  const reports = await reportsForTarget(Keys.work(workId).pk);
+  const stats = statsOf(reports);
+  const reporterIds = [...new Set(
+    reports.filter((r) => r.status !== "resolved").map((r) => r.reporterId),
+  )];
+  let weightedReporters = 0;
+  if (reporterIds.length > 0) {
+    const rows = await batchGetItems(
+      reporterIds.flatMap((id) => [Keys.user(id), Keys.loginBonusState(id)]),
+      { consistentRead: true },
+    );
+    for (const id of reporterIds) {
+      const userRow = rows.get(itemKey(Keys.user(id)));
+      const user = userRow?.itemType === TABLE_ITEM_TYPE.User
+        ? userRow as unknown as UserItem : undefined;
+      const loginRow = rows.get(itemKey(Keys.loginBonusState(id)));
+      const loginTotalDays = loginRow?.itemType === "LOGIN_BONUS_STATE_V1"
+        ? loginRow.totalDays : undefined;
+      weightedReporters += reporterWeight(user, loginTotalDays, nowMs);
+    }
+  }
   const reached = config.reportHideThreshold > 0 &&
-    stats.reporters >= config.reportHideThreshold;
+    weightedReporters >= config.reportHideThreshold;
   const autoHidden = reached ? await autoHideWork(workId, "reporters") : false;
-  return { stats, autoHidden };
+  return { stats: { ...stats, weightedReporters }, autoHidden };
 }
 
 // --- Posting suspension --------------------------------------------------------
