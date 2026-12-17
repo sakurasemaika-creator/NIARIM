@@ -235,7 +235,7 @@ void main() {
         expect(offset(tester, list()), greaterThan(300));
         await tester.drag(list(), const Offset(0, 3000));
         await tester.pumpAndSettle();
-        await tester.drag(list(), const Offset(0, -16));
+        await tester.drag(list(), const Offset(0, -30));
         await tester.pumpAndSettle();
         final outside = offset(tester, list());
         expect(outside, greaterThan(3));

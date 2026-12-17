@@ -462,18 +462,29 @@ class ExportedWorkCard extends StatelessWidget {
                 final coverWidth = constraints.maxWidth.isFinite
                     ? (constraints.maxWidth * share).clamp(low, high).toDouble()
                     : (low + high) / 2;
-                return ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: minHeight),
-                  child: IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                // The cover cell carries the row's minimum height itself:
+                // a Table row is as tall as its tallest cell, while a
+                // min-height box around the Table is ignored by it, and
+                // IntrinsicHeight cannot measure the cover's LayoutBuilder.
+                return Table(
+                  columnWidths: {
+                    0: FixedColumnWidth(coverWidth),
+                    1: const FixedColumnWidth(12),
+                    2: const FlexColumnWidth(),
+                  },
+                  defaultVerticalAlignment: TableCellVerticalAlignment.fill,
+                  children: [
+                    TableRow(
                       children: [
-                        SizedBox(width: coverWidth, child: thumbnail()),
-                        const SizedBox(width: 12),
-                        Expanded(child: detailBody()),
+                        ConstrainedBox(
+                          constraints: BoxConstraints(minHeight: minHeight),
+                          child: thumbnail(),
+                        ),
+                        const SizedBox.shrink(),
+                        detailBody(),
                       ],
                     ),
-                  ),
+                  ],
                 );
               },
             ),

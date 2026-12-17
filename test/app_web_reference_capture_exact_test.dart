@@ -156,6 +156,13 @@ void main() {
       tester.element(find.byType(Scaffold).first),
     ).push('/new-project');
     await tester.pump(const Duration(milliseconds: 600));
+    for (
+      var i = 0;
+      i < 20 && find.byType(BottomActionBar).evaluate().isEmpty;
+      i++
+    ) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     // 「作成」は下端に固定された段のボタン。本文を送っても出てこないので、
     // 段の中のボタンそのものを押す（画面外の同名ボタンと取り違えない）。
     final create = find.descendant(

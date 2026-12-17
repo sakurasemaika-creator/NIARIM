@@ -164,6 +164,18 @@ void main() {
         tester.widget<FilledButton>(find.byKey(const ValueKey('regionMove')));
     expect(moveButton().onPressed, isNull);
 
+    // The preview is at the top of the body scroll (only the header is
+    // fixed); bring it back there so its handles are not under the header.
+    final bodyScrollable = find
+        .descendant(
+          of: find.byKey(const Key('timelineBodyScroll')),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    if (bodyScrollable.evaluate().isNotEmpty) {
+      tester.state<ScrollableState>(bodyScrollable).position.jumpTo(0);
+      await tester.pump();
+    }
     final box = tester.getRect(gizmo);
     final fit = [
       box.width / width,

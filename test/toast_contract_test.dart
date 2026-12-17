@@ -1660,7 +1660,10 @@ void main() {
           1,
           'YouTubeの処理が終わったかを問い合わせる間',
         ),
-        'lib/services/youtube_upload_service.dart': (1, 'アップロードをやり直すまでの間'),
+        'lib/services/youtube_upload_service.dart': (
+          2,
+          'アップロードの待ち時間の上限と、やり直すまでの間',
+        ),
         'lib/widgets/app_toast_messenger.dart': (1, '知らせの期限（この決まりそのもの）'),
         'lib/widgets/first_use_tooltip.dart': (1, '長押しかどうかの判定'),
         'lib/widgets/progress_dialog.dart': (1, '待っている間のひとことを10秒ごとに替える'),

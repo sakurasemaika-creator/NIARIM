@@ -5178,9 +5178,10 @@ class _HomeViewModeSegment extends StatelessWidget {
     // バーの切り取りで下が切れた）。
     const style = ButtonStyle(
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      minimumSize: WidgetStatePropertyAll(Size(0, 28)),
+      visualDensity: VisualDensity.compact,
+      minimumSize: WidgetStatePropertyAll(Size(0, 24)),
       padding: WidgetStatePropertyAll(
-        EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        EdgeInsets.symmetric(horizontal: 8, vertical: 0),
       ),
     );
     // SegmentedButtonはminimumSizeを受け取らず、文字2倍では並びの高さが
@@ -5197,12 +5198,12 @@ class _HomeViewModeSegment extends StatelessWidget {
             segments: [
               ButtonSegment(
                 value: false,
-                icon: const Icon(Icons.grid_view, size: 18),
+                icon: const Icon(Icons.grid_view, size: 16),
                 label: Text(l10n.homeViewLayoutTiles),
               ),
               ButtonSegment(
                 value: true,
-                icon: const Icon(Icons.view_list, size: 18),
+                icon: const Icon(Icons.view_list, size: 16),
                 label: Text(l10n.homeViewModeDetail),
               ),
             ],

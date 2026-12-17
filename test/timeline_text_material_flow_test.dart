@@ -303,8 +303,20 @@ void main() {
     expect(texts().single.keyframes.single.rotationY, 40);
 
     final beforeDrag = undo.undoCount;
+
+    // The preview is at the top of the body scroll (only the header is
+    // fixed); bring it back there so its handles are not under the header.
+    final bodyScrollable = find
+        .descendant(
+          of: find.byKey(const Key('timelineBodyScroll')),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    if (bodyScrollable.evaluate().isNotEmpty) {
+      tester.state<ScrollableState>(bodyScrollable).position.jumpTo(0);
+      await tester.pump();
+    }
     final gizmo = find.byType(MaterialTransformGizmo);
-    await tester.ensureVisible(gizmo);
     final start = tester.getCenter(gizmo) + const Offset(0, 6);
     final drag = await tester.startGesture(start);
     await tester.pump();

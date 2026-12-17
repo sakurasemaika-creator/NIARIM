@@ -892,6 +892,23 @@ class _TimelineScreenState extends State<TimelineScreen> {
   /// 固定するのは書き出し等のあるヘッダーだけで、それより下は全部
   /// このスクロールで動く（以前はトラックの一覧だけが動いていた）。
   final ScrollController _timelineBodyScrollCtrl = ScrollController();
+
+  /// While a preview handle or a row drag handle is held, the body must
+  /// not scroll away under the pointer (its drag would win the arena).
+  bool _bodyScrollLocked = false;
+
+  Widget _lockBodyScroll(Widget child) => Listener(
+    onPointerDown: (_) {
+      if (!_bodyScrollLocked) setState(() => _bodyScrollLocked = true);
+    },
+    onPointerUp: (_) {
+      if (_bodyScrollLocked) setState(() => _bodyScrollLocked = false);
+    },
+    onPointerCancel: (_) {
+      if (_bodyScrollLocked) setState(() => _bodyScrollLocked = false);
+    },
+    child: child,
+  );
   late final ScrollController _audioScrollCtrl;
   late final ScrollController _videoScrollCtrl;
   late final ScrollController _imageScrollCtrl;
@@ -1173,6 +1190,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
   }
 
   void _centerFrameInList() {
+    // While a clip/bar edge is being dragged, recentring would move the
+    // timeline under the pointer and cancel the drag distance.
+    if (_timelineDragStartX != null) return;
     final position = _frameScrollCtrl.positions.singleOrNull;
     if (position == null || !position.hasContentDimensions) return;
     final target = (_currentFrame * _cellW).clamp(
@@ -2611,6 +2631,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
       child: SingleChildScrollView(
         key: const ValueKey('timelineBodyScroll'),
         controller: _timelineBodyScrollCtrl,
+        physics: _bodyScrollLocked
+            ? const NeverScrollableScrollPhysics()
+            : null,
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: minHeight),
           child: child,
@@ -4216,14 +4239,16 @@ class _TimelineScreenState extends State<TimelineScreen> {
         layer.type == LayerType.timelineVideo;
     if (isPicture) {
       // The panel's 範囲選択 section swaps in its own handles.
-      return ListenableBuilder(
-        listenable: _regionEdit,
-        builder: (context, _) => _regionEdit.editing
-            ? _buildRegionGizmo(ps, layer, frameIndex, project, camera)
-            : _buildPictureGizmo(ps, found, frameIndex, project, camera),
+      return _lockBodyScroll(
+        ListenableBuilder(
+          listenable: _regionEdit,
+          builder: (context, _) => _regionEdit.editing
+              ? _buildRegionGizmo(ps, layer, frameIndex, project, camera)
+              : _buildPictureGizmo(ps, found, frameIndex, project, camera),
+        ),
       );
     }
-    return _buildTransformGizmo(ps, layer, frameIndex, camera);
+    return _lockBodyScroll(_buildTransformGizmo(ps, layer, frameIndex, camera));
   }
 
   /// The preview's handles for selecting parts of the image or video being
@@ -7780,29 +7805,33 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final movable = visibleRows.length > 1;
     return Tooltip(
       message: l10n.timelineTrackRowReorderTooltip,
-      child: GestureDetector(
-        key: ValueKey('timelineRowDragHandle-${type.name}-$rowIndex'),
-        behavior: HitTestBehavior.opaque,
-        onVerticalDragStart: movable
-            ? (_) => setState(() {
-                _rowDragType = type;
-                _rowDragCurrentRow = rowIndex;
-                _rowDragAccum = 0;
-              })
-            : null,
-        onVerticalDragUpdate: movable
-            ? (d) => _updateRowDrag(type, visibleRows, d.delta.dy)
-            : null,
-        onVerticalDragEnd: movable ? (_) => _endRowDrag() : null,
-        onVerticalDragCancel: movable ? _endRowDrag : null,
-        child: MouseRegion(
-          cursor: movable ? SystemMouseCursors.grab : SystemMouseCursors.basic,
-          child: Icon(
-            Icons.drag_indicator,
-            size: TrackLabelMetrics.iconSize,
-            color: movable
-                ? scheme.onSurfaceVariant
-                : scheme.onSurfaceVariant.withValues(alpha: 0.35),
+      child: _lockBodyScroll(
+        GestureDetector(
+          key: ValueKey('timelineRowDragHandle-${type.name}-$rowIndex'),
+          behavior: HitTestBehavior.opaque,
+          onVerticalDragStart: movable
+              ? (_) => setState(() {
+                  _rowDragType = type;
+                  _rowDragCurrentRow = rowIndex;
+                  _rowDragAccum = 0;
+                })
+              : null,
+          onVerticalDragUpdate: movable
+              ? (d) => _updateRowDrag(type, visibleRows, d.delta.dy)
+              : null,
+          onVerticalDragEnd: movable ? (_) => _endRowDrag() : null,
+          onVerticalDragCancel: movable ? _endRowDrag : null,
+          child: MouseRegion(
+            cursor: movable
+                ? SystemMouseCursors.grab
+                : SystemMouseCursors.basic,
+            child: Icon(
+              Icons.drag_indicator,
+              size: TrackLabelMetrics.iconSize,
+              color: movable
+                  ? scheme.onSurfaceVariant
+                  : scheme.onSurfaceVariant.withValues(alpha: 0.35),
+            ),
           ),
         ),
       ),
