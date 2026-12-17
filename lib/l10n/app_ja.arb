@@ -3943,6 +3943,8 @@
   "adMockPlaceholderLabel": "広告バナー（配置検討用モック）",
   "adMediumRectangleMockPlaceholderLabel": "中型レクタングル広告（300×250・配置検討用モック）",
   "progressDialogTipLabel": "ヒント",
+  "progressDialogPreviousTip": "前のヒント",
+  "progressDialogNextTip": "次のヒント",
   "legalLastUpdated": "最終更新日：2026年12月17日",
   "legalConsentTitle": "利用規約とプライバシーポリシー",
   "legalConsentBody": "プレミアムの購入、Googleアカウントでのログイン、作品広場への投稿の前に、利用規約とプライバシーポリシーへの同意をお願いしています。同意した版と日時はこの端末に記録します。",

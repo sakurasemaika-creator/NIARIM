@@ -2861,6 +2861,8 @@
   "adMockPlaceholderLabel": "광고 배너(배치 검토용 목업)",
   "adMediumRectangleMockPlaceholderLabel": "중형 직사각형 광고(300×250 배치 검토용 목업)",
   "progressDialogTipLabel": "팁",
+  "progressDialogPreviousTip": "이전 팁",
+  "progressDialogNextTip": "다음 팁",
   "legalLastUpdated": "최종 업데이트: 2026년 12월 17일",
   "legalConsentTitle": "이용약관 및 개인정보처리방침",
   "legalConsentBody": "프리미엄 구매, Google 계정 로그인, 작품 광장 게시 전에는 이용약관과 개인정보처리방침에 대한 동의가 필요합니다. 동의한 버전과 일시는 이 단말기에 기록됩니다.",

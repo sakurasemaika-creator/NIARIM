@@ -12645,6 +12645,18 @@ abstract class AppLocalizations {
   /// **'ヒント'**
   String get progressDialogTipLabel;
 
+  /// No description provided for @progressDialogPreviousTip.
+  ///
+  /// In ja, this message translates to:
+  /// **'前のヒント'**
+  String get progressDialogPreviousTip;
+
+  /// No description provided for @progressDialogNextTip.
+  ///
+  /// In ja, this message translates to:
+  /// **'次のヒント'**
+  String get progressDialogNextTip;
+
   /// No description provided for @legalLastUpdated.
   ///
   /// In ja, this message translates to:

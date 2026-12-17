@@ -2899,6 +2899,8 @@
   "adMockPlaceholderLabel": "Ad banner (placement trial mock)",
   "adMediumRectangleMockPlaceholderLabel": "Medium rectangle ad (300×250 placement mock)",
   "progressDialogTipLabel": "Tip",
+  "progressDialogPreviousTip": "Previous tip",
+  "progressDialogNextTip": "Next tip",
   "legalLastUpdated": "Last updated: December 17, 2026",
   "legalConsentTitle": "Terms of Service and Privacy Policy",
   "legalConsentBody": "Before you purchase Premium, sign in with a Google account, or post to the Work Plaza, please agree to the Terms of Service and the Privacy Policy. The version you agree to and the date and time are recorded on this device.",

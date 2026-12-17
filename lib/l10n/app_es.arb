@@ -2861,6 +2861,8 @@
   "adMockPlaceholderLabel": "Banner publicitario (maqueta de prueba de ubicación)",
   "adMediumRectangleMockPlaceholderLabel": "Anuncio rectangular mediano (maqueta de ubicación 300×250)",
   "progressDialogTipLabel": "Consejo",
+  "progressDialogPreviousTip": "Consejo anterior",
+  "progressDialogNextTip": "Consejo siguiente",
   "legalLastUpdated": "Última actualización: 17 de diciembre de 2026",
   "legalConsentTitle": "Términos de Servicio y Política de privacidad",
   "legalConsentBody": "Antes de comprar Premium, iniciar sesión con una cuenta de Google o publicar en la Plaza de Obras, acepte los Términos de Servicio y la Política de privacidad. La versión aceptada y la fecha y hora se registran en este dispositivo.",

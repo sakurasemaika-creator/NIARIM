@@ -2861,6 +2861,8 @@
   "adMockPlaceholderLabel": "广告横幅（用于位置试验的模型）",
   "adMediumRectangleMockPlaceholderLabel": "中矩形广告（300×250 位置测试模型）",
   "progressDialogTipLabel": "提示",
+  "progressDialogPreviousTip": "上一条提示",
+  "progressDialogNextTip": "下一条提示",
   "legalLastUpdated": "最后更新日期：2026年12月17日",
   "legalConsentTitle": "使用条款和隐私政策",
   "legalConsentBody": "在购买Premium、使用Google账号登录或在作品广场发布作品之前，请同意使用条款和隐私政策。所同意的版本及日期时间将记录在此设备上。",
