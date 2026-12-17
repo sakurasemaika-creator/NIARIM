@@ -113,6 +113,11 @@ describe("coupon codes", () => {
     expect(normalizeCouponCode("ＡＢＣＤ－２３４５")).toBe("ABCD2345");
     expect(normalizeCouponCode("abcd ー efgh")).toBe("ABCDEFGH");
     expect(normalizeCouponCode("ab")).toBeNull();
+    // Creating a custom code needs 8+ characters; redeeming an older
+    // 4-character code still works.
+    expect(normalizeCouponCode("ABCD234", 8)).toBeNull();
+    expect(normalizeCouponCode("ABCD2345", 8)).toBe("ABCD2345");
+    expect(normalizeCouponCode("ABCD")).toBe("ABCD");
     expect(normalizeCouponCode("abcd!efgh")).toBeNull();
     expect(normalizeCouponCode(12345)).toBeNull();
   });

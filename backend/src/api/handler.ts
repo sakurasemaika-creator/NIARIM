@@ -12,11 +12,11 @@ import {
 } from "../lib/response";
 import { handleNotificationStream } from "../lib/communityNotifications";
 import {
-  chargePublicReadRateLimit, rateLimitBucketFor, withRateLimit,
+  chargeIpRateLimit, rateLimitBucketFor, withRateLimit,
 } from "../lib/rateLimit";
 import { checkAppCheck } from "../lib/appCheck";
 import { getAccountDeletionStatus, startAccountDeletion, verifyAccountDeletion } from "./routes/accountDeletion";
-import { deleteAuthSession, postAuthSession } from "./routes/authSession";
+import { deleteAuthSession, postAuthSession, postRevokeAllAuthSessions } from "./routes/authSession";
 import { getRanking, getRankingVisibility } from "./routes/ranking";
 import { refreshMyYoutubeChannel } from "./routes/youtubeChannelRefresh";
 import { reserveWorkYoutubeEdit, syncWorkFromYoutube } from "./routes/workYoutubeSettings";
@@ -172,6 +172,7 @@ const routes: Route[] = [
   route("GET", "/me/feed-changes", (e) => getMyFeedChanges(e)),
   route("POST", "/auth/session", (e) => postAuthSession(e)),
   route("DELETE", "/auth/session", (e) => deleteAuthSession(e)),
+  route("POST", "/auth/session/revoke-all", (e) => postRevokeAllAuthSessions(e)),
   route("POST", "/account-deletion/verify", (e) => verifyAccountDeletion(e)),
   route("POST", "/account-deletion/submit", (e) => startAccountDeletion(e)),
   route("POST", "/account-deletion/status", (e) => getAccountDeletionStatus(e)),
@@ -372,18 +373,22 @@ async function dispatch(
         }
         params[name] = value;
       });
+      // Every route is bounded per source address before it can spend
+      // table capacity, YouTube quota or verification CPU
+      // (rateLimit.ts): public reads in their bucket, everything else
+      // (invalid tokens and machine callbacks included) in the ip one.
+      chargeIpRateLimit(r.signature, normalizedEvent);
       // App Check: observe-only by default (aggregated log, never
       // blocks). Enforcement is opt-in per route via environment
       // variables and always exempts admin/server callbacks
       // (src/lib/appCheck.ts, backend/README.md「App Check の段階強制」).
       await checkAppCheck(r.signature, normalizedEvent.headers);
       const bucket = rateLimitBucketFor(r.signature, normalizedEvent);
-      // Public reads are bounded per source address before they can
-      // spend table capacity or YouTube quota (rateLimit.ts).
-      chargePublicReadRateLimit(r.signature, normalizedEvent);
       return await withRateLimit(bucket, () => r.handler(normalizedEvent, params));
     }
 
+    // Even a flood of unknown paths is bounded per address.
+    chargeIpRateLimit("UNKNOWN", normalizedEvent);
     return json(404, {
       error: `該当するルートがありません: ${method} ${path}`,
     });

@@ -33,28 +33,50 @@ export async function blocksAroundViewer(
 }
 
 /** [blocksAroundViewer] for an account already signed in. */
+/**
+ * Rows one direction of [blocksAroundAccount] reads at most. A crowd of
+ * throwaway accounts can each block one victim, piling `BLOCKED_BY#`
+ * mirrors into the victim's partition; without a cap every plaza read
+ * of the victim would re-read all of them (strongly consistent) until
+ * it timed out. 2,000 a direction is far beyond a person's real blocks,
+ * and truncation only drops the tail of the sort-key order, so the
+ * plaza still opens. Each direction is queried apart so a flood of
+ * inbound mirrors cannot push the viewer's own blocks out of the cap.
+ */
+export const MAX_BLOCK_ROWS_PER_DIRECTION = 2_000;
+
 export async function blocksAroundAccount(
   accountId: string,
 ): Promise<{ byViewer: Set<string>; ofViewer: Set<string> }> {
-  const viewer = { niarimUserId: accountId };
   const byViewer = new Set<string>();
   const ofViewer = new Set<string>();
-  let cursor: Record<string, unknown> | undefined;
-  do {
-    const page = await ddb.send(new QueryCommand({
-      TableName: tableName(),
-      ConsistentRead: true,
-      KeyConditionExpression: "pk = :pk AND begins_with(sk, :prefix)",
-      ExpressionAttributeValues: { ":pk": Keys.user(viewer.niarimUserId).pk, ":prefix": "BLOCK" },
-      ExclusiveStartKey: cursor,
-    }));
-    for (const row of (page.Items ?? []) as BlockItem[]) {
-      if (row.itemType !== TABLE_ITEM_TYPE.Block) continue;
-      if (row.blockerId === viewer.niarimUserId) byViewer.add(row.blockedId);
-      if (row.blockedId === viewer.niarimUserId) ofViewer.add(row.blockerId);
-    }
-    cursor = page.LastEvaluatedKey;
-  } while (cursor);
+  for (const prefix of ["BLOCK#", "BLOCKED_BY#"] as const) {
+    let cursor: Record<string, unknown> | undefined;
+    let read = 0;
+    do {
+      const page = await ddb.send(new QueryCommand({
+        TableName: tableName(),
+        ConsistentRead: true,
+        KeyConditionExpression: "pk = :pk AND begins_with(sk, :prefix)",
+        ExpressionAttributeValues: { ":pk": Keys.user(accountId).pk, ":prefix": prefix },
+        ProjectionExpression: "itemType, blockerId, blockedId",
+        Limit: MAX_BLOCK_ROWS_PER_DIRECTION - read,
+        ExclusiveStartKey: cursor,
+      }));
+      for (const row of (page.Items ?? []) as BlockItem[]) {
+        if (row.itemType !== TABLE_ITEM_TYPE.Block) continue;
+        if (row.blockerId === accountId) byViewer.add(row.blockedId);
+        if (row.blockedId === accountId) ofViewer.add(row.blockerId);
+      }
+      read += (page.Items ?? []).length;
+      cursor = page.LastEvaluatedKey;
+      if (cursor && read >= MAX_BLOCK_ROWS_PER_DIRECTION) {
+        // Never the account: only that a direction was truncated.
+        console.warn(`blocks truncated: ${prefix}`);
+        break;
+      }
+    } while (cursor);
+  }
   return { byViewer, ofViewer };
 }
 
@@ -254,6 +276,7 @@ export async function getMyBlocks(event: APIGatewayProxyEventV2) {
       ConsistentRead: true,
       KeyConditionExpression: "pk = :pk AND begins_with(sk, :prefix)",
       ExpressionAttributeValues: { ":pk": Keys.user(auth.niarimUserId).pk, ":prefix": "BLOCK#" },
+      ProjectionExpression: "itemType, blockedId",
       ExclusiveStartKey: cursor,
     }));
     for (const row of (page.Items ?? []) as BlockItem[]) {

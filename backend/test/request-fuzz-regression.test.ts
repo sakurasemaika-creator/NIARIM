@@ -76,6 +76,32 @@ describe("request parsing under mutation", () => {
     }
   });
 
+  it("cursors with malformed keys are refused as 400, GSI keys pass", () => {
+    const bad = [
+      { pk: "USER#1", sk: "WORK#2", extra: "x" },
+      { pk: "USER#1", sk: "WORK#2", gsi4pk: 42 },
+      { pk: "", sk: "WORK#2" },
+      { pk: "USER#1", sk: "x".repeat(513) },
+      { pk: "USER#1", sk: "WORK#\u0000" },
+    ];
+    for (const key of bad) {
+      const cursor = encodePageCursor(key, "scope-a")!;
+      let error: unknown;
+      try { decodePageCursor(cursor, "scope-a"); } catch (e) { error = e; }
+      expect(error).toBeInstanceOf(ApiError);
+      expect((error as ApiError).statusCode).toBe(400);
+      expect((error as ApiError).code).toBe("INVALID_PAGE_CURSOR");
+    }
+    const gsi = encodePageCursor(
+      { pk: "WORK#1", sk: "META", gsi4pk: "LATEST", gsi4sk: "2026-12-17" },
+      "scope-a")!;
+    expect(decodePageCursor(gsi, "scope-a")).toMatchObject({ gsi4pk: "LATEST" });
+    const timed = encodePageCursor(
+      { pk: "USER#1", sk: "BOOKMARK#w", at: "2026-12-17T00:00:00.000Z" },
+      "scope-a")!;
+    expect(decodePageCursor(timed, "scope-a")).toMatchObject({ at: expect.any(String) });
+  });
+
   it("page sizes stay within 1..25 or are ApiError", () => {
     for (const raw of ["0", "26", "-1", "2.5", "1e2", "0x10", "５", ""]) {
       try {

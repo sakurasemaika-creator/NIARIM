@@ -32,6 +32,7 @@ import {
   RATE_LIMIT_RULES,
   RATE_LIMITED_MESSAGE,
   RATE_LIMITED_ROUTES,
+  chargeIpRateLimit,
   chargePublicReadRateLimit,
   rateLimitBucketFor,
   resetRateLimitsForTest,
@@ -209,11 +210,52 @@ describe("the API", () => {
     expect((await handler(
       event("GET", "/works/latest", { sourceIp: "203.0.113.10" }),
     )).statusCode).not.toBe(429);
-    // Non-public routes are not charged to the address bucket.
+    // Non-public routes are not charged to the public-read bucket;
+    // they have their own per-address bucket (next test).
     expect(() => chargePublicReadRateLimit(
       "POST /reports",
       event("POST", "/reports", { sourceIp: "203.0.113.9" }),
     )).not.toThrow();
+  });
+
+  it("bounds a signed-in read flood per account before the table", async () => {
+    const capacity = RATE_LIMIT_RULES.read.capacity;
+    for (let i = 0; i < capacity; i++) {
+      const res = await handler(event("GET", "/me/missions", { token: "reader" }));
+      expect(res.statusCode).not.toBe(429);
+    }
+    const callsBefore = send.mock.calls.length;
+    const refused = await handler(event("GET", "/me/social", { token: "reader" }));
+    expect(refused.statusCode).toBe(429);
+    expect(JSON.parse(refused.body ?? "{}")).toMatchObject({ code: "RATE_LIMITED" });
+    expect(send.mock.calls.length).toBe(callsBefore);
+    // Another account still reads.
+    expect((await handler(event("GET", "/me/missions", { token: "other" })))
+      .statusCode).not.toBe(429);
+  });
+
+  it("bounds machine callbacks, the status poll and invalid tokens per address", async () => {
+    const ip = "203.0.113.20";
+    for (let i = 0; i < RATE_LIMIT_RULES.ip.capacity; i++) {
+      chargeIpRateLimit("POST /inquiries", event("POST", "/inquiries", { sourceIp: ip }));
+    }
+    const callsBefore = send.mock.calls.length;
+    for (const [method, path] of [
+      ["POST", "/inquiries"],
+      ["POST", "/account-deletion/status"],
+      ["POST", "/play/rtdn"],
+      ["GET", "/admob/ssv"],
+      ["GET", "/triage-bot/reports"],
+      ["GET", "/me/missions"], // an invalid-token flood is bounded too
+      ["GET", "/no-such-route"],
+    ] as const) {
+      const res = await handler(event(method, path, { sourceIp: ip, body: {} }));
+      expect(res.statusCode, path).toBe(429);
+    }
+    expect(send.mock.calls.length).toBe(callsBefore);
+    // Another address is unaffected.
+    expect((await handler(event("POST", "/account-deletion/status",
+      { sourceIp: "203.0.113.21", body: {} }))).statusCode).not.toBe(429);
   });
 
   it("the 429 response carries the header and the usual JSON body", () => {
@@ -223,17 +265,25 @@ describe("the API", () => {
 });
 
 describe("which routes are limited", () => {
+  // No account bucket: the machine-auth routes (bounded per address by
+  // the ip bucket instead) and the public reads anyone may make signed
+  // out (bounded per address; a signed-in search and the own follow
+  // lists are counted per account on top). Every other route, reads
+  // included, must name an account bucket.
   const exempt = (signature: string) => {
-    const [method, path] = signature.split(" ");
+    const [, path] = signature.split(" ");
     if (path.startsWith("/admin/")) return false;
     if (path.startsWith("/triage-bot/")) return true;
     if (signature === "POST /inquiries") return true; // server-to-server, shared secret
     if (signature === "GET /admob/ssv") return true; // Google's signed callback
     if (signature === "POST /play/rtdn") return true; // Pub/Sub push, OIDC-authenticated
-    return method === "GET";
+    if (signature === "GET /works/latest") return true; // plain listing; search is counted
+    if (signature === "GET /users/{id}/following") return false;
+    if (signature === "GET /users/{id}/followers") return false;
+    return PUBLIC_READ_ROUTES.has(signature);
   };
 
-  it("every write route has a bucket or a machine-auth exemption, and every bucket names a real route", () => {
+  it("every route has an account bucket or a stated exemption, and every bucket names a real route", () => {
     const signatures = new Set(routeSignatures);
     for (const signature of routeSignatures) {
       const [method, path] = signature.split(" ");
@@ -259,7 +309,15 @@ describe("which routes are limited", () => {
     expect(PUBLIC_READ_ROUTES.has("GET /admin/reports")).toBe(false);
   });
 
-  it("only a search with a query is counted among the account reads", () => {
+  it("signed-in reads are counted, public reads only per address", () => {
+    expect(rateLimitBucketFor("GET /me/missions", event("GET", "/me/missions"))).toBe("read");
+    expect(rateLimitBucketFor("GET /me/social", event("GET", "/me/social"))).toBe("read");
+    expect(rateLimitBucketFor("GET /users/{id}/following", event("GET", "/users/x/following"))).toBe("read");
+    expect(rateLimitBucketFor("POST /auth/session/revoke-all",
+      event("POST", "/auth/session/revoke-all"))).toBe("account");
+  });
+
+  it("only a search with a query is counted among the public reads", () => {
     expect(rateLimitBucketFor("GET /admin/me", event("GET", "/admin/me"))).toBe("admin");
     expect(rateLimitBucketFor("POST /admin/reports/{id}/hide", event("POST", "/admin/reports/x/hide"))).toBe("admin");
     expect(rateLimitBucketFor("GET /works/latest", event("GET", "/works/latest", { query: { q: " cat " } }))).toBe("search");

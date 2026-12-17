@@ -287,3 +287,32 @@ describe("unified premium read", () => {
     expect(body.premium).toBeNull();
   });
 });
+
+describe("Microsoft Store fetch timeouts", () => {
+  it("bounds both Microsoft calls with an abort signal", async () => {
+    const actual = await vi.importActual<
+      typeof import("../src/lib/msStoreVerification")>(
+      "../src/lib/msStoreVerification");
+    configure();
+    const config = actual.msStoreConfig()!;
+    const inits: { signal?: AbortSignal }[] = [];
+    const fetchFn = vi.fn(async (_url: string, init: { signal?: AbortSignal }) => {
+      inits.push(init);
+      return {
+        ok: true, status: 200,
+        json: async () => ({ access_token: "x".repeat(32), expires_in: 3600, items: [] }),
+      };
+    });
+    await actual.fetchEntraAccessToken(
+      config, actual.MSSTORE_SERVICE_AUDIENCE,
+      { fetchFn: fetchFn as never, readSecret: async () => "secret" });
+    await actual.queryMsStoreCollections(
+      config, { storeIdKey: "key", localTicketReference: "ref" },
+      { fetchFn: fetchFn as never, serviceToken: "token" });
+    expect(inits).toHaveLength(2);
+    for (const init of inits) {
+      expect(init.signal).toBeInstanceOf(AbortSignal);
+      expect(init.signal!.aborted).toBe(false);
+    }
+  });
+});

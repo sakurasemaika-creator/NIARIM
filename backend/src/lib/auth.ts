@@ -2,9 +2,11 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { OAuth2Client, type TokenPayload } from "google-auth-library";
 import { TransactionCanceledException } from "@aws-sdk/client-dynamodb";
 import {
+  BatchWriteCommand,
   DeleteCommand,
   GetCommand,
   PutCommand,
+  QueryCommand,
   TransactWriteCommand,
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
@@ -131,6 +133,17 @@ const SESSION_EXTEND_WITHIN_MS = 45 * 24 * 60 * 60 * 1000;
  * Google account, else signing in again) — at most once a year.
  */
 const SESSION_ABSOLUTE_LIFETIME_MS = 365 * 24 * 60 * 60 * 1000;
+/**
+ * Sessions one account may hold at once. Issuing used to be unbounded:
+ * a Google ID token or device seen once could mint sessions for its
+ * whole valid hour, each living 90 days to a year, and the owner had
+ * no way to revoke sessions they did not know about. Beyond this many,
+ * issuing revokes the oldest; `revokeAllAuthSessions` (a fresh Google
+ * ID token) revokes every one.
+ */
+export const MAX_AUTH_SESSIONS_PER_USER = 10;
+/** Rows one issue reads at most, however many sessions are stored. */
+const MAX_SESSION_ROWS_READ = 100;
 const NIARIM_USER_ID_PATTERN = /^N[0-9a-f]{32}$/;
 /** 32 random bytes, base64url without padding. */
 const SESSION_SECRET_PATTERN = /^[A-Za-z0-9_-]{43}$/;
@@ -183,6 +196,7 @@ export async function createAuthSession(
   const user = await authenticateWithGoogleIdToken(authorizationHeader);
   const now = Date.now();
   const expiresAtEpochMs = now + SESSION_LIFETIME_MS;
+  await pruneAuthSessions(user.niarimUserId, now);
   for (let attempt = 0; ; attempt++) {
     const secret = randomBytes(32).toString("base64url");
     const item: AuthSessionItem = {
@@ -213,6 +227,100 @@ export async function createAuthSession(
       if (name !== "ConditionalCheckFailedException" || attempt >= 2) throw error;
     }
   }
+}
+
+/**
+ * The sessions to revoke so [items] plus a new one stays within [limit]:
+ * expired ones first, then the oldest issued. Pure, for the cap's test.
+ */
+export function excessAuthSessions<
+  T extends { sk: string; createdAt?: string; expiresAtEpochMs?: number },
+>(items: T[], nowMs: number, limit: number = MAX_AUTH_SESSIONS_PER_USER): T[] {
+  const excess = items.length + 1 - limit;
+  if (excess <= 0) return [];
+  const rank = (item: T) =>
+    typeof item.expiresAtEpochMs === "number" && item.expiresAtEpochMs <= nowMs
+      ? 0 : 1;
+  return [...items]
+    .sort((a, b) => rank(a) - rank(b) ||
+      (a.createdAt ?? "").localeCompare(b.createdAt ?? ""))
+    .slice(0, excess);
+}
+
+async function listAuthSessionRows(
+  niarimUserId: string,
+  limit: number,
+  cursor?: Record<string, unknown>,
+) {
+  return ddb.send(new QueryCommand({
+    TableName: tableName(),
+    KeyConditionExpression: "pk = :pk AND begins_with(sk, :prefix)",
+    ExpressionAttributeValues: {
+      ":pk": Keys.user(niarimUserId).pk,
+      ":prefix": "AUTH_SESSION#",
+    },
+    ProjectionExpression: "pk, sk, createdAt, expiresAtEpochMs",
+    Limit: limit,
+    ExclusiveStartKey: cursor,
+  }));
+}
+
+async function deleteAuthSessionRows(
+  rows: { pk: string; sk: string }[],
+): Promise<void> {
+  const table = tableName();
+  for (let i = 0; i < rows.length; i += 25) {
+    let writes: { DeleteRequest: { Key: { pk: string; sk: string } } }[] | undefined =
+      rows.slice(i, i + 25).map((row) => ({
+        DeleteRequest: { Key: { pk: row.pk, sk: row.sk } },
+      }));
+    for (let attempt = 0; writes?.length && attempt < 4; attempt++) {
+      const result = await ddb.send(new BatchWriteCommand({
+        RequestItems: { [table]: writes },
+      }));
+      writes = result?.UnprocessedItems?.[table] as typeof writes;
+    }
+    if (writes?.length) throw new Error("sessions could not be revoked");
+  }
+}
+
+/** Revokes the oldest sessions so a new one stays within the cap. */
+async function pruneAuthSessions(niarimUserId: string, nowMs: number) {
+  // The read is capped like push registration: with a pre-cap flood
+  // stored, each issue deletes the excess among the rows it read, so
+  // the count shrinks back under the cap instead of one unbounded scan.
+  const page = await listAuthSessionRows(niarimUserId, MAX_SESSION_ROWS_READ);
+  const rows = (page.Items ?? []) as {
+    pk: string; sk: string; createdAt?: string; expiresAtEpochMs?: number;
+  }[];
+  await deleteAuthSessionRows(excessAuthSessions(rows, nowMs));
+}
+
+/**
+ * POST /auth/session/revoke-all: revoke every session of the account.
+ * A fresh Google ID token is required (a session token cannot revoke
+ * the others, so a stolen session cannot lock the owner out, and the
+ * owner who still controls the Google account can always cut every
+ * session off). The caller then signs in again for a new session.
+ */
+export async function revokeAllAuthSessions(
+  authorizationHeader: string | undefined,
+): Promise<{ revoked: number }> {
+  const user = await authenticateWithGoogleIdToken(authorizationHeader);
+  let revoked = 0;
+  // Page through every stored session, however many a pre-cap flood
+  // left: each page is bounded, and deleting as we go means the next
+  // page starts from the beginning again.
+  for (;;) {
+    const page = await listAuthSessionRows(
+      user.niarimUserId, MAX_SESSION_ROWS_READ);
+    const rows = (page.Items ?? []) as { pk: string; sk: string }[];
+    if (rows.length === 0) break;
+    await deleteAuthSessionRows(rows);
+    revoked += rows.length;
+    if (!page.LastEvaluatedKey) break;
+  }
+  return { revoked };
 }
 
 /**

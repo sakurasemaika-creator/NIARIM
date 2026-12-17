@@ -39,15 +39,29 @@ export const PRESENT_LOCALES = ["ja", "en", "es", "fr", "ko", "zh", "zh_Hant"] a
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
+ * Shortest custom coupon code an operator may create. The per-account
+ * attempt limit (10 an hour) is per account, so a short, guessable code
+ * can be ground down by making accounts; 8 characters of letters and
+ * digits put that out of reach. Redeeming still accepts 4, so codes
+ * created before this floor keep working.
+ */
+export const MIN_CUSTOM_COUPON_LENGTH = 8;
+
+/**
  * Canonical form of a typed coupon code: full-width characters folded
  * (NFKC), upper case, and spaces, hyphens, dots and long-vowel marks removed.
- * Returns null when the rest is not 4 to 32 ASCII letters and digits.
+ * Returns null when the rest is not [minLength] to 32 ASCII letters and
+ * digits (4 when redeeming, MIN_CUSTOM_COUPON_LENGTH when creating).
  */
-export function normalizeCouponCode(raw: unknown): string | null {
+export function normalizeCouponCode(
+  raw: unknown,
+  minLength = 4,
+): string | null {
   if (typeof raw !== "string" || raw.length > 128) return null;
   const folded = raw.normalize("NFKC").toUpperCase()
     .replace(/[\s\-_.‐-―−ー・－]/g, "");
-  return /^[A-Z0-9]{4,32}$/.test(folded) ? folded : null;
+  return new RegExp(`^[A-Z0-9]{${minLength},32}$`).test(folded)
+    ? folded : null;
 }
 
 /** Code shown to people: generated codes in groups of four. */

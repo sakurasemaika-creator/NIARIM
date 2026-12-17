@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { GoogleAuth } from "google-auth-library";
-import { DeleteCommand, QueryCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
+import { BatchWriteCommand, DeleteCommand, QueryCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName, Keys } from "./dynamo";
 import { batchGetItems, itemKey } from "./batchGetItems";
 import type { DeviceTokenItem } from "./types";
@@ -28,11 +28,38 @@ import { TABLE_ITEM_TYPE } from "./types";
 const TOKEN_TTL_DAYS = 180;
 /** Devices one account's push may fan out to (newest registrations). */
 export const MAX_PUSH_DEVICES_PER_USER = 20;
+/**
+ * Registrations one account may keep. Registration used to be unbounded:
+ * one account could store a fake token every background-bucket action
+ * for the 180-day TTL, and every notice to it re-read all of them.
+ * Beyond this many, registering deletes the oldest registrations.
+ */
+export const MAX_PUSH_REGISTRATIONS_PER_USER = 50;
+/** Rows one registration / send reads at most, however many are stored. */
+const MAX_PUSH_ROWS_READ = 100;
 const FCM_SCOPE = "https://www.googleapis.com/auth/firebase.messaging";
 
 /** トークン本体をキーに出さないためのハッシュ（types.tsのDeviceTokenItem参照）。 */
 export function hashDeviceToken(token: string): string {
   return createHash("sha256").update(token).digest("hex").slice(0, 32);
+}
+
+/**
+ * The registrations to drop so [items] plus a new one stays within
+ * [limit]: the oldest first, never the row being (re)registered
+ * ([keepSk]). Pure, for the cap's regression test.
+ */
+export function excessDeviceTokens<T extends { sk: string; updatedAt?: string }>(
+  items: T[],
+  keepSk: string,
+  limit: number = MAX_PUSH_REGISTRATIONS_PER_USER,
+): T[] {
+  const others = items.filter((item) => item.sk !== keepSk);
+  const excess = others.length + 1 - limit;
+  if (excess <= 0) return [];
+  return [...others]
+    .sort((a, b) => (a.updatedAt ?? "").localeCompare(b.updatedAt ?? ""))
+    .slice(0, excess);
 }
 
 /** 端末トークンを登録・更新する（同じ端末からの再登録は上書き）。 */
@@ -56,6 +83,41 @@ export async function registerDeviceToken(
     ttl: Math.floor(Date.now() / 1000) + TOKEN_TTL_DAYS * 24 * 60 * 60,
   };
   const table = tableName();
+  // Bound the account's registrations (see MAX_PUSH_REGISTRATIONS_PER_USER).
+  // The read itself is capped: with a pre-cap flood already stored, each
+  // registration still reads at most MAX_PUSH_ROWS_READ rows and deletes
+  // the excess among them, so the stored count shrinks back under the
+  // cap over successive registrations instead of one unbounded scan.
+  const existing = await ddb.send(new QueryCommand({
+    TableName: table,
+    KeyConditionExpression: "pk = :pk AND begins_with(sk, :prefix)",
+    ExpressionAttributeValues: {
+      ":pk": `USER#${niarimUserId}`,
+      ":prefix": "DEVICE#",
+    },
+    ProjectionExpression: "pk, sk, updatedAt",
+    Limit: MAX_PUSH_ROWS_READ,
+  }));
+  const excess = excessDeviceTokens(
+    (existing.Items ?? []) as DeviceTokenItem[], item.sk);
+  if (excess.length > 0) {
+    // The device row and its owner binding go together, 25 writes a batch.
+    const keys = excess.flatMap((row) => [
+      { pk: row.pk, sk: row.sk },
+      Keys.deviceOwner(row.sk.slice("DEVICE#".length)),
+    ]);
+    for (let i = 0; i < keys.length; i += 25) {
+      let writes: { DeleteRequest: { Key: { pk: string; sk: string } } }[] | undefined =
+        keys.slice(i, i + 25).map((Key) => ({ DeleteRequest: { Key } }));
+      for (let attempt = 0; writes?.length && attempt < 4; attempt++) {
+        const result = await ddb.send(new BatchWriteCommand({
+          RequestItems: { [table]: writes },
+        }));
+        writes = result?.UnprocessedItems?.[table] as typeof writes;
+      }
+      if (writes?.length) throw new Error("push registrations could not be pruned");
+    }
+  }
   // A signed-in device can be reused by a different account after a restart.
   // Atomically bind the token to its latest owner, without copying user data.
   await ddb.send(new TransactWriteCommand({ TransactItems: [
@@ -91,6 +153,9 @@ async function listDeviceTokens(
         ":pk": `USER#${niarimUserId}`,
         ":prefix": "DEVICE#",
       },
+      // Bounded even if a pre-cap flood is still stored; the send side
+      // only ever uses the newest MAX_PUSH_DEVICES_PER_USER of these.
+      Limit: MAX_PUSH_ROWS_READ,
     }),
   );
   const now = Math.floor(Date.now() / 1000);
@@ -108,10 +173,10 @@ async function listDeviceTokens(
 }
 
 /**
- * The newest [limit] registrations. Registration itself is unbounded
- * (one row per token a signed-in client presents), so the send side
- * caps the fan-out: a flood of registered tokens must not turn one
- * notice into thousands of FCM calls.
+ * The newest [limit] registrations. Registration is capped per account
+ * (MAX_PUSH_REGISTRATIONS_PER_USER) and the read above is capped too;
+ * the send side still caps the fan-out so one notice never becomes
+ * more than [limit] FCM calls.
  */
 export function newestDeviceTokens(
   items: DeviceTokenItem[],

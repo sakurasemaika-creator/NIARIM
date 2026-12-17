@@ -9,7 +9,7 @@ vi.mock("../src/lib/reportQuota", () => ({ reserveReportQuota }));
 
 import { ddb } from "../src/lib/dynamo";
 import { TABLE_ITEM_TYPE } from "../src/lib/types";
-import { blockedFromViewer, blocksAroundViewer, createBlock, deleteBlock, getMyBlocks } from "../src/api/routes/blocks";
+import { blockedFromViewer, blocksAroundAccount, blocksAroundViewer, createBlock, deleteBlock, getMyBlocks, MAX_BLOCK_ROWS_PER_DIRECTION } from "../src/api/routes/blocks";
 import { getLatestWorks } from "../src/api/routes/worksLatest";
 import { createReport } from "../src/api/routes/reports";
 import { clearAuthorProfileCache } from "../src/lib/authorProfiles";
@@ -62,9 +62,14 @@ describe("community moderation", () => {
 
   it("uses inbound blocks internally without showing callers who blocked them", async () => {
     const incoming = { itemType: TABLE_ITEM_TYPE.Block, blockerId: other, blockedId: viewer };
+    // Outbound direction first (none), then the inbound mirrors.
+    send.mockResolvedValueOnce({ Items: [] });
     send.mockResolvedValueOnce({ Items: [incoming] });
     expect(await blockedFromViewer(event())).toEqual(new Set([other]));
     expect(send.mock.calls[0][0].input.ConsistentRead).toBe(true);
+    expect(send.mock.calls[0][0].input.ProjectionExpression)
+      .toBe("itemType, blockerId, blockedId");
+    expect(send.mock.calls[0][0].input.Limit).toBe(MAX_BLOCK_ROWS_PER_DIRECTION);
 
     send.mockResolvedValueOnce({ Items: [] });
     const response = await getMyBlocks(event());
@@ -76,7 +81,8 @@ describe("community moderation", () => {
     const outbound = { itemType: TABLE_ITEM_TYPE.Block, blockerId: viewer, blockedId: other };
     const inbound = { itemType: TABLE_ITEM_TYPE.Block, blockerId: unrelated, blockedId: viewer };
     const mutual = { itemType: TABLE_ITEM_TYPE.Block, blockerId: other, blockedId: viewer };
-    send.mockResolvedValueOnce({ Items: [outbound, inbound, mutual] });
+    send.mockResolvedValueOnce({ Items: [outbound, mutual] });
+    send.mockResolvedValueOnce({ Items: [inbound, mutual] });
     expect(await blocksAroundViewer(event())).toEqual({
       byViewer: new Set([other]), ofViewer: new Set([unrelated, other]),
     });
@@ -105,6 +111,8 @@ describe("community moderation", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(Date.parse("2027-01-01T10:30:00Z"));
     send
+      // Blocks around the viewer: outbound (none), then inbound mirrors.
+      .mockResolvedValueOnce({ Items: [] })
       .mockResolvedValueOnce({ Items: [{ itemType: TABLE_ITEM_TYPE.Block, blockerId: other, blockedId: viewer }] })
       .mockResolvedValueOnce({ Items: [publicWork, hidden, visible] })
       .mockResolvedValueOnce({ Responses: { "moderation-test": [publicWork, hidden, visible] } })
@@ -132,5 +140,29 @@ describe("community moderation", () => {
     } });
     await expect(createReport(event({ workId, reason: "example" }))).rejects.toMatchObject({ statusCode: 404 });
     expect(reserveReportQuota).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("block reads are bounded", () => {
+  it("stops at the per-direction cap and still answers", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const row = (i: number) => ({
+      itemType: TABLE_ITEM_TYPE.Block,
+      blockerId: `N${String(i).padStart(32, "0")}`,
+      blockedId: viewer,
+    });
+    // Outbound: none. Inbound: a full capped page with more behind it.
+    send.mockResolvedValueOnce({ Items: [] });
+    send.mockResolvedValueOnce({
+      Items: Array.from({ length: MAX_BLOCK_ROWS_PER_DIRECTION }, (_, i) => row(i)),
+      LastEvaluatedKey: { pk: "USER#" + viewer, sk: "BLOCKED_BY#more" },
+    });
+    const result = await blocksAroundAccount(viewer);
+    expect(result.ofViewer.size).toBe(MAX_BLOCK_ROWS_PER_DIRECTION);
+    expect(result.byViewer.size).toBe(0);
+    // Exactly two queries: the capped direction is not paged further.
+    expect(send.mock.calls).toHaveLength(2);
+    expect(warn).toHaveBeenCalledWith("blocks truncated: BLOCKED_BY#");
+    warn.mockRestore();
   });
 });

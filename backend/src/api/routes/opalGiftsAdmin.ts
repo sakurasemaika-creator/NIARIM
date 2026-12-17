@@ -8,7 +8,7 @@ import { ddb, Keys, tableName } from "../../lib/dynamo";
 import {
   COUPON_ITEM_TYPE, displayCouponCode, generateCouponCode, generatePresentId, isPresentId,
   MAX_ACTIVE_PRESENTS, MAX_NOTE_CHARS, MAX_PRESENT_BODY_CHARS, MAX_PRESENT_TITLE_CHARS,
-  MAX_REDEMPTIONS_LIMIT, normalizeCouponCode, parseAccountFilter, parseCoins, parseText,
+  MAX_REDEMPTIONS_LIMIT, MIN_CUSTOM_COUPON_LENGTH, normalizeCouponCode, parseAccountFilter, parseCoins, parseText,
   parseTranslations, parseWindow, PRESENT_INDEX_ITEM_TYPE, PRESENT_ITEM_TYPE,
   storedAccountFilter, storedIndexEntries, storedTranslations, type PresentIndexEntry,
 } from "../../lib/opalGifts";
@@ -129,9 +129,9 @@ export async function createAdminCoupon(event: APIGatewayProxyEventV2) {
   const note = parseText(body.note, "note", MAX_NOTE_CHARS, { required: false });
   let custom: string | null = null;
   if (body.code !== undefined && body.code !== null && body.code !== "") {
-    custom = normalizeCouponCode(body.code);
+    custom = normalizeCouponCode(body.code, MIN_CUSTOM_COUPON_LENGTH);
     if (custom === null) {
-      badRequest("codeは英数字4〜32文字です（空白・ハイフンは除いて数えます）", "COUPON_INVALID_CODE");
+      badRequest(`codeは英数字${MIN_CUSTOM_COUPON_LENGTH}〜32文字です（空白・ハイフンは除いて数えます）`, "COUPON_INVALID_CODE");
     }
   }
   for (let attempt = 0; attempt < 5; attempt++) {

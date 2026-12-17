@@ -85,7 +85,7 @@ beforeEach(() => {
     if (cmd instanceof QueryCommand) {
       queries.push(cmd);
       const pk = cmd.input.ExpressionAttributeValues?.[":pk"];
-      const start = Number((cmd.input.ExclusiveStartKey as any)?.at ?? 0);
+      const start = Number((cmd.input.ExclusiveStartKey as any)?.gsi4sk ?? 0);
       const limit = cmd.input.Limit ?? fixtures.length;
       const rows = pk === "LATEST" ? fixtures.map(work)
         : pk === "BOOKMARK_RANKING" ? fixtures.map(work)
@@ -94,7 +94,7 @@ beforeEach(() => {
       const end = start + page.length;
       return {
         Items: page,
-        ...(end < rows.length ? { LastEvaluatedKey: { pk: "x", sk: "y", at: end } } : {}),
+        ...(end < rows.length ? { LastEvaluatedKey: { pk: "x", sk: "y", gsi4pk: "LATEST", gsi4sk: String(end) } } : {}),
       };
     }
     if (cmd instanceof BatchGetCommand) {

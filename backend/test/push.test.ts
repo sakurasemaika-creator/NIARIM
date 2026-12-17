@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hashDeviceToken, invalidFcmRegistration, fcmNotificationForDevice, newestDeviceTokens, MAX_PUSH_DEVICES_PER_USER } from "../src/lib/push";
+import { hashDeviceToken, invalidFcmRegistration, fcmNotificationForDevice, newestDeviceTokens, excessDeviceTokens, MAX_PUSH_DEVICES_PER_USER, MAX_PUSH_REGISTRATIONS_PER_USER } from "../src/lib/push";
 
 describe("hashDeviceToken", () => {
   it("同じトークンからは同じハッシュになる（再登録が上書きになる）", () => {
@@ -99,6 +99,26 @@ describe("FCM Android payload compatibility", () => {
     expect(legacy).toMatchObject({ data: notice.data });
     expect(legacy?.data).not.toHaveProperty("firstKey");
     expect(legacy?.data).not.toHaveProperty("niarimNoticeVersion");
+  });
+});
+
+describe("push registration cap", () => {
+  const row = (index: number) => ({
+    pk: "USER#test", sk: `DEVICE#${index}`,
+    updatedAt: new Date(1_700_000_000_000 + index * 1000).toISOString(),
+  });
+
+  it("drops the oldest registrations beyond the cap, never the new one", () => {
+    const many = Array.from(
+      { length: MAX_PUSH_REGISTRATIONS_PER_USER + 5 }, (_, i) => row(i));
+    const excess = excessDeviceTokens(many, "DEVICE#new");
+    expect(excess.map((r) => r.sk)).toEqual(
+      ["DEVICE#0", "DEVICE#1", "DEVICE#2", "DEVICE#3", "DEVICE#4", "DEVICE#5"]);
+    // Re-registering an existing device at the cap drops nothing.
+    const atCap = many.slice(0, MAX_PUSH_REGISTRATIONS_PER_USER);
+    expect(excessDeviceTokens(atCap, atCap[0].sk)).toEqual([]);
+    expect(excessDeviceTokens(atCap, "DEVICE#new").map((r) => r.sk))
+      .toEqual(["DEVICE#0"]);
   });
 });
 

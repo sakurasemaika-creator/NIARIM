@@ -94,7 +94,7 @@ export function msStoreConfig(
 
 export type FetchLike = (
   url: string,
-  init: { method: string; headers: Record<string, string>; body: string },
+  init: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal },
 ) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
 
 /** Form body for the Entra client-credentials token request. */
@@ -149,6 +149,9 @@ export async function fetchEntraAccessToken(
     `https://login.microsoftonline.com/${config.tenantId}/oauth2/token`,
     {
       method: "POST",
+      // Bound the wait well inside the Lambda's 10s: a Microsoft side
+      // that never answers must not hold the invocation to its limit.
+      signal: AbortSignal.timeout(8_000),
       headers: { "content-type": "application/x-www-form-urlencoded" },
       body: buildEntraTokenRequestBody({
         clientId: config.clientId,
@@ -335,6 +338,7 @@ export async function queryMsStoreCollections(
   const fetchFn = deps.fetchFn ?? (fetch as unknown as FetchLike);
   const response = await fetchFn(MSSTORE_COLLECTIONS_QUERY_URL, {
     method: "POST",
+    signal: AbortSignal.timeout(8_000),
     headers: {
       authorization: `Bearer ${serviceToken}`,
       "content-type": "application/json",

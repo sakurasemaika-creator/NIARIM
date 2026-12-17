@@ -1,9 +1,11 @@
 import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  BatchWriteCommand,
   DeleteCommand,
   GetCommand,
   PutCommand,
+  QueryCommand,
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
 
@@ -25,6 +27,9 @@ vi.mock("google-auth-library", () => ({
 import {
   authenticate,
   createAuthSession,
+  excessAuthSessions,
+  MAX_AUTH_SESSIONS_PER_USER,
+  revokeAllAuthSessions,
   revokeAuthSession,
 } from "../src/lib/auth";
 
@@ -294,5 +299,76 @@ describe("login sessions", () => {
     await expect(revokeAuthSession("Bearer google-id-token")).rejects.toMatchObject({
       code: "UNAUTHORIZED",
     });
+  });
+});
+
+describe("session cap and revoke-all", () => {
+  const row = (index: number, expiresAtEpochMs = Date.now() + DAY_MS) => ({
+    pk: `USER#${NIARIM_USER_ID}`,
+    sk: `AUTH_SESSION#${index}`,
+    createdAt: new Date(1_700_000_000_000 + index * 1000).toISOString(),
+    expiresAtEpochMs,
+  });
+
+  it("revokes expired sessions first, then the oldest, beyond the cap", () => {
+    const now = Date.now();
+    const rows = Array.from(
+      { length: MAX_AUTH_SESSIONS_PER_USER + 2 }, (_, i) => row(i));
+    rows[rows.length - 1] = row(rows.length - 1, now - 1); // expired, newest
+    const excess = excessAuthSessions(rows, now);
+    expect(excess.map((r) => r.sk)).toEqual([
+      `AUTH_SESSION#${rows.length - 1}`,
+      "AUTH_SESSION#0",
+      "AUTH_SESSION#1",
+    ]);
+    expect(excessAuthSessions(rows.slice(0, MAX_AUTH_SESSIONS_PER_USER - 1), now))
+      .toEqual([]);
+  });
+
+  it("issuing beyond the cap revokes the oldest stored sessions", async () => {
+    const stored = Array.from(
+      { length: MAX_AUTH_SESSIONS_PER_USER }, (_, i) => row(i));
+    send.mockImplementation(async (command: { input: { Key?: { pk: string; sk: string } } }) => {
+      if (command instanceof GetCommand) {
+        const key = command.input.Key!;
+        if (key.pk.startsWith("GOOGLESUB#")) return { Item: { niarimUserId: NIARIM_USER_ID } };
+        return { Item: userItem };
+      }
+      if (command instanceof QueryCommand) return { Items: stored };
+      return {};
+    });
+    await createAuthSession("Bearer google-id-token");
+    const batch = send.mock.calls.map(([c]) => c)
+      .find((c) => c instanceof BatchWriteCommand);
+    expect(batch).toBeDefined();
+    const deletes = batch!.input.RequestItems!["test-table"]!;
+    expect(deletes).toHaveLength(1);
+    expect(deletes[0].DeleteRequest!.Key).toEqual({
+      pk: `USER#${NIARIM_USER_ID}`, sk: "AUTH_SESSION#0",
+    });
+    // The new session is still issued.
+    expect(send.mock.calls.some(([c]) => c instanceof PutCommand)).toBe(true);
+  });
+
+  it("revoke-all deletes every session of the Google-verified account", async () => {
+    let stored = Array.from({ length: 3 }, (_, i) => row(i));
+    send.mockImplementation(async (command: { input: Record<string, any> }) => {
+      if (command instanceof GetCommand) {
+        const key = command.input.Key!;
+        if (key.pk.startsWith("GOOGLESUB#")) return { Item: { niarimUserId: NIARIM_USER_ID } };
+        return { Item: userItem };
+      }
+      if (command instanceof QueryCommand) return { Items: stored };
+      if (command instanceof BatchWriteCommand) {
+        const keys = new Set(command.input.RequestItems!["test-table"]!
+          .map((w: any) => w.DeleteRequest.Key.sk));
+        stored = stored.filter((r) => !keys.has(r.sk));
+        return {};
+      }
+      return {};
+    });
+    await expect(revokeAllAuthSessions("Bearer google-id-token"))
+      .resolves.toEqual({ revoked: 3 });
+    expect(stored).toEqual([]);
   });
 });

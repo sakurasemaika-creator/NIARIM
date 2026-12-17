@@ -1,5 +1,5 @@
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
-import { createAuthSession, revokeAuthSession } from "../../lib/auth";
+import { createAuthSession, revokeAllAuthSessions, revokeAuthSession } from "../../lib/auth";
 import { ok } from "../../lib/response";
 
 /**
@@ -23,4 +23,13 @@ export async function postAuthSession(event: APIGatewayProxyEventV2) {
 
 export async function deleteAuthSession(event: APIGatewayProxyEventV2) {
   return ok(await revokeAuthSession(authorizationOf(event)));
+}
+
+/**
+ * POST /auth/session/revoke-all (fresh Google ID token): revoke every
+ * session of the account, e.g. after a device is lost. The app-side
+ * entry point is separate work; the endpoint is ready for it.
+ */
+export async function postRevokeAllAuthSessions(event: APIGatewayProxyEventV2) {
+  return ok(await revokeAllAuthSessions(authorizationOf(event)));
 }

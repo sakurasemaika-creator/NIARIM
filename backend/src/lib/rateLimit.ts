@@ -18,9 +18,13 @@ import { ApiError } from "./response";
  * out and before any table read (`chargeRateLimit`), so a flood from one
  * account is refused without using read or write capacity. The bucket comes
  * from the route the dispatcher matched (`rateLimitBucketFor`), which runs
- * the route inside `withRateLimit`. Routes without a bucket (the triage
- * bot, the inquiry ingest, AdMob SSV) are never charged. Admin routes use
- * their own account bucket so invalid tokens are rejected before SSM reads
+ * the route inside `withRateLimit`. Routes without an account bucket (the
+ * triage bot, the inquiry ingest, AdMob SSV, Play RTDN) are still bounded
+ * per source address by `chargeIpRateLimit`, like every non-public route:
+ * an invalid-token or machine-callback flood must not be able to occupy
+ * the Lambda's concurrency or guess a shared secret at full speed.
+ * Admin routes use their
+ * own account bucket so invalid tokens are rejected before SSM reads
  * and authenticated admin traffic cannot flood the moderation store.
  *
  * The public reads (the plaza lists and author pages anyone may open
@@ -54,7 +58,9 @@ export type RateLimitBucket =
   | "account"
   | "search"
   | "admin"
-  | "publicRead";
+  | "read"
+  | "publicRead"
+  | "ip";
 
 export interface RateLimitRule {
   /** Actions allowed at once (the bucket's size). */
@@ -96,6 +102,17 @@ export const RATE_LIMIT_RULES: Readonly<Record<RateLimitBucket, RateLimitRule>> 
   // website feed's shared egress stays far under 20 reads a second
   // sustained; a flood script does not.
   publicRead: { capacity: 1200, refillPerMinute: 1200 },
+  // Signed-in reads (`/me/*` GETs and the follow lists): several of them
+  // scan or return whole lists (missions, social state), so one account
+  // must not be able to re-read them in a tight loop. A person opening
+  // screens and paging stays far under one read a second sustained.
+  read: { capacity: 120, refillPerMinute: 60 },
+  // Every non-public route, per source address, charged before sign-in:
+  // bounds invalid-token floods and the machine callbacks (AdMob SSV,
+  // Play RTDN, inquiry ingest, triage bot, account-deletion status),
+  // which have no account to charge. Same shared-address reasoning as
+  // publicRead: far above a carrier-NAT crowd, far below a flood script.
+  ip: { capacity: 1200, refillPerMinute: 1200 },
 };
 
 /**
@@ -167,9 +184,39 @@ export const RATE_LIMITED_ROUTES: Readonly<Record<string, RateLimitBucket>> = {
 
   "POST /auth/session": "account",
   "DELETE /auth/session": "account",
+  "POST /auth/session/revoke-all": "account",
   "POST /account-deletion/verify": "account",
   "POST /account-deletion/submit": "account",
   "POST /account-deletion/status": "account",
+
+  "GET /me/works": "read",
+  "GET /me/social": "read",
+  "GET /me/bookmarks": "read",
+  "GET /me/feed-changes": "read",
+  "GET /me/works/{id}": "read",
+  "GET /me/post-quota": "read",
+  "GET /me/rewards": "read",
+  "GET /me/premium/play/availability": "read",
+  "GET /me/premium": "read",
+  "GET /me/premium/msstore/availability": "read",
+  "GET /me/rewards/history": "read",
+  "GET /me/rewards/ad-status": "read",
+  "GET /me/rewards/quote": "read",
+  "GET /me/gifts": "read",
+  "GET /me/login-bonus": "read",
+  "GET /me/missions/recurring": "read",
+  "GET /me/missions/plaza": "read",
+  "GET /me/missions": "read",
+  "GET /me/missions/grid": "read",
+  "GET /me/missions/attention": "read",
+  "GET /me/missions/activity": "read",
+  "GET /me/missions/work-achievements": "read",
+  "GET /me/blocks": "read",
+  // Also public reads (charged per address); a signed-in caller is
+  // counted per account on top, so one account cannot page the lists
+  // of many users in a loop either.
+  "GET /users/{id}/following": "read",
+  "GET /users/{id}/followers": "read",
 };
 
 /** Only a search (a non-empty `q`) of the latest works is counted. */
@@ -278,23 +325,26 @@ export function chargeRateLimit(account: string): void {
 }
 
 /**
- * Charges one public read to the request's source address, before the
- * route reads the table or spends YouTube quota. Throws 429
- * `RATE_LIMITED` with `Retry-After` when the address is flooding. A
- * request with no source address (never in production: the Function URL
- * always sets it) shares one bucket rather than escaping the limit.
- * `x-forwarded-for` is not consulted: a direct caller could forge it.
+ * Charges one request to its source address, before the route runs.
+ * Public reads use the `publicRead` bucket; every other route uses the
+ * `ip` bucket, so routes with no account to charge yet (invalid tokens,
+ * machine callbacks, the account-deletion status poll) are bounded too.
+ * Throws 429 `RATE_LIMITED` with `Retry-After` when the address is
+ * flooding. A request with no source address (never in production: the
+ * Function URL always sets it) shares one bucket rather than escaping
+ * the limit. `x-forwarded-for` is not consulted: a direct caller could
+ * forge it. Only a hash of the address is kept, in memory.
  */
-export function chargePublicReadRateLimit(
+export function chargeIpRateLimit(
   route: string,
   event: APIGatewayProxyEventV2,
 ): void {
-  if (!PUBLIC_READ_ROUTES.has(route)) return;
+  const bucket = PUBLIC_READ_ROUTES.has(route) ? "publicRead" : "ip";
   const sourceIp = event.requestContext?.http?.sourceIp;
   const key = typeof sourceIp === "string" && sourceIp
     ? createHash("sha256").update(sourceIp).digest("hex").slice(0, 32)
     : "unknown";
-  const retryAfterSeconds = takeRateLimitToken("publicRead", key);
+  const retryAfterSeconds = takeRateLimitToken(bucket, key);
   if (retryAfterSeconds > 0) {
     throw new ApiError(
       429,
@@ -304,6 +354,15 @@ export function chargePublicReadRateLimit(
       { "retry-after": String(retryAfterSeconds) },
     );
   }
+}
+
+/** Backwards-compatible name: public reads are charged per address. */
+export function chargePublicReadRateLimit(
+  route: string,
+  event: APIGatewayProxyEventV2,
+): void {
+  if (!PUBLIC_READ_ROUTES.has(route)) return;
+  chargeIpRateLimit(route, event);
 }
 
 /** Test support: forgets every counter. */

@@ -86,7 +86,7 @@ beforeEach(() => {
       }
       if (prefix === "REPOST#") return { Items: [{ workId: id(1), repostedAt: at(1) }, { workId: id(2), repostedAt: at(5) }] };
       if (prefix === "FOLLOWING#") return { Items: [{ targetId: "Nb" }, { targetId: "Nc" }] };
-      if (prefix === "BLOCK") return { Items: [] };
+      if (typeof prefix === "string" && prefix.startsWith("BLOCK")) return { Items: [] };
     }
     throw new Error("unexpected command");
   });
