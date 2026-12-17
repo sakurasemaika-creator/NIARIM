@@ -11,6 +11,7 @@ import '../../../models/quick_tool_entry.dart';
 import '../../../services/brush_service.dart';
 import '../../../services/quick_tool_service.dart';
 import '../../../widgets/labeled_slider.dart';
+import '../../../widgets/preset_stroke_row.dart';
 import '../../../widgets/keep_together_text.dart';
 import '../canvas_screen.dart' show DrawingTool;
 import '../../../widgets/docked_panel_scope.dart';
@@ -285,20 +286,28 @@ class QuickToolPanel extends StatelessWidget {
               ),
             if (currentTool == DrawingTool.pen && currentBrushId != null)
               const Divider(height: 1),
+            // ブラシの一覧はブラシのパネルと同じ2列の行（印＋名前／
+            // 線の見本）。消しゴム・スポイト・バケツは線の見本が無い
+            // ので従来の行のまま。PC幅ではドックと同じ詰めた行にする。
             for (final brush in brushService.brushes)
-              ListTile(
-                leading: const Icon(Icons.brush),
-                title: Text(nameOf(brush)),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _showSizeDialog(
-                    context,
-                    service,
-                    brush.id,
-                    nameOf(brush),
-                    brush.size,
-                  );
-                },
+              _brushChoiceRow(
+                context,
+                PresetStrokeRow(
+                  name: nameOf(brush),
+                  color: brushService.currentColor,
+                  brush: brush,
+                  selected: brush.id == currentBrushId,
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _showSizeDialog(
+                      context,
+                      service,
+                      brush.id,
+                      nameOf(brush),
+                      brush.size,
+                    );
+                  },
+                ),
               ),
             ListTile(
               // ツールバーの消しゴムと同じ印（魔法の杖の印は自動選択と
@@ -331,6 +340,14 @@ class QuickToolPanel extends StatelessWidget {
       ),
     );
   }
+
+  /// 早替えに追加するブラシの行。PC幅（1024px以上）のシートでは
+  /// ドックと同じ詰めた2列の行にし、スマホでは名前の下に見本を
+  /// 出す形のままにする。
+  Widget _brushChoiceRow(BuildContext context, Widget row) =>
+      MediaQuery.sizeOf(context).width >= 1024
+      ? DockedPanelScope(child: row)
+      : row;
 
   void _addSimple(QuickToolService service, String toolKey, String label) {
     service.addEntry(

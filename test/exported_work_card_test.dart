@@ -11,6 +11,7 @@ import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/models/app_theme_preset.dart';
 import 'package:niarim/screens/home/widgets/exported_work_card.dart';
 import 'package:niarim/services/theme_service.dart';
+import 'package:niarim/widgets/collection_tile_layout.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/load_app_fonts.dart';
@@ -407,4 +408,55 @@ void main() {
       }
     },
   );
+
+  // 詳細の大・中・小で、表紙の幅と行の高さが連動する（大だけ横に広く
+  // 行は文字の高さのまま、にならない。所有者の指摘、2026-12-17）。
+  testWidgets('detail cover width and row height follow the view size', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1280, 900);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    for (final entry in const {
+      CollectionViewSize.small: (72.0, 64.0),
+      CollectionViewSize.medium: (96.0, 80.0),
+      CollectionViewSize.large: (168.0, 96.0),
+    }.entries) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: CollectionDetailSizeScope(
+              size: entry.key,
+              child: ExportedWorkCard(
+                name: 'clip.mp4',
+                metadata: '2026/12/17 12:34 ・ 863B',
+                icon: Icons.movie_outlined,
+                moveLabel: '移動',
+                shareLabel: '共有',
+                deleteLabel: '削除',
+                onOpen: () {},
+                onMove: () {},
+                onShare: () {},
+                onDelete: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final cover = tester.getSize(
+        find.byKey(const Key('exportedWorkThumbnailArea')),
+      );
+      expect(cover.width, entry.value.$1, reason: '${entry.key}');
+      // 表紙の欄は行の高さいっぱいに広がり、行は大きさの下限以上。
+      expect(cover.height, greaterThanOrEqualTo(entry.value.$2));
+      expect(
+        tester.getSize(find.byType(ExportedWorkCard)).height,
+        cover.height + 8,
+        reason: '${entry.key}',
+      );
+      expect(tester.takeException(), isNull);
+    }
+  });
 }

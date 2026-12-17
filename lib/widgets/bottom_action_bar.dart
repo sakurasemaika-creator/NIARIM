@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'pc_density.dart';
 import 'responsive.dart';
 
 /// 設定を並べて最後に1つの操作で決める画面（書き出し・設定の引き継ぎ・
@@ -33,6 +34,10 @@ class BottomActionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    // PC幅では段の上下・左右の余白を詰める（スマホは従来の16/8px）。
+    // 下端の余白は画面ごとの指定（bottomPadding）を尊重し、PCでは
+    // その半分まで詰める（書き出しの24px→12px）。
+    final pc = isPcDensityContext(context);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: scheme.surface,
@@ -46,7 +51,9 @@ class BottomActionBar extends StatelessWidget {
             width: maxWidth ?? desktopCenteredMaxWidth(context),
             child: Padding(
               // システムの下端の余白は外側のSafeAreaが足す。
-              padding: EdgeInsets.fromLTRB(16, 8, 16, bottomPadding),
+              padding: pc
+                  ? EdgeInsets.fromLTRB(10, 5, 10, bottomPadding / 2)
+                  : EdgeInsets.fromLTRB(16, 8, 16, bottomPadding),
               child: child,
             ),
           ),

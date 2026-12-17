@@ -123,7 +123,8 @@ class _StampPanelState extends State<StampPanel> {
       height: widget.embeddedHeight ?? 420,
       embedded: widget.embedded,
       child: Padding(
-        padding: const EdgeInsets.all(10),
+        // PCドックでは一覧のまわりの余白を詰める（スマホは10px）。
+        padding: EdgeInsets.all(docked ? 6 : 10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -161,7 +162,7 @@ class _StampPanelState extends State<StampPanel> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: SizedBox(
-                  height: 30,
+                  height: docked ? 26 : 30,
                   child: ListView(
                     scrollDirection: Axis.horizontal,
                     children: [
@@ -207,7 +208,7 @@ class _StampPanelState extends State<StampPanel> {
                   _searchController.clear();
                 }),
               ),
-            const Divider(),
+            Divider(height: docked ? 8 : 16),
             Expanded(
               child: stampList.isEmpty
                   // 絞り込み（お気に入り・検索・フォルダ）で全部隠れたときは
@@ -278,8 +279,8 @@ class _StampPanelState extends State<StampPanel> {
                           stamp: stamp,
                           selected: isSelected,
                           trailing: Wrap(
-                            spacing: 4,
-                            runSpacing: 4,
+                            spacing: docked ? 2 : 4,
+                            runSpacing: docked ? 2 : 4,
                             // 狭い幅で操作が名前の下へ回ったときも、操作が
                             // 行の幅に収まるよう折り返す（Row だと右へ
                             // はみ出す。ドック幅 120 で 26px）。

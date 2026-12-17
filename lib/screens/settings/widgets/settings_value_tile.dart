@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../widgets/action_beside_or_below.dart';
 import '../../../widgets/keep_together_text.dart';
+import '../../../widgets/pc_density.dart';
 
 /// A tappable setting with a current value. Place the value below the label
 /// when the translation or system text size leaves too little room beside it.
@@ -21,6 +22,7 @@ class SettingsValueTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pc = isPcDensityContext(context);
     final theme = Theme.of(context);
     final tileTheme = ListTileTheme.of(context);
     final titleStyle =
@@ -29,7 +31,7 @@ class SettingsValueTile extends StatelessWidget {
         theme.textTheme.titleMedium;
     final detailStyle = theme.textTheme.bodyMedium?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
-      height: 1.4,
+      height: pc ? 1.3 : 1.4,
     );
 
     final label = messageText(title, style: titleStyle);
@@ -40,13 +42,16 @@ class SettingsValueTile extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 56),
+            constraints: BoxConstraints(minHeight: pc ? 34 : 56),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: EdgeInsets.symmetric(
+                horizontal: pc ? 10 : 16,
+                vertical: pc ? 5 : 12,
+              ),
               child: Center(
                 heightFactor: 1,
                 child: ActionBesideOrBelow(
-                  gap: 12,
+                  gap: pc ? 8 : 12,
                   spacing: 4,
                   minTextFraction: 0.62,
                   text: hint != null
@@ -72,7 +77,7 @@ class SettingsValueTile extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 4),
-                      const Icon(Icons.chevron_right, size: 20),
+                      Icon(Icons.chevron_right, size: pc ? 16 : 20),
                     ],
                   ),
                 ),

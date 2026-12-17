@@ -4,6 +4,7 @@ import 'package:niarim/screens/canvas/widgets/desktop_dock_content_viewport.dart
 import 'package:niarim/widgets/docked_panel_scope.dart';
 import 'package:niarim/models/stamp.dart';
 import 'package:niarim/widgets/preset_stroke_row.dart';
+import 'package:niarim/widgets/pc_density.dart';
 import 'package:niarim/widgets/stroke_sample_preview.dart';
 
 void main() {
@@ -64,11 +65,11 @@ void main() {
         ),
       ),
     );
-    expect(extent, 36);
-    expect(actionConstraints?.minWidth, 36);
-    expect(actionConstraints?.maxHeight, 36);
-    // PCドックの1行表示（34px程度）に合わせ、見本は18px。
-    expect(tester.getSize(find.byType(StrokeSamplePreview)).height, 18);
+    expect(extent, PcDensity.controlExtent);
+    expect(actionConstraints?.minWidth, PcDensity.controlExtent);
+    expect(actionConstraints?.maxHeight, PcDensity.controlExtent);
+    // PCドックの2列表示（1項目28px）に合わせ、見本は16px。
+    expect(tester.getSize(find.byType(StrokeSamplePreview)).height, 16);
     expect(tester.takeException(), isNull);
   });
 

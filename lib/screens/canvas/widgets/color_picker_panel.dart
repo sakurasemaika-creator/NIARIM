@@ -199,7 +199,7 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
     _adjustingUndoCount = undoCount;
   }
 
-  /// PCドックのタブ切り替え（文字なしアイコンだけ、28px）。
+  /// PCドックのタブ切り替え（文字なしアイコンだけ、24px）。
   /// サークル側では左上（右上のスポイトと対）、スライダー側では
   /// 左端に置く。意味はツールチップ（7言語）で伝える。
   Widget _tabToggle(AppLocalizations l10n) => IconButton(
@@ -208,7 +208,7 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
         ? l10n.colorPickerSlidersTab
         : l10n.colorPickerWheelTab,
     padding: EdgeInsets.zero,
-    constraints: const BoxConstraints.tightFor(width: 28, height: 28),
+    constraints: const BoxConstraints.tightFor(width: 24, height: 24),
     style: IconButton.styleFrom(
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       visualDensity: VisualDensity.compact,
@@ -325,13 +325,14 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                                 // in a compact PC dock; mobile keeps the larger wheel.
                                 // The mode pills use the panel's full width, not the
                                 // ring width; the wheel can therefore fill more space.
-                                // PCドックのサークルは144px（従来176px、窓の
-                                // 既定の高さも本文216→184）。中の四角は約85→
-                                // 70px、リングの太さは約25→20pxになり、色履歴の
-                                // 先頭まで既定の高さで見える。スマホの浮かぶ
-                                // パネルは従来の200dpのまま。
+                                // PCドックのサークルは120px（176→144→120px、
+                                // 窓の既定の高さも本文216→184→156px）。中の
+                                // 四角は約85→70→58px、リングの太さは約25→
+                                // 20→17pxになり、色履歴の先頭まで既定の高さで
+                                // 見えたまま、同じ列のブラシ一覧へ28px回る。
+                                // スマホの浮かぶパネルは従来の200dpのまま。
                                 size: math.min(
-                                  docked ? 144.0 : 200.0,
+                                  docked ? 120.0 : 200.0,
                                   constraints.maxWidth,
                                 ),
                                 compact: docked,
@@ -555,12 +556,12 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                         ],
                       ),
                     ],
-                    SizedBox(height: docked ? 6 : 10),
+                    SizedBox(height: docked ? 4 : 10),
                     Text(
                       l10n.colorPickerRecentColorsLabel,
                       style: _sectionLabelStyle(context),
                     ),
-                    SizedBox(height: docked ? 4 : 6),
+                    SizedBox(height: docked ? 3 : 6),
                     if (paletteService.recentColors.isEmpty)
                       Text(
                         l10n.colorPickerRecentColorsEmpty,
@@ -579,8 +580,8 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                               _commitToRecent();
                             },
                             child: Container(
-                              width: docked ? 24 : 28,
-                              height: docked ? 24 : 28,
+                              width: docked ? 20 : 28,
+                              height: docked ? 20 : 28,
                               decoration: BoxDecoration(
                                 color: color,
                                 shape: BoxShape.circle,
@@ -594,9 +595,9 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                           );
                         }).toList(),
                       ),
-                    SizedBox(height: docked ? 6 : 10),
+                    SizedBox(height: docked ? 4 : 10),
                     const Divider(height: 1),
-                    SizedBox(height: docked ? 4 : 6),
+                    SizedBox(height: docked ? 3 : 6),
                     _paletteSection(context, l10n, paletteService),
                   ],
                 ),
@@ -723,7 +724,7 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
           Wrap(
             // スマホは見た目の丸28px・押せる所44px（以前は丸そのものが
             // 当たりで、長押し削除が隣の色へ誤爆した）。PCドックは
-            // マウス／スタイラス向けに丸24px・押せる所28pxまで詰め、
+            // マウス／スタイラス向けに丸20px・押せる所24pxまで詰め、
             // 1行に並ぶ色を増やす。
             spacing: 2,
             runSpacing: 2,
@@ -755,12 +756,12 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                       active.colors[i],
                     ),
                     child: SizedBox(
-                      width: docked ? 28 : 44,
-                      height: docked ? 28 : 44,
+                      width: docked ? 24 : 44,
+                      height: docked ? 24 : 44,
                       child: Center(
                         child: Container(
-                          width: docked ? 24 : 28,
-                          height: docked ? 24 : 28,
+                          width: docked ? 20 : 28,
+                          height: docked ? 20 : 28,
                           decoration: BoxDecoration(
                             color: Color(active.colors[i]),
                             shape: BoxShape.circle,
@@ -1145,11 +1146,12 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
     );
   }
 
-  /// 欄の名前（最近使った色・パレット）：見出しの書体の13px、補助の文字色。
+  /// 欄の名前（最近使った色・パレット）：見出しの書体、補助の文字色。
+  /// PCドックは12px（PcDensity.fontBody）、スマホは13px。
   TextStyle _sectionLabelStyle(BuildContext context) => localizedHeadingStyle(
     context,
     TextStyle(
-      fontSize: 13,
+      fontSize: DockedPanelScope.of(context) ? 12 : 13,
       color: Theme.of(context).colorScheme.onSurfaceVariant,
     ),
   );

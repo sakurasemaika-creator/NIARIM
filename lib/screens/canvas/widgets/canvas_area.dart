@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart'
-    show compute, debugPrint, visibleForTesting;
+    show ValueListenable, compute, debugPrint, visibleForTesting;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -12,6 +12,10 @@ import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:provider/provider.dart';
 
 import '../../../config/signal_colors.dart';
+import '../../../engine/auto_lineart_engine.dart'
+    show AutoLineartEngine, AutoLineartGraph;
+import '../../../l10n/app_localizations.dart';
+import '../../../widgets/keep_together_text.dart';
 import '../../../engine/autofill_engine.dart'
     show AutofillCheckMode, autofillCheckColor;
 import '../../../engine/filter_lens_mask.dart';
@@ -35,6 +39,7 @@ import '../../../engine/multi_touch_tap_tracker.dart';
 import '../../../engine/onion_skin.dart';
 import '../../../engine/procedural_texture.dart';
 import '../../../engine/ruler_engine.dart';
+import '../../../engine/selection_outline.dart';
 import '../../../engine/selection_transform_raster.dart';
 import '../../../engine/stamp_engine.dart';
 import '../../../engine/sub_tool_textures.dart';
@@ -60,6 +65,7 @@ import '../../../services/theme_service.dart';
 import '../../../services/tone_service.dart';
 import '../canvas_screen.dart';
 import '../image_placement.dart';
+import 'auto_lineart_canvas_editor.dart';
 import 'pen_sub_tool_panel.dart' show PenSubTool;
 import '../../../widgets/brush_hover_cursor.dart';
 
@@ -519,6 +525,14 @@ class CanvasArea extends StatefulWidget {
   final VoidCallback? onFilterGizmoDragStart;
   final VoidCallback? onFilterGizmoDragEnd;
 
+  /// Auto line art's control points, while that filter is adjusted: drawn
+  /// over the canvas preview (following zoom, pan and rotation) and
+  /// edited there by touch, instead of in a small preview in the filter
+  /// panel. A touch on a point drags it (a tap asks to delete it); in
+  /// add/delete mode a tap adds/deletes a point. Two fingers still zoom,
+  /// pan and rotate the canvas, and nothing is drawn on the layer.
+  final AutoLineartCanvasEditor? autoLineartEditor;
+
   /// While a filter is adjusted: what the current layer would look like
   /// with it (drawn in the layer's place, scaled to the canvas, in
   /// [currentLayerPreviewBlendMode] if given), and no drawing — a touch only
@@ -704,6 +718,7 @@ class CanvasArea extends StatefulWidget {
     this.onFilterGizmoChanged,
     this.onFilterGizmoDragStart,
     this.onFilterGizmoDragEnd,
+    this.autoLineartEditor,
     this.currentLayerPreview,
     this.currentLayerPreviewBlendMode,
     this.contentRevision = 0,
@@ -986,10 +1001,15 @@ class CanvasAreaState extends State<CanvasArea> {
   // 専用レイヤー）のオンスクリーン表示 ────────────────────────────────
   // pixelLayerTypesから除外されているため通常の合成（_belowImage/
   // _compositeImage/_aboveImage）には現れない。塗っている最中も内容が
-  // 見えるよう、このレイヤー単体だけを別途合成して保持し、_CanvasPainterで
-  // テーマの選択色によるタイント付きオーバーレイとして最前面付近へ描く。
+  // 見えるよう、このレイヤー単体だけを別途合成して保持する。ほかの
+  // レイヤーを選んでいる間は、その縁の動く点線だけを描くため、輪郭も
+  // 合わせて計算して持ち回る（[_selectionLayerContourOf]は計算した
+  // 画像そのもの）。
   ui.Image? _selectionLayerOverlayImage;
   bool _isRefreshingSelectionLayerOverlay = false;
+  Path? _selectionLayerContourPath;
+  List<ui.PathMetric>? _selectionLayerContourMetrics;
+  ui.Image? _selectionLayerContourOf;
 
   Offset? _selectionStart;
   Offset? _selectionEnd;
@@ -1010,6 +1030,18 @@ class CanvasAreaState extends State<CanvasArea> {
   Uint8List? _selectionMask;
   ui.Image? _selectionOverlayImage;
   Path? _selectionClip;
+
+  // 選択範囲の縁（動く点線）の輪郭。選択範囲が変わったときに1回だけ
+  // 計算して持ち回り、点線の動きは位相（[_selectionAntsPhase]、画面の
+  // 論理px）だけを進める。[_selectionContourOf]は計算したマスクそのもの
+  // （同一性で見る。マスクは書き換えず作り直される）。
+  Path? _selectionContourPath;
+  List<ui.PathMetric>? _selectionContourMetrics;
+  Uint8List? _selectionContourOf;
+  bool _selectionContourEmpty = true;
+  final ValueNotifier<double> _selectionAntsPhase = ValueNotifier(0);
+  Timer? _selectionAntsTimer;
+  bool _selectionAntsWanted = false;
 
   // ─── ペンサブツール：トーン自由描画・スタンプ ─────────────────────────
   // ペンと同じく、描いている間から選んだトーン・スタンプをそのままタイルへ
@@ -1257,6 +1289,9 @@ class CanvasAreaState extends State<CanvasArea> {
       _exactBlendKey = null;
       _selectionLayerOverlayImage?.dispose();
       _selectionLayerOverlayImage = null;
+      _selectionLayerContourPath = null;
+      _selectionLayerContourMetrics = null;
+      _selectionLayerContourOf = null;
       _layers = const [];
     }
     if (managerChanged) {
@@ -1293,6 +1328,31 @@ class CanvasAreaState extends State<CanvasArea> {
         oldWidget.contentRevision != widget.contentRevision ||
         (widget.onionSkinSettings.enabled && _onionFramesChanged())) {
       _buildOnionImages();
+    }
+    if (!identical(
+      oldWidget.autoLineartEditor?.graph,
+      widget.autoLineartEditor?.graph,
+    )) {
+      if (widget.autoLineartEditor == null && _anchorPointer != null) {
+        // The editor went away mid-drag (the panel was closed): the move
+        // made so far stands as one edit, recorded after this frame —
+        // recording it now would notify listeners during the build.
+        final oldEditor = oldWidget.autoLineartEditor;
+        final pointer = _anchorPointer!;
+        _anchorPointer = null;
+        _anchorActive = null;
+        _anchorDownScreen = null;
+        _anchorDragged = false;
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => oldEditor?.onEditEnd(pointer),
+        );
+      }
+      // The panel's graph is the one to show, except mid-drag: the point
+      // under the finger is already moving in the local copy, and the
+      // panel's copy catches up when the preview next updates.
+      if (_anchorPointer == null) {
+        _anchorDisplayGraph = widget.autoLineartEditor?.graph;
+      }
     }
     if (oldWidget.filterLensMask != widget.filterLensMask) {
       oldWidget.filterLensMask?.removeListener(_onLensMaskChanged);
@@ -1775,6 +1835,8 @@ class CanvasAreaState extends State<CanvasArea> {
     _exactBlend?.dispose();
     _selectionOverlayImage?.dispose();
     _selectionLayerOverlayImage?.dispose();
+    _selectionAntsTimer?.cancel();
+    _selectionAntsPhase.dispose();
     _resetSelectionTransform();
     for (final img in _onionImages.values) {
       img.dispose();
@@ -1797,6 +1859,95 @@ class CanvasAreaState extends State<CanvasArea> {
       _selectionClip = null;
     });
     _notifySelectionActive(false);
+  }
+
+  /// Whether the layer in use is a selection layer itself (not the
+  /// palette's pinned selection-layer row, which is
+  /// [CanvasArea.editsSelection]).
+  bool get _currentIsSelectionLayer =>
+      _layers.any((l) => l.id == _layerId && l.type == LayerType.selection);
+
+  /// The selection's edge for the moving dashed line, worked out once per
+  /// selection and cached (null when there is no selection, or it is
+  /// empty — a selection dragged wholly off the canvas). Only called
+  /// when the dashed edge is what is shown; on the selection layer the
+  /// blue fill needs no edge.
+  Path? _ensureSelectionContour() {
+    final mask = _selectionMask;
+    if (mask == null) {
+      _selectionContourPath = null;
+      _selectionContourMetrics = null;
+      _selectionContourOf = null;
+      _selectionContourEmpty = true;
+      return null;
+    }
+    if (!identical(_selectionContourOf, mask)) {
+      final path = selectionContourPath(
+        mask,
+        _tileManager.canvasWidth,
+        _tileManager.canvasHeight,
+      );
+      _selectionContourPath = path;
+      _selectionContourMetrics = path.computeMetrics().toList();
+      _selectionContourOf = mask;
+      _selectionContourEmpty = _selectionContourMetrics!.isEmpty;
+    }
+    return _selectionContourEmpty ? null : _selectionContourPath;
+  }
+
+  /// Starts or stops the dashed edge's stepping. The phase is a
+  /// [ValueNotifier] the painter repaints from, so a step redraws the
+  /// canvas only — no build. Stepping is a timer, not every frame (see
+  /// [kSelectionAntsStepInterval]), and it does not run at all while the
+  /// edge is not shown or animations are turned off.
+  void _syncSelectionAntsTimer({
+    required bool visible,
+    required bool reduceMotion,
+  }) {
+    _selectionAntsWanted = visible && !reduceMotion;
+    if (_selectionAntsWanted) {
+      _selectionAntsTimer ??= Timer.periodic(kSelectionAntsStepInterval, (_) {
+        if (!mounted || !_selectionAntsWanted) return;
+        _selectionAntsPhase.value =
+            (_selectionAntsPhase.value + kSelectionAntsStepScreenPx) %
+            (kSelectionAntsDashScreenPx * 2);
+      });
+    } else {
+      _selectionAntsTimer?.cancel();
+      _selectionAntsTimer = null;
+    }
+  }
+
+  /// The selection's edge to draw this build, or null when the blue fill
+  /// (or nothing) is shown instead; also starts/stops the dashes'
+  /// stepping to match what is on screen. Called from the build, where
+  /// the layer in use and the selection are both known.
+  Path? _selectionContourForDisplay(BuildContext context) {
+    final mode = selectionDisplayMode(
+      hasSelection: _selectionMask != null,
+      editingSelectionLayer: widget.editsSelection,
+    );
+    final contour = mode == SelectionDisplayMode.marchingAnts
+        ? _ensureSelectionContour()
+        : null;
+    // The selection layer's edge is worked out only when it is the
+    // dashed line that shows (not while it is being painted).
+    final selectionLayerImage = _selectionLayerOverlayImage;
+    if (!widget.editsSelection &&
+        !_currentIsSelectionLayer &&
+        selectionLayerImage != null &&
+        !identical(_selectionLayerContourOf, selectionLayerImage)) {
+      _refreshSelectionLayerContour(selectionLayerImage);
+    }
+    final selectionLayerAnts =
+        !widget.editsSelection &&
+        !_currentIsSelectionLayer &&
+        (_selectionLayerContourMetrics?.isNotEmpty ?? false);
+    _syncSelectionAntsTimer(
+      visible: contour != null || selectionLayerAnts,
+      reduceMotion: MediaQuery.disableAnimationsOf(context),
+    );
+    return contour;
   }
 
   /// 選択範囲の有無を親（canvas_screen.dart）へ知らせる。
@@ -2466,12 +2617,26 @@ class CanvasAreaState extends State<CanvasArea> {
       _pickColor(canvasPos);
       return;
     }
+    // 中ボタンのドラッグは、フィルター調整中（制御点・つまみの編集中）も
+    // キャンバスの平行移動。拡大したまま別の場所の点を直しに行ける。
+    if (event.kind == PointerDeviceKind.mouse &&
+        event.buttons & kMiddleMouseButton != 0 &&
+        event.buttons & kPrimaryMouseButton == 0) {
+      _middleClickPanning = true;
+      _middleClickLastScreenPos = event.localPosition;
+      return;
+    }
+    if (_beginAutoLineartEdit(event, canvasPos)) return;
     if (_beginFilterGizmoDrag(canvasPos, event.pointer)) return;
     if (_beginLensMaskEdit(canvasPos, event.pointer)) return;
     // フィルターの調整中は、つまみを外したタッチでレイヤーへ描いてしまわない
     // よう何もしない（2本指の拡大・移動はこの手前で処理済みなので、
     // つまみを画面内へ持ってくることはできる）。
-    if (widget.lockToolInput || widget.filterGizmo != null) return;
+    if (widget.lockToolInput ||
+        widget.filterGizmo != null ||
+        widget.autoLineartEditor != null) {
+      return;
+    }
 
     // 制作時間カウント：キャンバスへの操作のたびに無操作タイマーをリセットする
     if (widget.project != null) {
@@ -2716,6 +2881,10 @@ class CanvasAreaState extends State<CanvasArea> {
     }
     final type = _inputHandler.classifyInput(event);
     final canvasPos = _canvasPosition(event.localPosition);
+    if (event.pointer == _anchorPointer || event.pointer == _anchorAddPointer) {
+      _dragAutoLineartPoint(event, canvasPos);
+      return;
+    }
     if (event.pointer == _gizmoPointer) {
       _dragFilterGizmo(canvasPos);
       return;
@@ -2880,6 +3049,10 @@ class CanvasAreaState extends State<CanvasArea> {
     if (_middleClickPanning) {
       _middleClickPanning = false;
       _middleClickLastScreenPos = null;
+      return;
+    }
+    if (event.pointer == _anchorPointer || event.pointer == _anchorAddPointer) {
+      _finishAutoLineartEdit(event);
       return;
     }
     if (event.pointer == _gizmoPointer) {
@@ -4398,6 +4571,13 @@ class CanvasAreaState extends State<CanvasArea> {
   /// 残さない（残すと次の操作の記録に混ざって取り消せなくなる）。選択範囲の
   /// 変形・メッシュ変形は確定の操作が別にあるのでここでは触らない。
   void _cancelToolPointer(int pointer) {
+    if (pointer == _anchorPointer || pointer == _anchorAddPointer) {
+      // A second finger (zoom/pan/rotate) or the OS took the pointer:
+      // the point stays where the drag had brought it, as one edit, and
+      // no delete is asked for.
+      _abandonAnchorEdit(widget.autoLineartEditor);
+      return;
+    }
     if (pointer == _selectionPaintPointer) {
       _abandonSelectionPaint();
       return;
@@ -5297,6 +5477,229 @@ class CanvasAreaState extends State<CanvasArea> {
     _gizmoPointer = null;
     _gizmoHandle = null;
     widget.onFilterGizmoDragEnd?.call();
+  }
+
+  // ─── 自動線画の制御点（キャンバス上のプレビューに重ねて編集） ─────────
+
+  /// The graph as shown: the panel's, with the point under the finger
+  /// already moved (the panel's copy follows through its preview update,
+  /// a frame or more later, which would lag behind the finger).
+  AutoLineartGraph? _anchorDisplayGraph;
+  // The point being pressed in move mode, and its pointer.
+  (int, int)? _anchorActive;
+  int? _anchorPointer;
+  Offset? _anchorDownScreen;
+  // Pressed point minus where it was pressed (canvas pixels), so the
+  // point does not jump to the finger when it is grabbed off-centre.
+  Offset _anchorGrabOffset = Offset.zero;
+  bool _anchorDragged = false;
+  // A press in add mode, waiting to see whether it is a tap.
+  int? _anchorAddPointer;
+  Offset? _anchorAddDownScreen;
+  Offset? _anchorAddDownCanvas;
+
+  AutoLineartGraph? get _anchorGraph =>
+      _anchorDisplayGraph ?? widget.autoLineartEditor?.graph;
+
+  /// A press while auto line art is adjusted. True when the press is the
+  /// control points' (or is simply not drawing: the layer must not be
+  /// painted on while its preview is up). The hit targets are screen
+  /// sized ([kAutoLineartPointHitScreenRadius] and friends, converted
+  /// through the current zoom), so points stay grabbable at any zoom;
+  /// [_canvasPosition] has already undone zoom, pan, rotation and the
+  /// display flip, so the points are where they are drawn.
+  bool _beginAutoLineartEdit(PointerEvent event, Offset canvasPos) {
+    final editor = widget.autoLineartEditor;
+    if (editor == null) return false;
+    // A pen-button press does not grab a point, and only the primary
+    // mouse button edits (middle-drag pans the canvas, above).
+    if (event.buttons & (kPrimaryStylusButton | kSecondaryStylusButton) != 0) {
+      return false;
+    }
+    if (event.kind == PointerDeviceKind.mouse &&
+        event.buttons & kPrimaryMouseButton == 0) {
+      return false;
+    }
+    if (_anchorPointer != null || _anchorAddPointer != null) return true;
+    final graph = _anchorGraph;
+    if (graph == null) return true;
+    switch (editor.mode) {
+      case AutoLineartControlMode.delete:
+        final hit = autoLineartHitPoint(
+          graph,
+          canvasPos,
+          _screenToCanvasPixels(kAutoLineartPointHitScreenRadius),
+        );
+        if (hit != null) {
+          final next = autoLineartGraphWithPointDeleted(graph, hit.$1, hit.$2);
+          setState(() => _anchorDisplayGraph = next);
+          editor.onEditStart(event.pointer);
+          editor.onGraphChanged(next);
+          editor.onEditEnd(event.pointer);
+        }
+        return true;
+      case AutoLineartControlMode.add:
+        // Added when the tap ends, so a finger that lands on the line to
+        // start a two-finger zoom adds nothing.
+        _anchorAddPointer = event.pointer;
+        _anchorAddDownScreen = event.localPosition;
+        _anchorAddDownCanvas = canvasPos;
+        return true;
+      case AutoLineartControlMode.move:
+        final hit = autoLineartHitPoint(
+          graph,
+          canvasPos,
+          _screenToCanvasPixels(kAutoLineartPointHitScreenRadius),
+        );
+        if (hit == null) return true;
+        final point = graph.paths[hit.$1].points[hit.$2];
+        setState(() {
+          _anchorDisplayGraph = graph;
+          _anchorActive = hit;
+        });
+        _anchorPointer = event.pointer;
+        _anchorDownScreen = event.localPosition;
+        _anchorGrabOffset = Offset(point.x, point.y) - canvasPos;
+        _anchorDragged = false;
+        editor.onEditStart(event.pointer);
+        return true;
+    }
+  }
+
+  void _dragAutoLineartPoint(PointerEvent event, Offset canvasPos) {
+    if (event.pointer == _anchorAddPointer) {
+      final down = _anchorAddDownScreen;
+      if (down != null &&
+          (event.localPosition - down).distance > kAutoLineartTapSlop) {
+        _anchorAddPointer = null;
+        _anchorAddDownScreen = null;
+        _anchorAddDownCanvas = null;
+      }
+      return;
+    }
+    final editor = widget.autoLineartEditor;
+    final active = _anchorActive;
+    final graph = _anchorGraph;
+    if (editor == null || active == null || graph == null) return;
+    final down = _anchorDownScreen;
+    if (down != null &&
+        (event.localPosition - down).distance > kAutoLineartTapSlop) {
+      _anchorDragged = true;
+    }
+    // A press that only wobbles is a tap (it asks to delete the point):
+    // the point stays put until the finger really moves.
+    if (!_anchorDragged) return;
+    final point = autoLineartClampPoint(graph, canvasPos + _anchorGrabOffset);
+    setState(() {
+      // A fresh graph each move: the panel keeps the pre-edit graph as
+      // the baseline manual edits are transferred from, so the shared
+      // graph must not be mutated.
+      _anchorDisplayGraph = AutoLineartEngine.moveControlPoint(
+        graph,
+        pathIndex: active.$1,
+        pointIndex: active.$2,
+        point: point,
+      );
+    });
+    editor.onPointMoved(active.$1, active.$2, point);
+  }
+
+  void _finishAutoLineartEdit(PointerEvent event) {
+    final editor = widget.autoLineartEditor;
+    if (event.pointer == _anchorAddPointer) {
+      final downCanvas = _anchorAddDownCanvas;
+      _anchorAddPointer = null;
+      _anchorAddDownScreen = null;
+      _anchorAddDownCanvas = null;
+      final graph = _anchorGraph;
+      if (editor == null || graph == null || downCanvas == null) return;
+      final segment = autoLineartHitSegment(
+        graph,
+        downCanvas,
+        _screenToCanvasPixels(kAutoLineartSegmentHitScreenRadius),
+      );
+      if (segment == null) return;
+      final next = autoLineartGraphWithPointInserted(
+        graph,
+        segment.$1,
+        segment.$2,
+        autoLineartClampPoint(graph, downCanvas),
+      );
+      setState(() => _anchorDisplayGraph = next);
+      editor.onEditStart(event.pointer);
+      editor.onGraphChanged(next);
+      editor.onEditEnd(event.pointer);
+      return;
+    }
+    final active = _anchorActive;
+    final dragged = _anchorDragged;
+    _anchorPointer = null;
+    _anchorDownScreen = null;
+    _anchorDragged = false;
+    if (active != null) setState(() => _anchorActive = null);
+    editor?.onEditEnd(event.pointer);
+    // A tap on a point (no drag) asks before deleting it, as the small
+    // preview in the panel did.
+    if (!dragged && active != null && editor != null) {
+      _confirmDeleteAutoLineartPoint(active);
+    }
+  }
+
+  /// Ends a point edit without its tap action: the pointer was taken by
+  /// a two-finger zoom/pan/rotate or the OS, or the editor went away.
+  /// A move already made stands, recorded as one edit.
+  void _abandonAnchorEdit(AutoLineartCanvasEditor? editor) {
+    final pointer = _anchorPointer;
+    _anchorPointer = null;
+    _anchorDownScreen = null;
+    _anchorDragged = false;
+    _anchorAddPointer = null;
+    _anchorAddDownScreen = null;
+    _anchorAddDownCanvas = null;
+    if (_anchorActive != null && mounted) {
+      setState(() => _anchorActive = null);
+    } else {
+      _anchorActive = null;
+    }
+    if (pointer != null) editor?.onEditEnd(pointer);
+  }
+
+  Future<void> _confirmDeleteAutoLineartPoint((int, int) active) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        final l10n = AppLocalizations.of(context)!;
+        return AlertDialog(
+          title: Text(l10n.filterAutoLineartDeletePointTooltip),
+          content: messageText(l10n.filterAutoLineartDeletePointConfirm),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(l10n.commonCancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(l10n.commonDelete),
+            ),
+          ],
+        );
+      },
+    );
+    if (!mounted || confirmed != true) return;
+    // Still editing? (The panel may have been closed under the dialog.)
+    final current = widget.autoLineartEditor;
+    if (current == null) return;
+    // The graph may have been brought up to date while the dialog was
+    // up; delete from what is shown now, if the point is still there.
+    final graph = _anchorGraph;
+    if (graph == null ||
+        active.$1 >= graph.paths.length ||
+        active.$2 >= graph.paths[active.$1].points.length) {
+      return;
+    }
+    final next = autoLineartGraphWithPointDeleted(graph, active.$1, active.$2);
+    setState(() => _anchorDisplayGraph = next);
+    current.onGraphChanged(next);
   }
 
   // ─── 選択レイヤーに描く（選択範囲を描く） ───────────────────────────────
@@ -6244,7 +6647,12 @@ class CanvasAreaState extends State<CanvasArea> {
     if (selectionLayer == null) {
       if (_selectionLayerOverlayImage != null) {
         final old = _selectionLayerOverlayImage;
-        setState(() => _selectionLayerOverlayImage = null);
+        setState(() {
+          _selectionLayerOverlayImage = null;
+          _selectionLayerContourPath = null;
+          _selectionLayerContourMetrics = null;
+          _selectionLayerContourOf = null;
+        });
         old?.dispose();
       }
       return;
@@ -6268,6 +6676,27 @@ class CanvasAreaState extends State<CanvasArea> {
     setState(() {
       _selectionLayerOverlayImage?.dispose();
       _selectionLayerOverlayImage = img;
+    });
+  }
+
+  /// The selection layer's edge, for the moving dashed line shown while
+  /// another layer is in use. Worked out once per composed image (the
+  /// composition itself is cached, so an unchanged layer costs nothing).
+  Future<void> _refreshSelectionLayerContour(ui.Image img) async {
+    if (identical(_selectionLayerContourOf, img)) return;
+    _selectionLayerContourOf = img;
+    final bytes = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
+    if (!mounted || !identical(_selectionLayerOverlayImage, img)) return;
+    final rgba = bytes?.buffer.asUint8List();
+    if (rgba == null || rgba.length < img.width * img.height * 4) return;
+    final mask = Uint8List(img.width * img.height);
+    for (var i = 0; i < mask.length; i++) {
+      if (rgba[i * 4 + 3] != 0) mask[i] = 255;
+    }
+    final path = selectionContourPath(mask, img.width, img.height);
+    setState(() {
+      _selectionLayerContourPath = path;
+      _selectionLayerContourMetrics = path.computeMetrics().toList();
     });
   }
 
@@ -6953,6 +7382,9 @@ class CanvasAreaState extends State<CanvasArea> {
               }
               _cancelToolPointer(e.pointer);
             }
+            if (e.pointer == _anchorPointer || e.pointer == _anchorAddPointer) {
+              _abandonAnchorEdit(widget.autoLineartEditor);
+            }
             if (e.pointer == _gizmoPointer) _endFilterGizmoDrag();
             if (e.pointer == _lensPointer) _abandonLensMaskEdit();
             if (e.pointer == _selectionPaintPointer) _abandonSelectionPaint();
@@ -7075,10 +7507,17 @@ class CanvasAreaState extends State<CanvasArea> {
             selectionEnd: _selectionEnd,
             selectionOverlayImage: _selectionOverlayImage,
             selectionClip: _selectionClip,
-            selectionLayerOverlayImage: _selectionLayerOverlayImage,
-            currentIsSelectionLayer: _layers.any(
-              (l) => l.id == _layerId && l.type == LayerType.selection,
-            ),
+            // Not the previous shape's edge while the new one is worked out.
+            selectionLayerContourPath:
+                identical(_selectionLayerContourOf, _selectionLayerOverlayImage)
+                ? _selectionLayerContourPath
+                : null,
+            selectionLayerContourMetrics: _selectionLayerContourMetrics,
+            currentIsSelectionLayer: _currentIsSelectionLayer,
+            editingSelectionLayer: widget.editsSelection,
+            selectionContourPath: _selectionContourForDisplay(context),
+            selectionContourMetrics: _selectionContourMetrics,
+            selectionAntsPhase: _selectionAntsPhase,
             lensMaskImage: widget.filterLensMask == null
                 ? null
                 : _lensMaskImage,
@@ -7137,6 +7576,10 @@ class CanvasAreaState extends State<CanvasArea> {
             filterGizmo: widget.filterGizmo,
             filterGizmoReachAngle: _gizmoReachAngle,
             filterGizmoReachAngleFixed: _gizmoHandle == FilterGizmoHandle.reach,
+            autoLineartGraph:
+                _anchorDisplayGraph ?? widget.autoLineartEditor?.graph,
+            autoLineartActivePoint: _anchorActive,
+            autoLineartColor: Theme.of(context).colorScheme.primary,
           ),
           foregroundPainter: _PixelGridPainter(
             project: widget.project,
@@ -7345,15 +7788,34 @@ class _CanvasPainter extends CustomPainter {
   // 専用レイヤー）の内容。通常の合成（LayerCompositor.pixelLayerTypes）
   // からは除外され最終成果物には写り込まないが、除外したままだと塗って
   // いる最中に何も見えず実用にならないため、専用のオーバーレイとして
-  // 常に最前面（選択ツールの確定範囲表示より手前）へ、テーマの選択色
-  // （handleColorと同じ、色固定を廃止している）でタイントして重ねる。
-  final ui.Image? selectionLayerOverlayImage;
+  // 最前面付近へ重ねる。見せ方は選択範囲と同じ（所有者の指定、
+  // 2026-12-17）：選択レイヤーを選んでいる間は薄い青の半透明の塗り、
+  // ほかのレイヤーでは塗らずに縁の動く点線だけ。
+  final Path? selectionLayerContourPath;
+  final List<ui.PathMetric>? selectionLayerContourMetrics;
 
-  /// The current layer is the selection layer: it is drawn half see-through
-  /// in the selection colour, so the picture under it shows. While another
-  /// layer is in use, the selection layer is a dashed outline instead (the
-  /// owner's choice, 2026-11-27; before, it covered the picture in both).
+  /// The current layer is a selection layer itself: it is drawn in the
+  /// see-through blue of the selection ([kSelectionTint]), so the picture
+  /// under it shows. While another layer is in use, only its edge is
+  /// drawn, as the moving dashed line.
   final bool currentIsSelectionLayer;
+
+  /// The palette's selection layer is chosen ([CanvasArea.editsSelection]):
+  /// the selection is the see-through blue fill, during the stroke and
+  /// after it. On any other layer there is no fill — only
+  /// [selectionContourPath] as the moving dashed edge, the selection
+  /// tools included.
+  final bool editingSelectionLayer;
+
+  /// The selection's edge in canvas pixels, cached by the state, or null
+  /// when the dashed edge is not shown (no selection, an empty one, or
+  /// the selection layer is chosen).
+  final Path? selectionContourPath;
+  final List<ui.PathMetric>? selectionContourMetrics;
+
+  /// How far the dashes have stepped along the edge, in screen logical
+  /// pixels; the painter repaints when it moves.
+  final ValueListenable<double>? selectionAntsPhase;
 
   /// The stroke drawing the selection on the selection layer (canvas
   /// pixels), its radius (canvas pixels) and whether it removes.
@@ -7424,6 +7886,10 @@ class _CanvasPainter extends CustomPainter {
   // 効く範囲の円のつまみの向き（filterGizmoForViewへ渡す）。
   final double? filterGizmoReachAngle;
   final bool filterGizmoReachAngleFixed;
+  // 自動線画の制御点（編集中だけ。無ければnull）と、掴んでいる点。
+  final AutoLineartGraph? autoLineartGraph;
+  final (int, int)? autoLineartActivePoint;
+  final Color autoLineartColor;
 
   static const double _checkerSize = 16.0;
 
@@ -7448,8 +7914,13 @@ class _CanvasPainter extends CustomPainter {
     this.selectionEnd,
     this.selectionOverlayImage,
     this.selectionClip,
-    this.selectionLayerOverlayImage,
+    this.selectionLayerContourPath,
+    this.selectionLayerContourMetrics,
     this.currentIsSelectionLayer = false,
+    this.editingSelectionLayer = false,
+    this.selectionContourPath,
+    this.selectionContourMetrics,
+    this.selectionAntsPhase,
     this.selectionPaintStroke = const [],
     this.selectionPaintRadius = 0,
     this.selectionPaintErases = false,
@@ -7487,7 +7958,16 @@ class _CanvasPainter extends CustomPainter {
     this.filterGizmo,
     this.filterGizmoReachAngle,
     this.filterGizmoReachAngleFixed = false,
-  }) : super(repaint: Listenable.merge([imagePlacement, liveStrokeTiles]));
+    this.autoLineartGraph,
+    this.autoLineartActivePoint,
+    this.autoLineartColor = Colors.red,
+  }) : super(
+         repaint: Listenable.merge([
+           imagePlacement,
+           liveStrokeTiles,
+           selectionAntsPhase,
+         ]),
+       );
 
   /// The placed image as it will be written, in canvas pixels: scaled to the
   /// drawing rect and cut to the selection (when there is one).
@@ -7603,10 +8083,10 @@ class _CanvasPainter extends CustomPainter {
 
   ColorFilter? get _currentTintFilter {
     if (currentIsSelectionLayer) {
-      return ColorFilter.mode(
-        handleColor.withValues(alpha: 0.5),
-        BlendMode.srcIn,
-      );
+      // The same see-through blue the selection is drawn with, so the
+      // picture under it stays visible (not the theme's selection colour,
+      // which covered it in pink-red).
+      return const ColorFilter.mode(kSelectionTint, BlendMode.srcIn);
     }
     final tint = currentLayerTint;
     return tint == null ? null : ColorFilter.mode(Color(tint), BlendMode.srcIn);
@@ -7795,49 +8275,57 @@ class _CanvasPainter extends CustomPainter {
     }
 
     // 選択レイヤー（内容そのものは最終成果物に含まれないマスク専用
-    // レイヤーのため、通常合成には含めず、常にテーマの選択色で半透明
-    // タイントして最前面付近へ重ねる。BlendMode.srcInで画像のアルファ形状
-    // はそのまま、色だけをタイント色（透明度50%）へ置き換える）。
-    // While the selection layer itself is in use it is the current layer,
-    // drawn half see-through above; otherwise its outline is dashed.
-    if (selectionLayerOverlayImage != null && !currentIsSelectionLayer) {
-      _paintSelectionLayerOutline(
+    // レイヤー）の表示。選択レイヤーを選んでいる間は現在レイヤーとして
+    // 薄い青で描かれている（[_currentTintFilter]）か、選択範囲の青い
+    // 塗りそのものなので、ここでは重ねない。ほかのレイヤーでは塗らず、
+    // 縁の動く点線だけを描く。
+    if (selectionLayerContourPath != null &&
+        !currentIsSelectionLayer &&
+        !editingSelectionLayer) {
+      _paintSelectionMarchingAnts(
         canvas,
         drawingRect,
-        selectionLayerOverlayImage!,
+        selectionLayerContourPath!,
+        selectionLayerContourMetrics,
       );
     }
 
-    // 確定済み選択範囲（矩形選択・投げ縄選択・自動選択で共通）
+    // 確定済み選択範囲（矩形選択・投げ縄選択・自動選択で共通）。
+    // 選択レイヤーを選んでいる間は薄い青の塗りのまま（ストローク中も
+    // 離した後も変えない。下の絵が見える透明度を保つ）。ほかのレイヤー
+    // では塗らず、縁の動く点線だけ（選択ツールでも同じ）。
     if (selectionPaintStroke.isNotEmpty) {
       // 選択レイヤーに描いている線：選択範囲と同じ色で足す（消しゴムは
       // 選択範囲から抜いて見せる）。
       _paintSelectionWithStroke(canvas, drawingRect);
-    } else if (selectionOverlayImage != null) {
-      final follow = selectionOverlayTransform;
-      if (follow == null) {
-        _drawFrameImage(canvas, drawingRect, selectionOverlayImage, Paint());
-        // The selection's edge, dashed, so the selected area reads at once.
-        _paintSelectionLayerOutline(
-          canvas,
-          drawingRect,
-          selectionOverlayImage!,
-          alphaGain: 3,
-        );
-      } else {
-        // While the selection is dragged it moves with its pixels.
-        final overlay = selectionOverlayImage!;
-        canvas.save();
-        canvas.clipRect(drawingRect);
-        canvas.translate(drawingRect.left, drawingRect.top);
-        canvas.scale(
-          drawingRect.width / overlay.width,
-          drawingRect.height / overlay.height,
-        );
-        canvas.transform(follow.storage);
-        canvas.drawImage(overlay, Offset.zero, Paint());
-        canvas.restore();
+    } else if (editingSelectionLayer) {
+      final overlay = selectionOverlayImage;
+      if (overlay != null) {
+        final follow = selectionOverlayTransform;
+        if (follow == null) {
+          _drawFrameImage(canvas, drawingRect, overlay, Paint());
+        } else {
+          // While the selection is dragged it moves with its pixels.
+          canvas.save();
+          canvas.clipRect(drawingRect);
+          canvas.translate(drawingRect.left, drawingRect.top);
+          canvas.scale(
+            drawingRect.width / overlay.width,
+            drawingRect.height / overlay.height,
+          );
+          canvas.transform(follow.storage);
+          canvas.drawImage(overlay, Offset.zero, Paint());
+          canvas.restore();
+        }
       }
+    } else if (selectionContourPath != null) {
+      _paintSelectionMarchingAnts(
+        canvas,
+        drawingRect,
+        selectionContourPath!,
+        selectionContourMetrics,
+        follow: selectionOverlayTransform,
+      );
     }
 
     _paintLensMask(canvas, drawingRect);
@@ -8150,6 +8638,17 @@ class _CanvasPainter extends CustomPainter {
     // 定規オーバーレイ
     _paintRuler(canvas, size, drawingRect);
     _paintFilterGizmo(canvas, size, drawingRect);
+    final lineart = autoLineartGraph;
+    if (lineart != null) {
+      AutoLineartControlPainter(
+        graph: lineart,
+        drawingRect: drawingRect,
+        viewTransform: viewTransform,
+        color: autoLineartColor,
+        outlineColor: handleOutlineColor,
+        activePoint: autoLineartActivePoint,
+      ).paint(canvas, size);
+    }
   }
 
   /// 編集中のフィルターのつまみ（球体陰影の光の楕円、魚眼の中心と効く範囲）。
@@ -8801,64 +9300,75 @@ class _CanvasPainter extends CustomPainter {
     canvas.restore();
   }
 
-  /// A dashed line just outside the shape of [mask] (the selection layer),
-  /// about 1.5 screen pixels wide at any zoom: the shape spread a little in
-  /// four directions, less the shape itself, filled with stripes of the
-  /// selection colour and its outline colour. Drawn on the GPU each frame
-  /// (no outline is worked out on the CPU).
-  ///
-  /// [alphaGain] scales the mask's opacity first (the selection overlay is
-  /// see-through; its shape is wherever it is not clear).
-  void _paintSelectionLayerOutline(
+  /// The selection's edge ([contour], in canvas pixels, with its cached
+  /// [metrics]) as the moving dashed line: a white line with black dashes
+  /// stepping along it, so it reads on a picture of any brightness — the
+  /// way other drawing apps draw it. The line's thickness and dash length
+  /// are fixed on the screen ([kSelectionAntsStrokeScreenPx] and
+  /// [kSelectionAntsDashScreenPx] logical pixels) whatever the canvas
+  /// zoom or rotation; only the edge's place follows the canvas. While
+  /// the selection is dragged ([follow]) the edge moves with its pixels,
+  /// and the thickness stays fixed on the screen then too.
+  void _paintSelectionMarchingAnts(
     Canvas canvas,
     Rect drawingRect,
-    ui.Image mask, {
-    double alphaGain = 1,
+    Path contour,
+    List<ui.PathMetric>? metrics, {
+    Matrix4? follow,
   }) {
-    final zoom = canvasViewScaleOf(viewTransform);
-    final width = 1.5 / (zoom > 0 ? zoom : 1);
-    final bounds = drawingRect.inflate(width * 2);
-    canvas.saveLayer(bounds, Paint());
-    final gain = alphaGain == 1
-        ? null
-        : ColorFilter.matrix([
-            0, 0, 0, 0, 0, //
-            0, 0, 0, 0, 0, //
-            0, 0, 0, 0, 0, //
-            0, 0, 0, alphaGain, 0,
-          ]);
-    final solid = Paint()
-      ..colorFilter =
-          gain ?? const ColorFilter.mode(Color(0xFF000000), BlendMode.srcIn);
-    for (final offset in [
-      Offset(width, 0),
-      Offset(-width, 0),
-      Offset(0, width),
-      Offset(0, -width),
-    ]) {
-      _drawFrameImage(canvas, drawingRect.shift(offset), mask, solid);
+    final canvasPx = canvasPixelSizeOf(project);
+    if (canvasPx.width <= 0 || canvasPx.height <= 0) return;
+    final sx = drawingRect.width / canvasPx.width;
+    final sy = drawingRect.height / canvasPx.height;
+    // Screen logical pixels per canvas pixel, the drag's own scale
+    // included, so the thickness can be divided back to screen size.
+    final screenPerCanvasPx =
+        canvasViewScaleOf(viewTransform) *
+        sx *
+        (follow == null ? 1 : canvasViewScaleOf(follow));
+    final scale = screenPerCanvasPx > 0 ? screenPerCanvasPx : 1.0;
+    final strokeWidth = selectionAntsStrokeCanvasPx(screenPerCanvasPx);
+    final dash = selectionAntsDashCanvasPx(screenPerCanvasPx);
+    final phase = (selectionAntsPhase?.value ?? 0) / scale;
+    canvas.save();
+    // Clipped to the canvas, but by the line's own thickness more, so an
+    // edge along the canvas border is not cut in half.
+    canvas.clipRect(
+      drawingRect.inflate(
+        kSelectionAntsStrokeScreenPx / canvasViewScaleOf(viewTransform),
+      ),
+    );
+    canvas.translate(drawingRect.left, drawingRect.top);
+    canvas.scale(sx, sy);
+    if (follow != null) canvas.transform(follow.storage);
+    canvas.drawPath(
+      contour,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeJoin = StrokeJoin.round
+        ..strokeWidth = strokeWidth
+        ..color = const Color(0xFFFFFFFF),
+    );
+    final black = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.butt
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = strokeWidth
+      ..color = const Color(0xFF000000);
+    for (final metric in metrics ?? contour.computeMetrics()) {
+      // Black where the distance along the edge, less the phase, falls
+      // in the first half of each black-and-white period: as the phase
+      // steps, the dashes travel round the edge.
+      var start = phase % (dash * 2) - dash * 2;
+      while (start < metric.length) {
+        final from = start < 0 ? 0.0 : start;
+        final to = start + dash > metric.length ? metric.length : start + dash;
+        if (to > from) {
+          canvas.drawPath(metric.extractPath(from, to), black);
+        }
+        start += dash * 2;
+      }
     }
-    _drawFrameImage(
-      canvas,
-      drawingRect,
-      mask,
-      Paint()
-        ..blendMode = BlendMode.dstOut
-        ..colorFilter = gain,
-    );
-    final period = 8 / (zoom > 0 ? zoom : 1);
-    canvas.drawRect(
-      bounds,
-      Paint()
-        ..blendMode = BlendMode.srcIn
-        ..shader = ui.Gradient.linear(
-          Offset.zero,
-          Offset(period, period),
-          [handleColor, handleColor, handleOutlineColor, handleOutlineColor],
-          const [0, .5, .5, 1],
-          TileMode.repeated,
-        ),
-    );
     canvas.restore();
   }
 
@@ -8957,8 +9467,11 @@ class _CanvasPainter extends CustomPainter {
       old.selectionEnd != selectionEnd ||
       old.selectionOverlayImage != selectionOverlayImage ||
       old.selectionClip != selectionClip ||
-      old.selectionLayerOverlayImage != selectionLayerOverlayImage ||
+      !identical(old.selectionLayerContourPath, selectionLayerContourPath) ||
       old.currentIsSelectionLayer != currentIsSelectionLayer ||
+      old.editingSelectionLayer != editingSelectionLayer ||
+      !identical(old.selectionContourPath, selectionContourPath) ||
+      !identical(old.selectionAntsPhase, selectionAntsPhase) ||
       old.lensMaskImage != lensMaskImage ||
       old.lensStroke != lensStroke ||
       old.selectionPaintStroke != selectionPaintStroke ||
@@ -9000,7 +9513,10 @@ class _CanvasPainter extends CustomPainter {
       old.extendedAreaWarningColor != extendedAreaWarningColor ||
       old.filterGizmo != filterGizmo ||
       old.filterGizmoReachAngle != filterGizmoReachAngle ||
-      old.filterGizmoReachAngleFixed != filterGizmoReachAngleFixed;
+      old.filterGizmoReachAngleFixed != filterGizmoReachAngleFixed ||
+      !identical(old.autoLineartGraph, autoLineartGraph) ||
+      old.autoLineartActivePoint != autoLineartActivePoint ||
+      old.autoLineartColor != autoLineartColor;
 }
 
 /// Why a tool that rewrites a layer's pixels was refused on it.

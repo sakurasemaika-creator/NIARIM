@@ -1385,6 +1385,30 @@ void main() {
         matching: find.text('Cut at three seconds'),
       );
       final outline = find.byKey(const Key('timelineCurrentFrameOutline'));
+      // The add button sits immediately right of the label (owner,
+      // 2026-12-17), not at the far end of the row, on PC and phone
+      // alike; its tooltip still names the current frame.
+      final l10n = lookupAppLocalizations(const Locale('ja'));
+      final label = find.descendant(
+        of: row,
+        matching: find.text(l10n.timelineMarkerTrackLabel),
+      );
+      final addButton = find.byKey(const Key('timelineTimestampAddButton'));
+      expect(label, findsOneWidget);
+      expect(addButton, findsOneWidget);
+      expect(
+        tester.getRect(addButton).left - tester.getRect(label).right,
+        inInclusiveRange(0, 16),
+      );
+      expect(
+        tester.getRect(addButton).right,
+        lessThan(tester.getRect(name).left),
+      );
+      expect(tester.getSize(addButton).width, greaterThanOrEqualTo(26));
+      expect(
+        tester.widget<IconButton>(addButton).tooltip,
+        l10n.timelineMarkerAddDialogTitle(1),
+      );
       expect(
         find.descendant(of: row, matching: find.text('3.00s')),
         findsOneWidget,

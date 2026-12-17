@@ -6,9 +6,11 @@ on:
     paths:
       - '.github/workflows/auto-lineart-regression.yml'
       - 'lib/engine/auto_lineart_engine.dart'
-      - 'lib/screens/canvas/widgets/auto_lineart_control_overlay.dart'
+      - 'lib/screens/canvas/widgets/auto_lineart_canvas_editor.dart'
       - 'lib/screens/canvas/widgets/filter_panel.dart'
-      - 'test/auto_lineart_control_overlay_test.dart'
+      - 'lib/screens/canvas/widgets/canvas_area.dart'
+      - 'lib/screens/canvas/canvas_screen.dart'
+      - 'test/auto_lineart_canvas_editor_test.dart'
       - 'test/auto_lineart_engine_test.dart'
       - 'test/auto_lineart_filter_test.dart'
       - 'test/auto_lineart_panel_state_test.dart'
@@ -43,9 +45,9 @@ jobs:
           flutter test test/auto_lineart_engine_test.dart --reporter expanded
           flutter test test/auto_lineart_filter_test.dart --reporter expanded
           flutter test test/auto_lineart_panel_state_test.dart --reporter expanded
-          flutter test test/auto_lineart_control_overlay_test.dart --reporter expanded
+          flutter test test/auto_lineart_canvas_editor_test.dart --reporter expanded
           flutter test test/auto_lineart_finish_audit_test.dart --reporter expanded
           flutter test test/auto_lineart_bulk_isolation_test.dart --reporter expanded
       - name: Analyze auto lineart paths
         run: |
-          flutter analyze --no-fatal-infos lib/engine/auto_lineart_engine.dart lib/screens/canvas/widgets/auto_lineart_control_overlay.dart lib/screens/canvas/widgets/filter_panel.dart test/auto_lineart_engine_test.dart test/auto_lineart_filter_test.dart test/auto_lineart_panel_state_test.dart test/auto_lineart_control_overlay_test.dart test/auto_lineart_finish_audit_test.dart test/auto_lineart_bulk_isolation_test.dart
+          flutter analyze --no-fatal-infos lib/engine/auto_lineart_engine.dart lib/screens/canvas/widgets/auto_lineart_canvas_editor.dart lib/screens/canvas/widgets/filter_panel.dart test/auto_lineart_engine_test.dart test/auto_lineart_filter_test.dart test/auto_lineart_panel_state_test.dart test/auto_lineart_canvas_editor_test.dart test/auto_lineart_finish_audit_test.dart test/auto_lineart_bulk_isolation_test.dart

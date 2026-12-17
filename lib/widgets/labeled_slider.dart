@@ -142,42 +142,58 @@ class LabeledSlider extends StatelessWidget {
       );
       return Padding(
         padding: padding,
-        child: Row(
-          mainAxisSize: compactSliderWidth == null
-              ? MainAxisSize.max
-              : MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              style: labelStyle ?? const TextStyle(fontSize: 13, height: 1.35),
-            ),
-            if (compactSliderWidth case final width?)
-              SizedBox(width: width, child: stepped)
-            else
-              Expanded(child: stepped),
-            if (shown != null)
-              editable && onChanged != null
-                  ? EditableSliderValue(
-                      text: shown,
-                      style: valueTextStyle,
-                      title: label,
-                      unit: unit,
-                      value: onTyped != null ? (typedValue ?? value) : value,
-                      min: onTyped != null ? (typedMin ?? min) : min,
-                      max: onTyped != null ? (typedMax ?? max) : max,
-                      isInt: isInt,
-                      onChanged: (v) {
-                        if (onTyped case final typed?) {
-                          typed(v.toDouble());
-                          return;
-                        }
-                        final next = v.toDouble().clamp(min, max);
-                        onChanged!(next);
-                        onChangeEnd?.call(next);
-                      },
-                    )
-                  : Text(shown, style: valueTextStyle),
-          ],
+        child: LayoutBuilder(
+          builder: (context, constraints) => Row(
+            mainAxisSize: compactSliderWidth == null
+                ? MainAxisSize.max
+                : MainAxisSize.min,
+            children: [
+              // 残りの幅いっぱいに伸ばす形では、長い項目名（言語によっては
+              // 「X-axis rotation」等）がスライダーを押し潰さないよう、
+              // 名前は全体の4割までで「…」にする。
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth:
+                      compactSliderWidth == null && constraints.hasBoundedWidth
+                      ? constraints.maxWidth * 0.4
+                      : double.infinity,
+                ),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style:
+                      labelStyle ?? const TextStyle(fontSize: 13, height: 1.35),
+                ),
+              ),
+              if (compactSliderWidth case final width?)
+                SizedBox(width: width, child: stepped)
+              else
+                Expanded(child: stepped),
+              if (shown != null)
+                editable && onChanged != null
+                    ? EditableSliderValue(
+                        text: shown,
+                        style: valueTextStyle,
+                        title: label,
+                        unit: unit,
+                        value: onTyped != null ? (typedValue ?? value) : value,
+                        min: onTyped != null ? (typedMin ?? min) : min,
+                        max: onTyped != null ? (typedMax ?? max) : max,
+                        isInt: isInt,
+                        onChanged: (v) {
+                          if (onTyped case final typed?) {
+                            typed(v.toDouble());
+                            return;
+                          }
+                          final next = v.toDouble().clamp(min, max);
+                          onChanged!(next);
+                          onChangeEnd?.call(next);
+                        },
+                      )
+                    : Text(shown, style: valueTextStyle),
+            ],
+          ),
         ),
       );
     }

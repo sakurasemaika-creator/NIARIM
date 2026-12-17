@@ -10,7 +10,7 @@ import 'package:niarim/engine/auto_lineart_engine.dart';
 import 'package:niarim/engine/filter_engine.dart';
 import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/models/layer.dart' as model;
-import 'package:niarim/screens/canvas/widgets/auto_lineart_control_overlay.dart';
+import 'package:niarim/screens/canvas/widgets/auto_lineart_canvas_editor.dart';
 import 'package:niarim/screens/canvas/widgets/filter_panel.dart';
 import 'package:niarim/services/filter_service.dart';
 import 'package:niarim/services/project_service.dart';
@@ -108,6 +108,8 @@ void main() {
     color: 0xFF000000,
   );
 
+  late ValueNotifier<AutoLineartCanvasEditor?> editor;
+
   Future<
     ({
       ProjectService projects,
@@ -118,6 +120,8 @@ void main() {
     })
   >
   open(WidgetTester tester) async {
+    editor = ValueNotifier<AutoLineartCanvasEditor?>(null);
+    addTearDown(editor.dispose);
     tester.view.physicalSize = const Size(1080, 2160);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.resetPhysicalSize);
@@ -172,6 +176,7 @@ void main() {
           sceneId: sceneId,
           layerId: sourceId,
           frameIndex: 0,
+          autoLineartEditor: editor,
           onClose: () {},
         ),
       ),
@@ -179,7 +184,7 @@ void main() {
     await pickFilterCard(tester, 'Filter0023');
     for (var i = 0; i < 100; i++) {
       await pumpRealAsync(tester, const Duration(milliseconds: 60));
-      if (find.byType(AutoLineartControlOverlay).evaluate().isNotEmpty) break;
+      if (editor.value != null) break;
     }
     return (
       projects: projects,
@@ -190,9 +195,7 @@ void main() {
     );
   }
 
-  AutoLineartGraph shownGraph(WidgetTester tester) => tester
-      .widget<AutoLineartControlOverlay>(find.byType(AutoLineartControlOverlay))
-      .graph;
+  AutoLineartGraph shownGraph(WidgetTester tester) => editor.value!.graph;
 
   /// Taps Apply and reads back the layer it made.
   Future<Uint8List> applyAndRead(
@@ -269,33 +272,28 @@ void main() {
     tester,
   ) async {
     final h = await open(tester);
-    final overlay = find.byType(AutoLineartControlOverlay);
     final before = shownGraph(tester);
 
-    Offset onScreen(AutoLineartPoint p) {
-      final rect = tester.getRect(overlay);
-      final scale = (rect.width / before.width) < (rect.height / before.height)
-          ? rect.width / before.width
-          : rect.height / before.height;
-      final left = rect.left + (rect.width - before.width * scale) / 2;
-      final top = rect.top + (rect.height - before.height * scale) / 2;
-      return Offset(left + p.x * scale, top + p.y * scale);
-    }
-
-    // The longest line's middle point.
+    // The longest line's middle point, dragged up on the canvas through
+    // the editor the panel published for it.
     final pathIndex = List.generate(before.paths.length, (i) => i).reduce(
       (a, b) => before.paths[a].points.length >= before.paths[b].points.length
           ? a
           : b,
     );
     final points = before.paths[pathIndex].points;
-    final picked = points[points.length ~/ 2];
-    final gesture = await tester.startGesture(onScreen(picked));
-    for (var i = 0; i < 4; i++) {
-      await gesture.moveBy(const Offset(0, -3));
+    final pointIndex = points.length ~/ 2;
+    final picked = points[pointIndex];
+    editor.value!.onEditStart(1);
+    for (var i = 1; i <= 4; i++) {
+      editor.value!.onPointMoved(
+        pathIndex,
+        pointIndex,
+        AutoLineartPoint(picked.x, picked.y - 5.0 * i),
+      );
       await tester.pump();
     }
-    await gesture.up();
+    editor.value!.onEditEnd(1);
     await pumpRealAsync(tester, const Duration(milliseconds: 200));
     final edited = shownGraph(tester);
     expect(edited.width, _width);

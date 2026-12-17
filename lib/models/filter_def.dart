@@ -269,6 +269,13 @@ class FilterDef {
   /// 質感変更: thin near-black line art drawn on the layer keeps its own
   /// colour, and only the surfaces take the texture.
   final bool hologramKeepLines;
+
+  /// 質感変更「自動立体」: on, the filter reads a relief from the shapes
+  /// and lines and shades it as a material, adding its own light and
+  /// dark. Off (the default), no shading is invented: each pixel's colour
+  /// comes from its own luminance alone (a gradient map), so the
+  /// drawing's shading stays exactly as drawn.
+  final bool hologramAutoRelief;
   final int bgBlendColor;
   final double bgBlendDirection;
   final double bgBlendLength;
@@ -417,6 +424,7 @@ class FilterDef {
     this.hologramSaturation = 0,
     this.hologramPreset = AuroraHologramPreset.silverHologram,
     this.hologramKeepLines = true,
+    this.hologramAutoRelief = false,
     this.bgBlendColor = -1,
     this.bgBlendDirection = 315,
     this.bgBlendLength = 20,
@@ -571,6 +579,7 @@ class FilterDef {
     double? hologramSaturation,
     AuroraHologramPreset? hologramPreset,
     bool? hologramKeepLines,
+    bool? hologramAutoRelief,
     int? bgBlendColor,
     double? bgBlendDirection,
     double? bgBlendLength,
@@ -685,6 +694,7 @@ class FilterDef {
       hologramSaturation: hologramSaturation ?? this.hologramSaturation,
       hologramPreset: hologramPreset ?? this.hologramPreset,
       hologramKeepLines: hologramKeepLines ?? this.hologramKeepLines,
+      hologramAutoRelief: hologramAutoRelief ?? this.hologramAutoRelief,
       bgBlendColor: bgBlendColor ?? this.bgBlendColor,
       bgBlendDirection: bgBlendDirection ?? this.bgBlendDirection,
       bgBlendLength: bgBlendLength ?? this.bgBlendLength,
@@ -815,6 +825,7 @@ class FilterDef {
     'hologramSaturation': hologramSaturation,
     'hologramPreset': hologramPreset.name,
     'hologramKeepLines': hologramKeepLines,
+    'hologramAutoRelief': hologramAutoRelief,
     'bgBlendColor': bgBlendColor,
     'bgBlendDirection': bgBlendDirection,
     'bgBlendLength': bgBlendLength,
@@ -1043,6 +1054,7 @@ class FilterDef {
         orElse: () => AuroraHologramPreset.silverHologram,
       ),
       hologramKeepLines: b('hologramKeepLines', true),
+      hologramAutoRelief: b('hologramAutoRelief', false),
       bgBlendColor: i('bgBlendColor', -1),
       bgBlendDirection: d('bgBlendDirection', 315),
       bgBlendLength: d('bgBlendLength', 20),

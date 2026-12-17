@@ -18,9 +18,13 @@ final RegExp _cjk = RegExp(
   r'[\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]',
 );
 
-/// Identical two-line row for the brush, tone and stamp catalogues and
-/// their quick-select tabs. Action buttons and drag handles are supplied
-/// by each owner and never displaced by the full-width stroke sample.
+/// Identical row for the brush, tone and stamp catalogues and their
+/// quick-select tabs. On PC (docked) it is two columns: the kind icon
+/// and name in the first column, the stroke sample filling the rest of
+/// the second column, with the owner's action buttons and drag handle
+/// at the far end. On the phone the name (with the same icon) sits
+/// above a full-width sample, because the 48px touch actions leave no
+/// room for a name column beside the sample.
 class PresetStrokeRow extends StatelessWidget {
   const PresetStrokeRow({
     super.key,
@@ -122,10 +126,27 @@ class PresetStrokeRow extends StatelessWidget {
     // 幅だけ狭く、文字2倍の320pxで「Calligraphi / e」と語の途中で折れた。
     // 名前のいちばん広い語が横に入らない行だけ、操作を名前の下へ回す。
     final rowActions = trailing;
+    // 種類の印はペンのタブ（ブラシ・トーン・スタンプ）と同じ印。
+    final kindIcon = brush != null
+        ? Icons.brush_outlined
+        : tone != null
+        ? Icons.gradient_outlined
+        : Icons.approval_outlined;
+    Widget kindMark(double size) => Icon(
+      kindIcon,
+      key: const ValueKey('preset-stroke-row-icon'),
+      size: size,
+      color: selected
+          ? (ListTileTheme.of(context).selectedColor ??
+                Theme.of(context).colorScheme.primary)
+          : Theme.of(context).colorScheme.onSurfaceVariant,
+    );
     if (docked) {
-      // PCドックでは名前・線の見本・操作を1行に収め、1項目34px程度にする
-      // （以前は名前の行＋見本の行で68〜74px）。スマホは従来の2段のまま。
-      // ただし名前の欄（72px）に入らない名前は「…」で切らない。見本と
+      // PCドックでは2列にする（所有者の依頼、2026-12-17）：1列目に
+      // 種類の印＋名前、2列目は残りの幅いっぱいの線の見本（操作は
+      // 2列目の右端）。1項目28px（PC密度の一覧1行と同じ。以前は
+      // 34px、その前は名前の行＋見本の行で68〜74px）。
+      // ただし名前の欄（64px）に入らない名前は「…」で切らない。見本と
       // 操作の分が残る幅なら名前の欄を広げて1行のままにし、残らなければ
       // 名前を折り返して見本を下の行へ回す（ドック200px・文字2倍で
       // 「Triangle」「丸角四角」が切れた。字は縮めない）。
@@ -155,7 +176,7 @@ class PresetStrokeRow extends StatelessWidget {
       final actions = rowActions == null
           ? null
           : SizedBox(
-              height: 30,
+              height: 24,
               child: FittedBox(fit: BoxFit.scaleDown, child: rowActions),
             );
       final preview = StrokeSamplePreview(
@@ -163,7 +184,7 @@ class PresetStrokeRow extends StatelessWidget {
         tone: tone,
         stamp: stamp,
         color: color,
-        height: 18,
+        height: 16,
       );
       final nameText = Semantics(
         label: semanticsLabel,
@@ -185,19 +206,19 @@ class PresetStrokeRow extends StatelessWidget {
             onTap: onTap,
             onLongPress: onLongPress,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 34),
+              constraints: const BoxConstraints(minHeight: 28),
               child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(6, 2, 2, 2),
+                padding: const EdgeInsetsDirectional.fromSTEB(4, 1, 2, 1),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
-                    // 名前の欄（72px）・広げられる上限（150px）・見本に残す幅
+                    // 名前の欄（64px）・広げられる上限（150px）・見本に残す幅
                     // （150px）は文字1倍での値。文字を大きくしたときは同じ
-                    // 倍率で広げる（2倍で4字の名前88pxが72pxの欄に入らず
+                    // 倍率で広げる（2倍で4字の名前88pxが欄に入らず
                     // 「细节…」と切れた）。
                     final scale = MediaQuery.textScalerOf(context).scale(1);
-                    final nameColumn = 72 * scale;
-                    // 狭いドック（120px等）では名前の欄＋操作3つが1行に
-                    // 入らず右へはみ出した。名前の欄と操作（最大90px）・
+                    final nameColumn = 64 * scale;
+                    // 狭いドック（120px等）では印＋名前の欄＋操作3つが1行に
+                    // 入らず右へはみ出した。1列目と操作（最大80px）・
                     // 隙間が入る幅でなければ縦積みの形にする。
                     final nameBox = nameWidth <= nameColumn
                         ? math.min(
@@ -209,20 +230,26 @@ class PresetStrokeRow extends StatelessWidget {
                           )
                         : nameWidth + 1;
                     final oneRow =
-                        constraints.maxWidth >= nameBox + 96 &&
+                        constraints.maxWidth >= nameBox + 104 &&
                         (nameWidth <= nameColumn ||
                             (nameWidth <= 150 * scale &&
                                 constraints.maxWidth - nameWidth >= 150));
                     if (oneRow) {
                       return Row(
                         children: [
+                          // 1列目：種類の印＋名前（列の幅はそろえる）。
                           SizedBox(
-                            // 測った幅ちょうどでは丸めで最後の字が「…」に
-                            // 替わることがあるので1px足す。
-                            width: nameBox,
-                            child: nameText,
+                            width: 18 + nameBox,
+                            child: Row(
+                              children: [
+                                kindMark(14),
+                                const SizedBox(width: 4),
+                                Expanded(child: nameText),
+                              ],
+                            ),
                           ),
                           const SizedBox(width: 6),
+                          // 2列目：残りの幅いっぱいの線の見本。
                           Expanded(child: preview),
                           ?actions,
                         ],
@@ -233,12 +260,31 @@ class PresetStrokeRow extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (actions == null)
-                          Semantics(label: semanticsLabel, child: compactName)
+                          Row(
+                            children: [
+                              kindMark(14),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Semantics(
+                                  label: semanticsLabel,
+                                  child: compactName,
+                                ),
+                              ),
+                            ],
+                          )
                         else
                           ActionBesideOrBelow(
-                            text: Semantics(
-                              label: semanticsLabel,
-                              child: compactName,
+                            text: Row(
+                              children: [
+                                kindMark(14),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Semantics(
+                                    label: semanticsLabel,
+                                    child: compactName,
+                                  ),
+                                ),
+                              ],
                             ),
                             action: actions,
                             // いちばん広い語が横に入らないときは、操作を
@@ -276,11 +322,23 @@ class PresetStrokeRow extends StatelessWidget {
         selected: selected,
         title: Padding(
           // Shift names slightly higher and separate all three asset samples.
-          padding: EdgeInsets.only(bottom: docked ? 2 : 4),
+          padding: EdgeInsets.only(bottom: docked ? 2 : 2),
           child: rowActions == null
-              ? label
+              ? Row(
+                  children: [
+                    kindMark(16),
+                    const SizedBox(width: 6),
+                    Expanded(child: label),
+                  ],
+                )
               : ActionBesideOrBelow(
-                  text: label,
+                  text: Row(
+                    children: [
+                      kindMark(16),
+                      const SizedBox(width: 6),
+                      Expanded(child: label),
+                    ],
+                  ),
                   action: rowActions,
                   // 名前のいちばん広い語が横の幅に入らない行だけ、操作を名前の
                   // 下へ回す（狭いドックで「Cuadrado redondeado」が1行の「…」に

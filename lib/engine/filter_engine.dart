@@ -372,6 +372,7 @@ Uint8List applyDrawFilterForFrameInIsolate(
       saturation: filter.hologramSaturation,
       preset: filter.hologramPreset,
       keepLines: filter.hologramKeepLines,
+      autoRelief: filter.hologramAutoRelief,
     ),
     // 背景馴染ませv2：maskDataは対象外の表示中レイヤーを合成した背景RGBA。
     FilterKind.backgroundBlend => BackgroundAcclimationEngine.apply(
@@ -1067,6 +1068,7 @@ class FilterEngine {
         // オーロラホログラム：param1=フィルター強度（0〜100）、
         // param2=明度、param3=彩度（いずれも-100〜100）、
         // param4=配色プリセットのインデックス（AuroraHologramPreset.values）。
+        // 「自動立体」はhologramAutoRelief（既定オフ）。
         EffectFilterType.auroraHologram => applyAuroraHologram(
           result,
           width,
@@ -1080,6 +1082,7 @@ class FilterEngine {
                 AuroraHologramPreset.values.length - 1,
               )],
           keepLines: true,
+          autoRelief: e.hologramAutoRelief,
         ),
         // 墨溜まり：param1=範囲(px)、param2=鋭角中央の太さ(px)、
         // fadeColorスロットを色として共用する。演出フィルターでは
@@ -2495,13 +2498,18 @@ class FilterEngine {
     return result;
   }
 
-  /// 描画フィルター > 質感変更：画素の明度をもとに選択中の配色
-  /// （[preset]のカラーストップ、[auroraHologramStops]参照）へ置き換え、
-  /// 元の色と[strength]でブレンドする。strength=100では元絵の明度階調を
-  /// 配色帯へ100%マッピングし、白いハイライトは帯の右端色になる。
-  /// [strength]（0〜100、ブレンド比率）・[brightness]・[saturation]
-  /// （いずれも-100〜100、グラデーションマップ結果へのHSL調整量）は独立に
-  /// 効く。配色パターン自体はプリセットのみ選択可能（ユーザー個別指定不可）。
+  /// 描画フィルター > 質感変更：選択中の配色（[preset]のカラーストップ、
+  /// [auroraHologramStops]参照）へ置き換え、元の色と[strength]で
+  /// ブレンドする。[strength]（0〜100、ブレンド比率）・[brightness]・
+  /// [saturation]（いずれも-100〜100、配色へのHSL調整量）は独立に効く。
+  /// 配色パターン自体はプリセットのみ選択可能（ユーザー個別指定不可）。
+  ///
+  /// 「自動立体」[autoRelief]がオフ（既定）では陰影を勝手に付けない：
+  /// 各画素の色はその画素自身の輝度だけで配色帯から決まる
+  /// （グラデーションマップ）。同じ輝度なら場所・形によらず同じ色になり、
+  /// 立体感・陰影の構造は元絵のまま変わらない。オンでは従来どおり、
+  /// 塗りの縁と線画からレリーフ（立体）を読み、光の当たり方で陰影を
+  /// 自動生成する（[TextureRelief]）。
   /// On the straight colour of the premultiplied layer (see
   /// [onStraightColour]).
   Uint8List applyAuroraHologram(
@@ -2513,6 +2521,7 @@ class FilterEngine {
     required double saturation,
     required AuroraHologramPreset preset,
     bool keepLines = false,
+    bool autoRelief = false,
   }) => _auroraHologramStraight(
     unpremultiplied(data),
     width,
@@ -2522,6 +2531,7 @@ class FilterEngine {
     saturation: saturation,
     preset: preset,
     keepLines: keepLines,
+    autoRelief: autoRelief,
   );
 
   /// How much of each pixel is line art drawn on the layer (0 to 1): a
@@ -2702,26 +2712,10 @@ class FilterEngine {
     required double saturation,
     required AuroraHologramPreset preset,
     bool keepLines = false,
+    bool autoRelief = false,
   }) {
     final amount = (strength / 100).clamp(0.0, 1.0);
     if (amount <= 0) return premultiplyInPlace(Uint8List.fromList(data));
-    // Line art drawn on the layer is an edge of the relief whether it keeps
-    // its own colour or not, so the surfaces come out the same either way;
-    // only the lines themselves differ.
-    final lineShare = _lineArtShare(data, width, height);
-    final lines = keepLines ? lineShare : null;
-    final look = _TextureLook.of(preset);
-    final relief = TextureRelief.of(
-      data,
-      lineShare,
-      width,
-      height,
-      steepness: look.steepness,
-      rounding: look.rounding,
-      grooveSlope: look.grooveSlope,
-      grooveWidth: look.grooveWidth,
-      smoothing: look.smoothing,
-    );
     // The preset's colours with the brightness and saturation adjustments,
     // in 1024 steps.
     const steps = 1023;
@@ -2742,6 +2736,37 @@ class FilterEngine {
       palG[k] = ag;
       palB[k] = ab;
     }
+    if (!autoRelief) {
+      // 自動立体オフ：陰影を付けず、元絵の輝度だけで色を決める
+      // （グラデーションマップ）。線画を残す場合だけ線の検出が要る。
+      return _textureGradientMap(
+        data,
+        width,
+        height,
+        palR: palR,
+        palG: palG,
+        palB: palB,
+        amount: amount,
+        lines: keepLines ? _lineArtShare(data, width, height) : null,
+      );
+    }
+    // Line art drawn on the layer is an edge of the relief whether it keeps
+    // its own colour or not, so the surfaces come out the same either way;
+    // only the lines themselves differ.
+    final lineShare = _lineArtShare(data, width, height);
+    final lines = keepLines ? lineShare : null;
+    final look = _TextureLook.of(preset);
+    final relief = TextureRelief.of(
+      data,
+      lineShare,
+      width,
+      height,
+      steepness: look.steepness,
+      rounding: look.rounding,
+      grooveSlope: look.grooveSlope,
+      grooveWidth: look.grooveWidth,
+      smoothing: look.smoothing,
+    );
 
     // The light falls the way the picture's own shading says: where the
     // relief faces one way the drawing is lighter, the light comes from
@@ -2781,6 +2806,49 @@ class FilterEngine {
       amount: amount,
       lines: lines,
     ).shade(preset);
+  }
+
+  /// 質感変更「自動立体」オフの画素処理：各画素の色を、その画素自身の
+  /// 輝度（0.299R+0.587G+0.114B）だけで配色帯（[palR]/[palG]/[palB]、
+  /// 明度・彩度調整済み）から決めるグラデーションマップ。場所・形・
+  /// 周囲の画素には一切よらないので、同じ輝度の画素はどこでも同じ色に
+  /// なり、元絵の陰影の構造はそのまま残る。[data]はstraight RGBAの
+  /// コピーで、premultipliedの結果をその場に書き戻す。透明画素と
+  /// アルファは変えない。[lines]（線画の割合）があれば、その分だけ
+  /// 元の色を残す（「線画を残す」）。
+  static Uint8List _textureGradientMap(
+    Uint8List data,
+    int width,
+    int height, {
+    required Uint8List palR,
+    required Uint8List palG,
+    required Uint8List palB,
+    required double amount,
+    required Float32List? lines,
+  }) {
+    final n = width * height;
+    for (var p = 0; p < n; p++) {
+      final i = p * 4;
+      final alpha = data[i + 3];
+      if (alpha == 0) continue;
+      final r = data[i], g = data[i + 1], b = data[i + 2];
+      // 輝度（千分率 0〜255000）を配色帯の1024段階へ丸める。
+      final k = ((r * 299 + g * 587 + b * 114) * 1023 + 127500) ~/ 255000;
+      final mix = amount * (1 - (lines == null ? 0.0 : lines[p]));
+      _TextureShading._put(
+        data,
+        i,
+        alpha,
+        r,
+        g,
+        b,
+        palR[k].toDouble(),
+        palG[k].toDouble(),
+        palB[k].toDouble(),
+        mix,
+      );
+    }
+    return data;
   }
 
   /// How each point of [relief] takes the light falling from ([ux], [uy])

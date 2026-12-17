@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../config/accent_text_theme.dart';
 import '../config/font_fallback.dart';
+import 'pc_density.dart';
 
 /// 今の選択にチェックが付くメニュー項目（読み上げでも選択中と伝える）。
 PopupMenuItem<T> checkedMenuItem<T>(
@@ -12,27 +13,31 @@ PopupMenuItem<T> checkedMenuItem<T>(
   IconData? icon,
 }) {
   final scheme = Theme.of(context).colorScheme;
+  // 項目の高さは既定48px（スマホ基準）でテーマでは変えられない。
+  // PCでは30pxに詰め、一覧で見える項目数を増やす。
+  final pc = isPcDensityContext(context);
   return PopupMenuItem<T>(
     value: value,
+    height: pc ? 30 : kMinInteractiveDimension,
     child: Semantics(
       selected: checked,
       inMutuallyExclusiveGroup: true,
       child: Row(
         children: [
           SizedBox(
-            width: 24,
+            width: pc ? 18 : 24,
             child: checked
                 ? Icon(
                     Icons.check,
-                    size: 20,
+                    size: pc ? 16 : 20,
                     color: AccentTextTheme.of(context),
                   )
                 : null,
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: pc ? 6 : 8),
           if (icon != null) ...[
-            Icon(icon, size: 20, color: scheme.onSurfaceVariant),
-            const SizedBox(width: 12),
+            Icon(icon, size: pc ? 16 : 20, color: scheme.onSurfaceVariant),
+            SizedBox(width: pc ? 8 : 12),
           ],
           Flexible(child: Text(label)),
         ],

@@ -443,40 +443,49 @@ class ExportedWorkCard extends StatelessWidget {
                 // Use a proportionate cover on phones without letting it grow
                 // unreasonably large on desktop. The Table fills this cover to
                 // the *actual* content height, including wrapped action rows.
-                // 詳細の大・中・小で表紙の幅の範囲を変える（中は今までどおり）。
+                // 詳細の大・中・小で表紙の幅の範囲と行の高さの下限を変える
+                // （中は今までどおり）。行の高さの下限が無いと、名前が1行の
+                // 作品はどの大きさでも文字と操作の高さ（約75px）で決まり、
+                // 大でも表紙の欄だけ横に広い行になった（所有者の指摘、
+                // 2026-12-17）。大の下限96pxは、PC幅の表紙168px幅で横長
+                // （16:9）の絵がほぼ収まる高さ。
                 final (
                   share,
                   low,
                   high,
+                  minHeight,
                 ) = switch (CollectionDetailSizeScope.sizeOf(context)) {
-                  CollectionViewSize.small => (0.18, 56.0, 72.0),
-                  CollectionViewSize.medium => (0.24, 72.0, 96.0),
-                  CollectionViewSize.large => (0.30, 96.0, 168.0),
+                  CollectionViewSize.small => (0.18, 56.0, 72.0, 64.0),
+                  CollectionViewSize.medium => (0.24, 72.0, 96.0, 80.0),
+                  CollectionViewSize.large => (0.30, 96.0, 168.0, 96.0),
                 };
                 final coverWidth = constraints.maxWidth.isFinite
                     ? (constraints.maxWidth * share).clamp(low, high).toDouble()
                     : (low + high) / 2;
-                return Table(
-                  columnWidths: {
-                    0: FixedColumnWidth(coverWidth),
-                    1: const FixedColumnWidth(12),
-                    2: const FlexColumnWidth(),
-                  },
-                  children: [
-                    TableRow(
-                      children: [
-                        TableCell(
-                          verticalAlignment: TableCellVerticalAlignment.fill,
-                          child: thumbnail(),
-                        ),
-                        const SizedBox.shrink(),
-                        TableCell(
-                          verticalAlignment: TableCellVerticalAlignment.top,
-                          child: detailBody(),
-                        ),
-                      ],
-                    ),
-                  ],
+                return ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: minHeight),
+                  child: Table(
+                    columnWidths: {
+                      0: FixedColumnWidth(coverWidth),
+                      1: const FixedColumnWidth(12),
+                      2: const FlexColumnWidth(),
+                    },
+                    children: [
+                      TableRow(
+                        children: [
+                          TableCell(
+                            verticalAlignment: TableCellVerticalAlignment.fill,
+                            child: thumbnail(),
+                          ),
+                          const SizedBox.shrink(),
+                          TableCell(
+                            verticalAlignment: TableCellVerticalAlignment.top,
+                            child: detailBody(),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 );
               },
             ),

@@ -967,9 +967,8 @@ class ProjectListWidget extends StatelessWidget {
               value: isSelected,
               onChanged: (_) => onSelectionChanged(project.id),
             )
-          : SizedBox(
-              width: thumb,
-              height: thumb,
+          : CollectionDetailThumb(
+              extent: thumb,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(10),
                 child: _thumbnail(
@@ -1125,9 +1124,8 @@ class ProjectListWidget extends StatelessWidget {
               value: isSelected,
               onChanged: (_) => onSelectionChanged(folder.id),
             )
-          : SizedBox(
-              width: thumb,
-              height: thumb,
+          : CollectionDetailThumb(
+              extent: thumb,
               child: FolderThumbnail(
                 folder: folder,
                 choices: _folderCoverChoices(context, folder),

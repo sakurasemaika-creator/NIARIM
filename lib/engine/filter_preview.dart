@@ -316,6 +316,7 @@ Uint8List runFilterPreview(FilterPreviewJob job) {
         saturation: filter.hologramSaturation,
         preset: filter.hologramPreset,
         keepLines: filter.hologramKeepLines,
+        autoRelief: filter.hologramAutoRelief,
       );
     case FilterKind.autoLineart:
       return AutoLineartEngine.render(

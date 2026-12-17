@@ -51,7 +51,7 @@ import '../../../widgets/pixel_color_mode_selector.dart';
 import '../../../widgets/premium_lock_widget.dart';
 import '../../../widgets/progress_dialog.dart';
 import '../../../widgets/docked_panel_scope.dart';
-import 'auto_lineart_control_overlay.dart';
+import 'auto_lineart_canvas_editor.dart';
 import 'canvas_icon_button.dart';
 import 'color_picker_panel.dart';
 import 'panel_close_bar.dart';
@@ -147,8 +147,7 @@ class FilterPanel extends StatefulWidget {
 
   /// Receives each new preview of the filter (the layer as it would look),
   /// to be shown on the canvas in place of the layer; the receiver owns the
-  /// image. When set, the panel shows no preview of its own (auto line
-  /// art's control-point editor aside).
+  /// image. When set, the panel shows no preview of its own.
   // Null clears an uncommitted preview when switching or cancelling.
   final ValueChanged<ui.Image?>? onCanvasPreviewChanged;
 
@@ -170,6 +169,13 @@ class FilterPanel extends StatefulWidget {
   /// the panel offers while that filter is adjusted.
   final FilterLensMask? lensMask;
 
+  /// Where auto line art's control-point editor is published while that
+  /// filter is adjusted, for the canvas to draw and edit the points over
+  /// its preview (null when auto line art is not being edited, or in
+  /// bulk, where the points are not edited by hand). The panel keeps
+  /// only the controls; there is no small preview of its own.
+  final ValueNotifier<AutoLineartCanvasEditor?>? autoLineartEditor;
+
   const FilterPanel({
     super.key,
     required this.projectId,
@@ -187,6 +193,7 @@ class FilterPanel extends StatefulWidget {
     this.targetIsSelection = false,
     this.onInvertSelection,
     this.lensMask,
+    this.autoLineartEditor,
   });
 
   @override
@@ -264,6 +271,11 @@ class _FilterPanelState extends State<FilterPanel> {
   int _previewW = 0;
   int _previewH = 0;
   AutoLineartControlMode _autoLineartControlMode = AutoLineartControlMode.move;
+  // What was last published to the canvas (graph identity + mode), so an
+  // unchanged editor is not republished on every build.
+  AutoLineartGraph? _publishedAutoLineartGraph;
+  AutoLineartControlMode? _publishedAutoLineartMode;
+  bool _publishedAutoLineartEditor = false;
   double _previewScale = 1;
   int _canvasW = 1;
   int _canvasH = 1;
@@ -317,6 +329,14 @@ class _FilterPanelState extends State<FilterPanel> {
     if (old.lensMask != widget.lensMask) {
       old.lensMask?.removeListener(_onLensMaskChanged);
       widget.lensMask?.addListener(_onLensMaskChanged);
+    }
+    if (old.autoLineartEditor != widget.autoLineartEditor) {
+      // Publish afresh to the new canvas, and clear the old one.
+      _publishedAutoLineartEditor = false;
+      final oldEditor = old.autoLineartEditor;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        oldEditor?.value = null;
+      });
     }
     if (!identical(old.selectionMask, widget.selectionMask)) {
       _refreshPreviewSelection();
@@ -438,6 +458,10 @@ class _FilterPanelState extends State<FilterPanel> {
 
   @override
   void dispose() {
+    // The canvas stops showing the control points with the panel. (The
+    // canvas screen also gates them on the panel being open, so they go
+    // in the same frame the panel closes.)
+    widget.autoLineartEditor?.value = null;
     widget.lensMask?.removeListener(_onLensMaskChanged);
     _previewImage?.dispose();
     _editGroupService?.endFilterEditGroup();
@@ -470,6 +494,49 @@ class _FilterPanelState extends State<FilterPanel> {
     baseline: _autoLineartEditBaselineGraph,
     manual: _autoLineartManualEdited,
   );
+
+  /// Publishes auto line art's control points to the canvas (or clears
+  /// them), after this frame: the canvas rebuilds from the notifier,
+  /// which must not happen during the panel's build. Called from build
+  /// with the filter being edited, so every path that changes the graph
+  /// or the mode — analysis finishing, a slider, Undo/Redo, choosing
+  /// another filter — reaches the canvas without each having to say so.
+  /// A point being dragged is already moving in the canvas's own copy;
+  /// the graph published here catches up when the preview updates.
+  void _scheduleAutoLineartEditorPublish(FilterDef? current) {
+    final notifier = widget.autoLineartEditor;
+    if (notifier == null) return;
+    final bulk = widget.bulkFrameIndices;
+    final graph =
+        current?.kind == FilterKind.autoLineart &&
+            (bulk == null || bulk.length <= 1)
+        ? _autoLineartPreviewGraph
+        : null;
+    final mode = _autoLineartControlMode;
+    if (_publishedAutoLineartEditor &&
+        identical(_publishedAutoLineartGraph, graph) &&
+        (graph == null || _publishedAutoLineartMode == mode)) {
+      return;
+    }
+    _publishedAutoLineartEditor = true;
+    _publishedAutoLineartGraph = graph;
+    _publishedAutoLineartMode = mode;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      notifier.value = graph == null
+          ? null
+          : AutoLineartCanvasEditor(
+              graph: graph,
+              mode: mode,
+              onPointMoved: _moveAutoLineartPoint,
+              onGraphChanged: _replaceAutoLineartGraph,
+              // One touch on the canvas is one Undo step, grouped exactly
+              // as a touch on the panel's own controls is.
+              onEditStart: _editPointerDown,
+              onEditEnd: _editPointerUp,
+            );
+    });
+  }
 
   void _moveAutoLineartPoint(
     int pathIndex,
@@ -673,6 +740,22 @@ class _FilterPanelState extends State<FilterPanel> {
     _previewImage?.dispose();
     _previewImage = null;
     _forgetAutoLineartSource();
+    // The control points belong to the preview that was just dropped
+    // (another filter, a cancel, an apply, or a different layer under
+    // the open panel): they must not stay editable on the canvas over
+    // whatever is shown next.
+    _autoLineartBaseGraph = null;
+    _autoLineartPreviewGraph = null;
+    _autoLineartEditBaselineGraph = null;
+    _autoLineartPreviewRoughWidth = null;
+    _autoLineartPreviewSmoothingLevel = null;
+    _autoLineartManualEdited = false;
+    _autoLineartBeforeHandEdit = null;
+    if (mounted) {
+      _scheduleAutoLineartEditorPublish(
+        context.read<FilterService>().currentFilter,
+      );
+    }
     widget.onCanvasPreviewChanged?.call(null);
   }
 
@@ -1080,6 +1163,7 @@ class _FilterPanelState extends State<FilterPanel> {
               tagsMatch(localizeAssetTags(l10n, f.tags), query));
     }).toList();
     final current = service.currentFilter;
+    _scheduleAutoLineartEditorPublish(current);
 
     // Also follows changes made outside the panel (dragging sphere
     // shading's light or the fisheye's centre on the canvas). Every change
@@ -1136,6 +1220,11 @@ class _FilterPanelState extends State<FilterPanel> {
             ? (widget.selectionMask == null ? 196 : 268)
             : collapsed
             ? 244
+            // Auto line art's preview and control points are on the
+            // canvas now, so its panel is controls only and shorter,
+            // leaving more of the canvas clear to edit the points on.
+            : current.kind == FilterKind.autoLineart
+            ? 460
             : 578,
         child: Padding(
           padding: const EdgeInsets.all(12),
@@ -2104,13 +2193,15 @@ class _FilterPanelState extends State<FilterPanel> {
     FilterService service,
     FilterDef current,
   ) {
-    final bulk = widget.bulkFrameIndices;
-    final lineartEditor =
-        current.kind == FilterKind.autoLineart &&
-        (bulk == null || bulk.length <= 1);
+    // The preview is on the canvas, in the layer's place — auto line
+    // art's control points included, edited there at canvas size. The
+    // panel keeps only the controls. (With nowhere to show a canvas
+    // preview, other filters keep a small one here; auto line art does
+    // not, as its points belong on the canvas.)
     final showPreviewBox =
-        lineartEditor || widget.onCanvasPreviewChanged == null;
-    final previewSide = current.kind == FilterKind.autoLineart ? 200.0 : 120.0;
+        widget.onCanvasPreviewChanged == null &&
+        current.kind != FilterKind.autoLineart;
+    const previewSide = 120.0;
     // One touch on the controls (a slider drag, a curve drag) is one step
     // for the filter's Undo.
     return Listener(
@@ -2157,52 +2248,9 @@ class _FilterPanelState extends State<FilterPanel> {
                           )
                         : ClipRRect(
                             borderRadius: BorderRadius.circular(6),
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                lineartEditor &&
-                                        _autoLineartPreviewGraph != null
-                                    ? AutoLineartControlOverlay(
-                                        image: _previewImage!,
-                                        graph: _autoLineartPreviewGraph!,
-                                        mode: _autoLineartControlMode,
-                                        onPointMoved: _moveAutoLineartPoint,
-                                        onGraphChanged:
-                                            _replaceAutoLineartGraph,
-                                      )
-                                    : RawImage(
-                                        image: _previewImage,
-                                        fit: BoxFit.contain,
-                                      ),
-                                // Auto line art analysing the layer for a
-                                // new rough width: the lines shown are the
-                                // previous ones until it is done.
-                                if (current.kind == FilterKind.autoLineart)
-                                  Positioned(
-                                    top: 6,
-                                    right: 6,
-                                    child: IgnorePointer(
-                                      child: ValueListenableBuilder<int>(
-                                        valueListenable:
-                                            _lineartAnalysesWaiting,
-                                        builder: (context, waiting, _) =>
-                                            waiting == 0
-                                            ? const SizedBox.shrink()
-                                            : const SizedBox(
-                                                key: ValueKey(
-                                                  'auto-lineart-analysing',
-                                                ),
-                                                width: 14,
-                                                height: 14,
-                                                child:
-                                                    CircularProgressIndicator(
-                                                      strokeWidth: 2,
-                                                    ),
-                                              ),
-                                      ),
-                                    ),
-                                  ),
-                              ],
+                            child: RawImage(
+                              image: _previewImage,
+                              fit: BoxFit.contain,
                             ),
                           ),
                   ),
@@ -2420,6 +2468,22 @@ class _FilterPanelState extends State<FilterPanel> {
                   tooltip: l10n.filterAutoLineartDeletePointTooltip,
                   isSelected:
                       _autoLineartControlMode == AutoLineartControlMode.delete,
+                ),
+                // Analysing the layer for a new rough width: the lines
+                // on the canvas are the previous ones until it is done.
+                ValueListenableBuilder<int>(
+                  valueListenable: _lineartAnalysesWaiting,
+                  builder: (context, waiting, _) => waiting == 0
+                      ? const SizedBox.shrink()
+                      : const Padding(
+                          padding: EdgeInsets.only(left: 4),
+                          child: SizedBox(
+                            key: ValueKey('auto-lineart-analysing'),
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        ),
                 ),
               ],
             ],
@@ -2812,6 +2876,24 @@ class _FilterPanelState extends State<FilterPanel> {
                     ),
                   )
                   .toList(),
+            ),
+            SwitchListTile(
+              key: const ValueKey('hologram-auto-relief'),
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                l10n.filterHologramAutoRelief,
+                style: const TextStyle(fontSize: 13),
+              ),
+              subtitle: Text(
+                l10n.filterHologramAutoReliefHint,
+                style: const TextStyle(fontSize: 12),
+              ),
+              value: current.hologramAutoRelief,
+              onChanged: (v) {
+                service.updateFilterParams(current.id, hologramAutoRelief: v);
+                _updatePreview();
+              },
             ),
             SwitchListTile(
               key: const ValueKey('hologram-keep-lines'),

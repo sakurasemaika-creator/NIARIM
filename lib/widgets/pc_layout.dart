@@ -19,12 +19,12 @@ const double kPcLayoutMinWidth = kMinDualDockWidth;
 bool isPcLayout(BuildContext context) =>
     MediaQuery.sizeOf(context).width >= kPcLayoutMinWidth;
 
-/// 左レールの幅（PC密度で96px→76px）。文字を大きくしている端末では、
+/// 左レールの幅（PC密度で96px→76px→64px）。文字を大きくしている端末では、
 /// その分だけ広げる（文字1.3倍で「NIARIM」と「Nuevo proyecto」等の
 /// 行き先の名前が「…」で切れないよう、字は縮めずレールを広げる）。
 double pcNavRailWidth(BuildContext context) {
   final scale = MediaQuery.textScalerOf(context).scale(1);
-  return 76 * scale.clamp(1.0, 2.0);
+  return 64 * scale.clamp(1.0, 2.0);
 }
 
 /// 左レールの行き先（主要画面）。
@@ -124,7 +124,7 @@ class PcNavRail extends StatelessWidget {
           width: pcNavRailWidth(context),
           child: Column(
             children: [
-              const SizedBox(height: 6),
+              const SizedBox(height: 2),
               // アプリ名。押すと起動画面へ（ホームの左上の矢印と同じ行き先）。
               InkWell(
                 key: const Key('pcNavRailLogo'),
@@ -132,8 +132,8 @@ class PcNavRail extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 8,
+                    horizontal: 4,
+                    vertical: 4,
                   ),
                   child: Text(
                     'NIARIM',
@@ -149,7 +149,7 @@ class PcNavRail extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 2),
               Expanded(
                 // 行の押した色・重ねた色が一覧の外（アプリ名の所）へ
                 // はみ出さないよう、一覧の大きさで切り抜く。
@@ -200,7 +200,7 @@ class _PcRailItem extends StatelessWidget {
         ? AccentTextTheme.of(context)
         : scheme.onSurfaceVariant;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
       child: Semantics(
         button: true,
         selected: selected,
@@ -210,7 +210,7 @@ class _PcRailItem extends StatelessWidget {
           borderRadius: BorderRadius.circular(10),
           child: Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
             decoration: BoxDecoration(
               color: selected
                   ? scheme.primary.withValues(alpha: 0.14)
@@ -256,7 +256,7 @@ class PcTwoColumn extends StatelessWidget {
     required this.right,
     this.leftFlex = 1,
     this.rightFlex = 1,
-    this.columnGap = 16,
+    this.columnGap = 12,
     this.verticalGap = 24,
     this.verticalGapKey,
     this.stackedChildren,

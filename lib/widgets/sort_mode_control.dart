@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../config/font_fallback.dart';
 import 'checked_menu_item.dart';
+import 'pc_density.dart';
 
 enum _SortMenuAction { name, updated, direction }
 
@@ -46,9 +47,12 @@ class SortModeControl extends StatelessWidget {
         .firstOrNull;
     final fieldLabel =
         extraLabel ?? (sortByName ? l10n.homeSortFieldName : dateFieldLabel);
+    // PCでは48px四方の押せる所・16pxの字を30px・12pxに詰める。
+    final pc = isPcDensityContext(context);
+    final extent = pc ? 30.0 : 48.0;
     final fieldStyle = localizedHeadingStyle(
       context,
-      const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+      TextStyle(fontSize: pc ? 12 : 16, fontWeight: FontWeight.w500),
     );
 
     return LayoutBuilder(
@@ -88,13 +92,13 @@ class SortModeControl extends StatelessWidget {
               ),
             ],
             child: SizedBox(
-              width: 48,
-              height: 48,
+              width: extent,
+              height: extent,
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Icon(
                   sortByName ? Icons.sort_by_alpha : Icons.update,
-                  size: 20,
+                  size: pc ? 16 : 20,
                 ),
               ),
             ),
@@ -117,7 +121,7 @@ class SortModeControl extends StatelessWidget {
           locale: Localizations.localeOf(context),
           maxLines: 1,
         )..layout();
-        final fullWidth = labelPainter.width + 24 + 48;
+        final fullWidth = labelPainter.width + (pc ? 20 : 24) + extent;
         labelPainter.dispose();
         final compact =
             constraints.hasBoundedWidth && constraints.maxWidth < fullWidth;
@@ -158,8 +162,8 @@ class SortModeControl extends StatelessWidget {
           ],
           child: compact
               ? SizedBox(
-                  width: 48,
-                  height: 48,
+                  width: extent,
+                  height: extent,
                   child: Center(
                     child: Icon(
                       selectedExtra != null
@@ -167,14 +171,14 @@ class SortModeControl extends StatelessWidget {
                           : sortByName
                           ? Icons.sort_by_alpha
                           : Icons.update,
-                      size: 20,
+                      size: pc ? 16 : 20,
                     ),
                   ),
                 )
               : ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minWidth: 48,
-                    minHeight: 48,
+                  constraints: BoxConstraints(
+                    minWidth: extent,
+                    minHeight: extent,
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -201,7 +205,7 @@ class SortModeControl extends StatelessWidget {
         final directionControl = IconButton(
           icon: Icon(
             sortAscending ? Icons.arrow_upward : Icons.arrow_downward,
-            size: 20,
+            size: pc ? 16 : 20,
           ),
           tooltip: sortAscending
               ? l10n.homeSortDirectionAscTooltip
@@ -209,7 +213,7 @@ class SortModeControl extends StatelessWidget {
           onPressed: onToggleDirection,
           padding: EdgeInsets.zero,
           visualDensity: VisualDensity.standard,
-          constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+          constraints: BoxConstraints.tightFor(width: extent, height: extent),
         );
 
         return Row(

@@ -191,6 +191,14 @@ TimelineRowKind _rowKindOf(_ClipTrackType type) => switch (type) {
   _ClipTrackType.text => TimelineRowKind.text,
 };
 
+/// The clip type that sits on rows of [kind] (the inverse of [_rowKindOf]).
+_ClipTrackType _clipTypeOf(TimelineRowKind kind) => switch (kind) {
+  TimelineRowKind.audio => _ClipTrackType.audio,
+  TimelineRowKind.video => _ClipTrackType.video,
+  TimelineRowKind.image => _ClipTrackType.image,
+  TimelineRowKind.text => _ClipTrackType.text,
+};
+
 // クリップの長押しドラッグ操作の種別。
 enum _ClipDragMode { move, resizeLeft, resizeRight }
 
@@ -583,6 +591,23 @@ class _TimelineScreenState extends State<TimelineScreen> {
   int _clipDragStartUseStart = 0;
   double _clipDragStartFraction = 0;
 
+  // 素材そのものの長押し移動（左右＋上下）。上下は列の移動で、ドラッグ中は
+  // クリップを元の列に置いたまま見た目だけ目標の列へずらし（列を移すと
+  // ウィジェットが別の列へ引っ越してジェスチャーが切れるため）、離した
+  // ときに確定する。目標の列で別のクリップと重なるときは列を変えない。
+  double _clipDragStartGlobalY = 0;
+  int _clipDragStartRow = 0;
+  int _clipDragTargetRow = 0;
+  int _clipDragRowStep = 0;
+  bool _clipDragRowRefused = false;
+
+  // 列の名前の左のハンドルで列を上下入れ替えするドラッグ。入れ替えるたびに
+  // 中身が移るので、掴んだ列が今どの位置にあるかをここで追う（ハンドルの
+  // ウィジェット自体は位置に残るため、閉包の行番号では追えない）。
+  TimelineRowKind? _rowDragType;
+  int _rowDragCurrentRow = 0;
+  double _rowDragAccum = 0;
+
   // 素材クリップ（動画・音声）の複数選択モード。クリップの長押しは
   // 既に移動ドラッグに使っているため、専用の「選択」ボタンで切り替える。
   bool _isClipMultiSelect = false;
@@ -692,7 +717,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
       if (last != null) {
         final delta = e.position - last;
         _panTimelineBy(_frameScrollCtrl, -delta.dx);
-        _panTimelineBy(_timelineTracksVerticalScrollCtrl, -delta.dy);
+        _panTimelineBy(_timelineBodyScrollCtrl, -delta.dy);
       }
       return;
     }
@@ -790,9 +815,20 @@ class _TimelineScreenState extends State<TimelineScreen> {
         return;
       }
       if (event.scrollDelta.dy != 0) {
+        // ヘッダーの下全部がスクロールするので、ホイールもその全体を動かす。
+        // 全体が動けない分（トラック側の見積もりが足りない等）だけ
+        // トラック一覧の中を動かす。
+        final body = _timelineBodyScrollCtrl.positions.singleOrNull;
+        final canMoveBody =
+            body != null &&
+            body.hasContentDimensions &&
+            ((event.scrollDelta.dy > 0 && body.pixels < body.maxScrollExtent) ||
+                (event.scrollDelta.dy < 0 && body.pixels > 0));
         _scrollTimelineWheel(
           event,
-          _timelineTracksVerticalScrollCtrl,
+          canMoveBody
+              ? _timelineBodyScrollCtrl
+              : _timelineTracksVerticalScrollCtrl,
           event.scrollDelta.dy,
         );
       } else if (event.scrollDelta.dx != 0) {
@@ -849,6 +885,11 @@ class _TimelineScreenState extends State<TimelineScreen> {
     () => GlobalKey(debugLabel: 'timeline-scene-tab-$sceneId'),
   );
   late final ScrollController _timelineTracksVerticalScrollCtrl;
+
+  /// ヘッダーの下全部（プレビュー・操作・トラック）の縦スクロール。
+  /// 固定するのは書き出し等のあるヘッダーだけで、それより下は全部
+  /// このスクロールで動く（以前はトラックの一覧だけが動いていた）。
+  final ScrollController _timelineBodyScrollCtrl = ScrollController();
   late final ScrollController _audioScrollCtrl;
   late final ScrollController _videoScrollCtrl;
   late final ScrollController _imageScrollCtrl;
@@ -1315,6 +1356,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
       ctrl.dispose();
     }
     _timelineTracksVerticalScrollCtrl.dispose();
+    _timelineBodyScrollCtrl.dispose();
     _sceneTabsScrollController.dispose();
     for (final p in _audioPlayers.values) {
       p.dispose();
@@ -2294,30 +2336,39 @@ class _TimelineScreenState extends State<TimelineScreen> {
             // 映写モードの背景も固定の黒ではなく、テーマのパネル背景色に連動
             // させる（それでも大抵は暗色系のためチェック目的の集中は保たれる）。
             backgroundColor: theme.panelBgColor,
-            body: Listener(
-              onPointerDown: (_) =>
-                  context.read<ProjectService>().pingWorkActivity(),
-              child: SafeArea(
-                child: Column(
-                  children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: IconButton(
-                        icon: Icon(
-                          Icons.fullscreen_exit,
-                          color: theme.textColor,
+            // スキップの知らせはプレビュー帯の中ではなく、画面矩形基準で
+            // 左下へ重ねる（_buildPlaybackSkipNoticeOverlay）。
+            body: Stack(
+              fit: StackFit.expand,
+              children: [
+                Listener(
+                  onPointerDown: (_) =>
+                      context.read<ProjectService>().pingWorkActivity(),
+                  child: SafeArea(
+                    child: Column(
+                      children: [
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: IconButton(
+                            icon: Icon(
+                              Icons.fullscreen_exit,
+                              color: theme.textColor,
+                            ),
+                            tooltip:
+                                l10n.timelineFullscreenPreviewCloseTooltip,
+                            onPressed: () =>
+                                setState(() => _isPreviewFullscreen = false),
+                          ),
                         ),
-                        tooltip: l10n.timelineFullscreenPreviewCloseTooltip,
-                        onPressed: () =>
-                            setState(() => _isPreviewFullscreen = false),
-                      ),
+                        _buildPreview(),
+                        _buildSeekBar(),
+                        _buildPlaybackControls(),
+                      ],
                     ),
-                    _buildPreview(),
-                    _buildSeekBar(),
-                    _buildPlaybackControls(),
-                  ],
+                  ),
                 ),
-              ),
+                _buildPlaybackSkipNoticeOverlay(l10n),
+              ],
             ),
           ),
         ),
@@ -2337,7 +2388,12 @@ class _TimelineScreenState extends State<TimelineScreen> {
         focusNode: _screenFocus,
         autofocus: true,
         child: Scaffold(
-          body: Listener(
+          // スキップの知らせはプレビュー帯の中ではなく、画面矩形基準で
+          // 左下へ重ねる（_buildPlaybackSkipNoticeOverlay）。
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              Listener(
             // 制作時間カウント：操作のたびに無操作タイマーをリセットする
             onPointerDown: (_) =>
                 context.read<ProjectService>().pingWorkActivity(),
@@ -2362,90 +2418,92 @@ class _TimelineScreenState extends State<TimelineScreen> {
                       outerConstraints,
                     );
                   }
+                  // ヘッダーだけ固定し、それより下（プレビュー・再生の操作・
+                  // ツールバー・シーン・フレーム一覧・トラック全部）を
+                  // 1つのスクロールで動かす。
                   return Column(
                     children: [
                       _buildTopBar(),
-                      // 編集パネルを出している間は、プレビューを画面の45%までに
-                      // 抑えて残りをすべてパネルへ渡す（プレビューは高さを
-                      // 使い切らないFlexibleなので、Flexの配分のままだと余りが
-                      // 空白になりパネルが細い帯になった）。
-                      if (_isEditPanelOpen) ...[
-                        ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxHeight: outerConstraints.maxHeight * 0.45,
+                      Expanded(
+                        child: _timelineBodyScroll(
+                          // ヘッダー（56px）の下の見えている高さ。
+                          minHeight: math.max(
+                            0.0,
+                            outerConstraints.maxHeight - 56,
                           ),
-                          child: _buildPreviewWithHandle(
-                            outerConstraints.maxHeight,
-                          ),
-                        ),
-                        _buildSeekBar(),
-                        _buildPlaybackControls(),
-                        Expanded(child: _buildEditPanel()),
-                      ] else
-                        // プレビューを縮めた分は、下のトラックの一覧へ渡す
-                        // （Flexibleで並べると、プレビューが使わなかった分が
-                        // トラックの下の空白になった）。
-                        Expanded(
-                          child: CustomMultiChildLayout(
-                            delegate: _PhoneTimelineLayout(
-                              previewBonus: _phonePreviewBonus(
-                                outerConstraints,
-                              ),
-                              userSized:
-                                  _previewHeightDragOverride != null ||
-                                  context
-                                      .watch<SettingsService>()
-                                      .timelinePreviewHeightChosen,
-                              minTracksHeight: _materialTrackHeight,
-                              // 縦画面の既定時は、プレビュー帯を「絵の高さ
-                              // （幅いっぱい）＋つまみ」で上限し、余りを
-                              // トラックへ渡す。つまみで決めた保存値は尊重
-                              // する（userSizedのときは上限しない）。
-                              defaultPreviewCap:
-                                  outerConstraints.maxHeight >
-                                      outerConstraints.maxWidth
-                                  ? outerConstraints.maxWidth /
-                                            _previewAspect(
-                                              context.watch<ProjectService>(),
-                                            ) +
-                                        DragHandleBar.heightFor(
-                                          DragHandleBar.resizeGap,
-                                        )
-                                  : null,
-                            ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              LayoutId(
-                                id: _PhoneTimelineSlot.preview,
-                                child: _buildPreviewWithHandle(
-                                  outerConstraints.maxHeight,
-                                  bonus: _phonePreviewBonus(outerConstraints),
+                              if (_isEditPanelOpen) ...[
+                                ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    maxHeight:
+                                        outerConstraints.maxHeight * 0.45,
+                                  ),
+                                  child: _buildPreviewWithHandle(
+                                    outerConstraints.maxHeight,
+                                  ),
                                 ),
-                              ),
-                              LayoutId(
-                                id: _PhoneTimelineSlot.fixed,
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    _buildSeekBar(),
-                                    _buildPlaybackControls(),
-                                    _buildToolbar(),
-                                    _buildSceneTabs(),
-                                    ..._buildTimelineTrackHeader(l10n),
-                                  ],
+                                _buildSeekBar(),
+                                _buildPlaybackControls(),
+                                // パネル自体も中身がスクロールするので、高さを
+                                // 決めて置く。プレビューを上へ送ればその分
+                                // パネルを見渡せる。
+                                SizedBox(
+                                  height: math.max(
+                                    360.0,
+                                    outerConstraints.maxHeight * 0.62,
+                                  ),
+                                  child: _buildEditPanel(),
                                 ),
-                              ),
-                              LayoutId(
-                                id: _PhoneTimelineSlot.tracks,
-                                child: _buildTimelineTrackRows(l10n),
-                              ),
+                              ] else ...[
+                                // 縦画面の既定時は、プレビュー帯を「絵の高さ
+                                // （幅いっぱい）＋つまみ」で上限する。つまみで
+                                // 決めた保存値は尊重する（上限しない）。
+                                ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    maxHeight:
+                                        outerConstraints.maxHeight >
+                                                outerConstraints.maxWidth &&
+                                            _previewHeightDragOverride ==
+                                                null &&
+                                            !context
+                                                .watch<SettingsService>()
+                                                .timelinePreviewHeightChosen
+                                        ? outerConstraints.maxWidth /
+                                                  _previewAspect(
+                                                    context
+                                                        .watch<
+                                                          ProjectService
+                                                        >(),
+                                                  ) +
+                                              DragHandleBar.heightFor(
+                                                DragHandleBar.resizeGap,
+                                              )
+                                        : double.infinity,
+                                  ),
+                                  child: _buildPreviewWithHandle(
+                                    outerConstraints.maxHeight,
+                                    bonus: _phonePreviewBonus(outerConstraints),
+                                  ),
+                                ),
+                                _buildSeekBar(),
+                                _buildPlaybackControls(),
+                                _buildToolbar(),
+                                _buildSceneTabs(),
+                                ..._buildTimelineTrackHeader(l10n),
+                                _buildTimelineTrackRows(l10n, embedded: true),
+                              ],
                             ],
                           ),
                         ),
+                      ),
                     ],
                   );
                 },
               ),
-            ),
+              _buildPlaybackSkipNoticeOverlay(l10n),
+            ],
           ),
         ),
       ),
@@ -2460,48 +2518,142 @@ class _TimelineScreenState extends State<TimelineScreen> {
     BoxConstraints outer,
   ) {
     final previewWidth = (outer.maxWidth * 0.45).clamp(240.0, 420.0);
+    // ヘッダーだけ固定し、下全部をスクロールする。左のプレビューと再生の
+    // 操作は画面の高さぶんで置き、右のトラックが多い分だけ全体が長くなる。
+    final viewportHeight = math.max(0.0, outer.maxHeight - 56);
+    final rightHeight = _isEditPanelOpen
+        ? 56 + _sceneTabsHeightEstimate() + math.max(320.0, viewportHeight)
+        : 56 +
+              _sceneTabsHeightEstimate() +
+              _timelineTrackHeaderHeightEstimate() +
+              _timelineTrackRowsHeightEstimate();
+    final contentHeight = math.max(viewportHeight, rightHeight);
     return Column(
       children: [
         _buildTopBar(),
         Expanded(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(
-                width: previewWidth,
-                child: Column(
+          child: LayoutBuilder(
+            builder: (context, constraints) => _timelineBodyScroll(
+              minHeight: constraints.maxHeight,
+              child: SizedBox(
+                height: contentHeight,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: _buildPreviewBand(
-                        aspect: _previewAspect(context.watch<ProjectService>()),
-                        inFullscreen: false,
+                    SizedBox(
+                      width: previewWidth,
+                      height: constraints.maxHeight,
+                      child: Column(
+                        children: [
+                          Expanded(
+                            child: _buildPreviewBand(
+                              aspect: _previewAspect(
+                                context.watch<ProjectService>(),
+                              ),
+                              inFullscreen: false,
+                            ),
+                          ),
+                          _buildSeekBar(),
+                          _buildPlaybackControls(),
+                        ],
                       ),
                     ),
-                    _buildSeekBar(),
-                    _buildPlaybackControls(),
+                    SizedBox(
+                      height: contentHeight,
+                      child: const VerticalDivider(width: 1),
+                    ),
+                    Expanded(
+                      child: Column(
+                        children: [
+                          _buildToolbar(),
+                          _buildSceneTabs(),
+                          if (_isEditPanelOpen)
+                            SizedBox(
+                              height: math.max(320.0, viewportHeight),
+                              child: _buildEditPanel(),
+                            )
+                          else ...[
+                            ..._buildTimelineTrackHeader(l10n),
+                            Expanded(child: _buildTimelineTrackRows(l10n)),
+                          ],
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
-              const VerticalDivider(width: 1),
-              Expanded(
-                child: Column(
-                  children: [
-                    _buildToolbar(),
-                    _buildSceneTabs(),
-                    if (_isEditPanelOpen)
-                      Expanded(child: _buildEditPanel())
-                    else ...[
-                      ..._buildTimelineTrackHeader(l10n),
-                      Expanded(child: _buildTimelineTrackRows(l10n)),
-                    ],
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ],
     );
+  }
+
+  /// ヘッダーの下全部のスクロール。[minHeight]は見えている高さで、
+  /// 中身がそれより短いときも画面いっぱいに広がる。
+  Widget _timelineBodyScroll({
+    required double minHeight,
+    required Widget child,
+  }) {
+    return Scrollbar(
+      controller: _timelineBodyScrollCtrl,
+      thumbVisibility: isWideScreen(context),
+      interactive: isWideScreen(context),
+      child: SingleChildScrollView(
+        key: const ValueKey('timelineBodyScroll'),
+        controller: _timelineBodyScrollCtrl,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: minHeight),
+          child: child,
+        ),
+      ),
+    );
+  }
+
+  /// シーンの帯の高さの見積もり（スクロールする全体の高さを決めるため）。
+  double _sceneTabsHeightEstimate() {
+    final grown = MediaQuery.textScalerOf(context).scale(11) - 11;
+    return 48 + math.max(0.0, grown) * 1.6 + (_isSceneCursorActive ? 56 : 0);
+  }
+
+  /// タイムスタンプの行＋フレーム一覧の高さの見積もり。
+  double _timelineTrackHeaderHeightEstimate() {
+    final sceneId = _selectedSceneId;
+    final markers = sceneId == null
+        ? const []
+        : context.watch<ProjectService>().timelineMarkersOf(
+            widget.projectId,
+            sceneId,
+          );
+    final timestamp =
+        sceneId == null || _isSceneCursorActive || _isFrameCursorActive
+        ? 0.0
+        : math.max(38.0, MediaQuery.textScalerOf(context).scale(11) * 1.3 + 14);
+    final frames =
+        (_isFrameCursorActive ? 92.0 : 50.0) + (markers.isEmpty ? 0.0 : 22.0);
+    return timestamp + frames;
+  }
+
+  /// トラックの行全部の高さの見積もり。実際より短く見積もると、その分は
+  /// トラック一覧の中のスクロールで届く（消えはしない）。
+  double _timelineTrackRowsHeightEstimate() {
+    final ps = context.watch<ProjectService>();
+    final sceneId = _selectedSceneId;
+    var materialRows = 0;
+    for (final clips in [_textClips, _imageClips, _videoClips, _audioClips]) {
+      materialRows += clips.map((c) => c.trackRow).toSet().length;
+    }
+    final denseRows =
+        ps.commonLayersOf(widget.projectId).length +
+        (sceneId != null &&
+                ps.cameraKeyframesOf(widget.projectId, sceneId).isNotEmpty
+            ? 1
+            : 0) +
+        (sceneId == null
+            ? 0
+            : ps.effectFiltersOf(widget.projectId, sceneId).length) +
+        1; // エンドマーク
+    return materialRows * _materialTrackHeight + denseRows * _denseRowHeight;
   }
 
   List<Widget> _buildTimelineTracks(AppLocalizations l10n) => [
@@ -2533,80 +2685,82 @@ class _TimelineScreenState extends State<TimelineScreen> {
     ),
   ];
 
-  Widget _buildTimelineTrackRows(AppLocalizations l10n) =>
-      // 各種タイムライン行：デフォルトではプレビュー・
-      // フレーム一覧のみを表示し、それぞれ中身（共通レイヤー・
-      // テキスト・画像・動画・音源・カメラキーフレーム・
-      // 演出フィルター）が1つでも追加された行だけを
-      // 表示する。最後の1件を削除すれば、その行だけ最初と同じく
-      // 非表示に戻る。
-      // 表示順：フレーム・シーン・共通レイヤー・テキスト・画像・動画・
-      // 音源・カメラ・演出フィルター・エンドカードの順。
-      // プレビュー欄をドラッグハンドルで縮めた分だけ、この一覧が
-      // スクロールで広く見られるように、残りの高さ全部のスクロールにしている。
-      Listener(
-        behavior: HitTestBehavior.translucent,
-        onPointerDown: _onTimelinePinchPointerDown,
-        onPointerMove: _onTimelinePinchPointerMove,
-        onPointerUp: _onTimelinePinchPointerUp,
-        onPointerCancel: _onTimelinePinchPointerUp,
-        child: Scrollbar(
-          controller: _timelineTracksVerticalScrollCtrl,
-          // PCでは長いトラック一覧の現在位置を常に把握でき、
-          // スクロールバー自体をマウスでつかんで移動できるようにする。
-          // スマホでは従来どおり、スクロール中だけ一時的に表示する。
-          thumbVisibility: isWideScreen(context),
-          interactive: isWideScreen(context),
-          child: SingleChildScrollView(
-            key: const ValueKey('timelineTrackRowsViewport'),
-            controller: _timelineTracksVerticalScrollCtrl,
-            child: Listener(
-              onPointerSignal: _onTimelinePointerSignal,
-              child: HorizontalWheelScrollScope(
-                enabled: false,
-                child: Column(
-                  children: [
-                    _buildCommonLayerTrack(),
-                    // 並びは既定の重なり順（テキストが手前、
-                    // フレームのイラスト、画像、動画）と同じ。
-                    _buildMaterialTrackGroup(
-                      type: TimelineRowKind.text,
-                      icon: Icons.text_fields,
-                      defaultLabel: l10n.timelineMaterialText,
-                      allClips: _textClips,
-                      addColor: _textClipColor,
-                    ),
-                    _buildMaterialTrackGroup(
-                      type: TimelineRowKind.image,
-                      icon: Icons.image,
-                      defaultLabel: l10n.projectListMaterialImage,
-                      allClips: _imageClips,
-                      addColor: ThemeService.activeColorScheme.secondary,
-                    ),
-                    _buildMaterialTrackGroup(
-                      type: TimelineRowKind.video,
-                      icon: Icons.videocam,
-                      defaultLabel: l10n.projectListMaterialVideo,
-                      allClips: _videoClips,
-                      addColor: ThemeService.activeColorScheme.primary,
-                    ),
-                    _buildMaterialTrackGroup(
-                      type: TimelineRowKind.audio,
-                      icon: Icons.audiotrack,
-                      defaultLabel: l10n.projectListMaterialAudio,
-                      allClips: _audioClips,
-                      addColor: ThemeService.activeColorScheme.tertiary,
-                    ),
-                    _buildCameraTrack(),
-                    _buildEffectFilterTrack(),
-                    _buildEndCardTrack(),
-                  ],
-                ),
-              ),
+  /// トラックの行全部。[embedded]のときは中身の高さそのままで置き、
+  /// ヘッダーの下全部のスクロールに任せる（スマホ縦）。そうでないときは
+  /// 与えられた高さの中でスクロールする（PC・横向きで、見積もりより
+  /// 行が多い分も届くように）。
+  Widget _buildTimelineTrackRows(
+    AppLocalizations l10n, {
+    bool embedded = false,
+  }) {
+    // 各種タイムライン行：デフォルトではプレビュー・
+    // フレーム一覧のみを表示し、それぞれ中身（共通レイヤー・
+    // テキスト・画像・動画・音源・カメラキーフレーム・
+    // 演出フィルター）が1つでも追加された行だけを
+    // 表示する。最後の1件を削除すれば、その行だけ最初と同じく
+    // 非表示に戻る。
+    // 表示順：フレーム・シーン・共通レイヤー・テキスト・画像・動画・
+    // 音源・カメラ・演出フィルター・エンドカードの順。
+    final rows = Listener(
+      onPointerSignal: _onTimelinePointerSignal,
+      child: HorizontalWheelScrollScope(
+        enabled: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _buildCommonLayerTrack(),
+            // 並びは既定の重なり順（テキストが手前、
+            // フレームのイラスト、画像、動画）と同じ。
+            _buildMaterialTrackGroup(
+              type: TimelineRowKind.text,
+              icon: Icons.text_fields,
+              defaultLabel: l10n.timelineMaterialText,
+              allClips: _textClips,
+              addColor: _textClipColor,
             ),
-          ),
+            _buildMaterialTrackGroup(
+              type: TimelineRowKind.image,
+              icon: Icons.image,
+              defaultLabel: l10n.projectListMaterialImage,
+              allClips: _imageClips,
+              addColor: ThemeService.activeColorScheme.secondary,
+            ),
+            _buildMaterialTrackGroup(
+              type: TimelineRowKind.video,
+              icon: Icons.videocam,
+              defaultLabel: l10n.projectListMaterialVideo,
+              allClips: _videoClips,
+              addColor: ThemeService.activeColorScheme.primary,
+            ),
+            _buildMaterialTrackGroup(
+              type: TimelineRowKind.audio,
+              icon: Icons.audiotrack,
+              defaultLabel: l10n.projectListMaterialAudio,
+              allClips: _audioClips,
+              addColor: ThemeService.activeColorScheme.tertiary,
+            ),
+            _buildCameraTrack(),
+            _buildEffectFilterTrack(),
+            _buildEndCardTrack(),
+          ],
         ),
-      );
+      ),
+    );
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: _onTimelinePinchPointerDown,
+      onPointerMove: _onTimelinePinchPointerMove,
+      onPointerUp: _onTimelinePinchPointerUp,
+      onPointerCancel: _onTimelinePinchPointerUp,
+      child: embedded
+          ? rows
+          : SingleChildScrollView(
+              key: const ValueKey('timelineTrackRowsViewport'),
+              controller: _timelineTracksVerticalScrollCtrl,
+              child: rows,
+            ),
+    );
+  }
 
   // ─── PC/DeXモードの作業画面 ───────────────────────────────────────────
 
@@ -2678,13 +2832,26 @@ class _TimelineScreenState extends State<TimelineScreen> {
   }
 
   /// PCのパネルは横に交換でき、全幅のタイムラインは上下を入れ替えられる。
+  /// 固定するのはヘッダー（書き出し等のある上部バー）だけで、それより下
+  /// （ペイン・トラック・ステータスバー全部）は1つのスクロールで動く。
+  /// 上部ペインの高さは見えている高さから決め、トラックが多い分だけ
+  /// 全体が長くなる。
   Widget _buildPcTimelineWorkspace(AppLocalizations l10n) {
     return Column(
       children: [
         _buildPcTimelineTopBar(l10n),
         Expanded(
           child: LayoutBuilder(
-            builder: (context, constraints) {
+            builder: (context, viewport) {
+              // ステータスバーもスクロールの中に入るので、ペインと
+              // トラックの配分はその分を引いた高さで今までどおり決める。
+              final constraints = BoxConstraints(
+                maxWidth: viewport.maxWidth,
+                maxHeight: math.max(
+                  0.0,
+                  viewport.maxHeight - PcStatusBar.height,
+                ),
+              );
               const minUpper = 220.0;
               const minTracks = 180.0;
               // 短いウィンドウでは上部ペインの最小高さを下げて、トラック側に
@@ -2817,8 +2984,32 @@ class _TimelineScreenState extends State<TimelineScreen> {
                   ],
                 ),
               );
-              final tracks = Expanded(
+              // トラック欄は、見えている配分と中身全部の高さの大きい方。
+              // 中身が多い分はヘッダーの下全体のスクロールで見に行く。
+              final tracksViewportHeight = math.max(
+                0.0,
+                constraints.maxHeight - upper - PcDockColumn.splitterHeight,
+              );
+              final tracksContentHeight =
+                  (_isSplitMode ||
+                          _isSceneCursorActive ||
+                          _isFrameCursorActive ||
+                          _timelineSelection != null
+                      ? 56.0
+                      : 0.0) +
+                  math.max(
+                    _sceneTabsHeightEstimate(),
+                    PcDockColumn.headerHeight,
+                  ) +
+                  _timelineTrackHeaderHeightEstimate() +
+                  _timelineTrackRowsHeightEstimate();
+              final tracksHeight = math.max(
+                tracksViewportHeight,
+                tracksContentHeight,
+              );
+              final tracks = SizedBox(
                 key: const ValueKey('pcTimelineTracksSlot'),
+                height: tracksHeight,
                 child: _pcTimelineDropArea(
                   _PcTimelineArea.tracks,
                   Material(
@@ -2847,24 +3038,36 @@ class _TimelineScreenState extends State<TimelineScreen> {
                   ),
                 ),
               );
-              return Column(
-                children: [
-                  if (_pcTracksAbove) tracks else mainPanes,
-                  PcRowSplitter(
-                    key: const ValueKey('pcTimelineRowSplitter'),
-                    onDrag: (dy) => setState(
-                      () =>
-                          _pcUpperHeight = (upper + (_pcTracksAbove ? -dy : dy))
-                              .clamp(minUpperForClamp, maxUpper),
-                    ),
+              return _timelineBodyScroll(
+                minHeight: viewport.maxHeight,
+                child: SizedBox(
+                  height:
+                      upper +
+                      PcDockColumn.splitterHeight +
+                      tracksHeight +
+                      PcStatusBar.height,
+                  child: Column(
+                    children: [
+                      if (_pcTracksAbove) tracks else mainPanes,
+                      PcRowSplitter(
+                        key: const ValueKey('pcTimelineRowSplitter'),
+                        onDrag: (dy) => setState(
+                          () => _pcUpperHeight =
+                              (upper + (_pcTracksAbove ? -dy : dy)).clamp(
+                                minUpperForClamp,
+                                maxUpper,
+                              ),
+                        ),
+                      ),
+                      if (_pcTracksAbove) mainPanes else tracks,
+                      _buildPcTimelineStatusBar(l10n),
+                    ],
                   ),
-                  if (_pcTracksAbove) mainPanes else tracks,
-                ],
+                ),
               );
             },
           ),
         ),
-        _buildPcTimelineStatusBar(l10n),
       ],
     );
   }
@@ -4562,6 +4765,45 @@ class _TimelineScreenState extends State<TimelineScreen> {
         : 16 / 9;
   }
 
+  /// 再生が追いつかずコマを飛ばしている知らせ（「再生が追いつかない
+  /// ため～」）は、プレビュー（絵）の矩形には紐づけず、画面（ウィンドウ）
+  /// の矩形を基準に左下へ小さく出す（所有者の依頼、2026-12-17）。
+  /// 以前はプレビュー帯の中の「絵の下の余白帯」に置いていたため、絵の
+  /// すぐ下＝プレビューの左下に見え、余白が無いときは絵にも重なった。
+  /// ここではセーフエリアの内側へ12px入れた画面左下へ固定するので、
+  /// プレビューの位置・大きさ・絵の縦横比によらず絵には重ならない。
+  /// 2秒でフェードアウトし（_PlaybackSkipNoticeのautoHide）、下のUIの
+  /// 操作を邪魔しないようタップは透過させる。
+  Widget _buildPlaybackSkipNoticeOverlay(AppLocalizations l10n) {
+    final padding = MediaQuery.paddingOf(context);
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    return Positioned(
+      left: padding.left + 12,
+      bottom: padding.bottom + 12,
+      child: IgnorePointer(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: math.max(
+              0,
+              math.min(340, screenWidth - padding.left - padding.right - 24),
+            ),
+          ),
+          child: !_isPlaying
+              ? const SizedBox.shrink()
+              : ValueListenableBuilder<int>(
+                  valueListenable: _playbackSkips,
+                  builder: (context, skips, _) => skips == 0
+                      ? const SizedBox.shrink()
+                      : _PlaybackSkipNotice(
+                          text: l10n.timelinePlaybackSkipNotice,
+                          autoHide: true,
+                        ),
+                ),
+        ),
+      ),
+    );
+  }
+
   /// 全画面ボタンはプレビュー欄の右下へ固定する。位置にキャンバスの
   /// 画像矩形を使用しないので、キャンバスが大きければ重なってよい。
   /// フレーム数はここではなく再生の操作の列の一番左に出す。
@@ -4606,9 +4848,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
               // 一番左に出す（右端のループ切替と対にして、再生ボタンを
               // 画面の真ん中に置くため。_buildPlaybackControls）。
               // At the band's top: the export's frame rate when the preview
-              // plays at it, and, while playing,
-              // that frames are skipped because playback cannot keep up (the
-              // export has them all).
+              // plays at it. (That frames are skipped because playback
+              // cannot keep up is told at the screen's bottom-left, not
+              // here: _buildPlaybackSkipNoticeOverlay.)
               Positioned(
                 left: edge,
                 top: edge,
@@ -4657,34 +4899,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
                   ],
                 ),
               ),
-              // 再生が追いつかずコマを飛ばしている知らせは、絵の左上に
-              // かぶせないよう左下へ小さく出す（所有者の依頼、2026-12-17）。
-              // 絵の下に余白がある帯では、その余白の中に置いて絵に
-              // かぶらないようにする。
-              if (_isPlaying)
-                Positioned(
-                  left: edge,
-                  bottom: (height - pictureHeight) / 2 > 44
-                      ? ((height - pictureHeight) / 2 - 36) / 2
-                      : edge,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: math.max(
-                        0,
-                        math.min(340, width - edge * 2 - 56),
-                      ),
-                    ),
-                    child: ValueListenableBuilder<int>(
-                      valueListenable: _playbackSkips,
-                      builder: (context, skips, _) => skips == 0
-                          ? const SizedBox.shrink()
-                          : _PlaybackSkipNotice(
-                              text: l10n.timelinePlaybackSkipNotice,
-                              autoHide: true,
-                            ),
-                    ),
-                  ),
-                ),
+              // 再生が追いつかずコマを飛ばしている知らせは、ここ（プレビュー
+              // 帯の中）には出さない。絵の下の余白帯に置くとプレビューの
+              // 左下に見えてしまうため、画面矩形基準の左下へ出す
+              // （_buildPlaybackSkipNoticeOverlay、所有者の依頼2026-12-17）。
               if (!inFullscreen)
                 Positioned(
                   // 見た目の円は枠の右下に寄っているので、枠自体も
@@ -7490,11 +7708,14 @@ class _TimelineScreenState extends State<TimelineScreen> {
 
   /// 行の名前の欄の幅。この言語の決まった行の名前がどれも語の途中で折れず、
   /// 2行までに入る幅（いつもは94dp）。
-  double get _trackLabelWidth => TrackLabelMetrics.columnWidth(
-    locale: Localizations.maybeLocaleOf(context),
-    textScaler: MediaQuery.textScalerOf(context),
-    fixedLabels: timelineFixedTrackLabels(AppLocalizations.of(context)!),
-  );
+  double get _trackLabelWidth =>
+      TrackLabelMetrics.columnWidth(
+        locale: Localizations.maybeLocaleOf(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        fixedLabels: timelineFixedTrackLabels(AppLocalizations.of(context)!),
+      ) +
+      // 素材の列のハンドル＋ペンの分。全ての行でそろえて格子をずらさない。
+      TrackLabelMetrics.materialChromeExtra;
 
   BoxDecoration get _trackRowDivider => BoxDecoration(
     border: Border(
@@ -7511,6 +7732,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
     VoidCallback? onIconTap,
     String? iconTooltip,
     Key? iconKey,
+    Widget? dragHandle,
+    VoidCallback? onRenameTap,
+    String? renameTooltip,
+    Key? renameKey,
   }) => TrackLabel(
     icon: icon,
     label: label,
@@ -7518,7 +7743,112 @@ class _TimelineScreenState extends State<TimelineScreen> {
     onIconTap: onIconTap,
     iconTooltip: iconTooltip,
     iconKey: iconKey,
+    dragHandle: dragHandle,
+    onRenameTap: onRenameTap,
+    renameTooltip: renameTooltip,
+    renameKey: renameKey,
   );
+
+  /// 列の名前の左隣のドラッグハンドル。上下へ引くと、同じ種類の上下の列と
+  /// その場で入れ替わる（列の中身・名前ごと移る）。入れ替えるたびに
+  /// 掴んだ列の現在位置を追い直すので、そのまま引き続ければ何列でも
+  /// 越えられる。
+  Widget _buildRowDragHandle(
+    TimelineRowKind type,
+    int rowIndex,
+    List<int> visibleRows,
+  ) {
+    final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    final movable = visibleRows.length > 1;
+    return Tooltip(
+      message: l10n.timelineTrackRowReorderTooltip,
+      child: GestureDetector(
+        key: ValueKey('timelineRowDragHandle-${type.name}-$rowIndex'),
+        behavior: HitTestBehavior.opaque,
+        onVerticalDragStart: movable
+            ? (_) => setState(() {
+                _rowDragType = type;
+                _rowDragCurrentRow = rowIndex;
+                _rowDragAccum = 0;
+              })
+            : null,
+        onVerticalDragUpdate: movable
+            ? (d) => _updateRowDrag(type, visibleRows, d.delta.dy)
+            : null,
+        onVerticalDragEnd: movable ? (_) => _endRowDrag() : null,
+        onVerticalDragCancel: movable ? _endRowDrag : null,
+        child: MouseRegion(
+          cursor: movable ? SystemMouseCursors.grab : SystemMouseCursors.basic,
+          child: Icon(
+            Icons.drag_indicator,
+            size: TrackLabelMetrics.iconSize,
+            color: movable
+                ? scheme.onSurfaceVariant
+                : scheme.onSurfaceVariant.withValues(alpha: 0.35),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _updateRowDrag(TimelineRowKind type, List<int> visibleRows, double dy) {
+    if (_rowDragType != type) return;
+    _rowDragAccum += dy;
+    final step = _materialTrackHeight;
+    var changed = false;
+    while (_rowDragAccum >= step / 2) {
+      final at = visibleRows.indexOf(_rowDragCurrentRow);
+      if (at < 0 || at >= visibleRows.length - 1) {
+        _rowDragAccum = step / 2;
+        break;
+      }
+      _swapTrackRowsLocally(type, _rowDragCurrentRow, visibleRows[at + 1]);
+      _rowDragCurrentRow = visibleRows[at + 1];
+      _rowDragAccum -= step;
+      changed = true;
+    }
+    while (_rowDragAccum <= -step / 2) {
+      final at = visibleRows.indexOf(_rowDragCurrentRow);
+      if (at <= 0) {
+        _rowDragAccum = -step / 2;
+        break;
+      }
+      _swapTrackRowsLocally(type, _rowDragCurrentRow, visibleRows[at - 1]);
+      _rowDragCurrentRow = visibleRows[at - 1];
+      _rowDragAccum += step;
+      changed = true;
+    }
+    if (changed && mounted) setState(() {});
+  }
+
+  void _endRowDrag() {
+    if (_rowDragType == null) return;
+    setState(() {
+      _rowDragType = null;
+      _rowDragAccum = 0;
+    });
+  }
+
+  /// 列[rowA]と[rowB]の入れ替えを、保存データと画面のクリップの両方へ。
+  void _swapTrackRowsLocally(TimelineRowKind type, int rowA, int rowB) {
+    final sceneId = _selectedSceneId;
+    if (sceneId == null || rowA == rowB) return;
+    for (final clip in _clipsOfType(_clipTypeOf(type))) {
+      if (clip.trackRow == rowA) {
+        clip.trackRow = rowB;
+      } else if (clip.trackRow == rowB) {
+        clip.trackRow = rowA;
+      }
+    }
+    context.read<ProjectService>().swapTrackRows(
+      widget.projectId,
+      sceneId,
+      type,
+      rowA,
+      rowB,
+    );
+  }
 
   /// 素材種別（画像・動画・音源）ごとのタイムライン行グループ。
   /// 行数・行名はシーンごとにProjectServiceで管理する。1行目の右端＋は
@@ -7550,32 +7880,88 @@ class _TimelineScreenState extends State<TimelineScreen> {
     ];
     if (visibleRows.isEmpty) return const SizedBox.shrink();
     final lastRow = visibleRows.last;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        // Keyed by row: each row has its own scroll controller, and when an
-        // upper row empties, an unkeyed lower row took over the upper row's
-        // place and attached its controller while the old place still held
-        // it ("attached to multiple scroll views").
-        for (final row in visibleRows)
-          KeyedSubtree(
-            key: ValueKey('${type.name}-row-$row'),
-            child: _buildClipTrackRow(
-              type: type,
-              rowIndex: row,
-              rowLabel:
-                  rowNames[row] ??
-                  AppLocalizations.of(
-                    context,
-                  )!.timelineTrackRowName(defaultLabel, row + 1),
-              icon: icon,
-              clips: allClips.where((c) => c.trackRow == row).toList(),
-              scrollCtrl: _rowScrollCtrl(type, row),
-              addColor: addColor,
-              showAddButton: row == lastRow,
-            ),
+    // 上下へ引いている素材の行き先が、まだ無い列（最後尾の下の新しい列・
+    // 先頭の上の空き列）のときは、その場所に仮の列を出して行き先を見せる。
+    final draggingHere =
+        _clipDragMode == _ClipDragMode.move &&
+        allClips.any((c) => c.id == _draggingClipId);
+    final placeholderRow =
+        draggingHere &&
+            _clipDragTargetRow != _clipDragStartRow &&
+            !visibleRows.contains(_clipDragTargetRow)
+        ? _clipDragTargetRow
+        : null;
+    final displayRows = [
+      if (placeholderRow != null && placeholderRow < visibleRows.first)
+        placeholderRow,
+      ...visibleRows,
+      if (placeholderRow != null && placeholderRow > visibleRows.last)
+        placeholderRow,
+    ];
+    Widget rowWidget(int row) {
+      if (row == placeholderRow) {
+        final scheme = Theme.of(context).colorScheme;
+        return Container(
+          key: ValueKey('${type.name}-row-placeholder-$row'),
+          height: _materialTrackHeight,
+          color: scheme.secondaryContainer.withValues(alpha: 0.45),
+          foregroundDecoration: _trackRowDivider,
+          child: Row(
+            children: [
+              _buildTrackLabel(
+                icon,
+                AppLocalizations.of(context)!
+                    .timelineTrackRowName(defaultLabel, row + 1),
+              ),
+              const Expanded(child: SizedBox.shrink()),
+            ],
           ),
-      ],
+        );
+      }
+      return _buildClipTrackRow(
+        type: type,
+        rowIndex: row,
+        rowLabel:
+            (row < rowNames.length ? rowNames[row] : null) ??
+            AppLocalizations.of(context)!
+                .timelineTrackRowName(defaultLabel, row + 1),
+        icon: icon,
+        clips: allClips.where((c) => c.trackRow == row).toList(),
+        scrollCtrl: _rowScrollCtrl(type, row),
+        addColor: addColor,
+        showAddButton: row == lastRow,
+        visibleRows: visibleRows,
+      );
+    }
+
+    // 列は位置を決めて重ね、引いている素材の列を最後に描く。上下へ
+    // はみ出した素材が、行き先の列の背景の下に隠れないようにするため。
+    final paintOrder = [
+      for (final row in displayRows)
+        if (!(draggingHere && row == _clipDragStartRow)) row,
+      if (draggingHere && displayRows.contains(_clipDragStartRow))
+        _clipDragStartRow,
+    ];
+    return SizedBox(
+      height: displayRows.length * _materialTrackHeight,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // Keyed by row: each row has its own scroll controller, and when an
+          // upper row empties, an unkeyed lower row took over the upper row's
+          // place and attached its controller while the old place still held
+          // it ("attached to multiple scroll views").
+          for (final row in paintOrder)
+            Positioned(
+              key: ValueKey('${type.name}-row-$row'),
+              left: 0,
+              right: 0,
+              top: displayRows.indexOf(row) * _materialTrackHeight,
+              height: _materialTrackHeight,
+              child: rowWidget(row),
+            ),
+        ],
+      ),
     );
   }
 
@@ -7623,12 +8009,26 @@ class _TimelineScreenState extends State<TimelineScreen> {
     required Color addColor,
     required bool showAddButton,
     bool canRename = true,
+    List<int> visibleRows = const [],
   }) {
     final total = _totalFrames;
     final videoRow = type == TimelineRowKind.video && canRename;
+    final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    final draggingThisRow =
+        _rowDragType == type && _rowDragCurrentRow == rowIndex;
+    // 名前の左に列入れ替えのハンドル、右に名称変更のペン。名前自体の
+    // タップでも変更できるのは今までどおり。
+    final dragHandle = canRename
+        ? _buildRowDragHandle(type, rowIndex, visibleRows)
+        : null;
+    void rename() => _showRenameTrackRowDialog(type, rowIndex, rowLabel);
+    final renameKey = ValueKey('timelineRowRename-${type.name}-$rowIndex');
     return Container(
       height: _materialTrackHeight,
-      color: Theme.of(context).colorScheme.surfaceContainerLow,
+      color: draggingThisRow
+          ? scheme.secondaryContainer
+          : scheme.surfaceContainerLow,
       foregroundDecoration: _trackRowDivider,
       child: Row(
         children: [
@@ -7639,11 +8039,24 @@ class _TimelineScreenState extends State<TimelineScreen> {
           // its sound's waveform (the rest of the label renames the row).
           canRename
               ? GestureDetector(
-                  onTap: () =>
-                      _showRenameTrackRowDialog(type, rowIndex, rowLabel),
+                  onTap: rename,
                   child: videoRow
-                      ? _buildVideoRowLabel(rowIndex, rowLabel)
-                      : _buildTrackLabel(icon, rowLabel),
+                      ? _buildVideoRowLabel(
+                          rowIndex,
+                          rowLabel,
+                          dragHandle: dragHandle,
+                          onRenameTap: rename,
+                          renameTooltip: l10n.timelineTrackRowRenameTitle,
+                          renameKey: renameKey,
+                        )
+                      : _buildTrackLabel(
+                          icon,
+                          rowLabel,
+                          dragHandle: dragHandle,
+                          onRenameTap: rename,
+                          renameTooltip: l10n.timelineTrackRowRenameTitle,
+                          renameKey: renameKey,
+                        ),
                 )
               : _buildTrackLabel(icon, rowLabel),
           Expanded(
@@ -7651,6 +8064,13 @@ class _TimelineScreenState extends State<TimelineScreen> {
               builder: (context, constraints) {
                 final sidePadding = _trackSidePadding(constraints.maxWidth);
                 return Stack(
+                  // 上下へ引いている素材は元の列の外へはみ出して見せる
+                  // （確定するまで列は移らない）。
+                  clipBehavior:
+                      clips.any((c) => c.id == _draggingClipId) &&
+                          _clipDragRowStep != 0
+                      ? Clip.none
+                      : Clip.hardEdge,
                   children: [
                     _buildTrackGrid(scrollCtrl, total, sidePadding),
                     // クリップ描画
@@ -7665,9 +8085,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
                         right: 0,
                         top: 0,
                         child: _TimelineRowCornerButton(
-                          tooltip: AppLocalizations.of(
-                            context,
-                          )!.timelineAddTrackRowTooltip,
+                          tooltip: AppLocalizations.of(context)!
+                              .timelineAddTrackRowTooltip,
                           onTap: () => _addTrackRow(type),
                           icon: Icons.add,
                           color: addColor,
@@ -7767,7 +8186,12 @@ class _TimelineScreenState extends State<TimelineScreen> {
             _selectedClipIds.contains(clip.id) || chosenForSplit || splitHere;
         return Positioned(
           left: left,
-          top: rowPadding,
+          // 上下移動中は目標の列の位置へ見た目だけずらす（確定まで元の列）。
+          top:
+              rowPadding +
+              (isDragging && _clipDragMode == _ClipDragMode.move
+                  ? _clipDragRowStep * _materialTrackHeight
+                  : 0),
           width: width.clamp(handleW * 2 + 4, double.infinity),
           height: _materialTrackHeight - rowPadding * 2,
           child: FirstUseTooltip(
@@ -7806,10 +8230,15 @@ class _TimelineScreenState extends State<TimelineScreen> {
                         clip,
                         _ClipDragMode.move,
                         d.globalPosition.dx,
+                        globalY: d.globalPosition.dy,
                       ),
                 onLongPressMoveUpdate: _isClipMultiSelect
                     ? null
-                    : (d) => _updateClipDrag(clip, d.globalPosition.dx),
+                    : (d) => _updateClipDrag(
+                        clip,
+                        d.globalPosition.dx,
+                        globalY: d.globalPosition.dy,
+                      ),
                 onLongPressEnd: _isClipMultiSelect
                     ? null
                     : (_) => _endClipDrag(clip),
@@ -7826,10 +8255,14 @@ class _TimelineScreenState extends State<TimelineScreen> {
                             borderRadius: BorderRadius.circular(4),
                             border: isDragging
                                 ? Border.all(
-                                    color: ThemeService
-                                        .activeColorScheme
-                                        .onSurface,
-                                    width: 1.5,
+                                    // 行き先の列で重なる間は、列を変えられない
+                                    // ことを縁の色で示す。
+                                    color: _clipDragRowRefused
+                                        ? ThemeService.activeColorScheme.error
+                                        : ThemeService
+                                              .activeColorScheme
+                                              .onSurface,
+                                    width: _clipDragRowRefused ? 2 : 1.5,
                                   )
                                 : (isSelected
                                       ? Border.all(
@@ -7957,7 +8390,14 @@ class _TimelineScreenState extends State<TimelineScreen> {
 
   /// A video row's label: its icon shows, and switches, what the row's
   /// clips show (the video's frames or its sound's waveform).
-  Widget _buildVideoRowLabel(int row, String label) {
+  Widget _buildVideoRowLabel(
+    int row,
+    String label, {
+    Widget? dragHandle,
+    VoidCallback? onRenameTap,
+    String? renameTooltip,
+    Key? renameKey,
+  }) {
     final l10n = AppLocalizations.of(context)!;
     final sceneId = _selectedSceneId;
     final display = sceneId == null
@@ -7985,6 +8425,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
                   ? VideoTrackDisplay.waveform
                   : VideoTrackDisplay.frames,
             ),
+      dragHandle: dragHandle,
+      onRenameTap: onRenameTap,
+      renameTooltip: renameTooltip,
+      renameKey: renameKey,
     );
   }
 
@@ -8102,7 +8546,12 @@ class _TimelineScreenState extends State<TimelineScreen> {
     );
   }
 
-  void _beginClipDrag(_TrackClip clip, _ClipDragMode mode, double globalX) {
+  void _beginClipDrag(
+    _TrackClip clip,
+    _ClipDragMode mode,
+    double globalX, {
+    double globalY = 0,
+  }) {
     _startTimelineDrag(globalX);
     setState(() {
       _draggingClipId = clip.id;
@@ -8111,22 +8560,34 @@ class _TimelineScreenState extends State<TimelineScreen> {
       _clipDragStartLength = clip.lengthFrames;
       _clipDragStartUseStart = clip.useStart;
       _clipDragStartFraction = clip.sourceFraction;
+      _clipDragStartGlobalY = globalY;
+      _clipDragStartRow = clip.trackRow;
+      _clipDragTargetRow = clip.trackRow;
+      _clipDragRowStep = 0;
+      _clipDragRowRefused = false;
     });
   }
 
-  void _updateClipDrag(_TrackClip clip, double globalX) {
+  void _updateClipDrag(_TrackClip clip, double globalX, {double globalY = 0}) {
     if (_draggingClipId != clip.id) return;
-    _applyClipDrag(clip, globalX);
+    _applyClipDrag(clip, globalX, globalY: globalY);
     _updateTimelineDragScroll(
       globalX,
-      onScroll: () => _applyClipDrag(clip, globalX),
+      onScroll: () => _applyClipDrag(clip, globalX, globalY: globalY),
       // Moving a clip keeps the grab-point step (the timeline follows the
       // clip under the fixed playhead); an edge stays where it is dragged.
       nearEdges: _clipDragMode != _ClipDragMode.move,
     );
   }
 
-  void _applyClipDrag(_TrackClip clip, double globalX) {
+  /// 中身のある列（表示中の列）を上から順に。
+  List<int> _visibleRowsOf(_ClipTrackType type) {
+    final rows = _clipsOfType(type).map((c) => c.trackRow).toSet().toList()
+      ..sort();
+    return rows;
+  }
+
+  void _applyClipDrag(_TrackClip clip, double globalX, {double globalY = 0}) {
     if (_draggingClipId != clip.id || _clipDragMode == null) return;
     final deltaFrames = (_timelineDragDistance(globalX) / _cellW).round();
     final total = _totalFrames;
@@ -8137,8 +8598,46 @@ class _TimelineScreenState extends State<TimelineScreen> {
           0,
           maxStart < 0 ? 0 : maxStart,
         );
-        if (newStart != clip.startFrame) {
-          setState(() => clip.startFrame = newStart);
+        // 上下：表示中の列を1段ずつ移る。最後尾の下へ引けば新しい列、
+        // 先頭の上に空き列があればそこまで（それ以上は行かない）。
+        // 列の入れ替えではなく、この素材だけが列を移る。
+        final visible = _visibleRowsOf(clip.trackType);
+        final at = visible.indexOf(_clipDragStartRow);
+        var step = 0;
+        var targetRow = _clipDragStartRow;
+        if (at >= 0) {
+          final minStep = -at - (visible.first > 0 ? 1 : 0);
+          final maxStep = visible.length - 1 - at + 1;
+          step = ((globalY - _clipDragStartGlobalY) / _materialTrackHeight)
+              .round()
+              .clamp(minStep, maxStep);
+          targetRow = step > visible.length - 1 - at
+              ? visible.last + 1
+              : step < -at
+              ? visible.first - 1
+              : visible[at + step];
+        }
+        // 行き先の列で別の素材と重なるときは列を変えない（重ねて置くと
+        // 下の素材が見えなくなる。追加・複製・長さ調整と同じ扱い）。
+        final refused =
+            targetRow != _clipDragStartRow &&
+            _clipsOfType(clip.trackType).any(
+              (other) =>
+                  !identical(other, clip) &&
+                  other.trackRow == targetRow &&
+                  other.startFrame < newStart + clip.lengthFrames &&
+                  newStart < other.startFrame + other.lengthFrames,
+            );
+        if (newStart != clip.startFrame ||
+            step != _clipDragRowStep ||
+            targetRow != _clipDragTargetRow ||
+            refused != _clipDragRowRefused) {
+          setState(() {
+            clip.startFrame = newStart;
+            _clipDragRowStep = step;
+            _clipDragTargetRow = targetRow;
+            _clipDragRowRefused = refused;
+          });
         }
       case _ClipDragMode.resizeLeft:
         // 右端（startFrame + lengthFrames）を固定し、左端だけ伸縮する。
@@ -8197,6 +8696,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
     if (_draggingClipId != clip.id) return;
     _stopTimelineDrag();
     final moved = _clipDragMode == _ClipDragMode.move;
+    final startRow = _clipDragStartRow;
+    final targetRow = _clipDragTargetRow;
+    final rowRefused = _clipDragRowRefused;
     setState(() {
       if (!commit) {
         clip.startFrame = _clipDragStartFrame;
@@ -8206,10 +8708,44 @@ class _TimelineScreenState extends State<TimelineScreen> {
       }
       _draggingClipId = null;
       _clipDragMode = null;
+      _clipDragRowStep = 0;
+      _clipDragRowRefused = false;
     });
     final sceneId = _selectedSceneId;
-    if (commit && sceneId != null) {
+    if (!commit || sceneId == null) return;
+    if (moved && targetRow != startRow && !rowRefused) {
+      // 列の移動まで含めて1回のUndoにする。新しい列が要れば作り、元の列が
+      // 空になれば今までどおり畳む（列番号を詰め直す）。
+      final ps = context.read<ProjectService>();
+      final kind = _rowKindOf(clip.trackType);
+      ps.editTimeline(widget.projectId, 'Move clip to row', () {
+        while (ps.rowNamesOf(widget.projectId, sceneId, kind).length <=
+            targetRow) {
+          ps.addTrackRow(widget.projectId, sceneId, kind);
+        }
+        clip.trackRow = targetRow;
+        _persistClipUpdate(clip, sceneId, moved: true);
+        final stillUsed = _clipsOfType(clip.trackType)
+            .any((c) => c.trackRow == startRow);
+        if (startRow > 0 &&
+            !stillUsed &&
+            ps.removeTrackRow(widget.projectId, sceneId, kind, startRow)) {
+          // The rows after it moved up one: read the clips' rows again.
+          _loadClipsFromProject(sceneId);
+        }
+      }, changesTiles: false);
+      if (mounted) setState(() {});
+    } else {
       _persistClipUpdate(clip, sceneId, moved: moved);
+      if (moved && targetRow != startRow && rowRefused && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context)!.timelineClipRowOverlapRefused,
+            ),
+          ),
+        );
+      }
     }
   }
 
@@ -9225,7 +9761,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
       child: Row(
         children: [
           Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(8, 0, 4, 0),
+            padding: const EdgeInsetsDirectional.fromSTEB(8, 0, 2, 0),
             child: ConstrainedBox(
               constraints: BoxConstraints(
                 maxWidth: math.min(148, MediaQuery.sizeOf(context).width / 3),
@@ -9236,6 +9772,20 @@ class _TimelineScreenState extends State<TimelineScreen> {
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.labelSmall,
               ),
+            ),
+          ),
+          // 追加ボタンは「タイムスタンプ」の文字のすぐ右隣（所有者、
+          // 2026-12-17）。行の右端だと文字から遠く、名前の一覧を挟んで
+          // 探すことになる。PCもスマホも同じ行を使うので配置は共通で、
+          // 大きさはテーマ任せ（PC密度では26px、スマホでは従来の
+          // 押せる範囲）。案内は現在フレーム名のツールチップのまま。
+          ValueListenableBuilder<int>(
+            valueListenable: _currentFrameNotifier,
+            builder: (context, frame, _) => IconButton(
+              key: const ValueKey('timelineTimestampAddButton'),
+              tooltip: l10n.timelineMarkerAddDialogTitle(frame + 1),
+              icon: const Icon(Icons.add, size: 18),
+              onPressed: _showAddMarkerDialog,
             ),
           ),
           Expanded(
@@ -9336,14 +9886,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
                       );
                     },
                   ),
-          ),
-          ValueListenableBuilder<int>(
-            valueListenable: _currentFrameNotifier,
-            builder: (context, frame, _) => IconButton(
-              tooltip: l10n.timelineMarkerAddDialogTitle(frame + 1),
-              icon: const Icon(Icons.add, size: 18),
-              onPressed: _showAddMarkerDialog,
-            ),
           ),
         ],
       ),
@@ -10182,6 +10724,25 @@ class _TimelineScreenState extends State<TimelineScreen> {
     );
   }
 
+  /// 新しく追加する素材の列：一番下の中身のある列の、さらに下。
+  /// 追加するたび下へ積むのが既定で、上の空いた場所へは入れない
+  /// （入れたいときは素材を上下へ引いて移す）。まだ何も無ければ先頭の列。
+  /// 複製・貼り付けは元の並びを保つため [_freeRowFor] のまま。
+  int _appendRowFor(_ClipTrackType type) {
+    final sceneId = _selectedSceneId;
+    if (sceneId == null) return 0;
+    final clips = _clipsOfType(type);
+    if (clips.isEmpty) return 0;
+    final ps = context.read<ProjectService>();
+    final kind = _rowKindOf(type);
+    final target =
+        clips.map((c) => c.trackRow).reduce((a, b) => a > b ? a : b) + 1;
+    while (ps.rowNamesOf(widget.projectId, sceneId, kind).length <= target) {
+      ps.addTrackRow(widget.projectId, sceneId, kind);
+    }
+    return target;
+  }
+
   int _freeRowFor(_ClipTrackType type, int start, int length) {
     final sceneId = _selectedSceneId;
     if (sceneId == null) return 0;
@@ -10314,7 +10875,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
     }
     late int row;
     final layer = ps.editTimeline(widget.projectId, 'Add text clip', () {
-      row = _freeRowFor(_ClipTrackType.text, start, length);
+      row = _appendRowFor(_ClipTrackType.text);
       final layer = ps.addLayer(
         projectId: widget.projectId,
         sceneId: sceneId,
@@ -10572,7 +11133,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
         widget.projectId,
         'Add audio clip',
         () {
-          final row = _freeRowFor(trackType, startFrame, lengthFrames);
+          final row = _appendRowFor(trackType);
           final id = 'audio_${DateTime.now().microsecondsSinceEpoch}';
           projectService.addAudioClip(
             widget.projectId,
@@ -10623,7 +11184,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
       widget.projectId,
       'Add material clip',
       () {
-        final row = _freeRowFor(trackType, startFrame, lengthFrames);
+        final row = _appendRowFor(trackType);
         final layer = projectService.addLayer(
           projectId: widget.projectId,
           sceneId: sceneId,
@@ -11584,7 +12145,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
       // 素材ごと動かしたときは、配置のキーフレームも一緒にずらす。
       final oldStart = (layer.rangeStart ?? 1) - 1;
       if (layer.rangeStart == clip.startFrame + 1 &&
-          layer.rangeEnd == clip.startFrame + clip.lengthFrames) {
+          layer.rangeEnd == clip.startFrame + clip.lengthFrames &&
+          layer.trackRow == clip.trackRow) {
         return;
       }
       final shift = moved ? clip.startFrame - oldStart : 0;
@@ -11595,6 +12157,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
         layer: layer.copyWith(
           rangeStart: clip.startFrame + 1,
           rangeEnd: clip.startFrame + clip.lengthFrames,
+          trackRow: clip.trackRow,
           keyframes: shift == 0
               ? null
               : [
@@ -13036,10 +13599,13 @@ class _PreviewOutputFpsChip extends StatelessWidget {
   }
 }
 
-/// The preview's note that playback is skipping frames: a small card over
-/// the band's corner, its text in the card's own colours. Only the mark is
-/// in the caution colour ([IconNotice.caution]): nothing is lost, but a
-/// slow playback should be noticed.
+/// The note that playback is skipping frames: a small card at the
+/// screen's bottom-left corner (placed by
+/// _buildPlaybackSkipNoticeOverlay, never tied to the preview's rect),
+/// its text in the card's own colours. Only the mark is in the caution
+/// colour ([IconNotice.caution]): nothing is lost, but a slow playback
+/// should be noticed. The same card also carries the video-unavailable
+/// note inside the preview band (without [autoHide]).
 ///
 /// With [autoHide] the note shows only briefly when skipping starts (the
 /// same two seconds as the app's toasts, fading out) instead of covering
@@ -13093,8 +13659,8 @@ class _PlaybackSkipNoticeState extends State<_PlaybackSkipNotice> {
     final theme = Theme.of(context);
     final colour =
         theme.popupMenuTheme.textStyle?.color ?? theme.colorScheme.onSurface;
-    // スキップの知らせ（autoHide）は左下に小さく：文字11px・余白6×3
-    // （従来は本文小12px・余白8×6で左上に大きく出ていた）。
+    // スキップの知らせ（autoHide）は画面左下に小さく：文字11px・余白6×3
+    // （従来は本文小12px・余白8×6でプレビュー左上に大きく出ていた）。
     final card = Material(
       key: widget.noticeKey,
       color: theme.cardTheme.color ?? theme.colorScheme.surface,
@@ -15017,6 +15583,7 @@ class _EffectFilterSheet extends StatelessWidget {
 
   /// オーロラホログラム：param1=フィルター強度（0〜100）、param2=明度・
   /// param3=彩度（いずれも-100〜100）、param4=配色プリセットのインデックス。
+  /// 「自動立体」はhologramAutoRelief（既定オフ）。
   /// 配色パターンはプリセットのみ選択可能（ユーザー個別指定不可）。
   List<Widget> _auroraHologramParams(
     BuildContext context,
@@ -15076,6 +15643,15 @@ class _EffectFilterSheet extends StatelessWidget {
               ),
             )
             .toList(),
+      ),
+      SwitchListTile.adaptive(
+        key: const ValueKey('effect-hologram-auto-relief'),
+        dense: true,
+        contentPadding: EdgeInsets.zero,
+        title: Text(l10n.filterHologramAutoRelief),
+        subtitle: Text(l10n.filterHologramAutoReliefHint),
+        value: e.hologramAutoRelief,
+        onChanged: (v) => _update(context, e.copyWith(hologramAutoRelief: v)),
       ),
     ];
   }
@@ -16261,79 +16837,4 @@ class _TimestampTriangle extends CustomClipper<Path> {
 
   @override
   bool shouldReclip(_TimestampTriangle oldClipper) => false;
-}
-
-enum _PhoneTimelineSlot { preview, fixed, tracks }
-
-/// スマホのタイムライン：プレビュー・高さの決まった行（シークバーから
-/// フレーム一覧まで）・トラックの一覧を上から並べる。プレビューは
-/// 残りの高さから[previewBonus]を除いた4分の3に[previewBonus]を足した
-/// 高さまでで（トラックに残す高さは上部バーが2行だった頃と同じ）、使わな
-/// かった高さはすべてトラックへ渡す。
-class _PhoneTimelineLayout extends MultiChildLayoutDelegate {
-  _PhoneTimelineLayout({
-    required this.previewBonus,
-    this.userSized = false,
-    this.minTracksHeight = 0,
-    this.defaultPreviewCap,
-  });
-
-  /// 既定時（つまみで決めていないとき）のプレビュー帯の高さの上限
-  /// （絵の高さ＋つまみ）。nullなら上限なし。
-  final double? defaultPreviewCap;
-
-  final double previewBonus;
-
-  /// The preview height was set with its grip (or is being dragged): it may
-  /// take the room down to [minTracksHeight] of tracks, not only the default
-  /// three quarters (the default height already fills those, so a grip
-  /// limited to them could only make the preview smaller).
-  final bool userSized;
-
-  /// The tracks a preview set with its grip still leaves: one track row.
-  final double minTracksHeight;
-
-  @override
-  void performLayout(Size size) {
-    final width = size.width;
-    final fixed = layoutChild(
-      _PhoneTimelineSlot.fixed,
-      BoxConstraints.tightFor(width: width),
-    );
-    final free = math.max(0.0, size.height - fixed.height);
-    final defaultRoom = math.min(
-      free,
-      math.max(0.0, free - previewBonus) * 0.75 + previewBonus,
-    );
-    final previewRoom = userSized
-        ? math.max(defaultRoom, free - minTracksHeight)
-        : (defaultPreviewCap == null
-              ? defaultRoom
-              : math.min(defaultRoom, defaultPreviewCap!));
-    final preview = layoutChild(
-      _PhoneTimelineSlot.preview,
-      BoxConstraints(maxWidth: width, maxHeight: previewRoom),
-    );
-    final tracksHeight = math.max(0.0, free - preview.height);
-    layoutChild(
-      _PhoneTimelineSlot.tracks,
-      BoxConstraints.tight(Size(width, tracksHeight)),
-    );
-    positionChild(
-      _PhoneTimelineSlot.preview,
-      Offset((width - preview.width) / 2, 0),
-    );
-    positionChild(_PhoneTimelineSlot.fixed, Offset(0, preview.height));
-    positionChild(
-      _PhoneTimelineSlot.tracks,
-      Offset(0, preview.height + fixed.height),
-    );
-  }
-
-  @override
-  bool shouldRelayout(_PhoneTimelineLayout oldDelegate) =>
-      oldDelegate.previewBonus != previewBonus ||
-      oldDelegate.userSized != userSized ||
-      oldDelegate.minTracksHeight != minTracksHeight ||
-      oldDelegate.defaultPreviewCap != defaultPreviewCap;
 }

@@ -5526,6 +5526,85 @@ class ProjectService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// [type]の列[rowA]と[rowB]を入れ替える（1回のUndo）。列の中身
+  /// （素材・付けた名前・動画列の表示の仕方）が一緒に移る。重なり順の
+  /// キーは列の「位置」に付いたままにする：上の列ほど手前という見た目と
+  /// 重なりをそろえるためで、入れ替えた素材は移った先の列の重なり位置に
+  /// なる。保存形式は今までどおり（trackRowと行名の付け替えだけ）。
+  void swapTrackRows(
+    String projectId,
+    String sceneId,
+    TimelineRowKind type,
+    int rowA,
+    int rowB,
+  ) {
+    if (rowA == rowB || rowA < 0 || rowB < 0) return;
+    if (!_recordingTimelineEdits.contains(projectId) && _undoManager != null) {
+      editTimeline(
+        projectId,
+        "swapTrackRows",
+        () => swapTrackRows(projectId, sceneId, type, rowA, rowB),
+        changesTiles: false,
+      );
+      return;
+    }
+    final scenes = _scenes[projectId];
+    if (scenes == null) return;
+    final idx = scenes.indexWhere((s) => s.id == sceneId);
+    if (idx < 0) return;
+    int swapped(int row) => row == rowA ? rowB : (row == rowB ? rowA : row);
+
+    final names = List<String?>.of(rowNamesOf(projectId, sceneId, type));
+    while (names.length <= rowA || names.length <= rowB) {
+      names.add(null);
+    }
+    final nameA = names[rowA];
+    names[rowA] = names[rowB];
+    names[rowB] = nameA;
+    var scene = _applyRowNames(scenes[idx], type, names);
+
+    final layerType = type.layerType;
+    if (layerType == null) {
+      scene = scene.copyWith(
+        audioClips: [
+          for (final c in scene.audioClips)
+            c.trackRow == rowA || c.trackRow == rowB
+                ? c.copyWith(trackRow: swapped(c.trackRow))
+                : c,
+        ],
+      );
+    } else {
+      scene = scene.copyWith(
+        frames: [
+          for (final f in scene.frames)
+            f.copyWith(
+              layers: [
+                for (final l in f.layers)
+                  if (l.type == layerType &&
+                      (l.trackRow == rowA || l.trackRow == rowB))
+                    l.copyWith(trackRow: swapped(l.trackRow))
+                  else
+                    l,
+              ],
+            ),
+        ],
+      );
+    }
+    if (type == TimelineRowKind.video) {
+      final displays = [
+        for (var r = 0; r <= rowA || r <= rowB; r++) scene.videoRowDisplayOf(r),
+        ...scene.videoRowDisplays.skip((rowA > rowB ? rowA : rowB) + 1),
+      ];
+      final displayA = displays[rowA];
+      displays[rowA] = displays[rowB];
+      displays[rowB] = displayA;
+      scene = scene.copyWith(videoRowDisplays: displays);
+    }
+    scenes[idx] = scene;
+    _saveAsync(projectId);
+    notifyListeners();
+  }
+
   // ─── レイヤー結合 ─────────────────────────────────────────────────────
 
   /// 結合可能なレイヤー種別。共通レイヤー・フォルダ・

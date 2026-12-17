@@ -1198,192 +1198,227 @@ class _TimelineMaterialEditPanelState extends State<TimelineMaterialEditPanel> {
     final atFrame = materialKeyframeAt(layer, frame) != null;
     final animated = keyframes.length >= 2;
     final scheme = Theme.of(context).colorScheme;
-    Widget angle(
-      String label,
-      double value,
-      LayerKeyframe Function(LayerKeyframe k, double v) apply,
-    ) => LabeledSlider(
-      label: label,
-      value: value.clamp(-180, 180),
-      min: -180,
-      max: 180,
-      divisions: 360,
-      valueText: '${value.round()}°',
-      onChanged: (v) =>
-          _editTransform((k) => apply(k, v.roundToDouble()), preview: true),
-      onChangeEnd: _finishSliderDrag,
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _rowPicker(layer, home),
-        const SizedBox(height: 4),
-        Text(
-          l10n.timelineGizmoHint,
-          style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-        ),
-        const SizedBox(height: 6),
-        Wrap(
-          spacing: 6,
-          runSpacing: 4,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            OutlinedButton.icon(
-              icon: Icon(
-                atFrame && animated
-                    ? Icons.remove_circle_outline
-                    : Icons.add_circle_outline,
-                size: 18,
-              ),
-              label: Text(
-                atFrame && animated
-                    ? l10n.timelineKeyframeRemoveHere(frame + 1)
-                    : l10n.timelineKeyframeAddHere(frame + 1),
-              ),
-              onPressed: atFrame && !animated
-                  ? null
-                  : () => _update(
-                      (l) => l.copyWith(
-                        keyframes: atFrame
-                            ? removeMaterialKeyframe(l, frame)
-                            : addMaterialKeyframe(l, frame),
-                      ),
-                    ),
-            ),
-            if (animated)
-              OutlinedButton.icon(
-                key: const ValueKey('keyframeRetimeButton'),
-                icon: const Icon(Icons.speed, size: 18),
-                label: Text(l10n.keyframeRetimeTitle),
-                onPressed: () => _retimeKeyframes(layer, home),
-              ),
-            // Only the keys inside the clip: after a split or a trim the
-            // others still shape the motion, but their frames are outside it
-            // (pasted earlier in the scene, one read "F-4" and went to
-            // -0.4s).
-            if (animated)
-              for (final k in keyframes.where(
-                (k) =>
-                    k.frameIndex >= materialFirstFrame(layer) &&
-                    (layer.rangeEnd == null ||
-                        k.frameIndex <= layer.rangeEnd! - 1),
-              ))
-                ActionChip(
-                  avatar: Icon(
-                    Icons.diamond,
-                    size: 14,
-                    color: k.frameIndex == frame
-                        ? AccentTextTheme.of(context)
-                        : scheme.onSurfaceVariant,
-                  ),
-                  label: Text('F${k.frameIndex + 1}'),
-                  onPressed: () => widget.onSeek(k.frameIndex),
-                ),
-          ],
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Text(
-            animated
-                ? l10n.timelineKeyframeAnimHint(keyframes.length, frame + 1)
-                : l10n.timelineKeyframeWholeHint,
-            style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-          ),
-        ),
-        // The way from this keyframe to the next (a later one exists).
-        if (atFrame && keyframes.any((k) => k.frameIndex > frame))
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: KeyframeEasingChoices(
-              key: const ValueKey('materialKfEasing'),
-              easing: materialKeyframeAt(layer, frame)!.easing,
-              onChanged: (easing) => _update(
-                (l) => l.copyWith(
-                  keyframes: [
-                    for (final k in l.keyframes)
-                      k.frameIndex == frame ? k.copyWith(easing: easing) : k,
-                  ],
-                ),
-              ),
-            ),
-          ),
-        LabeledSlider(
-          label: l10n.timelineCameraMoveXLabel,
-          value: kf.x.clamp(-w, w),
-          min: -w,
-          max: w,
-          divisions: (w * 2).round(),
-          valueText: '${kf.x.round()}',
-          onChanged: (v) => _editTransform(
-            (k) => k.copyWith(x: v.roundToDouble()),
-            preview: true,
-          ),
+    // PC版だけスライダー群（移動・拡大縮小・回転・不透明度）の縦幅を
+    // 詰める。幅が足りれば項目名・スライダー・値を1行に、狭い詳細窓では
+    // 2行のまま±と余白を小さくする。スマホは今までどおり。
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final pc = isWideScreen(context);
+        final oneLine = pc && constraints.maxWidth >= 280;
+        Widget slider({
+          required String label,
+          required double value,
+          required double min,
+          required double max,
+          int? divisions,
+          double step = 1,
+          bool isInt = true,
+          String? valueText,
+          required ValueChanged<double> onChanged,
+        }) => LabeledSlider(
+          label: label,
+          value: value,
+          min: min,
+          max: max,
+          divisions: divisions,
+          step: step,
+          isInt: isInt,
+          valueText: valueText,
+          onChanged: onChanged,
           onChangeEnd: _finishSliderDrag,
-        ),
-        LabeledSlider(
-          label: l10n.timelineCameraMoveYLabel,
-          value: kf.y.clamp(-h, h),
-          min: -h,
-          max: h,
-          divisions: (h * 2).round(),
-          valueText: '${kf.y.round()}',
-          onChanged: (v) => _editTransform(
-            (k) => k.copyWith(y: v.roundToDouble()),
-            preview: true,
-          ),
-          onChangeEnd: _finishSliderDrag,
-        ),
-        LabeledSlider(
-          label: l10n.layerKeyframeScaleLabel,
-          value: kf.scale.clamp(0.05, 5.0),
-          min: 0.05,
-          max: 5.0,
-          step: 0.01,
-          isInt: false,
-          valueText: '×${kf.scale.toStringAsFixed(2)}',
-          onChanged: (v) => _editTransform(
-            (k) => k.copyWith(scale: (v * 100).roundToDouble() / 100),
-            preview: true,
-          ),
-          onChangeEnd: _finishSliderDrag,
-        ),
-        angle(
-          l10n.timelineTransformRotationX,
-          kf.rotationX,
-          (k, v) => k.copyWith(rotationX: v),
-        ),
-        angle(
-          l10n.timelineTransformRotationY,
-          kf.rotationY,
-          (k, v) => k.copyWith(rotationY: v),
-        ),
-        angle(
-          l10n.timelineTransformRotationZ,
-          kf.rotation,
-          (k, v) => k.copyWith(rotation: v),
-        ),
-        LabeledSlider(
-          label: l10n.layerPanelOpacityLabel,
-          value: layer.opacity.toDouble().clamp(0, 100),
-          min: 0,
-          max: 100,
-          divisions: 100,
-          valueText: '${layer.opacity}%',
+          compact: oneLine,
+          compactSliderWidth: null,
+          stepperExtent: pc ? 36 : 48,
+          padding: EdgeInsets.symmetric(vertical: pc ? 2 : 4),
+          labelStyle: pc ? const TextStyle(fontSize: 12, height: 1.1) : null,
+          valueStyle: pc ? const TextStyle(fontSize: 12, height: 1.1) : null,
+        );
+        Widget angle(
+          String label,
+          double value,
+          LayerKeyframe Function(LayerKeyframe k, double v) apply,
+        ) => slider(
+          label: label,
+          value: value.clamp(-180, 180),
+          min: -180,
+          max: 180,
+          divisions: 360,
+          valueText: '${value.round()}°',
           onChanged: (v) =>
-              _update((l) => l.copyWith(opacity: v.round()), preview: true),
-          onChangeEnd: _finishSliderDrag,
-        ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton.icon(
-            icon: const Icon(Icons.restart_alt, size: 18),
-            label: Text(l10n.timelineTransformReset),
-            onPressed: () => _editTransform(
-              (k) => LayerKeyframe(frameIndex: k.frameIndex, easing: k.easing),
+              _editTransform((k) => apply(k, v.roundToDouble()), preview: true),
+        );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _rowPicker(layer, home),
+            const SizedBox(height: 4),
+            Text(
+              l10n.timelineGizmoHint,
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
             ),
-          ),
-        ),
-      ],
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                OutlinedButton.icon(
+                  icon: Icon(
+                    atFrame && animated
+                        ? Icons.remove_circle_outline
+                        : Icons.add_circle_outline,
+                    size: 18,
+                  ),
+                  label: Text(
+                    atFrame && animated
+                        ? l10n.timelineKeyframeRemoveHere(frame + 1)
+                        : l10n.timelineKeyframeAddHere(frame + 1),
+                  ),
+                  onPressed: atFrame && !animated
+                      ? null
+                      : () => _update(
+                          (l) => l.copyWith(
+                            keyframes: atFrame
+                                ? removeMaterialKeyframe(l, frame)
+                                : addMaterialKeyframe(l, frame),
+                          ),
+                        ),
+                ),
+                if (animated)
+                  OutlinedButton.icon(
+                    key: const ValueKey('keyframeRetimeButton'),
+                    icon: const Icon(Icons.speed, size: 18),
+                    label: Text(l10n.keyframeRetimeTitle),
+                    onPressed: () => _retimeKeyframes(layer, home),
+                  ),
+                // Only the keys inside the clip: after a split or a trim the
+                // others still shape the motion, but their frames are outside it
+                // (pasted earlier in the scene, one read "F-4" and went to
+                // -0.4s).
+                if (animated)
+                  for (final k in keyframes.where(
+                    (k) =>
+                        k.frameIndex >= materialFirstFrame(layer) &&
+                        (layer.rangeEnd == null ||
+                            k.frameIndex <= layer.rangeEnd! - 1),
+                  ))
+                    ActionChip(
+                      avatar: Icon(
+                        Icons.diamond,
+                        size: 14,
+                        color: k.frameIndex == frame
+                            ? AccentTextTheme.of(context)
+                            : scheme.onSurfaceVariant,
+                      ),
+                      label: Text('F${k.frameIndex + 1}'),
+                      onPressed: () => widget.onSeek(k.frameIndex),
+                    ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Text(
+                animated
+                    ? l10n.timelineKeyframeAnimHint(keyframes.length, frame + 1)
+                    : l10n.timelineKeyframeWholeHint,
+                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+              ),
+            ),
+            // The way from this keyframe to the next (a later one exists).
+            if (atFrame && keyframes.any((k) => k.frameIndex > frame))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: KeyframeEasingChoices(
+                  key: const ValueKey('materialKfEasing'),
+                  easing: materialKeyframeAt(layer, frame)!.easing,
+                  onChanged: (easing) => _update(
+                    (l) => l.copyWith(
+                      keyframes: [
+                        for (final k in l.keyframes)
+                          k.frameIndex == frame
+                              ? k.copyWith(easing: easing)
+                              : k,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            slider(
+              label: l10n.timelineCameraMoveXLabel,
+              value: kf.x.clamp(-w, w),
+              min: -w,
+              max: w,
+              divisions: (w * 2).round(),
+              valueText: '${kf.x.round()}',
+              onChanged: (v) => _editTransform(
+                (k) => k.copyWith(x: v.roundToDouble()),
+                preview: true,
+              ),
+            ),
+            slider(
+              label: l10n.timelineCameraMoveYLabel,
+              value: kf.y.clamp(-h, h),
+              min: -h,
+              max: h,
+              divisions: (h * 2).round(),
+              valueText: '${kf.y.round()}',
+              onChanged: (v) => _editTransform(
+                (k) => k.copyWith(y: v.roundToDouble()),
+                preview: true,
+              ),
+            ),
+            slider(
+              label: l10n.layerKeyframeScaleLabel,
+              value: kf.scale.clamp(0.05, 5.0),
+              min: 0.05,
+              max: 5.0,
+              step: 0.01,
+              isInt: false,
+              valueText: '×${kf.scale.toStringAsFixed(2)}',
+              onChanged: (v) => _editTransform(
+                (k) => k.copyWith(scale: (v * 100).roundToDouble() / 100),
+                preview: true,
+              ),
+            ),
+            angle(
+              l10n.timelineTransformRotationX,
+              kf.rotationX,
+              (k, v) => k.copyWith(rotationX: v),
+            ),
+            angle(
+              l10n.timelineTransformRotationY,
+              kf.rotationY,
+              (k, v) => k.copyWith(rotationY: v),
+            ),
+            angle(
+              l10n.timelineTransformRotationZ,
+              kf.rotation,
+              (k, v) => k.copyWith(rotation: v),
+            ),
+            slider(
+              label: l10n.layerPanelOpacityLabel,
+              value: layer.opacity.toDouble().clamp(0, 100),
+              min: 0,
+              max: 100,
+              divisions: 100,
+              valueText: '${layer.opacity}%',
+              onChanged: (v) =>
+                  _update((l) => l.copyWith(opacity: v.round()), preview: true),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                icon: const Icon(Icons.restart_alt, size: 18),
+                label: Text(l10n.timelineTransformReset),
+                onPressed: () => _editTransform(
+                  (k) =>
+                      LayerKeyframe(frameIndex: k.frameIndex, easing: k.easing),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -1689,21 +1724,23 @@ class _TimelineMaterialEditPanelState extends State<TimelineMaterialEditPanel> {
               );
             },
           ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
+          // 配置・長さ調整・トリミング・範囲選択・マスク等のボタンは、
+          // 詳細ウィンドウの横幅に合わせて複数行に折り返す（横スクロール
+          // だと幅が狭いときに後ろのボタンが見えない）。
+          Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Row(
+            child: Wrap(
+              key: const ValueKey('materialSectionChips'),
+              spacing: 6,
+              runSpacing: 4,
               children: [
                 for (final s in sections)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 3),
-                    child: ChoiceChip(
-                      avatar: Icon(sectionIcon(s), size: 16),
-                      label: Text(sectionLabel(s)),
-                      selected: s == section,
-                      showCheckmark: false,
-                      onSelected: (_) => setState(() => _section = s),
-                    ),
+                  ChoiceChip(
+                    avatar: Icon(sectionIcon(s), size: 16),
+                    label: Text(sectionLabel(s)),
+                    selected: s == section,
+                    showCheckmark: false,
+                    onSelected: (_) => setState(() => _section = s),
                   ),
               ],
             ),

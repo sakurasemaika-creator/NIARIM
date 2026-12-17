@@ -24,6 +24,15 @@ abstract final class TrackLabelMetrics {
   static const double iconGap = 4;
   static const double chrome = horizontalPadding * 2 + iconSize + iconGap;
 
+  /// 素材の列だけに付く、名前の左のドラッグハンドルと右のペンの幅
+  /// （各16dp：印14dp＋間隔2dp）。名前の幅を削らないよう、欄そのものを
+  /// この分だけ広げる。欄の幅は全ての行でそろえる（素材の列だけ広げると
+  /// フレーム一覧と素材の格子がずれるため）。素材でない行はその分が
+  /// 名前の右の空きになる。
+  static const double handleWidth = 16;
+  static const double penWidth = 16;
+  static const double materialChromeExtra = handleWidth + penWidth;
+
   /// 文字を大きくする設定でも、タイムラインの行を押しつぶさない上限。
   /// これを超える名前は、入る行数で「…」にする。
   static const double maxWidth = 168;
@@ -95,6 +104,16 @@ class TrackLabel extends StatelessWidget {
   final String? iconTooltip;
   final Key? iconKey;
 
+  /// 素材の列の、名前の左隣のドラッグハンドル（列の上下入れ替え用）。
+  /// ジェスチャーは呼び出し側が持つので、ここでは置くだけ。
+  final Widget? dragHandle;
+
+  /// 素材の列の、名前の右隣のペン（押すと名称変更）。名前を押しても
+  /// 変えられることは今までどおりで、ペンはその手がかり。
+  final VoidCallback? onRenameTap;
+  final String? renameTooltip;
+  final Key? renameKey;
+
   const TrackLabel({
     super.key,
     required this.icon,
@@ -103,6 +122,10 @@ class TrackLabel extends StatelessWidget {
     this.onIconTap,
     this.iconTooltip,
     this.iconKey,
+    this.dragHandle,
+    this.onRenameTap,
+    this.renameTooltip,
+    this.renameKey,
   });
 
   @override
@@ -140,7 +163,16 @@ class TrackLabel extends StatelessWidget {
                 ),
               ),
             ),
-          Expanded(
+          if (dragHandle != null)
+            SizedBox(
+              width: TrackLabelMetrics.handleWidth,
+              height: double.infinity,
+              child: dragHandle,
+            ),
+          // ペンがある列では名前は中身の幅までで、ペンが名前のすぐ右に
+          // 付く（欄の右端に離れて置くと、どの名前のペンか分かりにくい）。
+          Flexible(
+            fit: onRenameTap == null ? FlexFit.tight : FlexFit.loose,
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final lineExtent =
@@ -161,6 +193,26 @@ class TrackLabel extends StatelessWidget {
               },
             ),
           ),
+          if (onRenameTap != null)
+            Tooltip(
+              message: renameTooltip ?? '',
+              child: InkWell(
+                key: renameKey,
+                onTap: onRenameTap,
+                child: SizedBox(
+                  width: TrackLabelMetrics.penWidth,
+                  height: double.infinity,
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: Icon(
+                      Icons.edit_outlined,
+                      size: TrackLabelMetrics.iconSize,
+                      color: color,
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );

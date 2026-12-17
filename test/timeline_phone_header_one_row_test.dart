@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -13,8 +12,6 @@ import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/router.dart';
 import 'package:niarim/screens/help/guide_hub_screen.dart';
 import 'package:niarim/services/project_service.dart';
-import 'package:niarim/services/settings_service.dart';
-import 'package:niarim/widgets/drag_handle_bar.dart';
 import 'package:niarim/widgets/help_button.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -89,10 +86,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     return (id: created.id, boundary: boundary);
   }
-
-  Finder slot(String name) => find.byWidgetPredicate(
-    (w) => w is LayoutId && w.id.toString() == '_PhoneTimelineSlot.$name',
-  );
 
   for (final language in names.keys) {
     for (final screen in [...portrait, landscape]) {
@@ -208,57 +201,28 @@ void main() {
           }
 
           // The preview starts right under the one-row bar (the two-row bar
-          // ended at 104px). In portrait the freed row goes to the preview,
-          // so the rows below stay where the two-row bar left them; in
-          // landscape the bar was already one row and nothing changes.
+          // ended at 104px). Only the header is fixed: everything below it
+          // (preview included) is in the one body scroll.
           final area = tester.getRect(
             find.byKey(const Key('timelinePreviewArea')),
           );
           expect(area.top, closeTo(56, 0.5), reason: cell);
-          if (screen.width > screen.height) {
-            // Landscape splits left/right instead of stacking slots; the
-            // preview still starts under the one-row bar and keeps a
-            // usable height.
-            expect(area.height, greaterThan(100), reason: cell);
-          } else {
-            final previewSlot = tester.getRect(slot('preview'));
-            final tracks = tester.getRect(slot('tracks'));
-            expect(previewSlot.top, closeTo(56, 0.5), reason: cell);
-            final outer = tracks.bottom - (rects['back']!.top - 4);
-            final free = previewSlot.height + tracks.height;
-            final fraction = tester
-                .element(bar)
-                .read<SettingsService>()
-                .timelinePreviewHeightFraction;
-            final grip = DragHandleBar.heightFor(DragHandleBar.resizeGap);
-            const freedRow = 48.0;
-            final oldPreview = math.min(
-              math.min(outer * fraction, outer) + grip,
-              math.max(0.0, free - freedRow) * 0.75,
-            );
-            if (screen.height > screen.width) {
-              expect(
-                previewSlot.height,
-                closeTo(oldPreview + freedRow, 0.5),
-                reason: '$cell preview did not get the freed row',
-              );
-              expect(
-                previewSlot.height - oldPreview,
-                greaterThan(47.5),
-                reason: cell,
-              );
-            } else {
-              final room = free * 0.75;
-              expect(
-                previewSlot.height,
-                closeTo(
-                  math.min(math.min(outer * fraction, outer) + grip, room),
-                  0.5,
-                ),
-                reason: '$cell landscape preview must keep its old height',
-              );
-            }
-          }
+          expect(area.height, greaterThan(100), reason: cell);
+          final bodyScroll = find.byKey(const Key('timelineBodyScroll'));
+          expect(bodyScroll, findsOneWidget, reason: cell);
+          expect(
+            find.descendant(
+              of: bodyScroll,
+              matching: find.byKey(const Key('timelinePreviewArea')),
+            ),
+            findsOneWidget,
+            reason: cell,
+          );
+          expect(
+            find.descendant(of: bodyScroll, matching: bar),
+            findsNothing,
+            reason: '$cell header must stay fixed outside the scroll',
+          );
 
           if (captureDir != null) {
             final boundary = tester.renderObject<RenderRepaintBoundary>(

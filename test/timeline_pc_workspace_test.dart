@@ -286,24 +286,33 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('PC: plain wheel scrolls the track rows vertically', (
+  testWidgets('PC: plain wheel scrolls everything below the header', (
     tester,
   ) async {
     await openTimeline(tester, size: const Size(1280, 800));
-    final trackScrollbar = tester.widget<Scrollbar>(
+    // Only the header is fixed: the body scroll (panes, tracks and the
+    // status bar) carries the visible, draggable scrollbar.
+    final bodyScrollbar = tester.widget<Scrollbar>(
       find.ancestor(
-        of: find.byKey(const ValueKey('timelineTrackRowsViewport')),
+        of: find.byKey(const ValueKey('timelineBodyScroll')),
         matching: find.byType(Scrollbar),
       ),
     );
-    expect(trackScrollbar.thumbVisibility, isTrue);
-    expect(trackScrollbar.interactive, isTrue);
+    expect(bodyScrollbar.thumbVisibility, isTrue);
+    expect(bodyScrollbar.interactive, isTrue);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('timelineBodyScroll')),
+        matching: find.byKey(const ValueKey('pcTopBar')),
+      ),
+      findsNothing,
+    );
     final tracks = find.byKey(const ValueKey('pcTimelineTracks'));
     final service = tester.element(tracks).read<ProjectService>();
     final projectId = service.projects.single.id;
     final sceneId = service.scenesOf(projectId).single.id;
-    // Several shared layers plus the camera and end-card rows give the
-    // compacted PC track viewport real vertical overflow to scroll.
+    // Several shared layers plus the camera and end-card rows make the
+    // tracks taller than their share of the window.
     for (var i = 0; i < 4; i++) {
       service.addLayer(
         projectId: projectId,
@@ -321,7 +330,7 @@ void main() {
     await settle(tester, 3);
 
     // Make the upper preview panes tall, leaving the tracks at their minimum
-    // height. The ruler stays visible while the list of tracks can scroll.
+    // share; the overflow is reached by scrolling the whole body.
     await tester.drag(
       find.byKey(const ValueKey('pcTimelineRowSplitter')),
       const Offset(0, 600),
@@ -330,18 +339,27 @@ void main() {
 
     final scrollController = tester
         .widget<SingleChildScrollView>(
-          find.byKey(const ValueKey('timelineTrackRowsViewport')),
+          find.byKey(const ValueKey('timelineBodyScroll')),
         )
         .controller!;
     expect(scrollController.position.maxScrollExtent, greaterThan(0));
     final beforeOffset = scrollController.offset;
     final frame = find.byKey(const ValueKey('timelineFrameCell0'));
+    final frameTop = tester.getRect(frame).top;
+    final topBarTop = tester
+        .getRect(find.byKey(const ValueKey('pcTopBar')))
+        .top;
     final pointer = TestPointer(33, PointerDeviceKind.mouse);
     await tester.sendEventToBinding(pointer.hover(tester.getCenter(frame)));
     await tester.sendEventToBinding(pointer.scroll(const Offset(0, 80)));
     await settle(tester, 2);
 
     expect(scrollController.offset, greaterThan(beforeOffset));
+    expect(tester.getRect(frame).top, lessThan(frameTop));
+    expect(
+      tester.getRect(find.byKey(const ValueKey('pcTopBar'))).top,
+      closeTo(topBarTop, 0.5),
+    );
     expect(statusFrame(tester), contains('1/8'));
     expect(tester.takeException(), isNull);
   });

@@ -6318,7 +6318,8 @@ Widget _receivedShareProjectTile(
       color: theme.colorScheme.surfaceContainerLow,
       child: ListTile(
         minTileHeight: collectionDetailRowMinHeight(size, thumb, 56),
-        leading: SizedBox.square(dimension: thumb, child: cover()),
+        minVerticalPadding: collectionDetailRowMinVerticalPadding(size),
+        leading: CollectionDetailThumb(extent: thumb, child: cover()),
         title: KoreanWordsText(
           project.name,
           copyMarks: copyMarkParts(project.name),
@@ -6872,6 +6873,11 @@ class _OutgoingSharesList extends StatelessWidget {
           ),
         );
       }
+      // 作成した共有ファイルの行も、詳細の大・中・小で印と行の高さを
+      // 連動させる（以前は印の大きさだけ決まっていて、行の高さの下限が
+      // 無く、印はListTileの高さ制限で潰れていた）。
+      final size = CollectionDetailSizeScope.sizeOf(context);
+      final thumb = collectionDetailThumbExtent(context, 36);
       return HomeCollectionSelectionSurface(
         selectionId: selectionId,
         grid: false,
@@ -6879,9 +6885,11 @@ class _OutgoingSharesList extends StatelessWidget {
           margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           color: scheme.surfaceContainerLow,
           child: ListTile(
-            leading: Icon(
-              Icons.insert_drive_file_outlined,
-              size: collectionDetailThumbExtent(context, 36),
+            minTileHeight: collectionDetailRowMinHeight(size, thumb, 36),
+            minVerticalPadding: collectionDetailRowMinVerticalPadding(size),
+            leading: CollectionDetailThumb(
+              extent: thumb,
+              child: Icon(Icons.insert_drive_file_outlined, size: thumb),
             ),
             title: KoreanWordsText(
               entry.name,
@@ -7516,14 +7524,16 @@ class _FolderableList<T> extends StatelessWidget {
               margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               color: Theme.of(context).colorScheme.surfaceContainerLow,
               child: ListTile(
-                minVerticalPadding: 8,
+                minVerticalPadding: collectionDetailRowMinVerticalPadding(
+                  CollectionDetailSizeScope.sizeOf(context),
+                ),
                 minTileHeight: collectionDetailRowMinHeight(
                   CollectionDetailSizeScope.sizeOf(context),
                   collectionDetailThumbExtent(context, 56),
                   56,
                 ),
-                leading: SizedBox.square(
-                  dimension: collectionDetailThumbExtent(context, 56),
+                leading: CollectionDetailThumb(
+                  extent: collectionDetailThumbExtent(context, 56),
                   child: FolderThumbnail(
                     folder: folder,
                     choices: _folderCoverChoices(folder.id),

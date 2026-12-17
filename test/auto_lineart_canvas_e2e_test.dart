@@ -8,7 +8,6 @@ import 'package:niarim/engine/undo_manager.dart';
 import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/models/layer.dart';
 import 'package:niarim/screens/canvas/canvas_screen.dart';
-import 'package:niarim/screens/canvas/widgets/auto_lineart_control_overlay.dart';
 import 'package:niarim/screens/canvas/widgets/filter_panel.dart';
 import 'package:niarim/services/filter_service.dart';
 import 'package:niarim/services/project_service.dart';
@@ -157,7 +156,24 @@ void main() {
       expect(find.byType(FilterPanel), findsOneWidget);
       await pickFilterCard(tester, 'Filter0023');
       await pumpRealAsync(tester, const Duration(milliseconds: 900));
-      expect(find.byType(AutoLineartControlOverlay), findsOneWidget);
+      // The control points are on the canvas now; the panel keeps only
+      // its controls (add/delete point modes included), with no small
+      // preview of its own.
+      expect(
+        find.byKey(const ValueKey('auto-lineart-add-point-button')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('auto-lineart-delete-point-button')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(FilterPanel),
+          matching: find.byType(RawImage),
+        ),
+        findsNothing,
+      );
 
       final apply = find.descendant(
         of: find.byType(FilterPanel),

@@ -353,14 +353,9 @@ void main() {
   });
 
   test('全プリセットで黒と白が帯の両端へ100%マッピングされる', () {
-    // The film, the dark body and the foil are shaded as the drawing is
-    // (black is a deep shade of their colours, not the palette's end).
-    for (final preset in AuroraHologramPreset.values.where(
-      (p) =>
-          p != AuroraHologramPreset.auroraPastel &&
-          p != AuroraHologramPreset.darkRainbow &&
-          p != AuroraHologramPreset.silverHologram,
-    )) {
+    // 自動立体オフ（既定）は輝度だけのグラデーションマップなので、
+    // 全プリセットで黒・白が帯の両端へそのまま対応する。
+    for (final preset in AuroraHologramPreset.values) {
       final stops = auroraHologramStops(preset);
       final data = Uint8List.fromList([0, 0, 0, 255, 255, 255, 255, 255]);
       final result = engine.applyAuroraHologram(

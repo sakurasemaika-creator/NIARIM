@@ -3,6 +3,11 @@
 // 検索欄の高さが40pxで、タップ領域の決まり（44px以上）を割っていた
 // （fr/es・1024/1440px・文字2倍で実測）。48pxになり、下端を押しても
 // フォーカスが入ることを確かめる。
+//
+// 2026-12-17のPC密度圧縮（所有者「まだまだ無駄な余白が多いので
+// 全体的に直して」、クリスタ級）で、PCの検索欄はAppBar（34px）に
+// 収まる32pxになった。マウス／スタイラス前提のPCでは44pxの
+// スマホ基準を適用せず、下端を押してフォーカスが入ることだけ守る。
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/config/font_fallback.dart';
@@ -26,7 +31,7 @@ void main() {
     ('fr', const Size(1023, 768), 1),
   ]) {
     testWidgets(
-      'PC settings search keeps 44px tap target $locale ${size.width} x$scale',
+      'PC settings search is 32px and tappable $locale ${size.width} x$scale',
       (tester) async {
         SharedPreferences.setMockInitialValues({});
         final settings = SettingsService();
@@ -67,7 +72,7 @@ void main() {
         if (size.width >= 1024) {
           expect(search, findsOneWidget);
           final rect = tester.getRect(search);
-          expect(rect.height, greaterThanOrEqualTo(44));
+          expect(rect.height, 32);
           // 下端2pxの所を押してもフォーカスが入る（帯が死んでいない）。
           await tester.tapAt(Offset(rect.center.dx, rect.bottom - 2));
           await tester.pump(const Duration(milliseconds: 200));

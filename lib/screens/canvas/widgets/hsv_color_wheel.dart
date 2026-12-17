@@ -33,7 +33,7 @@ class HsvColorWheel extends StatelessWidget {
   final ValueChanged<bool>? onSliderModeChanged;
 
   /// PCドック用に四隅のボタン（スポイト・透明色）を小さくする
-  /// （スポイト40px→28px、透明色26px→22px。スマホは従来のまま）。
+  /// （スポイト40px→24px、透明色26px→20px。スマホは従来のまま）。
   final bool compact;
 
   const HsvColorWheel({
@@ -60,9 +60,9 @@ class HsvColorWheel extends StatelessWidget {
   static const double _transparentLeft = 2;
   static const double _transparentBottomGap = 31;
   static const double _transparentSize = 26;
-  static const double _compactTransparentSize = 22;
+  static const double _compactTransparentSize = 20;
 
-  double get _cornerExtent => compact ? 28 : 40;
+  double get _cornerExtent => compact ? 24 : 40;
   double get _transparentExtent =>
       compact ? _compactTransparentSize : _transparentSize;
 

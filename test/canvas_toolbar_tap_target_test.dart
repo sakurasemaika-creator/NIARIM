@@ -32,12 +32,18 @@ void main() {
       final tones = ToneService();
       addTearDown(tones.dispose);
 
-      // The phone keeps 44px touch targets. The PC rail uses a compact
-      // 32–40px cursor/stylus target so more tools remain visible at once.
+      // The phone keeps 44px touch targets. The PC rail is 32px wide
+      // with a 24–26px pitch (38px/26–30px before) so more tools
+      // remain visible at once; the glyphs shrink to 15px at the
+      // default size level while the hit area stays 32×24px or more.
+      expect(ToolbarWidget.verticalRailWidth, 32);
+      expect(ToolbarWidget.verticalItemExtentMax, 26);
+      expect(ToolbarWidget.verticalItemExtentMin, 24);
+      expect(ToolbarWidget.verticalIconFactor, 0.75);
       for (final (vertical, barHeight, minWidth, minHeight) in [
         (false, 120.0, 44.0, 44.0),
-        (true, 900.0, 52.0, 40.0),
-        (true, 420.0, 52.0, 32.0),
+        (true, 900.0, 32.0, 26.0),
+        (true, 380.0, 32.0, 24.0),
       ]) {
         for (var level = 1; level <= 5; level++) {
           await settings.setToolbarSizeLevel(level);

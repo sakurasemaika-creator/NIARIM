@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 
 import 'filter_immersive_policy.dart';
@@ -65,6 +66,7 @@ import '../../models/layer.dart' as model;
 import '../../models/onion_skin_settings.dart';
 import '../../models/project.dart';
 import '../../models/text_object.dart' as model;
+import 'widgets/auto_lineart_canvas_editor.dart';
 import 'widgets/canvas_area.dart';
 import 'widgets/canvas_icon_button.dart';
 import 'widgets/toolbar_widget.dart';
@@ -263,6 +265,10 @@ class _CanvasScreenState extends State<CanvasScreen> {
   // The filter being adjusted, as the current layer would look with it
   // (shown on the canvas in the layer's place).
   ui.Image? _filterCanvasPreview;
+  // Auto line art's control points, published by the filter panel while
+  // that filter is adjusted, for the canvas to draw and edit over its
+  // preview. The panel owns the graph; this only carries it across.
+  final _autoLineartEditor = ValueNotifier<AutoLineartCanvasEditor?>(null);
   // Non-destructive color adjustment preview is drawn on the actual canvas.
   ui.Image? _colorAdjustCanvasPreview;
   int _canvasContentRevision = 0;
@@ -1869,6 +1875,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
         _openedAtHeldCell = (sceneId: sceneId, frame: _currentFrame);
       }
     }
+    _autoLineartEditor.addListener(_onAutoLineartEditorChanged);
     // 描画に作業領域を広く使えるよう、既定でAndroid標準の
     // ナビゲーションバーを最小化する。
     ImmersiveMode.enterWorkspace();
@@ -2065,8 +2072,27 @@ class _CanvasScreenState extends State<CanvasScreen> {
     );
   }
 
+  /// The filter panel published (or cleared) auto line art's control
+  /// points: redraw the canvas with them over its preview. Publishing
+  /// happens after a frame, clearing can happen while the panel is
+  /// being unmounted during a build — then the redraw waits a frame
+  /// (the points are already gated on the panel being open).
+  void _onAutoLineartEditorChanged() {
+    if (!mounted) return;
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+    } else {
+      setState(() {});
+    }
+  }
+
   @override
   void dispose() {
+    _autoLineartEditor.removeListener(_onAutoLineartEditorChanged);
+    _autoLineartEditor.dispose();
     _imagePlacement?.dispose();
     _imagePlacement = null;
     _screenFocus.dispose();
@@ -2348,6 +2374,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
             _textColorEyedropperTarget != null ||
             _brushOutlineEyedropperActive,
         filterGizmo: _filterCanvasGizmo(project),
+        autoLineartEditor: _showFilterPanel ? _autoLineartEditor.value : null,
         currentLayerPreview: _showColorAdjustPanel
             ? _colorAdjustCanvasPreview
             : _filterCanvasPreviewShown(),
@@ -4204,6 +4231,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
       // both phone and desktop layouts.
       preserveCurrentFilterOnMount: bottomBar,
       onCanvasPreviewChanged: _setFilterCanvasPreview,
+      autoLineartEditor: _autoLineartEditor,
       selectionMask: _canvasSelectionMask,
       onInvertSelection: () => setState(() => _invertSelectionToken++),
       lensMask: _filterLensMask,
@@ -4212,6 +4240,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
   }
 
   void _closeFilterFocusMenu() {
+    _autoLineartEditor.value = null;
     setState(() {
       _filterLensMask.reset();
       _filterCanvasPreview?.dispose();

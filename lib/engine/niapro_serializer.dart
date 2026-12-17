@@ -2049,6 +2049,7 @@ class NiaproSerializer {
             'pixelExplicitColors': e.pixelExplicitColors,
             'pixelDither': e.pixelDither,
             'fadeIn': e.fadeIn,
+            'hologramAutoRelief': e.hologramAutoRelief,
             if (e.type == EffectFilterType.customScatter)
               'scatter': e.scatter.toJson(),
             if (e.keyframes.isNotEmpty)
@@ -2345,6 +2346,7 @@ class NiaproSerializer {
           },
           pixelDither: m['pixelDither'] as bool? ?? true,
           fadeIn: m['fadeIn'] == true,
+          hologramAutoRelief: m['hologramAutoRelief'] == true,
           // Projects saved before the star colour rode in the scatter
           // settings keep it in fadeColor alone; adopt it so the colour
           // row and presets show the colour actually drawn.

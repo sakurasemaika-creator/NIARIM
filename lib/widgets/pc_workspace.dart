@@ -117,10 +117,10 @@ class PcCommandBar extends StatelessWidget {
             final wrapBelow = wrapBelowWidth;
             if (wrapBelow != null && constraints.maxWidth < wrapBelow) {
               return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
                 child: Wrap(
-                  spacing: 2,
-                  runSpacing: 2,
+                  spacing: 1,
+                  runSpacing: 1,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [...leading, ...trailing],
                 ),
@@ -133,12 +133,12 @@ class PcCommandBar extends StatelessWidget {
                   Expanded(
                     child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
                       child: Row(children: leading),
                     ),
                   ),
                   ...trailing,
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 2),
                 ],
               ),
             );
@@ -279,8 +279,8 @@ class PcCommandDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: 1,
-    height: 16,
-    margin: const EdgeInsets.symmetric(horizontal: 4),
+    height: 14,
+    margin: const EdgeInsets.symmetric(horizontal: 2),
     color: PcWorkspaceColors.of(context).divider,
   );
 }
@@ -301,14 +301,14 @@ class PcStatusBar extends StatelessWidget {
     Widget separator() => Container(
       width: 1,
       height: 10,
-      margin: const EdgeInsets.symmetric(horizontal: 6),
+      margin: const EdgeInsets.symmetric(horizontal: 4),
       color: colors.divider,
     );
     return Material(
       color: colors.chrome,
       child: Container(
         height: height,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
         decoration: BoxDecoration(
           border: Border(top: BorderSide(color: colors.divider)),
         ),
@@ -347,9 +347,8 @@ class PcStatusItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = PcWorkspaceColors.of(context);
-    final style = Theme.of(
-      context,
-    ).textTheme.bodySmall?.copyWith(fontSize: 11, color: colors.onChrome);
+    final style = Theme.of(context).textTheme.bodySmall
+        ?.copyWith(fontSize: 11, color: colors.onChrome);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -760,7 +759,7 @@ class _PcDockColumnState extends State<PcDockColumn> {
                   orElse: () => pane.tabs.first,
                 );
                 return SizedBox(
-                  height: 36,
+                  height: 30,
                   child: Center(
                     child: IconButton(
                       key: ValueKey('pcPaneExpand.${pane.id}'),
@@ -768,8 +767,8 @@ class _PcDockColumnState extends State<PcDockColumn> {
                       iconSize: PcDensity.iconSizeLarge,
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints.tightFor(
-                        width: 32,
-                        height: 32,
+                        width: 28,
+                        height: 28,
                       ),
                       style: IconButton.styleFrom(
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -1014,7 +1013,7 @@ class _PcTabLabel extends StatelessWidget {
         onTap: onTap,
         child: Container(
           height: PcDockColumn.headerHeight,
-          padding: const EdgeInsets.symmetric(horizontal: 7),
+          padding: const EdgeInsets.symmetric(horizontal: 5),
           decoration: BoxDecoration(
             color: active ? colors.pane : null,
             border: Border(

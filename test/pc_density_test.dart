@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:niarim/widgets/checked_menu_item.dart';
+import 'package:niarim/widgets/grouped_sheet.dart';
 import 'package:niarim/widgets/pc_density.dart';
 import 'package:niarim/widgets/pc_layout.dart';
 import 'package:niarim/widgets/pc_workspace.dart';
@@ -9,15 +11,18 @@ import 'package:niarim/widgets/rotation_reset_icon.dart';
 /// PCへ持ち込まず、CLIP STUDIO PAINT級に詰める。数値の前提を固定する。
 void main() {
   test('PC密度トークンはスマホ基準より小さい', () {
-    expect(PcDensity.controlExtent, 26);
+    expect(PcDensity.controlExtent, 24);
     expect(PcDensity.fontBody, 12);
     expect(PcDensity.fontSmall, 11);
     expect(PcDensity.iconSize, 16);
-    expect(PcCommandBar.height, 30);
-    expect(PcDockColumn.headerHeight, 24);
-    expect(PcDockColumn.splitterHeight, 6);
-    expect(PcDockColumn.foldedWidth, 40);
-    expect(PcStatusBar.height, 20);
+    expect(PcCommandBar.height, 28);
+    expect(PcDockColumn.headerHeight, 22);
+    expect(PcDockColumn.splitterHeight, 5);
+    expect(PcDockColumn.foldedWidth, 34);
+    expect(PcStatusBar.height, 18);
+    expect(PcDensity.appBarHeight, 34);
+    expect(PcDensity.listTileHeight, 28);
+    expect(PcDensity.buttonHeight, 28);
   });
 
   testWidgets('PcDensityScopeは文字・ボタン・行をPC基準にする', (tester) async {
@@ -48,17 +53,17 @@ void main() {
     expect(Theme.of(context).iconTheme.size, 16);
     expect(
       tester.getSize(find.byType(FilledButton)).height,
-      lessThanOrEqualTo(36),
+      lessThanOrEqualTo(28),
     );
-    expect(tester.getSize(find.byType(ListTile)).height, lessThan(48));
+    expect(tester.getSize(find.byType(ListTile)).height, lessThanOrEqualTo(28));
     expect(
       tester.getSize(find.byType(IconButton)).height,
-      lessThanOrEqualTo(30),
+      lessThanOrEqualTo(24),
     );
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('PCレールの幅は76px', (tester) async {
+  testWidgets('PCレールの幅は64px', (tester) async {
     late double width;
     await tester.pumpWidget(
       MaterialApp(
@@ -70,7 +75,7 @@ void main() {
         ),
       ),
     );
-    expect(width, 76);
+    expect(width, 64);
   });
 
   // 素のテーマ（popupMenuTheme.labelTextStyleがnull）でも、PC密度
@@ -95,6 +100,67 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('項目'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  // 設定系の共有行（SheetRow）は明示の行高を持つのでテーマだけでは
+  // 詰まらなかった。PC幅では34px、スマホ幅では従来の56pxのまま。
+  testWidgets('SheetRowはPC幅で34px・スマホ幅で56px', (tester) async {
+    Future<double> rowHeight(double width) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 800);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: GroupedSheet(
+              children: [
+                SheetRow(
+                  key: const Key('sheetRow'),
+                  icon: Icons.settings,
+                  title: '項目',
+                  onTap: () {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      return tester.getSize(find.byKey(const Key('sheetRow'))).height;
+    }
+
+    expect(await rowHeight(1280), 34);
+    expect(await rowHeight(360), 56);
+    expect(tester.takeException(), isNull);
+  });
+
+  // ポップアップメニューの項目は既定48pxでテーマでは変えられない。
+  // 共通部品はPCで30px、スマホで48pxのまま。
+  testWidgets('checkedMenuItemの高さはPCで30px・スマホで48px', (tester) async {
+    Future<double> itemHeight(double width) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 800);
+      addTearDown(tester.view.reset);
+      late double height;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) {
+              height = checkedMenuItem<String>(
+                context,
+                value: 'a',
+                checked: true,
+                label: '項目',
+              ).height;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      return height;
+    }
+
+    expect(await itemHeight(1280), 30);
+    expect(await itemHeight(360), 48);
   });
 
   testWidgets('回転リセットの印は指定サイズで描ける', (tester) async {

@@ -253,8 +253,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: l10n.settingsPerformanceTitle,
         group: _SettingsGroup.general,
         subtitle: l10n.settingsPerformanceSubtitle,
-        keywords:
-            '品質 タイルキャッシュ 低品質 中品質 高品質 カスタム オニオンスキン 傾き検知 undo ゴミ箱 削除 performance quality cache',
+        keywords: '品質 タイルキャッシュ 低品質 中品質 高品質 カスタム オニオンスキン 傾き検知 undo ゴミ箱 削除 performance quality cache',
         onTap: () => context.push('/settings/performance'),
         detail: () => const PerformanceSettingsScreen(),
       ),
@@ -281,8 +280,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: l10n.settingsPenTitle,
         group: _SettingsGroup.drawing,
         subtitle: l10n.settingsPenSubtitle,
-        keywords:
-            '筆圧 傾き ペンボタン 筆圧カーブ 手ぶれ補正 手振れ 補正 スムージング pen pressure tilt stabilization smoothing',
+        keywords: '筆圧 傾き ペンボタン 筆圧カーブ 手ぶれ補正 手振れ 補正 スムージング pen pressure tilt stabilization smoothing',
         onTap: () => context.push('/settings/pen'),
         detail: () => const PenSettingsScreen(),
       ),
@@ -371,8 +369,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: l10n.storageScreenTitle,
         group: _SettingsGroup.data,
         subtitle: l10n.settingsStorageSubtitle,
-        keywords:
-            '容量 空き容量 ストレージ 整理 ゴミ箱を空にする 全データを削除 初期化 リセット storage space erase reset',
+        keywords: '容量 空き容量 ストレージ 整理 ゴミ箱を空にする 全データを削除 初期化 リセット storage space erase reset',
         onTap: () => context.push('/storage'),
         detail: () => const StorageScreen(),
       ),
@@ -497,30 +494,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(16),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (selectedIcon != null)
                       Icon(
                         selectedIcon,
-                        size: 40,
+                        size: 32,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 8),
                     Text(
                       selectedTitle,
                       textAlign: TextAlign.center,
                       style: localizedHeadingStyle(
                         context,
                         const TextStyle(
-                          fontSize: 18,
+                          fontSize: 15,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                     ),
                     if (selectedSubtitle != null) ...[
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6),
                       Text(
                         selectedSubtitle,
                         textAlign: TextAlign.center,
@@ -529,7 +526,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ),
                     ],
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 10),
                     FilledButton(
                       key: const Key('settingsDetailOpenButton'),
                       onPressed: selectedAction,
@@ -550,13 +547,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           )
         : ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            // PCでは一覧のまわりと、まとまりどうしの空きを詰める。
+            padding: pc
+                ? const EdgeInsets.fromLTRB(10, 10, 10, 12)
+                : const EdgeInsets.fromLTRB(16, 16, 16, 24),
             children: [
               for (final (i, group) in [
                 for (final g in _SettingsGroup.values)
                   if (filtered.any((e) => e.group == g)) g,
               ].indexed) ...[
-                if (i > 0) const SizedBox(height: 24),
+                if (i > 0) SizedBox(height: pc ? 14 : 24),
                 GroupedSheet(
                   title: group.title(l10n),
                   children: [
@@ -588,7 +588,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ],
               if (_query.isEmpty) ...[
-                const SizedBox(height: 24),
+                SizedBox(height: pc ? 14 : 24),
                 GroupedSheet(
                   children: [
                     for (final e in legalEntries)
@@ -617,7 +617,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ],
               if (filteredLegal.isNotEmpty) ...[
-                const SizedBox(height: 24),
+                SizedBox(height: pc ? 14 : 24),
                 GroupedSheet(
                   children: [
                     for (final e in filteredLegal)
@@ -657,30 +657,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ? Row(
                   children: [
                     FitOrHideTitle(l10n.settingsScreenTitle),
-                    const SizedBox(width: 24),
-                    // 検索欄はPCでは常設。高さはタップ領域の決まり
-                    // （44px以上）に合わせて48px（40pxでは上下の
-                    // 帯が押せず、ほかの検索欄と高さもそろわなかった）。
+                    const SizedBox(width: 12),
+                    // 検索欄はPCでは常設。PC密度のAppBar（34px）に
+                    // 収まる32px（以前は48pxで、ツールバーの高さに
+                    // 切り取られていた）。
                     Flexible(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 420),
                         child: SizedBox(
-                          height: 48,
+                          height: 32,
                           child: TextField(
                             key: const Key('settingsSearchInput'),
                             controller: _searchController,
                             textAlignVertical: TextAlignVertical.center,
                             decoration: InputDecoration(
                               hintText: l10n.settingsSearchHint,
-                              prefixIcon: const Icon(Icons.search, size: 20),
+                              prefixIcon: const Icon(Icons.search, size: 16),
                               isDense: true,
                               border: const OutlineInputBorder(
                                 borderRadius: BorderRadius.all(
-                                  Radius.circular(24),
+                                  Radius.circular(16),
                                 ),
                               ),
                               contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 12,
+                                horizontal: 8,
                               ),
                             ),
                           ),
@@ -716,7 +716,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ? Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SizedBox(width: 400, child: settingsList),
+                  SizedBox(width: 360, child: settingsList),
                   const VerticalDivider(width: 1),
                   Expanded(child: detailPane),
                 ],

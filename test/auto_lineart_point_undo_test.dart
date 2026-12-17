@@ -7,7 +7,7 @@ import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/engine/auto_lineart_engine.dart';
 import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/models/layer.dart' as model;
-import 'package:niarim/screens/canvas/widgets/auto_lineart_control_overlay.dart';
+import 'package:niarim/screens/canvas/widgets/auto_lineart_canvas_editor.dart';
 import 'package:niarim/screens/canvas/widgets/filter_panel.dart';
 import 'package:niarim/services/filter_service.dart';
 import 'package:niarim/services/project_service.dart';
@@ -94,6 +94,8 @@ void main() {
           projects.tileKeyFor(project.id, sceneId, 0, layerId),
           rough,
         );
+    final editor = ValueNotifier<AutoLineartCanvasEditor?>(null);
+    addTearDown(editor.dispose);
     await tester.pumpWidget(
       app(
         FilterPanel(
@@ -101,6 +103,7 @@ void main() {
           sceneId: sceneId,
           layerId: layerId,
           frameIndex: 0,
+          autoLineartEditor: editor,
           onClose: () {},
         ),
       ),
@@ -110,37 +113,27 @@ void main() {
     final service = tester
         .element(find.byType(FilterPanel))
         .read<FilterService>();
-    final overlay = find.byType(AutoLineartControlOverlay);
-    expect(overlay, findsOneWidget);
-    AutoLineartGraph graph() =>
-        tester.widget<AutoLineartControlOverlay>(overlay).graph;
+    expect(editor.value, isNotNull);
+    AutoLineartGraph graph() => editor.value!.graph;
     final original = graph();
     expect(original.paths, isNotEmpty);
     expect(service.canUndoFilterEdit, isFalse);
-
-    /// Where graph point [p] is on the screen.
-    Offset onScreen(AutoLineartPoint p) {
-      final rect = tester.getRect(overlay);
-      final g = graph();
-      final scale = (rect.width / g.width) < (rect.height / g.height)
-          ? rect.width / g.width
-          : rect.height / g.height;
-      final left = rect.left + (rect.width - g.width * scale) / 2;
-      final top = rect.top + (rect.height - g.height * scale) / 2;
-      return Offset(left + p.x * scale, top + p.y * scale);
-    }
 
     final path = original.paths.first;
     final pointIndex = path.points.length ~/ 2;
     final point = path.points[pointIndex];
 
-    // ── Move a point: one drag, one step ──
-    final gesture = await tester.startGesture(onScreen(point));
-    for (var i = 0; i < 6; i++) {
-      await gesture.moveBy(const Offset(0, -4));
+    // ── Move a point on the canvas: one drag, one step ──
+    editor.value!.onEditStart(1);
+    for (var i = 1; i <= 6; i++) {
+      editor.value!.onPointMoved(
+        0,
+        pointIndex,
+        AutoLineartPoint(point.x, point.y - 2.0 * i),
+      );
       await tester.pump();
     }
-    await gesture.up();
+    editor.value!.onEditEnd(1);
     await pumpRealAsync(tester, const Duration(milliseconds: 200));
     final moved = graph();
     expect(
@@ -185,25 +178,30 @@ void main() {
     await tester.tap(
       find.byKey(const ValueKey('auto-lineart-delete-point-button')),
     );
-    await tester.pump();
-    await tester.tapAt(onScreen(before.paths.first.points[1]));
+    await pumpRealAsync(tester, const Duration(milliseconds: 100));
+    expect(editor.value!.mode, AutoLineartControlMode.delete);
+    // A tap on the point on the canvas, in delete mode.
+    editor.value!.onEditStart(2);
+    editor.value!.onGraphChanged(
+      autoLineartGraphWithPointDeleted(graph(), 0, 1),
+    );
+    editor.value!.onEditEnd(2);
     await pumpRealAsync(tester, const Duration(milliseconds: 200));
     expect(graph().paths.first.points.length, count - 1);
     await tester.tap(find.byKey(const ValueKey('filter-undo-button')));
     await pumpRealAsync(tester, const Duration(milliseconds: 200));
     expect(graph().paths.first.points.length, count);
 
-    // ── In move mode a tap on a point asks first (in the app's language);
-    // the confirmed delete is one step too ──
+    // ── A confirmed delete (the canvas asks first; that dialog is
+    // covered by the canvas editor test) is one step too ──
     await tester.tap(
       find.byKey(const ValueKey('auto-lineart-delete-point-button')),
     );
-    await tester.pump();
-    final l10n = AppLocalizations.of(tester.element(overlay))!;
-    await tester.tapAt(onScreen(graph().paths.first.points[1]));
-    await pumpRealAsync(tester, const Duration(milliseconds: 300));
-    expect(find.text(l10n.filterAutoLineartDeletePointConfirm), findsOneWidget);
-    await tester.tap(find.text(l10n.commonDelete));
+    await pumpRealAsync(tester, const Duration(milliseconds: 100));
+    expect(editor.value!.mode, AutoLineartControlMode.move);
+    editor.value!.onGraphChanged(
+      autoLineartGraphWithPointDeleted(graph(), 0, 1),
+    );
     await pumpRealAsync(tester, const Duration(milliseconds: 300));
     expect(graph().paths.first.points.length, count - 1);
     await tester.tap(find.byKey(const ValueKey('filter-undo-button')));

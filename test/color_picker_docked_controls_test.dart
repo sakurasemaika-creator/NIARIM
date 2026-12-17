@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/l10n/app_localizations.dart';
+import 'package:niarim/models/canvas_dock_panel.dart';
 import 'package:niarim/screens/canvas/widgets/color_picker_panel.dart';
+import 'package:niarim/services/settings_service.dart';
 import 'package:niarim/services/theme_service.dart';
 import 'package:niarim/widgets/docked_panel_scope.dart';
+import 'package:niarim/widgets/pc_density.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -49,15 +52,20 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // PC密度（2026-12-17）：サークルは144px（従来176px）。窓を
-    // 広げても伸びない。タブ切り替えは文字なしアイコンだけで、
-    // サークルの左上（右上のスポイトと対になる位置）にある。
+    // PC密度（2026-12-17）：サークルは120px（176→144→120px）。窓を
+    // 広げても伸びない。窓の既定の高さは156px（保存済みの高さは
+    // 変えない）。タブ切り替えは文字なしアイコンだけで、サークルの
+    // 左上（右上のスポイトと対になる位置）にある。
+    expect(
+      SettingsService.defaultDesktopDockHeight(CanvasDockPanel.colorPicker),
+      156,
+    );
     expect(
       tester.getSize(find.byKey(const ValueKey('color-picker-hue-ring'))),
-      const Size(144, 144),
+      const Size(120, 120),
     );
     final toggle = find.byKey(const ValueKey('color-picker-tab-toggle'));
-    expect(tester.getSize(toggle), const Size(28, 28));
+    expect(tester.getSize(toggle), const Size(24, 24));
     expect(
       find.descendant(of: toggle, matching: find.byType(Text)),
       findsNothing,
@@ -105,7 +113,7 @@ void main() {
       await tester.ensureVisible(button);
       expect(
         tester.getSize(button),
-        const Size(26, 26),
+        Size(PcDensity.controlExtent, PcDensity.controlExtent),
         reason: 'PC colour palette control $icon',
       );
     }

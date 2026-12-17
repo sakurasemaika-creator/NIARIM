@@ -112,6 +112,11 @@ class EffectFilterInstance {
   // フェードの向き：false＝始めの絵から終わりで色へ（フェードアウト）、
   // true＝始めの色から終わりで絵へ（フェードイン）。
   final bool fadeIn;
+  // 質感変更（auroraHologram）の「自動立体」：trueなら形から立体を読み
+  // 自動で陰影を付ける。false（既定）なら陰影を付けず、元絵の輝度だけで
+  // 色を決める（グラデーションマップ）。描画フィルターの
+  // FilterDef.hologramAutoReliefと同じ意味。
+  final bool hologramAutoRelief;
   // カスタム散らしの設定（他の種別では既定値のまま）。
   final CustomScatterSettings scatter;
 
@@ -137,6 +142,7 @@ class EffectFilterInstance {
     this.pixelExplicitColors = const [0xFF000000],
     this.pixelDither = true,
     this.fadeIn = false,
+    this.hologramAutoRelief = false,
     this.scatter = const CustomScatterSettings(),
     this.keyframes = const [],
   });
@@ -158,6 +164,7 @@ class EffectFilterInstance {
     List<int>? pixelExplicitColors,
     bool? pixelDither,
     bool? fadeIn,
+    bool? hologramAutoRelief,
     CustomScatterSettings? scatter,
     List<FilterKeyframe>? keyframes,
   }) {
@@ -178,6 +185,7 @@ class EffectFilterInstance {
       pixelExplicitColors: pixelExplicitColors ?? this.pixelExplicitColors,
       pixelDither: pixelDither ?? this.pixelDither,
       fadeIn: fadeIn ?? this.fadeIn,
+      hologramAutoRelief: hologramAutoRelief ?? this.hologramAutoRelief,
       scatter: scatter ?? this.scatter,
       keyframes: keyframes ?? this.keyframes,
     );

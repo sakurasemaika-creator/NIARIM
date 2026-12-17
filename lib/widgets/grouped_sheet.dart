@@ -6,6 +6,7 @@ import '../config/font_fallback.dart';
 import 'action_beside_or_below.dart';
 import 'keep_together_text.dart';
 import 'menu_surface.dart';
+import 'pc_density.dart';
 
 /// 意味のまとまった行を1枚の面（シート）に載せる。
 ///
@@ -41,10 +42,20 @@ class GroupedSheet extends StatelessWidget {
   /// 行の左右の余白（まとまりの名前・補足もこの位置から書き始める）。
   static const double rowInset = 16;
 
+  /// PC密度での行の左右の余白。スマホ基準の16px・行高56/68pxのままだと
+  /// PCの設定一覧で見える行数が少なかった（2026-12-17の圧縮）。
+  static const double pcRowInset = 10;
+
+  /// いまの画面での行の左右の余白。
+  static double rowInsetOf(BuildContext context) =>
+      isPcDensityContext(context) ? pcRowInset : rowInset;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final pc = isPcDensityContext(context);
+    final inset = pc ? pcRowInset : rowInset;
     final sheetColor = theme.cardTheme.color ?? scheme.surface;
     final rule =
         theme.dividerTheme.color ?? scheme.outlineVariant.withValues(alpha: .6);
@@ -67,7 +78,9 @@ class GroupedSheet extends StatelessWidget {
                   thickness: 1,
                   indent: next is SheetDividerStart
                       ? (next as SheetDividerStart).dividerStart
-                      : dividerIndent,
+                      : (pc && dividerIndent == rowInset
+                            ? pcRowInset
+                            : dividerIndent),
                 ),
         );
       }
@@ -79,11 +92,11 @@ class GroupedSheet extends StatelessWidget {
       children: [
         if (title != null)
           Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              rowInset,
+            padding: EdgeInsetsDirectional.fromSTEB(
+              inset,
               0,
-              rowInset,
-              8,
+              inset,
+              pc ? 4 : 8,
             ),
             child: Semantics(
               header: true,
@@ -94,7 +107,7 @@ class GroupedSheet extends StatelessWidget {
                 style: localizedHeadingStyle(
                   context,
                   TextStyle(
-                    fontSize: 14,
+                    fontSize: pc ? 12 : 14,
                     height: kHeadingLineHeight,
                     letterSpacing: 0.5,
                     color: scheme.onSurfaceVariant,
@@ -111,14 +124,23 @@ class GroupedSheet extends StatelessWidget {
               // 名前の書式は行間を持たず、2行に折れると行どうしが接していた。
               // 名前の字は今までどおり14px（長い名前の多い一覧で、狭い幅・
               // 大きな文字でも長い語が1行に入る）。
-              titleTextStyle: SheetRow.titleStyleOf(context, fontSize: 14),
+              titleTextStyle: SheetRow.titleStyleOf(
+                context,
+                fontSize: pc ? 13 : 14,
+              ),
               subtitleTextStyle: SheetRow.subtitleStyleOf(context),
-              contentPadding: const EdgeInsets.symmetric(horizontal: rowInset),
+              dense: pc ? true : null,
+              visualDensity: pc ? VisualDensity.compact : null,
+              minVerticalPadding: pc ? PcDensity.listRowVerticalPadding : null,
+              minTileHeight: pc ? PcDensity.listTileHeight : null,
+              horizontalTitleGap: pc ? 6 : null,
+              minLeadingWidth: pc ? 20 : null,
+              contentPadding: EdgeInsets.symmetric(horizontal: inset),
               child: Material(
                 color: sheetColor,
                 clipBehavior: Clip.antiAlias,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(radius),
+                  borderRadius: BorderRadius.circular(pc ? 10 : radius),
                   side: BorderSide(color: rule),
                 ),
                 child: Column(
@@ -132,10 +154,10 @@ class GroupedSheet extends StatelessWidget {
         ),
         if (footer != null)
           Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              rowInset,
-              8,
-              rowInset,
+            padding: EdgeInsetsDirectional.fromSTEB(
+              inset,
+              pc ? 4 : 8,
+              inset,
               0,
             ),
             child: messageText(
@@ -143,8 +165,8 @@ class GroupedSheet extends StatelessWidget {
               keepLineStarts: true,
               japaneseWords: showsJapanese(context),
               style: TextStyle(
-                fontSize: 12,
-                height: 1.5,
+                fontSize: pc ? 11 : 12,
+                height: pc ? 1.35 : 1.5,
                 color: scheme.onSurface.withValues(alpha: 0.87),
               ),
             ),
@@ -197,26 +219,34 @@ class SheetRow extends StatelessWidget {
 
   static const double _iconBox = 24;
   static const double _iconGap = 16;
+  static const double _pcIconBox = 18;
+  static const double _pcIconGap = 8;
   static const double _chevronRoom = 8 + 20;
 
   /// 行の名前の書式（見出しの書体・[fontSize]（15px）・行間
   /// [kHeadingLineHeight]。1.3では、折れた名前の2行目の始めの「É」が上の
   /// 行の「p」に重なった）。
-  static TextStyle titleStyleOf(BuildContext context, {double fontSize = 15}) =>
-      DefaultTextStyle.of(context).style.merge(
-        localizedHeadingStyle(
-          context,
-          TextStyle(fontSize: fontSize, height: kHeadingLineHeight),
-        ),
-      );
+  static TextStyle titleStyleOf(BuildContext context, {double fontSize = 15}) {
+    // 既定の15pxはスマホ基準。PC密度では項目名13px（PcDensity.fontTitle）。
+    final size = fontSize == 15 && isPcDensityContext(context)
+        ? PcDensity.fontTitle
+        : fontSize;
+    return DefaultTextStyle.of(context).style.merge(
+      localizedHeadingStyle(
+        context,
+        TextStyle(fontSize: size, height: kHeadingLineHeight),
+      ),
+    );
+  }
 
   /// 行の補足の書式（本文の書体・13px・行間1.45・補助の文字色）。
   static TextStyle subtitleStyleOf(BuildContext context) {
     final theme = Theme.of(context);
+    final pc = isPcDensityContext(context);
     return DefaultTextStyle.of(context).style.merge(
       TextStyle(
-        fontSize: 13,
-        height: 1.45,
+        fontSize: pc ? PcDensity.fontSmall : 13,
+        height: pc ? 1.35 : 1.45,
         color: theme.colorScheme.onSurfaceVariant,
       ),
     );
@@ -237,9 +267,13 @@ class SheetRow extends StatelessWidget {
       GroupedSheet.rowInset + (_hasLeading ? _iconBox + _iconGap : 0);
 
   /// 幅[rowWidth]の行で名前が書き始まる位置（印を外した幅では行の余白）。
-  double textStartIn(BuildContext context, double rowWidth) =>
-      GroupedSheet.rowInset +
-      (_showsLeadingIn(context, rowWidth) ? _iconBox + _iconGap : 0);
+  double textStartIn(BuildContext context, double rowWidth) {
+    final pc = isPcDensityContext(context);
+    return (pc ? GroupedSheet.pcRowInset : GroupedSheet.rowInset) +
+        (_showsLeadingIn(context, rowWidth)
+            ? (pc ? _pcIconBox + _pcIconGap : _iconBox + _iconGap)
+            : 0);
+  }
 
   /// 名前の中のいちばん広い語が、矢印を置いた名前の幅に入らないか。
   /// 入らなければ矢印を外して語を途中で折らない（仏語の文字2倍・320pxの
@@ -267,6 +301,7 @@ class SheetRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final pc = isPcDensityContext(context);
     final tap = enabled ? onTap : null;
     final titleStyle = titleStyleOf(context);
     return LayoutBuilder(
@@ -278,35 +313,41 @@ class SheetRow extends StatelessWidget {
             _wordNeedsChevronRoom(
               context,
               titleStyle,
-              constraints.maxWidth - 2 * GroupedSheet.rowInset,
+              constraints.maxWidth - 2 * GroupedSheet.rowInsetOf(context),
             )) {
           chevron = false;
         }
         final row = InkWell(
           onTap: tap,
           child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: subtitle == null ? 56 : 68),
+            // PCでは1行34px・補足つき44px（スマホ56/68px）。補足が
+            // 2行に折れる行は文字の高さで伸びる。
+            constraints: BoxConstraints(
+              minHeight: pc
+                  ? (subtitle == null ? 34 : 44)
+                  : (subtitle == null ? 56 : 68),
+            ),
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: GroupedSheet.rowInset,
-                vertical: 12,
+              padding: EdgeInsets.symmetric(
+                horizontal: GroupedSheet.rowInsetOf(context),
+                vertical: pc ? 5 : 12,
               ),
               child: Row(
                 children: [
                   if (showLeading) ...[
                     SizedBox.square(
-                      dimension: _iconBox,
+                      dimension: pc ? _pcIconBox : _iconBox,
                       child: Center(
                         child: IconTheme.merge(
                           data: IconThemeData(
-                            size: 22,
+                            size: pc ? 16 : 22,
                             color: scheme.onSurfaceVariant,
                           ),
                           child: leading ?? Icon(icon),
                         ),
                       ),
                     ),
-                    const SizedBox(width: _iconGap),
+                    SizedBox(width: pc ? _pcIconGap : _iconGap),
                   ],
                   Expanded(
                     child: Column(
@@ -334,14 +375,14 @@ class SheetRow extends StatelessWidget {
                     ),
                   ),
                   if (trailing != null) ...[
-                    const SizedBox(width: 12),
+                    SizedBox(width: pc ? 8 : 12),
                     trailing!,
                   ],
                   if (chevron) ...[
-                    const SizedBox(width: 8),
+                    SizedBox(width: pc ? 4 : 8),
                     Icon(
                       Icons.chevron_right_rounded,
-                      size: 20,
+                      size: pc ? 16 : 20,
                       color: scheme.onSurfaceVariant,
                     ),
                   ],
@@ -400,7 +441,7 @@ class SheetSwitchRow extends StatelessWidget {
       builder: (context, constraints) {
         final textWidth =
             constraints.maxWidth -
-            2 * GroupedSheet.rowInset -
+            2 * GroupedSheet.rowInsetOf(context) -
             (secondary == null ? 0 : _secondaryRoom);
         // 名前と補足のいちばん広い語（日本語の表示では日本語の語と、後ろに
         // 付く句読点・閉じ括弧まで。描くときにつなぐかたまりと同じ）。補足の

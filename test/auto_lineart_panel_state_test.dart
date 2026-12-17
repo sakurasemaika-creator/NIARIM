@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/engine/auto_lineart_engine.dart';
 import 'package:niarim/l10n/app_localizations.dart';
-import 'package:niarim/screens/canvas/widgets/auto_lineart_control_overlay.dart';
+import 'package:niarim/screens/canvas/widgets/auto_lineart_canvas_editor.dart';
 import 'package:niarim/screens/canvas/widgets/filter_panel.dart';
 import 'package:niarim/services/filter_service.dart';
 import 'package:niarim/services/project_service.dart';
@@ -99,6 +99,8 @@ void main() {
       final bulk = ValueNotifier<Set<int>?>(null);
       addTearDown(show.dispose);
       addTearDown(bulk.dispose);
+      final editor = ValueNotifier<AutoLineartCanvasEditor?>(null);
+      addTearDown(editor.dispose);
       String? projectId;
       String? sceneId;
       String? layerId;
@@ -131,6 +133,7 @@ void main() {
                                 layerId: layerId,
                                 frameIndex: 0,
                                 bulkFrameIndices: bulkFrames,
+                                autoLineartEditor: editor,
                                 onClose: () => show.value = false,
                               );
                             },
@@ -179,13 +182,17 @@ void main() {
       await pumpRealAsync(tester, const Duration(milliseconds: 300));
       await pickFilterCard(tester, 'Filter0023');
       await pumpRealAsync(tester, const Duration(milliseconds: 900));
-      expect(find.byType(AutoLineartControlOverlay), findsOneWidget);
+      expect(editor.value, isNotNull);
+      // No small preview in the panel: the points live on the canvas.
+      expect(
+        find.descendant(
+          of: find.byType(FilterPanel),
+          matching: find.byType(RawImage),
+        ),
+        findsNothing,
+      );
 
-      AutoLineartGraph graph() => tester
-          .widget<AutoLineartControlOverlay>(
-            find.byType(AutoLineartControlOverlay),
-          )
-          .graph;
+      AutoLineartGraph graph() => editor.value!.graph;
 
       final before = graph();
       final pathIndex = before.paths.indexWhere((p) => p.points.length >= 3);
@@ -193,12 +200,14 @@ void main() {
       final path = before.paths[pathIndex];
       final pointIndex = path.points.length ~/ 2;
       final point = path.points[pointIndex];
-      final rect = tester.getRect(find.byType(AutoLineartControlOverlay));
-      final start = Offset(
-        rect.left + point.x / before.width * rect.width,
-        rect.top + point.y / before.height * rect.height,
+      // Drag the point on the canvas, through the published editor.
+      editor.value!.onEditStart(1);
+      editor.value!.onPointMoved(
+        pathIndex,
+        pointIndex,
+        AutoLineartPoint(point.x, point.y - 30),
       );
-      await tester.dragFrom(start, const Offset(0, -28));
+      editor.value!.onEditEnd(1);
       await pumpRealAsync(tester, const Duration(milliseconds: 300));
       final edited5 = graph();
       final editedPoint = edited5.paths[pathIndex].points[pointIndex];
@@ -291,7 +300,7 @@ void main() {
       bulk.value = {0, 1};
       await pumpRealAsync(tester, const Duration(milliseconds: 400));
       expect(find.byType(FilterPanel), findsOneWidget);
-      expect(find.byType(AutoLineartControlOverlay), findsNothing);
+      expect(editor.value, isNull, reason: 'bulk hides the control points');
       expect(tester.takeException(), isNull);
     },
     timeout: const Timeout(Duration(minutes: 3)),

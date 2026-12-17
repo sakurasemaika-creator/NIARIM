@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/engine/auto_lineart_engine.dart';
 import 'package:niarim/l10n/app_localizations.dart';
-import 'package:niarim/screens/canvas/widgets/auto_lineart_control_overlay.dart';
+import 'package:niarim/screens/canvas/widgets/auto_lineart_canvas_editor.dart';
 import 'package:niarim/screens/canvas/widgets/filter_panel.dart';
 import 'package:niarim/services/filter_service.dart';
 import 'package:niarim/services/theme_service.dart';
@@ -86,6 +86,35 @@ void main() {
     );
   }
 
+  /// The control points as the canvas draws them: over the preview
+  /// picture, at canvas size.
+  Widget canvasPoints(ui.Image image, AutoLineartGraph graph) => LayoutBuilder(
+    builder: (context, constraints) {
+      final side = math.min(constraints.maxWidth, constraints.maxHeight) - 16;
+      final rect = Rect.fromCenter(
+        center: Offset(constraints.maxWidth / 2, constraints.maxHeight / 2),
+        width: side,
+        height: side,
+      );
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          RawImage(image: image, fit: BoxFit.contain),
+          CustomPaint(
+            key: const ValueKey('auto-lineart-canvas-points'),
+            painter: AutoLineartControlPainter(
+              graph: graph,
+              drawingRect: rect,
+              viewTransform: Matrix4.identity(),
+              color: Theme.of(context).colorScheme.primary,
+              outlineColor: Colors.white,
+            ),
+          ),
+        ],
+      );
+    },
+  );
+
   Future<void> pumpPanelAudit(
     WidgetTester tester, {
     required Size physicalSize,
@@ -137,14 +166,7 @@ void main() {
                   body: Stack(
                     fit: StackFit.expand,
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: AutoLineartControlOverlay(
-                          image: image,
-                          graph: graph,
-                          onPointMoved: (_, _, _) {},
-                        ),
-                      ),
+                      canvasPoints(image, graph),
                       Align(
                         alignment: Alignment.centerLeft,
                         child: FilterPanel(
@@ -185,7 +207,10 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 800));
     expect(find.byType(FilterPanel), findsOneWidget);
-    expect(find.byType(AutoLineartControlOverlay), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('auto-lineart-canvas-points')),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
     await expectLater(find.byKey(rootKey), matchesGoldenFile(golden));
   }
@@ -213,13 +238,9 @@ void main() {
             child: RepaintBoundary(
               key: key,
               child: SizedBox(
-                width: 200,
-                height: 200,
-                child: AutoLineartControlOverlay(
-                  image: image,
-                  graph: graph,
-                  onPointMoved: (_, _, _) {},
-                ),
+                width: 600,
+                height: 600,
+                child: canvasPoints(image, graph),
               ),
             ),
           ),
@@ -232,7 +253,7 @@ void main() {
   }
 
   testWidgets(
-    'SP actual FilterPanel + production overlay smoothing 5',
+    'SP actual FilterPanel + canvas control points smoothing 5',
     (tester) => pumpPanelAudit(
       tester,
       physicalSize: const Size(1170, 2532),
@@ -244,7 +265,7 @@ void main() {
   );
 
   testWidgets(
-    'SP actual FilterPanel + production overlay smoothing 9',
+    'SP actual FilterPanel + canvas control points smoothing 9',
     (tester) => pumpPanelAudit(
       tester,
       physicalSize: const Size(1170, 2532),
@@ -256,7 +277,7 @@ void main() {
   );
 
   testWidgets(
-    'desktop actual FilterPanel + production overlay smoothing 5',
+    'desktop actual FilterPanel + canvas control points smoothing 5',
     (tester) => pumpPanelAudit(
       tester,
       physicalSize: const Size(1200, 800),
@@ -268,21 +289,21 @@ void main() {
   );
 
   testWidgets(
-    '200px production preview smoothing 5',
+    'canvas-size control points smoothing 5',
     (tester) => pumpPreviewAudit(
       tester,
       smoothing: 5,
-      golden: 'goldens/auto_lineart_preview_200_5.png',
+      golden: 'goldens/auto_lineart_canvas_5.png',
     ),
     skip: !runAutoLineartVisualAudit,
   );
 
   testWidgets(
-    '200px production preview smoothing 9',
+    'canvas-size control points smoothing 9',
     (tester) => pumpPreviewAudit(
       tester,
       smoothing: 9,
-      golden: 'goldens/auto_lineart_preview_200_9.png',
+      golden: 'goldens/auto_lineart_canvas_9.png',
     ),
     skip: !runAutoLineartVisualAudit,
   );

@@ -16,6 +16,7 @@ import 'canvas_icon_button.dart';
 import 'double_tap_to_describe.dart';
 import '../../../config/font_fallback.dart';
 import '../../../widgets/list_ink_clip.dart';
+import '../../../widgets/pc_density.dart';
 import '../../../widgets/tool_glyph.dart';
 import '../../../l10n/creative_preset_labels.dart';
 import 'tone_fill_grid.dart';
@@ -112,7 +113,7 @@ class ToolbarWidget extends StatelessWidget {
             const Positioned(
               right: 1,
               bottom: 1,
-              child: IgnorePointer(child: Icon(Icons.arrow_right, size: 12)),
+              child: IgnorePointer(child: Icon(Icons.arrow_right, size: 10)),
             ),
         ],
       ),
@@ -289,9 +290,11 @@ class ToolbarWidget extends StatelessWidget {
   /// 今の色の見本（押すとカラーピッカー）。
   Widget _colorSwatch(BuildContext context, AppLocalizations l10n) {
     final settings = context.read<SettingsService>();
-    final iconScale = SettingsService.toolbarIconScaleForLevel(
-      settings.toolbarSizeLevel,
-    );
+    // 色見本も縦レールではほかの印と同じ倍率で小さくする（以前は
+    // スマホ基準の倍率のままで、レールの中で見本だけ大きかった）。
+    final iconScale =
+        SettingsService.toolbarIconScaleForLevel(settings.toolbarSizeLevel) *
+        (vertical ? verticalIconFactor : 1.0);
     final colorScheme = Theme.of(context).colorScheme;
     // A contrasting opaque theme-token ring also keeps the color swatch
     // recognizable if the drawing happens to match its current color.
@@ -322,8 +325,8 @@ class ToolbarWidget extends StatelessWidget {
                 alignment: Alignment.center,
                 children: [
                   Container(
-                    width: vertical ? 22 : 28,
-                    height: vertical ? 22 : 28,
+                    width: vertical ? 20 : 28,
+                    height: vertical ? 20 : 28,
                     decoration: BoxDecoration(
                       color: currentColor,
                       shape: BoxShape.circle,
@@ -332,8 +335,8 @@ class ToolbarWidget extends StatelessWidget {
                   ),
                   if (isStampSelected)
                     Container(
-                      width: vertical ? 22 : 28,
-                      height: vertical ? 22 : 28,
+                      width: vertical ? 20 : 28,
+                      height: vertical ? 20 : 28,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(color: outlineColor, width: 2),
@@ -367,9 +370,11 @@ class ToolbarWidget extends StatelessWidget {
       settings.toolbarSizeLevel,
     );
     // The PC rail is a dedicated mouse/stylus surface at PC density
-    // (CLIP STUDIO PAINT級): glyphs a little smaller than the phone
-    // setting, which itself stays exactly as the user set it.
-    final iconScale = savedIconScale * (vertical ? 0.9 : 1.0);
+    // (CLIP STUDIO PAINT級): glyphs smaller than the phone setting
+    // (20px→15px at the default size level), which itself stays
+    // exactly as the user set it. The user's size level still scales
+    // the rail glyphs proportionally.
+    final iconScale = savedIconScale * (vertical ? verticalIconFactor : 1.0);
     context.watch<ThemeService>();
     final colorScheme = Theme.of(context).colorScheme;
     final spacer = vertical
@@ -429,8 +434,8 @@ class ToolbarWidget extends StatelessWidget {
       ),
     ];
 
-    // PCの縦レールはマウス/スタイラス向けの26〜30pxピッチで並べ、
-    // スマホの44pxタップ領域とは分ける。高さが足りない場合だけ26pxまで
+    // PCの縦レールはマウス/スタイラス向けの24〜26pxピッチで並べ、
+    // スマホの44pxタップ領域とは分ける。高さが足りない場合だけ24pxまで
     // 詰め、それでも収まらないツールはレール内をスクロールする。
     Widget bar(double itemExtent) {
       final scaledItems = [
@@ -491,11 +496,17 @@ class ToolbarWidget extends StatelessWidget {
   /// 2026-12-04）。
   static const double horizontalItemExtent = 44;
 
-  /// The vertical (PC) toolbar's button pitch: the largest that fits the
-  /// window, between these two.
-  static const double verticalRailWidth = 38;
-  static const double verticalItemExtentMax = 30;
-  static const double verticalItemExtentMin = 26;
+  /// The vertical (PC) toolbar's rail width and button pitch: the
+  /// largest pitch that fits the window, between these two. The values
+  /// live in [PcDensity] so the rail follows the same density tokens
+  /// as the rest of the PC layout (38px/26〜30px→32px/24〜26px).
+  static const double verticalRailWidth = PcDensity.toolRailWidth;
+  static const double verticalItemExtentMax = PcDensity.toolRailPitchMax;
+  static const double verticalItemExtentMin = PcDensity.toolRailPitchMin;
+
+  /// 縦レールの印の倍率（スマホ基準の印20px→15px、ヘルプ24px→18px、
+  /// 消しゴム18px→約14px。押せる所はレール幅32px×ピッチ24〜26pxのまま）。
+  static const double verticalIconFactor = 0.75;
 
   Widget _toolButton(
     BuildContext context,

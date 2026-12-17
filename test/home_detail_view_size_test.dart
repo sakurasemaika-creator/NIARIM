@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:niarim/screens/home/widgets/folder_thumbnail.dart';
 import 'package:niarim/services/project_service.dart';
+import 'package:niarim/widgets/collection_tile_layout.dart';
 
 import 'helpers/home_app_harness.dart';
 import 'helpers/load_app_fonts.dart';
@@ -50,13 +52,17 @@ void main() {
     return tester.getSize(row).height;
   }
 
-  Future<HomeAppHarness> openAt(WidgetTester tester, String viewMode) async {
+  Future<HomeAppHarness> openAt(
+    WidgetTester tester,
+    String viewMode, {
+    Size size = const Size(390, 844),
+  }) async {
     await loadAppFonts(tester);
     final home = HomeAppHarness.prepare(
       tester,
       preferences: {'home.projectViewMode.v1': viewMode},
     );
-    await home.open(seed: seed);
+    await home.open(size: size, seed: seed);
     expect(tester.takeException(), isNull);
     return home;
   }
@@ -145,5 +151,74 @@ void main() {
     expect(smallWork, isNot(contains('フォルダ：')));
     expect(smallWork, isNot(contains('#$tag1')));
     await smallHome.close();
+  });
+
+  // PC幅では絵が中72・大120pxまで大きくなる。ListTileは先頭の部品の
+  // 高さを制限するので、正方形をそのまま置くと絵が帯状に潰れていた
+  // （所有者の指摘、2026-12-17）。行の高さは絵＋上下8pxずつで、絵は
+  // その実寸で描かれて行の中に収まる。小も同じ（絵48・行64）。
+  testWidgets('detail thumbnails match the row height at PC width', (
+    tester,
+  ) async {
+    for (final entry in const {
+      'detailSmall': (48.0, 64.0),
+      'detail': (72.0, 88.0),
+      'detailLarge': (120.0, 136.0),
+    }.entries) {
+      final home = await openAt(tester, entry.key, size: const Size(1280, 900));
+      final row = HomeAppHarness.inProjects(
+        find.ancestor(
+          of: find.text(folderName),
+          matching: find.byType(ListTile),
+        ),
+      ).first;
+      final thumb = find.descendant(
+        of: row,
+        matching: find.byType(FolderThumbnail),
+      );
+      expect(tester.getSize(row).height, entry.value.$2, reason: entry.key);
+      expect(
+        tester.getSize(thumb),
+        Size.square(entry.value.$1),
+        reason: entry.key,
+      );
+      final rowRect = tester.getRect(row);
+      final thumbRect = tester.getRect(thumb);
+      expect(thumbRect.top, greaterThanOrEqualTo(rowRect.top + 7));
+      expect(thumbRect.bottom, lessThanOrEqualTo(rowRect.bottom - 7));
+      await home.close();
+    }
+  });
+
+  // 先頭の絵の枠そのもの：ListTileの高さ制限（denseで48px以下）に
+  // 潰されず、決めた一辺で描かれる。
+  testWidgets('detail thumb frame is not squashed by ListTile', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListTile(
+            dense: true,
+            minTileHeight: 136,
+            leading: CollectionDetailThumb(
+              extent: 120,
+              child: ColoredBox(
+                key: const Key('detailThumbFrame'),
+                color: Colors.red,
+              ),
+            ),
+            title: const Text('作品'),
+            subtitle: const Text('12fps'),
+          ),
+        ),
+      ),
+    );
+    expect(
+      tester.getSize(find.byKey(const Key('detailThumbFrame'))),
+      const Size.square(120),
+    );
+    final tileRect = tester.getRect(find.byType(ListTile));
+    final thumbRect = tester.getRect(find.byKey(const Key('detailThumbFrame')));
+    expect(thumbRect.top - tileRect.top, 8);
+    expect(tileRect.bottom - thumbRect.bottom, 8);
   });
 }

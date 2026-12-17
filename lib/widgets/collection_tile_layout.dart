@@ -142,29 +142,53 @@ double collectionDetailThumbExtentFor({
   return (usual * factor).roundToDouble();
 }
 
-/// 詳細の行の高さの下限。絵が大きいときは絵の上下に8pxずつ取る（ListTileは
-/// 行の高さを先頭の部品で決めないので、渡さないと絵が隣の行へはみ出す）。
-double? collectionDetailMinRowHeight(double thumb, double usual) =>
-    thumb > usual ? thumb + 16 : null;
+/// 詳細の行の先頭の絵の枠（[extent]×[extent]）。[ListTile.leading]に
+/// そのまま正方形を置くと、ListTileが先頭の部品の高さを56px（denseでは
+/// 48px以下）に制限するため、枠が横長の帯に潰れ、絵はその高さに合わせて
+/// 小さく描かれた（大表示でPC幅のプロジェクト一覧：行136px・枠120pxの
+/// はずが、絵は高さ約44pxに収まる大きさだった。所有者の指摘、
+/// 2026-12-17「大表示ならちゃんと列に合わせてサムネイルを大きく」）。
+/// ここでは枠を実寸で描き、ListTileへは制限内の高さで申告する。絵は
+/// 行の上下中央に置かれ、行の高さは[collectionDetailRowMinHeight]が
+/// 絵＋上下8pxずつを下限にするので、隣の行へははみ出さない。
+class CollectionDetailThumb extends StatelessWidget {
+  const CollectionDetailThumb({
+    super.key,
+    required this.extent,
+    required this.child,
+  });
 
-/// 詳細の行の高さの下限を、大きさから決める。
-/// 大は絵の大きさ＋16（[collectionDetailMinRowHeight]。副題ありの既定72より
-/// 小さくはしない）、中は渡さない（ListTileの副題ありの既定72。今まで
-/// どおり）、小は56（副題は日時の1行だけにするので、1行の既定56にそろえる。
-/// 渡さないと副題があるだけで72になり、副題の行を減らしても行の高さが
-/// 変わらなかった）。
-double? collectionDetailRowMinHeight(
+  /// 枠の一辺（[collectionDetailThumbExtent]）。
+  final double extent;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => OverflowBox(
+    fit: OverflowBoxFit.deferToChild,
+    minWidth: extent,
+    maxWidth: extent,
+    minHeight: extent,
+    maxHeight: extent,
+    child: SizedBox.square(dimension: extent, child: child),
+  );
+}
+
+/// 詳細の行の高さの下限を、大きさと絵の大きさから決める。どの大きさでも
+/// 絵の上下に8pxずつ取り（絵＋16）、文字が入る下限（大・中72、小56）より
+/// 小さくはしない。
+///
+/// 以前は大だけ絵＋16で、中はListTileの既定（72）、小は56固定だった。
+/// タブレット・PCの中・小は絵が72・48px等まで大きくなるのに行は既定の
+/// まま（PC密度では文字の高さで72px未満にもなった）で、絵を実寸で描く
+/// と行からはみ出した。行と絵は同じ[thumb]から決める。
+double collectionDetailRowMinHeight(
   CollectionViewSize size,
   double thumb,
   double usual,
-) => switch (size) {
-  CollectionViewSize.large => math.max(
-    collectionDetailMinRowHeight(thumb, usual) ?? 72,
-    72,
-  ),
-  CollectionViewSize.medium => null,
+) => math.max(thumb + 16, switch (size) {
+  CollectionViewSize.large || CollectionViewSize.medium => 72,
   CollectionViewSize.small => 56,
-};
+});
 
 /// 詳細の行（[ListTile]）の上下の余白。[collectionDetailRowMinHeight]と
 /// 組で使う。

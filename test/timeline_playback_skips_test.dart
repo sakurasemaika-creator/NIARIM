@@ -66,8 +66,8 @@ class _SlowDecoder implements VideoFrameDecoder {
 }
 
 /// Playback that cannot keep up skips frames rather than slowing down (the
-/// sound plays on in real time), and the preview says so while it plays
-/// (spec 26 7.2); the export has every frame.
+/// sound plays on in real time), and the screen's bottom-left says so
+/// briefly while it plays (spec 26 7.2); the export has every frame.
 void main() {
   testWidgets('frames the preview could not show while playing are told', (
     tester,
@@ -172,6 +172,17 @@ void main() {
     }
     expect(notice, findsOneWidget);
     expect(find.text(l10n.timelinePlaybackSkipNotice), findsOneWidget);
+    // The note sits at the screen's bottom-left (12px inside the safe
+    // area), not in the preview band: it must not overlap the preview
+    // picture or sit just under it as the preview's own bottom-left
+    // (owner's request, 2026-12-17).
+    final noticeRect = tester.getRect(notice);
+    final previewRect = tester.getRect(
+      find.byKey(const Key('timelinePreviewArea')),
+    );
+    expect(noticeRect.left, 12);
+    expect(noticeRect.bottom, 844 - 12);
+    expect(noticeRect.top, greaterThanOrEqualTo(previewRect.bottom));
     await _capture(tester, '1_skipping');
 
     // The note is brief (two seconds, like a toast): it must not cover
