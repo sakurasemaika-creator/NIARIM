@@ -76,3 +76,25 @@ rules:
     paths:
       include:
         - "backend/src/**/*.ts"
+
+  - id: niarim-js-tls-reject-unauthorized-false
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      rejectUnauthorized: false disables TLS certificate verification.
+      Keep verification on (the IMAP poller sets it to true explicitly).
+    pattern-regex: 'rejectUnauthorized\s*:\s*false'
+    paths:
+      include:
+        - "backend/src/**/*.ts"
+
+  - id: niarim-js-node-tls-reject-unauthorized-env
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      NODE_TLS_REJECT_UNAUTHORIZED disables TLS certificate
+      verification process-wide. Never set it in backend code.
+    pattern-regex: 'NODE_TLS_REJECT_UNAUTHORIZED'
+    paths:
+      include:
+        - "backend/src/**/*.ts"
