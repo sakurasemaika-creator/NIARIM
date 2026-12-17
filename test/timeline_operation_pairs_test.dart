@@ -2427,10 +2427,36 @@ void main() {
         );
         await c.tester.pump();
         if (textClip(id).hitTestable().evaluate().isEmpty) {
-          // The selection bar can cover the row ensureVisible centred;
-          // drag the tracks up as a user would.
-          await c.tester.drag(textClip(id).first, const Offset(0, -120));
-          await c.tester.pump();
+          final view =
+              c.tester.view.physicalSize / c.tester.view.devicePixelRatio;
+          final rect = c.tester.getRect(textClip(id).first);
+          if (rect.center.dx < 0 || rect.center.dx > view.width) {
+            // The clip is positioned over the track grid, not inside the
+            // horizontal scrollable, so ensureVisible only scrolls the
+            // tracks vertically. At a narrow width the bar's centre can
+            // sit off-screen (only a sliver shows); scroll the timeline
+            // sideways by dragging the frame strip, as a user would.
+            final strip = cell(currentFrame(c));
+            if (strip.evaluate().isNotEmpty) {
+              await c.tester.drag(
+                strip.first,
+                Offset(view.width / 2 - rect.center.dx, 0),
+              );
+              await c.tester.pump();
+            }
+          } else {
+            // The selection bar can cover the row ensureVisible centred;
+            // drag the tracks up as a user would, starting from a point
+            // of the bar that is actually on screen.
+            await c.tester.dragFrom(
+              Offset(
+                rect.center.dx.clamp(8.0, view.width - 8),
+                rect.center.dy.clamp(8.0, view.height - 8),
+              ),
+              const Offset(0, -120),
+            );
+            await c.tester.pump();
+          }
         }
       }
       await c.tester.pump(const Duration(milliseconds: 500));
