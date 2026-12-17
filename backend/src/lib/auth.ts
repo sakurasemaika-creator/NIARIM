@@ -23,6 +23,7 @@ import { ApiError, conflict, unauthorized } from "./response";
 import { chargeRateLimit } from "./rateLimit";
 import { premiumRecordActive } from "./premiumLease";
 import { noteFeedChanges } from "./feedChanges";
+import { operatorNgCategory } from "./operatorNg";
 
 /**
  * Google IDトークンの検証＋NIARIM User IDの発行・再利用（4章）と、
@@ -601,6 +602,11 @@ export async function cacheChannelInfo(
     channelAvatarUrl: string;
   },
 ): Promise<void> {
+  // 運営・公式なりすまし等のチャンネル名は保存しない（投稿自体は止めず、
+  // 名前だけ空にして表示側の既定名に落とす。手動更新ではエラーで知らせる）。
+  const channelName = operatorNgCategory(info.channelName, "username")
+    ? ""
+    : info.channelName;
   const result = await ddb.send(
     new UpdateCommand({
       TableName: tableName(),
@@ -611,7 +617,7 @@ export async function cacheChannelInfo(
       ExpressionAttributeValues: {
         ":type": TABLE_ITEM_TYPE.User,
         ":cid": info.youtubeChannelId,
-        ":name": info.channelName,
+        ":name": channelName,
         ":avatar": info.channelAvatarUrl,
         ":now": new Date().toISOString(),
       },
@@ -621,7 +627,7 @@ export async function cacheChannelInfo(
   forgetAuthorProfile(niarimUserId);
   // The name and icon show on the account's pages and on its works elsewhere.
   const before = result?.Attributes;
-  if (before?.channelName !== info.channelName || before?.channelAvatarUrl !== info.channelAvatarUrl) {
+  if (before?.channelName !== channelName || before?.channelAvatarUrl !== info.channelAvatarUrl) {
     await noteFeedChanges([{ kind: "author", userId: niarimUserId }]);
   }
 }

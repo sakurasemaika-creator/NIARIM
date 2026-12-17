@@ -9291,6 +9291,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'That tag cannot be used on this work. Please choose a different tag.';
 
   @override
+  String get communityErrorOperatorNgBlocked =>
+      'This contains wording that cannot be used. Please change it.';
+
+  @override
   String communityErrorTagNgWordLimitExceeded(int max) {
     return 'A work can have up to $max blocked tag words.';
   }

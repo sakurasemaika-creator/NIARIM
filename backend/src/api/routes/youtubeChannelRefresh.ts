@@ -10,6 +10,7 @@ import { parseJsonObject } from "../../lib/request";
 import { ApiError, badRequest, conflict, forbidden, ok } from "../../lib/response";
 import { TABLE_ITEM_TYPE } from "../../lib/types";
 import { noteFeedChanges } from "../../lib/feedChanges";
+import { assertOperatorNgAllowed } from "../../lib/operatorNg";
 
 /**
  * YouTubeチャンネル名・アイコンを所有者が手動で更新する。
@@ -43,6 +44,9 @@ export async function refreshMyYoutubeChannel(event: APIGatewayProxyEventV2) {
   if (!info || info.channelId !== user.youtubeChannelId) {
     forbidden("現在のYouTubeアカウントが連携先と一致しません", "CHANNEL_MISMATCH");
   }
+  // 運営・公式なりすまし等の名前は取り込まない。1日1回の枠は消費しない
+  // （YouTube側で名前を直してから再試行できる）。
+  assertOperatorNgAllowed(info.channelName, "username");
   try {
     await ddb.send(new UpdateCommand({
       TableName: tableName(),

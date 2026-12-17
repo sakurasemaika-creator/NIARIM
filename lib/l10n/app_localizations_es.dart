@@ -9438,6 +9438,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Esa etiqueta no se puede usar en esta obra. Elige otra etiqueta.';
 
   @override
+  String get communityErrorOperatorNgBlocked =>
+      'Esto contiene una expresión que no se puede usar. Cámbiala, por favor.';
+
+  @override
   String communityErrorTagNgWordLimitExceeded(int max) {
     return 'Una obra puede tener hasta $max palabras bloqueadas en etiquetas.';
   }

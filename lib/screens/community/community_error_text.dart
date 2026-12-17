@@ -67,6 +67,7 @@ String? communityApiErrorCodeText(
   'TAG_TOO_LONG' => l10n.communityErrorTagTooLong,
   'TAG_UPDATE_CONFLICT' => l10n.communityErrorTagUpdateConflict,
   'TAG_NG_WORD_BLOCKED' => l10n.communityErrorTagNgWordBlocked,
+  'OPERATOR_NG_BLOCKED' => l10n.communityErrorOperatorNgBlocked,
   'TAG_NG_WORD_LIMIT_EXCEEDED' => l10n.communityErrorTagNgWordLimitExceeded(
     CommunityService.maxTagNgWordsPerWork,
   ),

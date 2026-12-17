@@ -9,6 +9,7 @@ import { TABLE_ITEM_TYPE, type WorkItem } from "../../lib/types";
 import { ConditionalCheckFailedException, TransactionCanceledException } from "@aws-sdk/client-dynamodb";
 import { feedChangeForListedWork, noteFeedChanges } from "../../lib/feedChanges";
 import { exceedsGraphemes } from "../../lib/textLength";
+import { assertOperatorNgAllowed } from "../../lib/operatorNg";
 
 /** Description lives in a non-indexed detail row, never in ProjectionType.ALL GSIs. */
 export const detailKey = (id: string) => ({ ...Keys.work(id), sk: "DETAIL" });
@@ -58,6 +59,8 @@ export async function updateWorkMetadata(event: APIGatewayProxyEventV2, workId: 
   }
   const title = body.title.trim();
   const description = body.description.trim();
+  assertOperatorNgAllowed(title, "title");
+  assertOperatorNgAllowed(description, "description");
   const current = await ddb.send(new GetCommand({
     TableName: tableName(), Key: Keys.work(workId), ConsistentRead: true,
   }));

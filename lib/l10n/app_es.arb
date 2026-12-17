@@ -3586,6 +3586,7 @@
   "communityRemoveTagNgWordConfirm": "¿Eliminar esta palabra bloqueada?",
   "communityWorkTagNgWordChangeFailed": "No se pudo cambiar la palabra bloqueada",
   "communityErrorTagNgWordBlocked": "Esa etiqueta no se puede usar en esta obra. Elige otra etiqueta.",
+  "communityErrorOperatorNgBlocked": "Esto contiene una expresión que no se puede usar. Cámbiala, por favor.",
   "communityErrorTagNgWordLimitExceeded": "Una obra puede tener hasta {max} palabras bloqueadas en etiquetas.",
   "communityContainsGenerativeAiImageVideo": "Contiene imágenes o vídeo de IA generativa",
   "communityContainsGenerativeAiImageVideoHelp": "Actívalo si se utilizó IA generativa para crear imágenes o vídeo de la obra. El software de síntesis de voz no está incluido.",

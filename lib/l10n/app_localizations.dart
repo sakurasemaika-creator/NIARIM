@@ -16113,6 +16113,12 @@ abstract class AppLocalizations {
   /// **'この作品では付けられないタグです。別のタグにしてください。'**
   String get communityErrorTagNgWordBlocked;
 
+  /// No description provided for @communityErrorOperatorNgBlocked.
+  ///
+  /// In ja, this message translates to:
+  /// **'使用できない表現が含まれています。内容を変更してください。'**
+  String get communityErrorOperatorNgBlocked;
+
   /// No description provided for @communityErrorTagNgWordLimitExceeded.
   ///
   /// In ja, this message translates to:

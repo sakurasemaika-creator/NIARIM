@@ -8950,6 +8950,10 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 작품에는 붙일 수 없는 태그입니다. 다른 태그로 해 주세요.';
 
   @override
+  String get communityErrorOperatorNgBlocked =>
+      '사용할 수 없는 표현이 포함되어 있습니다. 내용을 변경해 주세요.';
+
+  @override
   String communityErrorTagNgWordLimitExceeded(int max) {
     return '태그 NG 단어는 작품당 $max개까지입니다.';
   }

@@ -8803,6 +8803,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityErrorTagNgWordBlocked => '这部作品不能使用该标签。请换一个标签。';
 
   @override
+  String get communityErrorOperatorNgBlocked => '其中包含不能使用的表述。请修改内容。';
+
+  @override
   String communityErrorTagNgWordLimitExceeded(int max) {
     return '每部作品最多可设置$max个标签屏蔽词。';
   }
@@ -21808,6 +21811,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get communityErrorTagNgWordBlocked => '這部作品不能使用該標籤。請換一個標籤。';
+
+  @override
+  String get communityErrorOperatorNgBlocked => '其中包含不能使用的表述。請修改內容。';
 
   @override
   String communityErrorTagNgWordLimitExceeded(int max) {

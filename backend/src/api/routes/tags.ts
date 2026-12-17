@@ -18,6 +18,7 @@ import { withAuthor } from "../../lib/authorProfiles";
 import { toPublicWork } from "./_publicWork";
 import { feedChangeForListedWork, noteFeedChanges } from "../../lib/feedChanges";
 import { exceedsGraphemes } from "../../lib/textLength";
+import { assertOperatorNgAllowed } from "../../lib/operatorNg";
 
 type TagAction =
   | { action: "add"; tag: string }
@@ -123,6 +124,11 @@ export async function updateTags(
     if (body.action === "rename" && work.lockedTags.includes(body.tag) && !isOwner) {
       forbidden("ロックされているタグは投稿者本人のみ編集できます");
     }
+
+    // 運営共通NGは作者NGより先に見る（エラーコードで区別できるように）。
+    // 削除・ロック・NGワード登録自体は対象外（外す操作を妨げない）。
+    if (body.action === "add") assertOperatorNgAllowed(body.tag, "tag");
+    if (body.action === "rename") assertOperatorNgAllowed(body.newTag, "tag");
 
     const ngWords = work.tagNgWords ?? [];
     // NGワードを含むタグは付けられない。改名先も同じ。作者本人も例外に

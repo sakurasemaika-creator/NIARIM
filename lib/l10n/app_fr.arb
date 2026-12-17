@@ -3586,6 +3586,7 @@
   "communityRemoveTagNgWordConfirm": "Supprimer ce mot bloqué ?",
   "communityWorkTagNgWordChangeFailed": "Le mot bloqué n’a pas pu être modifié",
   "communityErrorTagNgWordBlocked": "Ce tag ne peut pas être utilisé sur cette œuvre. Choisissez un autre tag.",
+  "communityErrorOperatorNgBlocked": "Ceci contient une formulation qui ne peut pas être utilisée. Veuillez la modifier.",
   "communityErrorTagNgWordLimitExceeded": "Une œuvre peut avoir jusqu’à {max} mots bloqués dans les tags.",
   "communityContainsGenerativeAiImageVideo": "Contient des images ou vidéos générées par IA",
   "communityContainsGenerativeAiImageVideoHelp": "Activez cette option si une IA générative a servi à créer des images ou une vidéo de l’œuvre. Les logiciels de synthèse vocale ne sont pas concernés.",

@@ -3586,6 +3586,7 @@
   "communityRemoveTagNgWordConfirm": "真的要刪除這個封鎖詞嗎？",
   "communityWorkTagNgWordChangeFailed": "無法變更封鎖詞",
   "communityErrorTagNgWordBlocked": "這部作品不能使用該標籤。請換一個標籤。",
+  "communityErrorOperatorNgBlocked": "其中包含不能使用的表述。請修改內容。",
   "communityErrorTagNgWordLimitExceeded": "每部作品最多可設定{max}個標籤封鎖詞。",
   "communityContainsGenerativeAiImageVideo": "包含生成式 AI 圖像或影片",
   "communityContainsGenerativeAiImageVideoHelp": "作品中的圖像或影片使用生成式 AI 製作時請開啟。語音合成軟體不屬於此項範圍。",

@@ -10,6 +10,7 @@ import '../../l10n/app_localizations.dart';
 import '../../config/font_fallback.dart';
 import '../../models/community_work.dart';
 import '../../services/community_service.dart';
+import '../../services/api/niarim_api_exception.dart';
 import '../../services/google_auth_service.dart';
 import '../../l10n/community_channel_refresh_labels.dart';
 import '../../widgets/grouped_sheet.dart';
@@ -396,9 +397,14 @@ class _CommunityMyWorksScreenState extends State<CommunityMyWorksScreen> {
         });
       }
       _showSnackBar(labels.success);
-    } catch (_) {
+    } catch (error) {
       if (!mounted || auth.account?.id != accountId) return;
-      _showSnackBar(labels.failed);
+      // 運営共通NGの名前は、直し方が分かる専用文言を出す。
+      _showSnackBar(
+        error is NiarimApiException && error.code == 'OPERATOR_NG_BLOCKED'
+            ? AppLocalizations.of(context)!.communityErrorOperatorNgBlocked
+            : labels.failed,
+      );
     } finally {
       if (mounted) setState(() => _refreshingYouTubeChannel = false);
     }

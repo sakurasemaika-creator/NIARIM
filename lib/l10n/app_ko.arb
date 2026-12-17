@@ -3586,6 +3586,7 @@
   "communityRemoveTagNgWordConfirm": "이 NG 단어를 정말 삭제하시겠습니까?",
   "communityWorkTagNgWordChangeFailed": "NG 단어를 변경하지 못했습니다",
   "communityErrorTagNgWordBlocked": "이 작품에는 붙일 수 없는 태그입니다. 다른 태그로 해 주세요.",
+  "communityErrorOperatorNgBlocked": "사용할 수 없는 표현이 포함되어 있습니다. 내용을 변경해 주세요.",
   "communityErrorTagNgWordLimitExceeded": "태그 NG 단어는 작품당 {max}개까지입니다.",
   "communityContainsGenerativeAiImageVideo": "생성형 AI 이미지·동영상 포함",
   "communityContainsGenerativeAiImageVideoHelp": "작품의 이미지 또는 동영상 생성에 생성형 AI를 사용한 경우 켜 주세요. 음성 합성 소프트웨어는 이 항목의 대상이 아닙니다.",

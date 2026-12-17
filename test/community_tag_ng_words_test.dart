@@ -91,6 +91,12 @@ void main() {
         communityApiErrorCodeText(l10n, 'TAG_NG_WORD_BLOCKED'),
         l10n.communityErrorTagNgWordBlocked,
       );
+      // 運営共通NGは作者NGと別コード・別文言（7言語とも空でない）。
+      expect(l10n.communityErrorOperatorNgBlocked, isNotEmpty);
+      expect(
+        communityApiErrorCodeText(l10n, 'OPERATOR_NG_BLOCKED'),
+        l10n.communityErrorOperatorNgBlocked,
+      );
       expect(
         communityApiErrorCodeText(l10n, 'TAG_NG_WORD_LIMIT_EXCEEDED'),
         contains('${CommunityService.maxTagNgWordsPerWork}'),

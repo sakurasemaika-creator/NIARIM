@@ -21,6 +21,7 @@ import { markRecentlyHidden } from "../../lib/recentHides";
 import { YOUTUBE_UNPUBLISHED_PARTITION } from "../../lib/youtubeStatus";
 import { feedChangeForListedWork, noteFeedChanges } from "../../lib/feedChanges";
 import { exceedsGraphemes } from "../../lib/textLength";
+import { assertOperatorNgAllowed } from "../../lib/operatorNg";
 
 interface UpdateWorkRequestBody {
   isNiarimPublished?: boolean;
@@ -230,6 +231,7 @@ function parseBody(raw: string | undefined): UpdateWorkRequestBody {
   ) {
     badRequest("作品タイトルは1〜100文字で入力してください", "INVALID_TITLE");
   }
+  if (typeof body.title === "string") assertOperatorNgAllowed(body.title, "title");
   return {
     isNiarimPublished: body.isNiarimPublished as boolean | undefined,
     containsGenerativeAiImageOrVideo:

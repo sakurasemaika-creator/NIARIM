@@ -8903,6 +8903,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get communityErrorTagNgWordBlocked => 'この作品では付けられないタグです。別のタグにしてください。';
 
   @override
+  String get communityErrorOperatorNgBlocked => '使用できない表現が含まれています。内容を変更してください。';
+
+  @override
   String communityErrorTagNgWordLimitExceeded(int max) {
     return 'タグのNGワードは1作品につき$max件までです。';
   }

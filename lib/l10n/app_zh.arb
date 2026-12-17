@@ -3586,6 +3586,7 @@
   "communityRemoveTagNgWordConfirm": "真的要删除这个屏蔽词吗？",
   "communityWorkTagNgWordChangeFailed": "无法更改屏蔽词",
   "communityErrorTagNgWordBlocked": "这部作品不能使用该标签。请换一个标签。",
+  "communityErrorOperatorNgBlocked": "其中包含不能使用的表述。请修改内容。",
   "communityErrorTagNgWordLimitExceeded": "每部作品最多可设置{max}个标签屏蔽词。",
   "communityContainsGenerativeAiImageVideo": "包含生成式 AI 图像或视频",
   "communityContainsGenerativeAiImageVideoHelp": "作品中的图像或视频使用生成式 AI 制作时请开启。语音合成软件不属于此项范围。",

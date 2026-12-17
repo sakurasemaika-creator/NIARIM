@@ -4773,6 +4773,7 @@
   "communityRemoveTagNgWordConfirm": "本当にこのNGワードを削除しますか？",
   "communityWorkTagNgWordChangeFailed": "NGワードを変更できませんでした",
   "communityErrorTagNgWordBlocked": "この作品では付けられないタグです。別のタグにしてください。",
+  "communityErrorOperatorNgBlocked": "使用できない表現が含まれています。内容を変更してください。",
   "communityErrorTagNgWordLimitExceeded": "タグのNGワードは1作品につき{max}件までです。",
   "@communityErrorTagNgWordLimitExceeded": {
     "placeholders": {

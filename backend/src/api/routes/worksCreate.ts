@@ -42,6 +42,7 @@ import { assertPostingAllowed } from "../../lib/moderation";
 import { statsDueMarkerFor } from "../../lib/statsDue";
 import { feedChangeForListedWork, noteFeedChanges } from "../../lib/feedChanges";
 import { exceedsGraphemes } from "../../lib/textLength";
+import { assertOperatorNgAllowed } from "../../lib/operatorNg";
 
 interface CreateWorkRequestBody {
   youtubeVideoId: string;
@@ -175,6 +176,10 @@ export async function createWork(event: APIGatewayProxyEventV2) {
         )
       : verifyVideoOwnership(snippet, linkedChannelId);
     if (!verification.ok) forbidden(verification.reason, verification.code);
+
+    // タイトル未指定の旧アプリ等ではYouTube側タイトルが作品タイトルになる
+    // ため、実際に保存されるタイトルを運営共通NGにかける（投稿枠の前）。
+    assertOperatorNgAllowed(body.title ?? snippet.title, "title");
 
     // 年齢制限の動画は YouTube の埋め込み自体が再生を拒否するため、作品広場
     // には投稿できない。NIARIM は生年月日を持たないので、年齢による再生も
@@ -455,6 +460,12 @@ function parseBody(raw: string | undefined): CreateWorkRequestBody {
   if (body.description !== undefined &&
       (typeof body.description !== "string" || exceedsGraphemes(body.description, 2000))) {
     badRequest("概要欄は2000文字以内で入力してください", "INVALID_DESCRIPTION");
+  }
+  // 運営共通NG（なりすまし・明らかな違法勧誘・個人情報形式）。YouTubeを
+  // 呼ぶ前に弾く。タイトル未指定時はYouTube側タイトルを後で同じ判定にかける。
+  if (typeof body.title === "string") assertOperatorNgAllowed(body.title, "title");
+  if (typeof body.description === "string") {
+    assertOperatorNgAllowed(body.description, "description");
   }
   if (
     typeof body.youtubeVideoId !== "string" ||

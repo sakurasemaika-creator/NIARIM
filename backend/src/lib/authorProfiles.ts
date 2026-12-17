@@ -5,6 +5,7 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 import { ddb, Keys, tableName } from "./dynamo";
 import { TABLE_ITEM_TYPE } from "./types";
+import { operatorNgCategory } from "./operatorNg";
 
 /**
  * The author name and icon shown anywhere in the Work Plaza (latest, search,
@@ -131,7 +132,12 @@ export async function authorProfiles(
         const live = raw.itemType === TABLE_ITEM_TYPE.User && !raw.erasureReceipt;
         const profile: AuthorProfile = live
           ? {
-            channelName: typeof raw.channelName === "string" ? raw.channelName : "",
+            // 運営共通NGに当たる名前は表示しない（導入前に保存された
+            // なりすまし名もここで落とす。管理画面は生の値を別に読む）。
+            channelName: typeof raw.channelName === "string" &&
+                !operatorNgCategory(raw.channelName, "username")
+              ? raw.channelName
+              : "",
             channelAvatarUrl:
               typeof raw.channelAvatarUrl === "string" ? raw.channelAvatarUrl : "",
           }

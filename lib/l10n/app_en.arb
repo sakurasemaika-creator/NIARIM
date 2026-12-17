@@ -3631,6 +3631,7 @@
   "communityRemoveTagNgWordConfirm": "Remove this blocked word?",
   "communityWorkTagNgWordChangeFailed": "The blocked word could not be changed",
   "communityErrorTagNgWordBlocked": "That tag cannot be used on this work. Please choose a different tag.",
+  "communityErrorOperatorNgBlocked": "This contains wording that cannot be used. Please change it.",
   "communityErrorTagNgWordLimitExceeded": "A work can have up to {max} blocked tag words.",
   "communityContainsGenerativeAiImageVideo": "Contains generative-AI images or video",
   "communityContainsGenerativeAiImageVideoHelp": "Turn this on when generative AI was used to create images or video in the work. Voice-synthesis software is not covered by this setting.",
