@@ -1564,6 +1564,13 @@ class AppLocalizationsZh extends AppLocalizations {
       '将一块画布分成多个透明“图层”来绘制的机制。将线稿、上色、背景等分别绘制在不同图层上，之后可以只重做上色，或在不擦除线稿的情况下更换背景。画面中，叠得越靠上的图层显示在越靠前的位置。每个图层行的图标可一键删除或与下方图层合并，图层面板顶部的图标还可以一次性合并所有可见图层。';
 
   @override
+  String get helpClearDrawingTitle => '清除整帧或图层画面';
+
+  @override
+  String get helpClearDrawingDesc =>
+      '这是将绘制内容一次性清除的功能。“清除这一帧的全部绘画”在电脑版位于顶部栏翻转按钮旁，在手机版位于编辑菜单中。它会清除该帧自身绘画图层上的全部画面，包括隐藏图层；锁定的图层、共通图层、文字和素材会保留。单个图层的“清除绘制内容”位于图层菜单中。有选区时只清除选区内部；共通图层则会在它出现的所有帧中清除。两种操作执行前都会显示确认，并可撤销。';
+
+  @override
   String get helpBlendModeTitle => '混合模式';
 
   @override
@@ -5367,6 +5374,41 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get layerPanelClearPixelsInSelection => '只清除选区内部';
+
+  @override
+  String get canvasClearFrame => '清除这一帧的全部绘画';
+
+  @override
+  String get canvasClearFrameConfirmTitle => '要清除这一帧的全部绘画吗？';
+
+  @override
+  String get canvasClearFrameConfirmBody =>
+      '将清除这一帧上画的全部内容，包括隐藏图层。锁定的图层、公共图层、文字和素材不会被清除。即使有选区，也会清除整帧。可以撤销恢复。';
+
+  @override
+  String get canvasClearFrameAction => '全部清除';
+
+  @override
+  String get canvasClearFrameNothing => '没有可清除的绘画。锁定的图层、公共图层、文字和素材不在全部清除的范围内。';
+
+  @override
+  String layerPanelClearConfirmTitle(String name) {
+    return '要清除$name的绘画吗？';
+  }
+
+  @override
+  String get layerPanelClearConfirmBody => '将清除这一帧中该图层的全部绘画。可以撤销恢复。';
+
+  @override
+  String get layerPanelClearConfirmBodyCommon =>
+      '将在它显示的每一帧中清除该公共图层的全部绘画。可以撤销恢复。';
+
+  @override
+  String get layerPanelClearConfirmBodyInSelection =>
+      '只清除该图层绘画中位于选区内的部分。可以撤销恢复。';
+
+  @override
+  String get layerPanelClearConfirmCommonNote => '这是公共图层，因此会在它显示的每一帧中都被清除。';
 
   @override
   String get canvasSelectionLayerNotice =>
@@ -14491,6 +14533,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '將一塊畫布分成多個透明「圖層」來繪製的機制。將線稿、上色、背景等分別繪製在不同圖層上，之後可以只重做上色，或在不擦除線稿的情況下更換背景。畫面中，疊得越靠上的圖層顯示在越靠前的位置。每個圖層行的圖示可一鍵刪除或與下方圖層合併，圖層面板頂部的圖示還可以一次性合併所有可見圖層。';
 
   @override
+  String get helpClearDrawingTitle => '清除整格或圖層畫面';
+
+  @override
+  String get helpClearDrawingDesc =>
+      '這是將繪製內容一次清除的功能。「清除此影格的全部繪畫」在電腦版位於頂部列翻轉按鈕旁，在手機版位於編輯選單中。它會清除該格自身繪畫圖層上的全部畫面，包括隱藏圖層；鎖定的圖層、共通圖層、文字和素材會保留。單一圖層的「清除繪製內容」位於圖層選單中。有選取範圍時只清除範圍內部；共通圖層則會在它出現的所有格中清除。兩種操作執行前都會顯示確認，並可復原。';
+
+  @override
   String get helpBlendModeTitle => '混合模式';
 
   @override
@@ -18293,6 +18342,41 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get layerPanelClearPixelsInSelection => '只清除選取範圍內';
+
+  @override
+  String get canvasClearFrame => '清除此影格的全部繪畫';
+
+  @override
+  String get canvasClearFrameConfirmTitle => '要清除此影格的全部繪畫嗎？';
+
+  @override
+  String get canvasClearFrameConfirmBody =>
+      '將清除此影格上繪製的全部內容，包括隱藏圖層。鎖定的圖層、共用圖層、文字和素材不會被清除。即使有選取範圍，也會清除整個影格。可以復原。';
+
+  @override
+  String get canvasClearFrameAction => '全部清除';
+
+  @override
+  String get canvasClearFrameNothing => '沒有可清除的繪畫。鎖定的圖層、共用圖層、文字和素材不在全部清除的範圍內。';
+
+  @override
+  String layerPanelClearConfirmTitle(String name) {
+    return '要清除$name的繪畫嗎？';
+  }
+
+  @override
+  String get layerPanelClearConfirmBody => '將清除此影格中該圖層的全部繪畫。可以復原。';
+
+  @override
+  String get layerPanelClearConfirmBodyCommon =>
+      '將在它顯示的每個影格中清除該共用圖層的全部繪畫。可以復原。';
+
+  @override
+  String get layerPanelClearConfirmBodyInSelection =>
+      '只清除該圖層繪畫中位於選取範圍內的部分。可以復原。';
+
+  @override
+  String get layerPanelClearConfirmCommonNote => '這是共用圖層，因此會在它顯示的每個影格中都被清除。';
 
   @override
   String get canvasSelectionLayerNotice =>

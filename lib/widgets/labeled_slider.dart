@@ -109,48 +109,52 @@ class LabeledSlider extends StatelessWidget {
   final double? typedMax;
   final ValueChanged<double>? onTyped;
 
-  /// 1行に収める形（PCキャンバスのインスペクタ帯のような高さの無い帯用）。
-  /// 項目名・［－］スライダー［＋］・打てる値を横に並べる。帯は横に
-  /// スクロールするので、スライダーの幅は[compactSliderWidth]で決める。
+  /// 1行に収める形（PCキャンバスのインスペクタ帯・ドックの太さ／
+  /// 不透明度のような高さの無い所用）。項目名・［－］スライダー［＋］・
+  /// 打てる値を横に並べる。[compactSliderWidth]があればその幅
+  /// （横スクロールする帯用）、nullなら残りの幅いっぱいに伸ばす。
   final bool compact;
-  final double compactSliderWidth;
+  final double? compactSliderWidth;
 
   @override
   Widget build(BuildContext context) {
     final valueTextStyle = valueStyle ?? const TextStyle(fontSize: 13);
     final shown = valueText;
     if (compact) {
+      final stepped = SteppedSlider(
+        sliderKey: sliderKey,
+        wrap: wrap,
+        stepFrom: stepFrom,
+        stepTooltip: stepTooltip,
+        value: value.clamp(min, max),
+        min: min,
+        max: max,
+        divisions: divisions,
+        step: step,
+        compact: true,
+        label: sliderLabel,
+        activeColor: activeColor,
+        inactiveColor: inactiveColor,
+        showSteppers: showSteppers,
+        stepperExtent: stepperExtent,
+        onChanged: onChanged,
+        onChangeEnd: onChangeEnd,
+      );
       return Padding(
         padding: padding,
         child: Row(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisSize: compactSliderWidth == null
+              ? MainAxisSize.max
+              : MainAxisSize.min,
           children: [
             Text(
               label,
               style: labelStyle ?? const TextStyle(fontSize: 13, height: 1.35),
             ),
-            SizedBox(
-              width: compactSliderWidth,
-              child: SteppedSlider(
-                sliderKey: sliderKey,
-                wrap: wrap,
-                stepFrom: stepFrom,
-                stepTooltip: stepTooltip,
-                value: value.clamp(min, max),
-                min: min,
-                max: max,
-                divisions: divisions,
-                step: step,
-                compact: true,
-                label: sliderLabel,
-                activeColor: activeColor,
-                inactiveColor: inactiveColor,
-                showSteppers: showSteppers,
-                stepperExtent: stepperExtent,
-                onChanged: onChanged,
-                onChangeEnd: onChangeEnd,
-              ),
-            ),
+            if (compactSliderWidth case final width?)
+              SizedBox(width: width, child: stepped)
+            else
+              Expanded(child: stepped),
             if (shown != null)
               editable && onChanged != null
                   ? EditableSliderValue(

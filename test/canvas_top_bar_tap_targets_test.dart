@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/app.dart';
+import 'package:niarim/widgets/rotation_reset_icon.dart';
 import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/engine/undo_manager.dart' as app_undo;
 import 'package:niarim/l10n/app_localizations.dart';
@@ -155,6 +156,9 @@ void main() {
       // The vertical flip is in the 設定/編集 menu's 表示 group (owner,
       // 2026-12-06), not in the top bar.
       expect(find.byKey(const Key('canvasViewFlipVertical')), findsNothing);
+      // フレーム全消しはスマホの上部バーには置かず（密度を変えない）、
+      // 設定/編集メニューから使う。
+      expect(find.byKey(const Key('pcCanvasClearFrame')), findsNothing);
       final rects = [
         rectOf(find.byTooltip(l10n.commonUndo)),
         rectOf(find.byTooltip(l10n.commonRedo)),
@@ -347,6 +351,20 @@ void main() {
       const resetRotation = Key('pcCanvasResetRotation');
       expect(find.byKey(flipH), findsOneWidget);
       expect(find.byKey(const Key('pcCanvasViewFlipVertical')), findsNothing);
+      // フレーム全消しは反転ボタンの隣（回転より左）にある。狭い窓では
+      // 上部バーが2段に折り返すので、並びは1段の幅でだけ見る。
+      const clearFrame = Key('pcCanvasClearFrame');
+      expect(find.byKey(clearFrame), findsOneWidget);
+      if (width >= 1280) {
+        expect(
+          tester.getCenter(find.byKey(flipH)).dx,
+          lessThan(tester.getCenter(find.byKey(clearFrame)).dx),
+        );
+        expect(
+          tester.getCenter(find.byKey(clearFrame)).dx,
+          lessThan(tester.getCenter(find.byKey(rotateLeft)).dx),
+        );
+      }
       // 等倍表示のボタン（旧「…」メニュー）は置かない。
       expect(find.byKey(const Key('pcCanvasViewMoreActions')), findsNothing);
       for (final key in [
@@ -392,7 +410,6 @@ void main() {
         (zoomOut, Icons.remove, l10n.canvasViewZoomOut),
         (zoomIn, Icons.add, l10n.canvasViewZoomIn),
         (fitView, Icons.fit_screen_outlined, l10n.pcViewFit),
-        (resetRotation, Icons.restart_alt, l10n.canvasViewResetRotation),
       ]) {
         expect(
           find.descendant(of: find.byKey(key), matching: find.byIcon(icon)),
@@ -417,6 +434,34 @@ void main() {
           tooltip,
         );
       }
+      // 回転リセットは矢印ではなく、まっすぐ立ったフレーム＋水平線の印
+      // （restart_altは左回転と同じ向きで誤認した。2026-12-17）。
+      // 意味はツールチップで伝える。
+      expect(
+        find.descendant(
+          of: find.byKey(resetRotation),
+          matching: find.byType(RotationResetIcon),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(resetRotation),
+          matching: find.byIcon(Icons.restart_alt),
+        ),
+        findsNothing,
+      );
+      expect(
+        tester
+            .widget<IconButton>(
+              find.descendant(
+                of: find.byKey(resetRotation),
+                matching: find.byType(IconButton),
+              ),
+            )
+            .tooltip,
+        l10n.canvasViewResetRotation,
+      );
       String zoomLabel() => tester
           .widget<Text>(
             find.descendant(
@@ -507,6 +552,11 @@ Future<void> toggleVerticalFromMenu(
       .value;
   await tester.ensureVisible(row);
   await tester.pump();
+  // フレーム全消しはこのメニューの「編集」にもある（スマホはこちらから）。
+  expect(
+    find.byKey(const ValueKey('canvasEditMenuClearFrame')),
+    findsOneWidget,
+  );
   expect(switchOn(), before);
   await tester.tap(row);
   await tester.pump();

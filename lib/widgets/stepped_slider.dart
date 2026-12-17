@@ -59,9 +59,13 @@ class SteppedSlider extends StatelessWidget {
   /// [stepFrom]を使うときの±ボタンの吹き出し（移る先の値など）。
   final String Function({required bool minus})? stepTooltip;
 
-  /// スライダーの左右に空けておく幅。ボタンが40pxだった頃の幅のままに
-  /// して、スライダーの横幅を変えない。
+  /// スライダーの左右に空けておく幅。スマホ（±48px）ではボタンが
+  /// 40pxだった頃の幅のままにして、スライダーの横幅を変えない。
+  /// PC密度の小さい±ボタンでは、その分だけ通り道を長くする。
   static const double sliderInset = 40;
+
+  double get _inset =>
+      stepperExtent >= buttonExtent ? sliderInset : stepperExtent;
 
   /// ±ボタンの押せる所の一辺。
   static const double buttonExtent = 48;
@@ -129,6 +133,7 @@ class SteppedSlider extends StatelessWidget {
       fraction: span <= 0 ? 0 : ((clamped - min) / span).clamp(0.0, 1.0),
       trackInset: trackInset,
       size: thumbSize,
+      inset: _inset,
     );
 
     Widget stepper({required bool minus}) {
@@ -145,7 +150,8 @@ class SteppedSlider extends StatelessWidget {
             child: IconButton(
               icon: Icon(
                 minus ? Icons.remove_circle_outline : Icons.add_circle_outline,
-                size: 22,
+                // ±の押せる所に合わせる（48px→22px、26px→18px）。
+                size: stepperExtent >= buttonExtent ? 22 : 18,
               ),
               // 押せないときの色も周りの印の色から作る。既定（本文の文字色）
               // のままだと、メニューの面（PCの帯など）で面と同色になった。
@@ -184,9 +190,9 @@ class SteppedSlider extends StatelessWidget {
             constraints: BoxConstraints(minHeight: stepperExtent),
             child: Row(
               children: [
-                const SizedBox(width: sliderInset),
+                SizedBox(width: _inset),
                 Expanded(child: sliderWidget),
-                const SizedBox(width: sliderInset),
+                SizedBox(width: _inset),
               ],
             ),
           ),
@@ -303,6 +309,7 @@ class _ThumbSpot {
     required this.fraction,
     required this.trackInset,
     required this.size,
+    this.inset = SteppedSlider.sliderInset,
   });
 
   /// How far along the track the thumb is (0 at the minimum).
@@ -312,12 +319,12 @@ class _ThumbSpot {
   final double trackInset;
 
   final Size size;
+  final double inset;
 
   /// The thumb's box in the steppers' [Stack], which is [area] large.
   Rect rectIn(Size area, TextDirection direction) {
-    final track = area.width - 2 * (SteppedSlider.sliderInset + trackInset);
-    var x =
-        SteppedSlider.sliderInset + trackInset + fraction * math.max(0, track);
+    final track = area.width - 2 * (inset + trackInset);
+    var x = inset + trackInset + fraction * math.max(0, track);
     if (direction == TextDirection.rtl) x = area.width - x;
     // A little room for the rounded track's end and a finger's wobble.
     return Rect.fromCenter(
@@ -332,10 +339,11 @@ class _ThumbSpot {
       other is _ThumbSpot &&
       other.fraction == fraction &&
       other.trackInset == trackInset &&
-      other.size == size;
+      other.size == size &&
+      other.inset == inset;
 
   @override
-  int get hashCode => Object.hash(fraction, trackInset, size);
+  int get hashCode => Object.hash(fraction, trackInset, size, inset);
 }
 
 /// A stepper that lets touches on the slider's thumb through: the stepper

@@ -1597,6 +1597,13 @@ class AppLocalizationsKo extends AppLocalizations {
       '하나의 캔버스를 여러 개의 투명한 “층”으로 나누어 그릴 수 있는 구조입니다. 선화·채색·배경 등을 각각 다른 레이어에 나누어 그리면, 나중에 색만 다시 칠하거나 선화를 지우지 않고 배경만 교체할 수 있습니다. 화면상에서는 위에 겹쳐진 레이어일수록 앞쪽에 표시됩니다. 각 레이어 행의 아이콘에서 원탭으로 삭제·아래 레이어와의 결합을 할 수 있으며, 레이어 패널 상단 아이콘에서 표시 중인 모든 레이어를 한꺼번에 결합할 수도 있습니다.';
 
   @override
+  String get helpClearDrawingTitle => '프레임·레이어 그림 전체 지우기';
+
+  @override
+  String get helpClearDrawingDesc =>
+      '그린 그림을 한 번에 지우는 기능입니다. “이 프레임의 그림 모두 지우기”는 PC에서는 상단 막대의 반전 버튼 옆에, 스마트폰에서는 편집 메뉴에 있습니다. 해당 프레임 자체의 그리기 레이어 그림이 모두 지워집니다. 숨긴 레이어도 대상이지만, 잠긴 레이어, 공통 레이어, 텍스트, 소재는 남습니다. 레이어별 “그린 내용 지우기”는 레이어 메뉴에서 사용할 수 있습니다. 선택 범위가 있으면 그 안쪽만 지워지고, 공통 레이어는 표시되는 모든 프레임에서 지워집니다. 두 기능 모두 실행 전에 확인이 표시되며, 실행 취소로 되돌릴 수 있습니다.';
+
+  @override
   String get helpBlendModeTitle => '블렌드 모드';
 
   @override
@@ -5445,6 +5452,44 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get layerPanelClearPixelsInSelection => '선택 영역 안만 지웁니다';
+
+  @override
+  String get canvasClearFrame => '이 프레임의 그림 모두 지우기';
+
+  @override
+  String get canvasClearFrameConfirmTitle => '이 프레임의 그림을 모두 지우시겠습니까?';
+
+  @override
+  String get canvasClearFrameConfirmBody =>
+      '숨긴 레이어의 그림을 포함해 이 프레임에 그린 그림을 모두 지웁니다. 잠긴 레이어, 공통 레이어, 글자와 소재는 지워지지 않습니다. 선택 영역이 있어도 프레임 전체가 대상입니다. 실행 취소로 되돌릴 수 있습니다.';
+
+  @override
+  String get canvasClearFrameAction => '모두 지우기';
+
+  @override
+  String get canvasClearFrameNothing =>
+      '지울 그림이 없습니다. 잠긴 레이어, 공통 레이어, 글자와 소재는 모두 지우기의 대상이 아닙니다.';
+
+  @override
+  String layerPanelClearConfirmTitle(String name) {
+    return '$name의 그림을 지우시겠습니까?';
+  }
+
+  @override
+  String get layerPanelClearConfirmBody =>
+      '이 프레임에서 이 레이어의 그림을 모두 지웁니다. 실행 취소로 되돌릴 수 있습니다.';
+
+  @override
+  String get layerPanelClearConfirmBodyCommon =>
+      '표시되는 모든 프레임에서 이 공통 레이어의 그림을 모두 지웁니다. 실행 취소로 되돌릴 수 있습니다.';
+
+  @override
+  String get layerPanelClearConfirmBodyInSelection =>
+      '선택 영역 안에 있는 이 레이어의 그림만 지웁니다. 실행 취소로 되돌릴 수 있습니다.';
+
+  @override
+  String get layerPanelClearConfirmCommonNote =>
+      '공통 레이어이므로 표시되는 모든 프레임에서 지워집니다.';
 
   @override
   String get canvasSelectionLayerNotice =>

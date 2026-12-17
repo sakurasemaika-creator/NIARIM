@@ -40,6 +40,7 @@ import '../../widgets/name_entry_dialog.dart';
 import 'widgets/autofill_run_dialog.dart';
 import 'widgets/smart_autofill_dialog.dart';
 import 'widgets/custom_scatter_params.dart';
+import '../../widgets/pc_density.dart';
 import '../../widgets/pc_workspace.dart';
 import '../../widgets/project_duration_limit_dialog.dart';
 import '../../services/shortcut_service.dart';
@@ -2345,7 +2346,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
                   if (isWideScreen(context) &&
                       outerConstraints.maxWidth >= 760 &&
                       outerConstraints.maxHeight >= 520) {
-                    return _buildPcTimelineWorkspace(l10n);
+                    return PcDensityScope(
+                      child: _buildPcTimelineWorkspace(l10n),
+                    );
                   }
                   // 横向きで高さが足りない画面（760×360・568×320等）は
                   // 左右に分ける。縦に積むと固定の行（シークバーから
@@ -4650,22 +4653,37 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                   ),
                           ),
                     ),
-                    if (_isPlaying)
-                      ValueListenableBuilder<int>(
-                        valueListenable: _playbackSkips,
-                        builder: (context, skips, _) => skips == 0
-                            ? const SizedBox.shrink()
-                            : Padding(
-                                padding: const EdgeInsets.only(top: 4),
-                                child: _PlaybackSkipNotice(
-                                  text: l10n.timelinePlaybackSkipNotice,
-                                  autoHide: true,
-                                ),
-                              ),
-                      ),
                   ],
                 ),
               ),
+              // 再生が追いつかずコマを飛ばしている知らせは、絵の左上に
+              // かぶせないよう左下へ小さく出す（所有者の依頼、2026-12-17）。
+              // 絵の下に余白がある帯では、その余白の中に置いて絵に
+              // かぶらないようにする。
+              if (_isPlaying)
+                Positioned(
+                  left: edge,
+                  bottom: (height - pictureHeight) / 2 > 44
+                      ? ((height - pictureHeight) / 2 - 36) / 2
+                      : edge,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: math.max(
+                        0,
+                        math.min(340, width - edge * 2 - 56),
+                      ),
+                    ),
+                    child: ValueListenableBuilder<int>(
+                      valueListenable: _playbackSkips,
+                      builder: (context, skips, _) => skips == 0
+                          ? const SizedBox.shrink()
+                          : _PlaybackSkipNotice(
+                              text: l10n.timelinePlaybackSkipNotice,
+                              autoHide: true,
+                            ),
+                    ),
+                  ),
+                ),
               if (!inFullscreen)
                 Positioned(
                   // 見た目の円は枠の右下に寄っているので、枠自体も
@@ -13071,17 +13089,25 @@ class _PlaybackSkipNoticeState extends State<_PlaybackSkipNotice> {
     final theme = Theme.of(context);
     final colour =
         theme.popupMenuTheme.textStyle?.color ?? theme.colorScheme.onSurface;
+    // スキップの知らせ（autoHide）は左下に小さく：文字11px・余白6×3
+    // （従来は本文小12px・余白8×6で左上に大きく出ていた）。
     final card = Material(
       key: widget.noticeKey,
       color: theme.cardTheme.color ?? theme.colorScheme.surface,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(widget.autoHide ? 6 : 8),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        padding: widget.autoHide
+            ? const EdgeInsets.symmetric(horizontal: 6, vertical: 3)
+            : const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         child: DefaultTextStyle.merge(
-          style: theme.textTheme.bodySmall?.copyWith(color: colour),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: colour,
+            fontSize: widget.autoHide ? 11 : null,
+          ),
           child: IconNotice.caution(
             widget.text,
             icon: widget.icon,
+            fontSize: widget.autoHide ? 11 : null,
             liveRegion: true,
           ),
         ),

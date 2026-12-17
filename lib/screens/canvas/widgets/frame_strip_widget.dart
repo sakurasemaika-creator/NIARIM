@@ -55,8 +55,9 @@ class FrameStripWidget extends StatefulWidget {
   /// Phone strip: 50px cells plus 3px above and below.
   static const double height = 56;
 
-  /// Desktop strip: 44px cells plus 3px above and below.
-  static const double desktopHeight = 50;
+  /// Desktop strip: 36px cells plus 3px above and below (PC密度、
+  /// 従来44pxセル・50px）。
+  static const double desktopHeight = 42;
 
   @override
   State<FrameStripWidget> createState() => _FrameStripWidgetState();
@@ -77,7 +78,7 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
   /// frame (the current-frame outline then looked as if it were on "+").
   final ValueNotifier<int> _metricsChanged = ValueNotifier<int>(0);
   static const double _phoneItemExtent = 50;
-  static const double _desktopItemExtent = 44;
+  static const double _desktopItemExtent = 36;
 
   double get _itemExtent =>
       widget.desktopMode ? _desktopItemExtent : _phoneItemExtent;

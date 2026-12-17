@@ -230,6 +230,9 @@ void main() {
     expect(decoration.color, isNotNull);
     expect(decoration.border, isNotNull);
     expect(windowedHeight, lessThan(plainHeight));
+    // PC密度（2026-12-17）：見出し24＋1行スライダー24×2＋余白2＝74px
+    // （従来は見出し34＋2行スライダー約50×2で約139px）。
+    expect(windowedHeight, lessThanOrEqualTo(80));
     expect(
       tester.getSize(find.byKey(const Key('brushSizeSliderToggle'))).height,
       BrushSizeSlider.windowedSummaryHeight,

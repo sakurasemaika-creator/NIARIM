@@ -32,6 +32,10 @@ class HsvColorWheel extends StatelessWidget {
   final bool showHsvSliders;
   final ValueChanged<bool>? onSliderModeChanged;
 
+  /// PCドック用に四隅のボタン（スポイト・透明色）を小さくする
+  /// （スポイト40px→28px、透明色26px→22px。スマホは従来のまま）。
+  final bool compact;
+
   const HsvColorWheel({
     super.key,
     required this.hue,
@@ -48,6 +52,7 @@ class HsvColorWheel extends StatelessWidget {
     this.onToggleTransparent,
     this.showHsvSliders = true,
     this.onSliderModeChanged,
+    this.compact = false,
   });
 
   /// Where the transparent-colour button sits (its left edge, its top edge
@@ -55,6 +60,11 @@ class HsvColorWheel extends StatelessWidget {
   static const double _transparentLeft = 2;
   static const double _transparentBottomGap = 31;
   static const double _transparentSize = 26;
+  static const double _compactTransparentSize = 22;
+
+  double get _cornerExtent => compact ? 28 : 40;
+  double get _transparentExtent =>
+      compact ? _compactTransparentSize : _transparentSize;
 
   double get _ringThickness => size * 0.14;
   // Leave a subtle but definite gap between the ring and SV square at
@@ -92,7 +102,7 @@ class HsvColorWheel extends StatelessWidget {
     }
 
     const clearance = 2.0;
-    const eyedropperSize = 40.0;
+    final eyedropperSize = _cornerExtent;
     final ringTop = onEyedropperTap == null
         ? 0.0
         : math.max(
@@ -105,12 +115,16 @@ class HsvColorWheel extends StatelessWidget {
     double clearOfLowerRing(double horizontalDistance) =>
         ringTop + radius + halfChord(horizontalDistance) + clearance;
 
-    final transparentRight = _transparentLeft + _transparentSize;
+    final transparentRight = _transparentLeft + _transparentExtent;
     final transparentTop = math.max(
-      ringTop + size - _transparentBottomGap,
+      ringTop +
+          size -
+          (compact
+              ? _transparentBottomGap - (_transparentSize - _transparentExtent)
+              : _transparentBottomGap),
       clearOfLowerRing(width / 2 - transparentRight),
     );
-    final transparentBottom = transparentTop + _transparentSize;
+    final transparentBottom = transparentTop + _transparentExtent;
     var modeTop = clearOfLowerRing(pillLeft - width / 2);
     // Nor does it cover the transparent-colour button at the lower left.
     if (onToggleTransparent != null && pillLeft < transparentRight + 4) {
@@ -210,9 +224,9 @@ class HsvColorWheel extends StatelessWidget {
                 dimension: eyedropperSize,
                 child: IconButton(
                   key: const ValueKey('color-picker-eyedropper'),
-                  padding: const EdgeInsets.all(4),
+                  padding: EdgeInsets.all(compact ? 2 : 4),
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.colorize, size: 18),
+                  icon: Icon(Icons.colorize, size: compact ? 16 : 18),
                   tooltip: eyedropperTooltip,
                   onPressed: onEyedropperTap,
                 ),
@@ -225,6 +239,7 @@ class HsvColorWheel extends StatelessWidget {
               child: _TransparentToggleButton(
                 isActive: isTransparent,
                 onTap: onToggleTransparent!,
+                extent: _transparentExtent,
               ),
             ),
           if (onSliderModeChanged != null)
@@ -340,7 +355,12 @@ class _HueRingPainter extends CustomPainter {
 class _TransparentToggleButton extends StatelessWidget {
   final bool isActive;
   final VoidCallback onTap;
-  const _TransparentToggleButton({required this.isActive, required this.onTap});
+  final double extent;
+  const _TransparentToggleButton({
+    required this.isActive,
+    required this.onTap,
+    this.extent = HsvColorWheel._transparentSize,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -350,8 +370,8 @@ class _TransparentToggleButton extends StatelessWidget {
         key: const ValueKey('color-picker-transparent-toggle'),
         onTap: onTap,
         child: Container(
-          width: HsvColorWheel._transparentSize,
-          height: HsvColorWheel._transparentSize,
+          width: extent,
+          height: extent,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(
@@ -365,7 +385,7 @@ class _TransparentToggleButton extends StatelessWidget {
             child: Stack(
               children: [
                 CustomPaint(
-                  size: const Size(26, 26),
+                  size: Size(extent, extent),
                   painter: _MiniCheckerPainter(),
                 ),
                 if (isActive)

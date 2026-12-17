@@ -1639,6 +1639,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'A system that lets you draw on a single canvas across multiple transparent “layers.” By drawing line art, coloring, and backgrounds on separate layers, you can redo just the coloring later or swap out the background without erasing the line art. Layers stacked higher appear in front on screen. Each layer row has one-tap buttons to delete it or merge it with the layer below, and a button at the top of the layer panel lets you merge all visible layers at once.';
 
   @override
+  String get helpClearDrawingTitle => 'Clearing a frame or layer';
+
+  @override
+  String get helpClearDrawingDesc =>
+      'These actions erase drawn artwork all at once. “Clear this frame\'s drawing” is next to the flip buttons in the top bar on PC, and in the edit menu on phones. It erases the artwork on that frame\'s own drawing layers, including hidden layers, while locked layers, common layers, text, and materials remain. “Clear drawing” for a single layer is in the layer menu. If a selection is active, only the inside of the selection is erased; for a common layer, the artwork is erased in every frame where it appears. Both actions ask for confirmation first and can be undone.';
+
+  @override
   String get helpBlendModeTitle => 'Blend Mode';
 
   @override
@@ -5669,6 +5676,44 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get layerPanelClearPixelsInSelection =>
       'Clears only inside the selection';
+
+  @override
+  String get canvasClearFrame => 'Clear this frame\'s drawing';
+
+  @override
+  String get canvasClearFrameConfirmTitle => 'Clear this frame\'s drawing?';
+
+  @override
+  String get canvasClearFrameConfirmBody =>
+      'This clears everything drawn on this frame, including hidden layers. Locked layers, common layers, text and materials are kept. The whole frame is cleared even if there is a selection. You can undo this.';
+
+  @override
+  String get canvasClearFrameAction => 'Clear all';
+
+  @override
+  String get canvasClearFrameNothing =>
+      'There is no drawing to clear. Locked layers, common layers, text and materials are not cleared.';
+
+  @override
+  String layerPanelClearConfirmTitle(String name) {
+    return 'Clear the drawing on $name?';
+  }
+
+  @override
+  String get layerPanelClearConfirmBody =>
+      'This clears the whole drawing on this layer in this frame. You can undo this.';
+
+  @override
+  String get layerPanelClearConfirmBodyCommon =>
+      'This clears the whole drawing on this common layer in every frame where it is shown. You can undo this.';
+
+  @override
+  String get layerPanelClearConfirmBodyInSelection =>
+      'This clears only the part of this layer\'s drawing inside the selection. You can undo this.';
+
+  @override
+  String get layerPanelClearConfirmCommonNote =>
+      'This is a common layer, so it is cleared in every frame where it is shown.';
 
   @override
   String get canvasSelectionLayerNotice =>

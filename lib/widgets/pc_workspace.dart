@@ -5,6 +5,7 @@ import '../config/font_fallback.dart';
 import '../l10n/app_localizations.dart';
 import '../utils/color_contrast.dart';
 import 'docked_panel_scope.dart';
+import 'pc_density.dart';
 
 /// PC/DeXモード専用の作業画面（キャンバス・タイムライン）の部品。
 ///
@@ -93,11 +94,11 @@ class PcCommandBar extends StatelessWidget {
   final List<Widget> trailing;
 
   /// この幅より狭い窓では2段に折り返し、全部のボタンを出したままにする
-  /// （キャンバスの上部バーは右側だけで約747pxあり、600〜700pxの窓では
+  /// （キャンバスの上部バーは右側だけで約783pxあり、600〜700pxの窓では
   /// 1段だと右へはみ出してボタンが画面外へ消えた）。nullなら折り返さない。
   final double? wrapBelowWidth;
 
-  static const double height = 36;
+  static const double height = PcDensity.commandBarHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -116,10 +117,10 @@ class PcCommandBar extends StatelessWidget {
             final wrapBelow = wrapBelowWidth;
             if (wrapBelow != null && constraints.maxWidth < wrapBelow) {
               return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                 child: Wrap(
-                  spacing: 4,
-                  runSpacing: 4,
+                  spacing: 2,
+                  runSpacing: 2,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [...leading, ...trailing],
                 ),
@@ -132,12 +133,12 @@ class PcCommandBar extends StatelessWidget {
                   Expanded(
                     child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
                       child: Row(children: leading),
                     ),
                   ),
                   ...trailing,
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 4),
                 ],
               ),
             );
@@ -159,8 +160,8 @@ class PcToolButton extends StatelessWidget {
     required this.onPressed,
     this.selected = false,
     this.onPane = false,
-    this.size = 30,
-    this.iconSize = 18,
+    this.size = PcDensity.toolButtonExtent,
+    this.iconSize = PcDensity.iconSize,
     this.trailingIcon,
     this.longPressTooltip = true,
     this.iconQuarterTurns = 0,
@@ -211,7 +212,7 @@ class PcToolButton extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 glyph,
-                const SizedBox(width: 2),
+                const SizedBox(width: 1),
                 Icon(trailingIcon, size: iconSize * 0.75),
               ],
             ),
@@ -228,13 +229,14 @@ class PcToolButton extends StatelessWidget {
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
         // Tabキーで移動したときのフォーカスは、テーマ既定の薄い塗りでは
-        // 30pxのボタンでは見えなかったため、差し色の濃い塗りにする。
+        // 小さなボタンでは見えなかったため、差し色の濃い塗りにする。
         focusColor: colors.accentText.withValues(alpha: 0.28),
       ),
     );
     return Padding(
-      // 隣のボタンと選択背景同士が接しないよう左右に余白を置く。
-      padding: const EdgeInsets.symmetric(horizontal: 3),
+      // 隣のボタンと選択背景同士が接しないよう左右に余白を置く
+      // （PC密度：片側3px→1px。ピッチ36px→28px）。
+      padding: const EdgeInsets.symmetric(horizontal: 1),
       child: longPressTooltip
           ? button
           : Tooltip(
@@ -253,13 +255,19 @@ ButtonStyle pcBarButtonStyle(BuildContext context) {
   return IconButton.styleFrom(
     foregroundColor: colors.onChrome,
     disabledForegroundColor: colors.onChrome.withValues(alpha: 0.35),
-    minimumSize: const Size(30, 30),
-    fixedSize: const Size(30, 30),
+    minimumSize: const Size(
+      PcDensity.toolButtonExtent,
+      PcDensity.toolButtonExtent,
+    ),
+    fixedSize: const Size(
+      PcDensity.toolButtonExtent,
+      PcDensity.toolButtonExtent,
+    ),
     padding: EdgeInsets.zero,
     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
     // Tabキーで移動したときのフォーカスは、テーマ既定の薄い塗りでは
-    // 30pxのボタンでは見えなかったため、差し色の濃い塗りにする。
+    // 小さなボタンでは見えなかったため、差し色の濃い塗りにする。
     focusColor: colors.accentText.withValues(alpha: 0.28),
   );
 }
@@ -271,8 +279,8 @@ class PcCommandDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: 1,
-    height: 20,
-    margin: const EdgeInsets.symmetric(horizontal: 6),
+    height: 16,
+    margin: const EdgeInsets.symmetric(horizontal: 4),
     color: PcWorkspaceColors.of(context).divider,
   );
 }
@@ -285,22 +293,22 @@ class PcStatusBar extends StatelessWidget {
   final List<Widget> items;
   final List<Widget> trailing;
 
-  static const double height = 24;
+  static const double height = PcDensity.statusBarHeight;
 
   @override
   Widget build(BuildContext context) {
     final colors = PcWorkspaceColors.of(context);
     Widget separator() => Container(
       width: 1,
-      height: 12,
-      margin: const EdgeInsets.symmetric(horizontal: 10),
+      height: 10,
+      margin: const EdgeInsets.symmetric(horizontal: 6),
       color: colors.divider,
     );
     return Material(
       color: colors.chrome,
       child: Container(
         height: height,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         decoration: BoxDecoration(
           border: Border(top: BorderSide(color: colors.divider)),
         ),
@@ -341,13 +349,13 @@ class PcStatusItem extends StatelessWidget {
     final colors = PcWorkspaceColors.of(context);
     final style = Theme.of(
       context,
-    ).textTheme.bodySmall?.copyWith(fontSize: 11.5, color: colors.onChrome);
+    ).textTheme.bodySmall?.copyWith(fontSize: 11, color: colors.onChrome);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         if (icon != null) ...[
-          Icon(icon, size: 13, color: colors.mutedOnChrome),
-          const SizedBox(width: 4),
+          Icon(icon, size: 12, color: colors.mutedOnChrome),
+          const SizedBox(width: 3),
         ],
         Flexible(
           child: Text(
@@ -449,12 +457,12 @@ class PcDockColumn extends StatefulWidget {
   /// 前に入るペインのid。nullなら列の最後）。
   final void Function(String paneId, String? beforePaneId)? onPaneDropped;
 
-  static const double headerHeight = 28;
+  static const double headerHeight = PcDensity.paneHeaderHeight;
 
   /// 列の窓がすべてたたまれたときの列の幅（窓ごとに広げるボタンだけを
   /// 縦に並べた細い帯）。
-  static const double foldedWidth = 52;
-  static const double splitterHeight = 10;
+  static const double foldedWidth = PcDensity.foldedDockWidth;
+  static const double splitterHeight = PcDensity.splitterExtent;
   static const double minContentHeight = 120;
 
   @override
@@ -752,11 +760,20 @@ class _PcDockColumnState extends State<PcDockColumn> {
                   orElse: () => pane.tabs.first,
                 );
                 return SizedBox(
-                  height: 48,
+                  height: 36,
                   child: Center(
                     child: IconButton(
                       key: ValueKey('pcPaneExpand.${pane.id}'),
                       tooltip: tab.title,
+                      iconSize: PcDensity.iconSizeLarge,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 32,
+                        height: 32,
+                      ),
+                      style: IconButton.styleFrom(
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
                       icon: Icon(tab.icon, color: colors.onPane),
                       onPressed: () => _setCollapsed(pane, false),
                     ),
@@ -797,7 +814,7 @@ class _PcDockPaneView extends StatelessWidget {
     final titleStyle = TextStyle(
       fontFamily: headingFontFamilyFor(locale),
       fontFamilyFallback: headingFontFallbackFor(locale),
-      fontSize: 12,
+      fontSize: PcDensity.fontBody,
       color: colors.onPane,
     );
     final tabs = [
@@ -841,8 +858,8 @@ class _PcDockPaneView extends StatelessWidget {
                       : l10n.filterPanelCollapse,
                   onPressed: onToggleCollapsed,
                   onPane: true,
-                  size: 24,
-                  iconSize: 16,
+                  size: 22,
+                  iconSize: 15,
                 ),
                 if (active.onClose != null)
                   PcToolButton(
@@ -851,8 +868,8 @@ class _PcDockPaneView extends StatelessWidget {
                     tooltip: l10n.commonClose,
                     onPressed: active.onClose,
                     onPane: true,
-                    size: 24,
-                    iconSize: 15,
+                    size: 22,
+                    iconSize: 14,
                   ),
                 const SizedBox(width: 2),
               ],
@@ -920,7 +937,7 @@ class _PcDockPaneView extends StatelessWidget {
                   message: AppLocalizations.of(context)!.commonMove,
                   child: Icon(
                     Icons.drag_indicator,
-                    size: 16,
+                    size: 14,
                     color: colors.onPane,
                   ),
                 ),
@@ -945,13 +962,13 @@ class _PcDockPaneView extends StatelessWidget {
             borderRadius: BorderRadius.circular(4),
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (active.icon != null) ...[
-                  Icon(active.icon, size: 14, color: colors.onPane),
-                  const SizedBox(width: 5),
+                  Icon(active.icon, size: 13, color: colors.onPane),
+                  const SizedBox(width: 4),
                 ],
                 Text(active.title, style: titleStyle),
               ],
@@ -997,7 +1014,7 @@ class _PcTabLabel extends StatelessWidget {
         onTap: onTap,
         child: Container(
           height: PcDockColumn.headerHeight,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 7),
           decoration: BoxDecoration(
             color: active ? colors.pane : null,
             border: Border(
@@ -1011,8 +1028,8 @@ class _PcTabLabel extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (tab.icon != null) ...[
-                Icon(tab.icon, size: 14, color: fg),
-                const SizedBox(width: 5),
+                Icon(tab.icon, size: 13, color: fg),
+                const SizedBox(width: 4),
               ],
               Text(tab.title, style: style.copyWith(color: fg)),
             ],
@@ -1075,11 +1092,11 @@ class _PcSplitter extends StatelessWidget {
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: SizedBox(
-                    width: vertical ? 34 : 7,
-                    height: vertical ? 7 : 34,
+                    width: vertical ? 28 : 5,
+                    height: vertical ? 5 : 28,
                     child: Icon(
                       vertical ? Icons.more_horiz : Icons.more_vert,
-                      size: 7,
+                      size: 5,
                       color: colors.onPane,
                     ),
                   ),
@@ -1100,7 +1117,7 @@ class PcDockSplitter extends StatelessWidget {
   final ValueChanged<double> onDrag;
   final VoidCallback? onDragEnd;
 
-  static const double width = 10;
+  static const double width = PcDensity.splitterExtent;
 
   @override
   Widget build(BuildContext context) =>

@@ -3,7 +3,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart' show compute, visibleForTesting;
+import 'package:flutter/foundation.dart'
+    show compute, debugPrint, visibleForTesting;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -64,6 +65,12 @@ import '../../../widgets/brush_hover_cursor.dart';
 
 /// 選択範囲の変形のモード（移動・拡大縮小・回転）。
 enum _TransformMode { translate, scale, rotate }
+
+/// ストロークの遅れを実機で測るための計測ログ。既定では無効で、
+/// `--dart-define=NIARIM_STROKE_TIMING=true`でビルドしたときだけ、
+/// ストロークごとに1行出す（入力イベント数・スタンプ処理・表示更新・
+/// 合成・フレームのbuild/raster時間）。通常のビルドでは定数で消える。
+const bool _strokeTimingEnabled = bool.fromEnvironment('NIARIM_STROKE_TIMING');
 
 typedef SelectionTransformValues = ({
   double moveX,
@@ -901,6 +908,38 @@ class CanvasAreaState extends State<CanvasArea> {
   ui.Image? _compositeImage;
   ui.Image? _belowImage;
 
+  // ストローク中の表示：合成（キャンバス全体のtoImage）が終わるのを待たず、
+  // 変わったタイルの画像だけを直前の合成画像の上に重ねて見せる
+  // （[_scheduleStrokeDisplay]）。合成はストロークの終わりに1回だけ行い、
+  // その結果が来たら重ねたタイルを外す。
+  final _LiveStrokeTiles _liveTiles = _LiveStrokeTiles();
+  String? _liveLayerKey;
+  bool _liveAwaitingComposite = false;
+  bool _liveUpdating = false;
+  bool _liveUpdatePending = false;
+  int _liveGeneration = 0;
+
+  /// 重ね表示が取り込んだタイル書き込みの通し番号
+  /// （[TileManager.displayStaleSequence]）。合成が始まった時点の番号以下
+  /// なら、その合成の下地に重ね表示の内容が入っている。
+  int _liveTakenSequence = 0;
+
+  // [_strokeTimingEnabled]のときだけ使う計測の集計。
+  int _timingEvents = 0;
+  int _timingStampUs = 0;
+  int _timingStampMaxUs = 0;
+  int _timingLiveCount = 0;
+  int _timingLiveUs = 0;
+  int _timingLiveMaxUs = 0;
+  int _timingCompositeCount = 0;
+  int _timingCompositeUs = 0;
+  int _timingCompositeMaxUs = 0;
+  int _timingFrames = 0;
+  int _timingBuildUs = 0;
+  int _timingBuildMaxUs = 0;
+  int _timingRasterUs = 0;
+  int _timingRasterMaxUs = 0;
+
   /// The autofill check colours the surroundings were drawn with (empty in
   /// the normal view); the current layer takes its own from here.
   Map<String, int> _checkTints = const {};
@@ -1076,6 +1115,56 @@ class CanvasAreaState extends State<CanvasArea> {
     _flipV = widget.viewFlipVertical;
     // ステータスバーへ出す倍率・回転だけを書く（画面は作り直さない）。
     _transformController.addListener(_publishViewInfo);
+    if (_strokeTimingEnabled) {
+      SchedulerBinding.instance.addTimingsCallback(_recordFrameTimings);
+    }
+  }
+
+  void _recordFrameTimings(List<ui.FrameTiming> timings) {
+    for (final timing in timings) {
+      _timingFrames++;
+      final build = timing.buildDuration.inMicroseconds;
+      final raster = timing.rasterDuration.inMicroseconds;
+      _timingBuildUs += build;
+      if (build > _timingBuildMaxUs) _timingBuildMaxUs = build;
+      _timingRasterUs += raster;
+      if (raster > _timingRasterMaxUs) _timingRasterMaxUs = raster;
+    }
+  }
+
+  /// [_strokeTimingEnabled]のとき、ストローク1本ぶんの計測を1行出して
+  /// 集計を戻す。離した後の合成は次のストロークの行に入る。
+  void _reportStrokeTiming() {
+    if (!_strokeTimingEnabled || _timingEvents == 0) return;
+    String avgMax(int total, int count, int max) => count == 0
+        ? '-'
+        : '${(total / count / 1000).toStringAsFixed(2)}/'
+              '${(max / 1000).toStringAsFixed(2)}ms';
+    debugPrint(
+      '[stroke-timing] events=$_timingEvents '
+      'stamp=${avgMax(_timingStampUs, _timingEvents, _timingStampMaxUs)} '
+      'live=${avgMax(_timingLiveUs, _timingLiveCount, _timingLiveMaxUs)}'
+      'x$_timingLiveCount '
+      'composite=${avgMax(_timingCompositeUs, _timingCompositeCount, _timingCompositeMaxUs)}'
+      'x$_timingCompositeCount '
+      'frames=$_timingFrames '
+      'build=${avgMax(_timingBuildUs, _timingFrames, _timingBuildMaxUs)} '
+      'raster=${avgMax(_timingRasterUs, _timingFrames, _timingRasterMaxUs)}',
+    );
+    _timingEvents = 0;
+    _timingStampUs = 0;
+    _timingStampMaxUs = 0;
+    _timingLiveCount = 0;
+    _timingLiveUs = 0;
+    _timingLiveMaxUs = 0;
+    _timingCompositeCount = 0;
+    _timingCompositeUs = 0;
+    _timingCompositeMaxUs = 0;
+    _timingFrames = 0;
+    _timingBuildUs = 0;
+    _timingBuildMaxUs = 0;
+    _timingRasterUs = 0;
+    _timingRasterMaxUs = 0;
   }
 
   @override
@@ -1156,6 +1245,7 @@ class CanvasAreaState extends State<CanvasArea> {
       // The next frame can arrive while the previous frame is rasterizing.
       // Drop its display caches and reject any results still in flight.
       _layerTargetRevision++;
+      _clearLiveTiles(notify: false);
       _compositeImage?.dispose();
       _compositeImage = null;
       _belowImage?.dispose();
@@ -1669,6 +1759,11 @@ class CanvasAreaState extends State<CanvasArea> {
       _undoRecordingLayerKey = null;
     }
     _holdEyedropperTimer?.cancel();
+    if (_strokeTimingEnabled) {
+      SchedulerBinding.instance.removeTimingsCallback(_recordFrameTimings);
+    }
+    _liveGeneration++;
+    _liveTiles.dispose();
     _hoverPosition.dispose();
     meshSourceImage?.dispose();
     _meshBaseImage?.dispose();
@@ -2577,7 +2672,7 @@ class CanvasAreaState extends State<CanvasArea> {
       _tileKeyFor(_layerId),
       screenPosition: event.localPosition,
     );
-    _scheduleComposite();
+    _scheduleStrokeDisplay();
     _armLongPressIfEligible(event, canvasPos);
   }
 
@@ -2751,12 +2846,27 @@ class CanvasAreaState extends State<CanvasArea> {
     final point = _toCanvasPoint(_rawToStrokePoint(event));
     _lastStrokeContact = point;
     _lastStrokeScreenPosition = event.localPosition;
-    _drawingEngine.continueStroke(
-      point,
-      _tileKeyFor(_layerId),
-      screenPosition: event.localPosition,
-    );
-    _scheduleComposite();
+    if (_strokeTimingEnabled) {
+      final watch = Stopwatch()..start();
+      _drawingEngine.continueStroke(
+        point,
+        _tileKeyFor(_layerId),
+        screenPosition: event.localPosition,
+      );
+      watch.stop();
+      _timingEvents++;
+      _timingStampUs += watch.elapsedMicroseconds;
+      if (watch.elapsedMicroseconds > _timingStampMaxUs) {
+        _timingStampMaxUs = watch.elapsedMicroseconds;
+      }
+    } else {
+      _drawingEngine.continueStroke(
+        point,
+        _tileKeyFor(_layerId),
+        screenPosition: event.localPosition,
+      );
+    }
+    _scheduleStrokeDisplay();
   }
 
   void _onPointerUp(PointerEvent event, {required bool touchTransform}) {
@@ -2949,8 +3059,13 @@ class CanvasAreaState extends State<CanvasArea> {
     _drawingEngine.endStroke();
     _quantizeStrokeIfNeeded();
     _inputHandler.onPointerUp(event);
+    // 重ねて見せているタイルは、終わりの合成が来るまで外さない
+    // （先に外すと合成が終わるまで線が消えて見える）。
+    _liveAwaitingComposite = _liveTiles.active;
+    if (_liveTiles.active) _updateLiveTiles();
     _scheduleComposite();
     _finishTileUndo();
+    _reportStrokeTiming();
   }
 
   /// 自動塗り用線画レイヤーへ描画があった場合、直下の自動塗りレイヤーへ更新マークを立てる
@@ -5925,6 +6040,15 @@ class CanvasAreaState extends State<CanvasArea> {
   void _scheduleComposite() {
     final project = widget.project;
     if (project == null) return;
+    // ストロークの取り消し・巻き戻し等で合成し直すときは、重ねて見せている
+    // タイルを先に外す（下地の合成画像が取り消し前の絵そのもの）。
+    // ストロークの終わりの合成（[_liveAwaitingComposite]）では、結果が
+    // 来るまで外さない。
+    if (_liveTiles.active &&
+        !_liveAwaitingComposite &&
+        _strokePointer == null) {
+      _clearLiveTiles();
+    }
     if (_isCompositing) {
       _compositePending = true;
       return;
@@ -5932,7 +6056,18 @@ class CanvasAreaState extends State<CanvasArea> {
     _isCompositing = true;
     _compositePending = false;
     final targetRevision = _layerTargetRevision;
+    final layerKey = _tileKeyFor(_layerId);
+    final displaySequence = _tileManager.displayStaleSequence;
+    final watch = _strokeTimingEnabled ? (Stopwatch()..start()) : null;
     _composeCurrentLayerImage().then((img) {
+      if (watch != null) {
+        watch.stop();
+        _timingCompositeCount++;
+        _timingCompositeUs += watch.elapsedMicroseconds;
+        if (watch.elapsedMicroseconds > _timingCompositeMaxUs) {
+          _timingCompositeMaxUs = watch.elapsedMicroseconds;
+        }
+      }
       if (!mounted) {
         img.dispose();
         return;
@@ -5943,11 +6078,25 @@ class CanvasAreaState extends State<CanvasArea> {
         _scheduleComposite();
         return;
       }
+      // この合成が始まる前に変わったタイルは新しい下地に入っている。
+      _tileManager.clearDisplayStaleTiles(
+        layerKey,
+        upToSequence: displaySequence,
+      );
       setState(() {
         _compositeImage?.dispose();
         _compositeImage = img;
         _isCompositing = false;
       });
+      if (_liveTiles.active &&
+          _liveAwaitingComposite &&
+          _strokePointer == null &&
+          // 合成の途中で次のストロークが始まっていたら、その分は下地に
+          // 入っていないので外さない（次の合成で外れる）。
+          _liveTakenSequence <= displaySequence) {
+        // 上のsetStateで描き直されるので、通知は要らない。
+        _clearLiveTiles(notify: false);
+      }
       _scheduleExactBlend();
       // 上のレイヤーが今のレイヤーにクリッピングしていれば、新しい形で切り抜く。
       _refreshAboveClippedToCurrent();
@@ -5957,6 +6106,130 @@ class CanvasAreaState extends State<CanvasArea> {
       _refreshSelectionLayerOverlay();
       if (_compositePending) _scheduleComposite();
     });
+  }
+
+  /// ストロークで変わった所を画面へ出す。条件が合えば、キャンバス全体の
+  /// 合成（toImage）を待たず、変わったタイルの画像だけを直前の合成画像の
+  /// 上に重ねる（[_updateLiveTiles]）。合成はストロークの終わりに1回だけ
+  /// 行われ、その結果が正確な絵になる。条件が合わないときは従来どおり
+  /// イベントごとに合成を予約する。
+  ///
+  /// 以前は1イベントごとに合成を予約し、合成が終わるたびにsetStateで
+  /// CanvasArea全体を作り直していた。差分合成（c8d68ff）で描き直すタイルは
+  /// 減ったが、toImageはキャンバス全体サイズのラスタライズと画像の確保を
+  /// 毎回行い、表示の更新はその完了待ち＋次のフレーム待ちになっていた。
+  void _scheduleStrokeDisplay() {
+    if (_liveTiles.active || _tryBeginLiveTiles()) {
+      _updateLiveTiles();
+      return;
+    }
+    // 重ね表示ができる状態で合成が実行中なら、次の合成を積まずに終わりを
+    // 待つ（積むと合成が切れ目なく続き、重ね表示へ移れない。終わった後の
+    // イベントで重ね表示が始まり、その間の変更もタイルで取り込む）。
+    if (_liveEligible()) return;
+    _scheduleComposite();
+  }
+
+  /// 重ね表示を始められるか。下地の合成画像が今のレイヤーの絵そのもので、
+  /// 重ねたタイルだけで今の絵になる場合だけ始める：
+  /// クリッピング・CPU合成モード・上のレイヤーのクリッピング・
+  /// フィルターのプレビュー・選択の変形・メッシュ・移動・画像配置・
+  /// 選択レイヤーでは始めない（従来の合成経路のまま）。
+  bool _tryBeginLiveTiles() {
+    if (_isCompositing || _compositePending || !_liveEligible()) {
+      return false;
+    }
+    _liveLayerKey = _tileKeyFor(_layerId);
+    _liveAwaitingComposite = false;
+    _liveTiles.active = true;
+    return true;
+  }
+
+  bool _liveEligible() {
+    if (widget.project == null ||
+        _compositeImage == null ||
+        widget.currentLayerPreview != null ||
+        widget.imagePlacement != null ||
+        _aboveClipsToCurrent ||
+        _showSelectionPreview ||
+        meshSourceImage != null ||
+        _moveStart != null ||
+        _floatingSelectionImage != null) {
+      return false;
+    }
+    final layer = _layers.where((l) => l.id == _layerId).firstOrNull;
+    return layer != null &&
+        !layer.hasClipping &&
+        layer.type != LayerType.selection &&
+        !LayerCompositor.requiresCpuBlend(_currentDisplayBlendMode);
+  }
+
+  /// 変わったタイルの画像を取り直して重ね表示へ渡す。取り直しは1つずつ
+  /// 行い、その間に来た変更は終わってからまとめて取る（イベントごとに
+  /// 並行してデコードしない）。表示の更新はsetStateではなくペインターへの
+  /// 通知だけなので、CanvasAreaのbuildは走らない。
+  void _updateLiveTiles() {
+    if (!_liveTiles.active) return;
+    if (_liveUpdating) {
+      _liveUpdatePending = true;
+      return;
+    }
+    final layerKey = _liveLayerKey;
+    if (layerKey == null) return;
+    final stale = _tileManager.takeDisplayStaleTiles(layerKey);
+    if (stale.isEmpty) return;
+    _liveTakenSequence = _tileManager.displayStaleSequence;
+    _liveUpdating = true;
+    final generation = _liveGeneration;
+    final watch = _strokeTimingEnabled ? (Stopwatch()..start()) : null;
+    () async {
+      final decoded = <String, ui.Image?>{};
+      for (final tileKey in stale) {
+        final parts = tileKey.split(',');
+        decoded[tileKey] = await _tileManager.displayTileImage(
+          layerKey,
+          int.parse(parts[0]),
+          int.parse(parts[1]),
+        );
+      }
+      if (watch != null) {
+        watch.stop();
+        _timingLiveCount++;
+        _timingLiveUs += watch.elapsedMicroseconds;
+        if (watch.elapsedMicroseconds > _timingLiveMaxUs) {
+          _timingLiveMaxUs = watch.elapsedMicroseconds;
+        }
+      }
+      _liveUpdating = false;
+      if (!mounted || generation != _liveGeneration || !_liveTiles.active) {
+        for (final img in decoded.values) {
+          img?.dispose();
+        }
+        if (mounted && _liveUpdatePending && _liveTiles.active) {
+          _liveUpdatePending = false;
+          _updateLiveTiles();
+        }
+        return;
+      }
+      for (final entry in decoded.entries) {
+        _liveTiles.tiles[entry.key]?.dispose();
+        _liveTiles.tiles[entry.key] = entry.value;
+      }
+      _liveTiles.changed();
+      if (_liveUpdatePending) {
+        _liveUpdatePending = false;
+        _updateLiveTiles();
+      }
+    }();
+  }
+
+  void _clearLiveTiles({bool notify = true}) {
+    _liveGeneration++;
+    _liveTakenSequence = 0;
+    _liveLayerKey = null;
+    _liveAwaitingComposite = false;
+    _liveUpdatePending = false;
+    _liveTiles.clear(notify: notify);
   }
 
   /// 選択レイヤー（LayerType.selection、pixelLayerTypesから除外されて
@@ -6774,6 +7047,11 @@ class CanvasAreaState extends State<CanvasArea> {
             compositeImage: _showSelectionPreview
                 ? _selectionBasePreview
                 : widget.currentLayerPreview ?? _compositeImage,
+            // フィルターのプレビューや選択の変形プレビューの上には重ねない。
+            liveStrokeTiles:
+                widget.currentLayerPreview == null && !_showSelectionPreview
+                ? _liveTiles
+                : null,
             belowImage: _belowImage,
             abovePicture: _abovePicture,
             exactCurrentBlend:
@@ -7000,6 +7278,31 @@ class _PixelGridPainter extends CustomPainter {
       oldDelegate.viewTransform != viewTransform;
 }
 
+/// ストローク中に変わったタイルの画像（`tx,ty`→画像。nullはタイルが
+/// 消えた・何も見えない）。[_CanvasPainter]は直前の合成画像の上にこれらを
+/// 重ねて描き、変わるたびに通知で描き直す（buildは走らない）。
+class _LiveStrokeTiles extends ChangeNotifier {
+  final Map<String, ui.Image?> tiles = {};
+  bool active = false;
+
+  void changed() => notifyListeners();
+
+  void clear({bool notify = true}) {
+    for (final img in tiles.values) {
+      img?.dispose();
+    }
+    tiles.clear();
+    active = false;
+    if (notify) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    clear(notify: false);
+    super.dispose();
+  }
+}
+
 class _CanvasPainter extends CustomPainter {
   final Project? project;
 
@@ -7008,6 +7311,10 @@ class _CanvasPainter extends CustomPainter {
   final CanvasBackground background;
   final Matrix4 transform;
   final ui.Image? compositeImage;
+
+  /// Tiles changed by the stroke being drawn, drawn over [compositeImage]
+  /// (see [_LiveStrokeTiles]); inactive outside a stroke.
+  final _LiveStrokeTiles? liveStrokeTiles;
   final ui.Image? belowImage;
   final ui.Picture? abovePicture;
   // The lower layers and the current layer blended exactly (a CPU-only
@@ -7120,7 +7427,7 @@ class _CanvasPainter extends CustomPainter {
 
   static const double _checkerSize = 16.0;
 
-  const _CanvasPainter({
+  _CanvasPainter({
     this.paperLift = 0,
     required this.background,
     required this.transform,
@@ -7130,6 +7437,7 @@ class _CanvasPainter extends CustomPainter {
     required this.lassoPoints,
     this.project,
     this.compositeImage,
+    this.liveStrokeTiles,
     this.belowImage,
     this.abovePicture,
     this.exactCurrentBlend,
@@ -7179,7 +7487,7 @@ class _CanvasPainter extends CustomPainter {
     this.filterGizmo,
     this.filterGizmoReachAngle,
     this.filterGizmoReachAngleFixed = false,
-  }) : super(repaint: imagePlacement);
+  }) : super(repaint: Listenable.merge([imagePlacement, liveStrokeTiles]));
 
   /// The placed image as it will be written, in canvas pixels: scaled to the
   /// drawing rect and cut to the selection (when there is one).
@@ -7378,7 +7686,56 @@ class _CanvasPainter extends CustomPainter {
         ..colorFilter = _currentTintFilter;
       final sx = drawingRect.width / compositeImage!.width;
       final sy = drawingRect.height / compositeImage!.height;
-      if (floatingSelectionImage != null && selectionTransformLive != null) {
+      final live = liveStrokeTiles;
+      if (live != null &&
+          live.active &&
+          live.tiles.isNotEmpty &&
+          floatingSelectionImage == null &&
+          moveDelta == null) {
+        // ストローク中：直前の合成画像を下地に、変わったタイルだけを
+        // 消して描き直す。不透明度・合成モード・色付けはレイヤー全体へ
+        // 1回だけかけるため、saveLayerの中で下地とタイルを重ねる
+        // （消しゴムで透明になった所も正しく抜ける）。
+        canvas.saveLayer(drawingRect, currentPaint);
+        canvas.drawImageRect(
+          compositeImage!,
+          Rect.fromLTWH(
+            0,
+            0,
+            compositeImage!.width.toDouble(),
+            compositeImage!.height.toDouble(),
+          ),
+          drawingRect,
+          Paint(),
+        );
+        canvas.save();
+        canvas.translate(drawingRect.left, drawingRect.top);
+        canvas.scale(sx, sy);
+        final clear = Paint()..blendMode = BlendMode.clear;
+        for (final entry in live.tiles.entries) {
+          final parts = entry.key.split(',');
+          final origin = Offset(
+            int.parse(parts[0]) * TileManager.tileSize.toDouble(),
+            int.parse(parts[1]) * TileManager.tileSize.toDouble(),
+          );
+          canvas.drawRect(
+            Rect.fromLTWH(
+              origin.dx,
+              origin.dy,
+              TileManager.tileSize.toDouble(),
+              TileManager.tileSize.toDouble(),
+            ),
+            clear,
+          );
+          final tileImage = entry.value;
+          if (tileImage != null) {
+            canvas.drawImage(tileImage, origin, Paint());
+          }
+        }
+        canvas.restore();
+        canvas.restore();
+      } else if (floatingSelectionImage != null &&
+          selectionTransformLive != null) {
         canvas.saveLayer(drawingRect, currentPaint);
         canvas.translate(drawingRect.left, drawingRect.top);
         canvas.scale(sx, sy);
@@ -8581,6 +8938,8 @@ class _CanvasPainter extends CustomPainter {
   bool shouldRepaint(_CanvasPainter old) =>
       old.paperLift != paperLift ||
       old.compositeImage != compositeImage ||
+      // 中身の変更はrepaint通知で描き直す。ここでは入れ替えだけ見る。
+      !identical(old.liveStrokeTiles, liveStrokeTiles) ||
       old.belowImage != belowImage ||
       old.abovePicture != abovePicture ||
       old.exactCurrentBlend != exactCurrentBlend ||

@@ -139,14 +139,16 @@ class LayerPanel extends StatefulWidget {
 
 class _LayerPanelState extends State<LayerPanel> {
   // レイヤーパネル上部のショートカットと行内操作。PC dock はマウス/
-  // スタイラス向けに34px、スマホの浮かぶパネルは従来どおり40pxにする。
-  double get _controlExtent => widget.dockedMode ? 34.0 : 40.0;
+  // スタイラス向けに26px（PC密度、従来34px）、スマホの浮かぶパネルは
+  // 従来どおり40pxにする。レイヤー行の高さはこの押せる所で決まるので、
+  // 文字（12px）とプレビュー（24px）を変えずに上下の余白だけが縮む。
+  double get _controlExtent => widget.dockedMode ? 26.0 : 40.0;
 
   ButtonStyle get _shortcutButtonStyle => TextButton.styleFrom(
     minimumSize: Size(0, _controlExtent),
     padding: EdgeInsets.symmetric(
       horizontal: widget.dockedMode ? 3 : 4,
-      vertical: 4,
+      vertical: widget.dockedMode ? 2 : 4,
     ),
     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
   );
@@ -194,7 +196,7 @@ class _LayerPanelState extends State<LayerPanel> {
             ? Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(item.icon, size: 16),
+                  Icon(item.icon, size: widget.dockedMode ? 14 : 16),
                   const SizedBox(width: 4),
                   Text(
                     item.label,
@@ -204,7 +206,7 @@ class _LayerPanelState extends State<LayerPanel> {
                   ),
                 ],
               )
-            : Icon(item.icon, size: 20),
+            : Icon(item.icon, size: widget.dockedMode ? 16 : 20),
       ),
     );
     return FirstThatFits(
@@ -232,8 +234,8 @@ class _LayerPanelState extends State<LayerPanel> {
   ButtonStyle get _shortcutIconButtonStyle => TextButton.styleFrom(
     minimumSize: Size(_controlExtent, _controlExtent),
     padding: EdgeInsets.symmetric(
-      horizontal: widget.dockedMode ? 7 : 10,
-      vertical: 4,
+      horizontal: widget.dockedMode ? 5 : 10,
+      vertical: widget.dockedMode ? 2 : 4,
     ),
     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
   );
@@ -241,7 +243,7 @@ class _LayerPanelState extends State<LayerPanel> {
   /// 幅を等しく分けて並べるときのアイコンだけのボタン（左右の余白なし）。
   ButtonStyle get _shortcutSharedIconButtonStyle => TextButton.styleFrom(
     minimumSize: Size(0, _controlExtent),
-    padding: const EdgeInsets.symmetric(vertical: 4),
+    padding: EdgeInsets.symmetric(vertical: widget.dockedMode ? 2 : 4),
     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
   );
 
@@ -595,10 +597,10 @@ class _LayerPanelState extends State<LayerPanel> {
       // パネルと同じ並び）。×の押せる所はパネルの右端まで。
       Container(
         padding: EdgeInsetsDirectional.fromSTEB(
-          8,
-          4,
-          widget.dockedMode ? 8 : 0,
-          4,
+          widget.dockedMode ? 6 : 8,
+          widget.dockedMode ? 1 : 4,
+          widget.dockedMode ? 6 : 0,
+          widget.dockedMode ? 1 : 4,
         ),
         child: Row(
           children: [
@@ -619,20 +621,47 @@ class _LayerPanelState extends State<LayerPanel> {
             // 表示中の全レイヤーをワンタップで結合する（複数選択モードを
             // 使わずに済む一括操作の一つ）。
             IconButton(
-              icon: const Icon(Icons.merge_type, size: 18),
+              icon: Icon(Icons.merge_type, size: widget.dockedMode ? 16 : 18),
+              padding: widget.dockedMode ? EdgeInsets.zero : null,
+              constraints: widget.dockedMode
+                  ? const BoxConstraints.tightFor(width: 26, height: 26)
+                  : null,
+              style: widget.dockedMode
+                  ? IconButton.styleFrom(
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    )
+                  : null,
               onPressed: () => _mergeAllVisibleLayers(context, layers),
               tooltip: l10n.layerPanelMergeAllVisibleTooltip,
             ),
             IconButton(
-              icon: const Icon(Icons.help_outline, size: 18),
+              icon: Icon(Icons.help_outline, size: widget.dockedMode ? 16 : 18),
+              padding: widget.dockedMode ? EdgeInsets.zero : null,
+              constraints: widget.dockedMode
+                  ? const BoxConstraints.tightFor(width: 26, height: 26)
+                  : null,
+              style: widget.dockedMode
+                  ? IconButton.styleFrom(
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    )
+                  : null,
               onPressed: () => _showHelp(context),
               tooltip: l10n.layerPanelHelpTooltip,
             ),
             IconButton(
               icon: Icon(
                 _showSearch ? Icons.search_off : Icons.search,
-                size: 18,
+                size: widget.dockedMode ? 16 : 18,
               ),
+              padding: widget.dockedMode ? EdgeInsets.zero : null,
+              constraints: widget.dockedMode
+                  ? const BoxConstraints.tightFor(width: 26, height: 26)
+                  : null,
+              style: widget.dockedMode
+                  ? IconButton.styleFrom(
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    )
+                  : null,
               onPressed: () {
                 setState(() {
                   _showSearch = !_showSearch;
@@ -658,11 +687,14 @@ class _LayerPanelState extends State<LayerPanel> {
       ),
       if (_showSearch)
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          padding: EdgeInsets.symmetric(
+            horizontal: widget.dockedMode ? 6 : 8,
+            vertical: widget.dockedMode ? 2 : 4,
+          ),
           child: TextField(
             controller: _searchController,
             focusNode: _searchFocus,
-            style: const TextStyle(fontSize: 13),
+            style: TextStyle(fontSize: widget.dockedMode ? 12 : 13),
             decoration: InputDecoration(
               isDense: true,
               hintText: l10n.layerPanelSearchHint,
@@ -721,7 +753,10 @@ class _LayerPanelState extends State<LayerPanel> {
       // 日本語ラベルが2文字も出ない。実寸に合わせて詰めた自前の
       // Rowにして、段の高さをおおよそ半分にしている。
       Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        padding: EdgeInsets.symmetric(
+          horizontal: widget.dockedMode ? 6 : 8,
+          vertical: widget.dockedMode ? 1 : 2,
+        ),
         child: _shortcutRow([
           (
             icon: Icons.add,
@@ -825,9 +860,9 @@ class _LayerPanelState extends State<LayerPanel> {
           // overflowed by 3/37/71px). Without it the pinned row alone can
           // already be taller than the panel.
           final controlsHeight =
-              (widget.dockedMode ? 150.0 : 190.0) +
+              (widget.dockedMode ? 110.0 : 190.0) +
               (_isSelectionMode ? 160.0 : 0) +
-              (_showSearch ? 72.0 : 0) +
+              (_showSearch ? (widget.dockedMode ? 48.0 : 72.0) : 0) +
               _selectionLayerRowHeight(context, limits.maxWidth);
           final scrollControls = limits.maxHeight < controlsHeight;
           return Column(
@@ -844,10 +879,10 @@ class _LayerPanelState extends State<LayerPanel> {
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, listBox) {
-                    // 行に4つ（三点・結合・削除・並べ替え）を40pxずつ置いても、
+                    // 行に4つ（三点・結合・削除・並べ替え）を置いても、
                     // 名前の欄に12pxの8文字ぶん（文字の大きさ込み）が残る幅か。
                     final rowActionsInline =
-                        listBox.maxWidth - 12 - 96 - 4 * 40 >=
+                        listBox.maxWidth - 12 - 96 - 4 * _controlExtent >=
                         MediaQuery.textScalerOf(context).scale(96);
                     return ReorderableListView.builder(
                       // 選んだ行の塗りがパネルの端に接しないよう左右を少し空ける
@@ -944,6 +979,10 @@ class _LayerPanelState extends State<LayerPanel> {
                               horizontalTitleGap: 6,
                               minLeadingWidth: 0,
                               minVerticalPadding: 0,
+                              // PCドックの行は文字12px・プレビュー24pxの
+                              // まま、押せる所26px＋上下1pxずつの28pxに
+                              // 詰める（従来は34pxの押せる所で約36px）。
+                              minTileHeight: widget.dockedMode ? 28 : null,
                               leading: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
@@ -1032,7 +1071,7 @@ class _LayerPanelState extends State<LayerPanel> {
                                               layer.isVisible
                                                   ? Icons.visibility
                                                   : Icons.visibility_off,
-                                              size: 18,
+                                              size: widget.dockedMode ? 16 : 18,
                                             ),
                                           ),
                                         ),
@@ -1130,10 +1169,11 @@ class _LayerPanelState extends State<LayerPanel> {
                                           ),
                                           onLongPress: () =>
                                               _showAutofillUpdateHelp(context),
-                                          // 見た目は14pxのまま、押せる所は40px。
+                                          // 見た目は14pxのまま、押せる所は
+                                          // スマホ40px・PCドック26px。
                                           child: SizedBox(
-                                            width: 40,
-                                            height: 40,
+                                            width: _controlExtent,
+                                            height: _controlExtent,
                                             child: Icon(
                                               Icons.error,
                                               color: ThemeService
@@ -1214,7 +1254,10 @@ class _LayerPanelState extends State<LayerPanel> {
                                       },
                                       child: _RowActionTarget(
                                         extent: _controlExtent,
-                                        child: Icon(Icons.more_vert, size: 18),
+                                        child: Icon(
+                                          Icons.more_vert,
+                                          size: widget.dockedMode ? 16 : 18,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -1241,7 +1284,7 @@ class _LayerPanelState extends State<LayerPanel> {
                                           extent: _controlExtent,
                                           child: Icon(
                                             Icons.merge_type,
-                                            size: 18,
+                                            size: widget.dockedMode ? 16 : 18,
                                             // 押せない印も、選んだ行（選択色の地）では
                                             // 名前の色を薄くして描く。
                                             color:
@@ -1278,7 +1321,7 @@ class _LayerPanelState extends State<LayerPanel> {
                                           extent: _controlExtent,
                                           child: Icon(
                                             Icons.delete_outline,
-                                            size: 18,
+                                            size: widget.dockedMode ? 16 : 18,
                                             color:
                                                 _canDeleteLayerRow(
                                                   layer,
@@ -1304,7 +1347,10 @@ class _LayerPanelState extends State<LayerPanel> {
                                     index: index,
                                     child: _RowActionTarget(
                                       extent: _controlExtent,
-                                      child: Icon(Icons.drag_handle, size: 18),
+                                      child: Icon(
+                                        Icons.drag_handle,
+                                        size: widget.dockedMode ? 16 : 18,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -1402,8 +1448,8 @@ class _LayerPanelState extends State<LayerPanel> {
     final textHeight = painter.height + lineHeight;
     // Keep phone targets comfortably tall; the desktop dock uses the
     // compact list rhythm and shorter icon targets.
-    final minimum = widget.dockedMode ? 40.0 : 48.0;
-    return math.max(minimum, textHeight + (widget.dockedMode ? 4 : 8)) + 1;
+    final minimum = widget.dockedMode ? 30.0 : 48.0;
+    return math.max(minimum, textHeight + (widget.dockedMode ? 2 : 8)) + 1;
   }
 
   /// The 「選択レイヤー」 row: the eye control follows the dock's compact
@@ -1424,7 +1470,8 @@ class _LayerPanelState extends State<LayerPanel> {
           contentPadding: const EdgeInsets.symmetric(horizontal: 6),
           horizontalTitleGap: 6,
           minLeadingWidth: 0,
-          minVerticalPadding: 4,
+          minVerticalPadding: widget.dockedMode ? 1 : 4,
+          minTileHeight: widget.dockedMode ? 28 : null,
           // 名前の始まりを描くレイヤーの行（目・種別の印12＋4・絵24）に
           // そろえる。
           leading: Row(
@@ -1433,7 +1480,12 @@ class _LayerPanelState extends State<LayerPanel> {
               SizedBox(
                 width: _controlExtent,
                 height: _controlExtent,
-                child: Center(child: Icon(Icons.highlight_alt, size: 18)),
+                child: Center(
+                  child: Icon(
+                    Icons.highlight_alt,
+                    size: widget.dockedMode ? 16 : 18,
+                  ),
+                ),
               ),
               const SizedBox(width: 16),
               SizedBox(
@@ -1468,7 +1520,7 @@ class _LayerPanelState extends State<LayerPanel> {
               onTap: () => _showSelectionLayerMenu(context),
               child: _RowActionTarget(
                 extent: _controlExtent,
-                child: Icon(Icons.more_vert, size: 18),
+                child: Icon(Icons.more_vert, size: widget.dockedMode ? 16 : 18),
               ),
             ),
           ),
@@ -1549,6 +1601,42 @@ class _LayerPanelState extends State<LayerPanel> {
     );
   }
 
+  /// 「描画内容をクリア」の確認：破壊的操作なので、消す前に確かめる。
+  /// 選択範囲があればその中だけ、共通レイヤーは表示されるすべての
+  /// フレームで消えることを文面で伝える。ロック中は確認を出さず、
+  /// これまで通りロックの知らせを出す。
+  Future<void> _confirmClearLayer(
+    BuildContext context,
+    model.Layer layer,
+  ) async {
+    if (layer.isLocked || layer.opacityLocked) {
+      showLayerLockedNotice(
+        context,
+        clearOpacity: !layer.isLocked && layer.opacityLocked,
+      );
+      return;
+    }
+    final l10n = AppLocalizations.of(context)!;
+    final isCommon = layer.type == model.LayerType.common;
+    final body = widget.selectionMask != null
+        ? isCommon
+              ? '${l10n.layerPanelClearConfirmBodyInSelection} '
+                    '${l10n.layerPanelClearConfirmCommonNote}'
+              : l10n.layerPanelClearConfirmBodyInSelection
+        : isCommon
+        ? l10n.layerPanelClearConfirmBodyCommon
+        : l10n.layerPanelClearConfirmBody;
+    final confirmed = await confirmDelete(
+      context,
+      title: l10n.layerPanelClearConfirmTitle(editingLayerLabel(l10n, layer)),
+      message: body,
+      confirmLabel: l10n.layerPanelClearPixels,
+      confirmKey: const ValueKey('layerClearConfirm'),
+    );
+    if (!confirmed || !context.mounted) return;
+    _clearLayer(context, layer);
+  }
+
   /// The ︙ item 「描画内容をクリア」 for a layer whose picture is drawn.
   Widget _clearLayerTile(
     BuildContext context,
@@ -1565,7 +1653,7 @@ class _LayerPanelState extends State<LayerPanel> {
           : wordsText(context, l10n.layerPanelClearPixelsInSelection),
       onTap: () {
         Navigator.pop(sheet);
-        _clearLayer(context, layer);
+        _confirmClearLayer(context, layer);
       },
     );
   }
@@ -4587,7 +4675,7 @@ class _SelectionMaskThumbnailPainter extends CustomPainter {
 /// レイヤーの行の右の操作（︙・結合・削除・並べ替え）の押せる所。
 ///
 /// 印は16pxのまま、印の間の隙間（以前は8pxずつの空白）を押せる所に含めて
-/// ドックでは34×34、スマホでは40×40。印と印の間も押せる所に含める。
+/// ドックでは26×26、スマホでは40×40。印と印の間も押せる所に含める。
 class _RowActionTarget extends StatelessWidget {
   const _RowActionTarget({required this.child, required this.extent});
 

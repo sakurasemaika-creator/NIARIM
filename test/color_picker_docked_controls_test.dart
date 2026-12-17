@@ -49,11 +49,26 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // PCドックでは窓自体を低く始めるため、サークルは176pxまで
-    // （所有者の依頼、2026-12-11）。窓を広げても伸びない。
+    // PC密度（2026-12-17）：サークルは144px（従来176px）。窓を
+    // 広げても伸びない。タブ切り替えは文字なしアイコンだけで、
+    // サークルの左上（右上のスポイトと対になる位置）にある。
     expect(
       tester.getSize(find.byKey(const ValueKey('color-picker-hue-ring'))),
-      const Size(176, 176),
+      const Size(144, 144),
+    );
+    final toggle = find.byKey(const ValueKey('color-picker-tab-toggle'));
+    expect(tester.getSize(toggle), const Size(28, 28));
+    expect(
+      find.descendant(of: toggle, matching: find.byType(Text)),
+      findsNothing,
+    );
+    expect(
+      tester.getTopLeft(toggle).dx,
+      lessThan(
+        tester
+            .getCenter(find.byKey(const ValueKey('color-picker-hue-ring')))
+            .dx,
+      ),
     );
 
     // PCドックはタブ切り替え（2026-12-16）：最初はカラーサークル側で、
@@ -90,7 +105,7 @@ void main() {
       await tester.ensureVisible(button);
       expect(
         tester.getSize(button),
-        const Size(36, 36),
+        const Size(26, 26),
         reason: 'PC colour palette control $icon',
       );
     }

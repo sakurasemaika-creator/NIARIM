@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../services/settings_service.dart';
+import 'pc_density.dart';
 import '../utils/runtime_platform.dart';
 
 /// 窓の大きさの3段階（Material 3のwindow size class）。幅と高さで別々に
@@ -156,15 +157,20 @@ double desktopCenteredMaxWidth(BuildContext context) =>
 Widget desktopCentered(BuildContext context, Widget child, {double? maxWidth}) {
   final width = MediaQuery.sizeOf(context).width;
   final effectiveMaxWidth = maxWidth ?? desktopCenteredMaxWidth(context);
+  // PC幅の画面（設定の子画面・書き出し・投稿など、レールを持たない
+  // 画面も含む）はPC密度で描く。スマホ幅は従来のまま。
+  final content = width >= kMinDualDockWidth
+      ? PcDensityScope(child: child)
+      : child;
   if (width <= effectiveMaxWidth) {
-    return SafeArea(child: child);
+    return SafeArea(child: content);
   }
   return SafeArea(
     child: Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: effectiveMaxWidth),
-        child: child,
+        child: content,
       ),
     ),
   );

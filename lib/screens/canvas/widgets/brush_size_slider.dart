@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../widgets/labeled_slider.dart';
-import '../../../widgets/stepped_slider.dart';
 import 'canvas_icon_button.dart';
 
 /// ブラシの太さ・不透明度スライダー。描画エリアを圧迫しないよう、
@@ -12,8 +11,9 @@ import 'canvas_icon_button.dart';
 /// [autoExpand] で自動で開く（度合いの存在に気づいてもらうため）。
 /// 2回目以降は折りたたみのままで、開閉ボタンはいつでも使える。
 /// 展開した2本はアプリのほかのスライダーと同じ形（[LabeledSlider]：1行目に
-/// 名前と値、2行目に［－］スライダー［＋］）。スライダーの行の高さは±ボタンの
-/// 押せる所（48×48、[SteppedSlider.buttonExtent]）。
+/// 名前と値、2行目に［－］スライダー［＋］）。PCドックの窓では2本だけ
+/// なので、名前・［－］スライダー［＋］・値を1行に収める形にして
+/// 高さを詰める（所有者の依頼、2026-12-17）。
 ///
 /// キャンバス上の常設UIとして、帯状の背景は持たせず完全に透過する。
 /// 文字・アイコン色は現在のテーマから取得する。PCドック下部では
@@ -81,8 +81,8 @@ class BrushSizeSlider extends StatefulWidget {
   /// ある（40px以上）。
   static const double summaryHeight = 40;
 
-  /// 窓として出すときの見出し行の高さ（ほかのツール窓の題と同じ34）。
-  static const double windowedSummaryHeight = 34;
+  /// 窓として出すときの見出し行の高さ（PC密度で34→24）。
+  static const double windowedSummaryHeight = 24;
 
   @override
   State<BrushSizeSlider> createState() => _BrushSizeSliderState();
@@ -134,8 +134,8 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
         ? const <Shadow>[]
         : CanvasIconButton.foregroundShadows(fgColorVariant, scheme);
     final labelStyle = TextStyle(
-      fontSize: widget.windowed ? 12 : 13,
-      height: widget.windowed ? 1.2 : 1.35,
+      fontSize: widget.windowed ? 11 : 13,
+      height: widget.windowed ? 1.15 : 1.35,
       color: fgColor,
       shadows: shadows,
     );
@@ -147,7 +147,7 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
     // 塗らずに、行の何も無い所（左右の余白・「詳細」の項目名と値の間）の
     // 押下はキャンバスへ届ける。
     final body = Padding(
-      padding: EdgeInsets.symmetric(horizontal: widget.windowed ? 8 : 13),
+      padding: EdgeInsets.symmetric(horizontal: widget.windowed ? 6 : 13),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -168,7 +168,7 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
                   Text(
                     '${widget.brushSize.round()}',
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: widget.windowed ? 12 : 13,
                       color: fgColor,
                       shadows: shadows,
                     ),
@@ -176,7 +176,7 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
                   const SizedBox(width: 14),
                   Icon(
                     strength == null ? Icons.opacity : Icons.speed,
-                    size: 14,
+                    size: widget.windowed ? 13 : 14,
                     color: fgColor,
                     shadows: shadows,
                   ),
@@ -185,7 +185,7 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
                     strength == null ? '${widget.opacity}%' : '$strength',
                     key: const Key('brushSizeSliderSecondValue'),
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: widget.windowed ? 12 : 13,
                       color: fgColor,
                       shadows: shadows,
                     ),
@@ -203,7 +203,7 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
                           l10n.canvasBrushSliderToggleLabel,
                           maxLines: 1,
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: widget.windowed ? 11 : 12,
                             color: fgColorVariant,
                             shadows: variantShadows,
                           ),
@@ -216,7 +216,7 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
                   // （内側のタップが勝ち、行のタップと二重にはならない）。
                   IconButton(
                     key: const Key('brushSizeSliderExpandButton'),
-                    iconSize: 18,
+                    iconSize: widget.windowed ? 16 : 18,
                     padding: EdgeInsets.zero,
                     constraints: BoxConstraints(
                       minWidth: summaryHeight,
@@ -236,7 +236,7 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
                       _expanded
                           ? Icons.keyboard_arrow_down
                           : Icons.keyboard_arrow_up,
-                      size: 18,
+                      size: widget.windowed ? 16 : 18,
                       color: fgColor,
                       shadows: shadows,
                     ),
@@ -251,7 +251,9 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
             // artwork the words carry the same outline as the toolbar.
             LabeledSlider(
               padding: EdgeInsets.zero,
-              stepperExtent: widget.windowed ? 36 : 48,
+              compact: widget.windowed,
+              compactSliderWidth: widget.windowed ? null : 190,
+              stepperExtent: widget.windowed ? 24 : 48,
               label: strength == null
                   ? l10n.brushSettingsSizeLabel
                   : l10n.canvasFingerRangeLabel,
@@ -268,7 +270,9 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
             if (strength != null)
               LabeledSlider(
                 padding: EdgeInsets.zero,
-                stepperExtent: widget.windowed ? 36 : 48,
+                compact: widget.windowed,
+                compactSliderWidth: widget.windowed ? null : 190,
+                stepperExtent: widget.windowed ? 24 : 48,
                 label: l10n.canvasFingerStrengthLabel,
                 labelStyle: labelStyle,
                 valueStyle: labelStyle,
@@ -283,7 +287,9 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
             else
               LabeledSlider(
                 padding: EdgeInsets.zero,
-                stepperExtent: widget.windowed ? 36 : 48,
+                compact: widget.windowed,
+                compactSliderWidth: widget.windowed ? null : 190,
+                stepperExtent: widget.windowed ? 24 : 48,
                 label: l10n.brushSettingsOpacityLabel,
                 labelStyle: labelStyle,
                 valueStyle: labelStyle,
@@ -296,7 +302,7 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
                 onChangeEnd: (_) => widget.onChangeEnd?.call(),
               ),
           ],
-          if (widget.windowed && _expanded) const SizedBox(height: 4),
+          if (widget.windowed && _expanded) const SizedBox(height: 2),
         ],
       ),
     );

@@ -9,8 +9,9 @@
 //   バケツは塗りつぶす範囲を足す（1回ずつ取り消せる）。ほかのツール・
 //   フィルターは絵を書き換えずに知らせる。
 // - 選択レイヤーの︙の「選択範囲をリセット」で範囲選択が終わる。
-// - 各レイヤーの︙の「描画内容をクリア」は、選択範囲があればその中だけ、
-//   無ければ今のコマのそのレイヤーの絵を全部消す（1手、ロックを守る）。
+// - 各レイヤーの︙の「描画内容をクリア」は、確認ダイアログのあと、
+//   選択範囲があればその中だけ、無ければ今のコマのそのレイヤーの絵を
+//   全部消す（1手、ロックを守る）。
 // - 「変形適用」で選択範囲は消えない。
 import 'dart:io';
 import 'dart:typed_data';
@@ -562,6 +563,23 @@ void main() {
         reason: 'it says only the selection is cleared',
       );
       await tester.tap(clear);
+      await tester.pumpAndSettle();
+      // 破壊的操作なので確認ダイアログが出る。取り消すと絵はそのまま。
+      expect(
+        find.text(l10n.layerPanelClearConfirmBodyInSelection),
+        findsOneWidget,
+      );
+      await tester.tap(find.text(l10n.commonCancel));
+      await tester.pumpAndSettle();
+      expect(layerBytes(s.tiles, s.key), drawn);
+      expect(history.undoCount, undoBefore);
+      await tester.tap(find.byKey(ValueKey('canvasLayerMenu_$layerId')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(clear);
+      await tester.pumpAndSettle();
+      await tester.tap(clear);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('layerClearConfirm')));
       await pumpRealAsync(tester, const Duration(milliseconds: 160));
       await tester.pumpAndSettle();
       final cleared = layerBytes(s.tiles, s.key);

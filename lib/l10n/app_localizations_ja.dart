@@ -1589,6 +1589,13 @@ class AppLocalizationsJa extends AppLocalizations {
       '1枚のキャンバスを複数の透明な「層」に分けて描画できる仕組みです。線画・色塗り・背景などを別々のレイヤーに分けて描くことで、後から色だけをやり直したり、線画を消さずに背景を差し替えたりできます。画面上では上に重なっているレイヤーほど手前に表示されます。各レイヤー行のアイコンからワンタップで削除・下のレイヤーとの結合ができ、レイヤーパネル上部のアイコンから表示中の全レイヤーを一括結合することもできます。';
 
   @override
+  String get helpClearDrawingTitle => '絵の全消し（フレーム・レイヤー）';
+
+  @override
+  String get helpClearDrawingDesc =>
+      '描いた絵をまとめて消す機能です。「このフレームの絵を全消し」は、PC版では画面上部の反転ボタンの隣、スマホ版では編集メニューから使えます。そのフレーム自身の描画レイヤーの絵がすべて消えます。非表示のレイヤーも対象ですが、ロック中のレイヤー、共通レイヤー、文字、素材は残ります。レイヤーごとの「描画内容をクリア」はレイヤーのメニューから使えます。選択範囲があるときはその中だけが消え、共通レイヤーでは表示されるすべてのフレームで消えます。どちらも実行前に確認が表示され、取り消しで元に戻せます。';
+
+  @override
   String get helpBlendModeTitle => 'ブレンドモード';
 
   @override
@@ -5416,6 +5423,43 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get layerPanelClearPixelsInSelection => '選択範囲の中だけを消します';
+
+  @override
+  String get canvasClearFrame => 'このフレームの絵を全消し';
+
+  @override
+  String get canvasClearFrameConfirmTitle => 'このフレームの絵を全消ししますか？';
+
+  @override
+  String get canvasClearFrameConfirmBody =>
+      'このフレームに描いた絵を、非表示のレイヤーの分も含めてすべて消します。ロック中のレイヤー、共通レイヤー、文字や素材は消えません。選択範囲があってもフレーム全体が対象です。取り消しで戻せます。';
+
+  @override
+  String get canvasClearFrameAction => '全消しする';
+
+  @override
+  String get canvasClearFrameNothing =>
+      '消せる絵がありません。ロック中のレイヤーや共通レイヤー、文字や素材は全消しの対象ではありません。';
+
+  @override
+  String layerPanelClearConfirmTitle(String name) {
+    return '$nameの絵を消しますか？';
+  }
+
+  @override
+  String get layerPanelClearConfirmBody => 'このフレームのこのレイヤーの絵をすべて消します。取り消しで戻せます。';
+
+  @override
+  String get layerPanelClearConfirmBodyCommon =>
+      '表示されるすべてのフレームで、この共通レイヤーの絵をすべて消します。取り消しで戻せます。';
+
+  @override
+  String get layerPanelClearConfirmBodyInSelection =>
+      '選択範囲の中にあるこのレイヤーの絵だけを消します。取り消しで戻せます。';
+
+  @override
+  String get layerPanelClearConfirmCommonNote =>
+      '共通レイヤーなので、表示されるすべてのフレームで消えます。';
 
   @override
   String get canvasSelectionLayerNotice =>

@@ -125,4 +125,76 @@ void main() {
       fresh.dispose();
     });
   });
+
+  // ストローク中の表示は、変わったタイルだけを受け取って直前の合成画像へ
+  // 重ねる。受け取りは合成用の記録を消費しないので、ストローク終わりの
+  // 合成は差分合成のままで、全タイル描き直しと1バイトも違わない。
+  testWidgets('display stale tiles do not consume the composite diff', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      const layer = 'L';
+      final tiles = TileManager(canvasWidth: 768, canvasHeight: 512);
+      final random = Random(7);
+      for (var ty = 0; ty < tiles.tilesY; ty++) {
+        for (var tx = 0; tx < tiles.tilesX; tx++) {
+          _fill(tiles.getOrCreateTile(layer, tx, ty), random);
+        }
+      }
+      await _composite(tiles, layer);
+      expect(tiles.takeDisplayStaleTiles(layer), isNotEmpty);
+      expect(tiles.takeDisplayStaleTiles(layer), isEmpty);
+
+      // One tile drawn on: the display takes exactly that tile, and the
+      // composite afterwards still diffs (only that tile is decoded).
+      _fill(tiles.getOrCreateTile(layer, 1, 1), random);
+      expect(tiles.takeDisplayStaleTiles(layer), {'1,1'});
+      TileManager.debugTileImageDecodes = 0;
+      final after = await _composite(tiles, layer);
+      expect(TileManager.debugTileImageDecodes, 1);
+
+      final fresh = TileManager(canvasWidth: 768, canvasHeight: 512);
+      for (final entry in tiles.exportAll()[layer]!.entries) {
+        final [tx, ty] = entry.key.split(',').map(int.parse).toList();
+        fresh.getOrCreateTile(layer, tx, ty).setAll(0, entry.value);
+      }
+      expect(await _composite(fresh, layer), after);
+      tiles.dispose();
+      fresh.dispose();
+    });
+  });
+
+  // 合成が始まる前に変わった分だけを忘れ、合成中に変わった分は残す。
+  test('clearing display stale tiles keeps later writes', () {
+    final tiles = TileManager(canvasWidth: 768, canvasHeight: 512);
+    tiles.getOrCreateTile('L', 0, 0);
+    final sequence = tiles.displayStaleSequence;
+    tiles.getOrCreateTile('L', 1, 0);
+    tiles.clearDisplayStaleTiles('L', upToSequence: sequence);
+    expect(tiles.takeDisplayStaleTiles('L'), {'1,0'});
+    tiles.dispose();
+  });
+
+  // 重ね表示用のタイル画像は、そのタイルの画素そのもの。タイルが消えたら
+  // null（表示側はその場所を消すだけにする）。
+  testWidgets('display tile image is the tile, or null when gone', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      const layer = 'L';
+      final tiles = TileManager(canvasWidth: 512, canvasHeight: 512);
+      final random = Random(11);
+      _fill(tiles.getOrCreateTile(layer, 0, 0), random);
+      _fill(tiles.getOrCreateTile(layer, 1, 0), random);
+      final image = await tiles.displayTileImage(layer, 1, 0);
+      expect(image, isNotNull);
+      final bytes = await image!.toByteData(format: ui.ImageByteFormat.rawRgba);
+      image.dispose();
+      expect(bytes!.buffer.asUint8List(), tiles.exportAll()[layer]!['1,0']);
+      expect(await tiles.displayTileImage(layer, 0, 1), isNull);
+      tiles.putTile(layer, '1,0', null);
+      expect(await tiles.displayTileImage(layer, 1, 0), isNull);
+      tiles.dispose();
+    });
+  });
 }

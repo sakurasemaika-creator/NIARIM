@@ -2981,6 +2981,105 @@ class ProjectService extends ChangeNotifier {
     );
   }
 
+  /// フレーム全消しの対象になるレイヤーか：そのフレーム自身の絵として
+  /// 利用者が描くレイヤーだけ（通常・自動塗り・自動塗り用線画）。
+  ///
+  /// 共通レイヤーは複数のフレームで同じ絵を共有するので、1フレームの
+  /// 全消しでは消さない（消すとほかのフレームの絵まで消える。共通
+  /// レイヤー自体を消したいときは、そのレイヤーの「描画内容をクリア」）。
+  /// 文字・タイムライン素材・ウォーターマークは自分のデータから絵を
+  /// 作り直し、フォルダ・ヌルは絵を持たず、選択レイヤーは絵ではなく
+  /// 選択範囲のマスクなので、どれも対象にしない。
+  static bool isFrameClearLayerType(LayerType type) =>
+      type == LayerType.normal ||
+      type == LayerType.autoFill ||
+      type == LayerType.autoFillLineart;
+
+  /// フレーム全消しの対象（絵のある描画レイヤー）と、ロック中で絵が
+  /// 残るレイヤーの数。絵の無いレイヤーは消しても何も変わらないので
+  /// 数えない（空のフレームで確認を出したり、履歴に空の1手を積んだり
+  /// しないため）。
+  ({List<Layer> targets, int lockedLayers}) _frameClearTargets(
+    String projectId,
+    String sceneId,
+    int drawnFrameIndex,
+  ) {
+    final tiles = tileManagerOf(projectId).structuralSnapshot();
+    final targets = <Layer>[];
+    var locked = 0;
+    for (final layer in storedLayersOf(projectId, sceneId, drawnFrameIndex)) {
+      if (!isFrameClearLayerType(layer.type)) continue;
+      final key = tileKeyFor(projectId, sceneId, drawnFrameIndex, layer.id);
+      if (tiles[key]?.isEmpty ?? true) continue;
+      if (layer.isLocked || layer.opacityLocked) {
+        locked++;
+      } else {
+        targets.add(layer);
+      }
+    }
+    return (targets: targets, lockedLayers: locked);
+  }
+
+  /// フレーム全消しで消えるレイヤーと、ロック中で残るレイヤーの数。
+  /// 確認ダイアログを出す前に、消せる絵があるかを見るためのもの。
+  /// 非表示のレイヤーも消える側に数える（表示の入切は保護ではないため。
+  /// 残すと、表示に戻したときに消したはずの絵が戻って見える）。
+  ({int clearableLayers, int lockedLayers}) frameClearSummary({
+    required String projectId,
+    required String sceneId,
+    required int frameIndex,
+  }) {
+    final drawn = drawnFrameIndex(projectId, sceneId, frameIndex);
+    final result = _frameClearTargets(projectId, sceneId, drawn);
+    return (
+      clearableLayers: result.targets.length,
+      lockedLayers: result.lockedLayers,
+    );
+  }
+
+  /// このフレームの絵の全消し：そのフレーム自身の描画レイヤー
+  /// （[isFrameClearLayerType]、非表示のものも含む）の絵をすべて消す。
+  /// 選択範囲があってもフレーム全体が対象。レイヤー自体は残る。
+  ///
+  /// ロック・不透明度ロックのレイヤーは保護として残し、共通レイヤー・
+  /// 文字・素材など対象外のレイヤーも残る（[isFrameClearLayerType]）。
+  /// 全部まとめて1手で取り消せる（[editTimeline]）。消えたレイヤーと
+  /// ロック中で残ったレイヤーの数を返す。消せるレイヤーが無ければ
+  /// 何もせず、履歴にも積まない。
+  ({int clearedLayers, int lockedLayers}) clearFramePixels({
+    required String projectId,
+    required String sceneId,
+    required int frameIndex,
+  }) {
+    final drawn = drawnFrameIndex(projectId, sceneId, frameIndex);
+    final (:targets, lockedLayers: locked) = _frameClearTargets(
+      projectId,
+      sceneId,
+      drawn,
+    );
+    if (targets.isEmpty) {
+      return (clearedLayers: 0, lockedLayers: locked);
+    }
+    final tm = tileManagerOf(projectId);
+    final empty = Uint8List(tm.canvasWidth * tm.canvasHeight * 4);
+    editTimeline(projectId, 'Clear frame', () {
+      for (final layer in targets) {
+        replaceLayerPixels(
+          projectId: projectId,
+          sceneId: sceneId,
+          frameIndex: drawn,
+          layerId: layer.id,
+          pixels: empty,
+          honorLayerLocks: true,
+        );
+      }
+      // 画素だけの変更はモデル側の通知が無いので、自動保存と再描画を
+      // ここで知らせる（replaceLayerPixelsは記録中は知らせない）。
+      _notifyProjectPixelsChanged(projectId);
+    });
+    return (clearedLayers: targets.length, lockedLayers: locked);
+  }
+
   /// [type]のレイヤーの絵を「左右反転」「上下反転」できるか（絵を利用者が
   /// 描くレイヤーだけ。文字・タイムラインの素材・ウォーターマークは自分の
   /// データから絵を作り直し、フォルダは絵を持たない）。

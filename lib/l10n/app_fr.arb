@@ -541,6 +541,8 @@
   "helpQuickToolDesc": "Enregistrez des combinaisons de pinceaux et d’outils que vous utilisez souvent, et faites défiler entre elles d’une simple pression sur un bouton. Faites un appui long ou balayez vers le haut sur le bouton Outil rapide (flèches circulaires) du canevas pour ouvrir une fenêtre de gestion où ajouter, réorganiser et supprimer des entrées. Faites glisser pour changer leur ordre.",
   "helpLayerTitle": "Calques",
   "helpLayerDesc": "Un système qui permet de dessiner sur un même canevas réparti en plusieurs « calques » transparents. En dessinant l’encrage, la coloration et les arrière-plans sur des calques séparés, vous pouvez refaire uniquement la coloration plus tard ou changer l’arrière-plan sans effacer l’encrage. Les calques empilés plus haut apparaissent devant à l’écran. Chaque ligne de calque dispose de boutons en un geste pour le supprimer ou le fusionner avec le calque du dessous, et un bouton en haut du panneau des calques permet de fusionner tous les calques visibles à la fois.",
+  "helpClearDrawingTitle": "Effacer une image ou un calque",
+  "helpClearDrawingDesc": "Ces actions effacent le dessin d'un seul coup. « Effacer tout le dessin de cette image » se trouve à côté des boutons de retournement dans la barre supérieure sur PC, et dans le menu d'édition sur téléphone. Elle efface le dessin des calques de dessin propres à cette image, y compris les calques masqués, tandis que les calques verrouillés, les calques communs, le texte et les matériaux restent. « Effacer le dessin » pour un seul calque se trouve dans le menu du calque. Si une sélection est active, seul l'intérieur de la sélection est effacé ; pour un calque commun, le dessin est effacé dans toutes les images où il apparaît. Les deux actions demandent une confirmation et peuvent être annulées.",
   "helpBlendModeTitle": "Mode de fusion",
   "helpBlendModeDesc": "Modifie la façon dont un calque se combine avec les calques en dessous. Souvent utilisé pour superposer des trames ou des effets de couleur.\nNormal : superpose tel quel.\nProduit : assombrit en multipliant avec le calque du dessous. Le choix classique pour les ombres.\nÉcran : éclaircit en ajoutant de la lumière. Bon pour les effets lumineux.\nIncrustation : assombrit les zones sombres et éclaircit les zones claires, augmentant le contraste.\nAddition (lueur) : additionne simplement les couleurs. Bon pour les traits de lumière.\nSoustraction : soustrait les couleurs, donnant un aspect sombre et étouffé.\nObscurcir : conserve la couleur la plus sombre entre les deux calques.\nÉclaircir : conserve la couleur la plus claire entre les deux calques.\nDensité couleur + : assombrit et sature la couleur du dessous.\nDensité couleur ‑ : éclaircit et sature la couleur du dessous.\nLumière crue : une version plus intense du contraste d’Incrustation.\nLumière tamisée : une version plus douce du contraste d’Incrustation. Bonne pour des ombrages doux.\nDifférence : affiche la différence entre les deux couleurs. Utile pour vérifier un décalage de couleur.\nTeinte / Saturation / Couleur / Luminosité : applique uniquement cette propriété (teinte, saturation, couleur ou luminosité) de ce calque sur celui du dessous.\nDensité linéaire + : additionne les deux couleurs puis retire la valeur de base pour assombrir fortement.\nDensité linéaire ‑ : additionne linéairement les deux couleurs pour éclaircir. Ce mode est distinct d’Addition (lueur) : lorsque le calque est semi-transparent, Addition (lueur) donne un résultat plus clair.\nLumière vive : alterne entre densité et éclaircissement selon la couleur supérieure pour un contraste très fort.\nLumière linéaire : augmente ou réduit linéairement la luminosité selon la couleur supérieure.\nLumière ponctuelle : remplace vers le côté sombre ou clair selon la couleur supérieure.\nMélange maximal : applique un seuil au résultat de Lumière vive pour une séparation très franche des couleurs.\nExclusion : effet d’inversion et de différence plus doux que Différence.\nDivision : divise la couleur inférieure par la couleur supérieure, utile pour éclaircir et accentuer les écarts de couleur.\nDans la liste des modes de fusion, chaque mode affiche un aperçu du rouge, du jaune, du bleu, du blanc et du noir posés sur des couleurs allant du sombre au clair (le bas de l’aperçu les montre semi-transparents).",
   "helpClippingTitle": "Écrêtage",
@@ -2133,6 +2135,23 @@
   "layerPanelSelectionReset": "Réinitialiser la sélection",
   "layerPanelClearPixels": "Effacer le dessin",
   "layerPanelClearPixelsInSelection": "N’efface que l’intérieur de la sélection",
+  "canvasClearFrame": "Effacer tout le dessin de cette image",
+  "canvasClearFrameConfirmTitle": "Effacer tout le dessin de cette image ?",
+  "canvasClearFrameConfirmBody": "Tout ce qui est dessiné sur cette image sera effacé, y compris les calques masqués. Les calques verrouillés, les calques communs, le texte et les matériaux sont conservés. Toute l’image est effacée même s’il y a une sélection. Vous pouvez annuler.",
+  "canvasClearFrameAction": "Tout effacer",
+  "canvasClearFrameNothing": "Il n’y a aucun dessin à effacer. Les calques verrouillés, les calques communs, le texte et les matériaux ne sont pas effacés.",
+  "layerPanelClearConfirmTitle": "Effacer le dessin de {name} ?",
+  "@layerPanelClearConfirmTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "layerPanelClearConfirmBody": "Tout le dessin de ce calque dans cette image sera effacé. Vous pouvez annuler.",
+  "layerPanelClearConfirmBodyCommon": "Tout le dessin de ce calque commun sera effacé dans toutes les images où il est affiché. Vous pouvez annuler.",
+  "layerPanelClearConfirmBodyInSelection": "Seule la partie du dessin de ce calque située dans la sélection sera effacée. Vous pouvez annuler.",
+  "layerPanelClearConfirmCommonNote": "C’est un calque commun : il sera effacé dans toutes les images où il est affiché.",
   "canvasSelectionLayerNotice": "Sur le calque de sélection, la plume, la gomme et le pot de peinture dessinent la sélection. Pour le reste, choisissez d’abord un calque de dessin.",
   "layerPanelClearOpacityLocked": "L’opacité de ce calque est verrouillée : impossible d’effacer le dessin. Désactivez « Verrouiller l’opacité » dans les réglages du calque.",
   "layerPreviewLoadFailed": "Impossible d’afficher l’image de ce calque",

@@ -1673,6 +1673,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'Un sistema que te permite dibujar en un mismo lienzo repartido en varias «capas» transparentes. Al dibujar el lineart, el coloreado y los fondos en capas separadas, puedes rehacer solo el color más tarde o cambiar el fondo sin borrar el lineart. Las capas apiladas más arriba aparecen delante en pantalla. Cada fila de capa tiene botones de un toque para eliminarla o combinarla con la capa de abajo, y un botón en la parte superior del panel de capas permite combinar todas las capas visibles a la vez.';
 
   @override
+  String get helpClearDrawingTitle => 'Borrar un fotograma o una capa';
+
+  @override
+  String get helpClearDrawingDesc =>
+      'Estas acciones borran el dibujo de una sola vez. «Borrar todo el dibujo de este fotograma» está junto a los botones de volteo en la barra superior en PC, y en el menú de edición en el teléfono. Borra el dibujo de las capas de dibujo propias de ese fotograma, incluidas las capas ocultas, mientras que las capas bloqueadas, las capas comunes, el texto y los materiales permanecen. «Borrar el dibujo» para una sola capa está en el menú de la capa. Si hay una selección activa, solo se borra el interior de la selección; en una capa común, el dibujo se borra en todos los fotogramas donde aparece. Ambas acciones piden confirmación y se pueden deshacer.';
+
+  @override
   String get helpBlendModeTitle => 'Modo de fusión';
 
   @override
@@ -5757,6 +5764,45 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get layerPanelClearPixelsInSelection =>
       'Solo borra dentro de la selección';
+
+  @override
+  String get canvasClearFrame => 'Borrar todo el dibujo de este fotograma';
+
+  @override
+  String get canvasClearFrameConfirmTitle =>
+      '¿Borrar todo el dibujo de este fotograma?';
+
+  @override
+  String get canvasClearFrameConfirmBody =>
+      'Se borrará todo lo dibujado en este fotograma, incluidas las capas ocultas. Las capas bloqueadas, las capas comunes, el texto y los materiales se conservarán. Se borra el fotograma entero aunque haya una selección. Puedes deshacerlo.';
+
+  @override
+  String get canvasClearFrameAction => 'Borrar todo';
+
+  @override
+  String get canvasClearFrameNothing =>
+      'No hay dibujo que borrar. Las capas bloqueadas, las capas comunes, el texto y los materiales no se borran.';
+
+  @override
+  String layerPanelClearConfirmTitle(String name) {
+    return '¿Borrar el dibujo de $name?';
+  }
+
+  @override
+  String get layerPanelClearConfirmBody =>
+      'Se borrará todo el dibujo de esta capa en este fotograma. Puedes deshacerlo.';
+
+  @override
+  String get layerPanelClearConfirmBodyCommon =>
+      'Se borrará todo el dibujo de esta capa común en todos los fotogramas donde se muestra. Puedes deshacerlo.';
+
+  @override
+  String get layerPanelClearConfirmBodyInSelection =>
+      'Solo se borrará la parte del dibujo de esta capa que está dentro de la selección. Puedes deshacerlo.';
+
+  @override
+  String get layerPanelClearConfirmCommonNote =>
+      'Es una capa común, así que se borrará en todos los fotogramas donde se muestra.';
 
   @override
   String get canvasSelectionLayerNotice =>

@@ -570,8 +570,41 @@ class TileManager {
   final Map<String, ui.Image> _compositeBase = {};
   final Map<String, Set<String>> _compositeStaleTiles = {};
 
+  // 表示側（キャンバス）が「直前の合成画像の上に描き直すタイル」を受け取る
+  // ための、合成用とは別の記録。ストローク中は合成（キャンバス全体サイズの
+  // toImage）を待たず、変わったタイルの画像だけを前の合成画像へ重ねて見せる
+  // ため、合成が消費する[_compositeStaleTiles]とは独立に持つ。タイルごとに
+  // 書き込みの通し番号を覚え、合成が終わった表示側が「その合成が始まる前に
+  // 変わった分」だけを消せるようにする（合成中に変わった分は残る）。
+  final Map<String, Map<String, int>> _displayStaleTiles = {};
+  int _displayStaleSequence = 0;
+
+  /// The sequence number of the latest tile write recorded for the display
+  /// (see [takeDisplayStaleTiles]).
+  int get displayStaleSequence => _displayStaleSequence;
+
+  /// The tiles of [layerId] written since the display last took them
+  /// (`tx,ty` keys), clearing the record. Taking them does not touch the
+  /// record the next [compositeLayerToImage] diffs against, so a composite
+  /// after a stroke still redraws exactly the tiles the stroke changed.
+  Set<String> takeDisplayStaleTiles(String layerId) {
+    final stale = _displayStaleTiles.remove(layerId);
+    return stale == null ? const {} : stale.keys.toSet();
+  }
+
+  /// Forgets the display's record of [layerId] tiles written at or before
+  /// [upToSequence] (a composite that started then now shows them). Tiles
+  /// written after it stay recorded.
+  void clearDisplayStaleTiles(String layerId, {required int upToSequence}) {
+    final stale = _displayStaleTiles[layerId];
+    if (stale == null) return;
+    stale.removeWhere((_, sequence) => sequence <= upToSequence);
+    if (stale.isEmpty) _displayStaleTiles.remove(layerId);
+  }
+
   void _markStaleTile(String layerId, String tileKey) {
     (_compositeStaleTiles[layerId] ??= {}).add(tileKey);
+    (_displayStaleTiles[layerId] ??= {})[tileKey] = ++_displayStaleSequence;
   }
 
   void _retainCompositeBase(String layerId, ui.Image image) {
@@ -589,6 +622,7 @@ class TileManager {
   void _dropCompositeBase(String layerId) {
     _compositeBase.remove(layerId)?.dispose();
     _compositeStaleTiles.remove(layerId);
+    _displayStaleTiles.remove(layerId);
   }
 
   // タイル画像キャッシュ：タイル1枚（256x256）をデコードしたui.Imageを
@@ -706,6 +740,7 @@ class TileManager {
         in _compositeBase.keys.where((k) => k.startsWith(prefix)).toList()) {
       _dropCompositeBase(k);
     }
+    _displayStaleTiles.removeWhere((k, _) => k.startsWith(prefix));
     // タイル画像のキーは「レイヤーキー|タイルキー」なので、レイヤーキーへの
     // 前方一致がそのまま使える。
     _invalidateTileImagesWhere((k) => k.startsWith(prefix));
@@ -722,6 +757,7 @@ class TileManager {
     }
     _compositeBase.clear();
     _compositeStaleTiles.clear();
+    _displayStaleTiles.clear();
     for (final img in _tileImageCache.values) {
       img.dispose();
     }
@@ -1153,6 +1189,26 @@ class TileManager {
     _compositeCache.remove(layerId)?.dispose();
     _touchCache(layerId, image);
     return handle;
+  }
+
+  /// The image of one tile of [layerId] as a composite would draw it
+  /// (opacity lock and selection restriction included), or null when the
+  /// tile is gone or shows nothing. The caller owns the image and disposes
+  /// it. The canvas draws these over the previous composite while a stroke
+  /// is being drawn, so showing the stroke waits for one 256×256 tile
+  /// decode instead of a whole-canvas composite; the composite at the end
+  /// of the stroke remains the exact picture.
+  Future<ui.Image?> displayTileImage(String layerId, int tx, int ty) async {
+    final tileKey = _tileKey(tx, ty);
+    final stored = _tiles[layerId]?[tileKey];
+    if (stored == null) return null;
+    final revision = _rasterRevision;
+    if (stored._pixels == null) {
+      return _compressedTileImage(layerId, tileKey, stored, revision);
+    }
+    final pixels = _viewOf(layerId, tileKey, _pixelsOf(stored));
+    if (pixels == null) return null;
+    return _tileImage(layerId, tileKey, pixels, revision);
   }
 
   /// 合成に使うタイルの画素。不透明度ロックで記録中の操作が触れたタイルは、

@@ -199,6 +199,28 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
     _adjustingUndoCount = undoCount;
   }
 
+  /// PCドックのタブ切り替え（文字なしアイコンだけ、28px）。
+  /// サークル側では左上（右上のスポイトと対）、スライダー側では
+  /// 左端に置く。意味はツールチップ（7言語）で伝える。
+  Widget _tabToggle(AppLocalizations l10n) => IconButton(
+    key: const ValueKey('color-picker-tab-toggle'),
+    tooltip: _showWheelTab
+        ? l10n.colorPickerSlidersTab
+        : l10n.colorPickerWheelTab,
+    padding: EdgeInsets.zero,
+    constraints: const BoxConstraints.tightFor(width: 28, height: 28),
+    style: IconButton.styleFrom(
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      visualDensity: VisualDensity.compact,
+    ),
+    onPressed: () =>
+        setState(() => _showWheelTab = _lastShowWheelTab = !_showWheelTab),
+    icon: Icon(
+      _showWheelTab ? Icons.tune : Icons.color_lens_outlined,
+      size: 16,
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -209,7 +231,9 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
       maxHeight: 680,
       selfScrolling: true,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(12, docked ? 4 : 8, 12, 8),
+        padding: docked
+            ? const EdgeInsets.fromLTRB(8, 2, 8, 6)
+            : const EdgeInsets.fromLTRB(12, 8, 12, 8),
         // 閉じるボタンと見出し（今の色）は固定し、その下だけをスクロール
         // させる。全体を1つのスクロールにしていた頃は、色コードの欄へ
         // 入ると欄を見せるためにスクロールし、閉じるボタンが上へ隠れた。
@@ -279,41 +303,12 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // PCドックでは縦長にしない：カラーサークルのタブと
-                    // スライダーのタブを小さなボタン一つで切り替え、色履歴と
-                    // カラーパレットは両タブの下に共通で出す（所有者の依頼、
-                    // 2026-12-16）。カラーコードはスライダータブ側だけ。
+                    // スライダーのタブを切り替え、色履歴とカラーパレットは
+                    // 両タブの下に共通で出す（所有者の依頼、2026-12-16）。
+                    // カラーコードはスライダータブ側だけ。切り替えは文字
+                    // なしのアイコンだけで、サークルの左上（右上のスポイトと
+                    // 対になる位置）に置く（所有者の依頼、2026-12-17）。
                     // スマホの浮かぶパネルは従来どおり全部を縦に並べる。
-                    if (docked)
-                      Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: TextButton.icon(
-                          key: const ValueKey('color-picker-tab-toggle'),
-                          style: TextButton.styleFrom(
-                            minimumSize: const Size(0, 32),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
-                            ),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            visualDensity: VisualDensity.compact,
-                          ),
-                          onPressed: () => setState(
-                            () => _showWheelTab = _lastShowWheelTab =
-                                !_showWheelTab,
-                          ),
-                          icon: Icon(
-                            _showWheelTab
-                                ? Icons.tune
-                                : Icons.color_lens_outlined,
-                            size: 16,
-                          ),
-                          label: Text(
-                            _showWheelTab
-                                ? l10n.colorPickerSlidersTab
-                                : l10n.colorPickerWheelTab,
-                          ),
-                        ),
-                      ),
                     // カラーサークル。スマホでは右下のピルで数値スライダーを
                     // HSV/RGBから切り替える（PCドックではピルはスライダー
                     // タブ側）。現在色の値はモード変更で変えない。
@@ -321,63 +316,80 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                     // 方式。円の
                     // 外側・左下の空きスペースには透明色切り替えボタンを配置する。
                     if (!docked || _showWheelTab)
-                      Center(
-                        child: LayoutBuilder(
-                          builder: (context, constraints) => HsvColorWheel(
-                            // Leave room for the HSV/RGB pill below the hue ring even
-                            // in a compact PC dock; mobile keeps the larger wheel.
-                            // The mode pills use the panel's full width, not the
-                            // ring width; the wheel can therefore fill more space.
-                            // PCドックでは窓自体を低く始めるので、サークルも
-                            // 窓の既定の高さ（本文216）に収まる大きさにする
-                            // （所有者の依頼、2026-12-11）。スマホの浮かぶ
-                            // パネルは従来の200dpのまま。
-                            size: math.min(
-                              docked ? 176.0 : 200.0,
-                              constraints.maxWidth,
+                      Stack(
+                        children: [
+                          Center(
+                            child: LayoutBuilder(
+                              builder: (context, constraints) => HsvColorWheel(
+                                // Leave room for the HSV/RGB pill below the hue ring even
+                                // in a compact PC dock; mobile keeps the larger wheel.
+                                // The mode pills use the panel's full width, not the
+                                // ring width; the wheel can therefore fill more space.
+                                // PCドックのサークルは144px（従来176px、窓の
+                                // 既定の高さも本文216→184）。中の四角は約85→
+                                // 70px、リングの太さは約25→20pxになり、色履歴の
+                                // 先頭まで既定の高さで見える。スマホの浮かぶ
+                                // パネルは従来の200dpのまま。
+                                size: math.min(
+                                  docked ? 144.0 : 200.0,
+                                  constraints.maxWidth,
+                                ),
+                                compact: docked,
+                                controlsWidth: constraints.maxWidth,
+                                onEyedropperTap: widget.onEyedropperTap,
+                                eyedropperTooltip: l10n.toolbarItemEyedropper,
+                                hue: _hue,
+                                saturation: _saturation,
+                                value: _value,
+                                onHueChanged: (h) {
+                                  _hue = h;
+                                  _applyHsv();
+                                },
+                                onSvChanged: (s, v) {
+                                  _saturation = s;
+                                  _value = v;
+                                  _applyHsv();
+                                },
+                                onChangeEnd: () =>
+                                    _commitToRecent(adjusting: true),
+                                isTransparent: _alpha == 0,
+                                onToggleTransparent: widget.opaqueOnly
+                                    ? null
+                                    : _toggleTransparent,
+                                showHsvSliders: _showHsvSliders,
+                                onSliderModeChanged: docked
+                                    ? null
+                                    : (hsv) => setState(
+                                        () => _showHsvSliders =
+                                            _lastShowHsvSliders = hsv,
+                                      ),
+                              ),
                             ),
-                            controlsWidth: constraints.maxWidth,
-                            onEyedropperTap: widget.onEyedropperTap,
-                            eyedropperTooltip: l10n.toolbarItemEyedropper,
-                            hue: _hue,
-                            saturation: _saturation,
-                            value: _value,
-                            onHueChanged: (h) {
-                              _hue = h;
-                              _applyHsv();
-                            },
-                            onSvChanged: (s, v) {
-                              _saturation = s;
-                              _value = v;
-                              _applyHsv();
-                            },
-                            onChangeEnd: () => _commitToRecent(adjusting: true),
-                            isTransparent: _alpha == 0,
-                            onToggleTransparent: widget.opaqueOnly
-                                ? null
-                                : _toggleTransparent,
-                            showHsvSliders: _showHsvSliders,
-                            onSliderModeChanged: docked
-                                ? null
-                                : (hsv) => setState(
-                                    () => _showHsvSliders =
-                                        _lastShowHsvSliders = hsv,
-                                  ),
                           ),
-                        ),
+                          if (docked)
+                            PositionedDirectional(
+                              start: 0,
+                              top: 0,
+                              child: _tabToggle(l10n),
+                            ),
+                        ],
                       ),
                     // Wheel controls already clear the ring: no extra spacer.
                     if (!docked || !_showWheelTab) ...[
                       if (docked)
-                        Align(
-                          alignment: AlignmentDirectional.centerEnd,
-                          child: SliderModePill(
-                            showHsv: _showHsvSliders,
-                            onChanged: (hsv) => setState(
-                              () => _showHsvSliders = _lastShowHsvSliders = hsv,
+                        Row(
+                          children: [
+                            _tabToggle(l10n),
+                            const Spacer(),
+                            SliderModePill(
+                              showHsv: _showHsvSliders,
+                              onChanged: (hsv) => setState(
+                                () =>
+                                    _showHsvSliders = _lastShowHsvSliders = hsv,
+                              ),
+                              segment: SliderModePill.segmentSize(context),
                             ),
-                            segment: SliderModePill.segmentSize(context),
-                          ),
+                          ],
                         ),
                       if (_showHsvSliders) ...[
                         _slider('H', _hue.roundToDouble(), 0, 360, (v) {
@@ -424,6 +436,7 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                       if (!widget.opaqueOnly)
                         LabeledSlider(
                           padding: EdgeInsets.zero,
+                          stepperExtent: docked ? 26 : 48,
                           label: l10n.colorPickerOpacityLabel,
                           value: _alpha * 100,
                           min: 0,
@@ -457,14 +470,14 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                                 ),
                                 LengthLimitingTextInputFormatter(9),
                               ],
-                              style: const TextStyle(fontSize: 14),
-                              decoration: const InputDecoration(
+                              style: TextStyle(fontSize: docked ? 12 : 14),
+                              decoration: InputDecoration(
                                 isDense: true,
                                 contentPadding: EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 8,
+                                  horizontal: docked ? 8 : 10,
+                                  vertical: docked ? 5 : 8,
                                 ),
-                                border: OutlineInputBorder(),
+                                border: const OutlineInputBorder(),
                               ),
                               onSubmitted: (hex) {
                                 final color = _hexToColor(hex);
@@ -493,7 +506,7 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                                         MaterialTapTargetSize.shrinkWrap,
                                   )
                                 : null,
-                            icon: const Icon(Icons.copy, size: 20),
+                            icon: Icon(Icons.copy, size: docked ? 16 : 20),
                             tooltip: l10n.commonCopy,
                             onPressed: () {
                               Clipboard.setData(
@@ -523,7 +536,7 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                                         MaterialTapTargetSize.shrinkWrap,
                                   )
                                 : null,
-                            icon: const Icon(Icons.paste, size: 20),
+                            icon: Icon(Icons.paste, size: docked ? 16 : 20),
                             tooltip: l10n.commonPaste,
                             onPressed: () async {
                               final data = await Clipboard.getData(
@@ -542,12 +555,12 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                         ],
                       ),
                     ],
-                    const SizedBox(height: 10),
+                    SizedBox(height: docked ? 6 : 10),
                     Text(
                       l10n.colorPickerRecentColorsLabel,
                       style: _sectionLabelStyle(context),
                     ),
-                    const SizedBox(height: 6),
+                    SizedBox(height: docked ? 4 : 6),
                     if (paletteService.recentColors.isEmpty)
                       Text(
                         l10n.colorPickerRecentColorsEmpty,
@@ -555,8 +568,8 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                       )
                     else
                       Wrap(
-                        spacing: docked ? 6 : 8,
-                        runSpacing: docked ? 6 : 8,
+                        spacing: docked ? 4 : 8,
+                        runSpacing: docked ? 4 : 8,
                         children: paletteService.recentColors.map((argb) {
                           final color = Color(argb);
                           return GestureDetector(
@@ -566,8 +579,8 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                               _commitToRecent();
                             },
                             child: Container(
-                              width: docked ? 30 : 28,
-                              height: docked ? 30 : 28,
+                              width: docked ? 24 : 28,
+                              height: docked ? 24 : 28,
                               decoration: BoxDecoration(
                                 color: color,
                                 shape: BoxShape.circle,
@@ -581,9 +594,9 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                           );
                         }).toList(),
                       ),
-                    const SizedBox(height: 10),
+                    SizedBox(height: docked ? 6 : 10),
                     const Divider(height: 1),
-                    const SizedBox(height: 6),
+                    SizedBox(height: docked ? 4 : 6),
                     _paletteSection(context, l10n, paletteService),
                   ],
                 ),
@@ -708,9 +721,10 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
           )
         else
           Wrap(
-            // 見た目の丸は28〜30pxのまま、押せる所は44px取る
-            // （以前は丸そのものが当たりで、長押し削除が隣の色へ
-            // 誤爆した）。隙間は当たり同士が重ならない分だけ空ける。
+            // スマホは見た目の丸28px・押せる所44px（以前は丸そのものが
+            // 当たりで、長押し削除が隣の色へ誤爆した）。PCドックは
+            // マウス／スタイラス向けに丸24px・押せる所28pxまで詰め、
+            // 1行に並ぶ色を増やす。
             spacing: 2,
             runSpacing: 2,
             children: [
@@ -741,12 +755,12 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                       active.colors[i],
                     ),
                     child: SizedBox(
-                      width: 44,
-                      height: 44,
+                      width: docked ? 28 : 44,
+                      height: docked ? 28 : 44,
                       child: Center(
                         child: Container(
-                          width: docked ? 30 : 28,
-                          height: docked ? 30 : 28,
+                          width: docked ? 24 : 28,
+                          height: docked ? 24 : 28,
                           decoration: BoxDecoration(
                             color: Color(active.colors[i]),
                             shape: BoxShape.circle,
@@ -777,7 +791,7 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
           TextButton.icon(
             style: docked
                 ? TextButton.styleFrom(
-                    minimumSize: const Size(0, 32),
+                    minimumSize: const Size(0, 26),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 6,
                       vertical: 2,
@@ -791,7 +805,7 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                 _currentColor.toARGB32(),
               );
             },
-            icon: const Icon(Icons.add, size: 18),
+            icon: Icon(Icons.add, size: docked ? 16 : 18),
             label: wordsText(context, l10n.colorPickerAddCurrentColorButton),
           ),
       ],
@@ -819,7 +833,7 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               )
             : null,
-        icon: const Icon(Icons.add, size: 20),
+        icon: Icon(Icons.add, size: DockedPanelScope.of(context) ? 16 : 20),
         tooltip: l10n.colorPickerNewPaletteTooltip,
         onPressed: () =>
             _showCreatePaletteDialog(context, l10n, paletteService),
@@ -834,7 +848,10 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               )
             : null,
-        icon: const Icon(Icons.download_outlined, size: 20),
+        icon: Icon(
+          Icons.download_outlined,
+          size: DockedPanelScope.of(context) ? 16 : 20,
+        ),
         tooltip: l10n.colorPickerImportPaletteTooltip,
         onPressed: () => _showImportPaletteSheet(context, l10n, paletteService),
       ),
@@ -848,7 +865,10 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               )
             : null,
-        icon: const Icon(Icons.more_horiz, size: 20),
+        icon: Icon(
+          Icons.more_horiz,
+          size: DockedPanelScope.of(context) ? 16 : 20,
+        ),
         tooltip: l10n.colorPickerManagePaletteTooltip,
         onPressed: active == null
             ? null
@@ -1153,6 +1173,7 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
     // 数値部分をタップすると直接入力できる。
     return LabeledSlider(
       padding: EdgeInsets.zero,
+      stepperExtent: DockedPanelScope.of(context) ? 26 : 48,
       label: label,
       value: value,
       min: min,

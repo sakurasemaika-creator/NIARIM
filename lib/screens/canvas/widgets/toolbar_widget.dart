@@ -322,8 +322,8 @@ class ToolbarWidget extends StatelessWidget {
                 alignment: Alignment.center,
                 children: [
                   Container(
-                    width: 28,
-                    height: 28,
+                    width: vertical ? 22 : 28,
+                    height: vertical ? 22 : 28,
                     decoration: BoxDecoration(
                       color: currentColor,
                       shape: BoxShape.circle,
@@ -332,8 +332,8 @@ class ToolbarWidget extends StatelessWidget {
                   ),
                   if (isStampSelected)
                     Container(
-                      width: 28,
-                      height: 28,
+                      width: vertical ? 22 : 28,
+                      height: vertical ? 22 : 28,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(color: outlineColor, width: 2),
@@ -366,13 +366,14 @@ class ToolbarWidget extends StatelessWidget {
     final savedIconScale = SettingsService.toolbarIconScaleForLevel(
       settings.toolbarSizeLevel,
     );
-    // The PC rail is a dedicated mouse/stylus surface: enlarge its glyphs
-    // slightly while leaving the phone toolbar at the user's exact setting.
-    final iconScale = savedIconScale * (vertical ? 1.1 : 1.0);
+    // The PC rail is a dedicated mouse/stylus surface at PC density
+    // (CLIP STUDIO PAINT級): glyphs a little smaller than the phone
+    // setting, which itself stays exactly as the user set it.
+    final iconScale = savedIconScale * (vertical ? 0.9 : 1.0);
     context.watch<ThemeService>();
     final colorScheme = Theme.of(context).colorScheme;
     final spacer = vertical
-        ? const SizedBox(height: 4)
+        ? const SizedBox(height: 2)
         : const SizedBox(width: 4);
     final items = [
       for (final id in settings.toolbarOrder)
@@ -428,9 +429,9 @@ class ToolbarWidget extends StatelessWidget {
       ),
     ];
 
-    // PCの縦レールはマウス/スタイラス向けの32〜40pxピッチで並べ、
-    // スマホの44pxタップ領域とは分ける。高さが足りない場合だけ32pxまで詰め、
-    // それでも収まらないツールはレール内をスクロールする。
+    // PCの縦レールはマウス/スタイラス向けの26〜30pxピッチで並べ、
+    // スマホの44pxタップ領域とは分ける。高さが足りない場合だけ26pxまで
+    // 詰め、それでも収まらないツールはレール内をスクロールする。
     Widget bar(double itemExtent) {
       final scaledItems = [
         for (final item in items)
@@ -448,7 +449,7 @@ class ToolbarWidget extends StatelessWidget {
         width: vertical ? verticalRailWidth : null,
         padding: EdgeInsets.symmetric(
           horizontal: vertical ? 0 : 4,
-          vertical: vertical ? 4 : 0,
+          vertical: vertical ? 2 : 0,
         ),
         color: Colors.transparent,
         child: CanvasToolbarMetrics(
@@ -471,7 +472,7 @@ class ToolbarWidget extends StatelessWidget {
     final buttons = items.where((item) => !identical(item, spacer)).length;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final room = constraints.maxHeight - 8 - 4;
+        final room = constraints.maxHeight - 4 - 2;
         if (!room.isFinite || buttons == 0) {
           return bar(verticalItemExtentMax);
         }
@@ -492,9 +493,9 @@ class ToolbarWidget extends StatelessWidget {
 
   /// The vertical (PC) toolbar's button pitch: the largest that fits the
   /// window, between these two.
-  static const double verticalRailWidth = 52;
-  static const double verticalItemExtentMax = 40;
-  static const double verticalItemExtentMin = 32;
+  static const double verticalRailWidth = 38;
+  static const double verticalItemExtentMax = 30;
+  static const double verticalItemExtentMin = 26;
 
   Widget _toolButton(
     BuildContext context,

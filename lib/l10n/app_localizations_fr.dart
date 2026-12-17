@@ -1667,6 +1667,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Un système qui permet de dessiner sur un même canevas réparti en plusieurs « calques » transparents. En dessinant l’encrage, la coloration et les arrière-plans sur des calques séparés, vous pouvez refaire uniquement la coloration plus tard ou changer l’arrière-plan sans effacer l’encrage. Les calques empilés plus haut apparaissent devant à l’écran. Chaque ligne de calque dispose de boutons en un geste pour le supprimer ou le fusionner avec le calque du dessous, et un bouton en haut du panneau des calques permet de fusionner tous les calques visibles à la fois.';
 
   @override
+  String get helpClearDrawingTitle => 'Effacer une image ou un calque';
+
+  @override
+  String get helpClearDrawingDesc =>
+      'Ces actions effacent le dessin d\'un seul coup. « Effacer tout le dessin de cette image » se trouve à côté des boutons de retournement dans la barre supérieure sur PC, et dans le menu d\'édition sur téléphone. Elle efface le dessin des calques de dessin propres à cette image, y compris les calques masqués, tandis que les calques verrouillés, les calques communs, le texte et les matériaux restent. « Effacer le dessin » pour un seul calque se trouve dans le menu du calque. Si une sélection est active, seul l\'intérieur de la sélection est effacé ; pour un calque commun, le dessin est effacé dans toutes les images où il apparaît. Les deux actions demandent une confirmation et peuvent être annulées.';
+
+  @override
   String get helpBlendModeTitle => 'Mode de fusion';
 
   @override
@@ -5757,6 +5764,45 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get layerPanelClearPixelsInSelection =>
       'N’efface que l’intérieur de la sélection';
+
+  @override
+  String get canvasClearFrame => 'Effacer tout le dessin de cette image';
+
+  @override
+  String get canvasClearFrameConfirmTitle =>
+      'Effacer tout le dessin de cette image ?';
+
+  @override
+  String get canvasClearFrameConfirmBody =>
+      'Tout ce qui est dessiné sur cette image sera effacé, y compris les calques masqués. Les calques verrouillés, les calques communs, le texte et les matériaux sont conservés. Toute l’image est effacée même s’il y a une sélection. Vous pouvez annuler.';
+
+  @override
+  String get canvasClearFrameAction => 'Tout effacer';
+
+  @override
+  String get canvasClearFrameNothing =>
+      'Il n’y a aucun dessin à effacer. Les calques verrouillés, les calques communs, le texte et les matériaux ne sont pas effacés.';
+
+  @override
+  String layerPanelClearConfirmTitle(String name) {
+    return 'Effacer le dessin de $name ?';
+  }
+
+  @override
+  String get layerPanelClearConfirmBody =>
+      'Tout le dessin de ce calque dans cette image sera effacé. Vous pouvez annuler.';
+
+  @override
+  String get layerPanelClearConfirmBodyCommon =>
+      'Tout le dessin de ce calque commun sera effacé dans toutes les images où il est affiché. Vous pouvez annuler.';
+
+  @override
+  String get layerPanelClearConfirmBodyInSelection =>
+      'Seule la partie du dessin de ce calque située dans la sélection sera effacée. Vous pouvez annuler.';
+
+  @override
+  String get layerPanelClearConfirmCommonNote =>
+      'C’est un calque commun : il sera effacé dans toutes les images où il est affiché.';
 
   @override
   String get canvasSelectionLayerNotice =>

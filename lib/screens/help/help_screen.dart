@@ -255,6 +255,12 @@ class _HelpScreenState extends State<HelpScreen>
       category: l10n.helpCategoryLayer,
     ),
     _HelpEntry(
+      topicKey: '絵の全消し',
+      title: l10n.helpClearDrawingTitle,
+      description: l10n.helpClearDrawingDesc,
+      category: l10n.helpCategoryLayer,
+    ),
+    _HelpEntry(
       topicKey: 'ブレンドモード',
       title: l10n.helpBlendModeTitle,
       description: l10n.helpBlendModeDesc,

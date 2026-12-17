@@ -896,7 +896,7 @@ void main() {
     await toRight.moveBy(const Offset(55, 0));
     await tester.pump();
     await _shot(tester, root, '64_mirror_preview_right_dropzone');
-    expect(tester.getSize(physicalRight).width, 52);
+    expect(tester.getSize(physicalRight).width, 40);
     await toRight.moveTo(tester.getCenter(physicalRight));
     await tester.pump();
     await toRight.up();

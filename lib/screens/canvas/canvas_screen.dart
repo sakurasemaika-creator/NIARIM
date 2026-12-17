@@ -12,6 +12,7 @@ import 'image_placement.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../widgets/confirm_delete.dart';
 import '../../widgets/layer_locked_notice.dart';
 import '../../widgets/project_autosave_notice.dart';
 import '../../widgets/last_saved_label.dart';
@@ -94,7 +95,9 @@ import '../../widgets/responsive.dart';
 import '../../config/font_fallback.dart';
 import '../../widgets/tall_sheet.dart';
 import '../../widgets/onion_skin_icon.dart';
+import '../../widgets/pc_density.dart';
 import '../../widgets/pc_workspace.dart';
+import '../../widgets/rotation_reset_icon.dart';
 import '../../widgets/scrollable_sheet_body.dart';
 import '../../widgets/custom_automation_manager_sheet.dart';
 import '../../widgets/custom_automation_draft_sheet.dart';
@@ -466,14 +469,14 @@ class _CanvasScreenState extends State<CanvasScreen> {
       right: right,
     ).where((panel) => _visibleInDock(settings, panel)).toList();
     if (visible.isEmpty) {
-      return _desktopDockDragActive ? 52.0 : 0.0;
+      return _desktopDockDragActive ? PcDockColumn.foldedWidth : 0.0;
     }
     final fitted = _fitDesktopDock(settings, visible, availableHeight);
     if (visible.every(
       (panel) =>
           fitted.isCollapsed(panel, settings.isDesktopDockCollapsed(panel)),
     )) {
-      return 52.0;
+      return PcDockColumn.foldedWidth;
     }
     return storedRight
         ? (_panelWidthDragOverride ?? settings.desktopPanelWidth)
@@ -522,8 +525,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
     // 細くなり、タブレット縦で描く場所が足りなかった。畳む側は最近
     // 使っていない方（同点ではツール側）で、帯の印を押せば入れ替わる。
     if (_dockColumnFoldedForWidth == null &&
-        left > 52 &&
-        rightWidth > 52 &&
+        left > PcDockColumn.foldedWidth &&
+        rightWidth > PcDockColumn.foldedWidth &&
         isSingleDockWorkspace(context)) {
       final leftAge = lastUsed(false);
       final rightAge = lastUsed(true);
@@ -531,8 +534,12 @@ class _CanvasScreenState extends State<CanvasScreen> {
           ? settings.isLeftHanded
           : leftAge > rightAge;
     }
-    if (_dockColumnFoldedForWidth == true) rightWidth = 52;
-    if (_dockColumnFoldedForWidth == false) left = 52;
+    if (_dockColumnFoldedForWidth == true) {
+      rightWidth = PcDockColumn.foldedWidth;
+    }
+    if (_dockColumnFoldedForWidth == false) {
+      left = PcDockColumn.foldedWidth;
+    }
     final sizes = DesktopDockColumnFit.columnWidths(
       availableWidth: availableWidth,
       canvasWidth: canvasWidth,
@@ -1587,6 +1594,18 @@ class _CanvasScreenState extends State<CanvasScreen> {
               Navigator.pop(ctx);
             },
           ),
+          // このフレームの絵の全消し。PCは上部バーの反転ボタンの隣にも
+          // あり、スマホは上部バーを詰めないようここから使う。押すと
+          // 確認ダイアログが出る（対象と残るものはその文面で伝える）。
+          ListTile(
+            key: const ValueKey('canvasEditMenuClearFrame'),
+            leading: const Icon(Icons.layers_clear),
+            title: wordsText(context, l10n.canvasClearFrame),
+            onTap: () {
+              Navigator.pop(ctx);
+              _confirmClearFrame();
+            },
+          ),
           _editMenuGroupLabel(
             ctx,
             l10n.canvasEditMenuGroupAutomation,
@@ -2520,7 +2539,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                                               availableHeight:
                                                   dockRowConstraints.maxHeight,
                                             ) >
-                                            52)
+                                            PcDockColumn.foldedWidth)
                                       _brushSizeSlider(docked: true),
                                   ],
                                 ),
@@ -2531,7 +2550,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                                     availableHeight:
                                         dockRowConstraints.maxHeight,
                                   ) >
-                                  52)
+                                  PcDockColumn.foldedWidth)
                                 _ResizeHandle(
                                   key: const ValueKey('dockColumnResize-left'),
                                   onDeltaX: (dx) => _resizePhysicalDockColumn(
@@ -2815,7 +2834,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                                       availableHeight:
                                           dockRowConstraints.maxHeight,
                                     ) >
-                                    52)
+                                    PcDockColumn.foldedWidth)
                               _ResizeHandle(
                                 key: const ValueKey('dockColumnResize-right'),
                                 onDeltaX: (dx) => _resizePhysicalDockColumn(
@@ -2866,7 +2885,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                                   availableWidth: screenSize.width,
                                   availableHeight: screenSize.height,
                                 ) <=
-                                52))
+                                PcDockColumn.foldedWidth))
                       Visibility(
                         visible: _usesBrushSize(_currentTool),
                         maintainSize: !focusControlsActive,
@@ -3119,7 +3138,10 @@ class _CanvasScreenState extends State<CanvasScreen> {
         ),
       ),
     );
-    return _withSystemBack(context, screen);
+    return _withSystemBack(
+      context,
+      isDesktop ? PcDensityScope(child: screen) : screen,
+    );
   }
 
   /// いずれかのツールオプション系フローティングパネルが開いているか
@@ -3443,11 +3465,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
   );
 
   /// An empty dock takes zero width at rest, but becomes a temporary
-  /// 52px-wide drop target while a window is being dragged.
+  /// Folded-width drop target while a window is being dragged.
   Widget _desktopEmptyDockDropTarget({required bool right}) {
     final scheme = Theme.of(context).colorScheme;
     return SizedBox(
-      width: 52,
+      width: PcDockColumn.foldedWidth,
       child: DragTarget<CanvasDockPanel>(
         key: ValueKey(
           right ? 'desktopEmptyRightDockDrop' : 'desktopEmptyLeftDockDrop',
@@ -3500,7 +3522,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
         heightFactor: 1,
         child: SizedBox(
           // All expanded windows have exactly the width of their dock column.
-          width: collapsed ? 52 : double.infinity,
+          width: collapsed ? PcDockColumn.foldedWidth : double.infinity,
           child: DragTarget<CanvasDockPanel>(
             key: ValueKey('dockTarget-${p.name}'),
             onWillAcceptWithDetails: (d) => d.data != p,
@@ -3530,13 +3552,13 @@ class _CanvasScreenState extends State<CanvasScreen> {
                           color: scheme.surfaceContainerHighest,
                           elevation: 4,
                           child: SizedBox(
-                            width: 52,
+                            width: PcDockColumn.foldedWidth,
                             height: 48,
                             child: _dockPanelIcon(p, size: 24),
                           ),
                         ),
                         childWhenDragging: const SizedBox(
-                          width: 52,
+                          width: PcDockColumn.foldedWidth,
                           height: 48,
                         ),
                         child: MouseRegion(
@@ -4438,6 +4460,44 @@ class _CanvasScreenState extends State<CanvasScreen> {
       _viewFlipVertical = !_viewFlipVertical;
     }
   });
+
+  /// このフレームの絵の全消し（PCは上部バーの反転ボタンの隣、スマホは
+  /// 上部バーの密度を変えないよう設定/編集メニューの「編集」から）。
+  /// 破壊的操作なので確認を挟む。対象・残るものの内訳は
+  /// [ProjectService.clearFramePixels]。消せる絵が無ければ、その旨を
+  /// 知らせて確認は出さない。
+  Future<void> _confirmClearFrame() async {
+    final l10n = AppLocalizations.of(context)!;
+    final projects = context.read<ProjectService>();
+    final summary = projects.frameClearSummary(
+      projectId: widget.projectId,
+      sceneId: _currentSceneId,
+      frameIndex: _currentFrame,
+    );
+    if (summary.clearableLayers == 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: messageText(l10n.canvasClearFrameNothing),
+          duration: const Duration(seconds: 5),
+          persist: false,
+        ),
+      );
+      return;
+    }
+    final confirmed = await confirmDelete(
+      context,
+      title: l10n.canvasClearFrameConfirmTitle,
+      message: l10n.canvasClearFrameConfirmBody,
+      confirmLabel: l10n.canvasClearFrameAction,
+      confirmKey: const ValueKey('canvasClearFrameConfirm'),
+    );
+    if (!confirmed || !mounted) return;
+    projects.clearFramePixels(
+      projectId: widget.projectId,
+      sceneId: _currentSceneId,
+      frameIndex: _currentFrame,
+    );
+  }
 
   void _toggleLayerPanel() =>
       _toggleDesktopOrMobileDockPanel(CanvasDockPanel.layer);
@@ -5599,7 +5659,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
             disabledColor: colors.onChrome.withValues(alpha: 0.38),
             tooltip: label,
             visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints.tightFor(width: 28, height: 32),
+            constraints: const BoxConstraints.tightFor(width: 24, height: 26),
             padding: EdgeInsets.zero,
             onPressed: value > 1 ? () => onChanged(value - 1) : null,
           ),
@@ -5619,7 +5679,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
             disabledColor: colors.onChrome.withValues(alpha: 0.38),
             tooltip: label,
             visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints.tightFor(width: 28, height: 32),
+            constraints: const BoxConstraints.tightFor(width: 24, height: 26),
             padding: EdgeInsets.zero,
             onPressed: value < 10 ? () => onChanged(value + 1) : null,
           ),
@@ -5632,7 +5692,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
       key: const ValueKey('pcCanvasInspectorBand'),
       color: colors.chrome,
       child: Container(
-        height: 38,
+        height: 30,
         width: double.infinity,
         decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: colors.divider)),
@@ -5669,7 +5729,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                   min: 0,
                   max: 100,
                   divisions: 100,
-                  stepperExtent: 32,
+                  stepperExtent: 26,
                   sliderKey: const ValueKey('pcInspectorLayerOpacity'),
                   sliderLabel: '${layer?.opacity ?? 100}%',
                   valueText: '${layer?.opacity ?? 100}%',
@@ -5762,7 +5822,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
               // オニオン帯：入切と前後枚数ステッパーを常設する。
               PcToolButton(
                 key: const ValueKey('pcOnionToggle'),
-                iconBuilder: (color) => OnionSkinIcon(size: 18, color: color),
+                iconBuilder: (color) => OnionSkinIcon(size: 16, color: color),
                 tooltip: l10n.onionSkinTitle,
                 selected: onion.enabled,
                 onPressed: () => setState(
@@ -5809,11 +5869,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
     final barStyle = pcBarButtonStyle(context);
     return PcCommandBar(
       key: const ValueKey('pcCanvasTopBar'),
-      // 右側のボタンだけで約747pxあり、左の取り消し・やり直し・保存表示も
-      // 要る。980px未満の窓（タブレット縦800px等）で1段にすると左側が
-      // 横スクロールに押し込まれ、やり直しが見えなくなったので2段に
-      // 折り返す。
-      wrapBelowWidth: 980,
+      // PC密度（ボタン26px・ピッチ28px）で右側は約588px（フレーム全消し
+      // ボタン込み）。左の取り消し・やり直し・保存表示も要るので、
+      // 788px未満の窓では2段に折り返す
+      // （以前はボタン30pxで右側約747px、980px未満で折り返していた）。
+      wrapBelowWidth: 788,
       leading: [
         PcToolButton(
           key: const ValueKey('pcCanvasUndo'),
@@ -5844,7 +5904,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
         ),
       ],
       trailing: [
-        // 編集メニュー（16項目）のうち頻用項目は常時アイコンで出す。
+        // 編集メニュー（17項目）のうち頻用項目は常時アイコンで出す。
         // メニューを開かなくても1クリックで届く（残りは歯車の中）。
         PcToolButton(
           key: const ValueKey('pcCanvasEditExport'),
@@ -5922,6 +5982,14 @@ class _CanvasScreenState extends State<CanvasScreen> {
             onPressed: () => _toggleViewFlip(horizontal: true),
           ),
         ),
+        // このフレームの絵の全消し（反転の隣。確認ダイアログ付きで、
+        // 1手で取り消せる。スマホは設定/編集メニューの「編集」から）。
+        PcToolButton(
+          key: const ValueKey('pcCanvasClearFrame'),
+          icon: Icons.layers_clear,
+          tooltip: l10n.canvasClearFrame,
+          onPressed: _confirmClearFrame,
+        ),
         const PcCommandDivider(),
         PcToolButton(
           key: const ValueKey('pcCanvasRotateLeft'),
@@ -5930,14 +5998,17 @@ class _CanvasScreenState extends State<CanvasScreen> {
           onPressed: () => _requestCanvasView(CanvasViewAction.rotateLeft),
         ),
         // 回転を戻すボタンは左右の回転の間（所有者の依頼、2026-12-16）。
+        // 印は矢印にしない：restart_altは左回転と同じ向きの矢印に見えて
+        // 誤認したため、まっすぐ立ったフレーム＋水平線の印にする
+        // （所有者の依頼、2026-12-17）。左右の回転とも少し間隔を空ける。
+        const SizedBox(width: 6),
         PcToolButton(
           key: const ValueKey('pcCanvasResetRotation'),
-          // 文字ではなくアイコンで示し、意味はツールチップで伝える。
-          // リセットは他の画面と同じ restart_alt にそろえる。
-          icon: Icons.restart_alt,
+          iconBuilder: (color) => RotationResetIcon(size: 16, color: color),
           tooltip: l10n.canvasViewResetRotation,
           onPressed: () => _requestCanvasView(CanvasViewAction.resetRotation),
         ),
+        const SizedBox(width: 6),
         PcToolButton(
           key: const ValueKey('pcCanvasRotateRight'),
           icon: Icons.rotate_right,
@@ -5964,7 +6035,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                 value: label,
                 child: SizedBox(
                   key: const ValueKey('pcCanvasZoomReadout'),
-                  width: 48,
+                  width: 40,
                   child: Center(
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
@@ -6004,7 +6075,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
           key: const Key('desktopWindowVisibilityMenu'),
           tooltip: l10n.pcWorkspaceLayoutScreenTitle,
           style: barStyle,
-          icon: const Icon(Icons.view_sidebar_outlined, size: 18),
+          icon: const Icon(Icons.view_sidebar_outlined, size: 16),
           onSelected: (panel) =>
               _setDesktopPanelVisible(panel, !_desktopPanelVisible(panel)),
           itemBuilder: (_) => [

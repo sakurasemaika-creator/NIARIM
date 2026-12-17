@@ -2961,6 +2961,18 @@ abstract class AppLocalizations {
   /// **'1枚のキャンバスを複数の透明な「層」に分けて描画できる仕組みです。線画・色塗り・背景などを別々のレイヤーに分けて描くことで、後から色だけをやり直したり、線画を消さずに背景を差し替えたりできます。画面上では上に重なっているレイヤーほど手前に表示されます。各レイヤー行のアイコンからワンタップで削除・下のレイヤーとの結合ができ、レイヤーパネル上部のアイコンから表示中の全レイヤーを一括結合することもできます。'**
   String get helpLayerDesc;
 
+  /// No description provided for @helpClearDrawingTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'絵の全消し（フレーム・レイヤー）'**
+  String get helpClearDrawingTitle;
+
+  /// No description provided for @helpClearDrawingDesc.
+  ///
+  /// In ja, this message translates to:
+  /// **'描いた絵をまとめて消す機能です。「このフレームの絵を全消し」は、PC版では画面上部の反転ボタンの隣、スマホ版では編集メニューから使えます。そのフレーム自身の描画レイヤーの絵がすべて消えます。非表示のレイヤーも対象ですが、ロック中のレイヤー、共通レイヤー、文字、素材は残ります。レイヤーごとの「描画内容をクリア」はレイヤーのメニューから使えます。選択範囲があるときはその中だけが消え、共通レイヤーでは表示されるすべてのフレームで消えます。どちらも実行前に確認が表示され、取り消しで元に戻せます。'**
+  String get helpClearDrawingDesc;
+
   /// No description provided for @helpBlendModeTitle.
   ///
   /// In ja, this message translates to:
@@ -9800,6 +9812,66 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'選択範囲の中だけを消します'**
   String get layerPanelClearPixelsInSelection;
+
+  /// キャンバス上部バー（PC）と設定/編集メニュー：このフレームの描画レイヤーの絵をまとめて消すボタン・項目
+  ///
+  /// In ja, this message translates to:
+  /// **'このフレームの絵を全消し'**
+  String get canvasClearFrame;
+
+  /// フレーム全消しの確認ダイアログの見出し
+  ///
+  /// In ja, this message translates to:
+  /// **'このフレームの絵を全消ししますか？'**
+  String get canvasClearFrameConfirmTitle;
+
+  /// フレーム全消しの確認ダイアログの本文：非表示も消えること、ロック中・共通・文字・素材は残ること、選択範囲があっても全体、取り消し可能
+  ///
+  /// In ja, this message translates to:
+  /// **'このフレームに描いた絵を、非表示のレイヤーの分も含めてすべて消します。ロック中のレイヤー、共通レイヤー、文字や素材は消えません。選択範囲があってもフレーム全体が対象です。取り消しで戻せます。'**
+  String get canvasClearFrameConfirmBody;
+
+  /// フレーム全消しの確認ダイアログの確定ボタン
+  ///
+  /// In ja, this message translates to:
+  /// **'全消しする'**
+  String get canvasClearFrameAction;
+
+  /// フレーム全消しで消せる絵が無いときの知らせ
+  ///
+  /// In ja, this message translates to:
+  /// **'消せる絵がありません。ロック中のレイヤーや共通レイヤー、文字や素材は全消しの対象ではありません。'**
+  String get canvasClearFrameNothing;
+
+  /// レイヤーの「描画内容をクリア」の確認ダイアログの見出し。nameはレイヤー名
+  ///
+  /// In ja, this message translates to:
+  /// **'{name}の絵を消しますか？'**
+  String layerPanelClearConfirmTitle(String name);
+
+  /// レイヤーの「描画内容をクリア」の確認ダイアログの本文（選択範囲が無いとき）
+  ///
+  /// In ja, this message translates to:
+  /// **'このフレームのこのレイヤーの絵をすべて消します。取り消しで戻せます。'**
+  String get layerPanelClearConfirmBody;
+
+  /// 共通レイヤーの「描画内容をクリア」の確認ダイアログの本文（選択範囲が無いとき）
+  ///
+  /// In ja, this message translates to:
+  /// **'表示されるすべてのフレームで、この共通レイヤーの絵をすべて消します。取り消しで戻せます。'**
+  String get layerPanelClearConfirmBodyCommon;
+
+  /// レイヤーの「描画内容をクリア」の確認ダイアログの本文（選択範囲の中だけ消すとき）
+  ///
+  /// In ja, this message translates to:
+  /// **'選択範囲の中にあるこのレイヤーの絵だけを消します。取り消しで戻せます。'**
+  String get layerPanelClearConfirmBodyInSelection;
+
+  /// 共通レイヤーの「描画内容をクリア」の確認ダイアログに足す注意：表示される全フレームで消える
+  ///
+  /// In ja, this message translates to:
+  /// **'共通レイヤーなので、表示されるすべてのフレームで消えます。'**
+  String get layerPanelClearConfirmCommonNote;
 
   /// 選択レイヤーを選んでいる間に、選択範囲を描けないツール・操作を使ったときの知らせ
   ///

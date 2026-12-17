@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'menu_surface.dart';
+import 'pc_density.dart';
 
 /// 浮かぶパネルの幅。[base]はスマホ（幅360px・文字1倍）での幅で、そこでは
 /// そのまま。文字を大きくした分（文字2倍で2倍）と、画面が360pxより広い分の
@@ -33,12 +34,13 @@ class DockedPanelScope extends InheritedWidget {
 }
 
 /// Shared control sizing for canvas palettes:
-/// - Docked PC/DeX panels use a 36px pointer/stylus target to fit more controls.
+/// - Docked PC/DeX panels use a 26px pointer/stylus target (PC密度、
+///   CLIP STUDIO PAINT級。以前は36pxでスマホ基準に引っ張られていた)。
 /// - Floating phone panels retain the 48px touch target.
 /// Keep the distinction here so every asset and tool panel follows one scale.
 double dockedControlExtent(
   BuildContext context, {
-  double desktop = 36,
+  double desktop = PcDensity.controlExtent,
   double touch = 48,
 }) => DockedPanelScope.of(context) ? desktop : touch;
 
@@ -48,7 +50,7 @@ double dockedControlExtent(
 /// be squeezed to the button's 36/48px width.
 BoxConstraints dockedControlConstraints(
   BuildContext context, {
-  double desktop = 36,
+  double desktop = PcDensity.controlExtent,
   double touch = 48,
 }) {
   final extent = dockedControlExtent(context, desktop: desktop, touch: touch);
@@ -104,21 +106,16 @@ class PanelSurface extends StatelessWidget {
       // ListTile ink and selected backgrounds above the outer dock decoration
       // instead of being obscured, without introducing another card/window.
       final theme = Theme.of(context);
+      final denseTheme = pcDensityTheme(theme);
       // ドックの面は用紙の色（colorScheme.surface）。テーマのタブの色は上部バー
       // （メニューの背景色）に合わせてあるので、ドックの中のタブの選んでいない
       // 名前は本文の文字色から作る。
       return Theme(
-        data: theme.copyWith(
-          // Desktop painting palettes are cursor/stylus-first: use the compact
-          // control rhythm found in desktop art apps, without changing the
-          // phone's touch targets outside this dock.
-          visualDensity: VisualDensity.compact,
-          listTileTheme: theme.listTileTheme.copyWith(
-            dense: true,
-            visualDensity: VisualDensity.compact,
-            minVerticalPadding: 2,
-          ),
-          tabBarTheme: theme.tabBarTheme.copyWith(
+        // Desktop painting palettes are cursor/stylus-first: PC密度
+        // （文字・アイコン・ボタン・行高さ。pc_density.dart）で描き、
+        // スマホの浮かぶパネルの押せる所は変えない。
+        data: denseTheme.copyWith(
+          tabBarTheme: denseTheme.tabBarTheme.copyWith(
             unselectedLabelColor: theme.colorScheme.onSurface.withValues(
               alpha: 0.6,
             ),

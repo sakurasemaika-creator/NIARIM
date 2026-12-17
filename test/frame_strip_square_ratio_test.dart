@@ -9,7 +9,7 @@ void main() {
 
   test('phone and PC frame thumbnails keep their own square dimensions', () {
     expect(source, contains('static const double _phoneItemExtent = 50;'));
-    expect(source, contains('static const double _desktopItemExtent = 44;'));
+    expect(source, contains('static const double _desktopItemExtent = 36;'));
     expect(source, contains('double get _itemExtent =>'));
     expect(
       RegExp(
@@ -18,7 +18,7 @@ void main() {
       ).allMatches(source).length,
       greaterThanOrEqualTo(3),
     );
-    expect(source, contains('static const double desktopHeight = 50;'));
+    expect(source, contains('static const double desktopHeight = 42;'));
   });
 
   test('フレームセル内部のプレビュー領域もセル全体へ1:1で展開される', () {
@@ -34,7 +34,7 @@ void main() {
 
     // サムネイル生成時は元のキャンバス（描画範囲全体）の比率を保持する
     // （所有者の依頼、2026-12-06：フレーム一覧もキャンバス全体が収まる）。
-    // 表示先の正方形セル（PC 44px・phone 50px）側でcontainすることで、
+    // 表示先の正方形セル（PC 36px・phone 50px）側でcontainすることで、
     // 縦長/横長キャンバスも歪ませず一覧へ収める。
     expect(
       source,

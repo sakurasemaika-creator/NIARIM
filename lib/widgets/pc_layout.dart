@@ -7,6 +7,7 @@ import '../l10n/app_localizations.dart';
 import '../config/accent_text_theme.dart';
 import '../config/font_fallback.dart';
 import 'list_ink_clip.dart';
+import 'pc_density.dart';
 import 'responsive.dart';
 
 /// PC幅の画面かどうか（左の常設ナビレール・2カラム・検索欄の常設など、
@@ -18,12 +19,12 @@ const double kPcLayoutMinWidth = kMinDualDockWidth;
 bool isPcLayout(BuildContext context) =>
     MediaQuery.sizeOf(context).width >= kPcLayoutMinWidth;
 
-/// 左レールの幅。文字を大きくしている端末では、その分だけ広げる
-/// （96px固定では文字1.3倍で「NIARIM」と「Nuevo proyecto」等の
-/// 行き先の名前が「…」で切れた。字は縮めず、レールを広げる）。
+/// 左レールの幅（PC密度で96px→76px）。文字を大きくしている端末では、
+/// その分だけ広げる（文字1.3倍で「NIARIM」と「Nuevo proyecto」等の
+/// 行き先の名前が「…」で切れないよう、字は縮めずレールを広げる）。
 double pcNavRailWidth(BuildContext context) {
   final scale = MediaQuery.textScalerOf(context).scale(1);
-  return 96 * scale.clamp(1.0, 2.0);
+  return 76 * scale.clamp(1.0, 2.0);
 }
 
 /// 左レールの行き先（主要画面）。
@@ -50,13 +51,17 @@ class PcRailShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!isPcLayout(context)) return child;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        PcNavRail(current: current, onNavigate: onNavigate),
-        const VerticalDivider(width: 1),
-        Expanded(child: child),
-      ],
+    // PC幅の画面（ホーム・作品広場・設定など）もスマホ基準の文字・
+    // ボタン・行高さのままにせず、PC密度で一覧の情報量を増やす。
+    return PcDensityScope(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PcNavRail(current: current, onNavigate: onNavigate),
+          const VerticalDivider(width: 1),
+          Expanded(child: child),
+        ],
+      ),
     );
   }
 }
@@ -119,17 +124,16 @@ class PcNavRail extends StatelessWidget {
           width: pcNavRailWidth(context),
           child: Column(
             children: [
-              const SizedBox(height: 12),
+              const SizedBox(height: 6),
               // アプリ名。押すと起動画面へ（ホームの左上の矢印と同じ行き先）。
               InkWell(
                 key: const Key('pcNavRailLogo'),
                 onTap: () => _go(context, '/'),
                 borderRadius: BorderRadius.circular(12),
                 child: Padding(
-                  // 押せる大きさ48px以上（以前は41pxだった）。
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 14,
+                    horizontal: 6,
+                    vertical: 8,
                   ),
                   child: Text(
                     'NIARIM',
@@ -137,7 +141,7 @@ class PcNavRail extends StatelessWidget {
                     style: localizedHeadingStyle(
                       context,
                       TextStyle(
-                        fontSize: 15,
+                        fontSize: 14,
                         fontWeight: FontWeight.w800,
                         color: AccentTextTheme.of(context),
                       ),
@@ -145,7 +149,7 @@ class PcNavRail extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
               Expanded(
                 // 行の押した色・重ねた色が一覧の外（アプリ名の所）へ
                 // はみ出さないよう、一覧の大きさで切り抜く。
@@ -196,28 +200,28 @@ class _PcRailItem extends StatelessWidget {
         ? AccentTextTheme.of(context)
         : scheme.onSurfaceVariant;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
       child: Semantics(
         button: true,
         selected: selected,
         label: label,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(10),
           child: Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
             decoration: BoxDecoration(
               color: selected
                   ? scheme.primary.withValues(alpha: 0.14)
                   : Colors.transparent,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(10),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 24, color: foreground),
-                const SizedBox(height: 4),
+                Icon(icon, size: 18, color: foreground),
+                const SizedBox(height: 2),
                 Text(
                   label,
                   maxLines: 3,
@@ -252,7 +256,7 @@ class PcTwoColumn extends StatelessWidget {
     required this.right,
     this.leftFlex = 1,
     this.rightFlex = 1,
-    this.columnGap = 24,
+    this.columnGap = 16,
     this.verticalGap = 24,
     this.verticalGapKey,
     this.stackedChildren,
@@ -308,8 +312,8 @@ class PcTwoColumn extends StatelessWidget {
   }
 }
 
-/// PC2カラムの画面の本文の最大幅（レール96pxを引いた残りで中央に置く）。
+/// PC2カラムの画面の本文の最大幅（レールを引いた残りで中央に置く）。
 /// スマホ幅では従来のdesktopCenteredの幅を使う呼び出し側が多いので、
 /// ここではPC幅のときだけ効く上限を返す。
 double pcContentMaxWidth(BuildContext context) =>
-    MediaQuery.sizeOf(context).width >= 1600 ? 1280 : 1120;
+    MediaQuery.sizeOf(context).width >= 1600 ? 1400 : 1200;
