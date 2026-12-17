@@ -150,7 +150,11 @@ void main() {
 
   group('encodeCreativePng', () {
     test('keeps an in-bounds RGBA PNG byte for byte', () async {
-      final png = img.encodePng(img.Image(width: 40, height: 20));
+      // numChannels: 4 makes it an RGBA PNG (colour type 6); the
+      // default 3-channel image encodes as RGB and is re-encoded.
+      final png = img.encodePng(
+        img.Image(width: 40, height: 20, numChannels: 4),
+      );
       expect(await encodeCreativePng(png), same(png));
     });
 
