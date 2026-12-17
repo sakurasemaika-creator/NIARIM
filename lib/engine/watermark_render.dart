@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import '../models/layer.dart';
 import '../models/text_object.dart';
 import '../models/watermark_asset.dart';
+import '../utils/bounded_image_decode.dart';
 import 'filter_engine.dart';
 import 'premultiplied.dart';
 import 'text_render.dart';
@@ -81,13 +82,17 @@ Future<Uint8List?> _renderImage(
   double scale,
   bool preview,
 ) async {
+  if (await File(path).length() > maxImageFileBytes) return null;
   final bytes = await File(path).readAsBytes();
-  final codec = await ui.instantiateImageCodec(bytes);
+  // Registration already rejects past the watermark bound; decode
+  // bounded here too so a file replaced afterwards (or registered
+  // before the bound existed) cannot decode at full size. The draw
+  // size below comes from the canvas, not the source resolution.
   final ui.Image image;
   try {
-    image = (await codec.getNextFrame()).image;
-  } finally {
-    codec.dispose();
+    image = await decodeBoundedImage(bytes, ImageDecodeLimits.watermark);
+  } on Exception {
+    return null;
   }
   try {
     final imageScale = preview
@@ -239,12 +244,16 @@ Future<Uint8List?> renderPlacedWatermark(
   required double scale,
 }) async {
   final ui.Image image;
+  // The placed source comes from a project file, so its declared
+  // size is not trusted: decode bounded, and remember how much it
+  // was scaled down so the drawn size below stays as placed.
+  var decodeScale = 1.0;
   try {
-    final codec = await ui.instantiateImageCodec(base64Decode(source.png));
-    try {
-      image = (await codec.getNextFrame()).image;
-    } finally {
-      codec.dispose();
+    final bytes = base64Decode(source.png);
+    final dimensions = imageDimensionsFromHeader(bytes);
+    image = await decodeBoundedImage(bytes, ImageDecodeLimits.artwork);
+    if (dimensions != null && dimensions.$1 > 0) {
+      decodeScale = dimensions.$1 / image.width;
     }
   } on FormatException {
     return null;
@@ -256,7 +265,7 @@ Future<Uint8List?> renderPlacedWatermark(
     final canvas = ui.Canvas(recorder);
     canvas.translate(source.center.dx, source.center.dy);
     canvas.rotate((angle - source.angle) * math.pi / 180);
-    canvas.scale(scale / source.scale);
+    canvas.scale(scale / source.scale * decodeScale);
     canvas.drawImage(
       image,
       ui.Offset(-image.width / 2, -image.height / 2),

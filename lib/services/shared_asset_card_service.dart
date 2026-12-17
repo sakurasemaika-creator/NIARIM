@@ -20,6 +20,7 @@ import '../widgets/filter_sample_preview.dart';
 import '../models/stamp.dart';
 import '../models/tone.dart';
 import '../models/workspace_preset.dart';
+import '../utils/bounded_image_decode.dart';
 import '../utils/creative_image_source.dart';
 import '../utils/custom_automation_labels.dart';
 import 'app_directories.dart';
@@ -899,21 +900,21 @@ class SharedAssetCardService {
     // Decode every source before offering the exported file. Missing or
     // corrupt images must never create a misleading "complete" card.
     for (final entry in sourceEntries) {
-      final data = entry.content as List<int>;
-      final codec = await ui.instantiateImageCodec(Uint8List.fromList(data));
-      try {
-        final frame = await codec.getNextFrame();
-        if (frame.image.width > 4096 || frame.image.height > 4096) {
-          frame.image.dispose();
-          throw const FormatException('Source image exceeds 4096px');
-        }
-        if (images.length < 4) {
-          images.add(frame.image);
-        } else {
-          frame.image.dispose();
-        }
-      } finally {
-        codec.dispose();
+      final data = Uint8List.fromList(entry.content as List<int>);
+      // The 4096px check reads the header first: checking after a
+      // full-size decode let a dimension-bomb source image run out
+      // of memory before it could be rejected. The decode itself is
+      // bounded as well, for formats whose header is not parsed.
+      ensureImageWithinLimits(
+        data,
+        ImageDecodeLimits.watermark,
+        message: 'Source image exceeds 4096px',
+      );
+      final image = await decodeBoundedImage(data, ImageDecodeLimits.watermark);
+      if (images.length < 4) {
+        images.add(image);
+      } else {
+        image.dispose();
       }
     }
     if (images.isNotEmpty) {

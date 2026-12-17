@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../utils/app_error_reporter.dart';
+import '../utils/bounded_image_decode.dart';
 
 /// 画像ファイルを表示し、タップした位置のピクセル色を取得するダイアログ
 /// （自動塗りプリセットのサムネイル画像から、謎のパレットではなく
@@ -39,21 +40,28 @@ class _ImageEyedropperDialogState extends State<ImageEyedropperDialog> {
 
   Future<void> _load() async {
     try {
+      if (widget.imageBytes == null &&
+          await File(widget.imagePath!).length() > maxImageFileBytes) {
+        throw const FormatException('Image file is too large');
+      }
       final bytes =
           widget.imageBytes ?? await File(widget.imagePath!).readAsBytes();
+      if (bytes.length > maxImageFileBytes) {
+        throw const FormatException('Image file is too large');
+      }
       _sourceBytes = bytes;
-      final codec = await ui.instantiateImageCodec(bytes);
-      final frame = await codec.getNextFrame();
-      codec.dispose();
-      final byteData = await frame.image.toByteData(
+      // Colour picking in a 320px dialog never needs more than the
+      // preview bound; a dimension-bomb image is scaled down to it.
+      final image = await decodeBoundedImage(bytes, ImageDecodeLimits.preview);
+      final byteData = await image.toByteData(
         format: ui.ImageByteFormat.rawRgba,
       );
       if (!mounted) {
-        frame.image.dispose();
+        image.dispose();
         return;
       }
       setState(() {
-        _image = frame.image;
+        _image = image;
         _pixels = byteData?.buffer.asUint8List();
       });
     } catch (error, stackTrace) {
@@ -145,6 +153,8 @@ class _ImageEyedropperDialogState extends State<ImageEyedropperDialog> {
                             child: Image.memory(
                               _sourceBytes!,
                               fit: BoxFit.contain,
+                              cacheWidth: ImageDecodeLimits.preview.maxEdge,
+                              cacheHeight: ImageDecodeLimits.preview.maxEdge,
                             ),
                           ),
                         );

@@ -34,6 +34,7 @@ import '../../utils/immersive_mode.dart';
 import '../../widgets/project_autosave_notice.dart';
 import '../../widgets/last_saved_label.dart';
 import '../../utils/app_error_reporter.dart';
+import '../../utils/bounded_image_decode.dart';
 import '../../widgets/keyframe_preview.dart';
 import '../../widgets/action_beside_or_below.dart';
 import '../../widgets/name_entry_dialog.dart';
@@ -10672,11 +10673,14 @@ class _TimelineScreenState extends State<TimelineScreen> {
 
   /// 画像ファイルをキャンバスサイズへラスタライズする（中央配置・アスペクト比維持）。
   Future<Uint8List?> _rasterizeImageFile(String filePath, int w, int h) async {
+    if (await File(filePath).length() > maxImageFileBytes) return null;
     final fileBytes = await File(filePath).readAsBytes();
-    final codec = await ui.instantiateImageCodec(fileBytes);
-    final frame = await codec.getNextFrame();
-    codec.dispose();
-    final image = frame.image;
+    // The picture is drawn into the canvas either way; decoding past
+    // the artwork bound only risks running out of memory.
+    final image = await decodeBoundedImage(
+      fileBytes,
+      ImageDecodeLimits.artwork,
+    );
     final scale = (w / image.width < h / image.height)
         ? w / image.width
         : h / image.height;

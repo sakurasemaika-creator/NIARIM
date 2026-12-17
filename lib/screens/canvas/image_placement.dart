@@ -12,6 +12,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/layer.dart';
 import '../../services/project_service.dart';
 import '../../utils/app_error_reporter.dart';
+import '../../utils/bounded_image_decode.dart';
 import '../../widgets/keep_together_text.dart';
 import 'widgets/selection_transform_sliders.dart';
 
@@ -238,15 +239,19 @@ Future<({ui.Image? image, String name})?> pickPlacementImage() async {
   try {
     var bytes = file.bytes;
     final path = file.path;
-    if (bytes == null && path != null) bytes = await File(path).readAsBytes();
-    if (bytes == null || bytes.isEmpty) return (image: null, name: name);
-    final codec = await ui.instantiateImageCodec(bytes);
-    try {
-      final frame = await codec.getNextFrame();
-      return (image: frame.image, name: name);
-    } finally {
-      codec.dispose();
+    if (bytes == null && path != null) {
+      if (await File(path).length() > maxImageFileBytes) {
+        return (image: null, name: name);
+      }
+      bytes = await File(path).readAsBytes();
     }
+    if (bytes == null || bytes.isEmpty || bytes.length > maxImageFileBytes) {
+      return (image: null, name: name);
+    }
+    // A dimension-bomb image is scaled down to the artwork bound
+    // instead of decoding at full size and running out of memory.
+    final image = await decodeBoundedImage(bytes, ImageDecodeLimits.artwork);
+    return (image: image, name: name);
   } catch (error, stack) {
     AppErrorReporter.record(error, stack);
     return (image: null, name: name);

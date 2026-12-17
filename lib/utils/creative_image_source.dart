@@ -2,9 +2,11 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart' show FlutterError;
+import 'package:flutter/foundation.dart' show FlutterError, compute;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:image/image.dart' as img;
+
+import 'bounded_image_decode.dart';
 
 /// Reads the original creative asset image from either the app bundle or a user file.
 Future<Uint8List?> readCreativeImageSource(String path) async {
@@ -17,7 +19,10 @@ Future<Uint8List?> readCreativeImageSource(String path) async {
     }
   }
   final file = File(path);
-  return await file.exists() ? file.readAsBytes() : null;
+  if (!await file.exists()) return null;
+  // Never hold an unbounded file in memory whole.
+  if (await file.length() > maxImageFileBytes) return null;
+  return file.readAsBytes();
 }
 
 /// Stores imported artwork as RGBA PNG, preserving its original colors and alpha.
@@ -27,35 +32,44 @@ Future<void> copyCreativeImageAsPng(String source, String destination) async {
   await File(destination).writeAsBytes(await encodeCreativePng(bytes));
 }
 
-/// Already-normalized PNGs can be kept byte for byte.
+/// Already-normalized PNGs can be kept byte for byte — but only
+/// within the artwork bound: a dimension-bomb PNG kept as-is would
+/// be stored and decoded at full size later, so past the bound it
+/// goes through the bounded decode and is stored scaled down.
 Future<Uint8List> encodeCreativePng(Uint8List bytes) async {
+  if (bytes.length > maxImageFileBytes) {
+    throw const FormatException('Image file is too large');
+  }
+  final dimensions = imageDimensionsFromHeader(bytes);
   if (bytes.length > 26 &&
       img.PngDecoder().isValidFile(bytes) &&
-      (bytes[25] == 6 || bytes[25] == 4)) {
+      (bytes[25] == 6 || bytes[25] == 4) &&
+      dimensions != null &&
+      ImageDecodeLimits.artwork.contains(dimensions.$1, dimensions.$2)) {
     return bytes;
   }
-  final codec = await ui.instantiateImageCodec(bytes);
+  final image = await decodeBoundedImage(bytes, ImageDecodeLimits.artwork);
   try {
-    final frame = await codec.getNextFrame();
-    try {
-      final rgba = await frame.image.toByteData(
-        format: ui.ImageByteFormat.rawStraightRgba,
-      );
-      if (rgba == null) {
-        throw const FormatException('Image could not be decoded');
-      }
-      return creativePngFromRgba(
-        rgba.buffer.asUint8List(rgba.offsetInBytes, rgba.lengthInBytes),
-        frame.image.width,
-        frame.image.height,
-      );
-    } finally {
-      frame.image.dispose();
+    final rgba = await image.toByteData(
+      format: ui.ImageByteFormat.rawStraightRgba,
+    );
+    if (rgba == null) {
+      throw const FormatException('Image could not be decoded');
     }
+    // PNG encoding a multi-megapixel image synchronously froze the
+    // UI; run it off the UI isolate.
+    return await compute(_encodePngOffUiIsolate, (
+      rgba.buffer.asUint8List(rgba.offsetInBytes, rgba.lengthInBytes),
+      image.width,
+      image.height,
+    ));
   } finally {
-    codec.dispose();
+    image.dispose();
   }
 }
+
+Uint8List _encodePngOffUiIsolate((Uint8List, int, int) input) =>
+    creativePngFromRgba(input.$1, input.$2, input.$3);
 
 Uint8List creativePngFromRgba(Uint8List rgba, int width, int height) =>
     img.encodePng(

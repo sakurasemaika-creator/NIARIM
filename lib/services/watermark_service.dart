@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/watermark_asset.dart';
 import '../utils/app_error_reporter.dart';
+import '../utils/bounded_image_decode.dart';
 import '../utils/duplicate_name.dart';
 import '../utils/saved_list_reader.dart';
 import '../utils/tolerant_preferences.dart';
@@ -51,7 +52,19 @@ class WatermarkService extends ChangeNotifier {
 
   /// Validates the selected image before it joins the user's watermark list.
   Future<WatermarkAsset> addWatermark(String sourcePath) async {
+    if (await File(sourcePath).length() > maxImageFileBytes) {
+      throw const FormatException('Image file is too large');
+    }
     final bytes = await File(sourcePath).readAsBytes();
+    // Reject past the watermark bound from the header, before any
+    // pixel is decoded: the 1x1 validation decode below alone let a
+    // dimension-bomb image register and explode at render time.
+    // The caller shows the existing import-failed message.
+    ensureImageWithinLimits(
+      bytes,
+      ImageDecodeLimits.watermark,
+      message: 'Watermark image exceeds 4096px',
+    );
     final codec = await ui.instantiateImageCodec(
       bytes,
       targetWidth: 1,

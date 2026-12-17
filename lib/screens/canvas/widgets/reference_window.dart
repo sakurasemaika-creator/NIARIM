@@ -1,6 +1,5 @@
 import 'dart:io';
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -9,9 +8,12 @@ import 'package:provider/provider.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../services/theme_service.dart';
 import '../../../utils/app_error_reporter.dart';
+import '../../../utils/bounded_image_decode.dart';
 import '../../../widgets/docked_panel_scope.dart';
 import '../../../widgets/floating_window_header.dart';
 import '../../../widgets/icon_notice.dart';
+
+const int _maxReferenceFileBytes = 32 * 1024 * 1024;
 
 /// Owns the image for the canvas session. Dock moves and folds may rebuild the
 /// view while the picker is still open.
@@ -33,30 +35,38 @@ class ReferenceImageController extends ChangeNotifier {
     _loadFailed = false;
     notifyListeners();
     try {
-      final result = await FilePicker.platform.pickFiles(
-        type: FileType.image,
-        withData: true,
-      );
+      // No withData: the picker must not load a huge file into memory
+      // before its size can be checked. The bytes are kept for display,
+      // so they are capped tighter than a one-off import (the shared
+      // asset card payload cap is the same 32 MiB).
+      final result = await FilePicker.platform.pickFiles(type: FileType.image);
       if (result == null || result.files.isEmpty || _disposed) return;
       final picked = result.files.first;
       var bytes = picked.bytes;
       if (bytes == null && picked.path != null) {
+        if (await File(picked.path!).length() > _maxReferenceFileBytes) {
+          _loadFailed = true;
+          return;
+        }
         bytes = await File(picked.path!).readAsBytes();
       }
-      if (bytes == null || bytes.isEmpty) {
+      if (bytes == null ||
+          bytes.isEmpty ||
+          bytes.length > _maxReferenceFileBytes) {
         _loadFailed = true;
         return;
       }
-      final codec = await ui.instantiateImageCodec(bytes);
-      try {
-        final frame = await codec.getNextFrame();
-        frame.image.dispose();
-        if (!_disposed) {
-          _bytes = bytes;
-          _loadGeneration++;
-        }
-      } finally {
-        codec.dispose();
+      // Validate at the reference bound: a dimension-bomb image is
+      // scaled down for this check and for display (cacheWidth
+      // below), never decoded at full size.
+      final image = await decodeBoundedImage(
+        bytes,
+        ImageDecodeLimits.reference,
+      );
+      image.dispose();
+      if (!_disposed) {
+        _bytes = bytes;
+        _loadGeneration++;
       }
     } catch (error, stack) {
       _loadFailed = true;
@@ -186,6 +196,10 @@ class _ReferenceWindowState extends State<ReferenceWindow> {
                         bytes,
                         key: const ValueKey('referenceImage'),
                         fit: BoxFit.contain,
+                        // Display decode is bounded too, not just the
+                        // validation decode above.
+                        cacheWidth: ImageDecodeLimits.reference.maxEdge,
+                        cacheHeight: ImageDecodeLimits.reference.maxEdge,
                       ),
                     ),
                   ),

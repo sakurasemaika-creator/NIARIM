@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import '../../engine/smart_autofill_engine.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/autofill_preset.dart';
+import '../../utils/bounded_image_decode.dart';
 
 /// Setup-time reference line art for an autofill preset.
 ///
@@ -156,10 +157,14 @@ class _ReferenceImagePanelState extends State<ReferenceImagePanel> {
     final signature = _currentSignature;
     _signature = signature;
     try {
+      if (await File(widget.imagePath).length() > maxImageFileBytes) {
+        throw const FormatException('Image file is too large');
+      }
       final bytes = await File(widget.imagePath).readAsBytes();
-      final codec = await ui.instantiateImageCodec(bytes);
-      final frame = await codec.getNextFrame();
-      final image = frame.image;
+      // The analysis runs at 256px and the panel shows a preview, so
+      // the preview bound is plenty; past it the image is scaled
+      // down instead of decoded at full size.
+      final image = await decodeBoundedImage(bytes, ImageDecodeLimits.preview);
       final boundary = await _boundaryOf(image);
       final painted = await _paint(image, boundary);
       if (!mounted || signature != _signature) return;
@@ -584,6 +589,10 @@ class _ReferenceImagePanelState extends State<ReferenceImagePanel> {
                                       ? Image.file(
                                           File(widget.imagePath),
                                           fit: BoxFit.fill,
+                                          cacheWidth:
+                                              ImageDecodeLimits.preview.maxEdge,
+                                          cacheHeight:
+                                              ImageDecodeLimits.preview.maxEdge,
                                           errorBuilder: (_, _, _) => const Icon(
                                             Icons.broken_image_outlined,
                                           ),

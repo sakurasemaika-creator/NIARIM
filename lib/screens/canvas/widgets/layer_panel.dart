@@ -60,6 +60,7 @@ import '../../../config/font_fallback.dart';
 import '../../../utils/blend_mode_label.dart';
 import '../../../utils/duplicate_name.dart';
 import '../../../utils/app_error_reporter.dart';
+import '../../../utils/bounded_image_decode.dart';
 import '../../../widgets/icon_notice.dart';
 import '../../../config/accent_text_theme.dart';
 import '../../../widgets/typing_dialog_inset.dart';
@@ -4093,11 +4094,13 @@ class _LayerPanelState extends State<LayerPanel> {
       final path = result.files.first.path;
       if (path == null) return;
 
+      if (await File(path).length() > maxImageFileBytes) {
+        throw const FormatException('Image file is too large');
+      }
       final bytes = await File(path).readAsBytes();
-      final codec = await ui.instantiateImageCodec(bytes);
-      final frame = await codec.getNextFrame();
-      codec.dispose();
-      image = frame.image;
+      // Scaled down to the artwork bound past it, instead of a
+      // full-size decode that can run out of memory.
+      image = await decodeBoundedImage(bytes, ImageDecodeLimits.artwork);
       if (!context.mounted) return;
 
       final projectService = context.read<ProjectService>();
