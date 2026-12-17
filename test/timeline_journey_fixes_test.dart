@@ -372,14 +372,13 @@ void main() {
     // Only the header is fixed; the body scroll fills the rest. The
     // tracks' visible height is what is below the preview grip.
     Rect tracksAt() {
-      final body = tester.getRect(
-        find.byKey(const Key('timelineBodyScroll')),
-      );
+      final body = tester.getRect(find.byKey(const Key('timelineBodyScroll')));
       final grip = tester.getRect(
         find.byKey(const Key('timelinePreviewResizeHandle')),
       );
       return Rect.fromLTRB(body.left, grip.bottom, body.right, body.bottom);
     }
+
     double gripTop() => tester
         .getRect(find.byKey(const Key('timelinePreviewResizeHandle')))
         .top;

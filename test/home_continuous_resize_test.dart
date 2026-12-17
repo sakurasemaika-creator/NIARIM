@@ -949,7 +949,12 @@ Future<void> _sweep(
             theme.textTheme.labelLarge!;
         final countStyle = theme.textTheme.bodyMedium!;
         double measure(String text, TextStyle style) =>
-            toolbarWidths[(text, style.fontSize)] ??= _textWidth(text, style, textScaler, locale);
+            toolbarWidths[(text, style.fontSize)] ??= _textWidth(
+              text,
+              style,
+              textScaler,
+              locale,
+            );
         final selectAll = l10n.homeSelectionAllSelect;
         final deselect = l10n.homeSelectionAllDeselect;
         final count = l10n.homeSelectionCount(selected.length);
@@ -1020,7 +1025,8 @@ Future<void> _sweep(
         final room = scan.trashBesideRoom;
         final below =
             w < 600 * scale ||
-            (room != null && room < 16 + 48 + 12 + 16 + 15 * (pc ? 13 : 16) * scale);
+            (room != null &&
+                room < 16 + 48 + 12 + 16 + 15 * (pc ? 13 : 16) * scale);
         if (room == null && w >= 600 * scale) {
           found.add('trash card name/actions not measured');
         } else if (layout.trashCompact != below) {

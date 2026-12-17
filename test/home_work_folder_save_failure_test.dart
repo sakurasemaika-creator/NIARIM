@@ -200,11 +200,7 @@ void main() {
           // PCモードでは密度基準（34px）、スマホでは48px。
           final minTarget = profile.contains('/true/') ? 34.0 : 48.0;
           expect(rect.width, greaterThanOrEqualTo(minTarget), reason: profile);
-          expect(
-            rect.height,
-            greaterThanOrEqualTo(minTarget),
-            reason: profile,
-          );
+          expect(rect.height, greaterThanOrEqualTo(minTarget), reason: profile);
           expect(rect.left, greaterThanOrEqualTo(0), reason: profile);
           expect(rect.right, lessThanOrEqualTo(size.width), reason: profile);
           expect(rect.overlaps(viewport), isTrue, reason: profile);

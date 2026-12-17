@@ -6027,8 +6027,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
             final builtRow = _sceneTabRowKeys[sceneId]?.currentContext;
             if (builtRow == null) return;
             final builtObject = builtRow.findRenderObject();
-            if (builtObject != null &&
-                _sceneTabsScrollController.hasClients) {
+            if (builtObject != null && _sceneTabsScrollController.hasClients) {
               unawaited(
                 _sceneTabsScrollController.position.ensureVisible(
                   builtObject,

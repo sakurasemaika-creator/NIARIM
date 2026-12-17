@@ -7613,62 +7613,62 @@ class _FolderableList<T> extends StatelessWidget {
         final menuInk = menuTheme.textStyle?.color;
         final menuIconInk = menuTheme.iconColor ?? menuInk;
         return SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (onSetFolderThumbnail != null)
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (onSetFolderThumbnail != null)
+                ListTile(
+                  textColor: menuInk,
+                  iconColor: menuIconInk,
+                  key: const Key('collectionFolderThumbnailMenuItem'),
+                  leading: const Icon(Icons.image_outlined),
+                  title: Text(
+                    AppLocalizations.of(context)!.thumbnailChangeAction,
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    showFolderThumbnailDialog(
+                      context,
+                      folder: folder,
+                      choices: _folderCoverChoices(folder.id),
+                      onSave: ({required mode, sourceId, imagePath}) =>
+                          onSetFolderThumbnail!(
+                            folder.id,
+                            mode: mode,
+                            sourceId: sourceId,
+                            imagePath: imagePath,
+                          ),
+                    );
+                  },
+                ),
               ListTile(
                 textColor: menuInk,
                 iconColor: menuIconInk,
-                key: const Key('collectionFolderThumbnailMenuItem'),
-                leading: const Icon(Icons.image_outlined),
-                title: Text(
-                  AppLocalizations.of(context)!.thumbnailChangeAction,
-                ),
+                leading: const Icon(Icons.edit_outlined),
+                title: Text(l10n.commonRename),
                 onTap: () {
                   Navigator.pop(ctx);
-                  showFolderThumbnailDialog(
+                  showRenameFolderNameDialog(
                     context,
-                    folder: folder,
-                    choices: _folderCoverChoices(folder.id),
-                    onSave: ({required mode, sourceId, imagePath}) =>
-                        onSetFolderThumbnail!(
-                          folder.id,
-                          mode: mode,
-                          sourceId: sourceId,
-                          imagePath: imagePath,
-                        ),
+                    folder.name,
+                    (name) => onRenameFolder(folder.id, name),
                   );
                 },
               ),
-            ListTile(
-              textColor: menuInk,
-              iconColor: menuIconInk,
-              leading: const Icon(Icons.edit_outlined),
-              title: Text(l10n.commonRename),
-              onTap: () {
-                Navigator.pop(ctx);
-                showRenameFolderNameDialog(
-                  context,
-                  folder.name,
-                  (name) => onRenameFolder(folder.id, name),
-                );
-              },
-            ),
-            // ほかの行と同じ色（メニューの文字色と差し色のアイコン）のまま、
-            // 印のアイコンと文で知らせる。
-            ListTile(
-              textColor: menuInk,
-              iconColor: menuIconInk,
-              leading: const Icon(Icons.delete_outline),
-              title: Text(l10n.homeMoveToTrash),
-              onTap: () {
-                Navigator.pop(ctx);
-                _confirmFolderTrash(context, folder);
-              },
-            ),
-          ],
-        ),
+              // ほかの行と同じ色（メニューの文字色と差し色のアイコン）のまま、
+              // 印のアイコンと文で知らせる。
+              ListTile(
+                textColor: menuInk,
+                iconColor: menuIconInk,
+                leading: const Icon(Icons.delete_outline),
+                title: Text(l10n.homeMoveToTrash),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _confirmFolderTrash(context, folder);
+                },
+              ),
+            ],
+          ),
         );
       },
     );
@@ -8460,8 +8460,7 @@ class _TrashTabState extends State<_TrashTab> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final textScaler = MediaQuery.textScalerOf(context);
-          final compact =
-              constraints.maxWidth - 16 < 600 * textScaler.scale(1);
+          final compact = constraints.maxWidth - 16 < 600 * textScaler.scale(1);
           // 名前の右に並べるときに名前の行（ListTile）に残す幅：先頭の絵
           // （48）と余白（左右16ずつ＋絵と名前の間12）に、名前の文字15字分。
           final nameFont = Theme.of(context).textTheme.titleMedium?.fontSize;

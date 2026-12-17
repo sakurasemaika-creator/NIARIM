@@ -111,14 +111,14 @@ void main() {
         () => ensureImageWithinLimits(
           _pngHeader(20000, 20000),
           ImageDecodeLimits.watermark,
-          message: 'too large',
+          errorMessage: 'too large',
         ),
         throwsFormatException,
       );
       ensureImageWithinLimits(
         _pngHeader(4096, 4096),
         ImageDecodeLimits.watermark,
-        message: 'too large',
+        errorMessage: 'too large',
       );
     });
   });

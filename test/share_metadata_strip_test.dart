@@ -482,11 +482,14 @@ void main() {
     final bytes = Uint8List.fromList(material.content as List<int>);
     expect(contains(bytes, 'CanonGPS'), isFalse);
     expect(img.decodeJpgExif(bytes)!.imageIfd.orientation, 6);
-    final manifest = jsonDecode(
-      utf8.decode(
-        forwarded.findFile('Materials/materials.json')!.content as List<int>,
-      ),
-    ) as Map<String, dynamic>;
+    final manifest =
+        jsonDecode(
+              utf8.decode(
+                forwarded.findFile('Materials/materials.json')!.content
+                    as List<int>,
+              ),
+            )
+            as Map<String, dynamic>;
     final entry = (manifest['materials'] as List).single as Map;
     expect(entry['sizeBytes'], bytes.length);
   });

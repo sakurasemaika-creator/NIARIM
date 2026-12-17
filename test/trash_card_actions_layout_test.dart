@@ -277,7 +277,10 @@ void main() {
             wide &&
             sameRow &&
             nameRoom - row - 8 >=
-                nameRoomFor(scale, pc: tester.view.physicalSize.width >= 1024)) {
+                nameRoomFor(
+                  scale,
+                  pc: tester.view.physicalSize.width >= 1024,
+                )) {
           problems.add(
             '$where $kind: under the name although the name would get '
             '${(nameRoom - row - 8).toStringAsFixed(0)}px beside them',
