@@ -2094,7 +2094,9 @@ void main() {
         duration: Duration.zero,
       );
       await tester.pumpAndSettle();
-      await tester.tap(clip);
+      // クリップの中央は右端の追加ボタンに重なるため、左寄りを押す。
+      final rect = tester.getRect(clip);
+      await tester.tapAt(Offset(rect.left + 12, rect.center.dy));
       await tester.pumpAndSettle();
       expect(find.text(l10n.helpAudioClipTitle), findsOneWidget);
     }
