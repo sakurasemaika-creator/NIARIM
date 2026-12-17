@@ -781,10 +781,25 @@ sk`DAY`、属性は`itemType`・`quotaDay`・`units`・`viewerUnits`・`accountU
          "Effect": "Allow",
          "Action": "ssm:GetParameter",
          "Resource": "arn:aws:ssm:ap-northeast-1:368601349794:parameter/niarim/admob/report-oauth"
+       },
+       {
+         "Sid": "MoveYoutubeApiKeyToSsmOnFirstDeploy",
+         "Effect": "Allow",
+         "Action": ["ssm:GetParameter", "ssm:PutParameter"],
+         "Resource": "arn:aws:ssm:ap-northeast-1:368601349794:parameter/niarim/youtube/api-key"
        }
      ]
    }
    ```
+
+   YouTubeキーのSSM移行（`/niarim/youtube/api-key`）も同じロールが行う。
+   初回デプロイで既存Lambda環境の平文キーをSecureStringへ移すため、
+   上記のとおりこの1パラメーターだけに`ssm:GetParameter`（型の確認）と
+   `ssm:PutParameter`（移行）が要る。この権限が無いと、デプロイ前ガードが
+   「Could not create /niarim/youtube/api-key」で止まり、CDKデプロイへ進めない
+   （2026-12-17に実際に発生。E2Eまで通ってもデプロイだけが止まる）。
+   移行が済んだ後は型の確認だけになるので、`ssm:PutParameter`は外してよい。
+   キーの値そのものはログ・GitHub・CDKコンテキストのどこにも出さない。
 
    AdMobレポート用OAuthの切替後は、Parameter Storeの型（SecureString）を確認するため、
    `ssm:GetParameter`を次の1パラメーターARNだけに許可する。GitHub Actionsロールは値を復号せず、
