@@ -86,6 +86,17 @@ class _CommunityYoutubeCommentsSectionState
 
   Future<void> _load() async {
     if (_loading) return;
+    if (widget.isMadeForKids) {
+      // キッズ向けはコメントが無効で取得しても変わらない。取得結果に
+      // よらず、汎用の「取得できません」ではなく理由を出す。
+      setState(() {
+        _loaded = true;
+        _unavailable = true;
+        _failed = false;
+        _comments = [];
+      });
+      return;
+    }
     final service = context.read<CommunityService>();
     final api = service.api;
     if (api == null) {
@@ -145,9 +156,9 @@ class _CommunityYoutubeCommentsSectionState
     // 日時は表示言語の書き方（作品の詳細の投稿日時と同じ`yMd`＋`Hm`）。
     final stamp = publishedAt == null
         ? ''
-        : DateFormat.yMd(appLocalizationsOf(context).localeName)
-              .add_Hm()
-              .format(publishedAt.toLocal());
+        : DateFormat.yMd(
+            appLocalizationsOf(context).localeName,
+          ).add_Hm().format(publishedAt.toLocal());
     return Padding(
       padding: EdgeInsets.only(left: reply ? 28 : 0, top: 10, bottom: 10),
       child: Row(

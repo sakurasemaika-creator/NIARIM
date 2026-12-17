@@ -5,16 +5,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/models/community_work.dart';
 import 'package:niarim/screens/community/widgets/community_floating_preview.dart';
 import 'package:niarim/screens/community/widgets/community_shorts_viewer.dart';
+import 'package:niarim/screens/community/widgets/community_youtube_comments_section.dart';
 import 'package:niarim/screens/settings/community_notification_settings_screen.dart';
 import 'package:niarim/screens/settings/license_screen.dart';
 import 'package:niarim/screens/settings/privacy_policy_screen.dart';
 import 'package:niarim/services/advertising_service.dart';
+import 'package:niarim/services/api/community_api.dart';
+import 'package:niarim/services/api/niarim_api_client.dart';
 import 'package:niarim/services/community_preview_service.dart';
 import 'package:niarim/services/community_service.dart';
 import 'package:niarim/services/premium_service.dart';
@@ -61,7 +66,11 @@ void main() {
       final reason = '$locale';
       expect(l.legalLastUpdated, contains('17'), reason: reason);
       // 動作環境・解約・返金・共通化・反映期限
-      expect(l.licenseTermsArt2Body, contains('Microsoft Store'), reason: reason);
+      expect(
+        l.licenseTermsArt2Body,
+        contains('Microsoft Store'),
+        reason: reason,
+      );
       expect(l.licenseTermsArt2Body, contains('Windows'), reason: reason);
       expect(
         l.licenseTermsArt6Body,
@@ -73,7 +82,11 @@ void main() {
       // 広告は表示環境のみ、Windows は現在なし
       expect(l.licenseTermsArt7Body, contains('Windows'), reason: reason);
       // プライバシー：広告・FCM の限定、Microsoft 購入確認、越境、保存・削除
-      expect(l.privacyPolicyArt3Body, contains('Microsoft Store'), reason: reason);
+      expect(
+        l.privacyPolicyArt3Body,
+        contains('Microsoft Store'),
+        reason: reason,
+      );
       expect(l.privacyPolicyArt3Body, contains('Store ID key'), reason: reason);
       expect(l.privacyPolicyArt3Body, contains('SHA-256'), reason: reason);
       expect(l.privacyPolicyArt3Body, contains('Windows'), reason: reason);
@@ -83,7 +96,11 @@ void main() {
         contains('Microsoft Corporation'),
         reason: reason,
       );
-      expect(l.privacyPolicyArt7Body, contains('Microsoft Store'), reason: reason);
+      expect(
+        l.privacyPolicyArt7Body,
+        contains('Microsoft Store'),
+        reason: reason,
+      );
       expect(l.privacyPolicyArt7Body, contains('Store ID key'), reason: reason);
       expect(l.licenseTermsOnlineLink, isNotEmpty, reason: reason);
       expect(
@@ -125,7 +142,10 @@ void main() {
       find.byKey(const Key('communityNotificationSettingsUnavailable')),
       findsOneWidget,
     );
-    expect(find.text(l.communityNotificationSettingsUnavailable), findsOneWidget);
+    expect(
+      find.text(l.communityNotificationSettingsUnavailable),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('pushNotificationsOnDevice')), findsNothing);
     expect(find.byType(SwitchListTile), findsNothing);
     expect(tester.takeException(), isNull);
@@ -185,10 +205,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(
-      find.byKey(const Key('privacyPolicyAdConsentButton')),
-      findsNothing,
-    );
+    expect(find.byKey(const Key('privacyPolicyAdConsentButton')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -277,9 +294,7 @@ void main() {
         const Scaffold(body: Stack(children: [CommunityFloatingPreview()])),
         providers: [
           ChangeNotifierProvider<CommunityService>.value(value: community),
-          ChangeNotifierProvider<CommunityPreviewService>.value(
-            value: preview,
-          ),
+          ChangeNotifierProvider<CommunityPreviewService>.value(value: preview),
         ],
       ),
     );
@@ -289,6 +304,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(preview.work, isNull);
     expect(find.byKey(const Key('communityPreviewPlayer')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('キッズ向けコメントは取得結果によらず無効の説明を出す', (tester) async {
+    final apiClient = NiarimApiClient(
+      baseUrl: 'https://mock.invalid',
+      httpClient: MockClient(
+        (_) async => http.Response('{"comments":[]}', 200),
+      ),
+    );
+    final service = CommunityService(api: CommunityApi(apiClient));
+    addTearDown(apiClient.close);
+    addTearDown(service.dispose);
+    await tester.pumpWidget(
+      _app(
+        Scaffold(
+          body: CommunityYoutubeCommentsSection(
+            workId: 'abcdefghijk',
+            initiallyExpanded: true,
+            isMadeForKids: true,
+            onOpenYouTube: () {},
+          ),
+        ),
+        providers: [
+          ChangeNotifierProvider<CommunityService>.value(value: service),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    final l = lookupAppLocalizations(const Locale('ja'));
+    expect(find.text(l.communityYoutubeCommentMadeForKids), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
