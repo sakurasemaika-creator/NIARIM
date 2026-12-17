@@ -284,6 +284,13 @@ void main() {
       expect(find.byType(FilterPanel), findsNothing);
       expect(find.byType(ToolbarWidget), findsOneWidget);
       await shot('05_pc_filter_returns_to_workspace');
+      // The popup was closed above; selectFilter only enters the
+      // immersive editor while the filter panel is open, so reopen it
+      // (the docked-panel default is still the filter panel) before
+      // cycling through the other families.
+      await navigate('/home');
+      await navigate('/canvas/${demo.id}');
+      expect(find.byType(FilterPanel), findsOneWidget);
       // Multiple distinct filter families use the identical immersive
       // editing chrome and restoration behavior; catalog already shows all
       // built-in and custom filter tiles.

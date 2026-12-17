@@ -296,11 +296,18 @@ void main() {
       findsOneWidget,
       reason: 'Home button is not covered after the route swap settles',
     );
-    await tester.tapAt(tester.getCenter(home), kind: PointerDeviceKind.mouse);
+    await tester.tap(home.hitTestable(), kind: PointerDeviceKind.mouse);
     // 1回目のクリックで遷移が始まる。遷移アニメーションの間はホームが
-    // まだ前面に出ていないので、終わるまで進めてから確かめる（2回目の
-    // クリックはしない）。
-    await tester.pump(const Duration(milliseconds: 600));
+    // まだ前面に出ていないので、前面に出るまで刻んで進めてから
+    // 確かめる（2回目のクリックはしない。固定時間待ちだとCIで
+    // 遷移が終わる前に判定してしまう）。
+    for (
+      var attempt = 0;
+      attempt < 50 && find.byType(HomeScreen).evaluate().isEmpty;
+      attempt++
+    ) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(tester.takeException(), isNull);

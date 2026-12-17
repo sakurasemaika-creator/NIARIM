@@ -25,7 +25,6 @@ import 'package:niarim/screens/export/widgets/export_complete_dialog.dart';
 import 'package:niarim/screens/timeline/timeline_screen.dart';
 import 'package:niarim/screens/home/widgets/exported_work_card.dart';
 
-import 'helpers/first_launch_guide.dart';
 import 'helpers/first_use_tooltips.dart';
 import 'helpers/load_app_fonts.dart';
 
@@ -70,6 +69,11 @@ void main() {
     // パネル（ブラシ・色を開いて上部バーを覆う）は表示済みにしておく。
     SharedPreferences.setMockInitialValues({
       firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
+      // 初回案内とログインのお誘いも表示済みにしておく。出るまで
+      // 待って閉じる形だと、CIで表示が遅れたときに後から開いた幕が
+      // 「作成」を覆う。
+      'first_launch': false,
+      'login_bonus.sign_in_invite.shown': true,
     });
     appRouter.go('/');
     FilePicker.platform = _FakeFilePicker();
@@ -131,12 +135,7 @@ void main() {
     );
 
     await tester.tap(find.byIcon(Icons.brush_outlined));
-    // 初回案内は遷移アニメーションが終わってから出る。固定時間で
-    // 「出ていれば閉じる」と見逃し、あとから開いたモーダルが新規作成の
-    // 「作成」タップを覆ってプロジェクトが作られない。出るまで待って
-    // 閉じ、続くログインのお誘いも閉じる（閉じないと幕が画面全体を
-    // 覆い、キャンバス上部バーのタップも吸われる）。
-    await dismissFirstLaunchGuide(tester);
+    await tester.pump(const Duration(milliseconds: 600));
 
     GoRouter.of(
       tester.element(find.byType(Scaffold).first),
@@ -184,7 +183,6 @@ void main() {
       tester.widget<CanvasIconButton>(timelineModeButton).onPressed,
       isNotNull,
     );
-    await dismissFirstLaunchLoginBonusInvite(tester);
     await tester.tap(timelineModeButton);
     await tester.pump(const Duration(milliseconds: 700));
     expect(

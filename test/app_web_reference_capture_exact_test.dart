@@ -19,8 +19,6 @@ import 'package:niarim/screens/timeline/timeline_screen.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:niarim/services/save_tree_service.dart';
 
-import 'helpers/first_launch_guide.dart';
-
 class _FakeFilePicker extends FilePicker {
   @override
   Future<FilePickerResult?> pickFiles({
@@ -45,7 +43,14 @@ void main() {
   late Directory tempDir;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({'is_premium': true});
+    // 画面の証拠を見るtestなので、初回案内とログインのお誘いは
+    // 表示済みにしておく。出るまで待って閉じる形だと、CIで表示が
+    // 遅れたときに後から開いた幕が「作成」を覆う。
+    SharedPreferences.setMockInitialValues({
+      'is_premium': true,
+      'first_launch': false,
+      'login_bonus.sign_in_invite.shown': true,
+    });
     appRouter.go('/');
     FilePicker.platform = _FakeFilePicker();
     tempDir = Directory.systemTemp.createTempSync('niarim_webref_exact_');
@@ -138,11 +143,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.byIcon(Icons.brush_outlined));
-    // 初回案内は遷移アニメーションが終わってから出る。固定時間で
-    // 「出ていれば閉じる」と見逃し、あとから開いたモーダルが新規作成の
-    // 「作成」タップを覆ってプロジェクトが作られない。出るまで待って
-    // 閉じ、続くログインのお誘いも閉じる。
-    await dismissFirstLaunchGuide(tester);
+    await tester.pump(const Duration(milliseconds: 600));
     clean(tester, 'boot');
   }
 
