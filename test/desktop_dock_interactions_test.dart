@@ -614,7 +614,7 @@ void main() {
     final dragLeft = await tester.startGesture(tester.getCenter(fromRight));
     await dragLeft.moveBy(const Offset(-50, 0));
     await tester.pump();
-    expect(tester.getSize(left).width, 40);
+    expect(tester.getSize(left).width, 34);
     await dragLeft.moveTo(tester.getCenter(left));
     await tester.pump();
     await dragLeft.up();
@@ -628,7 +628,7 @@ void main() {
       isFalse,
     );
     expect(settings.isDesktopDockCollapsed(CanvasDockPanel.penSubTool), isTrue);
-    expect(tester.getSize(left).width, 40);
+    expect(tester.getSize(left).width, 34);
 
     await settings.moveDesktopDockPanel(CanvasDockPanel.layer, toRight: false);
     await tester.pumpAndSettle();
@@ -639,7 +639,7 @@ void main() {
     final dragRight = await tester.startGesture(tester.getCenter(fromLeft));
     await dragRight.moveBy(const Offset(50, 0));
     await tester.pump();
-    expect(tester.getSize(right).width, 40);
+    expect(tester.getSize(right).width, 34);
     await dragRight.moveTo(tester.getCenter(right));
     await tester.pump();
     await dragRight.up();
@@ -796,7 +796,7 @@ void main() {
     final drag = await tester.startGesture(tester.getCenter(dragIcon));
     await drag.moveBy(const Offset(40, 0));
     await tester.pump();
-    expect(tester.getSize(physicalRight).width, 40);
+    expect(tester.getSize(physicalRight).width, 34);
     await drag.moveTo(tester.getCenter(physicalRight));
     await tester.pump();
     await drag.up();

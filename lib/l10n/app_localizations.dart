@@ -10290,7 +10290,7 @@ abstract class AppLocalizations {
   /// No description provided for @timelineClipMoveTip.
   ///
   /// In ja, this message translates to:
-  /// **'長押ししたまま左右へ動かすと、クリップを移動できます。押すと設定が開きます。'**
+  /// **'長押ししたまま左右・上下へ動かすと、クリップを移動できます。上下は列の移動です。押すと設定が開きます。'**
   String get timelineClipMoveTip;
 
   /// No description provided for @timelineVideoFrameUnavailable.

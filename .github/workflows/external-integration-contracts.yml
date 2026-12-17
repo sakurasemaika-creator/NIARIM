@@ -64,4 +64,4 @@ jobs:
             test/premium_play_verification_policy_test.dart \
             test/premium_coin_account_isolation_test.dart \
             test/ad_mock_layout_test.dart \
-            test/monetization_campaign_removed_test.dart
+            test/premium_entitlement_test.dart

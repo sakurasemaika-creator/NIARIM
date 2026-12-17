@@ -6130,12 +6130,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get timelineTrackRowRenameTitle => '重命名行';
 
   @override
-  String get timelineTrackRowReorderTooltip =>
-      '拖动以将此行上下交换';
+  String get timelineTrackRowReorderTooltip => '拖动以将此行上下交换';
 
   @override
-  String get timelineClipRowOverlapRefused =>
-      '未更改所在行：片段会与该行的另一个片段重叠。';
+  String get timelineClipRowOverlapRefused => '未更改所在行：片段会与该行的另一个片段重叠。';
 
   @override
   String get timelineCameraTrackLabel => '相机';
@@ -19154,12 +19152,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get timelineTrackRowRenameTitle => '重新命名列';
 
   @override
-  String get timelineTrackRowReorderTooltip =>
-      '拖曳以將此列上下交換';
+  String get timelineTrackRowReorderTooltip => '拖曳以將此列上下交換';
 
   @override
-  String get timelineClipRowOverlapRefused =>
-      '未更改所在列：片段會與該列的另一個片段重疊。';
+  String get timelineClipRowOverlapRefused => '未更改所在列：片段會與該列的另一個片段重疊。';
 
   @override
   String get timelineCameraTrackLabel => '相機';

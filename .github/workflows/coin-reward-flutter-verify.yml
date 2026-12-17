@@ -49,7 +49,7 @@ on:
       - 'test/direct_service_coverage_batch08_test.dart'
       - 'test/premium_coin_account_isolation_test.dart'
       - 'test/coin_authenticated_client_contract_test.dart'
-      - 'test/monetization_campaign_removed_test.dart'
+      - 'test/premium_entitlement_test.dart'
       - 'test/privacy_policy_ai_clause_test.dart'
   workflow_dispatch:
 
@@ -100,7 +100,7 @@ jobs:
             lib/services/coin_redemption_attempt_store.dart \
             lib/services/premium_service.dart \
             test/ad_mock_layout_test.dart \
-            test/monetization_campaign_removed_test.dart \
+            test/premium_entitlement_test.dart \
             lib/services/api/community_api.dart \
             lib/models/coin_benefit_price_proposal.dart \
             lib/screens/rewards/reward_unlock_screen.dart \
@@ -147,7 +147,7 @@ jobs:
             test/coin_benefit_price_proposal_test.dart \
             test/premium_play_verification_policy_test.dart \
             test/premium_coin_account_isolation_test.dart \
-            test/monetization_campaign_removed_test.dart \
+            test/premium_entitlement_test.dart \
             test/coin_history_sheet_test.dart \
             test/creator_mission_claim_ui_policy_test.dart \
             test/creator_mission_sort_policy_test.dart \

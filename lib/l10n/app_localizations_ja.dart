@@ -5723,7 +5723,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get timelineSplitClearChoice => '選択を解除';
 
   @override
-  String get timelineClipMoveTip => '長押ししたまま左右・上下へ動かすと、クリップを移動できます。上下は列の移動です。押すと設定が開きます。';
+  String get timelineClipMoveTip =>
+      '長押ししたまま左右・上下へ動かすと、クリップを移動できます。上下は列の移動です。押すと設定が開きます。';
 
   @override
   String get timelineVideoFrameUnavailable => '動画の絵を表示できません';
@@ -6205,12 +6206,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get timelineTrackRowRenameTitle => '行名を変更';
 
   @override
-  String get timelineTrackRowReorderTooltip =>
-      '列を上下に入れ替え（ドラッグ）';
+  String get timelineTrackRowReorderTooltip => '列を上下に入れ替え（ドラッグ）';
 
   @override
-  String get timelineClipRowOverlapRefused =>
-      '同じ列の別のクリップと重なるため、列は変えませんでした。';
+  String get timelineClipRowOverlapRefused => '同じ列の別のクリップと重なるため、列は変えませんでした。';
 
   @override
   String get timelineCameraTrackLabel => 'カメラ';

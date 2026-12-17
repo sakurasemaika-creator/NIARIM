@@ -2354,8 +2354,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                               Icons.fullscreen_exit,
                               color: theme.textColor,
                             ),
-                            tooltip:
-                                l10n.timelineFullscreenPreviewCloseTooltip,
+                            tooltip: l10n.timelineFullscreenPreviewCloseTooltip,
                             onPressed: () =>
                                 setState(() => _isPreviewFullscreen = false),
                           ),
@@ -2394,113 +2393,121 @@ class _TimelineScreenState extends State<TimelineScreen> {
             fit: StackFit.expand,
             children: [
               Listener(
-            // 制作時間カウント：操作のたびに無操作タイマーをリセットする
-            onPointerDown: (_) =>
-                context.read<ProjectService>().pingWorkActivity(),
-            child: SafeArea(
-              child: LayoutBuilder(
-                builder: (context, outerConstraints) {
-                  if (isWideScreen(context) &&
-                      outerConstraints.maxWidth >= 760 &&
-                      outerConstraints.maxHeight >= 520) {
-                    return PcDensityScope(
-                      child: _buildPcTimelineWorkspace(l10n),
-                    );
-                  }
-                  // 横向きで高さが足りない画面（760×360・568×320等）は
-                  // 左右に分ける。縦に積むと固定の行（シークバーから
-                  // フレーム一覧まで）だけで高さを使い切り、プレビューが
-                  // 数十pxに潰れる・消えるため。
-                  if (outerConstraints.maxWidth > outerConstraints.maxHeight &&
-                      outerConstraints.maxHeight < 520) {
-                    return _buildLandscapeTimelineWorkspace(
-                      l10n,
-                      outerConstraints,
-                    );
-                  }
-                  // ヘッダーだけ固定し、それより下（プレビュー・再生の操作・
-                  // ツールバー・シーン・フレーム一覧・トラック全部）を
-                  // 1つのスクロールで動かす。
-                  return Column(
-                    children: [
-                      _buildTopBar(),
-                      Expanded(
-                        child: _timelineBodyScroll(
-                          // ヘッダー（56px）の下の見えている高さ。
-                          minHeight: math.max(
-                            0.0,
-                            outerConstraints.maxHeight - 56,
+                // 制作時間カウント：操作のたびに無操作タイマーをリセットする
+                onPointerDown: (_) =>
+                    context.read<ProjectService>().pingWorkActivity(),
+                child: SafeArea(
+                  child: LayoutBuilder(
+                    builder: (context, outerConstraints) {
+                      if (isWideScreen(context) &&
+                          outerConstraints.maxWidth >= 760 &&
+                          outerConstraints.maxHeight >= 520) {
+                        return PcDensityScope(
+                          child: _buildPcTimelineWorkspace(l10n),
+                        );
+                      }
+                      // 横向きで高さが足りない画面（760×360・568×320等）は
+                      // 左右に分ける。縦に積むと固定の行（シークバーから
+                      // フレーム一覧まで）だけで高さを使い切り、プレビューが
+                      // 数十pxに潰れる・消えるため。
+                      if (outerConstraints.maxWidth >
+                              outerConstraints.maxHeight &&
+                          outerConstraints.maxHeight < 520) {
+                        return _buildLandscapeTimelineWorkspace(
+                          l10n,
+                          outerConstraints,
+                        );
+                      }
+                      // ヘッダーだけ固定し、それより下（プレビュー・再生の操作・
+                      // ツールバー・シーン・フレーム一覧・トラック全部）を
+                      // 1つのスクロールで動かす。
+                      return Column(
+                        children: [
+                          _buildTopBar(),
+                          Expanded(
+                            child: _timelineBodyScroll(
+                              // ヘッダー（56px）の下の見えている高さ。
+                              minHeight: math.max(
+                                0.0,
+                                outerConstraints.maxHeight - 56,
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (_isEditPanelOpen) ...[
+                                    ConstrainedBox(
+                                      constraints: BoxConstraints(
+                                        maxHeight:
+                                            outerConstraints.maxHeight * 0.45,
+                                      ),
+                                      child: _buildPreviewWithHandle(
+                                        outerConstraints.maxHeight,
+                                      ),
+                                    ),
+                                    _buildSeekBar(),
+                                    _buildPlaybackControls(),
+                                    // パネル自体も中身がスクロールするので、高さを
+                                    // 決めて置く。プレビューを上へ送ればその分
+                                    // パネルを見渡せる。
+                                    SizedBox(
+                                      height: math.max(
+                                        360.0,
+                                        outerConstraints.maxHeight * 0.62,
+                                      ),
+                                      child: _buildEditPanel(),
+                                    ),
+                                  ] else ...[
+                                    // 縦画面の既定時は、プレビュー帯を「絵の高さ
+                                    // （幅いっぱい）＋つまみ」で上限する。つまみで
+                                    // 決めた保存値は尊重する（上限しない）。
+                                    ConstrainedBox(
+                                      constraints: BoxConstraints(
+                                        maxHeight:
+                                            outerConstraints.maxHeight >
+                                                    outerConstraints.maxWidth &&
+                                                _previewHeightDragOverride ==
+                                                    null &&
+                                                !context
+                                                    .watch<SettingsService>()
+                                                    .timelinePreviewHeightChosen
+                                            ? outerConstraints.maxWidth /
+                                                      _previewAspect(
+                                                        context
+                                                            .watch<
+                                                              ProjectService
+                                                            >(),
+                                                      ) +
+                                                  DragHandleBar.heightFor(
+                                                    DragHandleBar.resizeGap,
+                                                  )
+                                            : double.infinity,
+                                      ),
+                                      child: _buildPreviewWithHandle(
+                                        outerConstraints.maxHeight,
+                                        bonus: _phonePreviewBonus(
+                                          outerConstraints,
+                                        ),
+                                      ),
+                                    ),
+                                    _buildSeekBar(),
+                                    _buildPlaybackControls(),
+                                    _buildToolbar(),
+                                    _buildSceneTabs(),
+                                    ..._buildTimelineTrackHeader(l10n),
+                                    _buildTimelineTrackRows(
+                                      l10n,
+                                      embedded: true,
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
                           ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (_isEditPanelOpen) ...[
-                                ConstrainedBox(
-                                  constraints: BoxConstraints(
-                                    maxHeight:
-                                        outerConstraints.maxHeight * 0.45,
-                                  ),
-                                  child: _buildPreviewWithHandle(
-                                    outerConstraints.maxHeight,
-                                  ),
-                                ),
-                                _buildSeekBar(),
-                                _buildPlaybackControls(),
-                                // パネル自体も中身がスクロールするので、高さを
-                                // 決めて置く。プレビューを上へ送ればその分
-                                // パネルを見渡せる。
-                                SizedBox(
-                                  height: math.max(
-                                    360.0,
-                                    outerConstraints.maxHeight * 0.62,
-                                  ),
-                                  child: _buildEditPanel(),
-                                ),
-                              ] else ...[
-                                // 縦画面の既定時は、プレビュー帯を「絵の高さ
-                                // （幅いっぱい）＋つまみ」で上限する。つまみで
-                                // 決めた保存値は尊重する（上限しない）。
-                                ConstrainedBox(
-                                  constraints: BoxConstraints(
-                                    maxHeight:
-                                        outerConstraints.maxHeight >
-                                                outerConstraints.maxWidth &&
-                                            _previewHeightDragOverride ==
-                                                null &&
-                                            !context
-                                                .watch<SettingsService>()
-                                                .timelinePreviewHeightChosen
-                                        ? outerConstraints.maxWidth /
-                                                  _previewAspect(
-                                                    context
-                                                        .watch<
-                                                          ProjectService
-                                                        >(),
-                                                  ) +
-                                              DragHandleBar.heightFor(
-                                                DragHandleBar.resizeGap,
-                                              )
-                                        : double.infinity,
-                                  ),
-                                  child: _buildPreviewWithHandle(
-                                    outerConstraints.maxHeight,
-                                    bonus: _phonePreviewBonus(outerConstraints),
-                                  ),
-                                ),
-                                _buildSeekBar(),
-                                _buildPlaybackControls(),
-                                _buildToolbar(),
-                                _buildSceneTabs(),
-                                ..._buildTimelineTrackHeader(l10n),
-                                _buildTimelineTrackRows(l10n, embedded: true),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  );
-                },
+                        ],
+                      );
+                    },
+                  ),
+                ),
               ),
               _buildPlaybackSkipNoticeOverlay(l10n),
             ],
@@ -7910,8 +7917,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
             children: [
               _buildTrackLabel(
                 icon,
-                AppLocalizations.of(context)!
-                    .timelineTrackRowName(defaultLabel, row + 1),
+                AppLocalizations.of(
+                  context,
+                )!.timelineTrackRowName(defaultLabel, row + 1),
               ),
               const Expanded(child: SizedBox.shrink()),
             ],
@@ -7923,8 +7931,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
         rowIndex: row,
         rowLabel:
             (row < rowNames.length ? rowNames[row] : null) ??
-            AppLocalizations.of(context)!
-                .timelineTrackRowName(defaultLabel, row + 1),
+            AppLocalizations.of(
+              context,
+            )!.timelineTrackRowName(defaultLabel, row + 1),
         icon: icon,
         clips: allClips.where((c) => c.trackRow == row).toList(),
         scrollCtrl: _rowScrollCtrl(type, row),
@@ -8085,8 +8094,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
                         right: 0,
                         top: 0,
                         child: _TimelineRowCornerButton(
-                          tooltip: AppLocalizations.of(context)!
-                              .timelineAddTrackRowTooltip,
+                          tooltip: AppLocalizations.of(
+                            context,
+                          )!.timelineAddTrackRowTooltip,
                           onTap: () => _addTrackRow(type),
                           icon: Icons.add,
                           color: addColor,
@@ -8725,8 +8735,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
         }
         clip.trackRow = targetRow;
         _persistClipUpdate(clip, sceneId, moved: true);
-        final stillUsed = _clipsOfType(clip.trackType)
-            .any((c) => c.trackRow == startRow);
+        final stillUsed = _clipsOfType(
+          clip.trackType,
+        ).any((c) => c.trackRow == startRow);
         if (startRow > 0 &&
             !stillUsed &&
             ps.removeTrackRow(widget.projectId, sceneId, kind, startRow)) {
@@ -9777,7 +9788,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
           // 追加ボタンは「タイムスタンプ」の文字のすぐ右隣（所有者、
           // 2026-12-17）。行の右端だと文字から遠く、名前の一覧を挟んで
           // 探すことになる。PCもスマホも同じ行を使うので配置は共通で、
-          // 大きさはテーマ任せ（PC密度では26px、スマホでは従来の
+          // 大きさはテーマ任せ（PC密度では24px、スマホでは従来の
           // 押せる範囲）。案内は現在フレーム名のツールチップのまま。
           ValueListenableBuilder<int>(
             valueListenable: _currentFrameNotifier,

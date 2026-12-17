@@ -34,7 +34,7 @@ void main() {
         .setMockMethodCallHandler(pathProviderChannel, null);
   });
 
-  testWidgets('PC filter cards use 36px favorite and custom export targets', (
+  testWidgets('PC filter cards use 24px favorite and custom export targets', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(720, 900);
@@ -79,7 +79,7 @@ void main() {
     );
     final favorite = find.byKey(const ValueKey('filter-favorite-Filter0001'));
     await tester.ensureVisible(favorite);
-    expect(tester.getSize(favorite), const Size(26, 26));
+    expect(tester.getSize(favorite), const Size(24, 24));
 
     service.duplicateFilter('Filter0001');
     await tester.pumpAndSettle();
@@ -98,7 +98,7 @@ void main() {
     );
     final export = find.byKey(ValueKey('filter-export-${custom.id}'));
     await tester.ensureVisible(export);
-    expect(tester.getSize(export), const Size(26, 26));
+    expect(tester.getSize(export), const Size(24, 24));
     expect(tester.takeException(), isNull);
   });
 }

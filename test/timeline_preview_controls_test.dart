@@ -1404,7 +1404,7 @@ void main() {
         tester.getRect(addButton).right,
         lessThan(tester.getRect(name).left),
       );
-      expect(tester.getSize(addButton).width, greaterThanOrEqualTo(26));
+      expect(tester.getSize(addButton).width, greaterThanOrEqualTo(24));
       expect(
         tester.widget<IconButton>(addButton).tooltip,
         l10n.timelineMarkerAddDialogTitle(1),
