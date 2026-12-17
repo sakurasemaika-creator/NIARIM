@@ -2078,6 +2078,48 @@ docker stop plaza-ddb
 （support@miranima-studio.com）を `cdk.json` の context
 `monitoringAlarmsEnabled=true` で有効化済み。合計 10 個で無料枠内。
 
+- デプロイには CDK の CloudFormation 実行ロール
+  `cdk-hnb659fds-cfn-exec-role-368601349794-ap-northeast-1` へ、
+  SNS トピック `niarim-monitoring-alerts` とアラーム
+  `niarim-api-errors` だけを対象にした次のインラインポリシーが必要
+  （2026-12-17 の初回デプロイは `SNS:GetTopicAttributes` の
+  AccessDenied で失敗し、スタックはロールバックした）:
+
+  ```json
+  {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Sid": "MonitoringSnsTopic",
+        "Effect": "Allow",
+        "Action": [
+          "sns:CreateTopic", "sns:DeleteTopic",
+          "sns:GetTopicAttributes", "sns:SetTopicAttributes",
+          "sns:Subscribe", "sns:Unsubscribe",
+          "sns:GetSubscriptionAttributes", "sns:SetSubscriptionAttributes",
+          "sns:ListSubscriptionsByTopic",
+          "sns:TagResource", "sns:UntagResource", "sns:ListTagsForResource"
+        ],
+        "Resource": [
+          "arn:aws:sns:ap-northeast-1:368601349794:niarim-monitoring-alerts",
+          "arn:aws:sns:ap-northeast-1:368601349794:niarim-monitoring-alerts:*"
+        ]
+      },
+      {
+        "Sid": "MonitoringApiErrorsAlarm",
+        "Effect": "Allow",
+        "Action": [
+          "cloudwatch:PutMetricAlarm", "cloudwatch:DeleteAlarms",
+          "cloudwatch:DescribeAlarms",
+          "cloudwatch:TagResource", "cloudwatch:UntagResource",
+          "cloudwatch:ListTagsForResource"
+        ],
+        "Resource": "arn:aws:cloudwatch:ap-northeast-1:368601349794:alarm:niarim-api-errors"
+      }
+    ]
+  }
+  ```
+
 - SNS のメール購読確認メールが support@ へ届くので、リンクを開いて
   確認する。確認しないと通知は届かない。
 - テスト通知は SNS トピック `niarim-monitoring-alerts` から

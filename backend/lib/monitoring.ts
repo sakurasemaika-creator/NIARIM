@@ -71,6 +71,7 @@ export function addMonitoringAlarms(
   // 公開 API のエラー（5 分で 3 件以上）。無料枠の残り 1 個を
   // ここに使う。残りの候補は冒頭コメント参照。
   const alarm = new cloudwatch.Alarm(scope, "ApiErrorsAlarm", {
+    alarmName: "niarim-api-errors",
     metric: targets.apiFunction.metricErrors({
       period: Duration.minutes(5),
       statistic: "Sum",
