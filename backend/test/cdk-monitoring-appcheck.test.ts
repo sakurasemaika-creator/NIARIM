@@ -8,8 +8,8 @@ import { MONITORING_ALARM_COUNT } from "../lib/monitoring";
  * 監視アラームと App Check の既定値。
  * 既定の synth ではアラームも SNS も作らず（課金・本番変化なし）、
  * App Check は観測のみで強制対象ルートは空。明示的に有効化した
- * ときだけ、無料枠 10 個に収まる 8 個のアラームと SNS メール通知を
- * 作る。
+ * ときだけ、既存 9 個＋1 個で無料枠 10 個に収まる API エラー
+ * アラーム 1 個と SNS メール通知を作る（2026-12-17 所有者確認）。
  */
 
 // Each synth of the full stack takes several seconds (6-9s observed in
@@ -34,13 +34,13 @@ describe("monitoring alarms (opt-in)", () => {
     ).toHaveLength(0);
   }, SYNTH_TIMEOUT_MS);
 
-  it("creates 8 single-metric alarms and one email topic when enabled", () => {
+  it("creates 1 single-metric alarm and one email topic when enabled", () => {
     const template = synth({ monitoringAlarmsEnabled: "true" });
     const alarms = Object.values(
       template.findResources("AWS::CloudWatch::Alarm"),
     ) as { Properties: Record<string, unknown> }[];
     expect(alarms).toHaveLength(MONITORING_ALARM_COUNT);
-    expect(MONITORING_ALARM_COUNT).toBeLessThanOrEqual(8);
+    expect(MONITORING_ALARM_COUNT).toBe(1);
     for (const alarm of alarms) {
       // Single plain metric only: metric-math alarms do not count
       // toward the 10-alarm Always Free allowance.

@@ -2057,7 +2057,7 @@ docker stop plaza-ddb
 
 現状（コードで確認した範囲）:
 
-- CloudWatch アラーム・SNS 通知は無かった。ログ保持は全 Lambda で
+- CloudWatch アラームは既存 9 個（下記）で、SNS 通知は無かった。ログ保持は全 Lambda で
   1 か月（`FUNCTION_LOG_RETENTION`）。同時実行上限は API 10・他 1。
   公開読み取り等のレート制限は `src/lib/rateLimit.ts`。
 - DynamoDB は削除保護あり・スタック削除時 RETAIN。ただし
@@ -2068,22 +2068,27 @@ docker stop plaza-ddb
   程度の見込みだが、将来の保存量で増える）。
 - 通知ストリーム失敗用 S3 バケットは 7 日で失効、バージョニング無し。
 
-アラームの有効化（コードは `lib/monitoring.ts`、既定オフ）:
+アラームの有効化（コードは `lib/monitoring.ts`）:
 
-1. AWS コンソール（ap-northeast-1）で CloudWatch アラームの既存数を
-   数える。Always Free は標準アラーム 10 個まで。ここで作るのは
-   単一メトリクスの 8 個（API エラー、API スロットル、表の読み/書き
-   スロットル、通報処理・分ごと処理・メール取得・統計掃引のエラー）
-   なので、既存が 2 個以下なら合計 10 個以内で無料。超える場合は
-   有効化しないか、既存を整理してからにする（11 個目から月 $0.10/個）。
-2. `cdk deploy -c monitoringAlarmsEnabled=true`
-   （通知先を変える場合は `-c monitoringAlertEmail=<アドレス>`。
-   既定は support@miranima-studio.com）。SNS のメール購読確認メールが
-   届くので、リンクを開いて確認する。確認しないと通知は届かない。
-3. テスト通知は SNS トピック `niarim-monitoring-alerts` から
-   「メッセージの発行」で 1 通送り、受信を確認する。
-4. 戻すときは context を外して再デプロイする（アラームとトピックが
-   消える）。
+2026-12-17 に所有者がコンソール（ap-northeast-1）で既存アラームを
+確認したところ 9 個（DynamoDB 関連 7 個、広告収益 Lambda 関連 2 個）
+だった。Always Free は標準アラーム 10 個まで（11 個目から
+月 $0.10/個）のため、追加は 1 個だけとし、公開 API のエラー
+アラーム（5 分で 3 件以上）＋ SNS メール通知
+（support@miranima-studio.com）を `cdk.json` の context
+`monitoringAlarmsEnabled=true` で有効化済み。合計 10 個で無料枠内。
+
+- SNS のメール購読確認メールが support@ へ届くので、リンクを開いて
+  確認する。確認しないと通知は届かない。
+- テスト通知は SNS トピック `niarim-monitoring-alerts` から
+  「メッセージの発行」で 1 通送り、受信を確認する。
+- 既存アラームが増えて合計が 10 個を超える場合は、context を
+  外して再デプロイする（アラームとトピックが消える）。
+- 将来枠が空いたら足す候補（優先順。追加前に既存と重複しないか
+  確認。DynamoDB 系は既存 7 個に含まれる可能性が高い）:
+  API スロットル、通報処理エラー、分ごと処理エラー、メール取得
+  エラー、統計掃引エラー、表の読みスロットル、表の書きスロットル。
+  理由の詳細は `lib/monitoring.ts` 冒頭コメント。
 
 復旧手順（無料でできる範囲）:
 

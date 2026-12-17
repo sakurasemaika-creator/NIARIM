@@ -8,24 +8,42 @@ import * as sns from "aws-cdk-lib/aws-sns";
 import * as subscriptions from "aws-cdk-lib/aws-sns-subscriptions";
 
 /**
- * 監視アラーム（既定オフ、明示的に有効化したときだけ作る）。
+ * 監視アラーム（無料枠を守るため、作るのは 1 個だけ）。
  *
  * CloudWatch の Always Free は標準解像度アラーム 10 個までで、11 個目
- * から 1 個あたり月 $0.10 かかる。ここでは単一メトリクスのアラームを
- * 8 個に絞り（メトリクス数式のアラームは無料枠の数え方に入らないため
- * 使わない）、既存のアラームが 2 個以下なら合計 10 個以内に収まる。
- * 有効化前にコンソールで既存アラーム数を確認すること
- * （backend/README.md「監視アラームと復旧」）。
+ * から 1 個あたり月 $0.10 かかる。2026-12-17 に所有者がコンソール
+ * （ap-northeast-1）で既存アラームを確認したところ 9 個
+ * （DynamoDB 関連 7 個、広告収益 Lambda 関連 2 個）で、追加できる
+ * のはあと 1 個だけだった。そのため、ここでは最も影響の大きい
+ * 公開 API のエラーアラーム（5 分で 3 件以上）1 個と SNS メール
+ * 通知だけを作る。合計 10 個で無料枠の上限内。
  *
  * SNS のメール配信は月 1,000 通まで無料枠。アラーム通知は状態が
  * 変わったときだけ送られるため、通常は枠に遠く届かない。
  *
- * 有効化は CDK context `monitoringAlarmsEnabled=true` のときだけ。
- * 既定の synth・デプロイでは何も作らないので、このコードを入れた
- * だけでは課金も本番変化も起きない。
+ * 有効化は CDK context `monitoringAlarmsEnabled=true` のときだけ
+ * （backend/cdk.json で有効化済み）。既存アラームが増えた場合は、
+ * 合計が 10 個を超えないよう context を外すこと。
+ *
+ * 将来枠が空いたら足す候補（優先順。追加前に既存アラームと
+ * 重複しないか必ず確認する。特に DynamoDB 系は既存 7 個に
+ * 含まれている可能性が高い）:
+ * 1. API スロットル（同時実行上限 10 による拒否、5 分で 1 件以上）
+ *    — 利用者への直接影響が大きく、エラーアラームでは拾えない。
+ * 2. 通報処理（moderation）エラー（5 分で 1 件以上）
+ *    — 止まると不適切コンテンツの処理が滞る。
+ * 3. 分ごと処理（scheduled release）エラー（5 分で 3 件以上）
+ *    — 予約公開・ランキング集計等が止まる合図。
+ * 4. メール取得（inquiry mail poll）エラー（5 分で 1 件以上）
+ *    — 問い合わせ取りこぼしの早期発見。
+ * 5. 統計掃引（stats sweep）エラー（5 分で 1 件以上）
+ *    — YouTube 統計の期限切れ削除が止まる合図。
+ * 6. DynamoDB 読みスロットル（5 分で 1 件以上）
+ *    — 無料枠 25/25 の内側で詰まっている合図。既存と要照合。
+ * 7. DynamoDB 書きスロットル（5 分で 1 件以上）— 同上。
  */
 
-export const MONITORING_ALARM_COUNT = 8;
+export const MONITORING_ALARM_COUNT = 1;
 
 export interface MonitoringTargets {
   apiFunction: lambda.Function;
@@ -34,31 +52,6 @@ export interface MonitoringTargets {
   inquiryMailPollFunction: lambda.Function;
   statsSweepFunction: lambda.Function;
   table: dynamodb.Table;
-}
-
-function errorAlarm(
-  scope: Construct,
-  id: string,
-  fn: lambda.Function,
-  action: cloudwatch.IAlarmAction,
-  threshold: number,
-): cloudwatch.Alarm {
-  const alarm = new cloudwatch.Alarm(scope, id, {
-    metric: fn.metricErrors({
-      period: Duration.minutes(5),
-      statistic: "Sum",
-    }),
-    threshold,
-    evaluationPeriods: 1,
-    comparisonOperator:
-      cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
-    treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
-    alarmDescription:
-      "NIARIM backend Lambda errors. See backend/README.md monitoring section.",
-  });
-  alarm.addAlarmAction(action);
-  alarm.addOkAction(action);
-  return alarm;
 }
 
 export function addMonitoringAlarms(
@@ -75,64 +68,21 @@ export function addMonitoringAlarms(
   );
   const action = new cloudwatchActions.SnsAction(topic);
 
-  // 1-2: 公開 API のエラーと同時実行上限（10）によるスロットル。
-  errorAlarm(scope, "ApiErrorsAlarm", targets.apiFunction, action, 3);
-  const apiThrottles = new cloudwatch.Alarm(scope, "ApiThrottlesAlarm", {
-    metric: targets.apiFunction.metricThrottles({
+  // 公開 API のエラー（5 分で 3 件以上）。無料枠の残り 1 個を
+  // ここに使う。残りの候補は冒頭コメント参照。
+  const alarm = new cloudwatch.Alarm(scope, "ApiErrorsAlarm", {
+    metric: targets.apiFunction.metricErrors({
       period: Duration.minutes(5),
       statistic: "Sum",
     }),
-    threshold: 1,
+    threshold: 3,
     evaluationPeriods: 1,
     comparisonOperator:
       cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
     treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
     alarmDescription:
-      "NIARIM API throttled by the reserved-concurrency cap (10).",
+      "NIARIM backend Lambda errors. See backend/README.md monitoring section.",
   });
-  apiThrottles.addAlarmAction(action);
-  apiThrottles.addOkAction(action);
-
-  // 3-4: DynamoDB の容量不足（無料枠 25/25 の内側で詰まっている合図）。
-  for (const [id, metricName] of [
-    ["TableReadThrottleAlarm", "ReadThrottleEvents"],
-    ["TableWriteThrottleAlarm", "WriteThrottleEvents"],
-  ] as const) {
-    const alarm = new cloudwatch.Alarm(scope, id, {
-      metric: new cloudwatch.Metric({
-        namespace: "AWS/DynamoDB",
-        metricName,
-        dimensionsMap: { TableName: targets.table.tableName },
-        period: Duration.minutes(5),
-        statistic: "Sum",
-      }),
-      threshold: 1,
-      evaluationPeriods: 1,
-      comparisonOperator:
-        cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
-      treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
-      alarmDescription:
-        "NIARIM DynamoDB throttling. Check consumed capacity before raising provisioned capacity (free tier is 25/25).",
-    });
-    alarm.addAlarmAction(action);
-    alarm.addOkAction(action);
-  }
-
-  // 5-8: 定期・非同期の関数のエラー。アカウント削除スイープは
-  // 分ごとの実行で失敗が続くと利用者の削除が止まるため、次に枠が
-  // 空いたら足す候補として README に残す（無料枠 10 個を守るため
-  // ここでは 8 個まで）。
-  errorAlarm(
-    scope, "ModerationErrorsAlarm", targets.moderationFunction, action, 1,
-  );
-  errorAlarm(
-    scope, "ScheduledReleaseErrorsAlarm", targets.releaseFunction, action, 3,
-  );
-  errorAlarm(
-    scope, "InquiryMailPollErrorsAlarm",
-    targets.inquiryMailPollFunction, action, 1,
-  );
-  errorAlarm(
-    scope, "StatsSweepErrorsAlarm", targets.statsSweepFunction, action, 1,
-  );
+  alarm.addAlarmAction(action);
+  alarm.addOkAction(action);
 }
