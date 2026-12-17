@@ -144,11 +144,6 @@ class ExportedWorkCoverStore {
     );
   }
 
-  static String _quote(String path) {
-    final escaped = path.replaceAll('\\', '\\\\').replaceAll('"', '\\"');
-    return '"$escaped"';
-  }
-
   static Future<String> extractVideoFrame(File file, int frame) async {
     // Opaque video frames: compact JPEG. WebM/GIF: PNG retains possible alpha.
     final suffix = file.path.split('.').last.toLowerCase();
@@ -157,11 +152,24 @@ class ExportedWorkCoverStore {
     final filter =
         'select=eq(n\\,$frame),'
         'scale=420:420:force_original_aspect_ratio=decrease:flags=lanczos';
-    final quality = preserveAlpha ? '-compression_level 9' : '-q:v 4';
-    final session = await FFmpegKit.execute(
-      '-hide_banner -loglevel error -y -i ${_quote(file.path)} '
-      '-vf "$filter" -vsync 0 -frames:v 1 $quality ${_quote(output.path)}',
-    );
+    // Arguments, never one command string: the export's file name is
+    // the user's, and a quote in it must stay inside its argument.
+    final session = await FFmpegKit.executeWithArguments([
+      '-hide_banner',
+      '-loglevel',
+      'error',
+      '-y',
+      '-i',
+      file.path,
+      '-vf',
+      filter,
+      '-vsync',
+      '0',
+      '-frames:v',
+      '1',
+      if (preserveAlpha) ...['-compression_level', '9'] else ...['-q:v', '4'],
+      output.path,
+    ]);
     final exitCode = await session.getReturnCode();
     if (!ReturnCode.isSuccess(exitCode) ||
         !await output.exists() ||

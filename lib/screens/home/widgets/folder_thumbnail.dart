@@ -210,9 +210,6 @@ class FolderCoverMedia extends StatelessWidget {
     return const {'mp4', 'webm', 'mov', 'mkv', 'avi'}.contains(suffix);
   }
 
-  static String _ffmpegQuote(String path) =>
-      '"${path.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"';
-
   static Future<String?> _resolveVideo(String path) async {
     if (!Platform.isAndroid) return null;
     try {
@@ -233,11 +230,23 @@ class FolderCoverMedia extends StatelessWidget {
       if (await poster.exists() && await poster.length() > 0) {
         return poster.path;
       }
-      final session = await FFmpegKit.execute(
-        '-hide_banner -loglevel error -y -ss 0.2 '
-        '-i ${_ffmpegQuote(path)} -frames:v 1 -vf scale=320:-2 '
-        '${_ffmpegQuote(poster.path)}',
-      );
+      // Arguments, never one command string: a quote in the export's
+      // file name must stay inside its argument.
+      final session = await FFmpegKit.executeWithArguments([
+        '-hide_banner',
+        '-loglevel',
+        'error',
+        '-y',
+        '-ss',
+        '0.2',
+        '-i',
+        path,
+        '-frames:v',
+        '1',
+        '-vf',
+        'scale=320:-2',
+        poster.path,
+      ]);
       final code = await session.getReturnCode();
       return ReturnCode.isSuccess(code) &&
               await poster.exists() &&

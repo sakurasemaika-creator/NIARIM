@@ -105,7 +105,10 @@ class AudioWaveformService {
         _remember(key, null);
         return null;
       }
-      if (sourceStartSeconds < 0 || durationSeconds <= 0) {
+      if (!sourceStartSeconds.isFinite ||
+          !durationSeconds.isFinite ||
+          sourceStartSeconds < 0 ||
+          durationSeconds <= 0) {
         _remember(key, null);
         return null;
       }
@@ -120,14 +123,13 @@ class AudioWaveformService {
       // Generate only the source interval represented by this timeline clip.
       // This keeps the waveform's left/right edges aligned with the clip's
       // sourceStartFrame and lengthFrames rather than stretching the whole file.
-      final start = sourceStartSeconds.toStringAsFixed(6);
-      final duration = durationSeconds.toStringAsFixed(6);
-      final session = await FFmpegKit.execute(
-        '-y -i "${srcFile.path}" -filter_complex '
-        '"[0:a:0]atrim=start=$start:duration=$duration,'
-        'asetpts=PTS-STARTPTS,'
-        'showwavespic=s=${renderWidth}x$renderHeight:colors=white[wave]" '
-        '-map "[wave]" -frames:v 1 "${outFile.path}"',
+      final session = await FFmpegKit.executeWithArguments(
+        waveformArguments(
+          srcFile.path,
+          outFile.path,
+          sourceStartSeconds: sourceStartSeconds,
+          durationSeconds: durationSeconds,
+        ),
       );
       final rc = await session.getReturnCode();
       if (!ReturnCode.isSuccess(rc) || !await outFile.exists()) {
@@ -141,6 +143,37 @@ class AudioWaveformService {
       _remember(key, null);
       return null;
     }
+  }
+
+  /// FFmpeg arguments that draw the waveform of [sourcePath] from
+  /// [sourceStartSeconds] for [durationSeconds] into [outputPath].
+  /// Arguments, never one command string: a material file name holding
+  /// a quote or spaces (a received work names its bundled materials)
+  /// used to break out of the quoted `-i "..."` of the string form
+  /// and add FFmpeg options of its own.
+  @visibleForTesting
+  static List<String> waveformArguments(
+    String sourcePath,
+    String outputPath, {
+    required double sourceStartSeconds,
+    required double durationSeconds,
+  }) {
+    final start = sourceStartSeconds.toStringAsFixed(6);
+    final duration = durationSeconds.toStringAsFixed(6);
+    return [
+      '-y',
+      '-i',
+      sourcePath,
+      '-filter_complex',
+      '[0:a:0]atrim=start=$start:duration=$duration,'
+          'asetpts=PTS-STARTPTS,'
+          'showwavespic=s=${renderWidth}x$renderHeight:colors=white[wave]',
+      '-map',
+      '[wave]',
+      '-frames:v',
+      '1',
+      outputPath,
+    ];
   }
 
   static Future<Directory> _cacheDir() async {

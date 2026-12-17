@@ -507,6 +507,16 @@ class NiaproSerializer {
     final materialsDir = Directory('${dir.path}/Materials');
     if (!materialsDir.existsSync()) materialsDir.createSync(recursive: true);
     for (final entry in data.materialFiles.entries) {
+      // A plain file name only: the key is a received archive's entry
+      // name, and a separator or colon in it would write into a
+      // subfolder, a Windows alternate stream or out of Materials/.
+      // What this app bundles is a storage name (Material0001.mp3).
+      if (entry.key.isEmpty ||
+          entry.key == '.' ||
+          entry.key == '..' ||
+          entry.key.contains(RegExp(r'[/\\:\x00-\x1f]'))) {
+        continue;
+      }
       await File('${materialsDir.path}/${entry.key}').writeAsBytes(entry.value);
     }
     if (data.materialsManifest != null) {

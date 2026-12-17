@@ -41,7 +41,12 @@ class AppErrorReporter {
             .take(3)
             .join('\n') ??
         '';
-    final body = displayMessage('$error');
+    // One line: an error text carrying newlines (a received file's
+    // name, a server message) must not forge further timestamped
+    // entries in the copied log.
+    final body = displayMessage(
+      '$error',
+    ).replaceAll(RegExp(r'[\x00-\x1f\x7f]+'), ' ');
     final entry =
         '[${_timestamp(DateTime.now())}] $body'
         '${head.isEmpty ? '' : '\n${maskPersonalDetails(head)}'}';
