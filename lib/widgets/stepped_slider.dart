@@ -129,103 +129,93 @@ class SteppedSlider extends StatelessWidget {
     final trackInset =
         padding?.left ?? math.max(overlaySize.width, thumbSize.width) / 2;
     final span = max - min;
-    return _wheel(
-      LayoutBuilder(
-        builder: (context, constraints) {
-          // 幅が±の分にも足りない所（狭いドック・大きな文字）では、
-          // 左右の空きを幅の半分まで詰めて、行がはみ出さないように
-          // する。足りる幅では今までどおり（スマホ版も変わらない）。
-          final inset = constraints.hasBoundedWidth
-              ? math.min(_inset, constraints.maxWidth / 2)
-              : _inset;
-          final thumb = _ThumbSpot(
-            fraction: span <= 0 ? 0 : ((clamped - min) / span).clamp(0.0, 1.0),
-            trackInset: trackInset,
-            size: thumbSize,
-            inset: inset,
-          );
-
-          Widget stepper({required bool minus}) {
-            final custom = stepFrom?.call(clamped, minus: minus);
-            final atEnd = stepFrom != null
-                ? custom == null
-                : !wrap && (minus ? clamped <= min : clamped >= max);
-            return _YieldToThumb(
-              thumb: thumb,
-              child: Center(
-                child: SizedBox(
-                  width: stepperExtent,
-                  height: stepperExtent,
-                  child: IconButton(
-                    icon: Icon(
-                      minus
-                          ? Icons.remove_circle_outline
-                          : Icons.add_circle_outline,
-                      // ±の押せる所に合わせる（48px→22px、26px→18px）。
-                      size: stepperExtent >= buttonExtent ? 22 : 18,
-                    ),
-                    // 押せないときの色も周りの印の色から作る。既定（本文の文字色）
-                    // のままだと、メニューの面（PCの帯など）で面と同色になった。
-                    disabledColor: IconTheme.of(
-                      context,
-                    ).color?.withValues(alpha: 0.38),
-                    padding: EdgeInsets.zero,
-                    constraints: BoxConstraints.tightFor(
-                      width: stepperExtent,
-                      height: stepperExtent,
-                    ),
-                    visualDensity: VisualDensity.standard,
-                    tooltip:
-                        stepTooltip?.call(minus: minus) ??
-                        (minus ? '-$step' : '+$step'),
-                    onPressed: (onChanged == null || atEnd)
-                        ? null
-                        : () {
-                            final v = custom != null
-                                ? custom.clamp(min, max)
-                                : _stepped(clamped, minus: minus);
-                            onChanged!(v);
-                            onChangeEnd?.call(v);
-                          },
-                  ),
-                ),
-              ),
-            );
-          }
-
-          return Stack(
-            alignment: Alignment.center,
-            children: [
-              ConstrainedBox(
-                constraints: BoxConstraints(minHeight: stepperExtent),
-                child: Row(
-                  children: [
-                    SizedBox(width: inset),
-                    Expanded(child: sliderWidget),
-                    SizedBox(width: inset),
-                  ],
-                ),
-              ),
-              PositionedDirectional(
-                start: 0,
-                top: 0,
-                bottom: 0,
-                width: stepperExtent,
-                child: stepper(minus: true),
-              ),
-              PositionedDirectional(
-                end: 0,
-                top: 0,
-                bottom: 0,
-                width: stepperExtent,
-                child: stepper(minus: false),
-              ),
-            ],
-          );
-        },
-      ),
-      clamped,
+    // LayoutBuilderで幅に合わせて詰めると、AlertDialog等の寸法計算
+    // （intrinsic）で落ちるため、空きは固定にする。狭い所では
+    // LabeledSlider側が2行の形へ回してはみ出しを防ぐ。
+    final inset = _inset;
+    final thumb = _ThumbSpot(
+      fraction: span <= 0 ? 0 : ((clamped - min) / span).clamp(0.0, 1.0),
+      trackInset: trackInset,
+      size: thumbSize,
+      inset: inset,
     );
+
+    Widget stepper({required bool minus}) {
+      final custom = stepFrom?.call(clamped, minus: minus);
+      final atEnd = stepFrom != null
+          ? custom == null
+          : !wrap && (minus ? clamped <= min : clamped >= max);
+      return _YieldToThumb(
+        thumb: thumb,
+        child: Center(
+          child: SizedBox(
+            width: stepperExtent,
+            height: stepperExtent,
+            child: IconButton(
+              icon: Icon(
+                minus ? Icons.remove_circle_outline : Icons.add_circle_outline,
+                // ±の押せる所に合わせる（48px→22px、26px→18px）。
+                size: stepperExtent >= buttonExtent ? 22 : 18,
+              ),
+              // 押せないときの色も周りの印の色から作る。既定（本文の文字色）
+              // のままだと、メニューの面（PCの帯など）で面と同色になった。
+              disabledColor: IconTheme.of(
+                context,
+              ).color?.withValues(alpha: 0.38),
+              padding: EdgeInsets.zero,
+              constraints: BoxConstraints.tightFor(
+                width: stepperExtent,
+                height: stepperExtent,
+              ),
+              visualDensity: VisualDensity.standard,
+              tooltip:
+                  stepTooltip?.call(minus: minus) ??
+                  (minus ? '-$step' : '+$step'),
+              onPressed: (onChanged == null || atEnd)
+                  ? null
+                  : () {
+                      final v = custom != null
+                          ? custom.clamp(min, max)
+                          : _stepped(clamped, minus: minus);
+                      onChanged!(v);
+                      onChangeEnd?.call(v);
+                    },
+            ),
+          ),
+        ),
+      );
+    }
+
+    final stack = Stack(
+      alignment: Alignment.center,
+      children: [
+        ConstrainedBox(
+          constraints: BoxConstraints(minHeight: stepperExtent),
+          child: Row(
+            children: [
+              SizedBox(width: inset),
+              Expanded(child: sliderWidget),
+              SizedBox(width: inset),
+            ],
+          ),
+        ),
+        PositionedDirectional(
+          start: 0,
+          top: 0,
+          bottom: 0,
+          width: stepperExtent,
+          child: stepper(minus: true),
+        ),
+        PositionedDirectional(
+          end: 0,
+          top: 0,
+          bottom: 0,
+          width: stepperExtent,
+          child: stepper(minus: false),
+        ),
+      ],
+    );
+    return _wheel(stack, clamped);
   }
 
   /// ホイールで[step]刻みに増減させる包み。端で動けない向きは
