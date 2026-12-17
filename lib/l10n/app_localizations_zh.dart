@@ -881,19 +881,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get timelineBackToProjectListTooltip => '返回项目列表';
 
   @override
-  String get timelineBackToProjectListDialogTitle => '返回项目列表';
-
-  @override
-  String get timelineBackToProjectListDialogBody => '作品会自动保存。返回前要再手动保存吗？';
-
-  @override
   String get timelineBackToProjectListSaveButton => '保存并返回';
-
-  @override
-  String get timelineBackToProjectListQuickSaveButton => '保存到与上次相同的位置并返回';
-
-  @override
-  String get timelineBackToProjectListDiscardButton => '不手动保存直接返回';
 
   @override
   String get timelineSkipToStart => '跳到第一帧';
@@ -1219,6 +1207,12 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get premiumCheckoutStartFailedMicrosoft =>
       '无法打开 Microsoft Store 购买页面。请重新选择方案。';
+
+  @override
+  String get desktopOAuthBrowserSuccess => '已登录 NIARIM。可以关闭此标签页。';
+
+  @override
+  String get desktopOAuthBrowserFailure => 'NIARIM 登录未完成。可以关闭此标签页。';
 
   @override
   String get premiumManageSubscriptionMicrosoft => '在Microsoft账户中管理订阅';
@@ -12851,12 +12845,6 @@ class AppLocalizationsZh extends AppLocalizations {
       '此环境无法使用推送通知。通知可在应用内的通知列表中查看。';
 
   @override
-  String get unsavedChangesTitle => '有未保存的更改';
-
-  @override
-  String get unsavedChangesBody => '现在返回的话，输入的内容将不会保存并会被丢弃。要返回吗？';
-
-  @override
   String get unsavedChangesDiscard => '丢弃并返回';
 
   @override
@@ -13813,19 +13801,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get timelineBackToProjectListTooltip => '返回專案列表';
 
   @override
-  String get timelineBackToProjectListDialogTitle => '返回專案列表';
-
-  @override
-  String get timelineBackToProjectListDialogBody => '作品會自動儲存。返回前要再手動儲存嗎？';
-
-  @override
   String get timelineBackToProjectListSaveButton => '儲存並返回';
-
-  @override
-  String get timelineBackToProjectListQuickSaveButton => '儲存到與上次相同的位置並返回';
-
-  @override
-  String get timelineBackToProjectListDiscardButton => '不手動儲存直接返回';
 
   @override
   String get timelineSkipToStart => '跳到第一個影格';
@@ -14152,6 +14128,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get premiumCheckoutStartFailedMicrosoft =>
       '無法開啟 Microsoft Store 購買頁面。請重新選擇方案。';
+
+  @override
+  String get desktopOAuthBrowserSuccess => '已登入 NIARIM。可以關閉此分頁。';
+
+  @override
+  String get desktopOAuthBrowserFailure => 'NIARIM 登入未完成。可以關閉此分頁。';
 
   @override
   String get premiumManageSubscriptionMicrosoft => '在Microsoft帳戶中管理訂閱';
@@ -25784,12 +25766,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get communityNotificationSettingsUnavailable =>
       '此環境無法使用推播通知。通知可於應用程式內之通知清單中查看。';
-
-  @override
-  String get unsavedChangesTitle => '有未儲存的變更';
-
-  @override
-  String get unsavedChangesBody => '現在返回的話，輸入的內容將不會儲存並會被捨棄。要返回嗎？';
 
   @override
   String get unsavedChangesDiscard => '捨棄並返回';

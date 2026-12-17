@@ -95,7 +95,10 @@ const Map<String, _Allowed> _allowed = {
     23,
     _builtInNames,
   ),
-  'lib/services/filter_service.dart': _Allowed.count(30, _builtInNames),
+  // 組み込み30種の保存する名前（表示はfilterDisplayNameが7言語の名前を出す。
+  // バリューそろえはfilterNameValue）＋旧名3つ（バリュー揃え・バリュー・
+  // バリューフィルター：旧版で保存した複製を見分けて組み込み名へ戻す比べ）。
+  'lib/services/filter_service.dart': _Allowed.count(33, _builtInNames),
   'lib/models/custom_automation_builtin_presets.dart': _Allowed.count(
     20,
     _builtInNames,
@@ -151,6 +154,8 @@ const Map<String, _Allowed> _allowed = {
   }, '内部キー'),
   'lib/services/premium_service.dart': _Allowed.only({
     'Google Playの購入画面を開けませんでした': '購入の失敗の識別子（premium_screenがARBの文にする）',
+    'Microsoft Storeの購入画面を開けませんでした':
+        '購入の失敗の識別子（premium_screenがpremiumCheckoutStartFailedMicrosoftにする）',
     '購入にはログインとサーバー検証が必要です': '購入の失敗の識別子（同上）',
     'ストアに接続できません': '購入の失敗の識別子（同上）',
     '商品情報を取得できませんでした': '購入の失敗の識別子（同上）',

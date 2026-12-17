@@ -942,23 +942,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Volver a la lista de proyectos';
 
   @override
-  String get timelineBackToProjectListDialogTitle =>
-      'Volver a la lista de proyectos';
-
-  @override
-  String get timelineBackToProjectListDialogBody =>
-      'El proyecto se guarda automáticamente. ¿Hacer también un guardado manual antes de volver?';
-
-  @override
   String get timelineBackToProjectListSaveButton => 'Guardar y volver';
-
-  @override
-  String get timelineBackToProjectListQuickSaveButton =>
-      'Guardar en el mismo lugar que la vez anterior y volver';
-
-  @override
-  String get timelineBackToProjectListDiscardButton =>
-      'Volver sin guardar manualmente';
 
   @override
   String get timelineSkipToStart => 'Ir al primer fotograma';
@@ -1312,6 +1296,14 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get premiumCheckoutStartFailedMicrosoft =>
       'No se pudo abrir la pantalla de compra de Microsoft Store. Vuelve a seleccionar un plan.';
+
+  @override
+  String get desktopOAuthBrowserSuccess =>
+      'Has iniciado sesión en NIARIM. Puedes cerrar esta pestaña.';
+
+  @override
+  String get desktopOAuthBrowserFailure =>
+      'No se completó el inicio de sesión en NIARIM. Puedes cerrar esta pestaña.';
 
   @override
   String get premiumManageSubscriptionMicrosoft =>
@@ -14145,13 +14137,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get communityNotificationSettingsUnavailable =>
       'Las notificaciones push no están disponibles en este entorno. Puede consultar los avisos en la lista de notificaciones de la aplicación.';
-
-  @override
-  String get unsavedChangesTitle => 'Tienes cambios sin guardar';
-
-  @override
-  String get unsavedChangesBody =>
-      'Si vuelves ahora, lo que escribiste se descartará sin guardarse. ¿Quieres volver?';
 
   @override
   String get unsavedChangesDiscard => 'Descartar y volver';

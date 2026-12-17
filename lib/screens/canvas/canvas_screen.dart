@@ -6108,8 +6108,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
         ),
         // 定規・ヘルプはツールバー内へ移設したため、この右上には
         // プロジェクト一覧へ戻るホームボタンを設置する
-        // （タイムライン画面の同ボタンと同じ挙動：保存して戻る／
-        // 保存せず戻るを選べる確認ダイアログを経由する）。
+        // （タイムライン画面の同ボタンと同じ挙動：保存の確認は出さず、
+        // そのまま一覧へ戻る。作品は自動保存される）。
         _topBarIconButton(
           context,
           Icons.home_outlined,

@@ -16,6 +16,7 @@ import 'package:niarim/router.dart';
 import 'package:niarim/widgets/sort_mode_control.dart';
 import 'package:niarim/widgets/app_tutorial.dart';
 
+import 'helpers/first_launch_guide.dart';
 import 'helpers/load_app_fonts.dart';
 
 class _FakeFilePicker extends FilePicker {
@@ -123,16 +124,15 @@ void main() {
     final create = find.byIcon(Icons.brush_outlined);
     expect(create, findsOneWidget);
     await tester.tap(create);
-    await tester.pump(const Duration(milliseconds: 350));
-    await tester.pump(const Duration(milliseconds: 350));
+    // 初回案内は遷移アニメーションが終わってから出るため、出るまで
+    // 刻んで待つ（固定時間待ちだと案内がまだ無く、0件で失敗する）。
+    await waitForFirstLaunchGuide(tester);
     expectNoFlutterException(tester, '作品をつくる→ホーム');
 
     final dialog = find.byType(AppTutorial);
     expect(dialog, findsOneWidget);
-    final firstLaunch = find.byKey(const Key('tutorialSkip'));
     await capture(tester, '02_first_launch_dialog');
-    await tester.tap(firstLaunch);
-    await tester.pumpAndSettle();
+    await dismissFirstLaunchGuide(tester);
     expect(dialog, findsNothing);
     expectNoFlutterException(tester, '初回案内を閉じる');
     await capture(tester, '03_home_default');

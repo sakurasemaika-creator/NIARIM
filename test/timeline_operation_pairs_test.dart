@@ -1604,7 +1604,10 @@ void main() {
           return;
         }
         Finder splitButton() =>
-            find.byKey(const Key('timelineSplitModeButton')).evaluate().isNotEmpty
+            find
+                .byKey(const Key('timelineSplitModeButton'))
+                .evaluate()
+                .isNotEmpty
             ? find.byKey(const Key('timelineSplitModeButton'))
             : find.byKey(const ValueKey('pcCommandSplit'));
         if (splitButton().evaluate().isEmpty) {

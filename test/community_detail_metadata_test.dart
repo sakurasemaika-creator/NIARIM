@@ -259,7 +259,9 @@ void main() {
     // The YouTube player is the only child of its own box; the action column
     // and the work-info panel are its siblings, never drawn over it
     // (YouTube's embedded-player rules forbid anything in front of it).
-    final player = source.indexOf('final player = CommunityYoutubePlayer(');
+    final player = source.indexOf(
+      'final Widget player = work.youtubeAgeRestricted',
+    );
     final box = source.indexOf(
       'child: ColoredBox(color: Colors.black, child: player)',
     );

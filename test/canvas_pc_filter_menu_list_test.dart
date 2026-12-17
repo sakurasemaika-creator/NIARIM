@@ -19,6 +19,8 @@ import 'helpers/load_app_fonts.dart';
 /// PCの作業画面で設定/編集メニューの「フィルター」を押したら、まずフィルターの
 /// 一覧を窓に出す（DISC149：一覧を出さずに前に選んだフィルターの調整へ入り、
 /// スマホと同じ調整モードになってドック・ツールバーが消えた）。
+/// 窓の形はスマホ式ポップアップ（2026-12-16決定：PCでもサイドドックでは
+/// なくポップアップで開く）なので、一覧の下にはスマホと同じ下部バーが付く。
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const pathChannel = MethodChannel('plugins.flutter.io/path_provider');
@@ -107,8 +109,8 @@ void main() {
       );
       expect(
         find.byKey(const ValueKey('filter-bottom-bar')),
-        findsNothing,
-        reason: '$round: not the phone adjusting mode',
+        findsOneWidget,
+        reason: '$round: phone-style popup with its bottom bar',
       );
       // Choose a filter (enters adjusting), then close the panel from the
       // menu without applying.

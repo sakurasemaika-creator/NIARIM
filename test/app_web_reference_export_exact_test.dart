@@ -25,6 +25,7 @@ import 'package:niarim/screens/export/widgets/export_complete_dialog.dart';
 import 'package:niarim/screens/timeline/timeline_screen.dart';
 import 'package:niarim/screens/home/widgets/exported_work_card.dart';
 
+import 'helpers/first_launch_guide.dart';
 import 'helpers/first_use_tooltips.dart';
 import 'helpers/load_app_fonts.dart';
 
@@ -103,21 +104,6 @@ void main() {
     File('${dir.path}/$name').writeAsBytesSync(bytes!);
   }
 
-  /// 初回起動のログインボーナスのお誘い（チュートリアルのあとに出る
-  /// AlertDialog）が残っていたら「ログインしない」で閉じる。閉じないと
-  /// その幕が画面全体を覆い、キャンバス上部バーのタイムラインへ移る
-  /// ボタンへのタップが幕に吸われてタイムラインが開かない。
-  /// 出ていなければ何もしない。
-  Future<void> dismissFirstLaunchLoginBonusInvite(WidgetTester tester) async {
-    final dialog = find.byKey(
-      const Key('loginBonusSignInInviteDialog'),
-      skipOffstage: false,
-    );
-    if (dialog.evaluate().isEmpty) return;
-    await tester.tap(find.byKey(const Key('loginBonusSignInInviteSkip')));
-    await tester.pump(const Duration(milliseconds: 300));
-  }
-
   testWidgets('exact export via real timeline toolbar tap', (tester) async {
     tester.view.physicalSize = const Size(960, 1707);
     tester.view.devicePixelRatio = 3;
@@ -145,13 +131,12 @@ void main() {
     );
 
     await tester.tap(find.byIcon(Icons.brush_outlined));
-    await tester.pump(const Duration(milliseconds: 650));
-    final firstLaunch = find.byKey(const Key('tutorialSkip'));
-    if (firstLaunch.evaluate().isNotEmpty) {
-      await tester.tap(firstLaunch);
-      await tester.pump(const Duration(milliseconds: 500));
-    }
-    await dismissFirstLaunchLoginBonusInvite(tester);
+    // 初回案内は遷移アニメーションが終わってから出る。固定時間で
+    // 「出ていれば閉じる」と見逃し、あとから開いたモーダルが新規作成の
+    // 「作成」タップを覆ってプロジェクトが作られない。出るまで待って
+    // 閉じ、続くログインのお誘いも閉じる（閉じないと幕が画面全体を
+    // 覆い、キャンバス上部バーのタップも吸われる）。
+    await dismissFirstLaunchGuide(tester);
 
     GoRouter.of(
       tester.element(find.byType(Scaffold).first),
@@ -164,12 +149,24 @@ void main() {
       const Offset(0, -320),
       maxIteration: 12,
     );
-    await tester.tap(create.first, warnIfMissed: false);
-    await tester.pump(const Duration(milliseconds: 900));
+    // 覆われていたらタップが外れたことを隠さず、その場で失敗させる。
+    expect(create.first.hitTestable(), findsOneWidget);
+    await tester.tap(create.first);
 
     final projectService = tester
         .element(find.byType(Scaffold).first)
         .read<ProjectService>();
+    // 作成はプロジェクトファイルへの書き込みを待つ本物の非同期処理で、
+    // 固定時間のpump（偽の時計）では終わらない。作られるまで実時間と
+    // 偽の時計を交互に進める。
+    for (var i = 0; i < 100 && projectService.projects.isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(projectService.projects, isNotEmpty, reason: '「作成」でプロジェクトが作られる');
+    await tester.pump(const Duration(milliseconds: 500));
     final project = projectService.projects.first;
     GoRouter.of(
       tester.element(find.byType(Scaffold).first),

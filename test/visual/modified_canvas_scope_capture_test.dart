@@ -181,14 +181,24 @@ void main() {
       await navigate('/home');
       await navigate('/canvas/${demo.id}');
       expect(find.byType(ColorPickerPanel), findsOneWidget);
+      // The PC dock shows the wheel and the numeric sliders as two tabs
+      // (2026-12-16): the wheel tab carries the eyedropper / transparent
+      // controls in its corners, and the HSV/RGB pill lives on the slider
+      // tab. Capture both tabs, then leave the panel on the wheel tab.
+      assertColorWheelControlsClear();
+      await shot('01_pc_large_color_wheel_edge_controls');
+      await tester.tap(find.byKey(const ValueKey('color-picker-tab-toggle')));
+      await settle();
       expect(
         find.byKey(const ValueKey('color-slider-mode-hsv')),
         findsOneWidget,
       );
-      assertColorWheelControlsClear();
-      await shot('01_pc_large_color_wheel_hsv_edge_controls');
+      await shot('01b_pc_color_sliders_hsv');
       await tester.tap(find.byKey(const ValueKey('color-slider-mode-rgb')));
-      await shot('02_pc_large_color_wheel_rgb_edge_controls');
+      await shot('02_pc_color_sliders_rgb');
+      await tester.tap(find.byKey(const ValueKey('color-slider-mode-hsv')));
+      await tester.tap(find.byKey(const ValueKey('color-picker-tab-toggle')));
+      await settle();
 
       // Capture every tab of the shared two-row subtool chooser.
       await settings.setDefaultDockedPanels({CanvasDockPanel.penSubTool});

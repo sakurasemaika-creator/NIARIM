@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/canvas_paper.dart';
+import 'helpers/first_launch_guide.dart';
 import 'helpers/first_use_tooltips.dart';
 import 'helpers/project_storage.dart';
 import 'helpers/pump_real_async.dart';
@@ -191,30 +192,14 @@ void main() {
     final createButtonFinder = find.byIcon(Icons.brush_outlined);
     expect(createButtonFinder, findsOneWidget);
     await tester.tap(createButtonFinder);
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.pump(const Duration(milliseconds: 300));
+    // 初回案内は遷移アニメーションが終わってから出る。固定時間で
+    // 「出ていれば閉じる」と見逃し、あとから開いたモーダルが以降の
+    // 操作（ドロワー・追加ボタン・戻る操作）を覆ってしまう。出るまで
+    // 待って閉じ、続くログインのお誘いも閉じてから先へ進む。
+    await dismissFirstLaunchGuide(tester);
     expect(tester.takeException(), isNull, reason: 'ホーム画面への遷移で例外');
     expect(find.byType(Scaffold), findsWidgets);
     expectAdSlotFollowsPremium(tester, 'ホーム画面の最上部の横長広告モック');
-
-    final firstLaunchDialogButton = find.byKey(const Key('tutorialSkip'));
-    if (firstLaunchDialogButton.evaluate().isNotEmpty) {
-      await tester.tap(firstLaunchDialogButton);
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(tester.takeException(), isNull, reason: '初回起動ダイアログを閉じる際に例外');
-    }
-    // 使い方のあとに1度だけ出るログインボーナスのログインのお誘いは、
-    // 「ログインしない」で閉じておく（開いたままだと、このあとの戻る操作が
-    // お誘いを閉じるだけになってしまう）。
-    await tester.pump(const Duration(milliseconds: 300));
-    if (find
-        .byKey(const Key('loginBonusSignInInviteDialog'))
-        .evaluate()
-        .isNotEmpty) {
-      await tester.tap(find.byKey(const Key('loginBonusSignInInviteSkip')));
-      await tester.pump(const Duration(milliseconds: 300));
-    }
   }
 
   Future<void> finishInitialSave(WidgetTester tester) async {

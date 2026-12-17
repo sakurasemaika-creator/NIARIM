@@ -441,10 +441,15 @@ void main() {
 
     // Shared picker: verify the exact controls rendered in PC/DeX and used
     // by the canvas and other dialogs, not an illustration of the design.
+    // The PC dock splits the wheel and the numeric sliders into two tabs
+    // (2026-12-16); the HSV/RGB pill and the colour code are on the
+    // slider tab, so switch to it first.
     expect(
       find.byKey(const ValueKey('pc-color-picker-current-chip')),
       findsOneWidget,
     );
+    await tester.tap(find.byKey(const ValueKey('color-picker-tab-toggle')));
+    await settle();
     final colorPanel = find.byType(ColorPickerPanel);
     expect(
       find.descendant(of: colorPanel, matching: find.text('HSV')),
@@ -493,6 +498,12 @@ void main() {
     await tester.tap(hsvPill);
     await settle();
     expect(hueSlider, findsOneWidget);
+    // Leave the dock on the wheel tab for the later dock captures.
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('color-picker-tab-toggle')),
+    );
+    await tester.tap(find.byKey(const ValueKey('color-picker-tab-toggle')));
+    await settle();
 
     final resize = find.byKey(const ValueKey('dockResize-canvasPreview'));
     if (resize.evaluate().isNotEmpty) {

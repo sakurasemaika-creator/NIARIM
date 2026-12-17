@@ -97,8 +97,16 @@ void main() {
         find.byKey(const Key('splashCreateActionButton')),
       );
       final title = tester.getRect(svgAsset('assets/logo/title_logo.svg'));
-      final gapBefore = title.left - community.right;
-      final gapAfter = create.left - title.right;
+      // 横画面は左が「作品をつくる」、右が「作品広場」（2026-12-16決定。
+      // 縦画面の上から下と同じ順）。間隔はロゴの左右で測る。
+      expect(create.right, lessThan(title.left), reason: 'create is left');
+      expect(
+        community.left,
+        greaterThan(title.right),
+        reason: 'community is right',
+      );
+      final gapBefore = title.left - create.right;
+      final gapAfter = community.left - title.right;
       debugPrint(
         '$size communityTile=$communityTile createTile=$createTile '
         'gapBefore=$gapBefore gapAfter=$gapAfter',

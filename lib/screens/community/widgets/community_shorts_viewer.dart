@@ -734,8 +734,7 @@ class _ShortsPageState extends State<_ShortsPage> {
               onPressed: () => _openOnYoutube(context, work.id),
               icon: const Icon(Icons.smart_display_outlined),
               label: Text(
-                AppLocalizations.of(context)!
-                    .communityWorkDetailViewOnYoutube,
+                AppLocalizations.of(context)!.communityWorkDetailViewOnYoutube,
               ),
             ),
           )

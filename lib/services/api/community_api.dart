@@ -292,7 +292,8 @@ class CommunityApi {
       '/me/premium/play/availability',
       authenticated: true,
     );
-    final ready = result['enabled'] == true &&
+    final ready =
+        result['enabled'] == true &&
         result['products'] is List &&
         (result['products'] as List).contains('niarim_premium_monthly') &&
         (result['products'] as List).contains('niarim_premium_yearly');

@@ -292,7 +292,10 @@ void main() {
     await settleIo(tester, 4);
     expect(undo.canUndo, isTrue, reason: 'a stroke was drawn');
 
-    // ドックの色のパネルの色のコード欄で打つ。
+    // ドックの色のパネルの色のコード欄で打つ。色コード欄はPCドックの
+    // スライダータブ側だけにある（2026-12-16）ので、先に切り替える。
+    await tester.tap(find.byKey(const ValueKey('color-picker-tab-toggle')));
+    await settleIo(tester, 2);
     final field = find
         .descendant(
           of: find.byType(ColorPickerPanel),

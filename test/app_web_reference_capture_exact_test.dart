@@ -19,6 +19,8 @@ import 'package:niarim/screens/timeline/timeline_screen.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:niarim/services/save_tree_service.dart';
 
+import 'helpers/first_launch_guide.dart';
+
 class _FakeFilePicker extends FilePicker {
   @override
   Future<FilePickerResult?> pickFiles({
@@ -136,12 +138,11 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.byIcon(Icons.brush_outlined));
-    await tester.pump(const Duration(milliseconds: 650));
-    final start = find.byKey(const Key('tutorialSkip'));
-    if (start.evaluate().isNotEmpty) {
-      await tester.tap(start);
-      await tester.pump(const Duration(milliseconds: 500));
-    }
+    // 初回案内は遷移アニメーションが終わってから出る。固定時間で
+    // 「出ていれば閉じる」と見逃し、あとから開いたモーダルが新規作成の
+    // 「作成」タップを覆ってプロジェクトが作られない。出るまで待って
+    // 閉じ、続くログインのお誘いも閉じる。
+    await dismissFirstLaunchGuide(tester);
     clean(tester, 'boot');
   }
 
@@ -160,12 +161,24 @@ void main() {
       const Offset(0, -320),
       maxIteration: 12,
     );
-    await tester.tap(create.first, warnIfMissed: false);
-    await tester.pump(const Duration(milliseconds: 900));
-    clean(tester, 'create canvas');
+    // 覆われていたらタップが外れたことを隠さず、その場で失敗させる。
+    expect(create.first.hitTestable(), findsOneWidget);
+    await tester.tap(create.first);
     final ps = tester
         .element(find.byType(Scaffold).first)
         .read<ProjectService>();
+    // 作成はプロジェクトファイルへの書き込みを待つ本物の非同期処理で、
+    // 固定時間のpump（偽の時計）では終わらない。作られるまで実時間と
+    // 偽の時計を交互に進める。
+    for (var i = 0; i < 100 && ps.projects.isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(ps.projects, isNotEmpty, reason: '「作成」でプロジェクトが作られる');
+    await tester.pump(const Duration(milliseconds: 500));
+    clean(tester, 'create canvas');
     final p = ps.projects.first;
     return (projectId: p.id, sceneId: ps.scenesOf(p.id).first.id);
   }

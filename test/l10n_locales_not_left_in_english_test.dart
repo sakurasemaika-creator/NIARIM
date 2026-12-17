@@ -116,6 +116,7 @@ const _sameInLocale = <String, Set<String>>{
     'exportScreenTitle',
     'filterAuroraHologramSaturation',
     'filterColorAdjustSaturationLabel',
+    'filterColorAdjustValueLabel', // Luminance は仏語でも同じ綴り。
     'filterLevelsGamma',
     'filterToneCurveLinear',
     'frameStripTimelineModeLabel',

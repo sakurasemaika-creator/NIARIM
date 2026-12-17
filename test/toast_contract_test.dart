@@ -1601,6 +1601,11 @@ void main() {
           '作品広場の経過時間を2分ごとに進める・名前のダイアログが閉じ切ってから'
               '入力欄を片付ける',
         ),
+        'lib/screens/community/widgets/community_youtube_player_windows.dart': (
+          1,
+          'WebView2ランタイムを入れた後、実際に見えるようになるまで待つ'
+              '（知らせ用途ではない）',
+        ),
         'lib/screens/home/widgets/exported_work_thumbnail_dialog.dart': (
           1,
           '書き出した動画の再生位置をコマ番号へ写す',

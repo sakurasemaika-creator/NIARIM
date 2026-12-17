@@ -797,9 +797,9 @@ class StampService extends ChangeNotifier {
     final archive = ArchiveSecurity.decodeZip(bytes);
     final dataFile = archive.findFile(_bundleDataFile);
     if (dataFile == null) throw const FormatException('data.json not found');
-    final json = jsonDecode(
-      utf8.decode(dataFile.content as List<int>),
-    ) as Map<String, dynamic>;
+    final json =
+        jsonDecode(utf8.decode(dataFile.content as List<int>))
+            as Map<String, dynamic>;
     final imported = Stamp.fromJson(json);
     if (_usesRetiredBuiltIn(imported)) {
       throw const FormatException('This bundled stamp has been retired.');

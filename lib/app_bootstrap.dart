@@ -308,7 +308,12 @@ Future<List<SingleChildWidget>> _buildAppProviders(
   await homeWidgetService.init();
 
   await enter('google_auth');
-  final googleAuthService = own(debugGoogleAuth?.call() ?? GoogleAuthService());
+  final googleAuthService = own(
+    debugGoogleAuth?.call() ??
+        GoogleAuthService(
+          desktopOAuthLanguageCode: () => settingsService.language,
+        ),
+  );
   await googleAuthService.init();
   // Drop coin Premium on account change across the entire application.
   premiumService.bindGoogleAuth(googleAuthService);

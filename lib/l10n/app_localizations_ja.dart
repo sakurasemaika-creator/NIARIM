@@ -892,20 +892,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get timelineBackToProjectListTooltip => 'プロジェクト一覧に戻る';
 
   @override
-  String get timelineBackToProjectListDialogTitle => 'プロジェクト一覧に戻る';
-
-  @override
-  String get timelineBackToProjectListDialogBody =>
-      '作品は自動で保存されます。手動保存にも残してから戻りますか？';
-
-  @override
   String get timelineBackToProjectListSaveButton => '保存して戻る';
-
-  @override
-  String get timelineBackToProjectListQuickSaveButton => '前回と同じ場所に保存して戻る';
-
-  @override
-  String get timelineBackToProjectListDiscardButton => '手動保存せずに戻る';
 
   @override
   String get timelineSkipToStart => '先頭フレームへ';
@@ -1242,6 +1229,13 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get premiumCheckoutStartFailedMicrosoft =>
       'Microsoft Storeの購入画面を開けませんでした。もう一度プランを選んでください。';
+
+  @override
+  String get desktopOAuthBrowserSuccess => 'NIARIMへのログインが完了しました。このタブは閉じて大丈夫です。';
+
+  @override
+  String get desktopOAuthBrowserFailure =>
+      'NIARIMへのログインは完了しませんでした。このタブは閉じて大丈夫です。';
 
   @override
   String get premiumManageSubscriptionMicrosoft => 'Microsoftアカウントで定期購入を管理';
@@ -13014,12 +13008,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get communityNotificationSettingsUnavailable =>
       'この環境ではプッシュ通知を利用できません。お知らせはアプリ内の通知一覧で確認できます。';
-
-  @override
-  String get unsavedChangesTitle => '保存していない変更があります';
-
-  @override
-  String get unsavedChangesBody => 'このまま戻ると、入力した内容は保存されずに消えます。戻りますか？';
 
   @override
   String get unsavedChangesDiscard => '破棄して戻る';

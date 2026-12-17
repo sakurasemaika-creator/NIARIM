@@ -986,9 +986,13 @@ class SharedAssetCardService {
         sample.dispose();
       }
     } else if (images.isEmpty) {
-      final settings = jsonDecode(
-        utf8.decode(archive.findFile('data.json')!.content as List<int>),
-      ) as Map<String, dynamic>;
+      final settings =
+          jsonDecode(
+                utf8.decode(
+                  archive.findFile('data.json')!.content as List<int>,
+                ),
+              )
+              as Map<String, dynamic>;
       var rendered = false;
       if (kind == 'filter') {
         try {

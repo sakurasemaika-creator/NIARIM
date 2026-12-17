@@ -37,8 +37,9 @@ import 'helpers/load_app_fonts.dart';
 
 /// キャンバス（A010）を開く・閉じるとき：存在しないIDでは空のキャンバスを
 /// 出さず一覧へ戻せること、不足素材の通知が時間で消え次の画面へ付いて
-/// こないこと、「保存して戻る」で保存せずに戻ったらキャンバス（タイムライン
-/// も同じ）に残ること。
+/// こないこと、変えたまま家のボタンを押しても保存の確認を出さずに一覧へ
+/// 戻ること（2026-12-16決定：未保存の手入力でも戻る確認は出さない。
+/// 作品は自動保存され、手動保存の節は保存ボタンから残す）。
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const pathChannel = MethodChannel('plugins.flutter.io/path_provider');
@@ -74,8 +75,8 @@ void main() {
 
   String location() => appRouter.routerDelegate.currentConfiguration.uri.path;
 
-  // 作品を変える（取り消しの履歴に1手積む）。開いて何も変えずに戻るときは、
-  // 「保存して戻る」を聞かずに一覧へ戻る。
+  // 作品を変える（取り消しの履歴に1手積む）。変えたまま戻るときも、
+  // 保存の確認を出さずに一覧へ戻る。
   Future<void> change(WidgetTester tester, ProjectService service, String id) =>
       tester
           .runAsync(() => service.setProjectTags(id, ['changed']))
@@ -742,58 +743,47 @@ void main() {
     });
   }
 
-  testWidgets('save-and-return stays on the canvas when nothing was saved', (
+  // 変えたまま家のボタンを押しても、保存の確認ダイアログも保存の画面も
+  // 出さずにそのまま一覧へ戻る。変更は残り、手動保存の節は作られない
+  // （節を残したいときは保存ボタンから保存する）。
+  for (final (path, type) in const [
+    ('canvas', CanvasScreen),
+    ('timeline', TimelineScreen),
+  ]) {
+    testWidgets(
+      'going back from the changed $path asks nothing and keeps the change',
+      (tester) async {
+        final s = await open(tester);
+        final saves = tester
+            .element(find.byType(HomeScreen))
+            .read<SaveTreeService>();
+        appRouter.push('/$path/${s.id}');
+        await settleIo(tester, 10);
+        expect(find.byType(type), findsOneWidget);
+        await change(tester, s.service, s.id);
+
+        await tester.tap(find.byTooltip('プロジェクト一覧に戻る'));
+        await settleIo(tester, 6);
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.text('保存して戻る'), findsNothing);
+        expect(find.byType(SaveManagementScreen), findsNothing);
+        expect(location(), '/home');
+        expect(find.byType(type), findsNothing);
+        expect(find.byType(HomeScreen), findsOneWidget);
+        expect(s.service.projects.singleWhere((p) => p.id == s.id).tags, [
+          'changed',
+        ], reason: '戻っても変更は残る（自動保存）');
+        expect(saves.latestSaveOf(s.id), isNull, reason: '戻るだけでは手動保存の節は作られない');
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  // 保存ボタンから開いた保存の画面のダイアログは「保存」だけ（「保存して
+  // 戻る」は無い）。保存しても保存の画面に残り、戻るとキャンバスへ帰る。
+  testWidgets('the save dialog only saves and stays on the save screen', (
     tester,
   ) async {
-    final s = await open(tester);
-    appRouter.push('/canvas/${s.id}');
-    await settleIo(tester, 10);
-    expect(find.byType(CanvasScreen), findsOneWidget);
-    await change(tester, s.service, s.id);
-
-    Future<void> chooseSaveAndReturn() async {
-      await tester.tap(find.byTooltip('プロジェクト一覧に戻る'));
-      await settleIo(tester, 3);
-      await tester.tap(find.widgetWithText(FilledButton, '保存して戻る'));
-      await settleIo(tester, 6);
-      expect(find.byType(SaveManagementScreen), findsOneWidget);
-    }
-
-    // 保存の画面から何も保存せずに戻る：取り消しとしてキャンバスに残る。
-    await chooseSaveAndReturn();
-    GoRouter.of(tester.element(find.byType(Scaffold).last)).pop();
-    await settleIo(tester, 6);
-    expect(find.byType(SaveManagementScreen), findsNothing);
-    expect(find.byType(CanvasScreen), findsOneWidget);
-
-    // 保存してから戻ると一覧へ移る。
-    await chooseSaveAndReturn();
-    final saves = tester
-        .element(find.byType(Scaffold).last)
-        .read<SaveTreeService>();
-    await tester.runAsync(
-      () => saves.saveToSlot(
-        projectId: s.id,
-        slotIndex: 0,
-        project: s.service.projects.singleWhere((p) => p.id == s.id),
-        scenes: s.service.scenesOf(s.id),
-        tileManager: s.service.tileManagerOf(s.id),
-      ),
-    );
-    GoRouter.of(tester.element(find.byType(Scaffold).last)).pop();
-    await settleIo(tester, 6);
-    expect(location(), '/home');
-    expect(find.byType(CanvasScreen), findsNothing);
-    expect(find.byType(HomeScreen), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  // 「保存して戻る」で開いた保存の画面のダイアログには「保存」と「保存して
-  // 戻る」の2つがあり、「保存して戻る」は保存したら保存の画面を閉じて一覧へ
-  // 戻る（所有者の判断、2026-11-30）。キャンバスの保存ボタンから開いた保存の
-  // 画面は「保存」だけ。
-  testWidgets('the save dialog opened from save-and-return saves and goes '
-      'back to the list', (tester) async {
     final s = await open(tester);
     appRouter.push('/canvas/${s.id}');
     await settleIo(tester, 10);
@@ -802,160 +792,86 @@ void main() {
       tester.element(find.byType(CanvasScreen)),
     )!;
 
-    // キャンバスの保存ボタンから開いた保存の画面：「保存」だけ。
     appRouter.push('/save-tree/${s.id}');
-    await settleIo(tester, 6);
-    await tester.tap(find.byTooltip(l10n.saveTreeSlotWriteTooltip).first);
-    await settleIo(tester, 3);
-    expect(find.byKey(const Key('saveDialogSaveAndReturn')), findsNothing);
-    await tester.tap(find.text(l10n.commonCancel).last);
-    await settleIo(tester, 3);
-    GoRouter.of(tester.element(find.byType(Scaffold).last)).pop();
-    await settleIo(tester, 6);
-
-    // 「保存して戻る」から開いた保存の画面：2つのボタン。
-    await tester.tap(find.byTooltip('プロジェクト一覧に戻る'));
-    await settleIo(tester, 3);
-    await tester.tap(find.widgetWithText(FilledButton, '保存して戻る'));
     await settleIo(tester, 6);
     expect(find.byType(SaveManagementScreen), findsOneWidget);
     await tester.tap(find.byTooltip(l10n.saveTreeSlotWriteTooltip).first);
     await settleIo(tester, 3);
     final dialog = find.byType(AlertDialog);
-    expect(
-      find.descendant(of: dialog, matching: find.text(l10n.commonSave)),
-      findsOneWidget,
+    expect(dialog, findsOneWidget);
+    expect(find.byKey(const Key('saveDialogSaveAndReturn')), findsNothing);
+    final save = find.descendant(
+      of: dialog,
+      matching: find.text(l10n.commonSave),
     );
-    final saveAndReturn = find.byKey(const Key('saveDialogSaveAndReturn'));
-    expect(saveAndReturn, findsOneWidget);
-    await tester.tap(saveAndReturn);
-    for (
-      var i = 0;
-      i < 40 &&
-          (location() != '/home' ||
-              find.byType(SaveManagementScreen).evaluate().isNotEmpty);
-      i++
-    ) {
+    expect(save, findsOneWidget);
+    await tester.tap(save);
+    final saves = tester
+        .element(find.byType(SaveManagementScreen))
+        .read<SaveTreeService>();
+    for (var i = 0; i < 40 && saves.latestSaveOf(s.id) == null; i++) {
       await settleIo(tester, 2);
     }
-    expect(location(), '/home');
-    expect(find.byType(SaveManagementScreen), findsNothing);
-    expect(find.byType(CanvasScreen), findsNothing);
-    final saves = tester
-        .element(find.byType(HomeScreen))
-        .read<SaveTreeService>();
     expect(saves.latestSaveOf(s.id), isNotNull);
-    expect(tester.takeException(), isNull);
-  });
+    // 保存しても一覧へは移らず、保存の画面に残る。
+    expect(find.byType(SaveManagementScreen), findsOneWidget);
+    expect(location(), isNot('/home'));
 
-  // タイムラインの「保存して戻る」も同じ：保存の画面から何も保存せずに
-  // 戻ったら一覧へ移らず、タイムラインに残る（描きかけを保存したつもりで
-  // 一覧へ移ってしまわない）。
-  testWidgets('save-and-return stays on the timeline when nothing was saved', (
-    tester,
-  ) async {
-    final s = await open(tester);
-    appRouter.push('/timeline/${s.id}');
-    await settleIo(tester, 10);
-    expect(find.byType(TimelineScreen), findsOneWidget);
-    await change(tester, s.service, s.id);
-
-    Future<void> chooseSaveAndReturn() async {
-      await tester.tap(find.byTooltip('プロジェクト一覧に戻る'));
-      await settleIo(tester, 3);
-      await tester.tap(find.widgetWithText(FilledButton, '保存して戻る'));
-      await settleIo(tester, 6);
-      expect(find.byType(SaveManagementScreen), findsOneWidget);
-    }
-
-    await chooseSaveAndReturn();
     GoRouter.of(tester.element(find.byType(Scaffold).last)).pop();
     await settleIo(tester, 6);
     expect(find.byType(SaveManagementScreen), findsNothing);
-    expect(find.byType(TimelineScreen), findsOneWidget);
-    // タイムラインが一番上の画面のまま（一覧へ移っていない）。
-    expect(
-      ModalRoute.of(tester.element(find.byType(TimelineScreen)))!.isCurrent,
-      isTrue,
-    );
-
-    // 保存してから戻ると一覧へ移る。
-    await chooseSaveAndReturn();
-    final saves = tester
-        .element(find.byType(Scaffold).last)
-        .read<SaveTreeService>();
-    await tester.runAsync(
-      () => saves.saveToSlot(
-        projectId: s.id,
-        slotIndex: 0,
-        project: s.service.projects.singleWhere((p) => p.id == s.id),
-        scenes: s.service.scenesOf(s.id),
-        tileManager: s.service.tileManagerOf(s.id),
-      ),
-    );
-    GoRouter.of(tester.element(find.byType(Scaffold).last)).pop();
-    await settleIo(tester, 6);
-    expect(location(), '/home');
-    expect(find.byType(TimelineScreen), findsNothing);
-    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(CanvasScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  // 保存の画面で一番新しい保存を消しただけで戻るのも「保存した」ではない
-  // （一番新しい保存の時刻は変わるが、前より新しくはならない）。キャンバスも
-  // タイムラインも残る。
+  // 保存の画面で一番新しい保存を消しても、家のボタンは確認なしで一覧へ
+  // 戻る。消した節が戻る操作で作り直されることもない。
   for (final (path, type) in const [
     ('canvas', CanvasScreen),
     ('timeline', TimelineScreen),
   ]) {
-    testWidgets('deleting the newest save and going back stays on the $path', (
-      tester,
-    ) async {
-      final s = await open(tester);
-      final saves = tester
-          .element(find.byType(HomeScreen))
-          .read<SaveTreeService>();
-      Future<String> saveSlot(int slot) async {
-        final node = await tester.runAsync(
-          () => saves.saveToSlot(
-            projectId: s.id,
-            slotIndex: slot,
-            project: s.service.projects.singleWhere((p) => p.id == s.id),
-            scenes: s.service.scenesOf(s.id),
-            tileManager: s.service.tileManagerOf(s.id),
-          ),
+    testWidgets(
+      'deleting the newest save does not change going back from the $path',
+      (tester) async {
+        final s = await open(tester);
+        final saves = tester
+            .element(find.byType(HomeScreen))
+            .read<SaveTreeService>();
+        Future<String> saveSlot(int slot) async {
+          final node = await tester.runAsync(
+            () => saves.saveToSlot(
+              projectId: s.id,
+              slotIndex: slot,
+              project: s.service.projects.singleWhere((p) => p.id == s.id),
+              scenes: s.service.scenesOf(s.id),
+              tileManager: s.service.tileManagerOf(s.id),
+            ),
+          );
+          return node!.id;
+        }
+
+        await saveSlot(0);
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 5)),
         );
-        return node!.id;
-      }
+        final newest = await saveSlot(1);
+        appRouter.push('/$path/${s.id}');
+        await settleIo(tester, 10);
+        expect(find.byType(type), findsOneWidget);
+        await change(tester, s.service, s.id);
 
-      await saveSlot(0);
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 5)),
-      );
-      final newest = await saveSlot(1);
-      appRouter.push('/$path/${s.id}');
-      await settleIo(tester, 10);
-      expect(find.byType(type), findsOneWidget);
-      await change(tester, s.service, s.id);
-
-      await tester.tap(find.byTooltip('プロジェクト一覧に戻る'));
-      await settleIo(tester, 3);
-      await tester.tap(find.widgetWithText(FilledButton, '保存して戻る'));
-      await settleIo(tester, 6);
-      expect(find.byType(SaveManagementScreen), findsOneWidget);
-      final before = saves.latestSaveOf(s.id);
-      await tester.runAsync(() => saves.deleteNode(s.id, newest));
-      // 一番新しい保存の時刻は前の保存の時刻へ戻った。
-      expect(saves.latestSaveOf(s.id)!.isBefore(before!), isTrue);
-      GoRouter.of(tester.element(find.byType(Scaffold).last)).pop();
-      await settleIo(tester, 6);
-      expect(find.byType(SaveManagementScreen), findsNothing);
-      expect(find.byType(type), findsOneWidget);
-      expect(
-        ModalRoute.of(tester.element(find.byType(type)))!.isCurrent,
-        isTrue,
-      );
-      expect(tester.takeException(), isNull);
-    });
+        await tester.runAsync(() => saves.deleteNode(s.id, newest));
+        final before = saves.latestSaveOf(s.id);
+        await tester.tap(find.byTooltip('プロジェクト一覧に戻る'));
+        await settleIo(tester, 6);
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.text('保存して戻る'), findsNothing);
+        expect(location(), '/home');
+        expect(find.byType(type), findsNothing);
+        expect(find.byType(HomeScreen), findsOneWidget);
+        expect(saves.latestSaveOf(s.id), before, reason: '戻る操作で手動保存の節は増えない');
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 }

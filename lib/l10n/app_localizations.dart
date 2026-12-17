@@ -1677,35 +1677,11 @@ abstract class AppLocalizations {
   /// **'プロジェクト一覧に戻る'**
   String get timelineBackToProjectListTooltip;
 
-  /// No description provided for @timelineBackToProjectListDialogTitle.
-  ///
-  /// In ja, this message translates to:
-  /// **'プロジェクト一覧に戻る'**
-  String get timelineBackToProjectListDialogTitle;
-
-  /// No description provided for @timelineBackToProjectListDialogBody.
-  ///
-  /// In ja, this message translates to:
-  /// **'作品は自動で保存されます。手動保存にも残してから戻りますか？'**
-  String get timelineBackToProjectListDialogBody;
-
   /// No description provided for @timelineBackToProjectListSaveButton.
   ///
   /// In ja, this message translates to:
   /// **'保存して戻る'**
   String get timelineBackToProjectListSaveButton;
-
-  /// No description provided for @timelineBackToProjectListQuickSaveButton.
-  ///
-  /// In ja, this message translates to:
-  /// **'前回と同じ場所に保存して戻る'**
-  String get timelineBackToProjectListQuickSaveButton;
-
-  /// No description provided for @timelineBackToProjectListDiscardButton.
-  ///
-  /// In ja, this message translates to:
-  /// **'手動保存せずに戻る'**
-  String get timelineBackToProjectListDiscardButton;
 
   /// No description provided for @timelineSkipToStart.
   ///
@@ -2318,6 +2294,18 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'Microsoft Storeの購入画面を開けませんでした。もう一度プランを選んでください。'**
   String get premiumCheckoutStartFailedMicrosoft;
+
+  /// No description provided for @desktopOAuthBrowserSuccess.
+  ///
+  /// In ja, this message translates to:
+  /// **'NIARIMへのログインが完了しました。このタブは閉じて大丈夫です。'**
+  String get desktopOAuthBrowserSuccess;
+
+  /// No description provided for @desktopOAuthBrowserFailure.
+  ///
+  /// In ja, this message translates to:
+  /// **'NIARIMへのログインは完了しませんでした。このタブは閉じて大丈夫です。'**
+  String get desktopOAuthBrowserFailure;
 
   /// No description provided for @premiumManageSubscriptionMicrosoft.
   ///
@@ -22647,18 +22635,6 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'この環境ではプッシュ通知を利用できません。お知らせはアプリ内の通知一覧で確認できます。'**
   String get communityNotificationSettingsUnavailable;
-
-  /// No description provided for @unsavedChangesTitle.
-  ///
-  /// In ja, this message translates to:
-  /// **'保存していない変更があります'**
-  String get unsavedChangesTitle;
-
-  /// No description provided for @unsavedChangesBody.
-  ///
-  /// In ja, this message translates to:
-  /// **'このまま戻ると、入力した内容は保存されずに消えます。戻りますか？'**
-  String get unsavedChangesBody;
 
   /// No description provided for @unsavedChangesDiscard.
   ///

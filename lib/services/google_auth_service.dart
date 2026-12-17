@@ -330,6 +330,9 @@ class GoogleAuthService extends ChangeNotifier {
     bool? useDesktopOAuth,
     DesktopOAuthConfig desktopOAuthConfig = DesktopOAuthConfig.fromEnvironment,
     DesktopOAuthFlow? desktopOAuthFlow,
+    // アプリの表示言語（SettingsService.language）。Windowsのブラウザ認可の
+    // あとにブラウザへ出す文をその言語で出すために、フローへ渡す。
+    String Function()? desktopOAuthLanguageCode,
     DesktopCredentialStore? desktopCredentialStore,
   }) : _signIn = signIn ?? GoogleSignIn.instance,
        _sessionStore = sessionStore ?? _SecureAuthSessionStore(),
@@ -338,7 +341,11 @@ class GoogleAuthService extends ChangeNotifier {
        _useDesktopOAuth = useDesktopOAuth ?? isWindowsDesktop,
        _desktopOAuthConfig = desktopOAuthConfig,
        _desktopOAuthFlow =
-           desktopOAuthFlow ?? createDesktopOAuthFlow(desktopOAuthConfig),
+           desktopOAuthFlow ??
+           createDesktopOAuthFlow(
+             desktopOAuthConfig,
+             languageCode: desktopOAuthLanguageCode,
+           ),
        _desktopCredentialStore =
            desktopCredentialStore ?? _SecureDesktopCredentialStore();
 

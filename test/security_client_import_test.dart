@@ -27,8 +27,9 @@ Uint8List _forgedSizeZip(List<ArchiveFile> files, String entryName) {
   var patched = false;
   for (var i = 0; i + 46 <= zip.length; i++) {
     if (zip.sublist(i, i + 4).toString() != signature.toString()) continue;
-    final nameLength = ByteData.sublistView(zip)
-        .getUint16(i + 28, Endian.little);
+    final nameLength = ByteData.sublistView(
+      zip,
+    ).getUint16(i + 28, Endian.little);
     final name = utf8.decode(zip.sublist(i + 46, i + 46 + nameLength));
     if (name != entryName) continue;
     ByteData.sublistView(zip).setUint32(i + 24, 1, Endian.little);

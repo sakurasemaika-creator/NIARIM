@@ -136,6 +136,10 @@ void main() {
     );
     await shot('01_color_header_and_wheel');
 
+    // The PC dock splits the wheel and the numeric sliders into two tabs
+    // (2026-12-16); the HSV/RGB pill is on the slider tab.
+    await tester.tap(find.byKey(const ValueKey('color-picker-tab-toggle')));
+    await settle();
     final hsv = find.byKey(const ValueKey('color-slider-mode-hsv'));
     final rgb = find.byKey(const ValueKey('color-slider-mode-rgb'));
     expect(hsv, findsOneWidget);
@@ -153,6 +157,9 @@ void main() {
     await settle();
     expect(find.text('H'), findsOneWidget);
     expect(find.text('R'), findsNothing);
+    // Leave the dock on the wheel tab for the later dock captures.
+    await tester.tap(find.byKey(const ValueKey('color-picker-tab-toggle')));
+    await settle();
 
     // The canvas hides this layer, but the separate layer thumbnail retains
     // the actual raster artwork over the project's paper colour.

@@ -18,6 +18,7 @@ import 'package:niarim/widgets/app_tutorial.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/first_launch_guide.dart';
 import 'helpers/first_use_tooltips.dart';
 
 /// ホーム画面の状態の持ち方と戻る操作：検索・複数選択・タブ・スクロール・
@@ -93,6 +94,11 @@ void main() {
     await tester.tap(find.byKey(const Key('splashCreateActionButton')));
     await settle(tester);
     expect(find.byType(HomeScreen), findsOneWidget);
+    if (firstLaunch) {
+      // 初回案内は遷移アニメーションが終わってから出る。出るまで待って
+      // から返す（固定時間待ちだと案内がまだ無く、0件で失敗する）。
+      await waitForFirstLaunchGuide(tester);
+    }
   }
 
   AppLocalizations l10nOf(WidgetTester tester) =>
@@ -681,6 +687,8 @@ void main() {
     await settle(tester);
     expect(guide, findsNothing);
     expect(settings.isFirstLaunch, isFalse);
+    // 案内のあとに出るログインのお誘いを残さない。
+    await dismissFirstLaunchLoginBonusInvite(tester);
   });
 
   // 以前の版は広いPC画面で引き出しの中身を左に常に出していたが、いまの

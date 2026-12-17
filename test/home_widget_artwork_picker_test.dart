@@ -15,6 +15,7 @@ import 'package:niarim/screens/settings/widget_settings_screen.dart';
 import 'package:niarim/services/frame_thumbnail_renderer.dart';
 import 'package:niarim/services/home_widget_service.dart';
 import 'package:niarim/services/project_service.dart';
+import 'package:niarim/utils/runtime_platform.dart';
 import 'package:niarim/widgets/sort_mode_control.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -87,6 +88,14 @@ void main() {
       });
 
       final providers = (await tester.runAsync(buildAppProviders))!;
+      // ホーム画面ウィジェットの更新はAndroid/iOSだけの経路で、Linux CI
+      // ではapp.dartが焼き直し自体を行わないため、作品を選んでも
+      // ペイロードが渡らない。モバイル実行環境として上書きして検証する。
+      // 広告・課金の初期化（buildAppProviders内）までモバイル扱いに
+      // すると実プラグインを呼んでしまうため、上書きは初期化の後、
+      // アプリを載せる前に行う。
+      debugSupportsMobilePluginRuntimeOverride = true;
+      addTearDown(() => debugSupportsMobilePluginRuntimeOverride = null);
       appRouter.go('/settings/widget');
       await tester.pumpWidget(
         MultiProvider(providers: providers, child: const NiarimApp()),

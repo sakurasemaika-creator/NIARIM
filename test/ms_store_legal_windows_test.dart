@@ -14,6 +14,7 @@ import 'package:niarim/models/community_work.dart';
 import 'package:niarim/screens/community/widgets/community_floating_preview.dart';
 import 'package:niarim/screens/community/widgets/community_shorts_viewer.dart';
 import 'package:niarim/screens/community/widgets/community_youtube_comments_section.dart';
+import 'package:niarim/screens/community/widgets/community_youtube_player.dart';
 import 'package:niarim/screens/settings/community_notification_settings_screen.dart';
 import 'package:niarim/screens/settings/license_screen.dart';
 import 'package:niarim/screens/settings/privacy_policy_screen.dart';
@@ -57,7 +58,15 @@ Widget _app(Widget home, {List<ChangeNotifierProvider> providers = const []}) {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    // 有効な動画IDの作品は実プレーヤーがマウントされ、Linux CI では
+    // WebViewPlatform.instance の assertion になるため、キャプチャ用
+    // テストと同じく黒い箱へ差し替える。
+    CommunityYoutubePlayer.debugPlayerBuilder = (_, _, _) =>
+        const ColoredBox(color: Colors.black);
+  });
+  tearDown(() => CommunityYoutubePlayer.debugPlayerBuilder = null);
 
   test('法務文面は7言語とも Microsoft Store / Windows の実態を述べる', () {
     expect(kLegalDocumentsVersion, '2026-12-17');

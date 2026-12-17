@@ -2,20 +2,30 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../utils/app_locale.dart';
 import 'desktop_oauth_core.dart';
 
 /// dart:ioのある環境（Windowsデスクトップ）でのデスクトップOAuth実行。
 /// 認可はシステムブラウザ、結果の受け取りは127.0.0.1の一時サーバー、
 /// トークン交換・更新・失効はGoogleのトークンエンドポイントへの
 /// HTTPS POSTで行う。
-DesktopOAuthFlow? createDesktopOAuthFlow(DesktopOAuthConfig config) =>
-    config.isConfigured ? _DesktopOAuthFlow(config) : null;
+///
+/// [languageCode]はアプリの表示言語（SettingsService.languageの値）。
+/// 認可後にブラウザへ出す「このタブは閉じて大丈夫です」の文を、その言語で
+/// 出すために使う。渡されなければ端末の言語で出す。
+DesktopOAuthFlow? createDesktopOAuthFlow(
+  DesktopOAuthConfig config, {
+  String Function()? languageCode,
+}) => config.isConfigured
+    ? _DesktopOAuthFlow(config, languageCode: languageCode)
+    : null;
 
 class _DesktopOAuthFlow implements DesktopOAuthFlow {
-  _DesktopOAuthFlow(this._config, {http.Client? client})
+  _DesktopOAuthFlow(this._config, {http.Client? client, this._languageCode})
     : _client = client ?? http.Client();
 
   static final Uri _tokenEndpoint = Uri.https(
@@ -33,6 +43,7 @@ class _DesktopOAuthFlow implements DesktopOAuthFlow {
 
   final DesktopOAuthConfig _config;
   final http.Client _client;
+  final String Function()? _languageCode;
 
   @override
   Future<DesktopOAuthTokens> authorize({
@@ -119,10 +130,22 @@ class _DesktopOAuthFlow implements DesktopOAuthFlow {
     response.statusCode = HttpStatus.ok;
     response.headers.contentType = ContentType.html;
     response.headers.set('Cache-Control', 'no-store');
+    final code = _languageCode?.call();
+    final l10n = code != null && code.isNotEmpty
+        ? appLocalizationsFor(localeFromLanguageCode(code))
+        : appLocalizationsFor(_platformLocale());
+    final message =
+        (success
+                ? l10n.desktopOAuthBrowserSuccess
+                : l10n.desktopOAuthBrowserFailure)
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;');
     response.write(
-      '<!doctype html><html><head><meta charset="utf-8">'
+      '<!doctype html><html lang="${l10n.localeName.replaceAll('_', '-')}">'
+      '<head><meta charset="utf-8">'
       '<title>NIARIM</title></head><body>'
-      '<p>${success ? 'NIARIMへのログインが完了しました。このタブは閉じて大丈夫です。' : 'NIARIMへのログインは完了しませんでした。このタブは閉じて大丈夫です。'}</p>'
+      '<p>$message</p>'
       '</body></html>',
     );
     await response.close();
@@ -197,4 +220,21 @@ class _DesktopOAuthFlow implements DesktopOAuthFlow {
       expiresInSeconds: expiresIn is int ? expiresIn : null,
     );
   }
+}
+
+/// 端末の言語（`ja_JP`・`zh_TW`のような形）をLocaleにする。アプリの表示
+/// 言語が渡されなかったときの、ブラウザへ出す文の言語にだけ使う。
+Locale _platformLocale() {
+  final parts = Platform.localeName.split(RegExp('[_-]'));
+  if (parts.isEmpty || parts.first.isEmpty) return const Locale('en');
+  final script = parts.where((p) => p.length == 4).firstOrNull;
+  final country = parts
+      .skip(1)
+      .where((p) => p.length == 2 || p.length == 3)
+      .firstOrNull;
+  return Locale.fromSubtags(
+    languageCode: parts.first,
+    scriptCode: script,
+    countryCode: country,
+  );
 }

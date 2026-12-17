@@ -285,7 +285,17 @@ void main() {
       of: canvas,
       matching: find.byTooltip(l10n.timelineBackToProjectListTooltip),
     );
-    // The outgoing timeline transition has not been pumped to completion.
+    // キャンバスが最初に描かれたフレームでは、置き換えられたタイムライン
+    // ルートのモーダルバリアがオーバーレイに残り、そのフレームのまま押すと
+    // クリックがバリアに吸われうる。ルートの後片付けが終わる次のフレーム
+    // まで進めてから、最初のクリックが効くことを確かめる。時間待ちでは
+    // なく1フレームだけ進め、押す前に覆われていないことも確かめる。
+    await tester.pump();
+    expect(
+      home.hitTestable(),
+      findsOneWidget,
+      reason: 'Home button is not covered after the route swap settles',
+    );
     await tester.tapAt(tester.getCenter(home), kind: PointerDeviceKind.mouse);
     await tester.pump();
     expect(find.byType(AlertDialog), findsNothing);

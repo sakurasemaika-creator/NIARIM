@@ -898,21 +898,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get timelineBackToProjectListTooltip => '프로젝트 목록으로 돌아가기';
 
   @override
-  String get timelineBackToProjectListDialogTitle => '프로젝트 목록으로 돌아가기';
-
-  @override
-  String get timelineBackToProjectListDialogBody =>
-      '작품은 자동으로 저장됩니다. 돌아가기 전에 수동 저장도 할까요?';
-
-  @override
   String get timelineBackToProjectListSaveButton => '저장하고 돌아가기';
-
-  @override
-  String get timelineBackToProjectListQuickSaveButton =>
-      '지난번과 같은 위치에 저장하고 돌아가기';
-
-  @override
-  String get timelineBackToProjectListDiscardButton => '수동 저장 없이 돌아가기';
 
   @override
   String get timelineSkipToStart => '첫 프레임으로 이동';
@@ -1249,6 +1235,13 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get premiumCheckoutStartFailedMicrosoft =>
       'Microsoft Store 결제 화면을 열 수 없습니다. 요금제를 다시 선택해 주세요.';
+
+  @override
+  String get desktopOAuthBrowserSuccess => 'NIARIM에 로그인했습니다. 이 탭을 닫아도 됩니다.';
+
+  @override
+  String get desktopOAuthBrowserFailure =>
+      'NIARIM 로그인이 완료되지 않았습니다. 이 탭을 닫아도 됩니다.';
 
   @override
   String get premiumManageSubscriptionMicrosoft => 'Microsoft 계정에서 정기 결제 관리';
@@ -13085,12 +13078,6 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get communityNotificationSettingsUnavailable =>
       '이 환경에서는 푸시 알림을 이용할 수 없습니다. 알림은 앱 내 알림 목록에서 확인할 수 있습니다.';
-
-  @override
-  String get unsavedChangesTitle => '저장하지 않은 변경 사항이 있습니다';
-
-  @override
-  String get unsavedChangesBody => '지금 돌아가면 입력한 내용이 저장되지 않고 사라집니다. 돌아갈까요?';
 
   @override
   String get unsavedChangesDiscard => '버리고 돌아가기';

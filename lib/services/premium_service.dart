@@ -1243,8 +1243,9 @@ class PremiumService extends ChangeNotifier {
           // Bind the purchase to this NIARIM account at checkout
           // (Billing's obfuscatedAccountId); the backend refuses a
           // purchase carrying another account's value at verify time.
-          applicationUserName:
-              obfuscatedAccountId.isEmpty ? null : obfuscatedAccountId,
+          applicationUserName: obfuscatedAccountId.isEmpty
+              ? null
+              : obfuscatedAccountId,
         ),
       );
       if (!started) {

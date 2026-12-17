@@ -922,22 +922,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get timelineBackToProjectListTooltip => 'Back to project list';
 
   @override
-  String get timelineBackToProjectListDialogTitle => 'Back to project list';
-
-  @override
-  String get timelineBackToProjectListDialogBody =>
-      'Your project is saved automatically. Make a manual save too before going back?';
-
-  @override
   String get timelineBackToProjectListSaveButton => 'Save and go back';
-
-  @override
-  String get timelineBackToProjectListQuickSaveButton =>
-      'Save to the same place as last time and go back';
-
-  @override
-  String get timelineBackToProjectListDiscardButton =>
-      'Go back without saving manually';
 
   @override
   String get timelineSkipToStart => 'Skip to first frame';
@@ -1282,6 +1267,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get premiumCheckoutStartFailedMicrosoft =>
       'Microsoft Store checkout could not open. Select a plan to try again.';
+
+  @override
+  String get desktopOAuthBrowserSuccess =>
+      'You\'re signed in to NIARIM. You can close this tab.';
+
+  @override
+  String get desktopOAuthBrowserFailure =>
+      'Sign-in to NIARIM didn\'t complete. You can close this tab.';
 
   @override
   String get premiumManageSubscriptionMicrosoft =>
@@ -13956,13 +13949,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get communityNotificationSettingsUnavailable =>
       'Push notifications are not available in this environment. You can check notices in the in-app notification list.';
-
-  @override
-  String get unsavedChangesTitle => 'You have unsaved changes';
-
-  @override
-  String get unsavedChangesBody =>
-      'If you go back now, what you entered will be discarded without being saved. Go back?';
 
   @override
   String get unsavedChangesDiscard => 'Discard and go back';
