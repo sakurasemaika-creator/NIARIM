@@ -2083,7 +2083,10 @@ docker stop plaza-ddb
   SNS トピック `niarim-monitoring-alerts` とアラーム
   `niarim-api-errors` だけを対象にした次のインラインポリシーが必要
   （2026-12-17 の初回デプロイは `SNS:GetTopicAttributes` の
-  AccessDenied で失敗し、スタックはロールバックした）:
+  AccessDenied で失敗し、スタックはロールバックした。アラーム
+  アクション用の `AWS::SNS::TopicPolicy`（CloudWatch への Publish
+  許可）も同じデプロイで作られるため、`AddPermission` /
+  `RemovePermission` も含めている）:
 
   ```json
   {
@@ -2098,6 +2101,7 @@ docker stop plaza-ddb
           "sns:Subscribe", "sns:Unsubscribe",
           "sns:GetSubscriptionAttributes", "sns:SetSubscriptionAttributes",
           "sns:ListSubscriptionsByTopic",
+          "sns:AddPermission", "sns:RemovePermission",
           "sns:TagResource", "sns:UntagResource", "sns:ListTagsForResource"
         ],
         "Resource": [
