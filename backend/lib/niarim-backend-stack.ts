@@ -26,6 +26,7 @@ import {
 import {
   assertCapacityWithinFreeTier, plazaIndexLayout, plazaIndexStageFrom,
 } from "./plazaIndexLayout";
+import { addMonitoringAlarms } from "./monitoring";
 
 /**
  * NIARIM作品広場バックエンド（`29_動画投稿・ランキング機能仕様.md` 16章）。
@@ -343,6 +344,22 @@ export class NiarimBackendStack extends Stack {
           this.node.tryGetContext("plazaMissionPayoutsEnabled") === "true"
             ? "true" : "false",
         PLAY_ANDROID_PACKAGE_NAME: "com.niarim.niarim",
+        // Firebase App Check staged enforcement (src/lib/appCheck.ts).
+        // Observe-only by default: tokens are verified and counted in
+        // an aggregated log line, nothing is blocked. Enforcement is
+        // opt-in per route via cdk context, and the Lambda environment
+        // can be edited directly for an instant kill switch
+        // (APP_CHECK_MODE=off) without a deployment.
+        APP_CHECK_MODE:
+          this.node.tryGetContext("appCheckMode") === "enforce"
+            ? "enforce"
+            : this.node.tryGetContext("appCheckMode") === "off"
+              ? "off"
+              : "observe",
+        APP_CHECK_ENFORCE_ROUTES:
+          String(this.node.tryGetContext("appCheckEnforceRoutes") ?? ""),
+        APP_CHECK_ALLOWED_APP_IDS:
+          String(this.node.tryGetContext("appCheckAllowedAppIds") ?? ""),
         // Microsoft Store premium (Windows版). Default-off like Play:
         // verification stays disabled until the Partner Center add-ons
         // and the Entra application exist and their IDs are passed via
@@ -749,6 +766,29 @@ export class NiarimBackendStack extends Stack {
         maxEventAge: Duration.minutes(15),
       })],
     });
+
+    // Monitoring alarms are opt-in (lib/monitoring.ts): the default
+    // synth creates none, so merging this code changes nothing in
+    // production and cannot bill. Enable with
+    // `-c monitoringAlarmsEnabled=true` only after confirming the
+    // account's existing CloudWatch alarm count keeps the total
+    // within the 10-alarm Always Free allowance.
+    if (this.node.tryGetContext("monitoringAlarmsEnabled") === "true") {
+      const alertEmail =
+        String(this.node.tryGetContext("monitoringAlertEmail") ?? "").trim() ||
+        "support@miranima-studio.com";
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(alertEmail)) {
+        throw new Error("monitoringAlertEmail must be an email address");
+      }
+      addMonitoringAlarms(this, {
+        apiFunction,
+        moderationFunction,
+        releaseFunction,
+        inquiryMailPollFunction,
+        statsSweepFunction,
+        table,
+      }, alertEmail);
+    }
 
     new CfnOutput(this, "ApiFunctionUrl", { value: functionUrl.url });
     new CfnOutput(this, "AdmobSsvCallbackUrl", {

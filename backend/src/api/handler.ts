@@ -14,6 +14,7 @@ import { handleNotificationStream } from "../lib/communityNotifications";
 import {
   chargePublicReadRateLimit, rateLimitBucketFor, withRateLimit,
 } from "../lib/rateLimit";
+import { checkAppCheck } from "../lib/appCheck";
 import { getAccountDeletionStatus, startAccountDeletion, verifyAccountDeletion } from "./routes/accountDeletion";
 import { deleteAuthSession, postAuthSession } from "./routes/authSession";
 import { getRanking, getRankingVisibility } from "./routes/ranking";
@@ -371,6 +372,11 @@ async function dispatch(
         }
         params[name] = value;
       });
+      // App Check: observe-only by default (aggregated log, never
+      // blocks). Enforcement is opt-in per route via environment
+      // variables and always exempts admin/server callbacks
+      // (src/lib/appCheck.ts, backend/README.md「App Check の段階強制」).
+      await checkAppCheck(r.signature, normalizedEvent.headers);
       const bucket = rateLimitBucketFor(r.signature, normalizedEvent);
       // Public reads are bounded per source address before they can
       // spend table capacity or YouTube quota (rateLimit.ts).

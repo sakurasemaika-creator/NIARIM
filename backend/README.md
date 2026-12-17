@@ -2037,3 +2037,103 @@ docker stop plaza-ddb
 - 通報処理・予約公開・アカウント削除・統計掃引・問い合わせメール取得・広告売上集計は、それぞれ予約同時実行数1。定期実行やStreams処理が重複して同時に増えることを防ぐ。
 - これはLambdaの同時実行数を抑える安全弁であり、月額料金のハード上限ではない。実行回数が長期間増え続ければ従量料金は発生し得る。AWS SettingsのSpend limit（プロジェクトの支出上限）も別途有効化すること。Spend limitはAWS側でプロジェクト全体を一時停止する制御で、最小設定額や対象プロジェクトの条件がある。
 - 上限を上げる際は、AWSの実測メトリクス（ConcurrentExecutions、Throttles、Duration）とDynamoDBのスロットリングを確認し、所有者の費用承認を得てから変更する。CDK側の値も必ず同時に更新する。
+
+## 監視アラームと復旧（2026-12-17）
+
+現状（コードで確認した範囲）:
+
+- CloudWatch アラーム・SNS 通知は無かった。ログ保持は全 Lambda で
+  1 か月（`FUNCTION_LOG_RETENTION`）。同時実行上限は API 10・他 1。
+  公開読み取り等のレート制限は `src/lib/rateLimit.ts`。
+- DynamoDB は削除保護あり・スタック削除時 RETAIN。ただし
+  ポイントインタイム復旧（PITR）は無効で、オンデマンドバックアップも
+  無い。PITR は保存量に応じて月 $0.20/GB 程度、オンデマンド
+  バックアップも保存量課金のため、$0 方針では有効化しない
+  （有効化は所有者の費用判断。表が小さい間は月数セント〜数十セント
+  程度の見込みだが、将来の保存量で増える）。
+- 通知ストリーム失敗用 S3 バケットは 7 日で失効、バージョニング無し。
+
+アラームの有効化（コードは `lib/monitoring.ts`、既定オフ）:
+
+1. AWS コンソール（ap-northeast-1）で CloudWatch アラームの既存数を
+   数える。Always Free は標準アラーム 10 個まで。ここで作るのは
+   単一メトリクスの 8 個（API エラー、API スロットル、表の読み/書き
+   スロットル、通報処理・分ごと処理・メール取得・統計掃引のエラー）
+   なので、既存が 2 個以下なら合計 10 個以内で無料。超える場合は
+   有効化しないか、既存を整理してからにする（11 個目から月 $0.10/個）。
+2. `cdk deploy -c monitoringAlarmsEnabled=true`
+   （通知先を変える場合は `-c monitoringAlertEmail=<アドレス>`。
+   既定は support@miranima-studio.com）。SNS のメール購読確認メールが
+   届くので、リンクを開いて確認する。確認しないと通知は届かない。
+3. テスト通知は SNS トピック `niarim-monitoring-alerts` から
+   「メッセージの発行」で 1 通送り、受信を確認する。
+4. 戻すときは context を外して再デプロイする（アラームとトピックが
+   消える）。
+
+復旧手順（無料でできる範囲）:
+
+- コード起因の障害: 問題のコミットを `git revert` して dev_branch へ
+  push し、Backend CI のデプロイで戻す。Lambda のバージョン発行は
+  していないため、コンソールからの即時ロールバックはできない。
+- 誤ってスタックを消した場合: 表と失敗用バケットは RETAIN で残る。
+  CDK を再デプロイし、表名 `niarim-table` が既存と衝突する場合は
+  既存表を import するか、表名を合わせてから進める。SSM パラメータ
+  （モデレーション・問い合わせ・YouTube キー等）はスタック外で
+  所有者が作ったものなので残る。値の一覧はこの README の各節参照。
+- データ自体の破損・誤削除: バックアップが無いため現状は復旧
+  できない。これが最大の残リスク。無料の代替は、表の Scan エクス
+  ポートを定期実行して保管することだが、読み容量（無料枠 25 RCU）を
+  圧迫し、保管先の費用・個人情報の扱いも決める必要があるため未実装。
+  利用者が増えたら PITR の有効化を費用承認のうえで検討する。
+- 復旧訓練（無料）: 四半期に 1 回、(1) アラームのテスト通知、
+  (2) revert による戻し手順の机上確認、(3) SSM パラメータ名と
+  担当アカウントの一覧が README と一致するか、を確かめる。
+
+## App Check の段階強制（2026-12-17）
+
+アプリ（Android）は Play Integrity のトークンを
+`x-firebase-appcheck` ヘッダーで送る。バックエンド
+（`src/lib/appCheck.ts`）は既定で観測のみ: 署名・発行元・宛先・
+期限を検証し、ルート署名×結果（valid / missing / invalid /
+unavailable）を 60 秒に 1 行の集計ログ
+`{"appCheck": {"POST /reports|valid|observed": 12, ...}}` に出す。
+遮断はしない。トークン自体はログに出さない。
+
+観測データの見方:
+
+- CloudWatch Logs（`/aws/lambda/niarim-api`）で `"appCheck"` を検索し、
+  ルートごとに valid の割合を見る。missing が多いルートは、古い
+  アプリ・Windows・Web・スクリプトからの呼び出しが混ざっている。
+- Firebase コンソール（App Check）の指標でも、検証済み/未検証の
+  リクエスト割合を確認できる（ただし自前バックエンドへの分は
+  上のログが正）。
+
+強制を始める条件（すべて満たしてから、1 ルートずつ）:
+
+1. 対象ルートで、直近 14 日以上の観測で valid が 99% 以上
+   （missing / invalid は合わせて 1% 未満）で安定している。
+2. Windows 版・Web の扱いが決まっている。現時点でトークンを
+   付けられるのは Android アプリだけなので、共有ルートを強制すると
+   Windows 利用者を遮断する。Windows 側の attestation 手段を用意
+   するか、そのルートを Android 専用にするか、遮断を許容するかを
+   先に決める。
+3. 誤遮断時の即時無効化（下記）を一度試してある。
+
+最初の候補は、濫用されやすく、正規利用がアプリ中心の書き込み
+（例: `POST /reports`、コイン交換系）。公開読み取りやログイン
+（`POST /auth/session`）は影響が大きいので後回しにする。
+管理画面・サーバー間コールバック（`/admin/*`、`/triage-bot/*`、
+`POST /inquiries`、`GET /admob/ssv`、`POST /play/rtdn`）は設定に
+書かれても常に除外される。JWKS 取得障害時は fail-open で通す。
+
+切り替え（デプロイ不要、Lambda の環境変数更新だけ）:
+
+- 強制開始: `APP_CHECK_MODE=enforce` と
+  `APP_CHECK_ENFORCE_ROUTES=POST /reports`（カンマ区切り、末尾
+  `/*` で前方一致）。恒常化したら cdk context
+  `appCheckMode` / `appCheckEnforceRoutes` にも同じ値を入れて
+  次回デプロイで上書きされないようにする。
+- 即時無効化: `APP_CHECK_MODE=off`（検証も遮断も止まる）。
+  対象を絞るだけなら `APP_CHECK_ENFORCE_ROUTES` を空にする。
+- 任意で `APP_CHECK_ALLOWED_APP_IDS` に Firebase App ID を入れると
+  そのアプリのトークンだけを valid とする。
