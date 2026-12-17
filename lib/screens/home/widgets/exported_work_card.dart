@@ -464,27 +464,15 @@ class ExportedWorkCard extends StatelessWidget {
                     : (low + high) / 2;
                 return ConstrainedBox(
                   constraints: BoxConstraints(minHeight: minHeight),
-                  child: Table(
-                    columnWidths: {
-                      0: FixedColumnWidth(coverWidth),
-                      1: const FixedColumnWidth(12),
-                      2: const FlexColumnWidth(),
-                    },
-                    children: [
-                      TableRow(
-                        children: [
-                          TableCell(
-                            verticalAlignment: TableCellVerticalAlignment.fill,
-                            child: thumbnail(),
-                          ),
-                          const SizedBox.shrink(),
-                          TableCell(
-                            verticalAlignment: TableCellVerticalAlignment.top,
-                            child: detailBody(),
-                          ),
-                        ],
-                      ),
-                    ],
+                  child: IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SizedBox(width: coverWidth, child: thumbnail()),
+                        const SizedBox(width: 12),
+                        Expanded(child: detailBody()),
+                      ],
+                    ),
                   ),
                 );
               },

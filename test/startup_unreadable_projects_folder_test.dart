@@ -3028,7 +3028,8 @@ void main() {
           tester.getRect(delete).left >= title.right &&
           tester.getRect(delete).top < title.bottom;
       final roomBeside = besideNow ? nameRoom : nameRoom - row - 8;
-      final keepsName = roomBeside - 12 >= 16 * 15 * scale;
+      final keepsName =
+          roomBeside - 12 >= (size.width >= 1024 ? 13 : 16) * 15 * scale;
       if (where == '1280 x1.0') expect(besideNow, isTrue, reason: where);
       for (final key in [
         ValueKey('trashedFolderRestore_${folder.id}'),

@@ -515,7 +515,10 @@ class NiaproSerializer {
           entry.key == '.' ||
           entry.key == '..' ||
           entry.key.contains(RegExp(r'[/\\:\x00-\x1f]'))) {
-        continue;
+        throw FileSystemException(
+          'Invalid bundled material file name',
+          entry.key,
+        );
       }
       await File('${materialsDir.path}/${entry.key}').writeAsBytes(entry.value);
     }

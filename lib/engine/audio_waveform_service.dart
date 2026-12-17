@@ -61,7 +61,7 @@ class AudioWaveformService {
         final dir = await _cacheDir();
         final file = File('${dir.path}/wf_$safeKey.png');
         if (await file.exists()) await file.delete();
-      } on FileSystemException {
+      } catch (_) {
         // A leftover waveform file is cleaned with the temporary
         // directory; it must not fail the waveform being shown.
       }

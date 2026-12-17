@@ -145,15 +145,14 @@ ThemeData pcDensityTheme(ThemeData theme) {
     required double height,
     required double horizontalPadding,
   }) {
-    if (style == null) return null;
-    return style.copyWith(
+    return (style ?? const ButtonStyle()).copyWith(
       minimumSize: WidgetStatePropertyAll(Size(0, height)),
       padding: WidgetStatePropertyAll(
         EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 2),
       ),
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       visualDensity: VisualDensity.compact,
-      textStyle: sizedProperty(style.textStyle),
+      textStyle: sizedProperty(style?.textStyle),
       iconSize: const WidgetStatePropertyAll(PcDensity.iconSize),
     );
   }

@@ -197,8 +197,14 @@ void main() {
           await tester.ensureVisible(control);
           await tester.pumpAndSettle();
           final rect = tester.getRect(control);
-          expect(rect.width, greaterThanOrEqualTo(48), reason: profile);
-          expect(rect.height, greaterThanOrEqualTo(48), reason: profile);
+          // PCモードでは密度基準（34px）、スマホでは48px。
+          final minTarget = profile.contains('/true/') ? 34.0 : 48.0;
+          expect(rect.width, greaterThanOrEqualTo(minTarget), reason: profile);
+          expect(
+            rect.height,
+            greaterThanOrEqualTo(minTarget),
+            reason: profile,
+          );
           expect(rect.left, greaterThanOrEqualTo(0), reason: profile);
           expect(rect.right, lessThanOrEqualTo(size.width), reason: profile);
           expect(rect.overlaps(viewport), isTrue, reason: profile);

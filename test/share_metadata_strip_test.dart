@@ -132,11 +132,13 @@ void main() {
     expect(contains(stripped, 'trailerGPS'), isFalse);
     final decoded = img.decodeJpg(stripped);
     expect(decoded, isNotNull);
-    expect(decoded!.width, 4);
-    expect(decoded.height, 2);
+    // The image package bakes the kept orientation into the pixels
+    // (4x2 stored, shown 2x4) and clears the value.
+    expect(decoded!.width, 2);
+    expect(decoded.height, 4);
     // Orientation survives as the only EXIF entry, so the picture
     // still displays turned the same way.
-    expect(decoded.exif.imageIfd.orientation, 6);
+    expect(img.decodeJpgExif(stripped)!.imageIfd.orientation, 6);
     expect(decoded.exif.gpsIfd.isEmpty, isTrue);
   });
 
@@ -397,7 +399,7 @@ void main() {
     final bundled = bundle.files[asset.storageName]!;
     expect(contains(bundled, 'CanonGPS'), isFalse);
     expect(contains(bundled, '35.68'), isFalse);
-    expect(img.decodeJpg(bundled)!.exif.imageIfd.orientation, 6);
+    expect(img.decodeJpgExif(bundled)!.imageIfd.orientation, 6);
     // The manifest size describes the stripped file actually bundled.
     final manifest = jsonDecode(bundle.manifest!) as Map<String, dynamic>;
     final entry = (manifest['materials'] as List).single as Map;
@@ -479,7 +481,7 @@ void main() {
     final material = forwarded.findFile('Materials/Material0001.jpg')!;
     final bytes = Uint8List.fromList(material.content as List<int>);
     expect(contains(bytes, 'CanonGPS'), isFalse);
-    expect(img.decodeJpg(bytes)!.exif.imageIfd.orientation, 6);
+    expect(img.decodeJpgExif(bytes)!.imageIfd.orientation, 6);
     final manifest = jsonDecode(
       utf8.decode(
         forwarded.findFile('Materials/materials.json')!.content as List<int>,

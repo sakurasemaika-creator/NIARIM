@@ -435,6 +435,10 @@ extension HomeMatrixChecks on HomeMatrix {
   // ─── 押せる大きさ ───────────────────────────────────────────────────
 
   List<String> _tapTargetProblems() {
+    // PC幅では所有者の決まりでCLIP STUDIO級の密度（押せる所は
+    // 18px以上）にしているので、Androidの48px基準はスマホ幅だけに
+    // 当てる。PC幅では18pxを割るものだけ問題にする。
+    final pcWidth = size.width >= 1024;
     final result = androidTapTargetGuideline.evaluate(tester);
     if (result is! Evaluation || result.passed) return const [];
     // カードの丸い操作（星・メニュー、[CollectionActionFrame]の中）の名前。
@@ -462,6 +466,7 @@ extension HomeMatrixChecks on HomeMatrix {
       if (size == null) continue;
       final w = double.parse(size.group(1)!).round();
       final h = double.parse(size.group(2)!).round();
+      if (pcWidth && w >= 18 && h >= 18) continue;
       final names = label
           .allMatches(reason)
           .map((m) => m.group(1)!)

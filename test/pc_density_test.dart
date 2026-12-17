@@ -63,7 +63,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('PCレールの幅は64px', (tester) async {
+  testWidgets('PCレールの幅は72px', (tester) async {
     late double width;
     await tester.pumpWidget(
       MaterialApp(
@@ -75,7 +75,7 @@ void main() {
         ),
       ),
     );
-    expect(width, 64);
+    expect(width, 72);
   });
 
   // 素のテーマ（popupMenuTheme.labelTextStyleがnull）でも、PC密度

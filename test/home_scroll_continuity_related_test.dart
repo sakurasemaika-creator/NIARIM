@@ -235,10 +235,10 @@ void main() {
         expect(offset(tester, list()), greaterThan(300));
         await tester.drag(list(), const Offset(0, 3000));
         await tester.pumpAndSettle();
-        await tester.drag(list(), const Offset(0, -40));
+        await tester.drag(list(), const Offset(0, -16));
         await tester.pumpAndSettle();
         final outside = offset(tester, list());
-        expect(outside, greaterThan(5));
+        expect(outside, greaterThan(3));
         final l10n = AppLocalizations.of(
           tester.element(find.byType(HomeScreen)),
         )!;

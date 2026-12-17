@@ -187,12 +187,12 @@ void main() {
       body: const SizedBox.expand(),
     );
     await pumpAt(tester, const Size(1500, 900), bar());
-    expect(tester.getSize(find.byKey(const Key('barChild'))).width, 880 - 32);
+    expect(tester.getSize(find.byKey(const Key('barChild'))).width, 880 - 20);
     await pumpAt(tester, const Size(1000, 700), bar());
     expect(tester.getSize(find.byKey(const Key('barChild'))).width, 720 - 32);
     // 書き出し画面のように本文1040pxに揃える指定。
     await pumpAt(tester, const Size(1280, 800), bar(maxWidth: 1040));
-    expect(tester.getSize(find.byKey(const Key('barChild'))).width, 1040 - 32);
+    expect(tester.getSize(find.byKey(const Key('barChild'))).width, 1040 - 20);
   });
 
   testWidgets('login banner is one compact row on a phone', (tester) async {

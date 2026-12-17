@@ -5997,14 +5997,19 @@ class _TimelineScreenState extends State<TimelineScreen> {
         // strip is still left alone.
         // The selected row is already built (usually just clipped at an edge):
         // use its actual bounds rather than estimating the chip's padding.
-        unawaited(
-          Scrollable.ensureVisible(
-            rowContext,
-            alignment: 0.5,
-            duration: Duration.zero,
-            curve: Curves.easeOut,
-          ),
-        );
+        // Only the horizontal strip: Scrollable.ensureVisible would also
+        // scroll the body (preview included) to centre the chip vertically.
+        final rowObject = rowContext.findRenderObject();
+        if (rowObject != null) {
+          unawaited(
+            position.ensureVisible(
+              rowObject,
+              alignment: 0.5,
+              duration: Duration.zero,
+              curve: Curves.easeOut,
+            ),
+          );
+        }
         return;
       }
       // A scene far beyond the ListView cache is not built yet. Estimate its
@@ -6021,14 +6026,18 @@ class _TimelineScreenState extends State<TimelineScreen> {
             }
             final builtRow = _sceneTabRowKeys[sceneId]?.currentContext;
             if (builtRow == null) return;
-            unawaited(
-              Scrollable.ensureVisible(
-                builtRow,
-                alignment: 0.5,
-                duration: Duration.zero,
-                curve: Curves.easeOut,
-              ),
-            );
+            final builtObject = builtRow.findRenderObject();
+            if (builtObject != null &&
+                _sceneTabsScrollController.hasClients) {
+              unawaited(
+                _sceneTabsScrollController.position.ensureVisible(
+                  builtObject,
+                  alignment: 0.5,
+                  duration: Duration.zero,
+                  curve: Curves.easeOut,
+                ),
+              );
+            }
           });
         }),
       );

@@ -5174,16 +5174,19 @@ class _HomeViewModeSegment extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    // 押せる大きさ48px以上（compactだと高さ40pxになった）。
+    // PC密度の高さ28px（上部バー34pxに収まる。48pxのままだと
+    // バーの切り取りで下が切れた）。
     const style = ButtonStyle(
-      tapTargetSize: MaterialTapTargetSize.padded,
-      minimumSize: WidgetStatePropertyAll(Size(0, 48)),
-      padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8)),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      minimumSize: WidgetStatePropertyAll(Size(0, 28)),
+      padding: WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      ),
     );
     // SegmentedButtonはminimumSizeを受け取らず、文字2倍では並びの高さが
-    // 20pxに潰れてボタンの中心が当たり判定の外に出た。高さ48pxを確保する。
+    // 潰れてボタンの中心が当たり判定の外に出た。高さ28pxを確保する。
     return SizedBox(
-      height: 48,
+      height: 28,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -7603,12 +7606,20 @@ class _FolderableList<T> extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     showModalBottomSheet(
       context: context,
-      builder: (ctx) => SafeArea(
+      builder: (ctx) {
+        // The sheet is a menu: its rows use the menu text/icon colours,
+        // not the page body colours (dark-menu themes).
+        final menuTheme = Theme.of(ctx).popupMenuTheme;
+        final menuInk = menuTheme.textStyle?.color;
+        final menuIconInk = menuTheme.iconColor ?? menuInk;
+        return SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (onSetFolderThumbnail != null)
               ListTile(
+                textColor: menuInk,
+                iconColor: menuIconInk,
                 key: const Key('collectionFolderThumbnailMenuItem'),
                 leading: const Icon(Icons.image_outlined),
                 title: Text(
@@ -7631,6 +7642,8 @@ class _FolderableList<T> extends StatelessWidget {
                 },
               ),
             ListTile(
+              textColor: menuInk,
+              iconColor: menuIconInk,
               leading: const Icon(Icons.edit_outlined),
               title: Text(l10n.commonRename),
               onTap: () {
@@ -7645,6 +7658,8 @@ class _FolderableList<T> extends StatelessWidget {
             // ほかの行と同じ色（メニューの文字色と差し色のアイコン）のまま、
             // 印のアイコンと文で知らせる。
             ListTile(
+              textColor: menuInk,
+              iconColor: menuIconInk,
               leading: const Icon(Icons.delete_outline),
               title: Text(l10n.homeMoveToTrash),
               onTap: () {
@@ -7654,7 +7669,8 @@ class _FolderableList<T> extends StatelessWidget {
             ),
           ],
         ),
-      ),
+        );
+      },
     );
   }
 
@@ -8444,7 +8460,8 @@ class _TrashTabState extends State<_TrashTab> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final textScaler = MediaQuery.textScalerOf(context);
-          final compact = constraints.maxWidth < 600 * textScaler.scale(1);
+          final compact =
+              constraints.maxWidth - 16 < 600 * textScaler.scale(1);
           // 名前の右に並べるときに名前の行（ListTile）に残す幅：先頭の絵
           // （48）と余白（左右16ずつ＋絵と名前の間12）に、名前の文字15字分。
           final nameFont = Theme.of(context).textTheme.titleMedium?.fontSize;

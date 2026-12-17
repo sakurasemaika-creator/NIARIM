@@ -192,8 +192,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       // ハンドルを下へ引くと、列の中身と名前ごと入れ替わる。
-      final rowHeight = tester.getRect(handle).height;
-      await tester.drag(handle, Offset(0, rowHeight * 0.75));
+      // The handle glyph is smaller than a track row; drag past half a
+      // row (the swap threshold), but not a whole second row.
+      await tester.drag(handle, const Offset(0, 40));
       await pumpRealAsync(tester, const Duration(milliseconds: 300));
       final clips = {
         for (final c in ps.audioClipsOf(projectId, sceneId)) c.id: c,

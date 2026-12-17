@@ -908,7 +908,7 @@ class SharedAssetCardService {
       ensureImageWithinLimits(
         data,
         ImageDecodeLimits.watermark,
-        message: 'Source image exceeds 4096px',
+        errorMessage: 'Source image exceeds 4096px',
       );
       final image = await decodeBoundedImage(data, ImageDecodeLimits.watermark);
       if (images.length < 4) {

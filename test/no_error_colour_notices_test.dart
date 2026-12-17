@@ -45,6 +45,8 @@ const _rawRedAllowed = <String, int>{
   // 自動塗りの参考画像への印付けの色（消しゴムの赤と、選んだ範囲の
   // 桃色の重ね）。警告ではなく絵の上に置く印の色。
   'lib/screens/timeline/widgets/smart_autofill_dialog.dart': 3,
+  // 自動線画のアンカーポイントの色（絵の上に置く印の色）。
+  'lib/screens/canvas/widgets/canvas_area.dart': 1,
 };
 
 /// テーマの`updateMarkColor`・`warningColor`を直接読んでよい所（色を決める・
@@ -105,8 +107,8 @@ const _warningAllowed = <String, int>{
   'lib/screens/canvas/canvas_screen.dart': 1,
   // キーフレームの上書きの確かめ（今の値を置き換える）。
   'lib/screens/canvas/widgets/layer_keyframe_sheet.dart': 1,
-  // 作品のタグ外しの確かめ。
-  'lib/screens/community/community_work_settings_screen.dart': 1,
+  // 作品のタグ外し・タグNGワード外しの確かめ。
+  'lib/screens/community/community_work_settings_screen.dart': 2,
   // アカウント削除の確かめ（取り消せない）：知らせと確かめのボタン。
   'lib/screens/rewards/account_deletion_confirm_dialog.dart': 2,
   // 特典の画面のアカウント削除へ進むボタン（取り消せない操作）。

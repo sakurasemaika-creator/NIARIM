@@ -99,7 +99,7 @@ void main() {
       expect(isValidWindowsYoutubeVideoId(attack), isFalse);
       final script = windowsYoutubeLoadScript(attack, autoplay: true);
       expect(script, 'window.niarimLoad(${jsonEncode(attack)}, true)');
-      expect(script, isNot(contains('");evil')));
+      expect(script, contains(r'\");evil'));
     });
   });
 

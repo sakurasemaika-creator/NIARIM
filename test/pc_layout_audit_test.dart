@@ -95,7 +95,7 @@ void main() {
     // 本文はレールの右にある。
     expect(
       tester.getRect(find.text('home-body')).left,
-      greaterThanOrEqualTo(96),
+      greaterThanOrEqualTo(72),
     );
     await tester.tap(find.byKey(const Key('pcNavRail-settings')));
     await tester.pumpAndSettle();

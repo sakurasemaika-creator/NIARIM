@@ -19,12 +19,13 @@ const double kPcLayoutMinWidth = kMinDualDockWidth;
 bool isPcLayout(BuildContext context) =>
     MediaQuery.sizeOf(context).width >= kPcLayoutMinWidth;
 
-/// 左レールの幅（PC密度で96px→76px→64px）。文字を大きくしている端末では、
+/// 左レールの幅（PC密度で96px→76px→72px。64pxではロゴと韓国語の
+/// 行き先名が切れた）。文字を大きくしている端末では、
 /// その分だけ広げる（文字1.3倍で「NIARIM」と「Nuevo proyecto」等の
 /// 行き先の名前が「…」で切れないよう、字は縮めずレールを広げる）。
 double pcNavRailWidth(BuildContext context) {
   final scale = MediaQuery.textScalerOf(context).scale(1);
-  return 64 * scale.clamp(1.0, 2.0);
+  return 72 * scale.clamp(1.0, 2.0);
 }
 
 /// 左レールの行き先（主要画面）。
@@ -141,7 +142,7 @@ class PcNavRail extends StatelessWidget {
                     style: localizedHeadingStyle(
                       context,
                       TextStyle(
-                        fontSize: 14,
+                        fontSize: 13,
                         fontWeight: FontWeight.w800,
                         color: AccentTextTheme.of(context),
                       ),

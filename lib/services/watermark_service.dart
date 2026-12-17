@@ -63,7 +63,7 @@ class WatermarkService extends ChangeNotifier {
     ensureImageWithinLimits(
       bytes,
       ImageDecodeLimits.watermark,
-      message: 'Watermark image exceeds 4096px',
+      errorMessage: 'Watermark image exceeds 4096px',
     );
     final codec = await ui.instantiateImageCodec(
       bytes,

@@ -13,6 +13,7 @@ import 'package:niarim/app.dart';
 import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/router.dart';
 import 'package:niarim/widgets/ad_banner_widget.dart';
+import 'package:niarim/widgets/bottom_action_bar.dart';
 import 'package:niarim/widgets/onion_skin_icon.dart';
 import 'package:niarim/screens/canvas/widgets/canvas_icon_button.dart';
 import 'package:niarim/screens/timeline/timeline_screen.dart';
@@ -155,12 +156,11 @@ void main() {
       tester.element(find.byType(Scaffold).first),
     ).push('/new-project');
     await tester.pump(const Duration(milliseconds: 600));
-    final create = find.widgetWithText(FilledButton, '作成', skipOffstage: false);
-    await tester.dragUntilVisible(
-      create.first,
-      find.byType(SingleChildScrollView).first,
-      const Offset(0, -320),
-      maxIteration: 12,
+    // 「作成」は下端に固定された段のボタン。本文を送っても出てこないので、
+    // 段の中のボタンそのものを押す（画面外の同名ボタンと取り違えない）。
+    final create = find.descendant(
+      of: find.byType(BottomActionBar),
+      matching: find.widgetWithText(FilledButton, '作成'),
     );
     // 覆われていたらタップが外れたことを隠さず、その場で失敗させる。
     expect(create.first.hitTestable(), findsOneWidget);

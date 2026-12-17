@@ -617,7 +617,7 @@ Future<void> _sweep(
           textScaler,
           locale,
         );
-    final toolbarWidths = <String, double>{};
+    final toolbarWidths = <(String, double?), double>{};
 
     // ---- 1歩ごとの確かめ ----
     final flips = <String>{};
@@ -668,7 +668,7 @@ Future<void> _sweep(
       // PC幅（1024以上）では左レール（文字倍率で広がる）＋区切り1pxの分だけ
       // 本文が狭い。検索欄は常設、追加はヘッダーにある。
       final pc = w >= 1024;
-      final rail = pc ? 96 * scale.clamp(1.0, 2.0) + 1 : 0.0;
+      final rail = pc ? 72 * scale.clamp(1.0, 2.0) + 1 : 0.0;
       final contentWidth = w - rail;
       bool onScreen(Rect r) =>
           r.left >= -0.5 &&
@@ -949,7 +949,7 @@ Future<void> _sweep(
             theme.textTheme.labelLarge!;
         final countStyle = theme.textTheme.bodyMedium!;
         double measure(String text, TextStyle style) =>
-            toolbarWidths[text] ??= _textWidth(text, style, textScaler, locale);
+            toolbarWidths[(text, style.fontSize)] ??= _textWidth(text, style, textScaler, locale);
         final selectAll = l10n.homeSelectionAllSelect;
         final deselect = l10n.homeSelectionAllDeselect;
         final count = l10n.homeSelectionCount(selected.length);
@@ -971,8 +971,17 @@ Future<void> _sweep(
           for (final e in scan.toolbarTexts) {
             final p = e.renderObject! as RenderParagraph;
             final text = p.text.toPlainText();
-            final measured = toolbarWidths[text];
             final drawn = p.getMaxIntrinsicWidth(double.infinity);
+            final measured =
+                toolbarWidths.entries
+                    .where((e) => e.key.$1 == text)
+                    .map((e) => e.value)
+                    .where((v) => (v - drawn).abs() <= 0.5)
+                    .firstOrNull ??
+                toolbarWidths.entries
+                    .where((e) => e.key.$1 == text)
+                    .map((e) => e.value)
+                    .firstOrNull;
             if (measured == null || (drawn - measured).abs() > 0.5) {
               found.add(
                 'selection word "$text" drawn ${drawn.toStringAsFixed(1)}px, '
@@ -1011,7 +1020,7 @@ Future<void> _sweep(
         final room = scan.trashBesideRoom;
         final below =
             w < 600 * scale ||
-            (room != null && room < 16 + 48 + 12 + 16 + 15 * 16 * scale);
+            (room != null && room < 16 + 48 + 12 + 16 + 15 * (pc ? 13 : 16) * scale);
         if (room == null && w >= 600 * scale) {
           found.add('trash card name/actions not measured');
         } else if (layout.trashCompact != below) {

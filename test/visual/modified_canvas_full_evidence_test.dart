@@ -286,8 +286,9 @@ void main() {
       await shot('05_pc_filter_returns_to_workspace');
       // The popup was closed above; selectFilter only enters the
       // immersive editor while the filter panel is open, so reopen it
-      // (the docked-panel default is still the filter panel) before
-      // cycling through the other families.
+      // Closing the popup removed it from the docked-panel default,
+      // so restore that default before cycling through the families.
+      await settings.setDefaultDockedPanels({CanvasDockPanel.filter});
       await navigate('/home');
       await navigate('/canvas/${demo.id}');
       expect(find.byType(FilterPanel), findsOneWidget);

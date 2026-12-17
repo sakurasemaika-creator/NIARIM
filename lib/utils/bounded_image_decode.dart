@@ -246,11 +246,11 @@ Future<ui.Image> decodeBoundedImage(
 void ensureImageWithinLimits(
   Uint8List bytes,
   ImageDecodeLimits limits, {
-  required String message,
+  required String errorMessage,
 }) {
   final dimensions = imageDimensionsFromHeader(bytes);
   if (dimensions != null && !limits.contains(dimensions.$1, dimensions.$2)) {
-    throw FormatException(message);
+    throw FormatException(errorMessage);
   }
 }
 

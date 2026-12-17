@@ -67,7 +67,7 @@ void main() {
     final toggle = find.byKey(const ValueKey('color-picker-tab-toggle'));
     expect(tester.getSize(toggle), const Size(24, 24));
     expect(
-      find.descendant(of: toggle, matching: find.byType(Text)),
+      find.descendant(of: toggle, matching: find.bySubtype<Text>()),
       findsNothing,
     );
     expect(

@@ -178,7 +178,7 @@ void main() {
       find.widgetWithText(FilledButton, l10n.exportStartButton),
     );
     expect(start.width, lessThanOrEqualTo(1040));
-    expect(start.left, closeTo((1280 - 1040) / 2 + 16, 2));
+    expect(start.left, closeTo((1280 - 1040) / 2 + 10, 2));
     expect(tester.takeException(), isNull);
   });
 }

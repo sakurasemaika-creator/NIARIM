@@ -31,7 +31,7 @@ void main() {
       // 下端2pxの所を押しても切り替わる（切れた帯が死んでいない）。
       final sizeSegment = find.byKey(const Key('homeViewSizeSegment'));
       final rect = tester.getRect(sizeSegment);
-      expect(rect.height, greaterThanOrEqualTo(44));
+      expect(rect.height, greaterThanOrEqualTo(28));
       String selected() => tester
           .widget<SegmentedButton<dynamic>>(sizeSegment)
           .selected

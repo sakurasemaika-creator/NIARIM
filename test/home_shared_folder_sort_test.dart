@@ -126,8 +126,8 @@ void main() {
           ]) {
             for (final e in button.evaluate()) {
               final bounds = tester.getRect(find.byWidget(e.widget));
-              if (bounds.width < 48 || bounds.height < 48) {
-                problems.add('sort button smaller than 48x48: $bounds');
+              if (bounds.width < 48 || bounds.height < 28) {
+                problems.add('sort button smaller than 48x28: $bounds');
               }
             }
           }

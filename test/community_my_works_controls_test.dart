@@ -266,7 +266,16 @@ void main() {
       );
       expect(find.textContaining('削除しますか'), findsNothing);
       final help = find.textContaining('「作品広場で公開」をオフ');
-      await tester.ensureVisible(help);
+      await tester.scrollUntilVisible(
+        help,
+        120,
+        scrollable: find
+            .descendant(
+              of: find.byType(CommunityWorkSettingsScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       expect(help, findsOneWidget);
       expect(service.byId(work.id), isNotNull);
       expect(tester.takeException(), isNull);

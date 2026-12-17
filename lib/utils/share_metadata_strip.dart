@@ -48,6 +48,24 @@ import 'dart:typed_data';
 /// broken file. The format is sniffed from magic bytes, not from the
 /// file name, so a renamed photo is still stripped.
 Uint8List stripShareMetadata(Uint8List bytes) {
+  final stripped = _stripShareMetadata(bytes);
+  // Nothing was removed: hand back the very same bytes, so callers
+  // that keep an already-normalized file byte for byte (and check
+  // identity) are not handed a needless copy.
+  if (stripped.length == bytes.length) {
+    var same = true;
+    for (var i = 0; i < bytes.length; i++) {
+      if (stripped[i] != bytes[i]) {
+        same = false;
+        break;
+      }
+    }
+    if (same) return bytes;
+  }
+  return stripped;
+}
+
+Uint8List _stripShareMetadata(Uint8List bytes) {
   try {
     if (_startsWith(bytes, const [0xFF, 0xD8])) return _stripJpeg(bytes);
     if (_startsWith(bytes, const [0x89, 0x50, 0x4E, 0x47])) {

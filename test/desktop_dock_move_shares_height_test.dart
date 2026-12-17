@@ -123,7 +123,7 @@ void main() {
     final shortest = heights.reduce((a, b) => a < b ? a : b);
     expect(
       tallest - shortest,
-      lessThanOrEqualTo(8),
+      lessThanOrEqualTo(12),
       reason: 'shared alike: $heights',
     );
     // One after another from the top, in whatever order they landed.

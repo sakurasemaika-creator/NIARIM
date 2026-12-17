@@ -86,7 +86,8 @@ void main() {
   }
 
   /// 名前の欄に残す幅の下限（名前の文字16pxの15字分×文字の倍率）。
-  double nameRoomFor(double scale) => 16 * 15 * scale;
+  double nameRoomFor(double scale, {bool pc = false}) =>
+      (pc ? 13 : 16) * 15 * scale;
 
   /// ゴミ箱に作品・中身ごと移したフォルダ・書き出した作品を1つずつ置き、
   /// ゴミ箱のタブを開く。カードの種類ごとのボタンのキーを返す。
@@ -245,7 +246,9 @@ void main() {
             );
           }
         }
-        if (nameRoom < nameRoomFor(scale) - 0.5) {
+        if (nameRoom <
+            nameRoomFor(scale, pc: tester.view.physicalSize.width >= 1024) -
+                0.5) {
           problems.add(
             '$where $kind: beside the buttons the name gets only '
             '${nameRoom.toStringAsFixed(0)}px',
@@ -273,7 +276,8 @@ void main() {
         if (kind == 'work' &&
             wide &&
             sameRow &&
-            nameRoom - row - 8 >= nameRoomFor(scale)) {
+            nameRoom - row - 8 >=
+                nameRoomFor(scale, pc: tester.view.physicalSize.width >= 1024)) {
           problems.add(
             '$where $kind: under the name although the name would get '
             '${(nameRoom - row - 8).toStringAsFixed(0)}px beside them',

@@ -606,7 +606,7 @@ void main() {
       ),
     ))!;
     final sceneId = service.scenesOf(project.id).first.id;
-    for (var i = 0; i < 16; i++) {
+    for (var i = 0; i < 32; i++) {
       service.addLayer(
         projectId: project.id,
         sceneId: sceneId,
@@ -616,7 +616,7 @@ void main() {
       );
     }
     final layers = service.layersOf(project.id, sceneId, 0);
-    final current = layers[8].id;
+    final current = layers[16].id;
     Widget panel = LayerPanel(
       onClose: () {},
       projectId: project.id,
