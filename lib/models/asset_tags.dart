@@ -173,3 +173,23 @@ List<String> migrateLegacyTags(List<String> tags) {
     for (final t in tags) kLegacyJapaneseTagMigration[t] ?? t,
   ]);
 }
+
+/// Reads a saved or received asset (brush, tone, stamp) from its JSON,
+/// reporting the failures a damaged or crafted file causes in the
+/// readers (a value of the wrong type cast with `as`, an unknown enum
+/// name, a non-finite number rounded) as the [FormatException] import
+/// callers already handle for an unreadable file, instead of leaking
+/// as a TypeError, ArgumentError or UnsupportedError.
+T readAssetJson<T>(String what, T Function() read) {
+  try {
+    return read();
+  } on FormatException {
+    rethrow;
+  } on TypeError {
+    throw FormatException('$what has a value of the wrong type');
+  } on ArgumentError {
+    throw FormatException('$what has an invalid value');
+  } on UnsupportedError {
+    throw FormatException('$what has an invalid value');
+  }
+}

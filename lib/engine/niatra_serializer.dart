@@ -488,9 +488,31 @@ class NiatraSerializer {
     return Uint8List.fromList(zipBytes);
   }
 
+  /// Runs [read], reporting the failures a damaged or crafted transfer
+  /// file causes in the JSON readers (a value of the wrong type cast
+  /// with `as`, an unknown enum name, a non-finite number rounded) as
+  /// the [FormatException] callers already handle for an unreadable
+  /// file, instead of leaking as a TypeError, ArgumentError or
+  /// UnsupportedError.
+  static T _reading<T>(T Function() read) {
+    try {
+      return read();
+    } on FormatException {
+      rethrow;
+    } on TypeError {
+      throw const FormatException(
+        'Transfer file has a value of the wrong type',
+      );
+    } on ArgumentError {
+      throw const FormatException('Transfer file has an invalid value');
+    } on UnsupportedError {
+      throw const FormatException('Transfer file has an invalid value');
+    }
+  }
+
   /// バイト列から読み込む（Web版でファイル選択ダイアログがパスではなく
   /// バイト列のみを返す場合もこちらを使う）。
-  static NiatraData loadFromBytes(List<int> bytes) {
+  static NiatraData loadFromBytes(List<int> bytes) => _reading(() {
     final archive = ArchiveSecurity.decodeZip(
       bytes,
       limits: ArchiveLimits.receivedWork,
@@ -501,7 +523,7 @@ class NiatraSerializer {
         jsonDecode(utf8.decode(dataFile.content as List<int>))
             as Map<String, dynamic>;
     return NiatraData(data, archive);
-  }
+  });
 
   /// ローカルファイルパスから読み込む（デスクトップ/モバイル用）。
   static Future<NiatraData> load(String filePath) async {
@@ -1182,7 +1204,10 @@ class NiatraSerializer {
   }
 
   /// Read model metadata without modifying the destination services.
-  static void validateMetadata(NiatraData data) {
+  static void validateMetadata(NiatraData data) =>
+      _reading(() => _validateMetadata(data));
+
+  static void _validateMetadata(NiatraData data) {
     final raw = data.raw;
     final settings = raw['settings'] as Map<String, dynamic>?;
     for (final key in ['defaultFps', 'undoLimit', 'trashAutoDeleteDays']) {
@@ -1226,12 +1251,12 @@ class NiatraSerializer {
 
   /// Check every embedded project before any import step writes to this device.
   /// Keep one decoded project at a time so large transfers can be checked.
-  static void validateProjects(NiatraData data) {
+  static void validateProjects(NiatraData data) => _reading(() {
     final names = (data.raw['projectFiles'] as List<dynamic>?)?.cast<String>();
     for (final name in names ?? const <String>[]) {
       _loadProject(data, name);
     }
-  }
+  });
 
   static NiaproData _loadProject(NiatraData data, String name) {
     final entry = data.archive.findFile('Projects/$name');

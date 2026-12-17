@@ -92,16 +92,39 @@ class Stamp {
     return (value > 1 ? value / 100 : value).clamp(0.0, 1.0);
   }
 
-  factory Stamp.fromJson(Map<String, dynamic> j) => Stamp(
+  /// A received stamp's density (the editor offers 0.1–5, a share card
+  /// accepts up to 10): a non-finite value (1e999 in JSON reads as
+  /// infinity, which then cannot be written back as JSON) or a value of
+  /// another type is a damaged file, not a density to keep.
+  static double _readDensity(Object? stored) {
+    if (stored == null) return 1.0;
+    if (stored is! num || !stored.isFinite) {
+      throw const FormatException('Invalid stamp density');
+    }
+    return stored.toDouble().clamp(0.1, 10.0).toDouble();
+  }
+
+  static int _readOpacity(Object? stored) {
+    if (stored == null) return 100;
+    if (stored is! num || !stored.isFinite) {
+      throw const FormatException('Invalid stamp opacity');
+    }
+    return stored.round().clamp(1, 100);
+  }
+
+  factory Stamp.fromJson(Map<String, dynamic> j) =>
+      readAssetJson('Stamp', () => Stamp._fromJson(j));
+
+  static Stamp _fromJson(Map<String, dynamic> j) => Stamp(
     id: j['id'] as String,
     name: j['name'] as String,
     imagePath: j['imagePath'] as String?,
     isFavorite: j['isFavorite'] as bool? ?? false,
     folderId: j['folderId'] as String?,
     rotation: j['rotation'] as bool? ?? false,
-    density: (j['density'] as num?)?.toDouble() ?? 1.0,
+    density: _readDensity(j['density']),
     scatter: _readScatter(j['scatter']),
-    opacity: (j['opacity'] as num?)?.round().clamp(1, 100) ?? 100,
+    opacity: _readOpacity(j['opacity']),
     pixelMode: j['pixelMode'] as bool? ?? false,
     flatFill: j['flatFill'] as bool? ?? false,
     tags: parseTags(j['tags']),

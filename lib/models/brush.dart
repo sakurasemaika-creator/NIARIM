@@ -497,7 +497,10 @@ class Brush {
     'dryBrush': dryBrush,
   };
 
-  factory Brush.fromJson(Map<String, dynamic> j) {
+  factory Brush.fromJson(Map<String, dynamic> j) =>
+      readAssetJson('Brush', () => Brush._fromJson(j));
+
+  static Brush _fromJson(Map<String, dynamic> j) {
     final ends = BrushEnds.read(j);
     return Brush(
       id: j['id'] as String,

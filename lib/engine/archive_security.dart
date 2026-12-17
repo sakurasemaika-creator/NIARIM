@@ -468,6 +468,20 @@ class ArchiveSecurity {
       }
       final file = header.file;
       if (file == null) throw const FormatException('ZIPエントリの実体がありません');
+      // The entry is later read through its local header (its compression
+      // method decides how the content expands, its flags whether it is
+      // decrypted first, and a data descriptor overwrites the sizes the
+      // decoder reports), while the checks above read the central
+      // directory. A crafted archive whose two headers disagree was
+      // validated as one entry and read as another: content of a different
+      // length than declared, or a RangeError from the decryption path
+      // instead of a FormatException. Refuse any disagreement.
+      if (file.compressionMethod != header.compressionMethod ||
+          (file.flags & 0x41) != 0 ||
+          file.compressedSize != header.compressedSize ||
+          file.uncompressedSize != size) {
+        throw const FormatException('ZIPエントリのヘッダが一致しません');
+      }
       final actualSize = switch (header.compressionMethod) {
         ZipFile.zipCompressionStore => file.rawContent?.length ?? 0,
         ZipFile.zipCompressionDeflate => _measureDeflated(

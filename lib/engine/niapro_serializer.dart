@@ -67,6 +67,16 @@ class NiaproSerializer {
   static const int _maxFps = 240;
   static const int _maxExportEdge = 16384;
 
+  /// The longest duration the app itself keeps (the frame-count sync
+  /// clamps to this; the creation UI offers at most 7200). A received
+  /// manifest past it is damaged, and keeping it would carry a value no
+  /// later step expects into display and re-saving.
+  static const int _maxDurationSeconds = 1 << 30;
+
+  /// The widest drawing-area scale the settings offer (1.0–10.0). Past
+  /// it, `exportWidth * scale` saturates or throws when rounded.
+  static const double _maxDrawingAreaScale = 10.0;
+
   /// セマンティックバージョン文字列（例："1.2.3"）を比較する。
   /// aがbより新しければ正、古ければ負、同じなら0を返す。パースできない
   /// 部分（不正・破損データ）は0として扱い、例外を投げず安全に処理する。
@@ -1440,7 +1450,41 @@ class NiaproSerializer {
     }
   }
 
+  /// [_dataFromChecked], with the failures a damaged or crafted file
+  /// causes in the JSON readers (a value of the wrong type cast with
+  /// `as`, an unknown enum name, an index past a list, a non-finite
+  /// number rounded) reported as the [FormatException] callers already
+  /// handle for an unreadable work, instead of leaking as a TypeError,
+  /// ArgumentError or UnsupportedError.
   static NiaproData _dataFrom(
+    Archive archive, {
+    bool withTiles = true,
+    Map<String, int>? tileCrcs,
+    bool shareIdenticalTiles = false,
+    Map<String, Map<String, StoredTile>>? storedTiles,
+    int? expandedRoom,
+  }) {
+    try {
+      return _dataFromChecked(
+        archive,
+        withTiles: withTiles,
+        tileCrcs: tileCrcs,
+        shareIdenticalTiles: shareIdenticalTiles,
+        storedTiles: storedTiles,
+        expandedRoom: expandedRoom,
+      );
+    } on FormatException {
+      rethrow;
+    } on TypeError {
+      throw const FormatException('Work file has a value of the wrong type');
+    } on ArgumentError {
+      throw const FormatException('Work file has an invalid value');
+    } on UnsupportedError {
+      throw const FormatException('Work file has an invalid value');
+    }
+  }
+
+  static NiaproData _dataFromChecked(
     Archive archive, {
     bool withTiles = true,
     Map<String, int>? tileCrcs,
@@ -2056,12 +2100,16 @@ class NiaproSerializer {
         project.fps < 1 ||
         project.fps > _maxFps ||
         project.durationSeconds < 0 ||
+        project.durationSeconds > _maxDurationSeconds ||
+        project.totalWorkSeconds < 0 ||
+        project.totalWorkSeconds > _maxDurationSeconds ||
         project.exportWidth < 1 ||
         project.exportWidth > _maxExportEdge ||
         project.exportHeight < 1 ||
         project.exportHeight > _maxExportEdge ||
         !scale.isFinite ||
-        scale <= 0) {
+        scale <= 0 ||
+        scale > _maxDrawingAreaScale) {
       throw const FormatException('manifest.json has an invalid value');
     }
     return project;

@@ -61,7 +61,10 @@ class Tone {
     'tags': tags,
   };
 
-  factory Tone.fromJson(Map<String, dynamic> j) => Tone(
+  factory Tone.fromJson(Map<String, dynamic> j) =>
+      readAssetJson('Tone', () => Tone._fromJson(j));
+
+  static Tone _fromJson(Map<String, dynamic> j) => Tone(
     id: j['id'] as String,
     name: j['name'] as String,
     patternName: j['patternName'] as String?,
