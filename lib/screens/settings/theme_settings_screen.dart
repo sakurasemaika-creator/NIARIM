@@ -21,6 +21,7 @@ import '../../config/font_fallback.dart';
 import '../../utils/app_error_reporter.dart';
 import '../../utils/color_contrast.dart';
 import '../../utils/duplicate_name.dart';
+import '../../utils/portable_file_name.dart';
 import '../../utils/reorder_index.dart';
 import '../../utils/warning_color.dart';
 import '../../widgets/confirm_delete.dart';
@@ -829,7 +830,7 @@ class ThemeSettingsScreen extends StatelessWidget {
         final File file;
         try {
           final dir = await getTemporaryDirectory();
-          final safeName = preset.name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+          final safeName = portableFileStem(preset.name, fallback: 'theme');
           file = File('${dir.path}/$safeName.niatheme');
           await file.writeAsString(jsonEncode(preset.toJson()));
         } catch (e) {

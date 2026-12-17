@@ -22,6 +22,7 @@ import '../../models/autofill_preset.dart';
 import '../../models/layer.dart' show LayerBlendMode, LayerType;
 import '../../utils/blend_mode_label.dart';
 import '../../utils/duplicate_name.dart';
+import '../../utils/portable_file_name.dart';
 import '../../services/autofill_preset_service.dart';
 import '../../services/export_share_service.dart';
 import '../../services/project_service.dart';
@@ -660,9 +661,10 @@ class _AutofillPresetScreenState extends State<AutofillPresetScreen> {
           final dir = await getTemporaryDirectory();
           final names = <String>{};
           for (final preset in presets) {
-            final safeName = preset
-                .displayName(l10n)
-                .replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+            final safeName = portableFileStem(
+              preset.displayName(l10n),
+              fallback: 'autofill',
+            );
             final fileName = uniqueNumberedName(safeName, names);
             names.add(fileName);
             final file = File('${dir.path}/$fileName.niafill');

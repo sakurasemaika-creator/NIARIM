@@ -88,8 +88,11 @@ class AppErrorReporter {
     r'\b(Bearer|Basic)\s+[\w\-.~+/=]+',
     caseSensitive: false,
   );
+  // Any key ending in token/secret/password is covered, not only the
+  // listed prefixes: purchaseToken, csrfToken and the like used to slip
+  // through because there is no word boundary before "Token".
   static final _credentials = RegExp(
-    r'''(\b(?:(?:access|id|refresh|auth|session|device|firebase|fcm)[_-]?)?token\b|\b(?:api[_-]?key|key|authorization|code|client[_-]?secret|secret|password|auth|cookie|upload[_-]?id|set-cookie|email(?:[_-]?address)?|phone(?:[_-]?number)?|user[_-]?id|uid|display[_-]?name|project[_-]?name|filename)\b)(["']?\s*[:=]\s*)(?:(?:"(?:\\.|[^"\\])*")|(?:'(?:\\.|[^'\\])*')|[^\s,&;\]}]+)''',
+    r'''(\b[\w-]*token\b|\b[\w-]*(?:secret|password|credential)\b|\b[\w-]*signature\b|\b(?:api[_-]?key|key|authorization|code|sig|auth|cookie|upload[_-]?id|set-cookie|email(?:[_-]?address)?|phone(?:[_-]?number)?|user[_-]?id|uid|sub|nonce|receipt|custom[_-]?data|[\w-]*transaction[_-]?id|obfuscated[_-]?(?:account|profile)[_-]?id|display[_-]?name|project[_-]?name|filename)\b)(["']?\s*[:=]\s*)(?:(?:"(?:\\.|[^"\\])*")|(?:'(?:\\.|[^'\\])*')|[^\s,&;\]}]+)''',
     caseSensitive: false,
   );
   static final _cookieHeader = RegExp(
@@ -110,6 +113,14 @@ class AppErrorReporter {
   );
   static final _localPath = RegExp(
     r'''(?<![\w:/])(?:file:/+|[a-z]:[\\/]|\\\\|/(?!/))[^\s"'<>|,)\]}]+''',
+    caseSensitive: false,
+  );
+  // An unquoted path whose folders or file name contain spaces (a
+  // Windows user name with a space, "My Documents"): _localPath stops
+  // at the first space and would leave the rest visible. Anchor on a
+  // file extension so following words in the message stay.
+  static final _spacedLocalPath = RegExp(
+    r'''(?<![\w:/])(?:[a-z]:\\|\\\\|/(?!/))(?:[^\\/:*?"<>|\r\n,;)\]}]+\\)*[^\\/:*?"<>|\r\n,;)\]}]*\.[a-z0-9]{1,8}\b|(?<![\w:/])/(?:[^/\r\n,;)\]}]+/)+[^/\r\n,;)\]}]*\.[a-z0-9]{1,8}\b''',
     caseSensitive: false,
   );
 
@@ -134,6 +145,7 @@ class AppErrorReporter {
       .replaceAll(_phone, '[phone]')
       .replaceAllMapped(_labeledPath, (m) => '${m[1]}[path]')
       .replaceAll(_quotedPath, '[path]')
+      .replaceAll(_spacedLocalPath, '[path]')
       .replaceAll(_localPath, '[path]');
 
   /// アプリ起動時に一度だけ呼ぶ。再試行経路から重複して呼ばれても、

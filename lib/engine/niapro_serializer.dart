@@ -36,6 +36,7 @@ import 'tile_manager.dart';
 import 'archive_security.dart';
 import 'same_bytes.dart';
 import '../utils/app_error_reporter.dart';
+import '../utils/portable_file_name.dart';
 
 /// .niapro ファイルの保存・読み込み。
 /// 形式：ZIP アーカイブ
@@ -313,11 +314,15 @@ class NiaproSerializer {
     List<AutofillPreset>? autofillPresets,
   }) async {
     final dir = outputDir ?? (await _projectDir(project.id)).path;
-    final safeName = project.name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+    final safeName = portableFileStem(project.name, fallback: 'niarim');
     final filePath = '$dir/$safeName.niashare';
+    // The cover file itself is not in the share, and its path on this
+    // device (which can carry the Windows user name) means nothing on
+    // the receiving device, whose import discards it. Do not hand it
+    // over in the manifest.
     return _writeArchive(
       filePath,
-      project,
+      project.copyWith(thumbnailPath: null),
       scenes,
       tileManager,
       materialFiles: materialFiles,

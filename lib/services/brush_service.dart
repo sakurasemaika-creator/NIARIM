@@ -18,6 +18,7 @@ import '../models/brush_presets_paint.dart';
 import '../utils/built_in_preset_order.dart';
 import '../utils/creative_image_source.dart';
 import '../utils/duplicate_name.dart';
+import '../utils/portable_file_name.dart';
 import '../utils/saved_list_reader.dart';
 import '../utils/tolerant_preferences.dart';
 import '../utils/transfer_merge.dart';
@@ -2073,7 +2074,7 @@ class BrushService extends ChangeNotifier {
   Future<File> exportBrush(String id) async {
     final brush = _brushes.firstWhere((b) => b.id == id);
     final base = await appDocumentsDirectory();
-    final safeName = brush.name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+    final safeName = portableFileStem(brush.name, fallback: 'brush');
     return exportBrushToPath(id, '${base.path}/$safeName.niabrush');
   }
 
@@ -2083,8 +2084,15 @@ class BrushService extends ChangeNotifier {
     final brush = _brushes.firstWhere((b) => b.id == id);
     final encoder = ZipFileEncoder();
     encoder.create(filePath);
+    // The custom images travel as archive entries; their paths on this
+    // device (which can carry the Windows user name) and this device's
+    // folder do not. Import replaces both either way.
+    final sharedBrush = Map<String, dynamic>.from(brush.toJson())
+      ..['folderId'] = null
+      ..['customImagePath'] = null
+      ..['customImagePaths'] = <String>[];
     encoder.addArchiveFile(
-      ArchiveFile(_bundleDataFile, 0, utf8.encode(jsonEncode(brush.toJson()))),
+      ArchiveFile(_bundleDataFile, 0, utf8.encode(jsonEncode(sharedBrush))),
     );
     final imagePaths = brush.resolvedCustomImagePaths;
     for (var index = 0; index < imagePaths.length; index++) {

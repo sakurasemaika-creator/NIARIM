@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/color_palette.dart';
+import '../utils/portable_file_name.dart';
 import '../utils/saved_list_reader.dart';
 import '../utils/tolerant_preferences.dart';
 import '../utils/transfer_merge.dart';
@@ -205,14 +206,7 @@ class PaletteService extends ChangeNotifier {
   Future<File> exportPalette(String id) async {
     final palette = _palettes.firstWhere((p) => p.id == id);
     final base = await appDocumentsDirectory();
-    var safeName = palette.name.replaceAll(
-      RegExp(r'[\\/:*?"<>|\x00-\x1f]'),
-      '_',
-    );
-    while (utf8.encode(safeName).length > 120) {
-      safeName = safeName.substring(0, safeName.length - 1);
-    }
-    if (safeName.isEmpty) safeName = 'palette';
+    final safeName = portableFileStem(palette.name, fallback: 'palette');
     final file = File('${base.path}/$safeName.niapalette');
     await file.writeAsString(_exportJson(palette));
     return file;

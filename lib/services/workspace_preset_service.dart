@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/workspace_preset.dart';
+import '../utils/portable_file_name.dart';
 import '../utils/saved_list_reader.dart';
 import '../utils/tolerant_preferences.dart';
 import '../utils/transfer_merge.dart';
@@ -226,14 +227,7 @@ class WorkspacePresetService extends ChangeNotifier {
   Future<File> exportPreset(String id) async {
     final preset = _presets.firstWhere((p) => p.id == id);
     final base = await appDocumentsDirectory();
-    var safeName = preset.name.replaceAll(
-      RegExp(r'[\\/:*?"<>|\x00-\x1f]'),
-      '_',
-    );
-    while (utf8.encode(safeName).length > 120) {
-      safeName = safeName.substring(0, safeName.length - 1);
-    }
-    if (safeName.isEmpty) safeName = 'workspace';
+    final safeName = portableFileStem(preset.name, fallback: 'workspace');
     final file = File('${base.path}/$safeName.niaworkspace');
     await file.writeAsString(jsonEncode(preset.toJson()));
     return file;

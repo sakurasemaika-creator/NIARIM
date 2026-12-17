@@ -13,6 +13,7 @@ import '../models/stamp.dart';
 import '../utils/built_in_preset_order.dart';
 import '../utils/creative_image_source.dart';
 import '../utils/duplicate_name.dart';
+import '../utils/portable_file_name.dart';
 import '../utils/saved_list_reader.dart';
 import '../utils/tolerant_preferences.dart';
 import '../utils/transfer_merge.dart';
@@ -769,12 +770,18 @@ class StampService extends ChangeNotifier {
   Future<File> exportStamp(String id) async {
     final stamp = _stamps.firstWhere((s) => s.id == id);
     final base = await appDocumentsDirectory();
-    final safeName = stamp.name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+    final safeName = portableFileStem(stamp.name, fallback: 'stamp');
     final filePath = '${base.path}/$safeName.niastamp';
     final encoder = ZipFileEncoder();
     encoder.create(filePath);
+    // The image travels as an archive entry; its path on this device
+    // (which can carry the Windows user name) and this device's folder
+    // do not. Import replaces both either way.
+    final sharedStamp = Map<String, dynamic>.from(stamp.toJson())
+      ..['folderId'] = null
+      ..['imagePath'] = null;
     encoder.addArchiveFile(
-      ArchiveFile(_bundleDataFile, 0, utf8.encode(jsonEncode(stamp.toJson()))),
+      ArchiveFile(_bundleDataFile, 0, utf8.encode(jsonEncode(sharedStamp))),
     );
     final imagePath = stamp.imagePath;
     final bytes = imagePath == null
