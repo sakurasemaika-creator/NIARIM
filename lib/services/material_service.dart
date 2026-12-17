@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import '../models/material_asset.dart';
 import '../engine/video_material_snapshot.dart';
 import '../utils/app_error_reporter.dart';
+import '../utils/share_metadata_strip.dart';
 import 'app_directories.dart';
 import 'storage_info_service.dart';
 
@@ -416,13 +417,24 @@ class MaterialService extends ChangeNotifier {
     for (final m in selected) {
       final f = File('${dir.path}/${m.storageName}');
       if (!f.existsSync()) continue;
-      files[m.storageName] = await f.readAsBytes();
+      // The material file is the user's original photo/video/audio.
+      // Handing it over byte for byte would also hand over its EXIF
+      // position, capture time and container tags, so personal
+      // metadata is stripped (byte-level, no re-encode, orientation
+      // kept) before it enters the share. The copy stored on this
+      // device is untouched.
+      files[m.storageName] = stripShareMetadata(await f.readAsBytes());
       included.add(m);
     }
     if (files.isEmpty) return (files: <String, Uint8List>{}, manifest: null);
     final manifest = jsonEncode({
       'nextCounter': _counters[projectId] ?? 0,
-      'materials': included.map(_serialize).toList(),
+      'materials': [
+        for (final m in included)
+          // The stripped file can be smaller than the stored original;
+          // the manifest describes the file actually bundled.
+          {..._serialize(m), 'sizeBytes': files[m.storageName]!.length},
+      ],
     });
     return (files: files, manifest: manifest);
   }

@@ -2097,7 +2097,7 @@ class BrushService extends ChangeNotifier {
     final imagePaths = brush.resolvedCustomImagePaths;
     for (var index = 0; index < imagePaths.length; index++) {
       final imagePath = imagePaths[index];
-      final bytes = await readCreativeImageSource(imagePath);
+      final bytes = await readCreativeImageForShare(imagePath);
       if (bytes == null) continue;
       final ext = imagePath.split('.').last;
       final name = 'images/${index.toString().padLeft(3, '0')}.$ext';

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:image/image.dart' as img;
 
 import 'bounded_image_decode.dart';
+import 'share_metadata_strip.dart';
 
 /// Reads the original creative asset image from either the app bundle or a user file.
 Future<Uint8List?> readCreativeImageSource(String path) async {
@@ -23,6 +24,16 @@ Future<Uint8List?> readCreativeImageSource(String path) async {
   // Never hold an unbounded file in memory whole.
   if (await file.length() > maxImageFileBytes) return null;
   return file.readAsBytes();
+}
+
+/// [readCreativeImageSource] for a file that leaves this device
+/// (brush/tone/stamp export, shared-asset card, transfer bundle):
+/// personal metadata such as EXIF position is stripped byte-level,
+/// keeping only the orientation value so the picture looks the same
+/// on the receiving side. See [stripShareMetadata].
+Future<Uint8List?> readCreativeImageForShare(String path) async {
+  final bytes = await readCreativeImageSource(path);
+  return bytes == null ? null : stripShareMetadata(bytes);
 }
 
 /// Stores imported artwork as RGBA PNG, preserving its original colors and alpha.
@@ -46,7 +57,10 @@ Future<Uint8List> encodeCreativePng(Uint8List bytes) async {
       (bytes[25] == 6 || bytes[25] == 4) &&
       dimensions != null &&
       ImageDecodeLimits.artwork.contains(dimensions.$1, dimensions.$2)) {
-    return bytes;
+    // Kept byte for byte apart from personal metadata: a PNG text or
+    // eXIf chunk from the source photo must not be stored and later
+    // handed on when the asset is shared.
+    return stripShareMetadata(bytes);
   }
   final image = await decodeBoundedImage(bytes, ImageDecodeLimits.artwork);
   try {

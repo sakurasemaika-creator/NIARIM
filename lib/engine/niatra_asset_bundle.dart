@@ -20,6 +20,7 @@ import '../services/tone_service.dart';
 import '../services/watermark_service.dart';
 import '../utils/app_error_reporter.dart';
 import '../utils/creative_image_source.dart';
+import '../utils/share_metadata_strip.dart';
 import '../utils/transfer_merge.dart';
 import 'archive_security.dart';
 import 'niatra_serializer.dart';
@@ -162,7 +163,7 @@ class NiatraAssetBundle {
         try {
           final path = await watermarks.pathOf(asset.id);
           if (path == null) continue;
-          final bytes = await File(path).readAsBytes();
+          final bytes = stripShareMetadata(await File(path).readAsBytes());
           final archivePath =
               'CreativeAssets/Watermarks/${places.length}.${_safeExtension(path)}';
           output.addFile(ArchiveFile(archivePath, bytes.length, bytes));
@@ -533,7 +534,7 @@ class NiatraAssetBundle {
     for (var imageIndex = 0; imageIndex < sourcePaths.length; imageIndex++) {
       final sourcePath = sourcePaths[imageIndex];
       try {
-        final bytes = await readCreativeImageSource(sourcePath);
+        final bytes = await readCreativeImageForShare(sourcePath);
         if (bytes == null) continue;
         final ext = _safeExtension(sourcePath);
         final archivePath =
@@ -604,7 +605,7 @@ class NiatraAssetBundle {
   }) async {
     if (sourcePath == null || sourcePath.isEmpty) return;
     try {
-      final bytes = await readCreativeImageSource(sourcePath);
+      final bytes = await readCreativeImageForShare(sourcePath);
       if (bytes == null) return;
       final ext = _safeExtension(sourcePath);
       final archivePath = 'CreativeAssets/$category/$index.$ext';

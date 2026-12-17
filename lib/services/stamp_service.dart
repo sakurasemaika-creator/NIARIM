@@ -786,7 +786,7 @@ class StampService extends ChangeNotifier {
     final imagePath = stamp.imagePath;
     final bytes = imagePath == null
         ? null
-        : await readCreativeImageSource(imagePath);
+        : await readCreativeImageForShare(imagePath);
     if (imagePath != null && bytes != null) {
       final ext = imagePath.split('.').last;
       encoder.addArchiveFile(ArchiveFile('image.$ext', bytes.length, bytes));

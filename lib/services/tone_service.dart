@@ -1174,7 +1174,7 @@ class ToneService extends ChangeNotifier {
     final texturePath = tone.texturePath;
     final bytes = texturePath == null
         ? null
-        : await readCreativeImageSource(texturePath);
+        : await readCreativeImageForShare(texturePath);
     if (texturePath != null && bytes != null) {
       final ext = texturePath.split('.').last;
       encoder.addArchiveFile(ArchiveFile('image.$ext', bytes.length, bytes));

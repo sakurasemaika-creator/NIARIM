@@ -37,6 +37,7 @@ import 'archive_security.dart';
 import 'same_bytes.dart';
 import '../utils/app_error_reporter.dart';
 import '../utils/portable_file_name.dart';
+import '../utils/share_metadata_strip.dart';
 
 /// .niapro ファイルの保存・読み込み。
 /// 形式：ZIP アーカイブ
@@ -368,7 +369,10 @@ class NiaproSerializer {
   }
 
   /// 旧共有の作品データ・同梱素材を保ち、フォント領域は名前だけで作り直す。
-  /// 既に名前だけなら元のファイルをそのまま共有できる。
+  /// 同梱素材の個人メタデータ（EXIFの位置情報等）もここで落とす：この
+  /// 関数を通るのは保存済み共有の再共有で、旧版が作ったファイルや
+  /// 受け取ったファイルの素材は未除去のまま入っていることがある。
+  /// どちらも不要なら元のファイルをそのまま共有できる（null）。
   static Future<Uint8List?> withoutBundledFontFiles(File source) async {
     final archive = ArchiveSecurity.decodeZip(
       await source.readAsBytes(),
@@ -389,14 +393,34 @@ class NiaproSerializer {
       (file) =>
           file.name.replaceAll('\\', '/').startsWith('$_fontsArchiveDir/'),
     );
-    if (fontEntries.isEmpty ||
+    final fontsAlreadyNamesOnly =
+        fontEntries.isEmpty ||
         (fontEntries.length == 1 &&
             originalManifest != null &&
             utf8.decode(
                   originalManifest.content as List<int>,
                   allowMalformed: true,
                 ) ==
-                encodedNames)) {
+                encodedNames);
+    // Bundled materials with personal metadata stripped, keyed by
+    // archive entry name; only entries that actually change.
+    final strippedMaterials = <String, Uint8List>{};
+    for (final entry in archive.files) {
+      final name = entry.name.replaceAll('\\', '/');
+      if (!name.startsWith('$_materialsArchiveDir/') ||
+          name == '$_materialsArchiveDir/materials.json' ||
+          !entry.isFile) {
+        continue;
+      }
+      final original = Uint8List.fromList(entry.content as List<int>);
+      final stripped = stripShareMetadata(original);
+      // MP4-family stripping keeps the length (free boxes), so this
+      // compares content, not size.
+      if (!sameBytes(stripped, original)) {
+        strippedMaterials[entry.name] = stripped;
+      }
+    }
+    if (fontsAlreadyNamesOnly && strippedMaterials.isEmpty) {
       return null;
     }
     final cleaned = Archive();
@@ -404,7 +428,25 @@ class NiaproSerializer {
       if (entry.name.replaceAll('\\', '/').startsWith('$_fontsArchiveDir/')) {
         continue;
       }
-      cleaned.addFile(entry..lastModTime = _storedModTime(entry));
+      final stripped = strippedMaterials[entry.name];
+      if (stripped != null) {
+        cleaned.addFile(
+          ArchiveFile(entry.name, stripped.length, stripped)
+            ..lastModTime = _storedModTime(entry),
+        );
+      } else if (entry.name.replaceAll('\\', '/') ==
+              '$_materialsArchiveDir/materials.json' &&
+          strippedMaterials.isNotEmpty) {
+        cleaned.addFile(
+          ArchiveFile(
+            entry.name,
+            0,
+            utf8.encode(_materialsManifestWithSizes(entry, strippedMaterials)),
+          )..lastModTime = _storedModTime(entry),
+        );
+      } else {
+        cleaned.addFile(entry..lastModTime = _storedModTime(entry));
+      }
     }
     if (encodedNames != null) {
       final bytes = utf8.encode(encodedNames);
@@ -416,6 +458,38 @@ class NiaproSerializer {
     final bytes = Uint8List.fromList(ZipEncoder().encode(cleaned)!);
     ArchiveSecurity.validateFileSize(bytes.length, limits: limits);
     return bytes;
+  }
+
+  /// The bundled-materials manifest with `sizeBytes` corrected to the
+  /// stripped files actually written. An unreadable manifest is kept
+  /// as it was; the sizes are a deduplication hint, not load-bearing.
+  static String _materialsManifestWithSizes(
+    ArchiveFile manifest,
+    Map<String, Uint8List> strippedMaterials,
+  ) {
+    final text = utf8.decode(
+      manifest.content as List<int>,
+      allowMalformed: true,
+    );
+    try {
+      final json = jsonDecode(text) as Map<String, dynamic>;
+      final materials = json['materials'];
+      if (materials is List) {
+        for (final material in materials) {
+          if (material is! Map<String, dynamic>) continue;
+          final id = material['id'];
+          final originalFileName = material['originalFileName'];
+          if (id is! String || originalFileName is! String) continue;
+          final extension = originalFileName.split('.').last.toLowerCase();
+          final stripped =
+              strippedMaterials['$_materialsArchiveDir/$id.$extension'];
+          if (stripped != null) material['sizeBytes'] = stripped.length;
+        }
+      }
+      return jsonEncode(json);
+    } on FormatException {
+      return text;
+    }
   }
 
   /// .niashare を読み込む（.niaproと同一形式なので load() をそのまま利用できる）。

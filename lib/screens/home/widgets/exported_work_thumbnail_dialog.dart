@@ -16,6 +16,7 @@ import 'package:video_player/video_player.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../services/app_directories.dart';
+import '../../../utils/share_metadata_strip.dart';
 import '../../../utils/tolerant_preferences.dart';
 import '../../../widgets/playback_controls.dart';
 import '../../../widgets/icon_notice.dart';
@@ -132,9 +133,15 @@ class ExportedWorkCoverStore {
         : source;
     // JPEG exports stay JPEG; preserving their lossy compression avoids
     // converting a small photo into a much larger lossless PNG.
-    return request.preferJpeg
-        ? image_codec.encodeJpg(result, quality: 82)
-        : image_codec.encodePng(result, level: 6);
+    // The image package writes the decoded EXIF (GPS included) back
+    // into a JPEG and PNG text chunks back into a PNG. This cover is
+    // uploaded as the work's thumbnail, so strip personal metadata;
+    // orientation alone is kept when the pixels were not baked.
+    return stripShareMetadata(
+      request.preferJpeg
+          ? image_codec.encodeJpg(result, quality: 82)
+          : image_codec.encodePng(result, level: 6),
+    );
   }
 
   static String _quote(String path) {
@@ -502,7 +509,9 @@ class _ExportedWorkThumbnailDialogState
       if (decoded == null) throw const FormatException('Unsupported image');
       if (!mounted) return;
       setState(() {
-        customBytes = Uint8List.fromList(image_codec.encodePng(decoded));
+        customBytes = stripShareMetadata(
+          Uint8List.fromList(image_codec.encodePng(decoded)),
+        );
         customName = file.name;
         failure = null;
       });

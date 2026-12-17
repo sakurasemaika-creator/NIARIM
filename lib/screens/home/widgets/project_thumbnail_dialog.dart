@@ -12,6 +12,7 @@ import '../../../models/project.dart';
 import '../../../models/scene.dart';
 import '../../../services/frame_thumbnail_renderer.dart';
 import '../../../services/project_service.dart';
+import '../../../utils/share_metadata_strip.dart';
 import '../../../widgets/playback_controls.dart';
 import '../../../widgets/menu_surface.dart';
 import '../../../widgets/icon_notice.dart';
@@ -176,7 +177,11 @@ class _ProjectThumbnailDialogState extends State<_ProjectThumbnailDialog> {
       // validates file contents rather than trusting the user extension.
       final decoded = image_codec.decodeImage(bytes);
       if (decoded == null) throw const FormatException('Unsupported image');
-      final png = Uint8List.fromList(image_codec.encodePng(decoded));
+      // PNG text chunks survive decode/encode in the image package;
+      // the cover must not carry the source photo's metadata.
+      final png = stripShareMetadata(
+        Uint8List.fromList(image_codec.encodePng(decoded)),
+      );
       if (!mounted) return;
       setState(() {
         customBytes = png;

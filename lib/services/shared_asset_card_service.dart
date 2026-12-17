@@ -158,7 +158,7 @@ class SharedAssetCardService {
       ];
     final a = _assetArchive(settings);
     for (var i = 0; i < paths.length; i++) {
-      final b = await readCreativeImageSource(paths[i]);
+      final b = await readCreativeImageForShare(paths[i]);
       if (b == null) {
         throw FormatException('Brush source image is missing: ${paths[i]}');
       }
@@ -180,7 +180,7 @@ class SharedAssetCardService {
       ..['texturePath'] = tone.texturePath == null ? null : 'image';
     final a = _assetArchive(settings);
     if (tone.texturePath != null) {
-      final b = await readCreativeImageSource(tone.texturePath!);
+      final b = await readCreativeImageForShare(tone.texturePath!);
       if (b == null) {
         throw const FormatException('Tone texture is missing');
       }
@@ -206,7 +206,7 @@ class SharedAssetCardService {
       ..['imagePath'] = stamp.imagePath == null ? null : 'image';
     final a = _assetArchive(settings);
     if (stamp.imagePath != null) {
-      final b = await readCreativeImageSource(stamp.imagePath!);
+      final b = await readCreativeImageForShare(stamp.imagePath!);
       if (b == null) {
         throw const FormatException('Stamp image is missing');
       }
@@ -235,7 +235,7 @@ class SharedAssetCardService {
         {...settings, 'isFavorite': false}..remove('folderId'),
       );
       if (sourceImagePath != null) {
-        final bytes = await readCreativeImageSource(sourceImagePath);
+        final bytes = await readCreativeImageForShare(sourceImagePath);
         if (bytes == null) throw const FormatException('Missing source image');
         archive.addFile(ArchiveFile('image.png', bytes.length, bytes));
       }
