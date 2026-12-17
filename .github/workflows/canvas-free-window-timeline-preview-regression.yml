@@ -19,6 +19,8 @@ on:
       - "test/frame_strip_square_ratio_test.dart"
       - "test/layer_panel_add_sheet_and_range_dialog_test.dart"
       - "lib/utils/duplicate_name.dart"
+      - "lib/widgets/stepped_slider.dart"
+      - "lib/widgets/labeled_slider.dart"
       - ".github/workflows/canvas-free-window-timeline-preview-regression.yml"
   workflow_dispatch:
 
