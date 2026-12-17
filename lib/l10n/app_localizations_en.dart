@@ -1270,11 +1270,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get desktopOAuthBrowserSuccess =>
-      'You\'re signed in to NIARIM. You can close this tab.';
+      'You’re signed in to NIARIM. You can close this tab.';
 
   @override
   String get desktopOAuthBrowserFailure =>
-      'Sign-in to NIARIM didn\'t complete. You can close this tab.';
+      'Sign-in to NIARIM didn’t complete. You can close this tab.';
 
   @override
   String get premiumManageSubscriptionMicrosoft =>

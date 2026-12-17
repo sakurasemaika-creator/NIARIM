@@ -813,9 +813,12 @@ void main() {
       await settleIo(tester, 2);
     }
     expect(saves.latestSaveOf(s.id), isNotNull);
-    // 保存しても一覧へは移らず、保存の画面に残る。
+    await settleIo(tester, 3);
+    // 保存しても一覧へは移らず、ダイアログだけ閉じて保存の画面に残る。
+    // pushで重ねた画面ではlocation()は土台の'/home'のままなので、
+    // 画面の有無で確かめる。
+    expect(dialog, findsNothing);
     expect(find.byType(SaveManagementScreen), findsOneWidget);
-    expect(location(), isNot('/home'));
 
     GoRouter.of(tester.element(find.byType(Scaffold).last)).pop();
     await settleIo(tester, 6);

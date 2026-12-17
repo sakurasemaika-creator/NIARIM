@@ -264,7 +264,23 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('filter-cancel-button')));
       await settle();
+      // Cancel returns to the filter list; the phone-style popup stays
+      // open (immersive), so the toolbar is still hidden until the
+      // popup itself is closed with its ×.
       expect(find.byType(MenuBar), findsNothing);
+      expect(find.byType(FilterPanel), findsOneWidget);
+      expect(find.byKey(const ValueKey('filter-tile-grid')), findsOneWidget);
+      expect(find.byType(ToolbarWidget), findsNothing);
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byKey(const ValueKey('filter-focus-menu')),
+              matching: find.byKey(const ValueKey('focus-mode-menu-close')),
+            )
+            .first,
+      );
+      await settle();
+      expect(find.byType(FilterPanel), findsNothing);
       expect(find.byType(ToolbarWidget), findsOneWidget);
       await shot('05_pc_filter_returns_to_workspace');
 

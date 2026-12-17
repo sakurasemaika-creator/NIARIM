@@ -231,6 +231,14 @@ void main() {
     );
     expect(find.byKey(const ValueKey('freeDockWindow-layer')), findsNothing);
     await shot('08_docked_tool_windows_touch_without_gaps');
+    // Three docked windows may not all fit: the colour window can be
+    // automatically folded to its 52px strip (no header menu then).
+    // Expand it first, as a user would, before opening its menu.
+    final expandColour = find.byKey(const ValueKey('dockExpand-colorPicker'));
+    if (expandColour.evaluate().isNotEmpty) {
+      await tester.tap(expandColour);
+      await settle();
+    }
     await tester.tap(find.byKey(const ValueKey('dockMenu-colorPicker')));
     await settle();
     expect(find.text('自由配置'), findsNothing);

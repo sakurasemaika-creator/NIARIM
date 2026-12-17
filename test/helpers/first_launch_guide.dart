@@ -59,12 +59,22 @@ Future<void> dismissFirstLaunchGuide(
 /// （すでに出した・ログイン済みの起動）。
 Future<void> dismissFirstLaunchLoginBonusInvite(WidgetTester tester) async {
   final dialog = find.byKey(const Key('loginBonusSignInInviteDialog'));
-  for (var i = 0; i < 5 && dialog.evaluate().isEmpty; i++) {
+  // お誘いはSharedPreferencesの読み込み（実時間の非同期）を待ってから
+  // 出る。偽の時計のpumpだけでは、CIのように遅い環境で読み込みが
+  // 終わる前に判定してしまい、あとから開いた幕が次のタップを覆う。
+  // 実時間と偽の時計を交互に進めて待つ。
+  for (var i = 0; i < 50 && dialog.evaluate().isEmpty; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
     await tester.pump(const Duration(milliseconds: 100));
   }
   if (dialog.evaluate().isEmpty) return;
   await tester.tap(find.byKey(const Key('loginBonusSignInInviteSkip')));
-  for (var i = 0; i < 20 && dialog.evaluate().isNotEmpty; i++) {
+  for (var i = 0; i < 50 && dialog.evaluate().isNotEmpty; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
     await tester.pump(const Duration(milliseconds: 100));
   }
   expect(dialog, findsNothing, reason: 'ログインのお誘いが閉じる');

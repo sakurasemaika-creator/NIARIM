@@ -300,6 +300,7 @@ const _bodyOnlyKeysWithEmptyHeadingGlyphs = <String>{
   'filterFisheyeCanvasHint',
   'filterSphereCanvasHint',
   'helpDrawingFilterDesc',
+  'helpEffectFilterDesc',
   'helpHomeScreenDesc',
   'helpLayerDesc',
   'helpLayerGroupDesc',

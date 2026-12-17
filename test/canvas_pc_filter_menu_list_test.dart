@@ -120,8 +120,17 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('filter-cancel-button')));
       await settle(tester, 4);
       if (find.byType(FilterPanel).evaluate().isNotEmpty) {
-        // Back on the list: close the window through the menu.
-        await openFromMenu();
+        // Back on the list. The popup is immersive (the edit-menu button
+        // is hidden while it is open), so close it with its own ×.
+        await tester.tap(
+          find
+              .descendant(
+                of: find.byKey(const ValueKey('filter-focus-menu')),
+                matching: find.byKey(const ValueKey('focus-mode-menu-close')),
+              )
+              .first,
+        );
+        await settle(tester, 4);
       }
       expect(find.byType(FilterPanel), findsNothing, reason: round);
     }
