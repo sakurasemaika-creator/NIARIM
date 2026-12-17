@@ -71,6 +71,20 @@ class PcDensityScope extends StatelessWidget {
 ThemeData pcDensityTheme(ThemeData theme) {
   TextStyle? sized(TextStyle? style, double size) =>
       style?.copyWith(fontSize: size);
+
+  // 元がnullのプロパティはnullのまま残す。「非nullだがnullを返す」
+  // プロパティにすると、PopupMenuItemのようにresolve結果を強制
+  // アンラップする部品が落ちる（素のテーマで顕在化した）。
+  WidgetStateProperty<TextStyle?>? sizedProperty(
+    WidgetStateProperty<TextStyle?>? property,
+  ) {
+    if (property == null) return null;
+    return WidgetStateProperty.resolveWith<TextStyle?>((states) {
+      final base = property.resolve(states);
+      return base?.copyWith(fontSize: PcDensity.fontBody);
+    });
+  }
+
   final text = theme.textTheme;
   final denseText = text.copyWith(
     displayLarge: sized(text.displayLarge, 40),
@@ -103,10 +117,7 @@ ThemeData pcDensityTheme(ThemeData theme) {
       ),
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       visualDensity: VisualDensity.compact,
-      textStyle: WidgetStateProperty.resolveWith<TextStyle?>((states) {
-        final base = style.textStyle?.resolve(states);
-        return base?.copyWith(fontSize: PcDensity.fontBody);
-      }),
+      textStyle: sizedProperty(style.textStyle),
       iconSize: const WidgetStatePropertyAll(PcDensity.iconSize),
     );
   }
@@ -204,18 +215,12 @@ ThemeData pcDensityTheme(ThemeData theme) {
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         visualDensity: VisualDensity.compact,
         iconSize: const WidgetStatePropertyAll(PcDensity.iconSize),
-        textStyle: WidgetStateProperty.resolveWith<TextStyle?>((states) {
-          final base = segmented.style?.textStyle?.resolve(states);
-          return base?.copyWith(fontSize: PcDensity.fontBody);
-        }),
+        textStyle: sizedProperty(segmented.style?.textStyle),
       ),
     ),
     popupMenuTheme: popup.copyWith(
       textStyle: popup.textStyle?.copyWith(fontSize: PcDensity.fontBody),
-      labelTextStyle: WidgetStateProperty.resolveWith<TextStyle?>((states) {
-        final base = popup.labelTextStyle?.resolve(states);
-        return base?.copyWith(fontSize: PcDensity.fontBody);
-      }),
+      labelTextStyle: sizedProperty(popup.labelTextStyle),
       iconSize: PcDensity.iconSize,
     ),
     tabBarTheme: tabBar.copyWith(

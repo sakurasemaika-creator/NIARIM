@@ -73,6 +73,30 @@ void main() {
     expect(width, 76);
   });
 
+  // 素のテーマ（popupMenuTheme.labelTextStyleがnull）でも、PC密度
+  // テーマを通したあとポップアップメニューを開いて落ちないこと。
+  // 以前はnullを返す非nullプロパティに包んでいて、PopupMenuItemの
+  // 強制アンラップで落ちた（ランキングのメニューで顕在化）。
+  testWidgets('素のテーマでPopupMenuButtonを開いても落ちない', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PcDensityScope(
+            child: PopupMenuButton<String>(
+              itemBuilder: (context) => const [
+                PopupMenuItem(value: 'a', child: Text('項目')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(PopupMenuButton<String>));
+    await tester.pumpAndSettle();
+    expect(find.text('項目'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('回転リセットの印は指定サイズで描ける', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(

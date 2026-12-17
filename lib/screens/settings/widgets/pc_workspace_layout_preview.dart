@@ -5,6 +5,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../models/canvas_dock_panel.dart';
 import '../../../services/settings_service.dart';
 import '../../../utils/desktop_dock_column_fit.dart';
+import '../../../widgets/pc_density.dart';
 
 /// A live, interactive representation of the desktop canvas docking layout.
 ///
@@ -155,12 +156,14 @@ class _PcWorkspaceLayoutPreviewState extends State<PcWorkspaceLayoutPreview> {
     final storedRight = _storedRightForPhysicalSide(settings, right);
     final order = _physicalDockOrder(settings, right: right);
     final visible = order.where(settings.defaultDockedPanels.contains).toList();
-    if (visible.isEmpty) return _dockDragActive ? 52 : 0;
+    if (visible.isEmpty) {
+      return _dockDragActive ? PcDensity.foldedDockWidth : 0;
+    }
     final fitted = _fitDock(settings, visible, workspaceHeight - 44 - 58);
     if (visible.every(
       (p) => fitted.isCollapsed(p, settings.isDesktopDockCollapsed(p)),
     )) {
-      return 52;
+      return PcDensity.foldedDockWidth;
     }
     return storedRight
         ? (_rightColumnWidthDrag ?? settings.desktopPanelWidth)
@@ -224,10 +227,12 @@ class _PcWorkspaceLayoutPreviewState extends State<PcWorkspaceLayoutPreview> {
                                 children: [
                                   if (!settings.isLeftHanded) _toolbar(scheme),
                                   _column(settings, right: false),
-                                  if (_columnWidth(settings, right: false) > 52)
+                                  if (_columnWidth(settings, right: false) >
+                                      PcDensity.foldedDockWidth)
                                     _columnResizeGrip(settings, right: false),
                                   Expanded(child: _canvasAndFrames(scheme)),
-                                  if (_columnWidth(settings, right: true) > 52)
+                                  if (_columnWidth(settings, right: true) >
+                                      PcDensity.foldedDockWidth)
                                     _columnResizeGrip(settings, right: true),
                                   _column(settings, right: true),
                                   if (settings.isLeftHanded) _toolbar(scheme),
@@ -502,7 +507,7 @@ class _PcWorkspaceLayoutPreviewState extends State<PcWorkspaceLayoutPreview> {
       onPointerDown: (_) => _rememberDockInteraction(panel),
       child: SizedBox(
         // Only the whole column has an independent width.
-        width: collapsed ? 52 : double.infinity,
+        width: collapsed ? PcDensity.foldedDockWidth : double.infinity,
         child: DragTarget<CanvasDockPanel>(
           key: ValueKey('pcPreviewDrop-${panel.name}'),
           onWillAcceptWithDetails: (details) => details.data != panel,
@@ -532,7 +537,7 @@ class _PcWorkspaceLayoutPreviewState extends State<PcWorkspaceLayoutPreview> {
                         color: scheme.surfaceContainerHighest,
                         elevation: 4,
                         child: SizedBox(
-                          width: 52,
+                          width: PcDensity.foldedDockWidth,
                           height: 48,
                           child: Icon(switch (panel) {
                             CanvasDockPanel.brush => Icons.brush_outlined,
@@ -546,7 +551,10 @@ class _PcWorkspaceLayoutPreviewState extends State<PcWorkspaceLayoutPreview> {
                           }, size: 24),
                         ),
                       ),
-                      childWhenDragging: const SizedBox(width: 52, height: 48),
+                      childWhenDragging: const SizedBox(
+                        width: PcDensity.foldedDockWidth,
+                        height: 48,
+                      ),
                       child: MouseRegion(
                         cursor: SystemMouseCursors.grab,
                         child: IconButton(
@@ -631,9 +639,8 @@ class _PcWorkspaceLayoutPreviewState extends State<PcWorkspaceLayoutPreview> {
                             ),
                             IconButton(
                               key: ValueKey('pcPreviewCollapse-${panel.name}'),
-                              tooltip: AppLocalizations.of(
-                                context,
-                              )!.filterPanelCollapse,
+                              tooltip: AppLocalizations.of(context)!
+                                  .filterPanelCollapse,
                               constraints: const BoxConstraints.tightFor(
                                 width: 36,
                                 height: 32,

@@ -172,12 +172,12 @@ void main() {
 
       final folded = DesktopDockColumnFit.columnWidths(
         availableWidth: 700,
-        leftDesired: 52,
+        leftDesired: 40,
         rightDesired: 480,
         leftVisible: true,
         rightVisible: true,
       );
-      expect(folded.left, 52);
+      expect(folded.left, 40);
       expect(
         folded.left +
             folded.right +
@@ -341,7 +341,7 @@ void main() {
     for (final (width, left, right) in [
       (1280.0, 240.0, 240.0),
       (800.0, 200.0, 200.0),
-      (600.0, 52.0, 240.0),
+      (600.0, 40.0, 240.0),
       (600.0, 240.0, 0.0),
     ]) {
       expect(

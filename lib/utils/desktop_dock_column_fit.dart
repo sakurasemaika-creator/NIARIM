@@ -1,4 +1,5 @@
 import '../models/canvas_dock_panel.dart';
+import '../widgets/pc_density.dart';
 
 /// Transient fit for one column. Automatic folding never changes saved manual
 /// collapse preferences or preferred window heights.
@@ -122,7 +123,7 @@ class DesktopDockColumnFit {
 
   /// Keeps both dock columns inside the viewport, preserving space for the
   /// vertical toolbar, resize grips and a usable canvas. A folded column
-  /// keeps its 52px tab instead of being squeezed smaller than its buttons.
+  /// keeps its folded tab instead of being squeezed smaller than its buttons.
   static ({double left, double right}) columnWidths({
     required double availableWidth,
     required double leftDesired,
@@ -134,8 +135,12 @@ class DesktopDockColumnFit {
   }) {
     var left = leftVisible ? leftDesired : 0.0;
     var right = rightVisible ? rightDesired : 0.0;
-    final leftGrip = leftVisible && left > 52 ? 18.0 : 0.0;
-    final rightGrip = rightVisible && right > 52 ? 18.0 : 0.0;
+    final leftGrip = leftVisible && left > PcDensity.foldedDockWidth
+        ? 18.0
+        : 0.0;
+    final rightGrip = rightVisible && right > PcDensity.foldedDockWidth
+        ? 18.0
+        : 0.0;
     final canvasBudget = canvasWidth ?? minimumCanvasWidth(availableWidth);
     final available =
         (availableWidth - toolbarWidth - canvasBudget - leftGrip - rightGrip)
@@ -143,8 +148,12 @@ class DesktopDockColumnFit {
 
     if (left + right <= available) return (left: left, right: right);
 
-    final leftFixed = leftVisible && left <= 52 ? left : 0.0;
-    final rightFixed = rightVisible && right <= 52 ? right : 0.0;
+    final leftFixed = leftVisible && left <= PcDensity.foldedDockWidth
+        ? left
+        : 0.0;
+    final rightFixed = rightVisible && right <= PcDensity.foldedDockWidth
+        ? right
+        : 0.0;
     final variable = left + right - leftFixed - rightFixed;
     if (variable <= 0) return (left: left, right: right);
     final fraction = ((available - leftFixed - rightFixed) / variable).clamp(
@@ -162,7 +171,7 @@ class DesktopDockColumnFit {
 
   /// When both columns are open but squeezing them to share the row would
   /// leave either narrower than [minimumOpenColumnWidth], one column folds
-  /// into its 52px strip instead (its windows stay one tap away), and the
+  /// into its folded strip instead (its windows stay one tap away), and the
   /// other keeps a usable width. Returns `true` to fold the right column,
   /// `false` to fold the left one, `null` when nothing needs to fold.
   ///
@@ -182,7 +191,10 @@ class DesktopDockColumnFit {
     int rightLastUsed = 0,
     bool tieFoldsRight = false,
   }) {
-    if (leftDesired <= 52 || rightDesired <= 52) return null;
+    if (leftDesired <= PcDensity.foldedDockWidth ||
+        rightDesired <= PcDensity.foldedDockWidth) {
+      return null;
+    }
     final canvasBudget = canvasWidth ?? minimumCanvasWidth(availableWidth);
     final available = (availableWidth - toolbarWidth - canvasBudget - 18 - 18)
         .clamp(0.0, double.infinity);
