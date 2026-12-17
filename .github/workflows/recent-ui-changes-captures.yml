@@ -6,6 +6,9 @@ on:
     paths:
       - '.github/workflows/recent-ui-changes-captures.yml'
       - 'test/visual/recent_ui_changes_capture_test.dart'
+      - 'lib/screens/settings/widgets/pc_workspace_layout_preview.dart'
+      - 'lib/widgets/pc_density.dart'
+      - 'lib/utils/desktop_dock_column_fit.dart'
 permissions:
   contents: read
 

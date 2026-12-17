@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/repost-ranking-flutter-verify.yml"
       - "lib/screens/community/community_screen.dart"
+      - "lib/widgets/pc_density.dart"
       - "lib/screens/community/community_author_works_screen.dart"
       - "lib/l10n/*.arb"
       - "lib/l10n/app_localizations*.dart"
@@ -24,6 +25,7 @@ on:
     paths:
       - ".github/workflows/repost-ranking-flutter-verify.yml"
       - "lib/screens/community/community_screen.dart"
+      - "lib/widgets/pc_density.dart"
       - "lib/screens/community/community_author_works_screen.dart"
       - "lib/l10n/*.arb"
       - "lib/l10n/app_localizations*.dart"
