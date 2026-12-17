@@ -8,7 +8,6 @@ import '../../l10n/app_localizations.dart';
 import '../../l10n/community_plaza_labels.dart';
 import '../../models/community_orientation.dart';
 import '../../models/community_work.dart';
-import '../../services/community_preview_service.dart';
 import '../../services/community_service.dart';
 import '../../utils/responsive_tile_defaults.dart';
 import '../../widgets/collection_tile_layout.dart';
@@ -21,6 +20,7 @@ import 'community_moderation.dart';
 import 'community_following_list_screen.dart';
 import 'community_followers_screen.dart';
 import 'widgets/community_shorts_viewer.dart';
+import 'widgets/community_floating_preview.dart';
 import 'widgets/community_top_edge_refresh.dart';
 import 'widgets/community_work_card.dart';
 import 'widgets/community_orientation_switch.dart';
@@ -561,7 +561,7 @@ class _CommunityAuthorWorksScreenState extends State<CommunityAuthorWorksScreen>
             start: work,
             ownerView: isSelf,
           )
-        : context.read<CommunityPreviewService>().show(work);
+        : openCommunityFloatingPreview(context, work);
 
     Widget workGrid(
       List<CommunityWork> visibleWorks, {

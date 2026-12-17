@@ -9,7 +9,6 @@ import 'package:provider/provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../../config/font_fallback.dart';
 import '../../models/community_work.dart';
-import '../../services/community_preview_service.dart';
 import '../../services/community_service.dart';
 import '../../services/google_auth_service.dart';
 import '../../l10n/community_channel_refresh_labels.dart';
@@ -21,6 +20,7 @@ import 'community_author_works_screen.dart';
 import 'community_post_screen.dart';
 import 'community_work_settings_screen.dart';
 import 'widgets/community_top_edge_refresh.dart';
+import 'widgets/community_floating_preview.dart';
 import 'widgets/community_work_counts.dart';
 import '../../widgets/first_that_fits.dart';
 import '../../widgets/fit_or_hide_title.dart';
@@ -759,7 +759,7 @@ class _CommunityMyWorksScreenState extends State<CommunityMyWorksScreen> {
               if (_selectionMode) {
                 _toggleSelected(work.id);
               } else {
-                context.read<CommunityPreviewService>().show(work);
+                openCommunityFloatingPreview(context, work);
               }
             },
             onLongPress: () {

@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../services/advertising_service.dart';
+import '../../utils/runtime_platform.dart';
 import '../../config/font_fallback.dart';
 import '../../widgets/responsive.dart';
 import '../../widgets/fit_or_hide_title.dart';
@@ -71,6 +72,9 @@ class _PrivacyOptionsButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Advertisements (and the UMP consent form) exist only on Android/iOS.
+    // Windows shows no advertisements, so the button is not shown there.
+    if (!supportsMobilePluginRuntime) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
     final advertisingService = context.watch<AdvertisingService>();
     return FutureBuilder<PrivacyOptionsRequirementStatus>(
@@ -80,6 +84,7 @@ class _PrivacyOptionsButton extends StatelessWidget {
           return const SizedBox.shrink();
         }
         return OutlinedButton.icon(
+          key: const Key('privacyPolicyAdConsentButton'),
           onPressed: () => advertisingService.showPrivacyOptionsForm(),
           icon: const Icon(Icons.tune),
           label: Text(l10n.privacyPolicyAdConsentButton),

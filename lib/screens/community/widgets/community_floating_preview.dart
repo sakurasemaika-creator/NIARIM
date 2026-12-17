@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../config/font_fallback.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../models/community_work.dart';
 import '../../../router.dart';
 import '../../../services/community_local_video_store.dart';
 import '../../../services/community_preview_service.dart';
@@ -21,6 +22,18 @@ import '../../../widgets/drag_handle_bar.dart';
 import '../../../widgets/info_glyph.dart';
 import '../../../widgets/resize_corner_glyph.dart';
 import 'community_youtube_player.dart';
+
+/// Opens [work] from a list: the floating preview, except a made-for-kids
+/// work, which never enters the preview and opens on its detail screen
+/// instead (where it plays and the comments-disabled explanation shows).
+void openCommunityFloatingPreview(BuildContext context, CommunityWork work) {
+  if (work.youtubeMadeForKids) {
+    context.read<CommunityPreviewService?>()?.close();
+    appRouter.push('/community/work/${work.id}');
+    return;
+  }
+  context.read<CommunityPreviewService>().show(work);
+}
 
 /// App-wide preview state survives navigation. The YouTube IFrame player is
 /// mounted only after a fresh backend visibility check succeeds.
@@ -220,6 +233,15 @@ class _CommunityFloatingPreviewState extends State<CommunityFloatingPreview> {
     }
     final community = context.watch<CommunityService>();
     final work = community.byId(opened.id) ?? opened;
+    // A work freshly observed as made for kids leaves the preview at once
+    // (it plays on the detail screen instead), even if it was opened
+    // before the flag was known.
+    if (work.youtubeMadeForKids) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (service.work?.id == opened.id) service.close();
+      });
+      return const SizedBox.shrink();
+    }
     if (!community.isOwnWork(work) &&
         !work.isUnavailable &&
         work.isNiarimPublished &&

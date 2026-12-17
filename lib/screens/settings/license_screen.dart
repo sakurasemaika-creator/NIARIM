@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../config/font_fallback.dart';
@@ -117,6 +118,7 @@ class LicenseScreen extends StatelessWidget {
           children: [
             _SectionTitle(l10n.licenseSectionTerms),
             const _TermsBody(),
+            const _OnlineTermsButton(),
             const SizedBox(height: 24),
             _SectionTitle(l10n.licenseSectionFonts),
             // 書体・印の出どころは1枚の面に並べ、細い線で分ける（1件ずつの
@@ -208,6 +210,34 @@ class LicenseScreen extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// 公開Web版の正式な利用規約を外部ブラウザーで開く（プライバシー画面の
+/// オンライン版リンクと同じ導線）。
+class _OnlineTermsButton extends StatelessWidget {
+  const _OnlineTermsButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton.icon(
+        key: const Key('licenseTermsOnlineLink'),
+        onPressed: () async {
+          final uri = Uri.https('niarim.miranima-studio.com', '/terms/');
+          try {
+            await launchUrl(uri, mode: LaunchMode.externalApplication);
+          } catch (_) {
+            // The complete terms remain readable in this screen if no
+            // browser handler is available.
+          }
+        },
+        icon: const Icon(Icons.open_in_new),
+        label: Text(l10n.licenseTermsOnlineLink),
       ),
     );
   }

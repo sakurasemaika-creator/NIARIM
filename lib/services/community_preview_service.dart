@@ -88,6 +88,10 @@ class CommunityPreviewService extends ChangeNotifier {
   bool get startPlaying => _startPlaying;
 
   void show(CommunityWork work, {double? startSeconds, bool playing = true}) {
+    // Made-for-kids works never enter the floating preview (the same
+    // restriction as the detail screen's swipe-to-miniplayer): they play
+    // on the detail screen, where the comments-disabled explanation is.
+    if (work.youtubeMadeForKids) return;
     _work = work;
     _startSeconds = startSeconds;
     _startPlaying = playing;

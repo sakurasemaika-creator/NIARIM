@@ -109,8 +109,8 @@ void main() {
 
   testWidgets('a new version of the documents asks again', (tester) async {
     SharedPreferences.setMockInitialValues({
-      kLegalConsentVersionKey: '2026-01-01',
-      kLegalConsentAgreedAtKey: '2026-01-01T00:00:00.000Z',
+      kLegalConsentVersionKey: '2026-12-08',
+      kLegalConsentAgreedAtKey: '2026-12-08T00:00:00.000Z',
     });
     final context = await _pumpApp(tester);
     final result = ensureLegalConsent(context);

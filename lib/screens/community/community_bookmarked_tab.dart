@@ -5,7 +5,6 @@ import '../../config/accent_text_theme.dart';
 import '../../config/font_fallback.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/community_orientation.dart';
-import '../../services/community_preview_service.dart';
 import '../../services/community_service.dart';
 import '../../utils/color_contrast.dart';
 import '../../widgets/collection_tile_layout.dart';
@@ -16,6 +15,7 @@ import 'community_error_text.dart';
 import 'widgets/community_work_card.dart';
 import 'widgets/community_list_controls.dart';
 import 'widgets/community_shorts_viewer.dart';
+import 'widgets/community_floating_preview.dart';
 import 'widgets/community_orientation_switch.dart';
 import '../../widgets/menu_surface.dart';
 
@@ -451,7 +451,7 @@ class _CommunityBookmarkedTabState extends State<CommunityBookmarkedTab> {
                             works: works,
                             start: work,
                           )
-                        : context.read<CommunityPreviewService>().show(work),
+                        : openCommunityFloatingPreview(context, work),
                     onToggleBookmark: (work) => reportCommunityBookmarkToggle(
                       context,
                       service,

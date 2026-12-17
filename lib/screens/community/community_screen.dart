@@ -42,6 +42,7 @@ import 'community_author_works_screen.dart';
 import '../../services/community_notice.dart';
 import 'community_my_works_screen.dart';
 import 'widgets/community_shorts_viewer.dart';
+import 'widgets/community_floating_preview.dart';
 import 'widgets/community_work_card.dart';
 import 'widgets/community_list_controls.dart';
 import 'widgets/community_orientation_switch.dart';
@@ -1458,7 +1459,7 @@ class _CommunityScreenState extends State<CommunityScreen>
   }
 
   void _openFloatingPreview(CommunityWork work) {
-    context.read<CommunityPreviewService>().show(work);
+    openCommunityFloatingPreview(context, work);
   }
 
   /// ランキングの作品を押したとき。縦画面の側では、押した作品から[shown]

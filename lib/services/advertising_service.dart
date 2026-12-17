@@ -98,13 +98,20 @@ class AdvertisingService extends ChangeNotifier {
 
   /// 設定画面等から「広告の同意設定を変更」ボタンを出すべきかどうか
   /// （EEA・英国等、同意管理の対象ユーザーにのみtrueを返す）。
-  Future<PrivacyOptionsRequirementStatus> privacyOptionsRequirementStatus() =>
-      ConsentInformation.instance.getPrivacyOptionsRequirementStatus();
+  Future<PrivacyOptionsRequirementStatus> privacyOptionsRequirementStatus() {
+    // UMP is Android/iOS only. On Windows (no advertisements) the plugin is
+    // absent, so never call it: the consent button simply does not appear.
+    if (!supportsMobilePluginRuntime) {
+      return Future.value(PrivacyOptionsRequirementStatus.notRequired);
+    }
+    return ConsentInformation.instance.getPrivacyOptionsRequirementStatus();
+  }
 
   /// 同意設定（パーソナライズ広告の可否等）を後からユーザー自身が
   /// 変更できるようにするための、Googleの同意プライバシーオプション
   /// フォームを表示する（CMPとして必須の導線）。
   Future<void> showPrivacyOptionsForm() {
+    if (!supportsMobilePluginRuntime) return Future.value();
     final completer = Completer<void>();
     ConsentForm.showPrivacyOptionsForm((_) async {
       // 変更後、広告リクエスト可否が変わりうるため再判定する。

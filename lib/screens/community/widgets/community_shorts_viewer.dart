@@ -457,6 +457,7 @@ class _ShortsVerifiedPageState extends State<_ShortsVerifiedPage> {
   Future<bool> _validateNativePlay() async {
     if (!mounted ||
         !widget.isCurrentPage ||
+        widget.work.youtubeAgeRestricted ||
         !(ModalRoute.isCurrentOf(context) ?? true)) {
       return false;
     }
@@ -708,6 +709,7 @@ class _ShortsPageState extends State<_ShortsPage> {
                 key: ValueKey('communityShortsComments-${work.id}'),
                 workId: work.id,
                 initiallyExpanded: true,
+                isMadeForKids: work.youtubeMadeForKids,
                 onOpenYouTube: () => _openOnYoutube(context, work.id),
               ),
             ),
@@ -721,14 +723,29 @@ class _ShortsPageState extends State<_ShortsPage> {
   Widget build(BuildContext context) {
     final work = widget.work;
     // The whole player is the native YouTube IFrame surface. NIARIM's own
-    // controls never cover it (nor its controls).
-    final player = CommunityYoutubePlayer(
-      key: ValueKey('communityShortsYoutube-${work.id}'),
-      videoId: work.id,
-      playing: widget.isCurrentPage,
-      onEnded: (replay) => widget.onPlaybackEnded(replay),
-      validatePlayback: widget.validatePlayback,
-    );
+    // controls never cover it (nor its controls). An age-restricted video
+    // (restricted by YouTube after posting) cannot play in the embed, so —
+    // as on the detail screen — show a "Watch on YouTube" button instead
+    // of mounting the player.
+    final Widget player = work.youtubeAgeRestricted
+        ? Center(
+            child: FilledButton.icon(
+              key: const Key('communityShortsWatchOnYoutube'),
+              onPressed: () => _openOnYoutube(context, work.id),
+              icon: const Icon(Icons.smart_display_outlined),
+              label: Text(
+                AppLocalizations.of(context)!
+                    .communityWorkDetailViewOnYoutube,
+              ),
+            ),
+          )
+        : CommunityYoutubePlayer(
+            key: ValueKey('communityShortsYoutube-${work.id}'),
+            videoId: work.id,
+            playing: widget.isCurrentPage,
+            onEnded: (replay) => widget.onPlaybackEnded(replay),
+            validatePlayback: widget.validatePlayback,
+          );
     return SafeArea(
       top: false,
       child: LayoutBuilder(
