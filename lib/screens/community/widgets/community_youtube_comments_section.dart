@@ -243,13 +243,22 @@ class _CommunityYoutubeCommentsSectionState
               )
             else if (_unavailable || _failed) ...[
               if (widget.isMadeForKids)
-                Text(labels.madeForKids)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(labels.madeForKids),
+                )
               else ...[
-                Text(labels.unavailable),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(labels.unavailable),
+                ),
                 TextButton(onPressed: () => _load(), child: Text(labels.retry)),
               ],
             ] else if (_loaded && _comments.isEmpty)
-              Text(labels.noComments),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(labels.noComments),
+              ),
             for (final comment in _comments.take(_visibleCount)) ...[
               _comment(comment),
               for (final reply
