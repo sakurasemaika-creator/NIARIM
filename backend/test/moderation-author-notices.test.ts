@@ -154,8 +154,8 @@ describe("author notice on automatic hiding", () => {
     expect(authorMail).toBeDefined();
     expect(authorMail?.body.subject).toContain("一時的に非表示");
     expect(authorMail?.body.text as string).toContain("不適切な内容の可能性がある投稿");
-    expect(authorMail?.body.text as string).toContain("3件以上");
-    expect(authorMail?.body.text as string).toContain("3 or more reports");
+    expect(authorMail?.body.text as string).toContain("利用実績のあるアクティブユーザーからの通報が基準に達した");
+    expect(authorMail?.body.text as string).toContain("established, active users reached the threshold");
     expect(authorMail?.body.text as string).not.toContain("違反");
     expect(authorMail?.body.text as string).toContain("10営業日");
   });
@@ -200,8 +200,8 @@ describe("author notice on AI triage auto-hide", () => {
     expect(authorMail?.body.text as string).toContain("内容の確認のため");
     expect(authorMail?.body.text as string).toContain("10営業日");
     expect(authorMail?.body.text as string).toContain("within 10 business days");
-    expect(authorMail?.body.text as string).not.toContain("3件以上");
-    expect(authorMail?.body.text as string).not.toContain("3 or more reports");
+    expect(authorMail?.body.text as string).not.toContain("利用実績のあるアクティブユーザーからの通報が基準に達した");
+    expect(authorMail?.body.text as string).not.toContain("established, active users reached the threshold");
     expect(authorMail?.body.text as string).not.toContain("違反");
     // A later report does not notify again.
     const second = seedReport(workIds[0], reporters[1], "2026-11-25T02:00:00.000Z");
@@ -224,8 +224,8 @@ describe("author notice on AI triage auto-hide", () => {
     expect(noticesFor(author, "workAutoHidden")).toHaveLength(0);
     const authorMail = fetchCalls.find((c) => (c.body.to as string[])[0] === "author@example.com");
     expect(authorMail?.body.text as string).toContain("内容の確認のため");
-    expect(authorMail?.body.text as string).not.toContain("3件以上");
-    expect(authorMail?.body.text as string).not.toContain("3 or more reports");
+    expect(authorMail?.body.text as string).not.toContain("利用実績のあるアクティブユーザーからの通報が基準に達した");
+    expect(authorMail?.body.text as string).not.toContain("established, active users reached the threshold");
   });
 });
 
@@ -312,29 +312,29 @@ describe("author-facing wording", () => {
     for (const text of [...texts, aiText]) expect(text).not.toContain("違反");
     for (const text of texts) expect(text).toContain("不適切");
     expect(aiText).toContain("内容の確認のため");
-    // The auto-hide mail states the 3-reporter threshold (3件以上).
+    // The auto-hide mail states the active-user report threshold.
     const autoHidden = authorAutoHiddenMail("タイトル").text;
-    expect(autoHidden).toContain("3件以上");
-    expect(autoHidden).toContain("3 or more reports");
+    expect(autoHidden).toContain("利用実績のあるアクティブユーザーからの通報が基準に達した");
+    expect(autoHidden).toContain("established, active users reached the threshold");
     // The AI-triage variant never states a report count.
     const autoHiddenAi = authorAutoHiddenMail("タイトル", "ai").text;
     expect(autoHiddenAi).toContain("内容の確認のため");
     expect(autoHiddenAi).toContain("10営業日");
     expect(autoHiddenAi).toContain("within 10 business days");
-    expect(autoHiddenAi).not.toContain("3件以上");
-    expect(autoHiddenAi).not.toContain("3 or more reports");
+    expect(autoHiddenAi).not.toContain("利用実績のあるアクティブユーザーからの通報が基準に達した");
+    expect(autoHiddenAi).not.toContain("established, active users reached the threshold");
   });
 
   it("states the 10-business-day aim in the in-app auto-hide notice for both reasons", () => {
     // The 3-reporter notice states the threshold and the response aim.
     const autoHidden = communityNoticeContent.workAutoHidden.body;
-    expect(autoHidden).toContain("3件以上");
+    expect(autoHidden).toContain("利用実績のあるアクティブユーザーからの通報が基準に達した");
     expect(autoHidden).toContain("10営業日");
     expect(autoHidden).toContain("土日祝を除いて日本時間で数えます");
     // The AI-triage notice states the aim but never a report count.
     const autoHiddenAi = communityNoticeContent.workAutoHiddenAi.body;
     expect(autoHiddenAi).toContain("10営業日");
-    expect(autoHiddenAi).not.toContain("3件以上");
+    expect(autoHiddenAi).not.toContain("利用実績のあるアクティブユーザーからの通報が基準に達した");
   });
 
   it("rejects the suspended posting error without the word violation", async () => {

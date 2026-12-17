@@ -48,10 +48,10 @@ export const communityNoticeContent: Record<Kind | "mission_achievement", { body
   // User-facing moderation wording never calls the work a violation:
   // "a post that may contain inappropriate content" (不適切な内容の
   // 可能性がある投稿) until a moderator has decided. The auto-hide
-  // notice has one kind per reason: workAutoHidden when 3 or more
-  // reporters hid the work, workAutoHiddenAi when a critical AI
+  // notice has one kind per reason: workAutoHidden when reports from
+  // established, active users reached the threshold, workAutoHiddenAi when a critical AI
   // triage hid it, so neither wording states a count it cannot back.
-  workAutoHidden: { body: "不適切な内容の可能性がある投稿としての通報が3件以上届いたため、確認まで一時的に非表示にしています。対応の目安は受付から10営業日です。土日祝を除いて日本時間で数えます。", key: "push_work_auto_hidden" },
+  workAutoHidden: { body: "不適切な内容の可能性がある投稿として、利用実績のあるアクティブユーザーからの通報が基準に達したため、確認まで一時的に非表示にしています。対応の目安は受付から10営業日です。土日祝を除いて日本時間で数えます。", key: "push_work_auto_hidden" },
   workAutoHiddenAi: { body: "内容の確認のため、一時的に非表示にしています。運営が内容を確認し、問題がないか判断いたします。対応の目安は受付から10営業日です。土日祝を除いて日本時間で数えます。", key: "push_work_auto_hidden_ai" },
   postingSuspended: { body: "作品広場への投稿を一時的に停止しています。運営からのお知らせを確認してください", key: "push_posting_suspended" },
   moderationFollowUp: { body: "運営からのお知らせがあります", key: "push_moderation_followup" },

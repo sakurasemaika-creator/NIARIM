@@ -164,7 +164,7 @@ function oneLine(text: string, max: number): string {
 
 /**
  * Why a work was automatically hidden. The wording differs by reason:
- * "reporters" states that 3 or more reports arrived; "ai" never states
+ * "reporters" states that reports from established, active users reached the threshold; "ai" never states
  * a report count, because a critical AI triage can hide a work on a
  * single report.
  */
@@ -183,7 +183,7 @@ export function authorAutoHiddenMail(workTitle: string, reason: AutoHiddenReason
     "---",
     `Your work "${title}" has been temporarily hidden while we review its content. We will check the content and decide whether there is a problem. We will let you know the outcome in the app and by email. Our aim is to respond within 10 business days (excluding weekends and Japanese public holidays).`,
   ].join("\n") : [
-    `あなたの作品「${title}」に、不適切な内容の可能性がある投稿としての通報が3件以上届いたため、確認まで一時的に非表示にしています。`,
+    `あなたの作品「${title}」に、不適切な内容の可能性がある投稿として、利用実績のあるアクティブユーザーからの通報が基準に達したため、確認まで一時的に非表示にしています。`,
     "運営が内容を確認いたしますので、大変恐れ入りますが少々お待ちください。対応の目安は受付から10営業日です。土日祝を除いて日本時間で数えます。",
     "確認の結果は、確認が終わり次第アプリ内のお知らせとメールでお伝えします。",
     "",
@@ -191,7 +191,7 @@ export function authorAutoHiddenMail(workTitle: string, reason: AutoHiddenReason
     SUPPORT_MAIL,
     "",
     "---",
-    `Because 3 or more reports were received for your work "${title}" as a post that may contain inappropriate content, it has been temporarily hidden until review. We will let you know the outcome in the app and by email. Our aim is to respond within 10 business days (excluding weekends and Japanese public holidays).`,
+    `Because reports from established, active users reached the threshold for your work "${title}" as a post that may contain inappropriate content, it has been temporarily hidden until review. We will let you know the outcome in the app and by email. Our aim is to respond within 10 business days (excluding weekends and Japanese public holidays).`,
   ].join("\n");
   return { subject, text };
 }
@@ -249,7 +249,7 @@ async function markWorkNotified(workId: string, now: string): Promise<void> {
  * Notifies the author when their work was automatically hidden pending
  * review. Called from the reporter-threshold check and from the AI
  * triage path; the reason picks the wording (and the notice kind), so
- * the "3 or more reports" wording is only sent when reporters hid it.
+ * the active-user threshold wording is only sent when reporters hid it.
  * Never throws.
  */
 export async function notifyAuthorAutoHidden(
