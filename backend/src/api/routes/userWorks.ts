@@ -37,6 +37,8 @@ async function allWorksForAuthor(authorId: string, event: APIGatewayProxyEventV2
 export function toOwnerWork(work: WorkItem) {
   return {
     ...toPublicWork(work),
+    // タグNGワードの一覧は投稿者本人にだけ返す（公開応答には入れない）。
+    tagNgWords: work.tagNgWords ?? [],
     youtubePrivacyStatus: work.youtubePrivacyStatus,
     scheduledPublishAt: work.scheduledPublishAt,
     // Set while the YouTube status check keeps the work off the plaza.

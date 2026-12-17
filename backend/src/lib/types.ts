@@ -185,6 +185,14 @@ export interface WorkItem {
   // 8.7節：クラウド編集タグ。
   tags: string[];
   lockedTags: string[];
+  /**
+   * 投稿者が自分の作品に登録したタグNGワード。この語を含むタグは
+   * 誰も付けられず、改名でその形に変えることもできない
+   * （routes/tags.ts）。一覧自体は投稿者本人にだけ返し、公開応答には
+   * 入れない（他者に見せると言い換え回避を招くため）。この導入より
+   * 前の作品には属性が無く、空扱い。
+   */
+  tagNgWords?: string[];
 
   createdAt: string; // ISO8601
 

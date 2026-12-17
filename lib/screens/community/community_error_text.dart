@@ -66,6 +66,10 @@ String? communityApiErrorCodeText(
   ),
   'TAG_TOO_LONG' => l10n.communityErrorTagTooLong,
   'TAG_UPDATE_CONFLICT' => l10n.communityErrorTagUpdateConflict,
+  'TAG_NG_WORD_BLOCKED' => l10n.communityErrorTagNgWordBlocked,
+  'TAG_NG_WORD_LIMIT_EXCEEDED' => l10n.communityErrorTagNgWordLimitExceeded(
+    CommunityService.maxTagNgWordsPerWork,
+  ),
   'WORK_CHANGED' => l10n.communityErrorWorkChanged,
   'VIDEO_NOT_FOUND' => l10n.communityErrorVideoNotFound,
   'VIDEO_NOT_RECENT' => l10n.communityErrorVideoNotRecent,

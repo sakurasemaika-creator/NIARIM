@@ -362,6 +362,9 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
           _ownerOnlyWork = _ownerOnlyWork?.copyWith(
             tags: work.tags,
             lockedTags: work.lockedTags.toSet(),
+            tagNgWords: work.tagNgWords ?? _ownerOnlyWork!.tagNgWords,
+            tagNgWordsKnown:
+                work.tagNgWords != null || _ownerOnlyWork!.tagNgWordsKnown,
           );
         });
       } on NiarimApiException catch (error) {

@@ -34,6 +34,10 @@ class ApiWork {
   final bool isShort;
   final List<String> tags;
   final Set<String> lockedTags;
+
+  /// タグNGワードの一覧。投稿者本人への応答にだけ入るため、公開応答
+  /// では null（「空」ではなく「知らされていない」）。
+  final List<String>? tagNgWords;
   final bool isNiarimPublished;
   final bool isUnavailable;
   final bool containsGenerativeAiImageOrVideo;
@@ -93,6 +97,7 @@ class ApiWork {
     required this.isShort,
     required this.tags,
     required this.lockedTags,
+    this.tagNgWords,
     required this.isNiarimPublished,
     this.isUnavailable = false,
     required this.containsGenerativeAiImageOrVideo,
@@ -130,6 +135,9 @@ class ApiWork {
     isShort: json['isShort'] == true,
     tags: _stringList(json['tags']),
     lockedTags: _stringList(json['lockedTags']).toSet(),
+    tagNgWords: json['tagNgWords'] is List
+        ? _stringList(json['tagNgWords'])
+        : null,
     isNiarimPublished: json['isNiarimPublished'] != false,
     isUnavailable: json['isUnavailable'] == true,
     containsGenerativeAiImageOrVideo:
@@ -176,6 +184,8 @@ class ApiWork {
           projectCanvasHeight: projectCanvasHeight,
           tags: tags,
           lockedTags: lockedTags,
+          tagNgWords: tagNgWords ?? const [],
+          tagNgWordsKnown: tagNgWords != null,
           isNiarimPublished: isNiarimPublished,
           isShort: isShort,
           containsGenerativeAiImageOrVideo: containsGenerativeAiImageOrVideo,

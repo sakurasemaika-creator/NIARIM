@@ -1002,6 +1002,21 @@ class CommunityApi {
     return ApiWork.fromJson(_work(json));
   }
 
+  /// Registers or removes one of the poster's tag NG words on their own
+  /// work. The reply is the work as the poster sees it, NG list included;
+  /// registering also removes any matching tags already on the work.
+  Future<ApiWork> updateTagNgWord(
+    String workId, {
+    required String word,
+    required bool remove,
+  }) async {
+    final json = await _client.patchJson(
+      '/works/${Uri.encodeComponent(workId)}/tags',
+      body: {'action': remove ? 'removeNgWord' : 'addNgWord', 'word': word},
+    );
+    return ApiWork.fromJson(_work(json));
+  }
+
   Future<bool> toggleBookmark(String workId) async {
     final json = await _client.postJson(
       '/works/${Uri.encodeComponent(workId)}/bookmark',

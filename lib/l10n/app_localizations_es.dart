@@ -1885,7 +1885,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpCommunityDesc =>
-      'Publica tus animaciones e ilustraciones en la comunidad como vídeos de YouTube y explora las obras de otros usuarios. Cambia entre las pestañas «Novedades», «Ranking», «Siguiendo», «Buscar» y «Marcadores». En la pestaña «Buscar», busca por título de la obra o nombre del creador, o cambia al modo de búsqueda por etiquetas para filtrar obras por etiqueta. Cualquier usuario (no solo el creador) puede añadir o quitar etiquetas, aunque las etiquetas que bloquea quien publica solo puede quitarlas esa misma persona. En la pantalla de detalles de una obra, toca una etiqueta y elige «Buscar esta etiqueta» para encontrar obras con la misma etiqueta.\nAl tocar una tarjeta de obra se abre una ventana de vista previa flotante que se puede arrastrar y redimensionar, para seguir explorando otras pantallas mientras se reproduce. El botón «Detalles» abre la pantalla de detalles de la obra (creador, fecha de publicación, edición de etiquetas, marcador, recomendación y más). Toca el botón «Seguir» junto al nombre de un creador para añadirlo a tus seguidos: la pestaña «Siguiendo» reúne solo las publicaciones de los creadores que sigues, de la más reciente a la más antigua. Solo tú puedes ver las listas de usuarios a los que sigues, de tus seguidores y de obras que has marcado. Los demás usuarios solo ven las cifras de seguidos y seguidores. Seguir, marcar o recomendar no envía al otro usuario una notificación individual sobre esa acción. Puedes recomendar la obra de cualquier otra persona (excepto la tuya propia) con el botón «Recomendar»; cuando un creador al que sigues recomienda la obra de otra persona, esa obra también aparece en tu pestaña «Siguiendo», ordenada según lo que sea más reciente —su fecha de publicación original o su fecha de recomendación— (la tarjeta muestra «Recomendado por…»). Las obras marcadas aparecen juntas en la pestaña «Marcadores» de la Plaza de Obras, y también en la pestaña «Marcadores» de tu propia página de creador. Puedes denunciar obras y cuentas. Ocultar a un creador solo cambia lo que ves. El bloqueo oculta a ambas cuentas las publicaciones de la otra al iniciar sesión. Si elige «Vertical» en el selector bajo las pestañas y toca una obra, se reproduce en «modo vertical»: desplácese hacia arriba para ver la obra anterior y hacia abajo para ver la siguiente.\nHay un límite diario de publicaciones: 1 al día para miembros gratuitos y 3 al día para miembros Premium. El botón «Filtros de visualización», encima de la lista, te permite ocultar las obras con la indicación «Contiene imágenes o vídeo de IA generativa». Con el botón «Opciones de ocultación» de la parte superior derecha (el icono de un ojo tachado) puedes añadir palabras ocultas del título (solo se comparan con el título de la obra) y etiquetas ocultas (solo se comparan con las etiquetas de la Plaza de Obras) de una en una con «Añadir nuevo». Edita con el lápiz o elimina con la papelera; no hacen falta comas ni #. Estos filtros se aplican a «Novedades», «Ranking», «Siguiendo» (incluidas las recomendaciones), el modo vertical, las páginas de los creadores, los detalles de las obras y los marcadores. «Contiene imágenes o vídeo de IA generativa» lo declara quien publica en el momento de publicar, y después solo esa persona puede cambiarlo (desde «Mis publicaciones» o la pantalla de detalles de la obra). Las obras cuyo vídeo eliminas o haces privado en YouTube también dejan de aparecer en la Plaza de Obras (normalmente en un día). Si un vídeo privado vuelve a ser público o no listado en YouTube, su obra vuelve a aparecer. Las obras cuyo vídeo has eliminado se eliminan de la Plaza de Obras en unos días y no se pueden recuperar.';
+      'Publica tus animaciones e ilustraciones en la comunidad como vídeos de YouTube y explora las obras de otros usuarios. Cambia entre las pestañas «Novedades», «Ranking», «Siguiendo», «Buscar» y «Marcadores». En la pestaña «Buscar», busca por título de la obra o nombre del creador, o cambia al modo de búsqueda por etiquetas para filtrar obras por etiqueta. Cualquier usuario (no solo el creador) puede añadir o quitar etiquetas, aunque las etiquetas que bloquea quien publica solo puede quitarlas esa misma persona. En la pantalla de detalles de una obra, toca una etiqueta y elige «Buscar esta etiqueta» para encontrar obras con la misma etiqueta.\nAl tocar una tarjeta de obra se abre una ventana de vista previa flotante que se puede arrastrar y redimensionar, para seguir explorando otras pantallas mientras se reproduce. El botón «Detalles» abre la pantalla de detalles de la obra (creador, fecha de publicación, edición de etiquetas, marcador, recomendación y más). Toca el botón «Seguir» junto al nombre de un creador para añadirlo a tus seguidos: la pestaña «Siguiendo» reúne solo las publicaciones de los creadores que sigues, de la más reciente a la más antigua. Solo tú puedes ver las listas de usuarios a los que sigues, de tus seguidores y de obras que has marcado. Los demás usuarios solo ven las cifras de seguidos y seguidores. Seguir, marcar o recomendar no envía al otro usuario una notificación individual sobre esa acción. Puedes recomendar la obra de cualquier otra persona (excepto la tuya propia) con el botón «Recomendar»; cuando un creador al que sigues recomienda la obra de otra persona, esa obra también aparece en tu pestaña «Siguiendo», ordenada según lo que sea más reciente —su fecha de publicación original o su fecha de recomendación— (la tarjeta muestra «Recomendado por…»). Las obras marcadas aparecen juntas en la pestaña «Marcadores» de la Plaza de Obras, y también en la pestaña «Marcadores» de tu propia página de creador. Puedes denunciar obras y cuentas. Ocultar a un creador solo cambia lo que ves. El bloqueo oculta a ambas cuentas las publicaciones de la otra al iniciar sesión. Si elige «Vertical» en el selector bajo las pestañas y toca una obra, se reproduce en «modo vertical»: desplácese hacia arriba para ver la obra anterior y hacia abajo para ver la siguiente.\nHay un límite diario de publicaciones: 1 al día para miembros gratuitos y 3 al día para miembros Premium. El botón «Filtros de visualización», encima de la lista, te permite ocultar las obras con la indicación «Contiene imágenes o vídeo de IA generativa». Con el botón «Opciones de ocultación» de la parte superior derecha (el icono de un ojo tachado) puedes añadir palabras ocultas del título (solo se comparan con el título de la obra) y etiquetas ocultas (solo se comparan con las etiquetas de la Plaza de Obras) de una en una con «Añadir nuevo». Edita con el lápiz o elimina con la papelera; no hacen falta comas ni #. Estos filtros se aplican a «Novedades», «Ranking», «Siguiendo» (incluidas las recomendaciones), el modo vertical, las páginas de los creadores, los detalles de las obras y los marcadores. «Contiene imágenes o vídeo de IA generativa» lo declara quien publica en el momento de publicar, y después solo esa persona puede cambiarlo (desde «Mis publicaciones» o la pantalla de detalles de la obra). Las obras cuyo vídeo eliminas o haces privado en YouTube también dejan de aparecer en la Plaza de Obras (normalmente en un día). Si un vídeo privado vuelve a ser público o no listado en YouTube, su obra vuelve a aparecer. Las obras cuyo vídeo has eliminado se eliminan de la Plaza de Obras en unos días y no se pueden recuperar. Quien publica puede registrar palabras bloqueadas en etiquetas para cada una de sus obras; entonces nadie podrá añadir etiquetas que las contengan (se registran y eliminan desde la pantalla de ajustes de la obra).';
 
   @override
   String get helpRankingPeriodTitle => 'Periodos de clasificación';
@@ -9400,6 +9400,47 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get communityWorkTagChangeFailed => 'No se pudo cambiar la etiqueta';
+
+  @override
+  String get communityWorkTagNgWordsTitle => 'Palabras bloqueadas en etiquetas';
+
+  @override
+  String communityWorkTagNgWordsHint(int max) {
+    return 'Nadie, ni siquiera tú, puede añadir a esta obra una etiqueta que contenga una palabra registrada, ni renombrar una etiqueta para que la contenga. Al registrar una palabra también se quitan las etiquetas coincidentes ya puestas, incluidas las bloqueadas. Solo tú puedes ver esta lista. Hasta $max palabras por obra.';
+  }
+
+  @override
+  String get communityWorkTagNgWordsEmpty => 'No hay palabras bloqueadas';
+
+  @override
+  String get communityAddTagNgWordButton => 'Añadir palabra bloqueada';
+
+  @override
+  String get communityAddTagNgWordDialogTitle => 'Añadir palabra bloqueada';
+
+  @override
+  String get communityAddTagNgWordDialogHint =>
+      'Escribe una palabra que no quieres en las etiquetas';
+
+  @override
+  String get communityRemoveTagNgWordTooltip => 'Eliminar palabra bloqueada';
+
+  @override
+  String get communityRemoveTagNgWordConfirm =>
+      '¿Eliminar esta palabra bloqueada?';
+
+  @override
+  String get communityWorkTagNgWordChangeFailed =>
+      'No se pudo cambiar la palabra bloqueada';
+
+  @override
+  String get communityErrorTagNgWordBlocked =>
+      'Esa etiqueta no se puede usar en esta obra. Elige otra etiqueta.';
+
+  @override
+  String communityErrorTagNgWordLimitExceeded(int max) {
+    return 'Una obra puede tener hasta $max palabras bloqueadas en etiquetas.';
+  }
 
   @override
   String get communityContainsGenerativeAiImageVideo =>

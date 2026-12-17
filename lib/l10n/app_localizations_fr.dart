@@ -1878,7 +1878,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpCommunityDesc =>
-      'Publiez vos animations et illustrations dans la communauté sous forme de vidéos YouTube, et parcourez les œuvres des autres utilisateurs. Basculez entre les onglets « Nouveautés », « Classement », « Abonnements », « Recherche » et « Favoris ». Dans l’onglet « Recherche », effectuez une recherche par titre d’œuvre ou nom du créateur, ou passez en mode recherche par tag pour filtrer les œuvres par tag. N’importe quel utilisateur (pas seulement le créateur) peut ajouter ou retirer des tags, mais un tag verrouillé par le créateur ne peut être retiré que par lui. Sur l’écran de détails d’une œuvre, touchez un tag puis « Rechercher ce tag » pour trouver les œuvres portant le même tag.\nToucher une carte d’œuvre ouvre une fenêtre d’aperçu flottante déplaçable et redimensionnable, pour continuer à naviguer sur d’autres écrans pendant la lecture. Le bouton « Détails » ouvre l’écran de détails de l’œuvre (créateur, date de publication, modification des tags, mise en favori, repartage, etc.). Toucher le bouton « Suivre » à côté du nom d’un créateur l’ajoute à vos abonnements : l’onglet « Abonnements » regroupe alors, des plus récentes aux plus anciennes, uniquement les publications des créateurs que vous suivez. Vous seul pouvez consulter les listes des personnes que vous suivez, de vos abonnés et des œuvres que vous avez mises en favori. Les autres utilisateurs ne voient que le nombre d’abonnements et d’abonnés. Suivre une personne, mettre une œuvre en favori ou la recommander ne déclenche aucune notification individuelle à l’autre utilisateur concernant cette action. Vous pouvez recommander l’œuvre de n’importe qui d’autre (sauf la vôtre) avec le bouton « Recommander » ; lorsqu’un créateur que vous suivez recommande l’œuvre de quelqu’un d’autre, cette œuvre apparaît aussi dans votre onglet « Abonnements », triée selon la date la plus récente — sa date de publication d’origine ou sa date de recommandation (la carte affiche « Recommandé par… »). Les œuvres mises en favori apparaissent regroupées dans l’onglet « Favoris » de la Place des œuvres, ainsi que dans l’onglet « Favoris » de votre propre page de créateur. Vous pouvez signaler des œuvres ou des comptes. Le masquage agit sur votre affichage seulement. Le blocage agit sur l’affichage des deux comptes lorsqu’ils sont connectés : chacun ne voit plus les publications de l’autre. Choisissez « Vertical » dans le sélecteur sous les onglets, puis touchez une œuvre pour la regarder en « mode vertical » : faites défiler vers le haut pour l’œuvre précédente et vers le bas pour la suivante.\nLe nombre de publications par jour est limité : 1 par jour pour les membres gratuits, 3 par jour pour les membres Premium. Le bouton « Filtres d’affichage », au-dessus de la liste, permet de masquer les œuvres marquées « Contient des images ou vidéos générées par IA ». Le bouton « Paramètres de masquage » en haut à droite (l’icône d’œil barré) permet d’ajouter des mots masqués (comparés uniquement au titre de l’œuvre) et des tags masqués (comparés uniquement aux tags de la Place des œuvres), un par un avec « Ajouter ». Modifiez avec le crayon ou supprimez avec la corbeille ; aucune virgule ni # nécessaire. Ces filtres s’appliquent aux onglets « Nouveautés », « Classement » et « Abonnements » (recommandations comprises), au mode vertical, aux pages des créateurs, aux détails des œuvres et aux favoris. La mention « Contient des images ou vidéos générées par IA » est déclarée par l’auteur au moment de la publication, et lui seul peut la modifier ensuite (depuis « Mes publications » ou l’écran de détails de l’œuvre). Si vous supprimez la vidéo d’une œuvre ou la rendez privée sur YouTube, l’œuvre n’apparaît plus non plus sur la Place des œuvres (généralement en moins d’une journée). Si une vidéo privée redevient publique ou non répertoriée sur YouTube, l’œuvre réapparaît. Une œuvre dont vous avez supprimé la vidéo est supprimée de la Place des œuvres en quelques jours et ne peut pas être restaurée.';
+      'Publiez vos animations et illustrations dans la communauté sous forme de vidéos YouTube, et parcourez les œuvres des autres utilisateurs. Basculez entre les onglets « Nouveautés », « Classement », « Abonnements », « Recherche » et « Favoris ». Dans l’onglet « Recherche », effectuez une recherche par titre d’œuvre ou nom du créateur, ou passez en mode recherche par tag pour filtrer les œuvres par tag. N’importe quel utilisateur (pas seulement le créateur) peut ajouter ou retirer des tags, mais un tag verrouillé par le créateur ne peut être retiré que par lui. Sur l’écran de détails d’une œuvre, touchez un tag puis « Rechercher ce tag » pour trouver les œuvres portant le même tag.\nToucher une carte d’œuvre ouvre une fenêtre d’aperçu flottante déplaçable et redimensionnable, pour continuer à naviguer sur d’autres écrans pendant la lecture. Le bouton « Détails » ouvre l’écran de détails de l’œuvre (créateur, date de publication, modification des tags, mise en favori, repartage, etc.). Toucher le bouton « Suivre » à côté du nom d’un créateur l’ajoute à vos abonnements : l’onglet « Abonnements » regroupe alors, des plus récentes aux plus anciennes, uniquement les publications des créateurs que vous suivez. Vous seul pouvez consulter les listes des personnes que vous suivez, de vos abonnés et des œuvres que vous avez mises en favori. Les autres utilisateurs ne voient que le nombre d’abonnements et d’abonnés. Suivre une personne, mettre une œuvre en favori ou la recommander ne déclenche aucune notification individuelle à l’autre utilisateur concernant cette action. Vous pouvez recommander l’œuvre de n’importe qui d’autre (sauf la vôtre) avec le bouton « Recommander » ; lorsqu’un créateur que vous suivez recommande l’œuvre de quelqu’un d’autre, cette œuvre apparaît aussi dans votre onglet « Abonnements », triée selon la date la plus récente — sa date de publication d’origine ou sa date de recommandation (la carte affiche « Recommandé par… »). Les œuvres mises en favori apparaissent regroupées dans l’onglet « Favoris » de la Place des œuvres, ainsi que dans l’onglet « Favoris » de votre propre page de créateur. Vous pouvez signaler des œuvres ou des comptes. Le masquage agit sur votre affichage seulement. Le blocage agit sur l’affichage des deux comptes lorsqu’ils sont connectés : chacun ne voit plus les publications de l’autre. Choisissez « Vertical » dans le sélecteur sous les onglets, puis touchez une œuvre pour la regarder en « mode vertical » : faites défiler vers le haut pour l’œuvre précédente et vers le bas pour la suivante.\nLe nombre de publications par jour est limité : 1 par jour pour les membres gratuits, 3 par jour pour les membres Premium. Le bouton « Filtres d’affichage », au-dessus de la liste, permet de masquer les œuvres marquées « Contient des images ou vidéos générées par IA ». Le bouton « Paramètres de masquage » en haut à droite (l’icône d’œil barré) permet d’ajouter des mots masqués (comparés uniquement au titre de l’œuvre) et des tags masqués (comparés uniquement aux tags de la Place des œuvres), un par un avec « Ajouter ». Modifiez avec le crayon ou supprimez avec la corbeille ; aucune virgule ni # nécessaire. Ces filtres s’appliquent aux onglets « Nouveautés », « Classement » et « Abonnements » (recommandations comprises), au mode vertical, aux pages des créateurs, aux détails des œuvres et aux favoris. La mention « Contient des images ou vidéos générées par IA » est déclarée par l’auteur au moment de la publication, et lui seul peut la modifier ensuite (depuis « Mes publications » ou l’écran de détails de l’œuvre). Si vous supprimez la vidéo d’une œuvre ou la rendez privée sur YouTube, l’œuvre n’apparaît plus non plus sur la Place des œuvres (généralement en moins d’une journée). Si une vidéo privée redevient publique ou non répertoriée sur YouTube, l’œuvre réapparaît. Une œuvre dont vous avez supprimé la vidéo est supprimée de la Place des œuvres en quelques jours et ne peut pas être restaurée. L’auteur peut enregistrer des mots bloqués dans les tags pour chacune de ses œuvres ; plus personne ne pourra alors ajouter de tag les contenant (enregistrement et suppression depuis l’écran des réglages de l’œuvre).';
 
   @override
   String get helpRankingPeriodTitle => 'Périodes de classement';
@@ -9409,6 +9409,46 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get communityWorkTagChangeFailed => 'Impossible de modifier le tag';
+
+  @override
+  String get communityWorkTagNgWordsTitle => 'Mots bloqués dans les tags';
+
+  @override
+  String communityWorkTagNgWordsHint(int max) {
+    return 'Personne, pas même vous, ne peut ajouter à cette œuvre un tag contenant un mot enregistré, ni renommer un tag pour qu’il en contienne un. L’enregistrement d’un mot retire aussi les tags correspondants déjà présents, y compris ceux verrouillés. Vous seul pouvez voir cette liste. Jusqu’à $max mots par œuvre.';
+  }
+
+  @override
+  String get communityWorkTagNgWordsEmpty => 'Aucun mot bloqué';
+
+  @override
+  String get communityAddTagNgWordButton => 'Ajouter un mot bloqué';
+
+  @override
+  String get communityAddTagNgWordDialogTitle => 'Ajouter un mot bloqué';
+
+  @override
+  String get communityAddTagNgWordDialogHint =>
+      'Saisissez un mot à exclure des tags';
+
+  @override
+  String get communityRemoveTagNgWordTooltip => 'Supprimer le mot bloqué';
+
+  @override
+  String get communityRemoveTagNgWordConfirm => 'Supprimer ce mot bloqué ?';
+
+  @override
+  String get communityWorkTagNgWordChangeFailed =>
+      'Le mot bloqué n’a pas pu être modifié';
+
+  @override
+  String get communityErrorTagNgWordBlocked =>
+      'Ce tag ne peut pas être utilisé sur cette œuvre. Choisissez un autre tag.';
+
+  @override
+  String communityErrorTagNgWordLimitExceeded(int max) {
+    return 'Une œuvre peut avoir jusqu’à $max mots bloqués dans les tags.';
+  }
 
   @override
   String get communityContainsGenerativeAiImageVideo =>

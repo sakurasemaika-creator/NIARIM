@@ -53,6 +53,17 @@ class CommunityWork {
   // tagsのうち、投稿者がロックして他ユーザーが削除できないようにした
   // タグの集合（tagsの部分集合）。
   final Set<String> lockedTags;
+
+  /// 投稿者が自分の作品に登録したタグNGワード。この語を含むタグは
+  /// 誰も付けられず、改名でその形に変えることもできない。一覧は
+  /// 投稿者本人にだけサーバーから返るため、他者の作品や公開一覧の
+  /// コピーでは空（[tagNgWordsKnown] が false）のことがある。
+  final List<String> tagNgWords;
+
+  /// [tagNgWords] がサーバーから受け取った本物の一覧かどうか。公開
+  /// 応答には一覧が入らないので、そのコピーで自分の作品の既知の
+  /// 一覧を空に上書きしないための印。
+  final bool tagNgWordsKnown;
   // 作品広場独自の公開/非公開設定。
   final bool isNiarimPublished;
 
@@ -97,6 +108,8 @@ class CommunityWork {
     this.projectCanvasHeight = 0,
     this.tags = const [],
     this.lockedTags = const {},
+    this.tagNgWords = const [],
+    this.tagNgWordsKnown = false,
     this.isNiarimPublished = true,
     this.isUnavailable = false,
     this.isShort = false,
@@ -128,6 +141,8 @@ class CommunityWork {
     String? authorName,
     List<String>? tags,
     Set<String>? lockedTags,
+    List<String>? tagNgWords,
+    bool? tagNgWordsKnown,
     String? thumbnailUrl,
     bool? isNiarimPublished,
     bool? isUnavailable,
@@ -169,6 +184,8 @@ class CommunityWork {
       projectCanvasHeight: projectCanvasHeight ?? this.projectCanvasHeight,
       tags: tags ?? this.tags,
       lockedTags: lockedTags ?? this.lockedTags,
+      tagNgWords: tagNgWords ?? this.tagNgWords,
+      tagNgWordsKnown: tagNgWordsKnown ?? this.tagNgWordsKnown,
       isNiarimPublished: isNiarimPublished ?? this.isNiarimPublished,
       isUnavailable: isUnavailable ?? this.isUnavailable,
       isShort: isShort ?? this.isShort,

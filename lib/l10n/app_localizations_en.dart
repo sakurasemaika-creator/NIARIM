@@ -1849,7 +1849,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpCommunityDesc =>
-      'Post your animations and illustrations to the community as YouTube videos, and browse works by other users. Switch the list with five tabs: “New”, “Ranking”, “Following”, “Search” and “Bookmarked”. On the “Search” tab, search by work title or creator name, or switch to tag search mode to filter works by tag. Anyone (not just the creator) can add or remove tags, though a tag the creator has locked can only be removed by the creator. On a work’s detail screen, press a tag and choose “Search this tag” to find works with the same tag.\nTapping a work card opens a draggable, resizable floating preview window, so you can keep browsing other screens while it plays. The “Details” button opens the work’s detail screen (creator, post date, tag editing, bookmarking, recommending, and more). Tap the “Follow” button next to a creator’s name to follow them — the “Following” tab then gathers just that creator’s posts, newest first. Only you can view the lists of users you follow, your followers, and works you have bookmarked. Other users see only your following and follower counts. Following, bookmarking, or recommending does not send the other user an individual notification about that action. You can recommend anyone else’s work (except your own) with the “Recommend” button; when a creator you follow recommends someone else’s work, that work also appears in your “Following” tab, sorted by whichever is more recent — its original post date or its recommendation date (the card shows “Recommended by …”). Bookmarked works appear together under the “Bookmarked” tab of Work Plaza, and also under the “Bookmarks” tab on your own creator page. You can report posts and creators. Muting affects your view only. Blocking hides each person’s posts from the other while signed in. Choose “Portrait” in the switch under the tabs and tap a work to watch it in “Portrait mode”: scroll up for the previous work and down for the next.\nThere is a daily limit on how many works you can post: 1 per day for free members, 3 per day for Premium members. The “Display filters” button above the list lets you hide works marked “Contains generative-AI images or video”. With the “Visibility filters” button at the top right (the eye icon with a slash), you can add hidden-title keywords (matched against work titles only) and hidden tags (matched only against Work Plaza tags), one entry at a time using “Add new”. Edit with the pencil or delete with the trash icon; no commas or # needed. These filters apply to New, Ranking, Following (including recommendations), portrait mode, creator pages, work details, and bookmarks. “Contains generative-AI images or video” is declared by the poster when posting, and only the poster can change it afterwards (from “My Posts” or the work’s detail screen). Works whose video you delete or make private on YouTube also stop appearing in the Work Plaza (usually within a day). If you set a private video back to public or unlisted on YouTube, its work appears again. A work whose video you deleted is deleted from the Work Plaza within a few days and cannot be restored.';
+      'Post your animations and illustrations to the community as YouTube videos, and browse works by other users. Switch the list with five tabs: “New”, “Ranking”, “Following”, “Search” and “Bookmarked”. On the “Search” tab, search by work title or creator name, or switch to tag search mode to filter works by tag. Anyone (not just the creator) can add or remove tags, though a tag the creator has locked can only be removed by the creator. On a work’s detail screen, press a tag and choose “Search this tag” to find works with the same tag.\nTapping a work card opens a draggable, resizable floating preview window, so you can keep browsing other screens while it plays. The “Details” button opens the work’s detail screen (creator, post date, tag editing, bookmarking, recommending, and more). Tap the “Follow” button next to a creator’s name to follow them — the “Following” tab then gathers just that creator’s posts, newest first. Only you can view the lists of users you follow, your followers, and works you have bookmarked. Other users see only your following and follower counts. Following, bookmarking, or recommending does not send the other user an individual notification about that action. You can recommend anyone else’s work (except your own) with the “Recommend” button; when a creator you follow recommends someone else’s work, that work also appears in your “Following” tab, sorted by whichever is more recent — its original post date or its recommendation date (the card shows “Recommended by …”). Bookmarked works appear together under the “Bookmarked” tab of Work Plaza, and also under the “Bookmarks” tab on your own creator page. You can report posts and creators. Muting affects your view only. Blocking hides each person’s posts from the other while signed in. Choose “Portrait” in the switch under the tabs and tap a work to watch it in “Portrait mode”: scroll up for the previous work and down for the next.\nThere is a daily limit on how many works you can post: 1 per day for free members, 3 per day for Premium members. The “Display filters” button above the list lets you hide works marked “Contains generative-AI images or video”. With the “Visibility filters” button at the top right (the eye icon with a slash), you can add hidden-title keywords (matched against work titles only) and hidden tags (matched only against Work Plaza tags), one entry at a time using “Add new”. Edit with the pencil or delete with the trash icon; no commas or # needed. These filters apply to New, Ranking, Following (including recommendations), portrait mode, creator pages, work details, and bookmarks. “Contains generative-AI images or video” is declared by the poster when posting, and only the poster can change it afterwards (from “My Posts” or the work’s detail screen). Works whose video you delete or make private on YouTube also stop appearing in the Work Plaza (usually within a day). If you set a private video back to public or unlisted on YouTube, its work appears again. A work whose video you deleted is deleted from the Work Plaza within a few days and cannot be restored. Posters can register blocked tag words for each of their works; tags containing those words can then no longer be added by anyone (register or remove them from the work settings screen).';
 
   @override
   String get helpRankingPeriodTitle => 'How ranking periods work';
@@ -9254,6 +9254,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communityWorkTagChangeFailed => 'The tag could not be changed';
+
+  @override
+  String get communityWorkTagNgWordsTitle => 'Blocked tag words';
+
+  @override
+  String communityWorkTagNgWordsHint(int max) {
+    return 'No one, including you, can add a tag containing a registered word to this work, or rename a tag into one. Registering a word also removes matching tags already on the work, locked ones included. Only you can see this list. Up to $max words per work.';
+  }
+
+  @override
+  String get communityWorkTagNgWordsEmpty => 'No blocked words';
+
+  @override
+  String get communityAddTagNgWordButton => 'Add a blocked word';
+
+  @override
+  String get communityAddTagNgWordDialogTitle => 'Add a blocked word';
+
+  @override
+  String get communityAddTagNgWordDialogHint =>
+      'Enter a word you do not want in tags';
+
+  @override
+  String get communityRemoveTagNgWordTooltip => 'Remove blocked word';
+
+  @override
+  String get communityRemoveTagNgWordConfirm => 'Remove this blocked word?';
+
+  @override
+  String get communityWorkTagNgWordChangeFailed =>
+      'The blocked word could not be changed';
+
+  @override
+  String get communityErrorTagNgWordBlocked =>
+      'That tag cannot be used on this work. Please choose a different tag.';
+
+  @override
+  String communityErrorTagNgWordLimitExceeded(int max) {
+    return 'A work can have up to $max blocked tag words.';
+  }
 
   @override
   String get communityContainsGenerativeAiImageVideo =>

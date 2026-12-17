@@ -293,6 +293,14 @@ class _CommunityWorkSettingsScreenState
       );
       return;
     }
+    if (CommunityService.tagContainsNgWord(next, work.tagNgWords)) {
+      _showError(
+        StateError(
+          AppLocalizations.of(context)!.communityErrorTagNgWordBlocked,
+        ),
+      );
+      return;
+    }
     setState(() => _busy = true);
     try {
       // The existing API implements add/remove as separate, conditional
@@ -365,6 +373,101 @@ class _CommunityWorkSettingsScreenState
               StateError(
                 AppLocalizations.of(context)!.communityWorkTagChangeFailed,
               ),
+        );
+      }
+    } catch (error) {
+      if (mounted) _showError(error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Registers one tag NG word on this work. Matching tags already on
+  /// the work come off at once (the hint above the list says so), so
+  /// there is no separate confirmation.
+  Future<void> _addTagNgWord(CommunityWork work) async {
+    if (_busy) return;
+    final l10n = AppLocalizations.of(context)!;
+    final service = context.read<CommunityService>();
+    var entered = '';
+    final word = await _showOwnerDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        insetPadding: typingDialogInsetPadding(dialogContext),
+        title: Text(l10n.communityAddTagNgWordDialogTitle),
+        content: TextFormField(
+          key: const Key('communityWorkTagNgWordInput'),
+          autofocus: true,
+          maxLength: 30,
+          decoration: InputDecoration(
+            hintText: l10n.communityAddTagNgWordDialogHint,
+          ),
+          onChanged: (value) => entered = value,
+          onFieldSubmitted: (value) => Navigator.pop(dialogContext, value),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            key: const Key('communityWorkTagNgWordSave'),
+            onPressed: () => Navigator.pop(dialogContext, entered),
+            child: Text(l10n.commonSave),
+          ),
+        ],
+      ),
+    );
+    final next = word == null
+        ? null
+        : CommunityService.normalizeTagNgWord(word);
+    if (!mounted || next == null || next.isEmpty) return;
+    if (next.characters.length > 30) return;
+    setState(() => _busy = true);
+    try {
+      final done = await service.addTagNgWord(work.id, next);
+      if (done != true && mounted) {
+        _showError(
+          service.lastError ??
+              StateError(l10n.communityWorkTagNgWordChangeFailed),
+        );
+      }
+    } catch (error) {
+      if (mounted) _showError(error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _confirmRemoveTagNgWord(CommunityWork work, String word) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.communityRemoveTagNgWordConfirm),
+        content: Text(word),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            style: warningFilledButtonStyle(ctx),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l10n.commonDelete),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true || _busy) return;
+    setState(() => _busy = true);
+    try {
+      final service = context.read<CommunityService>();
+      final done = await service.removeTagNgWord(work.id, word);
+      if (done != true && mounted) {
+        _showError(
+          service.lastError ??
+              StateError(l10n.communityWorkTagNgWordChangeFailed),
         );
       }
     } catch (error) {
@@ -726,6 +829,77 @@ class _CommunityWorkSettingsScreenState
                                   : null,
                               icon: const Icon(Icons.add),
                               label: Text(l10n.communityAddTagButton),
+                            ),
+                            const Divider(height: 32),
+                            Text(
+                              l10n.communityWorkTagNgWordsTitle,
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              l10n.communityWorkTagNgWordsHint(
+                                CommunityService.maxTagNgWordsPerWork,
+                              ),
+                              style: TextStyle(
+                                color: scheme.onSurfaceVariant,
+                                fontSize: 12,
+                              ),
+                            ),
+                            if (work.tagNgWords.isEmpty)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
+                                child: Text(
+                                  l10n.communityWorkTagNgWordsEmpty,
+                                  style: TextStyle(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            for (final word in work.tagNgWords)
+                              Row(
+                                key: ValueKey('communityWorkTagNgWord-$word'),
+                                children: [
+                                  Expanded(
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 12,
+                                      ),
+                                      child: Text(
+                                        word,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ),
+                                  IconButton(
+                                    key: ValueKey(
+                                      'communityWorkTagNgWordDelete-$word',
+                                    ),
+                                    tooltip:
+                                        l10n.communityRemoveTagNgWordTooltip,
+                                    onPressed: ownWork && !_busy
+                                        ? () => _confirmRemoveTagNgWord(
+                                            work,
+                                            word,
+                                          )
+                                        : null,
+                                    icon: const Icon(Icons.delete_outline),
+                                  ),
+                                ],
+                              ),
+                            TextButton.icon(
+                              key: const Key('communityWorkTagNgWordAdd'),
+                              onPressed:
+                                  ownWork &&
+                                      !_busy &&
+                                      work.tagNgWords.length <
+                                          CommunityService.maxTagNgWordsPerWork
+                                  ? () => _addTagNgWord(work)
+                                  : null,
+                              icon: const Icon(Icons.add),
+                              label: Text(l10n.communityAddTagNgWordButton),
                             ),
                           ],
                         ),

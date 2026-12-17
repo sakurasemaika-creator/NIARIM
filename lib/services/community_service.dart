@@ -2253,13 +2253,31 @@ class CommunityService extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
+  /// [incoming] with the tag NG words already known for that work kept,
+  /// when the incoming copy does not carry the list. Public replies omit
+  /// the list (only the poster is told it), so replacing the poster's
+  /// copy with a public one must not blank it; a reply that does carry
+  /// it (even empty) is the truth and replaces it.
+  CommunityWork _withKnownTagNgWords(CommunityWork incoming) {
+    if (incoming.tagNgWordsKnown) return incoming;
+    final index = _indexOf(incoming.id);
+    if (index == -1 || !_works[index].tagNgWordsKnown) return incoming;
+    return incoming.copyWith(
+      tagNgWords: _works[index].tagNgWords,
+      tagNgWordsKnown: true,
+    );
+  }
+
   void _upsert(CommunityWork work) {
-    final index = _indexOf(work.id);
+    final incoming = _withKnownTagNgWords(work);
+    final index = _indexOf(incoming.id);
     if (index == -1) {
-      final at = _works.indexWhere((w) => w.postedAt.isBefore(work.postedAt));
-      _works.insert(at == -1 ? _works.length : at, work);
+      final at = _works.indexWhere(
+        (w) => w.postedAt.isBefore(incoming.postedAt),
+      );
+      _works.insert(at == -1 ? _works.length : at, incoming);
     } else {
-      _works[index] = work;
+      _works[index] = incoming;
     }
   }
 
@@ -2271,9 +2289,11 @@ class CommunityService extends ChangeNotifier {
       for (final w in _works)
         if (!_latestIds.contains(w.id)) w,
     ];
+    // Read the known NG lists before the clear (see _withKnownTagNgWords).
+    final merged = [for (final w in page) _withKnownTagNgWords(w)];
     _works
       ..clear()
-      ..addAll(page)
+      ..addAll(merged)
       ..addAll(others);
     _pruneUnconfirmed();
   }
@@ -2582,6 +2602,39 @@ class CommunityService extends ChangeNotifier {
   /// 状態を防ぐ。
   static const int maxTagsPerWork = 10;
 
+  /// バックエンド（backend/src/api/routes/tags.ts）と共通の、1作品に
+  /// 登録できるタグNGワードの上限。
+  static const int maxTagNgWordsPerWork = 30;
+
+  /// Whether [tag] contains one of [ngWords], compared the way the
+  /// server compares them (and the way muted tags are compared here):
+  /// trimmed, lower-cased, leading `#`/`＃` dropped. See [_tagKey].
+  static bool tagContainsNgWord(String tag, Iterable<String> ngWords) {
+    final key = _tagKey(tag);
+    return ngWords.any((word) {
+      final wordKey = _tagKey(word);
+      return wordKey.isNotEmpty && key.contains(wordKey);
+    });
+  }
+
+  /// The stored form of an NG word: trimmed with leading `#`/`＃`
+  /// dropped, case kept as the poster wrote it. Empty when nothing is
+  /// left (the word was only `#` signs and spaces).
+  static String normalizeTagNgWord(String word) =>
+      word.trim().replaceFirst(RegExp(r'^[#＃\s]+'), '').trim();
+
+  bool _refuseNgTag(CommunityWork work, String tag) {
+    if (!work.tagNgWordsKnown || !tagContainsNgWord(tag, work.tagNgWords)) {
+      return false;
+    }
+    _lastError = const NiarimApiException(
+      403,
+      'この作品では付けられないタグです',
+      code: 'TAG_NG_WORD_BLOCKED',
+    );
+    return true;
+  }
+
   /// Adds a community tag to [workId]. Tag edits, lock changes and the
   /// visibility toggle below apply locally at once; with a backend they are
   /// then sent and the server's copy replaces the local one. A refused edit
@@ -2599,6 +2652,10 @@ class CommunityService extends ChangeNotifier {
         current.tags.length >= maxTagsPerWork) {
       return null;
     }
+    // When the NG list is known (the poster's own copy), refuse here so
+    // the tag never flashes on screen; otherwise the server refuses and
+    // the optimistic edit is undone. Either way the wording is the same.
+    if (_refuseNgTag(current, trimmed)) return false;
     return _edit(
       workId,
       apply: (w) =>
@@ -2627,6 +2684,7 @@ class CommunityService extends ChangeNotifier {
         (work.lockedTags.contains(tag) && !isOwnWork(work))) {
       return null;
     }
+    if (_refuseNgTag(work, name)) return false;
 
     CommunityWork rename(CommunityWork item, String from, String to) {
       if (!item.tags.contains(from) || item.tags.contains(to)) return item;
@@ -2692,6 +2750,92 @@ class CommunityService extends ChangeNotifier {
         action: lock ? CommunityTagAction.lock : CommunityTagAction.unlock,
         tag: tag,
       ),
+    );
+  }
+
+  /// Registers [word] as a tag NG word on the poster's own work: tags
+  /// containing it can no longer be added or renamed into, by anyone,
+  /// and matching tags already on the work (locked ones included) come
+  /// off at once. Returns like [addTag]: true when it took effect,
+  /// false when refused ([lastError] says why), null when there was
+  /// nothing to do (empty, too long, already registered, not the
+  /// poster's work, or the per-work cap is already reached — the
+  /// settings screen disables its add button at the cap).
+  Future<bool?> addTagNgWord(String workId, String word) async {
+    final normalized = normalizeTagNgWord(word);
+    final current = byId(workId);
+    if (normalized.isEmpty ||
+        normalized.characters.length > 30 ||
+        current == null ||
+        !isOwnWork(current) ||
+        current.tagNgWords.length >= maxTagNgWordsPerWork ||
+        current.tagNgWords.any((w) => _tagKey(w) == _tagKey(normalized))) {
+      return null;
+    }
+    // What registration takes off, so a refused send can put it back
+    // exactly where it was.
+    final removedTags = [
+      for (final tag in current.tags)
+        if (tagContainsNgWord(tag, [normalized])) tag,
+    ];
+    final removedLocked = current.lockedTags.intersection(removedTags.toSet());
+    return _edit(
+      workId,
+      apply: (w) => w.copyWith(
+        tags: [
+          for (final tag in w.tags)
+            if (!tagContainsNgWord(tag, [normalized])) tag,
+        ],
+        lockedTags: {
+          for (final tag in w.lockedTags)
+            if (!tagContainsNgWord(tag, [normalized])) tag,
+        },
+        tagNgWords: [...w.tagNgWords, normalized],
+        tagNgWordsKnown: true,
+      ),
+      undo: (w) => w.copyWith(
+        tags: [
+          for (final tag in current.tags)
+            if (w.tags.contains(tag) || removedTags.contains(tag)) tag,
+          for (final tag in w.tags)
+            if (!current.tags.contains(tag)) tag,
+        ],
+        lockedTags: {...w.lockedTags, ...removedLocked},
+        tagNgWords: [
+          for (final w2 in w.tagNgWords)
+            if (_tagKey(w2) != _tagKey(normalized)) w2,
+        ],
+      ),
+      send: (client) =>
+          client.updateTagNgWord(workId, word: normalized, remove: false),
+    );
+  }
+
+  /// Removes one NG word from the poster's own work. Tags that came off
+  /// when it was registered do not come back; they can be added again.
+  Future<bool?> removeTagNgWord(String workId, String word) async {
+    final current = byId(workId);
+    if (current == null ||
+        !isOwnWork(current) ||
+        !current.tagNgWords.any((w) => _tagKey(w) == _tagKey(word))) {
+      return null;
+    }
+    final removed = [
+      for (final w in current.tagNgWords)
+        if (_tagKey(w) == _tagKey(word)) w,
+    ];
+    return _edit(
+      workId,
+      apply: (w) => w.copyWith(
+        tagNgWords: [
+          for (final w2 in w.tagNgWords)
+            if (_tagKey(w2) != _tagKey(word)) w2,
+        ],
+        tagNgWordsKnown: true,
+      ),
+      undo: (w) => w.copyWith(tagNgWords: [...w.tagNgWords, ...removed]),
+      send: (client) =>
+          client.updateTagNgWord(workId, word: word, remove: true),
     );
   }
 
