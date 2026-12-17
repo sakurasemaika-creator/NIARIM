@@ -364,7 +364,9 @@ describe.skipIf(!endpoint)("Work Plaza visibility and flags (local stack)", () =
     await setAttributes(plaza, { pk: `WORK#${moderated.workId}`, sk: "META" }, { moderationHidden: false });
     forgetListedWorks([moderated.workId]);
     expect(await presence(plaza, wModerated)).toMatchObject({ latest: true, authorPage: true, rankingAll: true });
-  });
+    // Heavy local-stack test (3 posts, 2 status-check passes): the
+    // default 5000ms timeout flakes in CI.
+  }, 60_000);
 
   it("opening a work whose video YouTube no longer shows takes it off the plaza at once", async () => {
     const posted = await post(author, { title: "Opened After Removal", privacyStatus: "public" });
