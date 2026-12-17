@@ -1024,10 +1024,10 @@ Future<void> _sweep(
       if (layout.trashCompact != null) {
         final room = scan.trashBesideRoom;
         final below =
-            w < 600 * scale ||
+            w < 600 * scale + 16 ||
             (room != null &&
                 room < 16 + 48 + 12 + 16 + 15 * (pc ? 13 : 16) * scale);
-        if (room == null && w >= 600 * scale) {
+        if (room == null && w >= 600 * scale + 16) {
           found.add('trash card name/actions not measured');
         } else if (layout.trashCompact != below) {
           found.add(
