@@ -105,12 +105,25 @@ export class LocalPlaza {
   private statsSweepRun!: (options: StatsSweepOptions) => Promise<StatsSweepSummary>;
   private savedEnv: Record<string, string | undefined> = {};
 
-  constructor(private readonly options: LocalPlazaOptions) {}
+  constructor(private readonly options: LocalPlazaOptions) {
+    this.ssm.set("/niarim/moderation/resend-api-key", LOCAL_RESEND_KEY);
+    // Production Lambdas carry only the parameter NAME
+    // (YOUTUBE_API_KEY_PARAMETER, from the CDK stack environment below) and
+    // read the key itself from SSM, so the dummy key must live in the local
+    // SSM too. Seeding only the YOUTUBE_API_KEY environment variable is not
+    // enough: youtubeApiKey() prefers the SSM path whenever a parameter
+    // name is configured, and an unseeded local SSM made every YouTube
+    // check answer YOUTUBE_NOT_CONFIGURED. The name is spelled out (like
+    // the Resend parameter above) instead of imported, so this module does
+    // not construct the production SSM client before the local endpoint is
+    // in the environment; local-plaza-youtube-key.test.ts pins it to
+    // YOUTUBE_API_KEY_PARAMETER in src/lib/youtubeApiKey.ts.
+    this.ssm.set("/niarim/youtube/api-key", LOCAL_YOUTUBE_API_KEY);
+  }
 
   async start(): Promise<this> {
     const defs = stackDefinitions(this.options.indexStage);
     this.tableName = this.options.tableName ?? `niarim-plaza-e2e-${Date.now()}`;
-    this.ssm.set("/niarim/moderation/resend-api-key", LOCAL_RESEND_KEY);
     if (this.options.adminEmails?.length) {
       this.ssm.set("/niarim/moderation/admin-emails", this.options.adminEmails.join(","));
     }

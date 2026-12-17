@@ -12,6 +12,10 @@ import { MONITORING_ALARM_COUNT } from "../lib/monitoring";
  * 作る。
  */
 
+// Each synth of the full stack takes several seconds (6-9s observed in
+// CI), so the default 5000ms test timeout is too tight and flakes.
+const SYNTH_TIMEOUT_MS = 60_000;
+
 function synth(context: Record<string, string> = {}): Template {
   const app = new App({ context });
   return Template.fromStack(new NiarimBackendStack(app, "Monitoring", {
@@ -28,7 +32,7 @@ describe("monitoring alarms (opt-in)", () => {
     expect(
       Object.keys(template.findResources("AWS::SNS::Topic")),
     ).toHaveLength(0);
-  });
+  }, SYNTH_TIMEOUT_MS);
 
   it("creates 8 single-metric alarms and one email topic when enabled", () => {
     const template = synth({ monitoringAlarmsEnabled: "true" });
@@ -52,7 +56,7 @@ describe("monitoring alarms (opt-in)", () => {
     expect(subscriptions[0].Properties.Endpoint).toBe(
       "support@miranima-studio.com",
     );
-  });
+  }, SYNTH_TIMEOUT_MS);
 });
 
 describe("App Check environment defaults", () => {
@@ -73,5 +77,5 @@ describe("App Check environment defaults", () => {
     expect(variables.APP_CHECK_MODE).toBe("observe");
     expect(variables.APP_CHECK_ENFORCE_ROUTES).toBe("");
     expect(variables.APP_CHECK_ALLOWED_APP_IDS).toBe("");
-  });
+  }, SYNTH_TIMEOUT_MS);
 });
