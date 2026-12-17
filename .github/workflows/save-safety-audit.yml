@@ -82,7 +82,7 @@ on:
       - "pubspec.lock"
       - "docs/product-audit/pending/auto-lineart-repairs.patch"
       - "lib/screens/canvas/widgets/filter_panel.dart"
-      - "lib/screens/canvas/widgets/auto_lineart_control_overlay.dart"
+      - "lib/screens/canvas/widgets/auto_lineart_canvas_editor.dart"
       - "test/auto_lineart_*test.dart"
       - "test/helpers/pump_real_async.dart"
       - "test/generated_filter_redo_test.dart"
@@ -164,7 +164,7 @@ jobs:
         lib/services/project_service.dart
         lib/services/recorded_filter_apply_service.dart
         lib/screens/canvas/widgets/filter_panel.dart
-        lib/screens/canvas/widgets/auto_lineart_control_overlay.dart
+        lib/screens/canvas/widgets/auto_lineart_canvas_editor.dart
         test/auto_lineart_canvas_e2e_test.dart
         test/auto_lineart_bulk_isolation_test.dart
         test/auto_lineart_panel_state_test.dart
@@ -197,7 +197,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          flutter test --no-pub --reporter expanded test/auto_lineart_canvas_e2e_test.dart test/auto_lineart_bulk_isolation_test.dart test/auto_lineart_panel_state_test.dart test/generated_filter_redo_test.dart test/auto_lineart_filter_test.dart test/auto_lineart_control_overlay_test.dart 2>&1 | tee artifacts/auto-lineart/test.log
+          flutter test --no-pub --reporter expanded test/auto_lineart_canvas_e2e_test.dart test/auto_lineart_bulk_isolation_test.dart test/auto_lineart_panel_state_test.dart test/generated_filter_redo_test.dart test/auto_lineart_filter_test.dart test/auto_lineart_canvas_editor_test.dart 2>&1 | tee artifacts/auto-lineart/test.log
       - name: Export canonical candidate formatting
         if: always()
         run: |

@@ -118,176 +118,225 @@ class LabeledSlider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final valueTextStyle = valueStyle ?? const TextStyle(fontSize: 13);
-    final shown = valueText;
-    if (compact) {
-      final stepped = SteppedSlider(
-        sliderKey: sliderKey,
-        wrap: wrap,
-        stepFrom: stepFrom,
-        stepTooltip: stepTooltip,
-        value: value.clamp(min, max),
-        min: min,
-        max: max,
-        divisions: divisions,
-        step: step,
-        compact: true,
-        label: sliderLabel,
-        activeColor: activeColor,
-        inactiveColor: inactiveColor,
-        showSteppers: showSteppers,
-        stepperExtent: stepperExtent,
-        onChanged: onChanged,
-        onChangeEnd: onChangeEnd,
-      );
-      return Padding(
-        padding: padding,
-        child: LayoutBuilder(
-          builder: (context, constraints) => Row(
-            mainAxisSize: compactSliderWidth == null
-                ? MainAxisSize.max
-                : MainAxisSize.min,
-            children: [
-              // 残りの幅いっぱいに伸ばす形では、長い項目名（言語によっては
-              // 「X-axis rotation」等）がスライダーを押し潰さないよう、
-              // 名前は全体の4割までで「…」にする。
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth:
-                      compactSliderWidth == null && constraints.hasBoundedWidth
-                      ? constraints.maxWidth * 0.4
-                      : double.infinity,
-                ),
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style:
-                      labelStyle ?? const TextStyle(fontSize: 13, height: 1.35),
-                ),
-              ),
-              if (compactSliderWidth case final width?)
-                SizedBox(width: width, child: stepped)
-              else
-                Expanded(child: stepped),
-              if (shown != null)
-                editable && onChanged != null
-                    ? EditableSliderValue(
-                        text: shown,
-                        style: valueTextStyle,
-                        title: label,
-                        unit: unit,
-                        value: onTyped != null ? (typedValue ?? value) : value,
-                        min: onTyped != null ? (typedMin ?? min) : min,
-                        max: onTyped != null ? (typedMax ?? max) : max,
-                        isInt: isInt,
-                        onChanged: (v) {
-                          if (onTyped case final typed?) {
-                            typed(v.toDouble());
-                            return;
-                          }
-                          final next = v.toDouble().clamp(min, max);
-                          onChanged!(next);
-                          onChangeEnd?.call(next);
-                        },
-                      )
-                    : Text(shown, style: valueTextStyle),
-            ],
-          ),
-        ),
-      );
+    if (!compact) {
+      return Padding(padding: padding, child: _twoRow(context));
     }
     return Padding(
       padding: padding,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // 1行目：項目名と値（鉛筆マークも値の操作範囲に含める）。
-          // 並べると項目名が語の
-          // 途中で折れる（狭い幅・大きな文字・長い言語）ときは、値を項目名の
-          // 下（行の終わりの側）へ回す。
-          Padding(
-            padding: const EdgeInsetsDirectional.only(start: 4, end: 9),
-            child: ActionBesideOrBelow(
-              minTextFraction: 0,
-              gap: 8,
-              spacing: 4,
-              text: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: Text(
-                      label,
-                      style:
-                          labelStyle ??
-                          const TextStyle(fontSize: 13, height: 1.35),
-                    ),
-                  ),
-                  ?labelTrailing,
-                ],
-              ),
-              action: shown == null
-                  ? const SizedBox.shrink()
-                  : editable && onChanged != null
-                  ? EditableSliderValue(
-                      text: shown,
-                      style: valueTextStyle,
-                      textAlign: TextAlign.end,
-                      title: label,
-                      unit: unit,
-                      value: onTyped != null ? (typedValue ?? value) : value,
-                      min: onTyped != null ? (typedMin ?? min) : min,
-                      max: onTyped != null ? (typedMax ?? max) : max,
-                      isInt: isInt,
-                      onChanged: (v) {
-                        if (onTyped case final typed?) {
-                          typed(v.toDouble());
-                          return;
-                        }
-                        final next = v.toDouble().clamp(min, max);
-                        onChanged!(next);
-                        onChangeEnd?.call(next);
-                      },
-                    )
-                  : Text(
-                      shown,
-                      style: valueTextStyle,
-                      textAlign: TextAlign.end,
-                    ),
-            ),
-          ),
-          if (hint != null)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(
-                start: 4,
-                end: 9,
-                top: 2,
-              ),
-              child: hint!,
-            ),
-          // 2行目：－・スライダー・＋だけで横幅いっぱいを使う。
-          SteppedSlider(
-            sliderKey: sliderKey,
-            wrap: wrap,
-            stepFrom: stepFrom,
-            stepTooltip: stepTooltip,
-            value: value.clamp(min, max),
-            min: min,
-            max: max,
-            divisions: divisions,
-            step: step,
-            compact: true,
-            label: sliderLabel,
-            activeColor: activeColor,
-            inactiveColor: inactiveColor,
-            showSteppers: showSteppers,
-            stepperExtent: stepperExtent,
-            onChanged: onChanged,
-            onChangeEnd: onChangeEnd,
-          ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) => _compactFits(context, constraints)
+            ? _compactRow(context, constraints)
+            // 1行に収まらない幅（ドック200px・文字2倍・ko/zh/zh-Hant等）
+            // では、項目名を切ったりスライダーを押し潰したりせず、
+            // 通常の2行の形へ回す。以前は項目名（全体の4割）＋値で
+            // 残りが±ボタンの分（48px）にも足りず、スライダーの行が
+            // 3.6pxはみ出した。
+            : _twoRow(context),
       ),
+    );
+  }
+
+  /// 項目名・値・スライダー（±と、つまみを動かせるだけの通り道）が
+  /// 1行に入るか。[compactSliderWidth]で幅を決め打ちする形（横へ
+  /// スクロールする帯）は今までどおり1行のままにする。
+  bool _compactFits(BuildContext context, BoxConstraints constraints) {
+    if (compactSliderWidth != null || !constraints.hasBoundedWidth) {
+      return true;
+    }
+    final inset = stepperExtent >= SteppedSlider.buttonExtent
+        ? SteppedSlider.sliderInset
+        : stepperExtent;
+    final minSliderWidth = showSteppers ? inset * 2 + 48 : 48.0;
+    final labelWidth = _textWidth(
+      context,
+      label,
+      labelStyle ?? const TextStyle(fontSize: 13, height: 1.35),
+    );
+    final shown = valueText;
+    final valueWidth = shown == null
+        ? 0.0
+        : _textWidth(
+                context,
+                shown,
+                valueStyle ?? const TextStyle(fontSize: 13),
+              ) +
+              // 打てる値の右のペンの印と、その手前の空き。
+              (editable && onChanged != null ? 11 : 0);
+    return labelWidth + valueWidth + minSliderWidth <= constraints.maxWidth;
+  }
+
+  double _textWidth(BuildContext context, String text, TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: DefaultTextStyle.of(context).style.merge(style),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.maybeLocaleOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
+  }
+
+  Widget _compactRow(BuildContext context, BoxConstraints constraints) {
+    final valueTextStyle = valueStyle ?? const TextStyle(fontSize: 13);
+    final shown = valueText;
+    final stepped = SteppedSlider(
+      sliderKey: sliderKey,
+      wrap: wrap,
+      stepFrom: stepFrom,
+      stepTooltip: stepTooltip,
+      value: value.clamp(min, max),
+      min: min,
+      max: max,
+      divisions: divisions,
+      step: step,
+      compact: true,
+      label: sliderLabel,
+      activeColor: activeColor,
+      inactiveColor: inactiveColor,
+      showSteppers: showSteppers,
+      stepperExtent: stepperExtent,
+      onChanged: onChanged,
+      onChangeEnd: onChangeEnd,
+    );
+    return Row(
+      mainAxisSize: compactSliderWidth == null
+          ? MainAxisSize.max
+          : MainAxisSize.min,
+      children: [
+        // 残りの幅いっぱいに伸ばす形では、長い項目名（言語によっては
+        // 「X-axis rotation」等）がスライダーを押し潰さないよう、
+        // 名前は全体の4割までで「…」にする。
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: compactSliderWidth == null && constraints.hasBoundedWidth
+                ? constraints.maxWidth * 0.4
+                : double.infinity,
+          ),
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: labelStyle ?? const TextStyle(fontSize: 13, height: 1.35),
+          ),
+        ),
+        if (compactSliderWidth case final width?)
+          SizedBox(width: width, child: stepped)
+        else
+          Expanded(child: stepped),
+        if (shown != null)
+          editable && onChanged != null
+              ? EditableSliderValue(
+                  text: shown,
+                  style: valueTextStyle,
+                  title: label,
+                  unit: unit,
+                  value: onTyped != null ? (typedValue ?? value) : value,
+                  min: onTyped != null ? (typedMin ?? min) : min,
+                  max: onTyped != null ? (typedMax ?? max) : max,
+                  isInt: isInt,
+                  onChanged: (v) {
+                    if (onTyped case final typed?) {
+                      typed(v.toDouble());
+                      return;
+                    }
+                    final next = v.toDouble().clamp(min, max);
+                    onChanged!(next);
+                    onChangeEnd?.call(next);
+                  },
+                )
+              : Text(shown, style: valueTextStyle),
+      ],
+    );
+  }
+
+  Widget _twoRow(BuildContext context) {
+    final valueTextStyle = valueStyle ?? const TextStyle(fontSize: 13);
+    final shown = valueText;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // 1行目：項目名と値（鉛筆マークも値の操作範囲に含める）。
+        // 並べると項目名が語の
+        // 途中で折れる（狭い幅・大きな文字・長い言語）ときは、値を項目名の
+        // 下（行の終わりの側）へ回す。
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 4, end: 9),
+          child: ActionBesideOrBelow(
+            minTextFraction: 0,
+            gap: 8,
+            spacing: 4,
+            text: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    label,
+                    style:
+                        labelStyle ??
+                        const TextStyle(fontSize: 13, height: 1.35),
+                  ),
+                ),
+                ?labelTrailing,
+              ],
+            ),
+            action: shown == null
+                ? const SizedBox.shrink()
+                : editable && onChanged != null
+                ? EditableSliderValue(
+                    text: shown,
+                    style: valueTextStyle,
+                    textAlign: TextAlign.end,
+                    title: label,
+                    unit: unit,
+                    value: onTyped != null ? (typedValue ?? value) : value,
+                    min: onTyped != null ? (typedMin ?? min) : min,
+                    max: onTyped != null ? (typedMax ?? max) : max,
+                    isInt: isInt,
+                    onChanged: (v) {
+                      if (onTyped case final typed?) {
+                        typed(v.toDouble());
+                        return;
+                      }
+                      final next = v.toDouble().clamp(min, max);
+                      onChanged!(next);
+                      onChangeEnd?.call(next);
+                    },
+                  )
+                : Text(shown, style: valueTextStyle, textAlign: TextAlign.end),
+          ),
+        ),
+        if (hint != null)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 4, end: 9, top: 2),
+            child: hint!,
+          ),
+        // 2行目：－・スライダー・＋だけで横幅いっぱいを使う。
+        SteppedSlider(
+          sliderKey: sliderKey,
+          wrap: wrap,
+          stepFrom: stepFrom,
+          stepTooltip: stepTooltip,
+          value: value.clamp(min, max),
+          min: min,
+          max: max,
+          divisions: divisions,
+          step: step,
+          compact: true,
+          label: sliderLabel,
+          activeColor: activeColor,
+          inactiveColor: inactiveColor,
+          showSteppers: showSteppers,
+          stepperExtent: stepperExtent,
+          onChanged: onChanged,
+          onChangeEnd: onChangeEnd,
+        ),
+      ],
     );
   }
 }

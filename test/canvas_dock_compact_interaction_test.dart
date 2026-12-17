@@ -35,10 +35,16 @@ class _ReferencePicker extends FilePicker {
     bool readSequential = false,
   }) async {
     expect(type, FileType.image);
-    expect(withData, isTrue);
-    final bytes = File('assets/stamps/Stamp0001.png').readAsBytesSync();
+    // 現行仕様: 大きなファイルをメモリに載せないため withData なしで
+    // 選び、サイズ確認後にパスから読む。
+    expect(withData, isFalse);
+    const path = 'assets/stamps/Stamp0001.png';
     return FilePickerResult([
-      PlatformFile(name: 'reference.png', size: bytes.length, bytes: bytes),
+      PlatformFile(
+        name: 'reference.png',
+        size: File(path).lengthSync(),
+        path: path,
+      ),
     ]);
   }
 }

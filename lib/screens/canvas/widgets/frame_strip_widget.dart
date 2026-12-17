@@ -322,7 +322,8 @@ class _FrameStripWidgetState extends State<FrameStripWidget> {
         key: key,
         icon: Icon(icon, size: 18),
         tooltip: tooltip,
-        visualDensity: VisualDensity.compact,
+        // compactだと34×40px指定の最小値が8px引かれて縮む。
+        visualDensity: VisualDensity.standard,
         constraints: const BoxConstraints.tightFor(width: 34, height: 40),
         padding: EdgeInsets.zero,
         onPressed: onTap,

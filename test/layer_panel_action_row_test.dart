@@ -250,8 +250,8 @@ void main() {
     await tester.pumpAndSettle();
     final pcMenu = find.byKey(ValueKey('canvasLayerMenu_$layerId'));
     expect(pcMenu, findsOneWidget);
-    expect(sizeOf(pcMenu).width, closeTo(34, 0.1));
-    expect(sizeOf(pcMenu).height, closeTo(34, 0.1));
+    expect(sizeOf(pcMenu).width, closeTo(26, 0.1));
+    expect(sizeOf(pcMenu).height, closeTo(26, 0.1));
     expect(tester.takeException(), isNull);
   });
 

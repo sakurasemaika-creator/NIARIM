@@ -5687,7 +5687,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
             color: colors.onChrome,
             disabledColor: colors.onChrome.withValues(alpha: 0.38),
             tooltip: label,
-            visualDensity: VisualDensity.compact,
+            // compactだと24×26px指定の最小値が8px引かれて縮む。
+            visualDensity: VisualDensity.standard,
             constraints: const BoxConstraints.tightFor(width: 24, height: 26),
             padding: EdgeInsets.zero,
             onPressed: value > 1 ? () => onChanged(value - 1) : null,
@@ -5707,7 +5708,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
             color: colors.onChrome,
             disabledColor: colors.onChrome.withValues(alpha: 0.38),
             tooltip: label,
-            visualDensity: VisualDensity.compact,
+            // compactだと24×26px指定の最小値が8px引かれて縮む。
+            visualDensity: VisualDensity.standard,
             constraints: const BoxConstraints.tightFor(width: 24, height: 26),
             padding: EdgeInsets.zero,
             onPressed: value < 10 ? () => onChanged(value + 1) : null,

@@ -153,7 +153,7 @@ void main() {
   }
 
   for (final (desktopMode, cellSize, stripHeight) in [
-    (true, 44.0, 50.0),
+    (true, 36.0, 42.0),
     (false, 50.0, 56.0),
   ]) {
     testWidgets(

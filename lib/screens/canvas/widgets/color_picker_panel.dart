@@ -211,7 +211,8 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
     constraints: const BoxConstraints.tightFor(width: 24, height: 24),
     style: IconButton.styleFrom(
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      visualDensity: VisualDensity.compact,
+      // compactだと24px指定の最小値が8px引かれて16pxに縮む。
+      visualDensity: VisualDensity.standard,
     ),
     onPressed: () =>
         setState(() => _showWheelTab = _lastShowWheelTab = !_showWheelTab),

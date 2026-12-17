@@ -287,12 +287,13 @@ void main() {
         );
       }
       if (width == 1024 && layout == 'horizontal') {
-        // 本文927に収まるよう、期間は元の520より縮んでいる。
+        // 左ナビレールが細くなり本文が広がったため、期間は元の520の
+        // まま収まる（それ以上には広がらない）。
         expect(
           tester
               .getRect(find.byKey(const Key('communityRankingPeriodSwitch')))
               .width,
-          lessThan(520),
+          lessThanOrEqualTo(520),
           reason: scope,
         );
       }

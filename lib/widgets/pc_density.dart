@@ -211,7 +211,11 @@ ThemeData pcDensityTheme(ThemeData theme) {
         ),
         padding: const WidgetStatePropertyAll(EdgeInsets.all(2)),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        visualDensity: VisualDensity.compact,
+        // 密度は標準のままにする。compactにすると、明示した押せる所
+        // （constraintsの24px等）の最小値が8px引かれて16pxに縮み、
+        // 指定どおりの大きさにならなかった（カラーピッカーのタブ
+        // 切り替え等）。細かさは上の最小24px・余白2px・印18pxで作る。
+        visualDensity: VisualDensity.standard,
         iconSize: const WidgetStatePropertyAll(PcDensity.iconSizeLarge),
       ),
     ),

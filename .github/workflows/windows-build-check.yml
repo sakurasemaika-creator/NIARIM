@@ -6,6 +6,7 @@ name: Windows build check
 # dispatched manually, so ordinary pushes do not spend Windows runner time.
 # 2026-12-16: retriggered to build the Windows real-device feedback fixes (groups A-C).
 # 2026-12-17: retriggered to build the PC density / clear-all / brush fixes (e5b0c5a, cda5514, 2c1c22d).
+# 2026-12-17: retriggered to build the PC density second batch (93b6f2a, 612b4a7) plus remaining failure fixes.
 on:
   push:
     branches: [dev_branch]

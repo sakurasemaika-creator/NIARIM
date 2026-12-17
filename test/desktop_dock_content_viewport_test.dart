@@ -34,7 +34,7 @@ void main() {
     expect(density, VisualDensity.compact);
     expect(listTileTheme?.dense, isTrue);
     expect(listTileTheme?.visualDensity, VisualDensity.compact);
-    expect(listTileTheme?.minVerticalPadding, 2);
+    expect(listTileTheme?.minVerticalPadding, PcDensity.listRowVerticalPadding);
   });
 
   testWidgets('preset stroke rows compact in a desktop dock', (tester) async {

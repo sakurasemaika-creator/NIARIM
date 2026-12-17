@@ -174,8 +174,10 @@ void main() {
               await tester.ensureVisible(control);
               await tester.pumpAndSettle();
               final bounds = tester.getRect(control);
-              expect(bounds.width, greaterThanOrEqualTo(48));
-              expect(bounds.height, greaterThanOrEqualTo(48));
+              // PC幅（1024px以上）はPC密度で押せる所が34pxになる。
+              final minTarget = size.width >= 1024 ? 34.0 : 48.0;
+              expect(bounds.width, greaterThanOrEqualTo(minTarget));
+              expect(bounds.height, greaterThanOrEqualTo(minTarget));
               expect(bounds.left, greaterThanOrEqualTo(0));
               expect(bounds.right, lessThanOrEqualTo(size.width));
             }
