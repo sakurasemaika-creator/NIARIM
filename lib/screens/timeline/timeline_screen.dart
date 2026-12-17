@@ -861,9 +861,11 @@ class _TimelineScreenState extends State<TimelineScreen> {
   /// 「タイムライン表示」（1〜5段階）から決まる。
   /// 文字の大きさの設定で、帯の中の名前（12px、上下3pxずつの空きと帯の
   /// 上下6pxずつの余白）が入る高さまで広げる。
+  // ドラッグ中（ジェスチャ処理）からも読むため watch ではなく read。
+  // 設定変更時の再描画は _buildPreviewWithHandle の watch が担う。
   double get _materialTrackHeight => math.max(
     SettingsService.trackHeightForLevel(
-      context.watch<SettingsService>().timelineTrackHeightLevel,
+      context.read<SettingsService>().timelineTrackHeightLevel,
     ),
     MediaQuery.textScalerOf(context).scale(12) * 1.2 + 18,
   );

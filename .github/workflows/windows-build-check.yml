@@ -8,6 +8,7 @@ name: Windows build check
 # 2026-12-17: retriggered to build the PC density / clear-all / brush fixes (e5b0c5a, cda5514, 2c1c22d).
 # 2026-12-17: retriggered to build the PC density second batch (93b6f2a, 612b4a7) plus remaining failure fixes.
 # 2026-12-17: retriggered after the stepped-slider intrinsic fix.
+# 2026-12-17: retriggered after the timeline drag provider fix.
 on:
   push:
     branches: [dev_branch]

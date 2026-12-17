@@ -2086,7 +2086,14 @@ void main() {
 
     Future<void> openSheet(String clipId) async {
       final clip = find.byKey(ValueKey('timelineClip-$clipId'));
-      await tester.ensureVisible(clip);
+      // ヘッダー固定で下全部がスクロール範囲になったため、最小限の
+      // スクロールではクリップが下端に隠れる。中央へ寄せてから押す。
+      await Scrollable.ensureVisible(
+        tester.element(clip),
+        alignment: 0.5,
+        duration: Duration.zero,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(clip);
       await tester.pumpAndSettle();
       expect(find.text(l10n.helpAudioClipTitle), findsOneWidget);
