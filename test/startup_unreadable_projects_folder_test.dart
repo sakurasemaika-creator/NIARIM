@@ -3024,9 +3024,12 @@ void main() {
           .renderObject<RenderParagraph>(find.text('Trip'))
           .constraints
           .maxWidth;
+      // 名前の右に並べたボタンはカードの上下の真ん中に置く。読めていない
+      // 理由まで出すこの行は高く、PC密度のボタン（26px）は真ん中に置くと
+      // 上端が名前の下端より下に来るので、上端ではなく中心で見る。
       final besideNow =
           tester.getRect(delete).left >= title.right &&
-          tester.getRect(delete).top < title.bottom;
+          (tester.getRect(delete).center.dy - card.center.dy).abs() <= 1;
       final roomBeside = besideNow ? nameRoom : nameRoom - row - 8;
       final keepsName =
           roomBeside - 12 >= (size.width >= 1024 ? 13 : 16) * 15 * scale;

@@ -895,17 +895,27 @@ class _TimelineScreenState extends State<TimelineScreen> {
 
   /// While a preview handle or a row drag handle is held, the body must
   /// not scroll away under the pointer (its drag would win the arena).
-  bool _bodyScrollLocked = false;
+  /// Counted by pointer: a pinch on the gizmo must stay locked until the
+  /// last finger lifts, not unlock when the first one does.
+  final Set<int> _bodyScrollLockPointers = {};
+
+  bool get _bodyScrollLocked => _bodyScrollLockPointers.isNotEmpty;
 
   Widget _lockBodyScroll(Widget child) => Listener(
-    onPointerDown: (_) {
-      if (!_bodyScrollLocked) setState(() => _bodyScrollLocked = true);
+    onPointerDown: (event) {
+      final wasLocked = _bodyScrollLocked;
+      _bodyScrollLockPointers.add(event.pointer);
+      if (!wasLocked) setState(() {});
     },
-    onPointerUp: (_) {
-      if (_bodyScrollLocked) setState(() => _bodyScrollLocked = false);
+    onPointerUp: (event) {
+      if (_bodyScrollLockPointers.remove(event.pointer) && !_bodyScrollLocked) {
+        setState(() {});
+      }
     },
-    onPointerCancel: (_) {
-      if (_bodyScrollLocked) setState(() => _bodyScrollLocked = false);
+    onPointerCancel: (event) {
+      if (_bodyScrollLockPointers.remove(event.pointer) && !_bodyScrollLocked) {
+        setState(() {});
+      }
     },
     child: child,
   );
@@ -964,8 +974,18 @@ class _TimelineScreenState extends State<TimelineScreen> {
   /// timeline scrolls only while the pointer is held near an edge of the
   /// visible timeline, faster nearer the edge. With the grab-point step a
   /// clip's edge moved two frames and held there kept running on (to F10).
+  ///
+  /// Two guards keep that from eating an ordinary short drag on a phone,
+  /// where the side padding puts the first frames near the right edge:
+  /// the zone is narrow (24px, under one frame cell), and the scroll only
+  /// runs in the direction the edge has actually been dragged from its
+  /// grab point. Dragging an end handle leftwards to shorten a bar while
+  /// it sits in the right zone must not scroll right and cancel the drag
+  /// out (the distance is pointer movement plus offset movement), and
+  /// merely holding an edge where it was grabbed must not run away.
   double _timelineEdgeScrollStep(double globalX) {
-    if (!_frameScrollCtrl.hasClients) return 0;
+    final startX = _timelineDragStartX;
+    if (startX == null || !_frameScrollCtrl.hasClients) return 0;
     final box =
         _frameScrollCtrl.position.context.notificationContext
                 ?.findRenderObject()
@@ -973,11 +993,11 @@ class _TimelineScreenState extends State<TimelineScreen> {
     if (box == null || !box.hasSize) return 0;
     final left = box.localToGlobal(Offset.zero).dx;
     final right = left + box.size.width;
-    const edge = 48.0;
-    if (globalX < left + edge) {
+    const edge = 24.0;
+    if (globalX < left + edge && globalX < startX) {
       return -14 * ((left + edge - globalX) / edge).clamp(0.0, 1.0);
     }
-    if (globalX > right - edge) {
+    if (globalX > right - edge && globalX > startX) {
       return 14 * ((globalX - (right - edge)) / edge).clamp(0.0, 1.0);
     }
     return 0;
@@ -7809,6 +7829,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
         GestureDetector(
           key: ValueKey('timelineRowDragHandle-${type.name}-$rowIndex'),
           behavior: HitTestBehavior.opaque,
+          // The swap threshold is half a row of accumulated delta; with
+          // DragStartBehavior.start the touch slop is discarded from the
+          // deltas, so the finger had to travel slop + half a row.
+          dragStartBehavior: DragStartBehavior.down,
           onVerticalDragStart: movable
               ? (_) => setState(() {
                   _rowDragType = type;

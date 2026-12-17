@@ -20,6 +20,8 @@ import 'package:niarim/screens/timeline/timeline_screen.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:niarim/services/save_tree_service.dart';
 
+import 'helpers/first_use_tooltips.dart';
+
 class _FakeFilePicker extends FilePicker {
   @override
   Future<FilePickerResult?> pickFiles({
@@ -49,6 +51,10 @@ void main() {
     // 遅れたときに後から開いた幕が「作成」を覆う。
     SharedPreferences.setMockInitialValues({
       'is_premium': true,
+      // 「作成」の文言で探すので表示言語を固定し、初回の吹き出しも
+      // 表示済みにしておく（出ている間は画面全体に透明バリアが敷かれる）。
+      'language': 'ja',
+      firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
       'first_launch': false,
       'login_bonus.sign_in_invite.shown': true,
     });
@@ -156,21 +162,25 @@ void main() {
       tester.element(find.byType(Scaffold).first),
     ).push('/new-project');
     await tester.pump(const Duration(milliseconds: 600));
-    for (
-      var i = 0;
-      i < 20 && find.byType(BottomActionBar).evaluate().isEmpty;
-      i++
-    ) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
     // 「作成」は下端に固定された段のボタン。本文を送っても出てこないので、
     // 段の中のボタンそのものを押す（画面外の同名ボタンと取り違えない）。
     final create = find.descendant(
       of: find.byType(BottomActionBar),
       matching: find.widgetWithText(FilledButton, '作成'),
     );
-    // 覆われていたらタップが外れたことを隠さず、その場で失敗させる。
-    expect(create.first.hitTestable(), findsOneWidget);
+    // 段が出ているだけでは足りない。遷移の途中や実時間の読み込みが
+    // 遅れている間は、ボタンがまだ木に無い・押せる所に来ていないことが
+    // ある（CIで「作成」が見つからず落ちた）。ボタン自体が押せるように
+    // なるまで、偽の時計と実時間を交互に進めて待つ。待っても出なければ
+    // 下のexpectで失敗させる（覆われたままを隠さない）。
+    for (var i = 0; i < 50 && create.hitTestable().evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(create, findsOneWidget);
+    expect(create.hitTestable(), findsOneWidget);
     await tester.tap(create.first);
     final ps = tester
         .element(find.byType(Scaffold).first)

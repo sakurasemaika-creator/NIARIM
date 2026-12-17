@@ -462,26 +462,38 @@ class ExportedWorkCard extends StatelessWidget {
                 final coverWidth = constraints.maxWidth.isFinite
                     ? (constraints.maxWidth * share).clamp(low, high).toDouble()
                     : (low + high) / 2;
-                // The cover cell carries the row's minimum height itself:
-                // a Table row is as tall as its tallest cell, while a
-                // min-height box around the Table is ignored by it, and
-                // IntrinsicHeight cannot measure the cover's LayoutBuilder.
+                // A fill cell does not contribute to the row height (a row
+                // whose cells are all fill is zero tall), so the minimum
+                // height is carried by the spacer cell and the detail cell,
+                // both intrinsicHeight: the row is the taller of the detail
+                // content and minHeight, and the cover (fill) is then
+                // stretched to that height. IntrinsicHeight cannot be used
+                // here: it queries intrinsic heights, which the
+                // LayoutBuilders in this card do not support. A Table with
+                // fixed/flex column widths never queries them.
                 return Table(
                   columnWidths: {
                     0: FixedColumnWidth(coverWidth),
                     1: const FixedColumnWidth(12),
                     2: const FlexColumnWidth(),
                   },
-                  defaultVerticalAlignment: TableCellVerticalAlignment.fill,
                   children: [
                     TableRow(
                       children: [
-                        ConstrainedBox(
-                          constraints: BoxConstraints(minHeight: minHeight),
+                        TableCell(
+                          verticalAlignment: TableCellVerticalAlignment.fill,
                           child: thumbnail(),
                         ),
-                        const SizedBox.shrink(),
-                        detailBody(),
+                        TableCell(
+                          verticalAlignment:
+                              TableCellVerticalAlignment.intrinsicHeight,
+                          child: SizedBox(height: minHeight),
+                        ),
+                        TableCell(
+                          verticalAlignment:
+                              TableCellVerticalAlignment.intrinsicHeight,
+                          child: detailBody(),
+                        ),
                       ],
                     ),
                   ],

@@ -166,26 +166,36 @@ void main() {
 
     // The preview is at the top of the body scroll (only the header is
     // fixed); bring it back there so its handles are not under the header.
-    final bodyScrollable = find
-        .descendant(
-          of: find.byKey(const Key('timelineBodyScroll')),
-          matching: find.byType(Scrollable),
-        )
-        .first;
-    if (bodyScrollable.evaluate().isNotEmpty) {
-      tester.state<ScrollableState>(bodyScrollable).position.jumpTo(0);
-      await tester.pump();
+    // Panel buttons are reached with ensureVisible, which scrolls the
+    // body (preview included) away again, so this runs before every
+    // preview drag and onPreview reads the gizmo's current rect.
+    Future<void> showPreview() async {
+      final bodyScrollable = find
+          .descendant(
+            of: find.byKey(const Key('timelineBodyScroll')),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      if (bodyScrollable.evaluate().isNotEmpty) {
+        tester.state<ScrollableState>(bodyScrollable).position.jumpTo(0);
+        await tester.pump();
+      }
     }
+
+    await showPreview();
     final box = tester.getRect(gizmo);
     final fit = [
       box.width / width,
       box.height / height,
     ].reduce((a, b) => a < b ? a : b);
-    final origin = Offset(
-      box.left + (box.width - width * fit) / 2,
-      box.top + (box.height - height * fit) / 2,
-    );
-    Offset onPreview(double x, double y) => origin + Offset(x, y) * fit;
+    Offset onPreview(double x, double y) {
+      final current = tester.getRect(gizmo);
+      final origin = Offset(
+        current.left + (current.width - width * fit) / 2,
+        current.top + (current.height - height * fit) / 2,
+      );
+      return origin + Offset(x, y) * fit;
+    }
 
     Future<void> drag(Offset from, List<Offset> steps) async {
       final gesture = await tester.startGesture(from);
@@ -236,6 +246,7 @@ void main() {
 
     // Drag the part 50 preview pixels to the right (the whole way, from
     // where the finger came down): one Undo for the drag.
+    await showPreview();
     await drag(onPreview(40, 30), [const Offset(25, 0), const Offset(25, 0)]);
     expect(edits().single.dx * width, closeTo(50 / fit, 1));
     expect(edits().single.dy, 0);
@@ -258,6 +269,7 @@ void main() {
     await tapKey('regionDone');
     expect(handles().edit, isNull);
     await tapKey('regionShape.ellipse');
+    await showPreview();
     await drag(onPreview(80, 20), [const Offset(15, 10), const Offset(15, 10)]);
     expect(handles().selection!.shape, RegionShape.ellipse);
     await tapKey('regionDuplicate');
@@ -273,6 +285,7 @@ void main() {
     // ── Freehand, erased.
     await tapKey('regionDone');
     await tapKey('regionShape.freehand');
+    await showPreview();
     await drag(onPreview(100, 60), [
       const Offset(20, 0),
       const Offset(0, 15),

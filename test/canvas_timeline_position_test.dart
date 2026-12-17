@@ -6,7 +6,6 @@ import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/models/audio_clip.dart';
 import 'package:niarim/router.dart';
 import 'package:niarim/screens/canvas/widgets/canvas_area.dart';
-import 'package:niarim/screens/canvas/widgets/frame_strip_widget.dart';
 import 'package:niarim/screens/canvas/widgets/layer_panel.dart';
 import 'package:niarim/screens/timeline/timeline_screen.dart';
 import 'package:niarim/services/project_service.dart';
@@ -141,11 +140,16 @@ void main() {
       projects.layersOf(project.id, second, 1).first.id,
     );
 
-    final strip = find.byType(FrameStripWidget);
-    final drag = await tester.startGesture(tester.getCenter(strip));
+    // 帯の真ん中（FrameStripWidgetの中心）は、左の操作ボタン列の分だけ
+    // 一覧の中心より左にずれ、PCのコマ幅36pxでは先頭のコマの左の空きに
+    // 出る。空きは下のキャンバスへ指を通す決まりなので、そこから送っても
+    // コマは替わらない。今のコマの枠の中心から送る。最初の移動は
+    // ドラッグの判定（タッチスロップ）で消費され、2回目の移動量だけが
+    // 送り量になるので、2コマ分（72px）送って1→3コマ目へ移す。
+    final drag = await tester.startGesture(tester.getCenter(outline));
     await drag.moveBy(const Offset(-30, 0));
     await tester.pump(const Duration(milliseconds: 16));
-    await drag.moveBy(const Offset(-100, 0));
+    await drag.moveBy(const Offset(-72, 0));
     await tester.pump(const Duration(milliseconds: 16));
     expect(area().currentFrame, 3);
     expectPaletteCurrent();

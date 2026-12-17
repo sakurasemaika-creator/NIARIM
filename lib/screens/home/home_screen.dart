@@ -5175,11 +5175,14 @@ class _HomeViewModeSegment extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     // PC密度の高さ28px（上部バー34pxに収まる。48pxのままだと
-    // バーの切り取りで下が切れた）。
+    // バーの切り取りで下が切れた）。SegmentedButtonは中のボタンへ
+    // minimumSizeを渡さないので、高さはTextButtonの既定の最小40pxに
+    // visualDensityの調整が付いて決まる。compact（縦-2＝-8px）では
+    // 32pxになり28pxの枠で下が切れたため、縦だけ-3（-12px）にして
+    // 28pxに合わせる。
     const style = ButtonStyle(
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      visualDensity: VisualDensity.compact,
-      minimumSize: WidgetStatePropertyAll(Size(0, 24)),
+      visualDensity: VisualDensity(horizontal: -2, vertical: -3),
       padding: WidgetStatePropertyAll(
         EdgeInsets.symmetric(horizontal: 8, vertical: 0),
       ),

@@ -192,8 +192,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       // ハンドルを下へ引くと、列の中身と名前ごと入れ替わる。
-      // The handle glyph is smaller than a track row; drag past half a
-      // row (the swap threshold), but not a whole second row.
+      // Past half a row (the swap threshold at the default 52px row
+      // height), but not far enough to swap a second time.
       await tester.drag(handle, const Offset(0, 40));
       await pumpRealAsync(tester, const Duration(milliseconds: 300));
       final clips = {
