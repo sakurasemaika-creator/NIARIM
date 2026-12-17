@@ -130,7 +130,7 @@ export async function updateTags(
             "itemType = :workType AND tags = :expectedTags AND lockedTags = :expectedLockedTags" +
             (isOwner
               ? " AND authorId = :authorId"
-              : " AND isNiarimPublished = :published AND (attribute_not_exists(youtubePrivacyStatus) OR (youtubePrivacyStatus <> :private AND youtubePrivacyStatus <> :deleted))"),
+              : " AND isNiarimPublished = :published AND (attribute_not_exists(moderationHidden) OR moderationHidden = :notHidden) AND (attribute_not_exists(youtubePrivacyStatus) OR (youtubePrivacyStatus <> :private AND youtubePrivacyStatus <> :deleted))"),
           ExpressionAttributeValues: {
             ":tags": tags,
             ":lockedTags": lockedTags,
@@ -139,7 +139,7 @@ export async function updateTags(
             ":workType": TABLE_ITEM_TYPE.Work,
             ...(isOwner
               ? { ":authorId": auth.niarimUserId }
-              : { ":published": true, ":private": "private", ":deleted": "deleted" }),
+              : { ":published": true, ":notHidden": false, ":private": "private", ":deleted": "deleted" }),
           },
           ReturnValues: "ALL_NEW",
         }),

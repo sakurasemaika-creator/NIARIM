@@ -123,17 +123,30 @@ export type AuthorMailSender = (mail: {
   from?: string;
   /** `X-Niarim-Origin` の値。未指定なら通報のお知らせ（`moderation-notice`）。 */
   origin?: string;
+  /**
+   * Resend `Idempotency-Key`: a retry with the same key does not deliver
+   * a second copy when the first send succeeded but its record was lost.
+   */
+  idempotencyKey?: string;
 }) => Promise<boolean>;
 
+/**
+ * Resend timeout. The inquiry reply runs on the API Lambda (10 second
+ * limit) with DynamoDB reads/writes around the send, so the send itself
+ * must give up well inside it; the batch notices share the same sender.
+ */
+export const RESEND_TIMEOUT_MS = 7_000;
+
 export function resendMailSender(apiKey: string, config: ModerationConfig): AuthorMailSender {
-  return async ({ to, subject, text, from, origin }) => {
+  return async ({ to, subject, text, from, origin, idempotencyKey }) => {
     try {
       const response = await fetch(RESEND_ENDPOINT, {
         method: "POST",
-        signal: AbortSignal.timeout(8_000),
+        signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
         headers: {
           Authorization: `Bearer ${apiKey}`,
           "Content-Type": "application/json",
+          ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
         },
         body: JSON.stringify({
           from: from ?? config.notifyFrom,

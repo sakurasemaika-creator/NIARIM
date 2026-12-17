@@ -50,7 +50,13 @@ import { noteFeedChanges } from "./feedChanges";
  * 環境変数が設定されている場合に限り、そのaudienceも受け付ける
  * （未設定の環境では従来どおりWebクライアントのみ）。
  */
-const oauthClient = new OAuth2Client();
+// gaxios (google-auth-library's transporter) has no timeout by default:
+// a silent Google endpoint would hold the API Lambda until its 10 second
+// limit kills it, instead of failing the sign-in with a shaped 401. The
+// certificate fetch behind verifyIdToken gets 5 seconds.
+const oauthClient = new OAuth2Client({
+  transporterOptions: { timeout: 5_000 },
+});
 
 export interface AuthenticatedUser {
   niarimUserId: string;

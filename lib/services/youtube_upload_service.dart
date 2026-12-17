@@ -51,8 +51,22 @@ class YoutubeUploadCancelled implements Exception {
 /// 通信断や5xxではセッションへ現在位置を問い合わせ、YouTube側で受信済みの
 /// byte位置から再開する。
 class YoutubeUploadService {
-  YoutubeUploadService({http.Client? httpClient, this.maxRetries = 5})
-    : _http = httpClient ?? http.Client();
+  YoutubeUploadService({
+    http.Client? httpClient,
+    this.maxRetries = 5,
+    this.sessionTimeout = const Duration(seconds: 30),
+    this.chunkTimeout = const Duration(seconds: 120),
+  }) : _http = httpClient ?? http.Client();
+
+  /// Bound for session creation and status queries. Without one, a
+  /// half-open connection (tunnel, coverage edge, dead proxy) leaves the
+  /// post screen sending forever and the retry design never runs.
+  final Duration sessionTimeout;
+
+  /// Bound for one [defaultChunkSize] chunk, scaled by the chunk's size
+  /// and never shorter. A timeout aborts the request and lands in the
+  /// same status-query retry as a dropped connection.
+  final Duration chunkTimeout;
 
   static final Uri _createVideoUri = Uri.parse(
     'https://www.googleapis.com/upload/youtube/v3/videos'
@@ -414,11 +428,11 @@ class YoutubeUploadService {
     required DateTime? scheduledPublishAt,
     required YoutubeUploadCancellation? cancellation,
   }) async {
-    final request =
+    http.AbortableRequest build(Future<void> abortTrigger) =>
         http.AbortableRequest(
             'POST',
             _createVideoUri,
-            abortTrigger: cancellation?._trigger.future,
+            abortTrigger: abortTrigger,
           )
           ..headers.addAll(<String, String>{
             'authorization': 'Bearer $accessToken',
@@ -441,7 +455,7 @@ class YoutubeUploadService {
             },
           });
 
-    final response = await _send(request, cancellation);
+    final response = await _send(build, cancellation, sessionTimeout);
     if (!_isSuccess(response.statusCode)) {
       throw YoutubeUploadException.fromResponse(response);
     }
@@ -468,19 +482,23 @@ class YoutubeUploadService {
     required YoutubeUploadCancellation? cancellation,
   }) async {
     final end = start + bytes.length - 1;
-    final request =
-        http.AbortableRequest(
-            'PUT',
-            sessionUri,
-            abortTrigger: cancellation?._trigger.future,
-          )
+    http.AbortableRequest build(Future<void> abortTrigger) =>
+        http.AbortableRequest('PUT', sessionUri, abortTrigger: abortTrigger)
           ..headers.addAll(<String, String>{
             'authorization': 'Bearer $accessToken',
             'content-type': mimeType,
             'content-range': 'bytes $start-$end/$totalBytes',
           })
           ..bodyBytes = bytes;
-    return _send(request, cancellation);
+    final scaled = Duration(
+      milliseconds:
+          chunkTimeout.inMilliseconds * bytes.length ~/ defaultChunkSize,
+    );
+    return _send(
+      build,
+      cancellation,
+      scaled > chunkTimeout ? scaled : chunkTimeout,
+    );
   }
 
   /// `Content-Range: bytes */total` で現在位置を照会する。
@@ -494,18 +512,14 @@ class YoutubeUploadService {
     required int fallback,
     required YoutubeUploadCancellation? cancellation,
   }) async {
-    final request =
-        http.AbortableRequest(
-            'PUT',
-            sessionUri,
-            abortTrigger: cancellation?._trigger.future,
-          )
+    http.AbortableRequest build(Future<void> abortTrigger) =>
+        http.AbortableRequest('PUT', sessionUri, abortTrigger: abortTrigger)
           ..headers.addAll(<String, String>{
             'authorization': 'Bearer $accessToken',
             'content-length': '0',
             'content-range': 'bytes */$totalBytes',
           });
-    final response = await _send(request, cancellation);
+    final response = await _send(build, cancellation, sessionTimeout);
     if (response.statusCode == 308) {
       return _YoutubeUploadStatus(
         nextOffset: _nextOffset(response, fallback: fallback),
@@ -544,16 +558,42 @@ class YoutubeUploadService {
     throw const YoutubeUploadException('YouTubeの完了レスポンスにvideoIdがありません');
   }
 
+  /// Sends one request with a hard bound: when [timeout] passes, the
+  /// request is aborted (not merely abandoned) and a [TimeoutException]
+  /// is thrown, so the caller's retry/error path runs. The bound covers
+  /// reading the response body too.
   Future<http.Response> _send(
-    http.AbortableRequest request,
+    http.AbortableRequest Function(Future<void> abortTrigger) build,
     YoutubeUploadCancellation? cancellation,
+    Duration timeout,
   ) async {
     cancellation?._check();
+    final abort = Completer<void>();
+    var timedOut = false;
+    final timer = Timer(timeout, () {
+      timedOut = true;
+      if (!abort.isCompleted) abort.complete();
+    });
     try {
-      return await http.Response.fromStream(await _http.send(request));
+      final request = build(
+        Future.any([
+          abort.future,
+          if (cancellation != null) cancellation._trigger.future,
+        ]),
+      );
+      // The abort stops the connection; the timeout is the backstop
+      // that frees the caller even if a client ignores the abort.
+      Future<http.Response> send() async =>
+          http.Response.fromStream(await _http.send(request));
+      return await send().timeout(timeout);
     } on http.RequestAbortedException {
       cancellation?._check();
+      if (timedOut) {
+        throw TimeoutException('YouTubeへの送信が時間内に終わりませんでした', timeout);
+      }
       rethrow;
+    } finally {
+      timer.cancel();
     }
   }
 

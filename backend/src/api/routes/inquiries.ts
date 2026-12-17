@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import {
   GetCommand,
@@ -75,6 +76,8 @@ const INQUIRY_REPLY_FROM_ADDRESSES = [
   "contact@miranima-studio.com",
 ] as const;
 const MAX_REPLY_TEXT = 10000;
+/** A replyId is issued by the admin page per send (a UUID in practice). */
+const REPLY_ID = /^[A-Za-z0-9_-]{1,128}$/;
 const INQUIRY_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_ATTACHMENTS = 10;
@@ -556,8 +559,21 @@ export async function replyAdminInquiry(event: APIGatewayProxyEventV2, inquiryId
       "INVALID_FROM",
     );
   }
+  // Optional id of this one send, issued by the admin page. A retry of
+  // the same send (the mail went out but the record or the response was
+  // lost) carries the same replyId: it must not mail or record twice.
+  // Older admin pages send none; those replies are recorded as before.
+  const replyId = body.replyId;
+  if (replyId !== undefined &&
+      (typeof replyId !== "string" || !REPLY_ID.test(replyId))) {
+    badRequest("replyIdが不正です", "INVALID_REPLY_ID");
+  }
   const id = inquiryIdParam(inquiryId);
   const item = await getInquiryOr404(id);
+  if (replyId !== undefined &&
+      (item.replies ?? []).some((reply) => reply.replyId === replyId)) {
+    return ok({ ok: true, inquiry: inquiryView(item) });
+  }
 
   const config = moderationConfig();
   const resendKey = await readSecureParameter(config.resendApiKeyParameter);
@@ -576,6 +592,11 @@ export async function replyAdminInquiry(event: APIGatewayProxyEventV2, inquiryId
     text: mail.text,
     from: `${INQUIRY_REPLY_SENDERS[replyFrom].displayName} <${from}>`,
     origin: INQUIRY_REPLY_MAIL_ORIGIN,
+    // Scoped to this inquiry, so the same replyId reused elsewhere is a
+    // different send. Resend keeps the key for 24 hours.
+    ...(replyId !== undefined
+      ? { idempotencyKey: `inquiry-reply:${id}:${replyId}` }
+      : {}),
   });
   if (!sent) {
     throw new ApiError(
@@ -585,28 +606,53 @@ export async function replyAdminInquiry(event: APIGatewayProxyEventV2, inquiryId
     );
   }
 
-  // 送信に成功したものだけを記録する。読み取った一覧に新しい返信を
-  // 足して丸ごと書き戻す（管理者の返信は人の手で送るため、同時送信の
-  // 競合は想定しない）。
+  // 送信に成功したものだけを記録する。list_appendで足すため、同時に
+  // 送られた別の返信の記録を後勝ちで消さない。replyIdがあるときは
+  // replyIds集合への追加を条件にし、同じ送信の記録が二重に残らない
+  // ようにする（同時再送の片方は条件で落ち、記録済みの結果を返す）。
   const now = new Date().toISOString();
-  const reply: InquiryReply = { from, text, sentAt: now, sentBy: admin.email };
-  await ddb.send(new UpdateCommand({
-    TableName: tableName(),
-    Key: Keys.inquiry(id),
-    UpdateExpression:
-      "SET replies = :replies, #status = :status, gsi7pk = :gsi7pk, " +
-      "resolvedAt = :now, resolvedBy = :by",
-    ConditionExpression: "attribute_exists(pk) AND itemType = :type",
-    ExpressionAttributeNames: { "#status": "status" },
-    ExpressionAttributeValues: {
-      ":replies": [...(item.replies ?? []), reply],
-      ":status": "resolved",
-      ":gsi7pk": gsi7pk("resolved"),
-      ":now": now,
-      ":by": admin.email,
-      ":type": TABLE_ITEM_TYPE.Inquiry,
-    },
-  }));
+  const reply: InquiryReply = {
+    ...(replyId !== undefined ? { replyId } : {}),
+    from, text, sentAt: now, sentBy: admin.email,
+  };
+  try {
+    await ddb.send(new UpdateCommand({
+      TableName: tableName(),
+      Key: Keys.inquiry(id),
+      UpdateExpression:
+        "SET replies = list_append(if_not_exists(replies, :empty), :reply), " +
+        "#status = :status, gsi7pk = :gsi7pk, " +
+        "resolvedAt = :now, resolvedBy = :by" +
+        (replyId !== undefined ? " ADD replyIds :replyIdSet" : ""),
+      ConditionExpression:
+        "attribute_exists(pk) AND itemType = :type" +
+        (replyId !== undefined
+          ? " AND (attribute_not_exists(replyIds) OR NOT contains(replyIds, :replyId))"
+          : ""),
+      ExpressionAttributeNames: { "#status": "status" },
+      ExpressionAttributeValues: {
+        ":empty": [],
+        ":reply": [reply],
+        ":status": "resolved",
+        ":gsi7pk": gsi7pk("resolved"),
+        ":now": now,
+        ":by": admin.email,
+        ":type": TABLE_ITEM_TYPE.Inquiry,
+        ...(replyId !== undefined
+          ? { ":replyId": replyId, ":replyIdSet": new Set([replyId]) }
+          : {}),
+      },
+    }));
+  } catch (error) {
+    if (replyId !== undefined &&
+        error instanceof ConditionalCheckFailedException) {
+      const updated = await getInquiryOr404(id);
+      if ((updated.replies ?? []).some((r) => r.replyId === replyId)) {
+        return ok({ ok: true, inquiry: inquiryView(updated) });
+      }
+    }
+    throw error;
+  }
   const updated = await getInquiryOr404(id);
   return ok({ ok: true, inquiry: inquiryView(updated) });
 }

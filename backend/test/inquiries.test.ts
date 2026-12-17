@@ -919,6 +919,68 @@ describe("POST /admin/inquiries/{id}/reply", () => {
     expect(response.status).toBe(404);
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("keeps both records when two replies are sent at the same time", async () => {
+    const [first, second] = await Promise.all([
+      call("POST", `/admin/inquiries/${id}/reply`, {
+        body: {
+          text: "同時の1通目です。",
+          from: "support@miranima-studio.com",
+          replyId: "reply-concurrent-1",
+        },
+      }),
+      call("POST", `/admin/inquiries/${id}/reply`, {
+        body: {
+          text: "同時の2通目です。",
+          from: "support@miranima-studio.com",
+          replyId: "reply-concurrent-2",
+        },
+      }),
+    ]);
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    const stored = fake.get("INQUIRY", `INQUIRY#${id}`);
+    const replies = stored?.replies as Array<{ text: string }>;
+    expect(replies).toHaveLength(2);
+    expect(replies.map((reply) => reply.text).sort()).toEqual([
+      "同時の1通目です。",
+      "同時の2通目です。",
+    ]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not mail or record twice when the same replyId is retried", async () => {
+    const body = {
+      text: "再送されても1通だけです。",
+      from: "support@miranima-studio.com",
+      replyId: "reply-retry-1",
+    };
+    const first = await call("POST", `/admin/inquiries/${id}/reply`, { body });
+    const retry = await call("POST", `/admin/inquiries/${id}/reply`, { body });
+    expect(first.status).toBe(200);
+    expect(retry.status).toBe(200);
+    expect(retry.body.inquiry.replies).toHaveLength(1);
+    expect(retry.body.inquiry.replies[0].replyId).toBe("reply-retry-1");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    // The send itself carries the idempotency key, so even a retry that
+    // reaches Resend before the record exists cannot deliver twice.
+    expect(sentMail().headers["Idempotency-Key"]).toBe(
+      `inquiry-reply:${id}:reply-retry-1`,
+    );
+  });
+
+  it("refuses a malformed replyId with 400 and sends nothing", async () => {
+    const response = await call("POST", `/admin/inquiries/${id}/reply`, {
+      body: {
+        text: "送りません。",
+        from: "support@miranima-studio.com",
+        replyId: "bad reply id!",
+      },
+    });
+    expect(response.status).toBe(400);
+    expect(response.body.code).toBe("INVALID_REPLY_ID");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });
 
 describe("inquiry reply mail subject", () => {

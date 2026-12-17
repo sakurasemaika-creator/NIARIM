@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -175,10 +176,16 @@ class YoutubeVideoEditException implements Exception {
 /// owner's own sign-in. The OAuth token never reaches the NIARIM API except
 /// for the read-back the server makes once the change is done.
 class YoutubeVideoEditService {
-  YoutubeVideoEditService({http.Client? client})
-    : _client = client ?? http.Client();
+  YoutubeVideoEditService({
+    http.Client? client,
+    this.requestTimeout = const Duration(seconds: 30),
+  }) : _client = client ?? http.Client();
 
   final http.Client _client;
+
+  /// Bound for the read and the update; without one a half-open
+  /// connection leaves the settings screen waiting forever.
+  final Duration requestTimeout;
 
   static final _videoId = RegExp(r'^[A-Za-z0-9_-]{11}$');
 
@@ -191,10 +198,9 @@ class YoutubeVideoEditService {
       'part': 'snippet,status',
       'id': videoId,
     });
-    final response = await _client.get(
-      uri,
-      headers: {'Authorization': 'Bearer $accessToken'},
-    );
+    final response = await _client
+        .get(uri, headers: {'Authorization': 'Bearer $accessToken'})
+        .timeout(requestTimeout);
     final decoded = _decode(response);
     final items = decoded['items'];
     if (items is! List || items.isEmpty || items.first is! Map) {
@@ -228,14 +234,16 @@ class YoutubeVideoEditService {
     final uri = Uri.https('www.googleapis.com', '/youtube/v3/videos', {
       'part': 'snippet,status',
     });
-    final response = await _client.put(
-      uri,
-      headers: {
-        'Authorization': 'Bearer $accessToken',
-        'Content-Type': 'application/json; charset=UTF-8',
-      },
-      body: jsonEncode({'id': videoId, ...body}),
-    );
+    final response = await _client
+        .put(
+          uri,
+          headers: {
+            'Authorization': 'Bearer $accessToken',
+            'Content-Type': 'application/json; charset=UTF-8',
+          },
+          body: jsonEncode({'id': videoId, ...body}),
+        )
+        .timeout(requestTimeout);
     _decode(response);
   }
 

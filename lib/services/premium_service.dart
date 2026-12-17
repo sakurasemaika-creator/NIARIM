@@ -1179,6 +1179,20 @@ class PremiumService extends ChangeNotifier {
   /// purchaseStream経由で非同期に届き、isPremiumへ反映される。
   Future<bool> buy(String productId) async {
     if (_disposed || purchasePending) return false;
+    // Claim the checkout synchronously, before the sign-in wait below:
+    // a second tap while the login screen is opening must not start a
+    // second sign-in (or drop this one's guard from its finally).
+    _openingCheckout = true;
+    notifyListeners();
+    try {
+      return await _buyOnce(productId);
+    } finally {
+      _openingCheckout = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  Future<bool> _buyOnce(String productId) async {
     final auth = _boundGoogleAuth;
     if (auth?.account == null) {
       // 未ログインならエラーを出す代わりに対話ログインへ進む（購入は
@@ -1226,9 +1240,8 @@ class PremiumService extends ChangeNotifier {
     notifyListeners();
     try {
       // Keep both plans disabled while checking the account with the backend.
-      final obfuscatedAccountId = await Future<String?>.sync(
-        _playPreflight!,
-      ).onError((_, _) => null);
+      final obfuscatedAccountId = await Future<String?>.sync(_playPreflight!)
+          .onError((_, _) => null);
       if (_disposed) return false;
       if (obfuscatedAccountId == null ||
           _boundGoogleAuth?.account?.id != startingAccount) {
@@ -1257,9 +1270,6 @@ class PremiumService extends ChangeNotifier {
       _pendingProductIds.remove(productId);
       _purchaseError = checkoutStartFailed;
       return false;
-    } finally {
-      _openingCheckout = false;
-      if (!_disposed) notifyListeners();
     }
   }
 
@@ -1327,7 +1337,6 @@ class PremiumService extends ChangeNotifier {
       return false;
     } finally {
       _pendingProductIds.remove(productId);
-      _openingCheckout = false;
       if (!_disposed) notifyListeners();
     }
   }

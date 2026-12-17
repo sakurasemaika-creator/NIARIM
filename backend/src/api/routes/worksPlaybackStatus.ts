@@ -194,7 +194,7 @@ async function askYoutube(
   videoId: string, apiKey: string,
 ): Promise<YoutubeStatusAnswer> {
   if (!await takeYoutubeQuota("viewer")) throw new YoutubeQuotaUsedUp();
-  return fetchYoutubeStatuses([videoId], apiKey, 10_000, true);
+  return fetchYoutubeStatuses([videoId], apiKey, 7_000, true);
 }
 
 function cachedYoutubeAnswer(videoId: string, apiKey: string): Promise<{

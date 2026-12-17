@@ -212,6 +212,49 @@ describe("BOLA: B cannot read or change A's objects", () => {
   });
 });
 
+describe("tag editing against a moderation hide that lands mid-request", () => {
+  it("a non-author tag edit does not slip through after the hide", async () => {
+    // A's work is listed and public, so B may edit its tags.
+    const work = db.get(`WORK#${WORK}`, "META")!;
+    db.put({
+      ...work,
+      isNiarimPublished: true,
+      youtubePrivacyStatus: "public",
+      tags: ["old"],
+      lockedTags: [],
+    });
+    // The seed blocks B; a tag editor is not blocked.
+    db.items.delete([...db.items.keys()].find(
+      (key) => key.includes(`BLOCK#${B}`))!);
+    // The operator hides the work after B's read but before B's write:
+    // flip the stored row just as the tag UpdateCommand arrives.
+    const originalSend = db.send;
+    let hidden = false;
+    db.send = async (command: unknown) => {
+      const input = (command as { input?: Record<string, unknown> }).input;
+      if (!hidden &&
+          typeof input?.UpdateExpression === "string" &&
+          input.UpdateExpression.includes("SET tags")) {
+        hidden = true;
+        const current = db.get(`WORK#${WORK}`, "META")!;
+        db.put({ ...current, moderationHidden: true });
+      }
+      return originalSend(command);
+    };
+    try {
+      const result = await call("PATCH", `/works/${WORK}/tags`, tokenB,
+        { action: "add", tag: "sneaked" });
+      // The write condition refuses, the retry re-reads, and the hidden
+      // work is a plain 404 for a non-author.
+      expect(result.status, JSON.stringify(result.body)).toBe(404);
+    } finally {
+      db.send = originalSend;
+    }
+    expect(hidden).toBe(true);
+    expect(db.get(`WORK#${WORK}`, "META")?.tags).toEqual(["old"]);
+  });
+});
+
 describe("BFLA: a normal account cannot use admin or bot functions", () => {
   it.each([
     ["GET", "/admin/reports"],

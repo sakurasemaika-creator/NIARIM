@@ -220,7 +220,12 @@ function fcmClient(): { client: ReturnType<GoogleAuth['fromJSON']>; projectId: s
     };
     // The upstream JSON credential union doesn't include every external-account
     // variant although fromJSON accepts it at runtime.
-    cachedClient = auth.fromJSON(credential as any);
+    // gaxios has no timeout by default; bound the token exchange like
+    // the FCM send below (4 seconds) so a silent Google endpoint cannot
+    // hold the API Lambda to its limit.
+    cachedClient = auth.fromJSON(credential as any, {
+      transporterOptions: { timeout: 3_000 },
+    } as any);
     cachedProjectId = projectId;
   }
   return cachedClient ? { client: cachedClient, projectId } : undefined;

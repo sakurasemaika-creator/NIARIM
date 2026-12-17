@@ -490,6 +490,8 @@ export interface InquirySenderAuth {
  * 後ろに追加する（`replies` は送信順）。本文は管理者が書いた原文。
  */
 export interface InquiryReply {
+  /** Client-issued id of this send, when the admin page sent one. */
+  replyId?: string;
   from: string;
   text: string;
   sentAt: string;
@@ -532,6 +534,8 @@ export interface InquiryItem {
   ttl?: number;
   /** 管理画面から送った返信（送信順）。未送信なら未設定。 */
   replies?: InquiryReply[];
+  /** Recorded replyIds, for refusing a duplicate record of one send. */
+  replyIds?: Set<string>;
 }
 
 /**

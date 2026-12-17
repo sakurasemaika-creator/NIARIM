@@ -17,6 +17,14 @@ import { youtubeStatusCanaryVideoId } from "./youtubeStatus";
 
 const API_BASE = "https://www.googleapis.com/youtube/v3";
 
+/**
+ * Timeout for the YouTube calls made on the API Lambda (10 second limit):
+ * the call must fail with a shaped error before the Lambda is killed, with
+ * room left for the DynamoDB writes around it. The batch statistics calls
+ * below keep their longer timeout; their Lambda has minutes.
+ */
+export const YOUTUBE_API_TIMEOUT_MS = 7_000;
+
 /** 統計の取り直しの1回の動画数。公開状態の`videos.list`には参照用の動画を
  * 1つ足す（50件まで）ので、49件。 */
 export const MAX_VIDEOS_PER_STATS_REQUEST = 49;
@@ -69,7 +77,7 @@ async function callYoutubeApi<T>(
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
 
   const res = await fetch(url, {
-    signal: AbortSignal.timeout(15_000),
+    signal: AbortSignal.timeout(YOUTUBE_API_TIMEOUT_MS),
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (!res.ok) {

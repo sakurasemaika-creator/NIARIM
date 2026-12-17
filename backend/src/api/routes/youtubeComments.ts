@@ -98,7 +98,7 @@ export async function getYoutubeComments(event: APIGatewayProxyEventV2, workId: 
   if (cursor) url.searchParams.set("pageToken", cursor);
   let response: Response;
   try {
-    response = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    response = await fetch(url, { signal: AbortSignal.timeout(7_000) });
   } catch {
     throw new ApiError(503, "コメントの読み込みに失敗しました", "COMMENT_READ_UNAVAILABLE");
   }

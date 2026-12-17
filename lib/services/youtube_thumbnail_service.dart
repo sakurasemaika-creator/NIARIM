@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -6,10 +7,18 @@ import 'package:http/http.dart' as http;
 /// Uploads a chosen JPEG/PNG thumbnail to the video's own YouTube channel.
 /// The user-provided OAuth youtube.upload token never reaches the NIARIM API.
 class YoutubeThumbnailService {
-  YoutubeThumbnailService({http.Client? client})
-    : _client = client ?? http.Client();
+  YoutubeThumbnailService({
+    http.Client? client,
+    this.pollTimeout = const Duration(seconds: 30),
+    this.uploadTimeout = const Duration(seconds: 60),
+  }) : _client = client ?? http.Client();
 
   final http.Client _client;
+
+  /// Bounds for the processing poll and the thumbnail upload. Without
+  /// them a half-open connection waits forever, with no cancel either.
+  final Duration pollTimeout;
+  final Duration uploadTimeout;
 
   /// The Shorts custom thumbnail must be sent after YouTube processing.
   /// Retain the uploaded video ID on timeout, so retries never upload twice.
@@ -35,10 +44,9 @@ class YoutubeThumbnailService {
     });
     for (var check = 0; check < maxChecks; check++) {
       if (check > 0) await Future<void>.delayed(pollInterval);
-      final response = await _client.get(
-        uri,
-        headers: {'Authorization': 'Bearer $accessToken'},
-      );
+      final response = await _client
+          .get(uri, headers: {'Authorization': 'Bearer $accessToken'})
+          .timeout(pollTimeout);
       if (response.statusCode != 200) {
         throw YoutubeThumbnailException(
           'YouTubeの動画処理状態を確認できませんでした（HTTP ${response.statusCode}）',
@@ -99,16 +107,18 @@ class YoutubeThumbnailService {
       ..headers['Authorization'] = 'Bearer $accessToken'
       ..headers['Content-Type'] = type
       ..contentLength = size;
-    final responseFuture = _client.send(request);
-    await request.sink.addStream(file.openRead());
-    await request.sink.close();
-    final response = await http.Response.fromStream(await responseFuture);
+    final response = await () async {
+      final responseFuture = _client.send(request);
+      await request.sink.addStream(file.openRead());
+      await request.sink.close();
+      return http.Response.fromStream(await responseFuture);
+    }().timeout(uploadTimeout);
     if (response.statusCode < 200 || response.statusCode >= 300) {
       String message = 'サムネイルを設定できませんでした（HTTP ${response.statusCode}）';
       try {
-        final error =
-            jsonDecode(utf8.decode(response.bodyBytes, allowMalformed: true))
-                as Map<String, dynamic>;
+        final error = jsonDecode(
+          utf8.decode(response.bodyBytes, allowMalformed: true),
+        ) as Map<String, dynamic>;
         final details = error['error'];
         if (details is Map && details['message'] is String) {
           message += ': ${details['message']}';

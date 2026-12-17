@@ -94,8 +94,22 @@ export function msStoreConfig(
 
 export type FetchLike = (
   url: string,
-  init: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal },
+  init: {
+    method: string;
+    headers: Record<string, string>;
+    body: string;
+    signal?: AbortSignal;
+  },
 ) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
+
+/**
+ * Timeouts for the two serial Microsoft calls (Entra token, then the
+ * collection query) on the API Lambda, whose limit is 10 seconds: each
+ * call gets 4 seconds so the pair, plus the DynamoDB work around them,
+ * still ends with a shaped error instead of a killed Lambda.
+ */
+export const MSSTORE_TOKEN_TIMEOUT_MS = 4_000;
+export const MSSTORE_COLLECTIONS_TIMEOUT_MS = 4_000;
 
 /** Form body for the Entra client-credentials token request. */
 export function buildEntraTokenRequestBody(input: {
@@ -149,9 +163,7 @@ export async function fetchEntraAccessToken(
     `https://login.microsoftonline.com/${config.tenantId}/oauth2/token`,
     {
       method: "POST",
-      // Bound the wait well inside the Lambda's 10s: a Microsoft side
-      // that never answers must not hold the invocation to its limit.
-      signal: AbortSignal.timeout(8_000),
+      signal: AbortSignal.timeout(MSSTORE_TOKEN_TIMEOUT_MS),
       headers: { "content-type": "application/x-www-form-urlencoded" },
       body: buildEntraTokenRequestBody({
         clientId: config.clientId,
@@ -338,7 +350,7 @@ export async function queryMsStoreCollections(
   const fetchFn = deps.fetchFn ?? (fetch as unknown as FetchLike);
   const response = await fetchFn(MSSTORE_COLLECTIONS_QUERY_URL, {
     method: "POST",
-    signal: AbortSignal.timeout(8_000),
+    signal: AbortSignal.timeout(MSSTORE_COLLECTIONS_TIMEOUT_MS),
     headers: {
       authorization: `Bearer ${serviceToken}`,
       "content-type": "application/json",

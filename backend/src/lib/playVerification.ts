@@ -129,6 +129,9 @@ function createPlayApiClient() {
   }
   // AWS4-signed subject tokens are exchanged for short-lived Google tokens;
   // no long-lived Google private keys are stored in Lambda, CDK or Flutter.
+  // gaxios has no timeout by default. The token exchange (STS, then
+  // impersonation) and the Play API call run serially on the API Lambda
+  // (10 second limit), so each request gets 3 seconds.
   return new GoogleAuth({
     scopes: ["https://www.googleapis.com/auth/androidpublisher"],
   }).fromJSON({
@@ -146,7 +149,7 @@ function createPlayApiClient() {
     },
     service_account_impersonation_url:
       `https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${credential.serviceAccount}:generateAccessToken`,
-  } as any);
+  } as any, { transporterOptions: { timeout: 3_000 } } as any);
 }
 
 export async function queryGooglePlaySubscription(
@@ -266,7 +269,10 @@ export function playRtdnConfig():
   return { audience, serviceAccountEmail };
 }
 
-const rtdnOauthClient = new OAuth2Client();
+// Same gaxios default as auth.ts: no timeout unless one is set.
+const rtdnOauthClient = new OAuth2Client({
+  transporterOptions: { timeout: 5_000 },
+});
 
 export async function verifyPlayRtdnDelivery(
   authorizationHeader: string | undefined,

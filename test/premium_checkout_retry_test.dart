@@ -17,6 +17,22 @@ class _Auth extends GoogleAuthService {
   final GoogleSignInAccount account = _Account();
 }
 
+class _SignedOutAuth extends GoogleAuthService {
+  GoogleSignInAccount? _account;
+  int signIns = 0;
+  final gate = Completer<void>();
+
+  @override
+  GoogleSignInAccount? get account => _account;
+
+  @override
+  Future<GoogleSignInAccount> signInInteractively() async {
+    signIns++;
+    await gate.future;
+    return _account = _Account();
+  }
+}
+
 class _Store extends Fake implements InAppPurchase {
   final updates = StreamController<List<PurchaseDetails>>.broadcast(sync: true);
   final launched = <String>[];
@@ -114,6 +130,28 @@ void main() {
       expect(await service.buy(yearly), isTrue);
     },
   );
+
+  test('a second tap during the sign-in wait does not sign in twice', () async {
+    final signedOut = _SignedOutAuth();
+    final signedOutService = PremiumService(store)..bindGoogleAuth(signedOut);
+    addTearDown(signedOutService.dispose);
+    addTearDown(signedOut.dispose);
+    await signedOutService.refreshStoreProducts();
+    signedOutService.bindPlayVerifier(
+      (_, _) async => {},
+      canPurchase: () async => 'test-obfuscated-account',
+    );
+    final first = signedOutService.buy(monthly);
+    // The checkout is claimed before the login wait, so the second
+    // tap is refused at once instead of opening a second sign-in.
+    expect(signedOutService.purchasePending, isTrue);
+    expect(await signedOutService.buy(yearly), isFalse);
+    expect(signedOut.signIns, 1);
+    signedOut.gate.complete();
+    expect(await first, isTrue);
+    expect(signedOut.signIns, 1);
+    expect(store.launched, [monthly]);
+  });
 
   for (final throwsError in [false, true]) {
     test(

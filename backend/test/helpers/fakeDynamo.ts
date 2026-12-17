@@ -134,6 +134,19 @@ class Evaluator {
       this.expect(")");
       return token === "attribute_exists" ? exists : !exists;
     }
+    if (token === "contains") {
+      this.expect("(");
+      const container = this.operand(this.next());
+      this.expect(",");
+      const needle = this.operand(this.next());
+      this.expect(")");
+      if (container instanceof Set) return container.has(needle);
+      if (Array.isArray(container)) return container.includes(needle);
+      if (typeof container === "string" && typeof needle === "string") {
+        return container.includes(needle);
+      }
+      return false;
+    }
     if (token === "begins_with") {
       this.expect("(");
       const left = this.operand(this.next());
@@ -205,6 +218,20 @@ function applyUpdate(item: Item, expression: string, names: Names, values: Value
           result[resolve(left)] = current !== undefined ? current : values![ifNotExists[2]];
           continue;
         }
+        const listAppend =
+          /^list_append\(\s*if_not_exists\(\s*(#?[A-Za-z_][A-Za-z0-9_]*)\s*,\s*(:[A-Za-z0-9_]+)\s*\)\s*,\s*(:[A-Za-z0-9_]+)\s*\)$/
+            .exec(right);
+        if (listAppend) {
+          const current = item[resolve(listAppend[1])];
+          const base = Array.isArray(current)
+            ? current
+            : (values![listAppend[2]] as unknown[]);
+          result[resolve(left)] = [
+            ...base,
+            ...(values![listAppend[3]] as unknown[]),
+          ];
+          continue;
+        }
         if (!right.startsWith(":")) throw new Error(`Unsupported SET ${part}`);
         result[resolve(left)] = values![right];
       } else if (kind === "REMOVE") {
@@ -212,7 +239,16 @@ function applyUpdate(item: Item, expression: string, names: Names, values: Value
       } else {
         const [left, right] = part.split(/\s+/);
         const name = resolve(left);
-        result[name] = ((result[name] as number | undefined) ?? 0) + (values![right] as number);
+        const added = values![right];
+        if (added instanceof Set) {
+          const current = result[name];
+          result[name] = new Set([
+            ...(current instanceof Set ? current : []),
+            ...added,
+          ]);
+        } else {
+          result[name] = ((result[name] as number | undefined) ?? 0) + (added as number);
+        }
       }
     }
   }
