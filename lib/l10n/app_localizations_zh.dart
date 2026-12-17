@@ -5536,6 +5536,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get layerPanelReplaceMaterialFailedSnackbar => '无法替换素材。请检查图片文件后重试。';
+
+  @override
   String layerPanelImportImageSuccessSnackbar(String name) {
     return '已导入图片：$name';
   }
@@ -6121,6 +6124,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String timelineAddClipDialogTitle(String trackName) {
     return '添加$trackName片段';
   }
+
+  @override
+  String get timelineAddMaterialFailedSnackbar => '无法添加素材。请检查文件后重试。';
 
   @override
   String get timelineClipLabelFieldLabel => '标签';
@@ -18457,6 +18463,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
+  String get layerPanelReplaceMaterialFailedSnackbar => '無法替換素材。請檢查圖片檔案後重試。';
+
+  @override
   String layerPanelImportImageSuccessSnackbar(String name) {
     return '已匯入圖片：$name';
   }
@@ -19042,6 +19051,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String timelineAddClipDialogTitle(String trackName) {
     return '新增$trackName片段';
   }
+
+  @override
+  String get timelineAddMaterialFailedSnackbar => '無法新增素材。請檢查檔案後重試。';
 
   @override
   String get timelineClipLabelFieldLabel => '標籤';

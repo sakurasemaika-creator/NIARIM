@@ -366,6 +366,27 @@ void main() {
     }
   });
 
+  test('a drawing edge past what the app can create is refused', () async {
+    final bytes = await _save(dir);
+    // Each value is inside its own cap (export edge 16384, scale 10),
+    // but the drawing canvas they name is 163840px wide.
+    final huge = _manifestOf(bytes)
+      ..['exportWidth'] = 16384
+      ..['exportHeight'] = 16384
+      ..['drawingAreaScale'] = 10.0;
+    expect(
+      () => NiaproSerializer.loadFromBytes(_withManifest(bytes, huge)),
+      throwsFormatException,
+    );
+    // The widest the creation UI makes (1920 at scale 10) still opens.
+    final widest = _manifestOf(bytes)
+      ..['exportWidth'] = 1920
+      ..['exportHeight'] = 1920
+      ..['drawingAreaScale'] = 10.0;
+    final data = NiaproSerializer.loadFromBytes(_withManifest(bytes, widest));
+    expect(data.project.drawingWidth, 19200);
+  });
+
   test('a damaged tile does not stop the canvas from drawing', () async {
     final bytes = await _save(dir);
     final damaged = _rewrite(

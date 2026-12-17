@@ -10089,6 +10089,12 @@ abstract class AppLocalizations {
   /// **'素材を差し替えました: {name}'**
   String layerPanelReplaceMaterialSuccessSnackbar(String name);
 
+  /// No description provided for @layerPanelReplaceMaterialFailedSnackbar.
+  ///
+  /// In ja, this message translates to:
+  /// **'素材を差し替えられませんでした。画像ファイルを確認してもう一度お試しください'**
+  String get layerPanelReplaceMaterialFailedSnackbar;
+
   /// No description provided for @layerPanelImportImageSuccessSnackbar.
   ///
   /// In ja, this message translates to:
@@ -11126,6 +11132,12 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'{trackName}クリップを追加'**
   String timelineAddClipDialogTitle(String trackName);
+
+  /// No description provided for @timelineAddMaterialFailedSnackbar.
+  ///
+  /// In ja, this message translates to:
+  /// **'素材を追加できませんでした。ファイルを確認してもう一度お試しください'**
+  String get timelineAddMaterialFailedSnackbar;
 
   /// No description provided for @timelineClipLabelFieldLabel.
   ///

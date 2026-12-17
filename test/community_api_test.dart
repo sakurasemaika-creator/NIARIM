@@ -321,6 +321,20 @@ void main() {
       expect(work.tags, ['ok']);
       expect(work.title, '');
       expect(work.postedAt.millisecondsSinceEpoch, 0);
+
+      // JSONの1e999はInfinityとして届く。toInt()で落ちず、無いもの
+      // として読む（期間カウントも同じ）。
+      final infinite = ApiWork.fromJson({
+        'workId': 'v1',
+        'viewCount': double.infinity,
+        'bookmarkCount': double.infinity,
+        'periodBookmarkCount': double.infinity,
+        'rankingPlace': double.negativeInfinity,
+      });
+      expect(infinite.viewCount, isNull);
+      expect(infinite.bookmarkCount, 0);
+      expect(infinite.periodBookmarkCount, isNull);
+      expect(infinite.rankingPlace, isNull);
     });
 
     test('再生回数・高評価数・コメント数は 0 のとき 0、無いとき null', () {

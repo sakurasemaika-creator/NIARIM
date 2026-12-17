@@ -82,4 +82,21 @@ void main() {
     expect(a, isNull);
     expect(b, isNull);
   });
+
+  test('区間ごとのキーが増えてもメモリキャッシュは上限で止まる', () async {
+    // トリムのたびに新しいキーができるため、上限が無いと長時間の
+    // 編集で中間の波形（と失敗の記録）が際限なく残った。
+    for (var i = 0; i < AudioWaveformService.maxMemoryCacheEntries + 20; i++) {
+      await AudioWaveformService.getWaveform(
+        filePath: '/no/such/file/for/niarim/waveform/bound.mp3',
+        cacheKey: 'bound-$i',
+        sourceStartSeconds: i.toDouble(),
+        durationSeconds: 1,
+      );
+    }
+    expect(
+      AudioWaveformService.memoryCacheEntryCountForTest,
+      AudioWaveformService.maxMemoryCacheEntries,
+    );
+  });
 }

@@ -2219,6 +2219,7 @@
   "layerPanelAutofillUpdateHelpTitle": "Autofill update mark",
   "layerPanelAutofillUpdateHelpBody": "The current autofill is out of date. Tap it to update.",
   "layerPanelReplaceMaterialSuccessSnackbar": "Material replaced: {name}",
+  "layerPanelReplaceMaterialFailedSnackbar": "The material could not be replaced. Check the image file and try again.",
   "@layerPanelReplaceMaterialSuccessSnackbar": {
     "placeholders": {
       "name": {
@@ -2513,6 +2514,7 @@
   },
   "timelineMarkerCommentHint": "Comment (e.g. mouth flap “ah” here)",
   "timelineAddClipDialogTitle": "Add {trackName} clip",
+  "timelineAddMaterialFailedSnackbar": "The material could not be added. Check the file and try again.",
   "@timelineAddClipDialogTitle": {
     "placeholders": {
       "trackName": {

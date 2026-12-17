@@ -2181,6 +2181,7 @@
   "layerPanelAutofillUpdateHelpTitle": "自动上色更新标记",
   "layerPanelAutofillUpdateHelpBody": "当前的自动上色不是最新状态。点按即可更新。",
   "layerPanelReplaceMaterialSuccessSnackbar": "已替换素材：{name}",
+  "layerPanelReplaceMaterialFailedSnackbar": "无法替换素材。请检查图片文件后重试。",
   "@layerPanelReplaceMaterialSuccessSnackbar": {
     "placeholders": {
       "name": {
@@ -2475,6 +2476,7 @@
   },
   "timelineMarkerCommentHint": "备注（例：这里对口型“啊”）",
   "timelineAddClipDialogTitle": "添加{trackName}片段",
+  "timelineAddMaterialFailedSnackbar": "无法添加素材。请检查文件后重试。",
   "@timelineAddClipDialogTitle": {
     "placeholders": {
       "trackName": {

@@ -8954,10 +8954,18 @@ class _WorksTabState extends State<_WorksTab>
   }
 
   Future<void> _toggleFavorite(String path) async {
-    setState(() {
+    // _moveFavorite awaits one toggle before the next, so this can run
+    // after the tab is gone; the favourite still moves and is saved.
+    void toggle() {
       if (!_favoritePaths.add(path)) _favoritePaths.remove(path);
       _favoritesRevision++;
-    });
+    }
+
+    if (mounted) {
+      setState(toggle);
+    } else {
+      toggle();
+    }
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setStringList(

@@ -2181,6 +2181,7 @@
   "layerPanelAutofillUpdateHelpTitle": "自動上色更新標記",
   "layerPanelAutofillUpdateHelpBody": "目前的自動上色並非最新狀態。點一下即可更新。",
   "layerPanelReplaceMaterialSuccessSnackbar": "已替換素材：{name}",
+  "layerPanelReplaceMaterialFailedSnackbar": "無法替換素材。請檢查圖片檔案後重試。",
   "@layerPanelReplaceMaterialSuccessSnackbar": {
     "placeholders": {
       "name": {
@@ -2475,6 +2476,7 @@
   },
   "timelineMarkerCommentHint": "備註（例：這裡對嘴形「啊」）",
   "timelineAddClipDialogTitle": "新增{trackName}片段",
+  "timelineAddMaterialFailedSnackbar": "無法新增素材。請檢查檔案後重試。",
   "@timelineAddClipDialogTitle": {
     "placeholders": {
       "trackName": {

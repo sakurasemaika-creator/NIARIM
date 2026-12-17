@@ -123,6 +123,7 @@ class _PixelArtPalettePickerDialogState
     final ok = await confirmDelete(context, itemName: palette.name);
     if (!ok || !mounted) return;
     await context.read<PixelArtPaletteService>().deletePalette(palette.id);
+    if (!mounted) return;
     if (_selectedId == palette.id) setState(() => _selectedId = null);
   }
 

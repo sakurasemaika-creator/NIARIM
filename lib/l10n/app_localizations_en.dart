@@ -5863,6 +5863,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get layerPanelReplaceMaterialFailedSnackbar =>
+      'The material could not be replaced. Check the image file and try again.';
+
+  @override
   String layerPanelImportImageSuccessSnackbar(String name) {
     return 'Image imported: $name';
   }
@@ -6488,6 +6492,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String timelineAddClipDialogTitle(String trackName) {
     return 'Add $trackName clip';
   }
+
+  @override
+  String get timelineAddMaterialFailedSnackbar =>
+      'The material could not be added. Check the file and try again.';
 
   @override
   String get timelineClipLabelFieldLabel => 'Label';

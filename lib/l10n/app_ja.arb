@@ -3031,6 +3031,7 @@
   "layerPanelAutofillUpdateHelpTitle": "自動塗り更新マーク",
   "layerPanelAutofillUpdateHelpBody": "現在の自動塗りは最新ではありません。タップすると更新できます。",
   "layerPanelReplaceMaterialSuccessSnackbar": "素材を差し替えました: {name}",
+  "layerPanelReplaceMaterialFailedSnackbar": "素材を差し替えられませんでした。画像ファイルを確認してもう一度お試しください",
   "@layerPanelReplaceMaterialSuccessSnackbar": {
     "placeholders": {
       "name": {
@@ -3471,6 +3472,7 @@
   },
   "timelineMarkerCommentHint": "コメント（例：ここで口パク「あ」）",
   "timelineAddClipDialogTitle": "{trackName}クリップを追加",
+  "timelineAddMaterialFailedSnackbar": "素材を追加できませんでした。ファイルを確認してもう一度お試しください",
   "@timelineAddClipDialogTitle": {
     "placeholders": {
       "trackName": {

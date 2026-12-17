@@ -2181,6 +2181,7 @@
   "layerPanelAutofillUpdateHelpTitle": "Marca de actualización del relleno automático",
   "layerPanelAutofillUpdateHelpBody": "El relleno automático actual no está actualizado. Toca para actualizarlo.",
   "layerPanelReplaceMaterialSuccessSnackbar": "Material reemplazado: {name}",
+  "layerPanelReplaceMaterialFailedSnackbar": "No se pudo reemplazar el material. Comprueba el archivo de imagen e inténtalo de nuevo.",
   "@layerPanelReplaceMaterialSuccessSnackbar": {
     "placeholders": {
       "name": {
@@ -2475,6 +2476,7 @@
   },
   "timelineMarkerCommentHint": "Comentario (p. ej., boca «a» aquí)",
   "timelineAddClipDialogTitle": "Añadir clip de {trackName}",
+  "timelineAddMaterialFailedSnackbar": "No se pudo añadir el material. Comprueba el archivo e inténtalo de nuevo.",
   "@timelineAddClipDialogTitle": {
     "placeholders": {
       "trackName": {

@@ -29,8 +29,44 @@ class AudioWaveformService {
   static const int renderWidth = 800;
   static const int renderHeight = 120;
 
+  /// How many waveforms (and remembered failures) stay in memory. The
+  /// key names the clip's exact source interval, so trimming a clip
+  /// makes a new entry each time; without a bound a long editing
+  /// session kept every intermediate waveform (and its file) forever.
+  static const int maxMemoryCacheEntries = 64;
+
   static final Map<String, Uint8List?> _memoryCache = {};
   static final Map<String, Future<Uint8List?>> _inFlight = {};
+
+  @visibleForTesting
+  static int get memoryCacheEntryCountForTest => _memoryCache.length;
+
+  /// Remembers [bytes] for [key], dropping the least recently used
+  /// entries past [maxMemoryCacheEntries] (their files go too; a
+  /// waveform still on screen holds its bytes already).
+  static void _remember(String key, Uint8List? bytes) {
+    _memoryCache.remove(key);
+    _memoryCache[key] = bytes;
+    while (_memoryCache.length > maxMemoryCacheEntries) {
+      final oldest = _memoryCache.keys.first;
+      _memoryCache.remove(oldest);
+      _deleteCacheFile(oldest);
+    }
+  }
+
+  static void _deleteCacheFile(String key) {
+    final safeKey = key.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+    () async {
+      try {
+        final dir = await _cacheDir();
+        final file = File('${dir.path}/wf_$safeKey.png');
+        if (await file.exists()) await file.delete();
+      } on FileSystemException {
+        // A leftover waveform file is cleaned with the temporary
+        // directory; it must not fail the waveform being shown.
+      }
+    }();
+  }
 
   static Future<Uint8List?> getWaveform({
     required String filePath,
@@ -39,7 +75,11 @@ class AudioWaveformService {
     required double durationSeconds,
   }) {
     final key = cacheKey;
-    if (_memoryCache.containsKey(key)) return Future.value(_memoryCache[key]);
+    if (_memoryCache.containsKey(key)) {
+      final bytes = _memoryCache.remove(key);
+      _remember(key, bytes);
+      return Future.value(bytes);
+    }
     final existing = _inFlight[key];
     if (existing != null) return existing;
     final future = _generate(
@@ -62,11 +102,11 @@ class AudioWaveformService {
     try {
       final srcFile = File(filePath);
       if (!await srcFile.exists()) {
-        _memoryCache[key] = null;
+        _remember(key, null);
         return null;
       }
       if (sourceStartSeconds < 0 || durationSeconds <= 0) {
-        _memoryCache[key] = null;
+        _remember(key, null);
         return null;
       }
       final safeKey = key.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
@@ -74,7 +114,7 @@ class AudioWaveformService {
       final outFile = File('${cacheDir.path}/wf_$safeKey.png');
       if (await outFile.exists() && await outFile.length() > 0) {
         final bytes = await outFile.readAsBytes();
-        _memoryCache[key] = bytes;
+        _remember(key, bytes);
         return bytes;
       }
       // Generate only the source interval represented by this timeline clip.
@@ -91,14 +131,14 @@ class AudioWaveformService {
       );
       final rc = await session.getReturnCode();
       if (!ReturnCode.isSuccess(rc) || !await outFile.exists()) {
-        _memoryCache[key] = null;
+        _remember(key, null);
         return null;
       }
       final bytes = await outFile.readAsBytes();
-      _memoryCache[key] = bytes;
+      _remember(key, bytes);
       return bytes;
     } catch (_) {
-      _memoryCache[key] = null;
+      _remember(key, null);
       return null;
     }
   }

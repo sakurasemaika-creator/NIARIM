@@ -292,8 +292,10 @@ class NiarimApiClient {
 
     throw NiarimApiException(
       response.statusCode,
-      (json?['error'] as String?) ?? 'サーバーがエラーを返しました（${response.statusCode}）',
-      code: json?['code'] as String?,
+      json?['error'] is String
+          ? json!['error'] as String
+          : 'サーバーがエラーを返しました（${response.statusCode}）',
+      code: json?['code'] is String ? json!['code'] as String : null,
       body: json,
     );
   }

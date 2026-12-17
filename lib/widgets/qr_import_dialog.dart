@@ -37,6 +37,7 @@ class _QrImportDialogState extends State<QrImportDialog> {
 
   Future<void> _pasteFromClipboard() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
+    if (!mounted) return;
     if (data?.text != null) {
       setState(() => _controller.text = data!.text!);
     }

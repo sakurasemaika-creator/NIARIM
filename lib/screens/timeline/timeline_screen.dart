@@ -1829,12 +1829,45 @@ class _TimelineScreenState extends State<TimelineScreen> {
         .where((p) => p.id == widget.projectId)
         .firstOrNull;
     final fps = (project?.fps ?? 24).toDouble();
+    _pruneMediaPlayers();
+    // A player failure (the material file went away, the platform
+    // player refused) is recorded, not left as an unhandled error
+    // on every playback tick.
+    void guard(Future<void> sync) {
+      sync.catchError((Object error, StackTrace stackTrace) {
+        AppErrorReporter.record(error, stackTrace);
+      });
+    }
+
     for (final clip in _audioClips) {
-      _syncAudioClip(clip, fps);
+      guard(_syncAudioClip(clip, fps));
     }
     for (final clip in _videoClips) {
-      _syncVideoClip(clip, fps);
+      guard(_syncVideoClip(clip, fps));
     }
+  }
+
+  /// Players are made per clip id and were only disposed with the
+  /// screen, so splitting and deleting clips all session kept every
+  /// native player alive. Drop the ones whose clip is gone (a clip
+  /// that comes back, e.g. by undo, makes a fresh player).
+  void _pruneMediaPlayers() {
+    final audioIds = {for (final clip in _audioClips) clip.id};
+    final videoIds = {for (final clip in _videoClips) clip.id};
+    _audioPlayers.removeWhere((key, player) {
+      final id = key.endsWith('#pitched')
+          ? key.substring(0, key.length - '#pitched'.length)
+          : key;
+      if (audioIds.contains(id) || videoIds.contains(id)) return false;
+      player.dispose();
+      _playerSources.remove(key);
+      return true;
+    });
+    _videoControllers.removeWhere((id, controller) {
+      if (videoIds.contains(id)) return false;
+      controller.dispose();
+      return true;
+    });
   }
 
   bool _clipInRange(_TrackClip clip) =>
@@ -10364,11 +10397,27 @@ class _TimelineScreenState extends State<TimelineScreen> {
       _ClipTrackType.video => MaterialType.video,
       _ClipTrackType.image || _ClipTrackType.text => MaterialType.image,
     };
-    final asset = await context.read<MaterialService>().addMaterial(
-      projectId: widget.projectId,
-      sourcePath: pickedSourcePath,
-      type: materialType,
-    );
+    final MaterialAsset asset;
+    try {
+      asset = await context.read<MaterialService>().addMaterial(
+        projectId: widget.projectId,
+        sourcePath: pickedSourcePath,
+        type: materialType,
+      );
+    } catch (error, stackTrace) {
+      // Copying a large or unreadable file can fail (no space, the
+      // file went away); say so instead of failing silently.
+      AppErrorReporter.record(error, stackTrace);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context)!.timelineAddMaterialFailedSnackbar,
+          ),
+        ),
+      );
+      return;
+    }
     if (!mounted) return;
     final pickedPath = await context.read<MaterialService>().pathOf(
       widget.projectId,

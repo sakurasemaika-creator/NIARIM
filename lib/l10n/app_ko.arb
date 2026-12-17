@@ -2181,6 +2181,7 @@
   "layerPanelAutofillUpdateHelpTitle": "자동 채색 업데이트 표시",
   "layerPanelAutofillUpdateHelpBody": "현재 자동 채색이 최신 상태가 아닙니다. 탭하면 업데이트할 수 있습니다.",
   "layerPanelReplaceMaterialSuccessSnackbar": "소재를 교체했습니다: {name}",
+  "layerPanelReplaceMaterialFailedSnackbar": "소재를 교체하지 못했습니다. 이미지 파일을 확인하고 다시 시도해 주세요.",
   "@layerPanelReplaceMaterialSuccessSnackbar": {
     "placeholders": {
       "name": {
@@ -2475,6 +2476,7 @@
   },
   "timelineMarkerCommentHint": "코멘트(예: 여기서 입모양 “아”)",
   "timelineAddClipDialogTitle": "{trackName} 클립 추가",
+  "timelineAddMaterialFailedSnackbar": "소재를 추가하지 못했습니다. 파일을 확인하고 다시 시도해 주세요.",
   "@timelineAddClipDialogTitle": {
     "placeholders": {
       "trackName": {

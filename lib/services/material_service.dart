@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:crypto/crypto.dart';
 import 'package:ffmpeg_kit_flutter_new_video/ffprobe_kit.dart';
 import 'package:flutter/foundation.dart';
 
@@ -222,47 +223,87 @@ class MaterialService extends ChangeNotifier {
   /// [sourcePath]のファイルを素材として登録し、Materials/フォルダへコピーする。
   /// 同一種別・同一内容（バイト一致）の素材が既にある場合はそれを再利用し、
   /// 新規コピーは行わない（重複保存の防止）。
+  ///
+  /// 動画素材はGB級になり得るため、ファイル全体をメモリへ読まない。
+  /// 一時ファイルへストリームコピーしながらSHA-256と大きさを求め、
+  /// 同じ大きさの既存素材とはハッシュで照合する。重複なら一時ファイルを
+  /// 消し、そうでなければ素材ファイルへ名前を変える。
   Future<MaterialAsset> addMaterial({
     required String projectId,
     required String sourcePath,
     required MaterialType type,
   }) async {
     await ensureLoaded(projectId);
-    final bytes = await File(sourcePath).readAsBytes();
     final dir = await _materialsDir(projectId);
-
-    final existing = _materials[projectId] ?? const [];
-    for (final m in existing) {
-      if (m.type != type || m.sizeBytes != bytes.length) continue;
-      final candidate = File('${dir.path}/${m.storageName}');
-      if (!candidate.existsSync()) continue;
-      if (_bytesEqual(bytes, await candidate.readAsBytes())) return m;
-    }
-
-    final originalFileName = sourcePath.split(RegExp(r'[\\/]')).last;
-    final asset = MaterialAsset(
-      id: _nextId(projectId),
-      originalFileName: originalFileName,
-      type: type,
-      sizeBytes: bytes.length,
-      addedAt: DateTime.now(),
+    final staging = File(
+      '${dir.path}/.add-material-${DateTime.now().microsecondsSinceEpoch}'
+      '-${identityHashCode(this)}.tmp',
     );
-    final destination = File('${dir.path}/${asset.storageName}');
-    await destination.writeAsBytes(bytes);
-    final measured = await _readMetadata(destination, asset);
-    _materials.putIfAbsent(projectId, () => []).add(measured);
-    await _saveManifest(projectId);
-    notifyListeners();
-    return measured;
+    try {
+      final (sizeBytes, digest) = await _copyWithDigest(
+        File(sourcePath),
+        staging,
+      );
+
+      final existing = _materials[projectId] ?? const [];
+      for (final m in existing) {
+        if (m.type != type || m.sizeBytes != sizeBytes) continue;
+        final candidate = File('${dir.path}/${m.storageName}');
+        if (!candidate.existsSync()) continue;
+        if (await _digestOf(candidate) == digest) return m;
+      }
+
+      final originalFileName = sourcePath.split(RegExp(r'[\\/]')).last;
+      final asset = MaterialAsset(
+        id: _nextId(projectId),
+        originalFileName: originalFileName,
+        type: type,
+        sizeBytes: sizeBytes,
+        addedAt: DateTime.now(),
+      );
+      final destination = File('${dir.path}/${asset.storageName}');
+      await staging.rename(destination.path);
+      final measured = await _readMetadata(destination, asset);
+      _materials.putIfAbsent(projectId, () => []).add(measured);
+      await _saveManifest(projectId);
+      notifyListeners();
+      return measured;
+    } finally {
+      try {
+        if (await staging.exists()) await staging.delete();
+      } on FileSystemException {
+        // 一時ファイルが残っても素材の登録自体は済んでいる（次回の
+        // ストレージ掃除で拾われる）。ここで失敗を上書きしない。
+      }
+    }
   }
 
-  bool _bytesEqual(List<int> a, List<int> b) {
-    if (a.length != b.length) return false;
-    for (int i = 0; i < a.length; i++) {
-      if (a[i] != b[i]) return false;
+  /// [source]を[destination]へストリームコピーし、大きさとSHA-256を返す。
+  static Future<(int, Digest)> _copyWithDigest(
+    File source,
+    File destination,
+  ) async {
+    final sink = destination.openWrite();
+    var sizeBytes = 0;
+    try {
+      final digest = await sha256
+          .bind(
+            source.openRead().map((chunk) {
+              sizeBytes += chunk.length;
+              sink.add(chunk);
+              return chunk;
+            }),
+          )
+          .first;
+      await sink.flush();
+      return (sizeBytes, digest);
+    } finally {
+      await sink.close();
     }
-    return true;
   }
+
+  static Future<Digest> _digestOf(File file) =>
+      sha256.bind(file.openRead()).first;
 
   /// Creates a stable snapshot of every registered video asset in this
   /// project. Missing files are retained with a null path so preview/export

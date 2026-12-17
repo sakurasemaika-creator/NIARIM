@@ -3995,68 +3995,78 @@ class _LayerPanelState extends State<LayerPanel> {
   /// 維持したまま、キャンバス全体に収まるよう中央寄せ・アスペクト比維持で描き直す）。
   Future<void> _replaceMaterial(BuildContext context, model.Layer layer) async {
     final l10n = AppLocalizations.of(context)!;
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.image,
-      allowMultiple: false,
-    );
-    if (result == null || result.files.isEmpty) return;
-    final path = result.files.first.path;
-    if (path == null) return;
+    ui.Image? image;
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.image,
+        allowMultiple: false,
+      );
+      if (result == null || result.files.isEmpty) return;
+      final path = result.files.first.path;
+      if (path == null) return;
 
-    final bytes = await File(path).readAsBytes();
-    final codec = await ui.instantiateImageCodec(bytes);
-    final frame = await codec.getNextFrame();
-    codec.dispose();
-    final image = frame.image;
-    if (!context.mounted) {
-      image.dispose();
-      return;
-    }
+      final bytes = await File(path).readAsBytes();
+      final codec = await ui.instantiateImageCodec(bytes);
+      final frame = await codec.getNextFrame();
+      codec.dispose();
+      image = frame.image;
+      if (!context.mounted) return;
 
-    final projectService = context.read<ProjectService>();
-    final tileManager = projectService.tileManagerOf(widget.projectId);
-    final w = tileManager.canvasWidth;
-    final h = tileManager.canvasHeight;
+      final projectService = context.read<ProjectService>();
+      final tileManager = projectService.tileManagerOf(widget.projectId);
+      final w = tileManager.canvasWidth;
+      final h = tileManager.canvasHeight;
 
-    final scale = math.min(w / image.width, h / image.height);
-    final drawW = image.width * scale;
-    final drawH = image.height * scale;
-    final dx = (w - drawW) / 2;
-    final dy = (h - drawH) / 2;
+      final scale = math.min(w / image.width, h / image.height);
+      final drawW = image.width * scale;
+      final drawH = image.height * scale;
+      final dx = (w - drawW) / 2;
+      final dy = (h - drawH) / 2;
 
-    final recorder = ui.PictureRecorder();
-    final canvas = ui.Canvas(recorder);
-    canvas.drawImageRect(
-      image,
-      ui.Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
-      ui.Rect.fromLTWH(dx, dy, drawW, drawH),
-      ui.Paint(),
-    );
-    final picture = recorder.endRecording();
-    final rendered = await picture.toImage(w, h);
-    image.dispose();
-    final byteData = await rendered.toByteData(
-      format: ui.ImageByteFormat.rawRgba,
-    );
-    rendered.dispose();
-    if (byteData == null || !context.mounted) return;
+      final recorder = ui.PictureRecorder();
+      final canvas = ui.Canvas(recorder);
+      canvas.drawImageRect(
+        image,
+        ui.Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+        ui.Rect.fromLTWH(dx, dy, drawW, drawH),
+        ui.Paint(),
+      );
+      final picture = recorder.endRecording();
+      final rendered = await picture.toImage(w, h);
+      picture.dispose();
+      final byteData = await rendered.toByteData(
+        format: ui.ImageByteFormat.rawRgba,
+      );
+      rendered.dispose();
+      if (byteData == null || !context.mounted) return;
 
-    projectService.replaceLayerPixels(
-      projectId: widget.projectId,
-      sceneId: widget.sceneId,
-      frameIndex: widget.frameIndex,
-      layerId: layer.id,
-      pixels: byteData.buffer.asUint8List(),
-      selection: widget.selectionMask,
-    );
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          l10n.layerPanelReplaceMaterialSuccessSnackbar(layer.name),
+      projectService.replaceLayerPixels(
+        projectId: widget.projectId,
+        sceneId: widget.sceneId,
+        frameIndex: widget.frameIndex,
+        layerId: layer.id,
+        pixels: byteData.buffer.asUint8List(),
+        selection: widget.selectionMask,
+      );
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n.layerPanelReplaceMaterialSuccessSnackbar(layer.name),
+          ),
         ),
-      ),
-    );
+      );
+    } catch (error, stackTrace) {
+      // A damaged image (or one deleted after picking) used to fail
+      // silently: no replacement and no word to the user.
+      AppErrorReporter.record(error, stackTrace);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.layerPanelReplaceMaterialFailedSnackbar)),
+      );
+    } finally {
+      image?.dispose();
+    }
   }
 
   /// How to bring in an image: the whole of it on the canvas or the canvas

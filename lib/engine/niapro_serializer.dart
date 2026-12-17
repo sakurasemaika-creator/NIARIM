@@ -78,6 +78,14 @@ class NiaproSerializer {
   /// it, `exportWidth * scale` saturates or throws when rounded.
   static const double _maxDrawingAreaScale = 10.0;
 
+  /// The widest drawing edge the app itself can create: the creation
+  /// UI's largest export edge (1920) at the widest scale (10). The
+  /// export edge and the scale are each capped above, but their
+  /// product was not: a received manifest with a 16384 export edge at
+  /// scale 10 named a 163840px drawing canvas, and opening it asked
+  /// for whole-canvas buffers of that size.
+  static const int _maxDrawingEdge = 1920 * 10;
+
   /// セマンティックバージョン文字列（例："1.2.3"）を比較する。
   /// aがbより新しければ正、古ければ負、同じなら0を返す。パースできない
   /// 部分（不正・破損データ）は0として扱い、例外を投げず安全に処理する。
@@ -2114,7 +2122,9 @@ class NiaproSerializer {
         project.exportHeight > _maxExportEdge ||
         !scale.isFinite ||
         scale <= 0 ||
-        scale > _maxDrawingAreaScale) {
+        scale > _maxDrawingAreaScale ||
+        project.drawingWidth > _maxDrawingEdge ||
+        project.drawingHeight > _maxDrawingEdge) {
       throw const FormatException('manifest.json has an invalid value');
     }
     return project;

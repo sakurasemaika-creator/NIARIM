@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import '../utils/app_error_reporter.dart';
 
 /// 画像ファイルを表示し、タップした位置のピクセル色を取得するダイアログ
 /// （自動塗りプリセットのサムネイル画像から、謎のパレットではなく
@@ -28,6 +29,7 @@ class _ImageEyedropperDialogState extends State<ImageEyedropperDialog> {
   Uint8List? _pixels;
   Uint8List? _sourceBytes;
   Color? _previewColor;
+  bool _loadFailed = false;
 
   @override
   void initState() {
@@ -36,23 +38,30 @@ class _ImageEyedropperDialogState extends State<ImageEyedropperDialog> {
   }
 
   Future<void> _load() async {
-    final bytes =
-        widget.imageBytes ?? await File(widget.imagePath!).readAsBytes();
-    _sourceBytes = bytes;
-    final codec = await ui.instantiateImageCodec(bytes);
-    final frame = await codec.getNextFrame();
-    codec.dispose();
-    final byteData = await frame.image.toByteData(
-      format: ui.ImageByteFormat.rawRgba,
-    );
-    if (!mounted) {
-      frame.image.dispose();
-      return;
+    try {
+      final bytes =
+          widget.imageBytes ?? await File(widget.imagePath!).readAsBytes();
+      _sourceBytes = bytes;
+      final codec = await ui.instantiateImageCodec(bytes);
+      final frame = await codec.getNextFrame();
+      codec.dispose();
+      final byteData = await frame.image.toByteData(
+        format: ui.ImageByteFormat.rawRgba,
+      );
+      if (!mounted) {
+        frame.image.dispose();
+        return;
+      }
+      setState(() {
+        _image = frame.image;
+        _pixels = byteData?.buffer.asUint8List();
+      });
+    } catch (error, stackTrace) {
+      // A damaged or deleted image used to leave this dialog on its
+      // loading spinner forever, with the failure only in the log.
+      AppErrorReporter.record(error, stackTrace);
+      if (mounted) setState(() => _loadFailed = true);
     }
-    setState(() {
-      _image = frame.image;
-      _pixels = byteData?.buffer.asUint8List();
-    });
   }
 
   @override
@@ -108,7 +117,9 @@ class _ImageEyedropperDialogState extends State<ImageEyedropperDialog> {
             ),
             const SizedBox(height: 8),
             Expanded(
-              child: _image == null
+              child: _loadFailed
+                  ? const Center(child: Icon(Icons.broken_image_outlined))
+                  : _image == null
                   ? const Center(child: CircularProgressIndicator())
                   : LayoutBuilder(
                       builder: (ctx, constraints) {

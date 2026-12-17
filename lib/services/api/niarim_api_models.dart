@@ -123,15 +123,9 @@ class ApiWork {
     commentCount: _nullableInt(json['commentCount']),
     viewCount: _nullableInt(json['viewCount']),
     bookmarkCount: _int(json['bookmarkCount']),
-    periodBookmarkCount: json['periodBookmarkCount'] is num
-        ? (json['periodBookmarkCount'] as num).toInt()
-        : null,
-    periodRepostCount: json['periodRepostCount'] is num
-        ? (json['periodRepostCount'] as num).toInt()
-        : null,
-    rankingPlace: json['rankingPlace'] is num
-        ? (json['rankingPlace'] as num).toInt()
-        : null,
+    periodBookmarkCount: _nullableInt(json['periodBookmarkCount']),
+    periodRepostCount: _nullableInt(json['periodRepostCount']),
+    rankingPlace: _nullableInt(json['rankingPlace']),
     repostCount: _int(json['repostCount']),
     isShort: json['isShort'] == true,
     tags: _stringList(json['tags']),
@@ -479,17 +473,14 @@ String _string(Object? raw) => raw is String ? raw : '';
 
 String? _nullableString(Object? raw) => raw is String ? raw : null;
 
-int _int(Object? raw) {
-  if (raw is int) return raw;
-  if (raw is num) return raw.toInt();
-  if (raw is String) return int.tryParse(raw) ?? 0;
-  return 0;
-}
+int _int(Object? raw) => _nullableInt(raw) ?? 0;
 
 /// Absent (expired or never fetched) stays null; 0 is a real count.
+/// A non-finite number (JSON `1e999` decodes to Infinity) reads as
+/// absent instead of throwing on `toInt()`.
 int? _nullableInt(Object? raw) {
   if (raw is int) return raw;
-  if (raw is num) return raw.toInt();
+  if (raw is num) return raw.isFinite ? raw.toInt() : null;
   if (raw is String) return int.tryParse(raw);
   return null;
 }
