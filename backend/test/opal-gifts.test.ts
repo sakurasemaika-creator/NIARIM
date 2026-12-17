@@ -21,7 +21,7 @@ import { ddb } from "../src/lib/dynamo";
 import { handler } from "../src/api/handler";
 import {
   COUPON_CODE_ALPHABET, accountIneligibility, displayCouponCode, generateCouponCode,
-  normalizeCouponCode,
+  normalizeCouponCode, parseAccountFilter, parseTranslations,
 } from "../src/lib/opalGifts";
 
 const fake = new FakeDynamo();
@@ -142,6 +142,33 @@ describe("coupon codes", () => {
       { userId: alice, createdAtEpochMs: NOW }, NOW)).toBe("accountTooNew");
     expect(accountIneligibility({ accountIds: [bob] },
       { userId: alice, createdAtEpochMs: NOW }, NOW)).toBe("accountNotListed");
+  });
+});
+
+describe("gift input errors", () => {
+  it("does not reflect a rejected eligibility key or locale in the error", () => {
+    const attack = "<script>alert(1)</script>\nhttps://evil.example/";
+    let eligibilityError: unknown;
+    try {
+      parseAccountFilter({ [attack]: true }, { allowAccountIds: true });
+    } catch (error) {
+      eligibilityError = error;
+    }
+    expect(eligibilityError).toBeInstanceOf(Error);
+    expect((eligibilityError as Error).message).not.toContain(attack);
+    expect((eligibilityError as Error).message).not.toContain("<script>");
+    expect((eligibilityError as Error).message).toContain("newAccountWithinDays");
+
+    let localeError: unknown;
+    try {
+      parseTranslations({ [attack]: { title: "t", body: "b" } });
+    } catch (error) {
+      localeError = error;
+    }
+    expect(localeError).toBeInstanceOf(Error);
+    expect((localeError as Error).message).not.toContain(attack);
+    expect((localeError as Error).message).not.toContain("<script>");
+    expect((localeError as Error).message).toContain("zh_Hant");
   });
 });
 

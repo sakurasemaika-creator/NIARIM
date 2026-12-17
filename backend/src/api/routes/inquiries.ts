@@ -114,6 +114,15 @@ async function authenticateIngest(event: APIGatewayProxyEventV2): Promise<void> 
   }
 }
 
+/**
+ * One line, no control characters. The name, kind and subject are sender
+ * text shown as single lines (the admin page, the reply mail's greeting
+ * and subject), so a line break in them must not forge a following line.
+ */
+function singleLine(text: string): string {
+  return text.replace(/[\u0000-\u001f\u007f\u0085\u2028\u2029]+/g, " ").trim();
+}
+
 function requiredString(
   body: Record<string, unknown>,
   field: string,
@@ -172,7 +181,7 @@ function parseAttachments(body: Record<string, unknown>): InquiryAttachment[] {
       badRequest(`attachments[${index}].sizeは0〜${MAX_ATTACHMENT_SIZE}の整数で指定してください`,
         "INVALID_ATTACHMENTS");
     }
-    return { name: item.name.trim(), type: item.type, size: item.size };
+    return { name: singleLine(item.name), type: item.type, size: item.size };
   });
 }
 
@@ -224,11 +233,16 @@ function parseIngestBody(raw: string | undefined): IngestBody {
   // subject and text are whatever the mail had (possibly none), and a mail
   // has no type.
   const mail = source === "mail";
-  const name = mail ? optionalString(body, "name", 200) : requiredString(body, "name", 200);
-  const kind = mail ? optionalString(body, "kind", 100) : requiredString(body, "kind", 100);
-  const subject = mail
+  const name = singleLine(
+    mail ? optionalString(body, "name", 200) : requiredString(body, "name", 200));
+  const kind = singleLine(
+    mail ? optionalString(body, "kind", 100) : requiredString(body, "kind", 100));
+  const subject = singleLine(mail
     ? optionalString(body, "subject", 500)
-    : requiredString(body, "subject", 500);
+    : requiredString(body, "subject", 500));
+  if (!mail && (!name || !kind || !subject)) {
+    badRequest("name・kind・subjectは必須です", "INVALID_INQUIRY");
+  }
   const message = mail
     ? optionalString(body, "message", 10000)
     : requiredString(body, "message", 10000);
@@ -518,14 +532,15 @@ export function inquiryReplyMail(
   from: InquiryReplyFrom = "support@miranima-studio.com",
 ) {
   const sender = INQUIRY_REPLY_SENDERS[from];
-  // The stored subject is sender-supplied text (form or mail): flatten
-  // control characters so it can never break out of the Subject header.
-  const originalSubject = (item.subject ?? "")
-    .replace(/[\u0000-\u001f\u007f]+/g, " ").trim();
+  // The stored subject and name are sender-supplied text (form or mail):
+  // flatten control characters so neither can break out of the Subject
+  // header nor forge a line at the top of the body (rows stored before
+  // ingest flattened them included).
+  const originalSubject = singleLine(item.subject ?? "");
   const subject = originalSubject
     ? `Re: ${originalSubject}`
     : `Re: ${sender.displayName} お問い合わせ`;
-  const name = (item.name ?? "").trim();
+  const name = singleLine(item.name ?? "");
   const body = [
     ...(name ? [`${name} 様`, ""] : []),
     "お問い合わせありがとうございます。",

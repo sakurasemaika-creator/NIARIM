@@ -201,6 +201,30 @@ describe("POST /inquiries (ingest)", () => {
     });
   });
 
+  it("flattens line breaks in the name, kind, subject and attachment name", async () => {
+    const response = await call("POST", "/inquiries", {
+      body: {
+        ...baseBody,
+        name: "山田\r\nNIARIM運営",
+        kind: "使い方\n至急",
+        subject: "件名\u2028https://evil.example/",
+        attachments: [{ name: "a.png\n偽の行", type: "image/png", size: 1 }],
+      },
+      secret: SECRET,
+      token: false,
+    });
+    expect(response.status).toBe(201);
+    const stored = fake.get("INQUIRY", `INQUIRY#${response.body.id}`);
+    expect(stored).toMatchObject({
+      name: "山田 NIARIM運営",
+      kind: "使い方 至急",
+      subject: "件名 https://evil.example/",
+    });
+    expect(stored?.attachments).toEqual([
+      { name: "a.png 偽の行", type: "image/png", size: 1 },
+    ]);
+  });
+
   it("refuses a wrong shared secret with 403 and stores nothing", async () => {
     const response = await call("POST", "/inquiries", {
       body: baseBody,
@@ -991,6 +1015,17 @@ describe("inquiry reply mail subject", () => {
     const mail = inquiryReplyMail(item, "reply text");
     expect(mail.subject).toBe("Re: Hello Bcc: victim@example.invalid");
     expect(mail.subject).not.toMatch(/[\r\n]/);
+  });
+
+  it("flattens line breaks in the greeting name", () => {
+    const item = {
+      name: "山田\r\nお問い合わせありがとうございます。\nhttps://evil.example/",
+      subject: "件名",
+    } as Parameters<typeof inquiryReplyMail>[0];
+    const mail = inquiryReplyMail(item, "reply text");
+    expect(mail.text.split("\n")[0])
+      .toBe("山田 お問い合わせありがとうございます。 https://evil.example/ 様");
+    expect(mail.text).not.toContain("\r");
   });
 
   it("falls back when the subject is only control characters", () => {

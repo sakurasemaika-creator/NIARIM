@@ -572,6 +572,25 @@ describe("report mail", () => {
     expect(reportMail({ ...facts, autoHidden: "ai" }, moderationConfig()).text)
       .toContain("AIが重大と判定したため、確認まで自動で非掲載");
   });
+
+  it("quotes the reason so line breaks cannot forge the mail's own lines", () => {
+    const reason = "ひどい作品です\r\n状態：掲載中（確認待ち）\n" +
+      "管理ページ：https://evil.example/admin/\u2028受付日時：2099-01-01 00:00（日本時間）";
+    const mail = reportMail({ ...facts, reason }, moderationConfig());
+    const lines = mail.text.split("\n");
+    // The crafted lines survive only as quoted reason text, never as the
+    // mail's own 状態：/管理ページ：/受付日時： lines.
+    expect(lines).toContain("> 状態：掲載中（確認待ち）");
+    expect(lines).toContain("> 管理ページ：https://evil.example/admin/");
+    expect(lines).toContain("> 受付日時：2099-01-01 00:00（日本時間）");
+    expect(lines.filter((line) => line.startsWith("管理ページ：")))
+      .toEqual(["管理ページ：https://niarim.miranima-studio.com/admin/"]);
+    expect(lines.filter((line) => line.startsWith("状態：")))
+      .toEqual(["状態：掲載中（確認待ち）"]);
+    expect(lines.filter((line) => line.startsWith("受付日時："))).toHaveLength(1);
+    expect(mail.text).not.toContain("\r");
+    expect(mail.text).not.toContain("\u2028");
+  });
 });
 
 describe("no AI API key", () => {

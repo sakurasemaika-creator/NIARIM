@@ -8,6 +8,8 @@ import {
   listUntriagedReports,
   parseTriageJudgment,
   TRIAGE_OUTPUT_FORMAT,
+  TRIAGE_UNTRUSTED_DATA_NOTICE,
+  triageBotReportViews,
   triageReportViews,
 } from "../../lib/moderationTriage";
 import { parseJsonObject } from "../../lib/request";
@@ -33,8 +35,14 @@ import { adminSettings, pageLimit } from "./admin";
 export async function listTriageBotReports(event: APIGatewayProxyEventV2) {
   await authenticateTriageBot(event);
   const limit = pageLimit(event.queryStringParameters?.limit);
-  const reports = await triageReportViews(await listUntriagedReports(limit));
-  return ok({ guidelines: TRIAGE_GUIDELINES, outputFormat: TRIAGE_OUTPUT_FORMAT, reports });
+  const reports = triageBotReportViews(
+    await triageReportViews(await listUntriagedReports(limit)));
+  return ok({
+    guidelines: TRIAGE_GUIDELINES,
+    untrustedData: TRIAGE_UNTRUSTED_DATA_NOTICE,
+    outputFormat: TRIAGE_OUTPUT_FORMAT,
+    reports,
+  });
 }
 
 /** POST /triage-bot/reports/{reportId}/triage  body: {severity, category, recommendedAction, rationale} */

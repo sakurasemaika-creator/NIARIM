@@ -53,8 +53,23 @@ function jstTime(iso: string): string {
 
 /** One line, no control characters (the title and reason are user text). */
 function oneLine(text: string, max: number): string {
-  const flat = text.replace(/[\u0000-\u001f\u007f]+/g, " ").trim();
+  const flat = text.replace(/[\u0000-\u001f\u007f\u0085\u2028\u2029]+/g, " ").trim();
   return flat.length > max ? `${flat.slice(0, max)}…` : flat;
+}
+
+/**
+ * The report reason as quoted lines. The reason is user text with line
+ * breaks, so quoting every line keeps a crafted reason from forging the
+ * mail's own lines (a fake 状態： or 管理ページ： line with a fake URL)
+ * ahead of the real ones.
+ */
+function quotedLines(text: string): string[] {
+  const lines = text
+    .replace(/\r\n?/g, "\n")
+    .replace(/[\u0085\u2028\u2029]/g, "\n")
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, " ")
+    .split("\n");
+  return lines.map((line) => `> ${line}`);
 }
 
 export function reportMail(facts: ReportMailFacts, config: ModerationConfig) {
@@ -77,7 +92,8 @@ export function reportMail(facts: ReportMailFacts, config: ModerationConfig) {
       `作品名：${oneLine(facts.workTitle ?? "", 200)}`,
       `YouTube：${facts.youtubeUrl ?? ""}`,
     ] : []),
-    `通報の理由：${facts.reason}`,
+    "通報の理由：",
+    ...quotedLines(facts.reason),
     `未対応の通報をした人数：${facts.reporterCount}人`,
     ...(facts.target === "work" ? [status] : []),
     "",

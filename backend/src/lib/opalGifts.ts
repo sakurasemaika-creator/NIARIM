@@ -197,7 +197,12 @@ export function parseAccountFilter(
     ...(options.allowAccountIds ? ["accountIds"] : [])];
   for (const key of Object.keys(input)) {
     if (!allowed.includes(key)) {
-      badRequest(`eligibilityに使えない項目です: ${key}`, "GIFT_INVALID_ELIGIBILITY");
+      // The rejected key name is caller input: never reflect it in the
+      // error text (the allowed names are fixed strings).
+      badRequest(
+        `eligibilityに使えない項目があります（使える項目: ${allowed.join(", ")}）`,
+        "GIFT_INVALID_ELIGIBILITY",
+      );
     }
   }
   const filter: AccountFilter = {};
@@ -293,7 +298,11 @@ export function parseTranslations(raw: unknown): Record<string, PresentMessage> 
   const result: Record<string, PresentMessage> = {};
   for (const [locale, value] of Object.entries(raw as Record<string, unknown>)) {
     if (!(PRESENT_LOCALES as readonly string[]).includes(locale)) {
-      badRequest(`translationsに使えない言語です: ${locale}`, "GIFT_INVALID_TEXT");
+      // As above, the rejected locale name is not reflected back.
+      badRequest(
+        `translationsに使えない言語があります（使える言語: ${PRESENT_LOCALES.join(", ")}）`,
+        "GIFT_INVALID_TEXT",
+      );
     }
     if (!value || typeof value !== "object" || Array.isArray(value)) {
       badRequest("translationsの各言語は{title, body}です", "GIFT_INVALID_TEXT");
