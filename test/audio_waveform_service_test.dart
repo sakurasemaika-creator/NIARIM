@@ -99,4 +99,18 @@ void main() {
       AudioWaveformService.maxMemoryCacheEntries,
     );
   });
+
+  test('波形は帯の高さいっぱいに、小さい音も見える形で描く', () {
+    final args = AudioWaveformService.waveformArguments(
+      '/music/bgm.mp3',
+      '/tmp/wave.png',
+      sourceStartSeconds: 1.5,
+      durationSeconds: 3,
+    );
+    final filter = args[args.indexOf('-filter_complex') + 1];
+    expect(filter, contains('showwavespic='));
+    expect(filter, contains('draw=full'));
+    expect(filter, contains('scale=sqrt'));
+    expect(filter, contains('atrim=start=1.500000:duration=3.000000'));
+  });
 }

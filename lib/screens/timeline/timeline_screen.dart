@@ -354,27 +354,31 @@ class _TimelineRowCornerButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: tooltip,
-      child: GestureDetector(
-        key: buttonKey,
-        onTap: onTap,
-        child: Container(
-          width: 32,
-          height: 32,
-          color: Colors.transparent,
-          padding: const EdgeInsets.only(right: 4, top: 4),
-          child: Align(
-            alignment: Alignment.topRight,
-            child: Container(
-              width: 20,
-              height: 20,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.8),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(
-                icon,
-                size: 14,
-                color: ThemeService.activeColorScheme.onSurface,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          key: buttonKey,
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Container(
+            width: 32,
+            height: 32,
+            color: Colors.transparent,
+            padding: const EdgeInsets.only(right: 4, top: 4),
+            child: Align(
+              alignment: Alignment.topRight,
+              child: Container(
+                width: 20,
+                height: 20,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.8),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  icon,
+                  size: 14,
+                  color: ThemeService.activeColorScheme.onSurface,
+                ),
               ),
             ),
           ),
@@ -420,7 +424,7 @@ class _AudioWaveformThumbState extends State<_AudioWaveformThumb> {
         final bytes = snapshot.data;
         if (bytes == null) return const SizedBox.shrink();
         return Opacity(
-          opacity: 0.5,
+          opacity: 0.95,
           child: Image.memory(bytes, fit: BoxFit.fill, gaplessPlayback: true),
         );
       },
@@ -2692,8 +2696,20 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final ps = context.watch<ProjectService>();
     final sceneId = _selectedSceneId;
     var materialRows = 0;
-    for (final clips in [_textClips, _imageClips, _videoClips, _audioClips]) {
-      materialRows += clips.map((c) => c.trackRow).toSet().length;
+    // Empty rows added with ＋ count too: estimating only from rows that
+    // hold clips left the added row outside the scrollable height, so
+    // it could not be reached (and the ＋ looked unresponsive).
+    for (final (kind, clips) in [
+      (TimelineRowKind.text, _textClips),
+      (TimelineRowKind.image, _imageClips),
+      (TimelineRowKind.video, _videoClips),
+      (TimelineRowKind.audio, _audioClips),
+    ]) {
+      final named = sceneId == null
+          ? 0
+          : ps.rowNamesOf(widget.projectId, sceneId, kind).length;
+      final used = clips.map((c) => c.trackRow).toSet().length;
+      materialRows += math.max(named, used);
     }
     final denseRows =
         ps.commonLayersOf(widget.projectId).length +
@@ -8179,6 +8195,31 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final sceneId = _selectedSceneId;
     if (sceneId == null) return;
     context.read<ProjectService>().addTrackRow(widget.projectId, sceneId, type);
+    // The new empty row appears below the row whose ＋ was pressed. On PC
+    // the track list has a fixed height, so the new row often lands
+    // below the fold and the click looks as if nothing happened; scroll
+    // by one row so the added row comes into view.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      for (final controller in [
+        _timelineTracksVerticalScrollCtrl,
+        _timelineBodyScrollCtrl,
+      ]) {
+        final position = controller.positions.singleOrNull;
+        if (position == null || !position.hasContentDimensions) continue;
+        final next = (position.pixels + _materialTrackHeight).clamp(
+          position.minScrollExtent,
+          position.maxScrollExtent,
+        );
+        if (next != position.pixels) {
+          controller.animateTo(
+            next.toDouble(),
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+          );
+        }
+      }
+    });
   }
 
   void _showRenameTrackRowDialog(
@@ -8363,29 +8404,34 @@ class _TimelineScreenState extends State<TimelineScreen> {
                             fit: StackFit.expand,
                             children: [
                               if (clip.trackType == _ClipTrackType.audio ||
-                                  _videoRowDisplay(clip.trackRow) ==
-                                      VideoTrackDisplay.waveform)
+                                  (clip.trackType == _ClipTrackType.video &&
+                                      _videoRowDisplay(clip.trackRow) ==
+                                          VideoTrackDisplay.waveform))
                                 ?_clipWaveform(clip)
+                              else if (clip.trackType == _ClipTrackType.image &&
+                                  clip.filePath != null)
+                                ImageFilmstrip(
+                                  key: ValueKey('imageFilmstrip_${clip.id}'),
+                                  filePath: clip.filePath!,
+                                  lengthFrames: clip.lengthFrames,
+                                )
                               else if (clip.trackType == _ClipTrackType.video &&
                                   clip.materialId != null)
-                                Opacity(
-                                  opacity: 0.75,
-                                  child: VideoFilmstrip(
-                                    key: ValueKey('filmstrip_${clip.id}'),
-                                    frames: _stripVideoFrames,
-                                    materialId: clip.materialId!,
-                                    timing: (
-                                      startFrame: clip.startFrame,
-                                      lengthFrames: clip.lengthFrames,
-                                      trimStartFrame:
-                                          clip.useStart + clip.sourceFraction,
-                                      trimEndFrame: clip.useEnd,
-                                      playbackRate: clip.playbackRate,
-                                    ),
-                                    framesPerSecond: _projectFps(
-                                      context.read<ProjectService>(),
-                                    ).toDouble(),
+                                VideoFilmstrip(
+                                  key: ValueKey('filmstrip_${clip.id}'),
+                                  frames: _stripVideoFrames,
+                                  materialId: clip.materialId!,
+                                  timing: (
+                                    startFrame: clip.startFrame,
+                                    lengthFrames: clip.lengthFrames,
+                                    trimStartFrame:
+                                        clip.useStart + clip.sourceFraction,
+                                    trimEndFrame: clip.useEnd,
+                                    playbackRate: clip.playbackRate,
                                   ),
+                                  framesPerSecond: _projectFps(
+                                    context.read<ProjectService>(),
+                                  ).toDouble(),
                                 ),
                               _buildClipName(clip),
                             ],
@@ -8447,7 +8493,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
       filePath: path,
       // Each clip gets its own cache for its exact source interval.
       cacheKey:
-          'wave_v3_${clip.id}_${path}_${sourceStart}_${sourceFrames}_$fps',
+          'wave_v4_${clip.id}_${path}_${sourceStart}_${sourceFrames}_$fps',
       sourceStartFrame: sourceStart,
       sourceFrames: sourceFrames,
       fps: fps,
@@ -8550,6 +8596,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
     // waveform) the name sits on the band.
     final onWaveform =
         (clip.trackType == _ClipTrackType.audio && clip.filePath != null) ||
+        (clip.trackType == _ClipTrackType.image && clip.filePath != null) ||
         (clip.trackType == _ClipTrackType.video &&
             (clip.materialId != null || clip.filePath != null));
     if (!onWaveform) {

@@ -167,7 +167,7 @@ class AudioWaveformService {
       '-filter_complex',
       '[0:a:0]atrim=start=$start:duration=$duration,'
           'asetpts=PTS-STARTPTS,'
-          'showwavespic=s=${renderWidth}x$renderHeight:colors=white[wave]',
+          'showwavespic=s=${renderWidth}x$renderHeight:colors=white:draw=full:scale=sqrt[wave]',
       '-map',
       '[wave]',
       '-frames:v',

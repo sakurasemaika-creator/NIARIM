@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -233,6 +234,68 @@ class _VideoFilmstripState extends State<VideoFilmstrip> {
                           fit: BoxFit.cover,
                           filterQuality: FilterQuality.medium,
                         ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// The picture of an image clip repeated along its length, like a
+/// filmstrip: each slot shows the picture the clip displays at that
+/// point of the timeline (a still image shows the same picture in
+/// every slot). The picture is decoded once at track height and
+/// shared by every slot through the image cache, so a long clip on a
+/// low-spec phone costs one small decode, not one per slot.
+class ImageFilmstrip extends StatelessWidget {
+  const ImageFilmstrip({
+    super.key,
+    required this.filePath,
+    required this.lengthFrames,
+  });
+
+  final String filePath;
+  final int lengthFrames;
+
+  @override
+  Widget build(BuildContext context) {
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final height = constraints.maxHeight;
+        if (!width.isFinite || !height.isFinite || height <= 0) {
+          return const SizedBox.shrink();
+        }
+        final count = VideoFilmstrip.slotCountFor(
+          width: width,
+          frameWidth: height,
+          lengthFrames: lengthFrames,
+        );
+        if (count == 0) return const SizedBox.shrink();
+        // Decode at the height actually shown (never the full-size
+        // material), so the cached picture stays small.
+        final cacheHeight = (height * dpr).round().clamp(1, 512);
+        return ClipRect(
+          child: Row(
+            children: [
+              for (var slot = 0; slot < count; slot++)
+                SizedBox(
+                  key: ValueKey('imageFilmstripSlot$slot'),
+                  width: width / count,
+                  height: height,
+                  child: Image.file(
+                    File(filePath),
+                    fit: BoxFit.cover,
+                    cacheHeight: cacheHeight,
+                    filterQuality: FilterQuality.medium,
+                    gaplessPlayback: true,
+                    // A picture that cannot be read leaves the plain
+                    // coloured band, as before.
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
                 ),
             ],
           ),
