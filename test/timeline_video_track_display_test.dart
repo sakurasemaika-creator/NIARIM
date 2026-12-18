@@ -360,6 +360,16 @@ void main() {
     // Frames by default, drawn from the decoded video.
     final filmstrip = find.byKey(ValueKey('filmstrip_$videoId'));
     expect(filmstrip, findsOneWidget);
+    // The frame cell is square whatever the work's aspect ratio, with
+    // the canvas preview fitted inside it.
+    final cell = tester.getSize(
+      find.byKey(const ValueKey('timelineFrameCell0')),
+    );
+    expect(cell.width, cell.height);
+    // A picture clip shows only its frames: no file name over them,
+    // and no + button at the track row's right edge.
+    expect(find.byKey(ValueKey('timelineClipName-$videoId')), findsNothing);
+    expect(find.byTooltip('トラックに行を追加'), findsNothing);
     expect(find.byKey(ValueKey('wf_$videoId')), findsNothing);
     final stripImages = find.descendant(
       of: filmstrip,

@@ -423,10 +423,7 @@ class _AudioWaveformThumbState extends State<_AudioWaveformThumb> {
       builder: (context, snapshot) {
         final bytes = snapshot.data;
         if (bytes == null) return const SizedBox.shrink();
-        return Opacity(
-          opacity: 0.95,
-          child: Image.memory(bytes, fit: BoxFit.fill, gaplessPlayback: true),
-        );
+        return Image.memory(bytes, fit: BoxFit.fill, gaplessPlayback: true);
       },
     );
   }
@@ -658,7 +655,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
   // 左右マージンは0にしている。ピンチイン・ピンチアウトで
   // _frameWidthScaleが変化し、フレーム一覧・各トラックが連動して
   // 拡大縮小される（保存はせずセッション中のみ有効）。
-  static const double _frameWBase = 36.0;
+  // The frame cell is square: its width equals its height (the frame
+  // row's height minus padding and borders), whatever the
+  // work's aspect ratio; the canvas preview fits inside the square.
+  static const double _frameWBase = 40.0;
   double _frameWidthScale = 1.0;
   double? _pcUpperHeight;
   bool _pcTracksAbove = false;
@@ -678,6 +678,11 @@ class _TimelineScreenState extends State<TimelineScreen> {
   bool _pcShowBin = true;
   bool _pcShowInspector = true;
   double get _frameW => _frameWBase * _frameWidthScale;
+
+  /// The frame row's height: the square cell plus its 4px padding
+  /// above and below and the row's 1px borders, so the cell stays
+  /// square at every timeline zoom.
+  double get _frameRowHeight => _frameW + 10;
   static const double _frameMargin = 0.0;
 
   /// The cursor between two frames while choosing where frames are moved or
@@ -2686,7 +2691,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
         ? 0.0
         : math.max(38.0, MediaQuery.textScalerOf(context).scale(11) * 1.3 + 14);
     final frames =
-        (_isFrameCursorActive ? 92.0 : 50.0) + (markers.isEmpty ? 0.0 : 22.0);
+        (_isFrameCursorActive ? _frameRowHeight + 42.0 : _frameRowHeight) +
+        (markers.isEmpty ? 0.0 : 22.0);
     return timestamp + frames;
   }
 
@@ -2696,20 +2702,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final ps = context.watch<ProjectService>();
     final sceneId = _selectedSceneId;
     var materialRows = 0;
-    // Empty rows added with ＋ count too: estimating only from rows that
-    // hold clips left the added row outside the scrollable height, so
-    // it could not be reached (and the ＋ looked unresponsive).
-    for (final (kind, clips) in [
-      (TimelineRowKind.text, _textClips),
-      (TimelineRowKind.image, _imageClips),
-      (TimelineRowKind.video, _videoClips),
-      (TimelineRowKind.audio, _audioClips),
-    ]) {
-      final named = sceneId == null
-          ? 0
-          : ps.rowNamesOf(widget.projectId, sceneId, kind).length;
-      final used = clips.map((c) => c.trackRow).toSet().length;
-      materialRows += math.max(named, used);
+    // Only rows that hold clips are shown.
+    for (final clips in [_textClips, _imageClips, _videoClips, _audioClips]) {
+      materialRows += clips.map((c) => c.trackRow).toSet().length;
     }
     final denseRows =
         ps.commonLayersOf(widget.projectId).length +
@@ -2784,28 +2779,24 @@ class _TimelineScreenState extends State<TimelineScreen> {
               icon: Icons.text_fields,
               defaultLabel: l10n.timelineMaterialText,
               allClips: _textClips,
-              addColor: _textClipColor,
             ),
             _buildMaterialTrackGroup(
               type: TimelineRowKind.image,
               icon: Icons.image,
               defaultLabel: l10n.projectListMaterialImage,
               allClips: _imageClips,
-              addColor: ThemeService.activeColorScheme.secondary,
             ),
             _buildMaterialTrackGroup(
               type: TimelineRowKind.video,
               icon: Icons.videocam,
               defaultLabel: l10n.projectListMaterialVideo,
               allClips: _videoClips,
-              addColor: ThemeService.activeColorScheme.primary,
             ),
             _buildMaterialTrackGroup(
               type: TimelineRowKind.audio,
               icon: Icons.audiotrack,
               defaultLabel: l10n.projectListMaterialAudio,
               allClips: _audioClips,
-              addColor: ThemeService.activeColorScheme.tertiary,
             ),
             _buildCameraTrack(),
             _buildEffectFilterTrack(),
@@ -6978,7 +6969,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
     // 起こすのは筋が悪く、再生中に画面全体を作り直さなくなると呼ばれなく
     // なるという問題もあった。
     return SizedBox(
-      height: (_isFrameCursorActive ? 92 : 50) + markerHeight,
+      height:
+          (_isFrameCursorActive ? _frameRowHeight + 42 : _frameRowHeight) +
+          markerHeight,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -6986,7 +6979,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
             left: 0,
             right: 0,
             bottom: 0,
-            height: 50 + markerHeight,
+            height: _frameRowHeight + markerHeight,
             child: Container(
               decoration: BoxDecoration(
                 border: Border.symmetric(
@@ -7321,7 +7314,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                         'timelineCurrentFrameOutline',
                                       ),
                                       width: _frameW,
-                                      height: 40,
+                                      height: _frameW,
                                       alignment: _frameMoveCursorPos == total
                                           ? Alignment.centerRight
                                           : Alignment.centerLeft,
@@ -7445,7 +7438,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
         : _selectedFrameIndices.length;
     final cardCount = count.clamp(1, 3);
     return Positioned(
-      bottom: 50 + markerHeight,
+      bottom: _frameRowHeight + markerHeight,
       left: _trackLabelWidth,
       right: 0,
       child: Center(
@@ -7949,7 +7942,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
     required IconData icon,
     required String defaultLabel,
     required List<_TrackClip> allClips,
-    required Color addColor,
   }) {
     if (allClips.isEmpty) return const SizedBox.shrink();
     final sceneId = _selectedSceneId;
@@ -7965,7 +7957,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
         if (allClips.any((c) => c.trackRow == row)) row,
     ];
     if (visibleRows.isEmpty) return const SizedBox.shrink();
-    final lastRow = visibleRows.last;
     // 上下へ引いている素材の行き先が、まだ無い列（最後尾の下の新しい列・
     // 先頭の上の空き列）のときは、その場所に仮の列を出して行き先を見せる。
     final draggingHere =
@@ -8016,8 +8007,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
         icon: icon,
         clips: allClips.where((c) => c.trackRow == row).toList(),
         scrollCtrl: _rowScrollCtrl(type, row),
-        addColor: addColor,
-        showAddButton: row == lastRow,
         visibleRows: visibleRows,
       );
     }
@@ -8094,8 +8083,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
     required IconData icon,
     required List<_TrackClip> clips,
     required ScrollController scrollCtrl,
-    required Color addColor,
-    required bool showAddButton,
     bool canRename = true,
     List<int> visibleRows = const [],
   }) {
@@ -8165,22 +8152,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
                     for (final clip in clips)
                       _buildClipWidget(clip, scrollCtrl, sidePadding),
                     if (_isSplitMode) _buildSplitLine(scrollCtrl, sidePadding),
-                    // 表示中の最後尾の行にのみ＋を出し、同じタイミングで重ねたい
-                    // 素材がある時だけ新しい行を追加できるようにする。行の削除は
-                    // 個々のクリップを消せば自動で畳まれるため、専用ボタンは持たない。
-                    if (showAddButton)
-                      Positioned(
-                        right: 0,
-                        top: 0,
-                        child: _TimelineRowCornerButton(
-                          tooltip: AppLocalizations.of(
-                            context,
-                          )!.timelineAddTrackRowTooltip,
-                          onTap: () => _addTrackRow(type),
-                          icon: Icons.add,
-                          color: addColor,
-                        ),
-                      ),
                   ],
                 );
               },
@@ -8189,37 +8160,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
         ],
       ),
     );
-  }
-
-  void _addTrackRow(TimelineRowKind type) {
-    final sceneId = _selectedSceneId;
-    if (sceneId == null) return;
-    context.read<ProjectService>().addTrackRow(widget.projectId, sceneId, type);
-    // The new empty row appears below the row whose ＋ was pressed. On PC
-    // the track list has a fixed height, so the new row often lands
-    // below the fold and the click looks as if nothing happened; scroll
-    // by one row so the added row comes into view.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      for (final controller in [
-        _timelineTracksVerticalScrollCtrl,
-        _timelineBodyScrollCtrl,
-      ]) {
-        final position = controller.positions.singleOrNull;
-        if (position == null || !position.hasContentDimensions) continue;
-        final next = (position.pixels + _materialTrackHeight).clamp(
-          position.minScrollExtent,
-          position.maxScrollExtent,
-        );
-        if (next != position.pixels) {
-          controller.animateTo(
-            next.toDouble(),
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOut,
-          );
-        }
-      }
-    });
   }
 
   void _showRenameTrackRowDialog(
@@ -8363,9 +8303,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                         opacity: _isSplitMode && !splitHere ? 0.4 : 1,
                         child: Container(
                           decoration: BoxDecoration(
-                            color: clip.color.withValues(
-                              alpha: isDragging ? 1.0 : 0.85,
-                            ),
+                            color: clip.color,
                             borderRadius: BorderRadius.circular(4),
                             border: isDragging
                                 ? Border.all(
@@ -8433,7 +8371,13 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                     context.read<ProjectService>(),
                                   ).toDouble(),
                                 ),
-                              _buildClipName(clip),
+                              // Picture and waveform clips show only
+                              // what is on screen / sounding at that
+                              // moment, at full opacity, with no file
+                              // name over it. A text clip keeps its
+                              // text.
+                              if (clip.trackType == _ClipTrackType.text)
+                                _buildClipName(clip),
                             ],
                           ),
                         ),
@@ -8572,11 +8516,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
   /// 文字色とパネルの背景色のうち、クリップの色の上で読みやすい方。
   Widget _buildClipName(_TrackClip clip) {
     final scheme = ThemeService.activeColorScheme;
-    // クリップの帯と同じ色（帯は不透明度85%で行の面の上に重なる）。
-    final fill = opaqueOver(
-      clip.color.withValues(alpha: 0.85),
-      scheme.surfaceContainerLow,
-    );
+    // クリップの帯と同じ色（帯は不透明）。
+    final fill = clip.color;
     final ink =
         contrastRatio(scheme.onSurface, fill) >=
             contrastRatio(scheme.surface, fill)
@@ -8592,33 +8533,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
         TextStyle(fontSize: 12, height: 1.2, color: ink),
       ),
     );
-    // On a picture (a sound's waveform, or a video row's frames or
-    // waveform) the name sits on the band.
-    final onWaveform =
-        (clip.trackType == _ClipTrackType.audio && clip.filePath != null) ||
-        (clip.trackType == _ClipTrackType.image && clip.filePath != null) ||
-        (clip.trackType == _ClipTrackType.video &&
-            (clip.materialId != null || clip.filePath != null));
-    if (!onWaveform) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: _clipNameInset),
-        child: Align(alignment: Alignment.centerLeft, child: text),
-      );
-    }
-    return Align(
-      alignment: Alignment.topLeft,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: fill,
-          borderRadius: const BorderRadius.only(
-            bottomRight: Radius.circular(4),
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(_clipNameInset, 1, 5, 1),
-          child: text,
-        ),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: _clipNameInset),
+      child: Align(alignment: Alignment.centerLeft, child: text),
     );
   }
 
