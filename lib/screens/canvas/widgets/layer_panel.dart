@@ -561,7 +561,7 @@ class _LayerPanelState extends State<LayerPanel> {
     return depth;
   }
 
-  /// PCドックのレイヤーパレット上部：今のレイヤーの名前・不透明度・
+  /// PCドックのレイヤーパレット上部：今のレイヤーの不透明度・
   /// 合成モード。表示・ロック・不透明度ロック・クリッピングは各
   /// レイヤーの行のアイコンへ移した（所有者の依頼、2026-12-18）。
   /// 不透明度スライダーと合成モードは横幅が要る（スライダーの可動域と
@@ -592,21 +592,6 @@ class _LayerPanelState extends State<LayerPanel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Icon(Icons.layers, size: 16, color: scheme.onSurfaceVariant),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  layer?.name ?? '',
-                  key: const ValueKey('pcInspectorLayerName'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12),
-                ),
-              ),
-            ],
-          ),
           LabeledSlider(
             padding: EdgeInsets.zero,
             label: l10n.layerPanelOpacityLabel,
@@ -1016,7 +1001,7 @@ class _LayerPanelState extends State<LayerPanel> {
           // スクロールしても上部は動かない）。「選択レイヤー」の行は
           // その場合も一覧の上に固定するので、高さの見積もりに含める。
           final controlsHeight =
-              (widget.dockedMode ? 180.0 : 150.0) +
+              (widget.dockedMode ? 158.0 : 150.0) +
               (_isSelectionMode ? 160.0 : 0) +
               (_showSearch ? (widget.dockedMode ? 48.0 : 72.0) : 0) +
               _selectionLayerRowHeight(context, limits.maxWidth);
@@ -1045,19 +1030,20 @@ class _LayerPanelState extends State<LayerPanel> {
                     // したとき（下限200）は名前の欄が無くなるので、その
                     // 幅ではアイコンを出さず、三点メニューのスイッチで
                     // 入切する（入っている状態は小さい印で示す）。
+                    // アイコン群は名前の下の2行目に置くので、狭いドック
+                    // （下限200）でも状態アイコンを出せる。
                     final showStateToggles =
-                        widget.dockedMode &&
-                        !_isSelectionMode &&
-                        listBox.maxWidth >= 240;
+                        widget.dockedMode && !_isSelectionMode;
                     // 行に4つ（三点・結合・削除・並べ替え）を置いても、
                     // 名前の欄に12pxの8文字ぶん（文字の大きさ込み）が残る幅か。
-                    final rowActionsInline =
-                        listBox.maxWidth -
-                            12 -
-                            96 -
-                            (showStateToggles ? 66 : 0) -
-                            4 * _controlExtent >=
-                        MediaQuery.textScalerOf(context).scale(96);
+                    final rowActionsInline = widget.dockedMode
+                        ? listBox.maxWidth >= 176
+                        : listBox.maxWidth -
+                                  12 -
+                                  96 -
+                                  (showStateToggles ? 66 : 0) -
+                                  4 * _controlExtent >=
+                              MediaQuery.textScalerOf(context).scale(96);
                     return ReorderableListView.builder(
                       // 選んだ行の塗りがパネルの端に接しないよう左右を少し空ける
                       // （ブラシ・トーン・スタンプの一覧と同じく、塗りの角が
@@ -1128,6 +1114,289 @@ class _LayerPanelState extends State<LayerPanel> {
                         final depth = _depthOf(layer, layers);
                         // ReorderableListViewの直接の子に安定したキーが
                         // 必要なため、キーは内側ではなく最外側に付ける。
+                        // クリッピングのまとまり：連続したクリッピング行は
+                        // その下の最初の非クリッピング行を元にする。行の
+                        // 左の括弧線で、どの行がどの元に切り取られるか示す。
+                        final isClipped = layer.hasClipping;
+                        var clipHasBase = false;
+                        if (isClipped) {
+                          for (var i = index + 1; i < layers.length; i++) {
+                            if (layers[i].parentFolderId !=
+                                layer.parentFolderId) {
+                              break;
+                            }
+                            if (!pixelLayerTypes.contains(layers[i].type)) {
+                              continue;
+                            }
+                            clipHasBase = !layers[i].hasClipping;
+                            break;
+                          }
+                        }
+                        final isClipBase =
+                            !isClipped &&
+                            pixelLayerTypes.contains(layer.type) &&
+                            index > 0 &&
+                            layers[index - 1].hasClipping &&
+                            layers[index - 1].parentFolderId ==
+                                layer.parentFolderId;
+                        final isClipGroupTop =
+                            isClipped &&
+                            (index == 0 ||
+                                !layers[index - 1].hasClipping ||
+                                layers[index - 1].parentFolderId !=
+                                    layer.parentFolderId);
+                        final rowActions = Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // 自動塗り更新マーク：初回使用時の吹き出し説明
+                            if (layer.needsAutofillUpdate)
+                              FirstUseTooltip(
+                                tooltipKey: 'autofill_mark',
+                                message: l10n.layerPanelAutofillMarkTooltip,
+                                child: Semantics(
+                                  button: true,
+                                  label: l10n.layerPanelAutofillMarkTooltip,
+                                  onTap: () =>
+                                      _showAutofillDialog(context, layer),
+                                  child: GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () =>
+                                        _showAutofillDialog(context, layer),
+                                    onLongPress: () =>
+                                        _showAutofillUpdateHelp(context),
+                                    // 見た目は14pxのまま、押せる所は
+                                    // スマホ40px・PCドック26px。
+                                    child: SizedBox(
+                                      width: _controlExtent,
+                                      height: _controlExtent,
+                                      child: Icon(
+                                        Icons.error,
+                                        color: ThemeService
+                                            .activeColorScheme
+                                            .tertiary,
+                                        size: 14,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            // 状態アイコン：PCドックでは行に直接置いて
+                            // 入切できる。スマホ・狭いドック・選択モード
+                            // では入っている状態の印だけ出す（入切は
+                            // 三点メニューのスイッチ）。
+                            if (showStateToggles) ...[
+                              _rowStateToggle(
+                                context: context,
+                                keyName: 'layerRowLock_${layer.id}',
+                                tooltip: l10n.layerPanelLockLabel,
+                                value: layer.isLocked,
+                                rowSelected: isSelected,
+                                icon: (color) => Icon(
+                                  layer.isLocked
+                                      ? Icons.lock
+                                      : Icons.lock_open_outlined,
+                                  size: 16,
+                                  color: color,
+                                ),
+                                onTap: () =>
+                                    context.read<ProjectService>().updateLayer(
+                                      projectId: widget.projectId,
+                                      sceneId: widget.sceneId,
+                                      frameIndex: widget.frameIndex,
+                                      layer: layer.copyWith(
+                                        isLocked: !layer.isLocked,
+                                      ),
+                                    ),
+                              ),
+                              _rowStateToggle(
+                                context: context,
+                                keyName: 'layerRowOpacityLock_${layer.id}',
+                                tooltip: l10n.layerPanelOpacityLockLabel,
+                                value: layer.opacityLocked,
+                                rowSelected: isSelected,
+                                icon: (color) =>
+                                    OpacityLockIcon(size: 16, color: color),
+                                onTap: () =>
+                                    context.read<ProjectService>().updateLayer(
+                                      projectId: widget.projectId,
+                                      sceneId: widget.sceneId,
+                                      frameIndex: widget.frameIndex,
+                                      layer: layer.copyWith(
+                                        opacityLocked: !layer.opacityLocked,
+                                      ),
+                                    ),
+                              ),
+                              _rowStateToggle(
+                                context: context,
+                                keyName: 'layerRowClipping_${layer.id}',
+                                tooltip: l10n.layerPanelClippingBadge,
+                                value: layer.hasClipping,
+                                rowSelected: isSelected,
+                                icon: (color) =>
+                                    ClippingIcon(size: 16, color: color),
+                                onTap: () =>
+                                    context.read<ProjectService>().updateLayer(
+                                      projectId: widget.projectId,
+                                      sceneId: widget.sceneId,
+                                      frameIndex: widget.frameIndex,
+                                      layer: layer.copyWith(
+                                        hasClipping: !layer.hasClipping,
+                                      ),
+                                    ),
+                              ),
+                            ] else ...[
+                              if (layer.opacityLocked)
+                                OpacityLockIcon(
+                                  size: 14,
+                                  color: AccentTextTheme.of(context),
+                                ),
+                              if (layer.isLocked)
+                                const Icon(Icons.lock, size: 14),
+                            ],
+                            // 三点メニュー・ゴミ箱は各レイヤーの右側に配置する
+                            // （対象レイヤーが常に明確になり、選択状態に依存しない）。
+                            // 押せる所はどれも40×40（以前は22×40で、指では隣を
+                            // 押した）。行が狭い（スマホの幅280pxのパネル・
+                            // 狭いドック）ときは、名前の欄を残すため「下の
+                            // レイヤーと結合」と「削除」をその行の三点メニューの
+                            // 中へ移す（どちらもその行のレイヤーに効く）。
+                            Tooltip(
+                              message: MaterialLocalizations.of(
+                                context,
+                              ).showMenuTooltip,
+                              child: GestureDetector(
+                                key: ValueKey('canvasLayerMenu_${layer.id}'),
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () {
+                                  final merge =
+                                      !rowActionsInline &&
+                                          _layerBelow(layer, layers) != null
+                                      ? () => _mergeWithLayerBelow(
+                                          context,
+                                          layer,
+                                          layers,
+                                        )
+                                      : null;
+                                  if (_isTimelineMaterial(layer.type) ||
+                                      layer.type == model.LayerType.common ||
+                                      layer.type ==
+                                          model.LayerType.autoFillLineart) {
+                                    _showTimelineLayerMenu(
+                                      context,
+                                      layer,
+                                      onMergeDown: merge,
+                                    );
+                                  } else {
+                                    _showLayerOptions(
+                                      context,
+                                      layer,
+                                      onMergeDown: merge,
+                                      onDelete:
+                                          !rowActionsInline &&
+                                              _canDeleteLayerRow(layer, layers)
+                                          ? () => _deleteLayerRow(
+                                              context,
+                                              layer,
+                                              layers,
+                                            )
+                                          : null,
+                                    );
+                                  }
+                                },
+                                child: _RowActionTarget(
+                                  extent: _rowControlExtent,
+                                  child: Icon(
+                                    Icons.more_vert,
+                                    size: widget.dockedMode ? 16 : 18,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            // 下のレイヤーとワンタップで結合（複数選択モードを使わずに
+                            // 済む一括操作の一つ）。ゴミ箱アイコンのすぐ隣に置くことで
+                            // 「レイヤーへの操作」としてまとまって見えるようにしている。
+                            if (rowActionsInline) ...[
+                              Tooltip(
+                                message: l10n.layerPanelMergeDownTooltip,
+                                child: GestureDetector(
+                                  key: ValueKey('canvasLayerMerge_${layer.id}'),
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: _layerBelow(layer, layers) != null
+                                      ? () => _mergeWithLayerBelow(
+                                          context,
+                                          layer,
+                                          layers,
+                                        )
+                                      : null,
+                                  child: _RowActionTarget(
+                                    extent: _rowControlExtent,
+                                    child: Icon(
+                                      Icons.merge_type,
+                                      size: widget.dockedMode ? 16 : 18,
+                                      // 押せない印も、選んだ行（選択色の地）では
+                                      // 名前の色を薄くして描く。
+                                      color: _layerBelow(layer, layers) != null
+                                          ? null
+                                          : selectedRowInk(
+                                              context,
+                                              selected: isSelected,
+                                              usual: Theme.of(
+                                                context,
+                                              ).disabledColor,
+                                              disabled: true,
+                                            ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Tooltip(
+                                message: l10n.commonDelete,
+                                child: GestureDetector(
+                                  key: ValueKey(
+                                    'canvasLayerDelete_${layer.id}',
+                                  ),
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: _canDeleteLayerRow(layer, layers)
+                                      ? () => _deleteLayerRow(
+                                          context,
+                                          layer,
+                                          layers,
+                                        )
+                                      : null,
+                                  child: _RowActionTarget(
+                                    extent: _rowControlExtent,
+                                    child: Icon(
+                                      Icons.delete_outline,
+                                      size: widget.dockedMode ? 16 : 18,
+                                      color: _canDeleteLayerRow(layer, layers)
+                                          ? IconTheme.of(context).color
+                                          : selectedRowInk(
+                                              context,
+                                              selected: isSelected,
+                                              usual: Theme.of(
+                                                context,
+                                              ).disabledColor,
+                                              disabled: true,
+                                            ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                            // ドラッグハンドル（並び替え用）。ゴミ箱等の操作アイコンと
+                            // 重ならないよう、常にこの位置に明示的に配置する。
+                            ReorderableDragStartListener(
+                              index: index,
+                              child: _RowActionTarget(
+                                extent: _rowControlExtent,
+                                child: Icon(
+                                  Icons.drag_handle,
+                                  size: widget.dockedMode ? 16 : 18,
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
                         return SecondaryClickMenu(
                           key: ValueKey(layer.id),
                           child: TwoFingerVerticalSwipeDetector(
@@ -1150,18 +1419,21 @@ class _LayerPanelState extends State<LayerPanel> {
                                   // 三点・結合・ゴミ箱・ドラッグハンドル）に挟まれた
                                   // レイヤー名の領域が30dpほどしか残らず、名前がほぼ
                                   // 省略記号だけになってしまう。余白を詰めて名前へ回す。
-                                  contentPadding: EdgeInsets.symmetric(
-                                    horizontal: widget.dockedMode ? 4 : 6,
+                                  // クリッピング行は少し下げて（右へ寄せて）
+                                  // 元のレイヤーに従属して見せる。
+                                  contentPadding: EdgeInsetsDirectional.only(
+                                    start:
+                                        (widget.dockedMode ? 4 : 6) +
+                                        (isClipped ? 10 : 0),
+                                    end: widget.dockedMode ? 4 : 6,
                                   ),
-                                  horizontalTitleGap: widget.dockedMode
-                                      ? 4
-                                      : 6,
+                                  horizontalTitleGap: widget.dockedMode ? 4 : 6,
                                   minLeadingWidth: 0,
                                   minVerticalPadding: 0,
                                   // PCドックの行は文字12px・プレビュー24pxの
                                   // まま、押せる所26px＋上下1pxずつの28pxに
                                   // 詰める（従来は34pxの押せる所で約36px）。
-                                  minTileHeight: widget.dockedMode ? 28 : null,
+                                  minTileHeight: widget.dockedMode ? 48 : null,
                                   leading: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
@@ -1250,7 +1522,11 @@ class _LayerPanelState extends State<LayerPanel> {
                                                   ),
                                                 ),
                                             child: SizedBox(
-                                              width: _controlExtent,
+                                              // 目の右の余白を狭くし、プレビュー
+                                              // との距離を近くする。
+                                              width: widget.dockedMode
+                                                  ? 20
+                                                  : _controlExtent,
                                               height: _controlExtent,
                                               child: Align(
                                                 alignment: Alignment.center,
@@ -1269,7 +1545,9 @@ class _LayerPanelState extends State<LayerPanel> {
                                       if (_isSelectionMode)
                                         const SizedBox(width: 4),
                                       _layerTypeIcon(context, layer.type),
-                                      const SizedBox(width: 4),
+                                      SizedBox(
+                                        width: widget.dockedMode ? 2 : 4,
+                                      ),
                                       GestureDetector(
                                         key: ValueKey(
                                           'layer-preview-tap-${layer.id}',
@@ -1294,6 +1572,10 @@ class _LayerPanelState extends State<LayerPanel> {
                                           layerId: layer.id,
                                           backgroundColor: canvasBackground,
                                           layerOpacity: layer.opacity,
+                                          // プレビューは名前＋アイコン群の
+                                          // 2行分の高さを使う。
+                                          width: widget.dockedMode ? 40 : 24,
+                                          height: widget.dockedMode ? 44 : 24,
                                         ),
                                       ),
                                     ],
@@ -1303,17 +1585,65 @@ class _LayerPanelState extends State<LayerPanel> {
                                   // 幅を取られ、パネル幅約250dpだと名前に約50dpしか残らない。
                                   // 折り返しを許すと日本語名が**1文字ずつ縦に積まれて**
                                   // 行の高さが3倍になり読めなくなるため、必ず1行で省略する。
-                                  title: Text(
-                                    editingLayerLabel(l10n, layer),
-                                    maxLines: 1,
-                                    softWrap: false,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: localizedHeadingStyle(
-                                      context,
-                                      const TextStyle(fontSize: 12),
-                                    ),
-                                  ),
-                                  subtitle: layer.type == model.LayerType.common
+                                  // PCドック：名前で1行使い、アイコン群は
+                                  // 2行目。名前の欄が右端まで広がる。
+                                  title: widget.dockedMode
+                                      ? Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              editingLayerLabel(l10n, layer),
+                                              maxLines: 1,
+                                              softWrap: false,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: localizedHeadingStyle(
+                                                context,
+                                                const TextStyle(fontSize: 12),
+                                              ),
+                                            ),
+                                            Row(
+                                              children: [
+                                                Expanded(
+                                                  child:
+                                                      layer.type ==
+                                                          model.LayerType.common
+                                                      ? Text(
+                                                          _rangeSummary(
+                                                            l10n,
+                                                            layer,
+                                                          ),
+                                                          maxLines: 1,
+                                                          softWrap: false,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                          style: TextStyle(
+                                                            fontSize: 11,
+                                                            color: ThemeService
+                                                                .activeAccentText,
+                                                          ),
+                                                        )
+                                                      : const SizedBox.shrink(),
+                                                ),
+                                                rowActions,
+                                              ],
+                                            ),
+                                          ],
+                                        )
+                                      : Text(
+                                          editingLayerLabel(l10n, layer),
+                                          maxLines: 1,
+                                          softWrap: false,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: localizedHeadingStyle(
+                                            context,
+                                            const TextStyle(fontSize: 12),
+                                          ),
+                                        ),
+                                  subtitle: widget.dockedMode
+                                      ? null
+                                      : layer.type == model.LayerType.common
                                       ? Text(
                                           _rangeSummary(l10n, layer),
                                           maxLines: 1,
@@ -1337,316 +1667,9 @@ class _LayerPanelState extends State<LayerPanel> {
                                           ),
                                         )
                                       : null,
-                                  trailing: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      // 自動塗り更新マーク：初回使用時の吹き出し説明
-                                      if (layer.needsAutofillUpdate)
-                                        FirstUseTooltip(
-                                          tooltipKey: 'autofill_mark',
-                                          message: l10n
-                                              .layerPanelAutofillMarkTooltip,
-                                          child: Semantics(
-                                            button: true,
-                                            label: l10n
-                                                .layerPanelAutofillMarkTooltip,
-                                            onTap: () => _showAutofillDialog(
-                                              context,
-                                              layer,
-                                            ),
-                                            child: GestureDetector(
-                                              behavior: HitTestBehavior.opaque,
-                                              onTap: () => _showAutofillDialog(
-                                                context,
-                                                layer,
-                                              ),
-                                              onLongPress: () =>
-                                                  _showAutofillUpdateHelp(
-                                                    context,
-                                                  ),
-                                              // 見た目は14pxのまま、押せる所は
-                                              // スマホ40px・PCドック26px。
-                                              child: SizedBox(
-                                                width: _controlExtent,
-                                                height: _controlExtent,
-                                                child: Icon(
-                                                  Icons.error,
-                                                  color: ThemeService
-                                                      .activeColorScheme
-                                                      .tertiary,
-                                                  size: 14,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      // 状態アイコン：PCドックでは行に直接置いて
-                                      // 入切できる。スマホ・狭いドック・選択モード
-                                      // では入っている状態の印だけ出す（入切は
-                                      // 三点メニューのスイッチ）。
-                                      if (showStateToggles) ...[
-                                        _rowStateToggle(
-                                          context: context,
-                                          keyName: 'layerRowLock_${layer.id}',
-                                          tooltip: l10n.layerPanelLockLabel,
-                                          value: layer.isLocked,
-                                          rowSelected: isSelected,
-                                          icon: (color) => Icon(
-                                            layer.isLocked
-                                                ? Icons.lock
-                                                : Icons.lock_open_outlined,
-                                            size: 16,
-                                            color: color,
-                                          ),
-                                          onTap: () => context
-                                              .read<ProjectService>()
-                                              .updateLayer(
-                                                projectId: widget.projectId,
-                                                sceneId: widget.sceneId,
-                                                frameIndex: widget.frameIndex,
-                                                layer: layer.copyWith(
-                                                  isLocked: !layer.isLocked,
-                                                ),
-                                              ),
-                                        ),
-                                        _rowStateToggle(
-                                          context: context,
-                                          keyName:
-                                              'layerRowOpacityLock_${layer.id}',
-                                          tooltip:
-                                              l10n.layerPanelOpacityLockLabel,
-                                          value: layer.opacityLocked,
-                                          rowSelected: isSelected,
-                                          icon: (color) => OpacityLockIcon(
-                                            size: 16,
-                                            color: color,
-                                          ),
-                                          onTap: () => context
-                                              .read<ProjectService>()
-                                              .updateLayer(
-                                                projectId: widget.projectId,
-                                                sceneId: widget.sceneId,
-                                                frameIndex: widget.frameIndex,
-                                                layer: layer.copyWith(
-                                                  opacityLocked:
-                                                      !layer.opacityLocked,
-                                                ),
-                                              ),
-                                        ),
-                                        _rowStateToggle(
-                                          context: context,
-                                          keyName:
-                                              'layerRowClipping_${layer.id}',
-                                          tooltip: l10n.layerPanelClippingBadge,
-                                          value: layer.hasClipping,
-                                          rowSelected: isSelected,
-                                          icon: (color) => ClippingIcon(
-                                            size: 16,
-                                            color: color,
-                                          ),
-                                          onTap: () => context
-                                              .read<ProjectService>()
-                                              .updateLayer(
-                                                projectId: widget.projectId,
-                                                sceneId: widget.sceneId,
-                                                frameIndex: widget.frameIndex,
-                                                layer: layer.copyWith(
-                                                  hasClipping:
-                                                      !layer.hasClipping,
-                                                ),
-                                              ),
-                                        ),
-                                      ] else ...[
-                                        if (layer.opacityLocked)
-                                          OpacityLockIcon(
-                                            size: 14,
-                                            color: AccentTextTheme.of(context),
-                                          ),
-                                        if (layer.isLocked)
-                                          const Icon(Icons.lock, size: 14),
-                                      ],
-                                      // 三点メニュー・ゴミ箱は各レイヤーの右側に配置する
-                                      // （対象レイヤーが常に明確になり、選択状態に依存しない）。
-                                      // 押せる所はどれも40×40（以前は22×40で、指では隣を
-                                      // 押した）。行が狭い（スマホの幅280pxのパネル・
-                                      // 狭いドック）ときは、名前の欄を残すため「下の
-                                      // レイヤーと結合」と「削除」をその行の三点メニューの
-                                      // 中へ移す（どちらもその行のレイヤーに効く）。
-                                      Tooltip(
-                                        message: MaterialLocalizations.of(
-                                          context,
-                                        ).showMenuTooltip,
-                                        child: GestureDetector(
-                                          key: ValueKey(
-                                            'canvasLayerMenu_${layer.id}',
-                                          ),
-                                          behavior: HitTestBehavior.opaque,
-                                          onTap: () {
-                                            final merge =
-                                                !rowActionsInline &&
-                                                    _layerBelow(
-                                                          layer,
-                                                          layers,
-                                                        ) !=
-                                                        null
-                                                ? () => _mergeWithLayerBelow(
-                                                    context,
-                                                    layer,
-                                                    layers,
-                                                  )
-                                                : null;
-                                            if (_isTimelineMaterial(
-                                                  layer.type,
-                                                ) ||
-                                                layer.type ==
-                                                    model.LayerType.common ||
-                                                layer.type ==
-                                                    model
-                                                        .LayerType
-                                                        .autoFillLineart) {
-                                              _showTimelineLayerMenu(
-                                                context,
-                                                layer,
-                                                onMergeDown: merge,
-                                              );
-                                            } else {
-                                              _showLayerOptions(
-                                                context,
-                                                layer,
-                                                onMergeDown: merge,
-                                                onDelete:
-                                                    !rowActionsInline &&
-                                                        _canDeleteLayerRow(
-                                                          layer,
-                                                          layers,
-                                                        )
-                                                    ? () => _deleteLayerRow(
-                                                        context,
-                                                        layer,
-                                                        layers,
-                                                      )
-                                                    : null,
-                                              );
-                                            }
-                                          },
-                                          child: _RowActionTarget(
-                                            extent: _rowControlExtent,
-                                            child: Icon(
-                                              Icons.more_vert,
-                                              size: widget.dockedMode ? 16 : 18,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      // 下のレイヤーとワンタップで結合（複数選択モードを使わずに
-                                      // 済む一括操作の一つ）。ゴミ箱アイコンのすぐ隣に置くことで
-                                      // 「レイヤーへの操作」としてまとまって見えるようにしている。
-                                      if (rowActionsInline) ...[
-                                        Tooltip(
-                                          message:
-                                              l10n.layerPanelMergeDownTooltip,
-                                          child: GestureDetector(
-                                            key: ValueKey(
-                                              'canvasLayerMerge_${layer.id}',
-                                            ),
-                                            behavior: HitTestBehavior.opaque,
-                                            onTap:
-                                                _layerBelow(layer, layers) !=
-                                                    null
-                                                ? () => _mergeWithLayerBelow(
-                                                    context,
-                                                    layer,
-                                                    layers,
-                                                  )
-                                                : null,
-                                            child: _RowActionTarget(
-                                              extent: _rowControlExtent,
-                                              child: Icon(
-                                                Icons.merge_type,
-                                                size: widget.dockedMode
-                                                    ? 16
-                                                    : 18,
-                                                // 押せない印も、選んだ行（選択色の地）では
-                                                // 名前の色を薄くして描く。
-                                                color:
-                                                    _layerBelow(
-                                                          layer,
-                                                          layers,
-                                                        ) !=
-                                                        null
-                                                    ? null
-                                                    : selectedRowInk(
-                                                        context,
-                                                        selected: isSelected,
-                                                        usual: Theme.of(
-                                                          context,
-                                                        ).disabledColor,
-                                                        disabled: true,
-                                                      ),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                        Tooltip(
-                                          message: l10n.commonDelete,
-                                          child: GestureDetector(
-                                            key: ValueKey(
-                                              'canvasLayerDelete_${layer.id}',
-                                            ),
-                                            behavior: HitTestBehavior.opaque,
-                                            onTap:
-                                                _canDeleteLayerRow(
-                                                  layer,
-                                                  layers,
-                                                )
-                                                ? () => _deleteLayerRow(
-                                                    context,
-                                                    layer,
-                                                    layers,
-                                                  )
-                                                : null,
-                                            child: _RowActionTarget(
-                                              extent: _rowControlExtent,
-                                              child: Icon(
-                                                Icons.delete_outline,
-                                                size: widget.dockedMode
-                                                    ? 16
-                                                    : 18,
-                                                color:
-                                                    _canDeleteLayerRow(
-                                                      layer,
-                                                      layers,
-                                                    )
-                                                    ? IconTheme.of(
-                                                        context,
-                                                      ).color
-                                                    : selectedRowInk(
-                                                        context,
-                                                        selected: isSelected,
-                                                        usual: Theme.of(
-                                                          context,
-                                                        ).disabledColor,
-                                                        disabled: true,
-                                                      ),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                      // ドラッグハンドル（並び替え用）。ゴミ箱等の操作アイコンと
-                                      // 重ならないよう、常にこの位置に明示的に配置する。
-                                      ReorderableDragStartListener(
-                                        index: index,
-                                        child: _RowActionTarget(
-                                          extent: _rowControlExtent,
-                                          child: Icon(
-                                            Icons.drag_handle,
-                                            size: widget.dockedMode ? 16 : 18,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                                  trailing: widget.dockedMode
+                                      ? null
+                                      : rowActions,
                                   onTap: () {
                                     setState(() {
                                       if (_isSelectionMode) {
@@ -1693,22 +1716,28 @@ class _LayerPanelState extends State<LayerPanel> {
                                     }
                                   }),
                                 ),
-                                if (layer.hasClipping)
+                                if (isClipped || isClipBase)
                                   Positioned(
-                                    left: 0,
-                                    top: 3,
-                                    bottom: 3,
+                                    left: depth.clamp(0, 4) * 12.0,
+                                    top: 0,
+                                    bottom: 0,
+                                    width: 10,
                                     child: IgnorePointer(
-                                      child: Container(
+                                      child: CustomPaint(
                                         key: ValueKey(
-                                          'layerRowClippingBar_${layer.id}',
+                                          isClipped
+                                              ? 'layerRowClippingBar_${layer.id}'
+                                              : 'layerRowClippingBase_${layer.id}',
                                         ),
-                                        width: 3,
-                                        decoration: BoxDecoration(
-                                          color: AccentTextTheme.of(context),
-                                          borderRadius: BorderRadius.circular(
-                                            1.5,
-                                          ),
+                                        painter: _ClippingBracketPainter(
+                                          color: isClipped && !clipHasBase
+                                              ? Theme.of(
+                                                  context,
+                                                ).colorScheme.error
+                                              : AccentTextTheme.of(context),
+                                          isBase: isClipBase,
+                                          hasBase: clipHasBase,
+                                          isGroupTop: isClipGroupTop,
                                         ),
                                       ),
                                     ),
@@ -4758,8 +4787,9 @@ class _LayerFullscreenPreviewState extends State<_LayerFullscreenPreview> {
                         : Padding(
                             padding: const EdgeInsets.all(24),
                             child: IconNotice.caution(
-                              AppLocalizations.of(context)!
-                                  .layerPreviewLoadFailed,
+                              AppLocalizations.of(
+                                context,
+                              )!.layerPreviewLoadFailed,
                             ),
                           ),
                   )
@@ -4804,6 +4834,45 @@ class _LayerFullscreenPreviewState extends State<_LayerFullscreenPreview> {
   }
 }
 
+/// クリッピングのまとまりを示す左の括弧線。連続したクリッピング行を
+/// 縦線でつなぎ、元のレイヤーの行で横線を引いて終わる。元が無い
+/// （一番下までクリッピング）場合は線が途中で切れ、色も警告色になる。
+class _ClippingBracketPainter extends CustomPainter {
+  const _ClippingBracketPainter({
+    required this.color,
+    required this.isBase,
+    required this.hasBase,
+    required this.isGroupTop,
+  });
+
+  final Color color;
+  final bool isBase;
+  final bool hasBase;
+  final bool isGroupTop;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 2.5
+      ..strokeCap = StrokeCap.round;
+    const x = 2.0;
+    final midY = size.height / 2;
+    final top = isBase ? 0.0 : (isGroupTop ? 8.0 : 0.0);
+    final bottom = isBase ? midY : (hasBase ? size.height : size.height - 8);
+    canvas.drawLine(Offset(x, top), Offset(x, bottom), paint);
+    // 行の中央からプレビューへ向かう横線。
+    canvas.drawLine(Offset(x, midY), Offset(size.width - 1, midY), paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _ClippingBracketPainter old) =>
+      old.color != color ||
+      old.isBase != isBase ||
+      old.hasBase != hasBase ||
+      old.isGroupTop != isGroupTop;
+}
+
 /// レイヤー一覧の各行に表示するサムネイル。
 ///
 /// `TileManager.compositeLayerToImage()`は合成結果を内部キャッシュして
@@ -4822,6 +4891,8 @@ class _LayerThumbnail extends StatefulWidget {
   final String layerId;
   final int backgroundColor;
   final int layerOpacity;
+  final double width;
+  final double height;
 
   const _LayerThumbnail({
     super.key,
@@ -4831,6 +4902,8 @@ class _LayerThumbnail extends StatefulWidget {
     required this.layerId,
     required this.backgroundColor,
     required this.layerOpacity,
+    this.width = 24,
+    this.height = 24,
   });
 
   @override
@@ -4913,8 +4986,8 @@ class _LayerThumbnailState extends State<_LayerThumbnail> {
   Widget build(BuildContext context) {
     final image = _image;
     return Container(
-      width: 24,
-      height: 24,
+      width: widget.width,
+      height: widget.height,
       color: Color(widget.backgroundColor),
       child: image == null ? null : RawImage(image: image, fit: BoxFit.contain),
     );

@@ -16,7 +16,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// （所有者の依頼、2026-12-18）。窓名の下の2段のボタンは1行にまとめ、
 /// 検索欄は虫眼鏡を押したときにその1つ下へ出る。表示・ロック・
 /// 不透明度ロック・クリッピングは各レイヤーの行のアイコンで入切し、
-/// 上部には不透明度スライダーと合成モードだけ残る。オニオンスキンの
+/// 上部には不透明度スライダーと合成モードだけ残り、レイヤー名の行は無い。
+/// 各行は名前1行＋アイコン群2行目で、プレビューは2行分の高さ。
+/// クリッピングのまとまりは左の括弧線と字下げで示す。オニオンスキンの
 /// 行は無い（ヘッダーで設定する）。
 void main() {
   useTemporaryProjectStorage();
@@ -119,6 +121,7 @@ void main() {
       const ValueKey('layerPanelSelectionLayer'),
     );
     // 上部は名前・不透明度・合成モードだけ。旧トグルとオニオン行は無い。
+    expect(find.byKey(const ValueKey('pcInspectorLayerName')), findsNothing);
     expect(find.byKey(const ValueKey('pcInspectorLayerOpacity')), findsOneWidget);
     expect(find.byKey(const ValueKey('pcInspectorBlendMode')), findsOneWidget);
     for (final key in [
@@ -151,6 +154,18 @@ void main() {
         reason: prefix,
       );
     }
+    // 名前は1行目、アイコン群は2行目。プレビューは2行分の高さで、
+    // 目のすぐ右にある。
+    final nameTop = tester.getTopLeft(find.text(other.name)).dy;
+    final lockTop =
+        tester.getTopLeft(find.byKey(ValueKey('layerRowLock_${other.id}'))).dy;
+    expect(lockTop, greaterThan(nameTop + 10));
+    final preview = find.byKey(ValueKey('layer-preview-tap-${other.id}'));
+    expect(tester.getSize(preview).height, 44);
+    expect(tester.getSize(preview).width, 40);
+    final eyeRight =
+        tester.getTopRight(find.byKey(ValueKey('layerRowVisible_${other.id}'))).dx;
+    expect(tester.getTopLeft(preview).dx - eyeRight, lessThan(20));
     await tester.tap(find.byKey(ValueKey('layerRowLock_${other.id}')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(ValueKey('layerRowOpacityLock_${other.id}')));
@@ -167,6 +182,17 @@ void main() {
     expect(
       find.byKey(ValueKey('layerRowClippingBar_${other.id}')),
       findsOneWidget,
+    );
+    // クリッピング行は字下げされ、元の行には括弧線の終わりが出る。
+    final otherIndex = layers.indexWhere((l) => l.id == other.id);
+    final base = layers[otherIndex + 1];
+    expect(
+      find.byKey(ValueKey('layerRowClippingBase_${base.id}')),
+      findsOneWidget,
+    );
+    expect(
+      tester.getTopLeft(find.text(other.name)).dx,
+      greaterThan(tester.getTopLeft(find.text(base.name)).dx),
     );
     // 現在のレイヤーは変わっていない。
     final current = service
