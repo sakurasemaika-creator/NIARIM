@@ -308,13 +308,7 @@ class _BrushPanelState extends State<BrushPanel> {
                             shown.size.round(),
                             shown.opacity,
                           ),
-                          trailing: Wrap(
-                            spacing: docked ? 2 : 4,
-                            runSpacing: docked ? 2 : 4,
-                            // 狭い幅で操作が名前の下へ回ったときも、操作が
-                            // 行の幅に収まるよう折り返す（Row だと右へ
-                            // はみ出す。ドック幅 120 で 26px）。
-                            children: [
+                          favoriteAction:
                               // 星の見た目は 14px のまま、当たり判定は
                               // IconButton の既定 48×48 にする。
                               IconButton(
@@ -350,115 +344,114 @@ class _BrushPanelState extends State<BrushPanel> {
                                         ).colorScheme.onSurfaceVariant,
                                 ),
                               ),
-                              // ごみ箱は1行目に独立して置く（削除は3点
-                              // メニューにも残す）。組み込み素材は削除
-                              // できないので、無効表示で並びをそろえる。
-                              IconButton(
-                                iconSize: 14,
-                                constraints: actionConstraints,
-                                padding: docked
-                                    ? EdgeInsets.zero
-                                    : const EdgeInsets.all(8),
-                                style: docked
-                                    ? IconButton.styleFrom(
-                                        tapTargetSize:
-                                            MaterialTapTargetSize.shrinkWrap,
-                                      )
-                                    : null,
-                                tooltip: l10n.commonDelete,
-                                onPressed: builtIn
-                                    ? null
-                                    : () => _deleteBrush(
-                                        context,
-                                        brushService,
-                                        brush,
-                                      ),
-                                icon: const Icon(Icons.delete_outline),
-                                color: selectedRowInk(
-                                  context,
-                                  selected: isSelected,
-                                  usual: Theme.of(
+                          // ごみ箱は独立して置く（削除は3点
+                          // メニューにも残す）。組み込み素材は削除
+                          // できないので、無効表示で並びをそろえる。
+                          deleteAction: IconButton(
+                            iconSize: 14,
+                            constraints: actionConstraints,
+                            padding: docked
+                                ? EdgeInsets.zero
+                                : const EdgeInsets.all(8),
+                            style: docked
+                                ? IconButton.styleFrom(
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                  )
+                                : null,
+                            tooltip: l10n.commonDelete,
+                            onPressed: builtIn
+                                ? null
+                                : () => _deleteBrush(
                                     context,
-                                  ).colorScheme.onSurfaceVariant,
+                                    brushService,
+                                    brush,
+                                  ),
+                            icon: const Icon(Icons.delete_outline),
+                            color: selectedRowInk(
+                              context,
+                              selected: isSelected,
+                              usual: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          // PopupMenuButton の constraints はボタンの
+                          // 大きさではなく開くメニューの幅の制約なので、
+                          // ボタン用の actionConstraints を渡さない
+                          // （渡すとメニューが 36/48px 幅に潰れ、項目名が
+                          // はみ出して押せなくなる）。
+                          menuAction: PopupMenuButton<String>(
+                            icon: const Icon(Icons.more_vert, size: 14),
+                            padding: EdgeInsets.zero,
+                            // 行の面の文字色（スマホはパネルの面、ドックは
+                            // 用紙。テーマのボタンの色はメニューの文字色）。
+                            iconColor: selectedRowInk(
+                              context,
+                              selected: isSelected,
+                              usual: Theme.of(context).colorScheme.onSurface,
+                            ),
+                            onSelected: (action) =>
+                                _handleBrushAction(context, action, brush),
+                            itemBuilder: (_) => [
+                              if (!builtIn)
+                                PopupMenuItem(
+                                  value: 'edit',
+                                  child: Text(l10n.creativePanelEditAction),
+                                ),
+                              PopupMenuItem(
+                                value: 'duplicate',
+                                child: Text(l10n.themeDuplicateAction),
+                              ),
+                              PopupMenuItem(
+                                value: 'move',
+                                child: Text(l10n.folderMoveToTitle),
+                              ),
+                              // タグはお気に入りと同じく
+                              // 「利用者の分類」なので、
+                              // 組み込み素材にも付けられる。
+                              PopupMenuItem(
+                                value: 'tags',
+                                child: Text(l10n.creativePanelTagsLabel),
+                              ),
+                              PopupMenuItem(
+                                value: 'assetCard',
+                                // 書き出しと共有が終わるまで、同じ
+                                // ブラシをもう一度は書き出さない。
+                                enabled: !ExportShareService.isRunning(
+                                  _exportKey(brush),
+                                ),
+                                child: Text(
+                                  SharedAssetCardService.exportMenuLabel(
+                                    context,
+                                  ),
                                 ),
                               ),
-                              // PopupMenuButton の constraints はボタンの
-                              // 大きさではなく開くメニューの幅の制約なので、
-                              // ボタン用の actionConstraints を渡さない
-                              // （渡すとメニューが 36/48px 幅に潰れ、項目名が
-                              // はみ出して押せなくなる）。
-                              PopupMenuButton<String>(
-                                icon: const Icon(Icons.more_vert, size: 14),
-                                padding: EdgeInsets.zero,
-                                // 行の面の文字色（スマホはパネルの面、ドックは
-                                // 用紙。テーマのボタンの色はメニューの文字色）。
-                                iconColor: selectedRowInk(
-                                  context,
-                                  selected: isSelected,
-                                  usual: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurface,
+                              // 組み込みブラシは、キャンバスで変えて
+                              // 覚えた太さ・不透明度を既定へ戻せる。
+                              if (brushService.hasRememberedBuiltInValues(
+                                brush.id,
+                              ))
+                                PopupMenuItem(
+                                  value: 'resetValues',
+                                  child: Text(
+                                    l10n.brushPanelResetRememberedValues,
+                                  ),
                                 ),
-                                onSelected: (action) =>
-                                    _handleBrushAction(context, action, brush),
-                                itemBuilder: (_) => [
-                                  if (!builtIn)
-                                    PopupMenuItem(
-                                      value: 'edit',
-                                      child: Text(l10n.creativePanelEditAction),
-                                    ),
-                                  PopupMenuItem(
-                                    value: 'duplicate',
-                                    child: Text(l10n.themeDuplicateAction),
+                              if (!builtIn)
+                                PopupMenuItem(
+                                  value: 'delete',
+                                  child: MenuActionLabel(
+                                    icon: Icons.delete_outline,
+                                    label: l10n.commonDelete,
+                                    destructive: true,
                                   ),
-                                  PopupMenuItem(
-                                    value: 'move',
-                                    child: Text(l10n.folderMoveToTitle),
-                                  ),
-                                  // タグはお気に入りと同じく
-                                  // 「利用者の分類」なので、
-                                  // 組み込み素材にも付けられる。
-                                  PopupMenuItem(
-                                    value: 'tags',
-                                    child: Text(l10n.creativePanelTagsLabel),
-                                  ),
-                                  PopupMenuItem(
-                                    value: 'assetCard',
-                                    // 書き出しと共有が終わるまで、同じ
-                                    // ブラシをもう一度は書き出さない。
-                                    enabled: !ExportShareService.isRunning(
-                                      _exportKey(brush),
-                                    ),
-                                    child: Text(
-                                      SharedAssetCardService.exportMenuLabel(
-                                        context,
-                                      ),
-                                    ),
-                                  ),
-                                  // 組み込みブラシは、キャンバスで変えて
-                                  // 覚えた太さ・不透明度を既定へ戻せる。
-                                  if (brushService.hasRememberedBuiltInValues(
-                                    brush.id,
-                                  ))
-                                    PopupMenuItem(
-                                      value: 'resetValues',
-                                      child: Text(
-                                        l10n.brushPanelResetRememberedValues,
-                                      ),
-                                    ),
-                                  if (!builtIn)
-                                    PopupMenuItem(
-                                      value: 'delete',
-                                      child: MenuActionLabel(
-                                        icon: Icons.delete_outline,
-                                        label: l10n.commonDelete,
-                                        destructive: true,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                              if (!isFiltering)
-                                ReorderableDragStartListener(
+                                ),
+                            ],
+                          ),
+                          dragAction: isFiltering
+                              ? null
+                              : ReorderableDragStartListener(
                                   index: index,
                                   // PCドックでは36px、スマホでは48pxの並べ替え操作領域。
                                   child: SizedBox(
@@ -479,8 +472,6 @@ class _BrushPanelState extends State<BrushPanel> {
                                     ),
                                   ),
                                 ),
-                            ],
-                          ),
                           onTap: () {
                             brushService.selectBrush(brush.id);
                             widget.onPresetSelected?.call();

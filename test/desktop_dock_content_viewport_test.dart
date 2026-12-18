@@ -56,7 +56,10 @@ void main() {
                     selected: false,
                     onTap: () {},
                     stamp: Stamp(id: 'desktop-preset', name: 'Brush'),
-                    trailing: const SizedBox(width: 100, height: 36),
+                    favoriteAction: const SizedBox(width: 25, height: 36),
+                    deleteAction: const SizedBox(width: 25, height: 36),
+                    menuAction: const SizedBox(width: 25, height: 36),
+                    dragAction: const SizedBox(width: 25, height: 36),
                   );
                 },
               ),

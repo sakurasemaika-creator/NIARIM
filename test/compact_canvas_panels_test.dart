@@ -116,7 +116,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('ブラシ一覧の1行はスマホ3行構成で 116px 以下', (tester) async {
+  testWidgets('ブラシ一覧の1行はスマホ2行構成で 116px 以下', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('ja'),
@@ -134,7 +134,10 @@ void main() {
                 selected: false,
                 onTap: () {},
                 stamp: const Stamp(id: 's', name: 'ペン'),
-                trailing: const SizedBox(width: 104, height: 24),
+                favoriteAction: const SizedBox(width: 48, height: 48),
+                deleteAction: const SizedBox(width: 48, height: 48),
+                menuAction: const SizedBox(width: 48, height: 48),
+                dragAction: const SizedBox(width: 48, height: 48),
               ),
             ),
           ),
@@ -143,7 +146,7 @@ void main() {
     );
     await tester.pump();
     final row = tester.getRect(find.byType(PresetStrokeRow));
-    // スマホは3行：名前1行＋見本30px＋操作24px＋行間の余白。
+    // スマホは2行：名前＋操作48px／見本＋操作48px＋行間の余白。
     expect(row.height, lessThanOrEqualTo(116));
     expect(tester.takeException(), isNull);
   });

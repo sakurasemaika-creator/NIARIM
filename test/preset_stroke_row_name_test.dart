@@ -54,7 +54,10 @@ Future<RenderParagraph> _name(
               onTap: () {},
               stamp: Stamp(id: 's', name: name),
               // 一覧の行と同じ、お気に入り・メニュー・並べ替えのつまみの幅。
-              trailing: const SizedBox(width: 104, height: 24),
+              favoriteAction: const SizedBox(width: 48, height: 48),
+              deleteAction: const SizedBox(width: 48, height: 48),
+              menuAction: const SizedBox(width: 48, height: 48),
+              dragAction: const SizedBox(width: 48, height: 48),
             ),
           ),
         ),
@@ -103,9 +106,24 @@ void main() {
             selected: false,
             onTap: () {},
             stamp: Stamp(id: 'preview-size-test', name: 'Test brush'),
-            trailing: const SizedBox(
-              key: ValueKey('row-actions'),
-              width: 80,
+            favoriteAction: const SizedBox(
+              key: ValueKey('row-favorite'),
+              width: 20,
+              height: 24,
+            ),
+            deleteAction: const SizedBox(
+              key: ValueKey('row-delete'),
+              width: 20,
+              height: 24,
+            ),
+            menuAction: const SizedBox(
+              key: ValueKey('row-menu'),
+              width: 20,
+              height: 24,
+            ),
+            dragAction: const SizedBox(
+              key: ValueKey('row-drag'),
+              width: 20,
               height: 24,
             ),
           ),
@@ -135,20 +153,29 @@ void main() {
         tester.getTopLeft(icon).dx,
         lessThan(tester.getTopLeft(find.text('Test brush')).dx),
       );
-      // 見本は名前の行の下にあり、半分幅より広く操作の手前まで伸びる。
-      // 操作は見本の右側で同じ2行目に並ぶ。
+      // 見本は名前の行の下にあり、半分幅。操作4つは見本の右側で
+      // 同じ2行目に並ぶ（PCは変えない）。
       expect(
         previewRect.top,
         greaterThanOrEqualTo(tester.getRect(find.text('Test brush')).bottom),
       );
       final rowRect = tester.getRect(find.byType(PresetStrokeRow));
-      expect(previewRect.width, greaterThan(rowRect.width / 2));
-      final actionsRect = tester.getRect(
-        find.byKey(const ValueKey('row-actions')),
-      );
-      expect(actionsRect.left, greaterThan(previewRect.right));
-      expect(actionsRect.top, greaterThanOrEqualTo(previewRect.top - 12));
-      expect(actionsRect.bottom, lessThanOrEqualTo(rowRect.bottom));
+      expect(previewRect.width, closeTo((rowRect.width - 6 - 8) / 2, 1));
+      for (final key in [
+        'row-favorite',
+        'row-delete',
+        'row-menu',
+        'row-drag',
+      ]) {
+        final rect = tester.getRect(find.byKey(ValueKey(key)));
+        expect(rect.left, greaterThan(previewRect.right), reason: key);
+        expect(
+          rect.top,
+          greaterThanOrEqualTo(previewRect.top - 12),
+          reason: key,
+        );
+        expect(rect.bottom, lessThanOrEqualTo(rowRect.bottom), reason: key);
+      }
       expect(
         tester.getRect(find.byType(PresetStrokeRow)).height,
         greaterThan(28),
@@ -160,28 +187,44 @@ void main() {
             .height,
         30,
       );
-      // スマホは3行：名前／見本（幅いっぱい）／操作（見本の下）。
+      // スマホは2行：名前の行の右にお気に入り・3点メニュー、見本の
+      // 行の右にごみ箱・並べ替え。
       final phonePreview = tester.getRect(find.byType(StrokeSamplePreview));
-      final phoneActions = tester.getRect(
-        find.byKey(const ValueKey('row-actions')),
-      );
       final phoneRow = tester.getRect(find.byType(PresetStrokeRow));
+      final nameRect = tester.getRect(find.text('Test brush'));
+      expect(phonePreview.top, greaterThanOrEqualTo(nameRect.bottom));
+      for (final key in ['row-favorite', 'row-menu']) {
+        final rect = tester.getRect(find.byKey(ValueKey(key)));
+        expect(rect.left, greaterThan(nameRect.right), reason: key);
+        expect(rect.bottom, lessThanOrEqualTo(phonePreview.top), reason: key);
+      }
       expect(
-        phonePreview.top,
-        greaterThanOrEqualTo(tester.getRect(find.text('Test brush')).bottom),
+        tester.getRect(find.byKey(const ValueKey('row-favorite'))).left,
+        lessThan(tester.getRect(find.byKey(const ValueKey('row-menu'))).left),
       );
-      expect(phonePreview.width, greaterThan(phoneRow.width * 0.9));
-      expect(phoneActions.top, greaterThanOrEqualTo(phonePreview.bottom));
-      expect(phoneActions.bottom, lessThanOrEqualTo(phoneRow.bottom));
+      for (final key in ['row-delete', 'row-drag']) {
+        final rect = tester.getRect(find.byKey(ValueKey(key)));
+        expect(rect.left, greaterThan(phonePreview.right), reason: key);
+        expect(
+          rect.top,
+          greaterThanOrEqualTo(phonePreview.top - 12),
+          reason: key,
+        );
+        expect(rect.bottom, lessThanOrEqualTo(phoneRow.bottom), reason: key);
+      }
+      expect(
+        tester.getRect(find.byKey(const ValueKey('row-delete'))).left,
+        lessThan(tester.getRect(find.byKey(const ValueKey('row-drag'))).left),
+      );
       expect(tester.takeException(), isNull);
     },
   );
 
-  testWidgets('中国語の「三角形」はドック200px×文字2倍で切れず2行に折り返す', (tester) async {
+  testWidgets('中国語の「三角形」は行304px（名前欄166px）×文字2倍で切れず2行に折り返す', (tester) async {
     await loadAppFonts(tester);
-    final p = await _name(tester, const Locale('zh'), '三角形', 200, 2.0);
+    final p = await _name(tester, const Locale('zh'), '三角形', 304, 2.0);
     expect(p.didExceedMaxLines, isFalse, reason: '「…」で切れた');
-    // 名前は1行目で幅いっぱい使える（操作は2行目の見本の右）。
+    // 名前欄は1行目の操作2つを除いた分。
     expect(_lines(p), lessThanOrEqualTo(2));
   });
 
@@ -192,7 +235,7 @@ void main() {
       const Locale('fr'),
       'Aquarelle humide',
       // 名前が幅いっぱいでも「Aquarelle」が1行に入らない幅。
-      120,
+      224,
       2.0,
     );
     expect(
@@ -205,7 +248,7 @@ void main() {
 
   testWidgets('語がどれも入る名前は2行まで折り返す', (tester) async {
     await loadAppFonts(tester);
-    final p = await _name(tester, const Locale('fr'), 'Trait fin', 200, 2.0);
+    final p = await _name(tester, const Locale('fr'), 'Trait fin', 304, 2.0);
     expect(p.didExceedMaxLines, isFalse);
     expect(textFitProblems(p, data: true), isEmpty);
   });
@@ -213,11 +256,11 @@ void main() {
   testWidgets('1行に2字も入らない狭い行は、折り返して1字ずつ縦に並べず1行で「…」', (tester) async {
     await loadAppFonts(tester);
     // 名前の欄が12pxの字2つ分（24px）より狭い行。
-    final p = await _name(tester, const Locale('ja'), 'ペン', 150, 1.0);
+    final p = await _name(tester, const Locale('ja'), 'ペン', 254, 1.0);
     expect(_lines(p), 1);
   });
 
-  testWidgets('日本語・中国語の長い名前も、ドック200px×文字2倍で1行で切らず'
+  testWidgets('日本語・中国語の長い名前も、行304px（名前欄166px）×文字2倍で1行で切らず'
       '2行まで折り返す', (tester) async {
     await loadAppFonts(tester);
     final problems = <String>[];
@@ -227,7 +270,7 @@ void main() {
       (Locale('zh'), '柔和喷枪笔刷大'),
       (Locale('zh', 'Hant'), '柔和噴槍筆刷大'),
     ]) {
-      final p = await _name(tester, locale, name, 200, 2.0);
+      final p = await _name(tester, locale, name, 304, 2.0);
       if (p.didExceedMaxLines || _lines(p) > 2) {
         problems.add('${locale.toLanguageTag()} «$name»: ${_lines(p)}行');
       }
@@ -236,7 +279,7 @@ void main() {
   });
 
   testWidgets('2行に折り返す名前は、長音符「ー」・小さいかな・閉じ括弧で行を始めない'
-      '（日本語の行頭禁則。幅150〜360px×文字1.0/1.3/2.0）', (tester) async {
+      '（日本語の行頭禁則。幅254〜464px×文字1.0/1.3/2.0）', (tester) async {
     await loadAppFonts(tester);
     // 行の始めに来てはいけない字。
     const noLineStart =
@@ -261,7 +304,7 @@ void main() {
     final problems = <String>[];
     var wrapped = 0;
     for (final scale in const [1.0, 1.3, 2.0]) {
-      for (var width = 150.0; width <= 360; width += 3) {
+      for (var width = 254.0; width <= 464; width += 3) {
         for (final name in names) {
           final p = await _name(tester, const Locale('ja'), name, width, scale);
           final painter = TextPainter(

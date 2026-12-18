@@ -273,13 +273,7 @@ class _TonePanelState extends State<TonePanel> {
                           color: context.watch<BrushService>().currentColor,
                           tone: tone,
                           selected: isSelected,
-                          trailing: Wrap(
-                            spacing: docked ? 2 : 4,
-                            runSpacing: docked ? 2 : 4,
-                            // 狭い幅で操作が名前の下へ回ったときも、操作が
-                            // 行の幅に収まるよう折り返す（Row だと右へ
-                            // はみ出す。ドック幅 120 で 26px）。
-                            children: [
+                          favoriteAction:
                               // 星の見た目は 14px のまま、当たり判定は
                               // IconButton の既定 48×48 にする。
                               IconButton(
@@ -315,104 +309,99 @@ class _TonePanelState extends State<TonePanel> {
                                         ).colorScheme.onSurfaceVariant,
                                 ),
                               ),
-                              // ごみ箱は1行目に独立して置く（削除は3点
-                              // メニューにも残す）。組み込み素材は削除
-                              // できないので、無効表示で並びをそろえる。
-                              IconButton(
-                                iconSize: 14,
-                                constraints: actionConstraints,
-                                padding: docked
-                                    ? EdgeInsets.zero
-                                    : const EdgeInsets.all(8),
-                                style: docked
-                                    ? IconButton.styleFrom(
-                                        tapTargetSize:
-                                            MaterialTapTargetSize.shrinkWrap,
-                                      )
-                                    : null,
-                                tooltip: l10n.commonDelete,
-                                onPressed: builtIn
-                                    ? null
-                                    : () => _deleteTone(
-                                        context,
-                                        toneService,
-                                        tone,
-                                      ),
-                                icon: const Icon(Icons.delete_outline),
-                                color: selectedRowInk(
-                                  context,
-                                  selected: isSelected,
-                                  usual: Theme.of(
+                          // ごみ箱は独立して置く（削除は3点
+                          // メニューにも残す）。組み込み素材は削除
+                          // できないので、無効表示で並びをそろえる。
+                          deleteAction: IconButton(
+                            iconSize: 14,
+                            constraints: actionConstraints,
+                            padding: docked
+                                ? EdgeInsets.zero
+                                : const EdgeInsets.all(8),
+                            style: docked
+                                ? IconButton.styleFrom(
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                  )
+                                : null,
+                            tooltip: l10n.commonDelete,
+                            onPressed: builtIn
+                                ? null
+                                : () => _deleteTone(context, toneService, tone),
+                            icon: const Icon(Icons.delete_outline),
+                            color: selectedRowInk(
+                              context,
+                              selected: isSelected,
+                              usual: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          // PopupMenuButton の constraints はボタンの
+                          // 大きさではなく開くメニューの幅の制約なので、
+                          // ボタン用の actionConstraints を渡さない
+                          // （渡すとメニューが 36/48px 幅に潰れ、項目名が
+                          // はみ出して押せなくなる）。
+                          menuAction: PopupMenuButton<String>(
+                            icon: const Icon(Icons.more_vert, size: 14),
+                            padding: EdgeInsets.zero,
+                            // 行の面の文字色（スマホはパネルの面、ドックは
+                            // 用紙。テーマのボタンの色はメニューの文字色）。
+                            iconColor: selectedRowInk(
+                              context,
+                              selected: isSelected,
+                              usual: Theme.of(context).colorScheme.onSurface,
+                            ),
+                            onSelected: (action) =>
+                                _handleAction(context, action, tone),
+                            itemBuilder: (_) => [
+                              if (!builtIn)
+                                PopupMenuItem(
+                                  value: 'edit',
+                                  child: Text(l10n.creativePanelEditAction),
+                                ),
+                              PopupMenuItem(
+                                value: 'duplicate',
+                                child: Text(l10n.themeDuplicateAction),
+                              ),
+                              PopupMenuItem(
+                                value: 'move',
+                                child: Text(l10n.folderMoveToTitle),
+                              ),
+                              // タグはお気に入りと同じく
+                              // 「利用者の分類」なので、
+                              // 組み込み素材にも付けられる。
+                              PopupMenuItem(
+                                value: 'tags',
+                                child: Text(l10n.creativePanelTagsLabel),
+                              ),
+                              PopupMenuItem(
+                                value: 'assetCard',
+                                // 書き出しと共有が終わるまで、同じ
+                                // トーンをもう一度は書き出さない。
+                                enabled: !ExportShareService.isRunning(
+                                  _exportKey(tone),
+                                ),
+                                child: Text(
+                                  SharedAssetCardService.exportMenuLabel(
                                     context,
-                                  ).colorScheme.onSurfaceVariant,
+                                  ),
                                 ),
                               ),
-                              // PopupMenuButton の constraints はボタンの
-                              // 大きさではなく開くメニューの幅の制約なので、
-                              // ボタン用の actionConstraints を渡さない
-                              // （渡すとメニューが 36/48px 幅に潰れ、項目名が
-                              // はみ出して押せなくなる）。
-                              PopupMenuButton<String>(
-                                icon: const Icon(Icons.more_vert, size: 14),
-                                padding: EdgeInsets.zero,
-                                // 行の面の文字色（スマホはパネルの面、ドックは
-                                // 用紙。テーマのボタンの色はメニューの文字色）。
-                                iconColor: selectedRowInk(
-                                  context,
-                                  selected: isSelected,
-                                  usual: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurface,
+                              if (!builtIn)
+                                PopupMenuItem(
+                                  value: 'delete',
+                                  child: MenuActionLabel(
+                                    icon: Icons.delete_outline,
+                                    label: l10n.commonDelete,
+                                    destructive: true,
+                                  ),
                                 ),
-                                onSelected: (action) =>
-                                    _handleAction(context, action, tone),
-                                itemBuilder: (_) => [
-                                  if (!builtIn)
-                                    PopupMenuItem(
-                                      value: 'edit',
-                                      child: Text(l10n.creativePanelEditAction),
-                                    ),
-                                  PopupMenuItem(
-                                    value: 'duplicate',
-                                    child: Text(l10n.themeDuplicateAction),
-                                  ),
-                                  PopupMenuItem(
-                                    value: 'move',
-                                    child: Text(l10n.folderMoveToTitle),
-                                  ),
-                                  // タグはお気に入りと同じく
-                                  // 「利用者の分類」なので、
-                                  // 組み込み素材にも付けられる。
-                                  PopupMenuItem(
-                                    value: 'tags',
-                                    child: Text(l10n.creativePanelTagsLabel),
-                                  ),
-                                  PopupMenuItem(
-                                    value: 'assetCard',
-                                    // 書き出しと共有が終わるまで、同じ
-                                    // トーンをもう一度は書き出さない。
-                                    enabled: !ExportShareService.isRunning(
-                                      _exportKey(tone),
-                                    ),
-                                    child: Text(
-                                      SharedAssetCardService.exportMenuLabel(
-                                        context,
-                                      ),
-                                    ),
-                                  ),
-                                  if (!builtIn)
-                                    PopupMenuItem(
-                                      value: 'delete',
-                                      child: MenuActionLabel(
-                                        icon: Icons.delete_outline,
-                                        label: l10n.commonDelete,
-                                        destructive: true,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                              if (!isFiltering)
-                                ReorderableDragStartListener(
+                            ],
+                          ),
+                          dragAction: isFiltering
+                              ? null
+                              : ReorderableDragStartListener(
                                   index: index,
                                   // PCドックでは36px、スマホでは48pxの並べ替え操作領域。
                                   child: SizedBox(
@@ -433,8 +422,6 @@ class _TonePanelState extends State<TonePanel> {
                                     ),
                                   ),
                                 ),
-                            ],
-                          ),
                           onTap: () {
                             toneService.selectTone(tone.id);
                             widget.onPresetSelected?.call();
