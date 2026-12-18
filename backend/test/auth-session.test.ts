@@ -111,6 +111,35 @@ describe("login sessions", () => {
     expect(JSON.stringify(put!.input.Item)).not.toContain(secret);
   });
 
+  it("records the app family from the token audience on the session", async () => {
+    process.env.GOOGLE_DESKTOP_CLIENT_ID = "test-desktop-client";
+    tokenPayload.aud = "test-desktop-client";
+    try {
+      serveItems({
+        "GOOGLESUB#google-sub|META": { niarimUserId: NIARIM_USER_ID },
+        [`USER#${NIARIM_USER_ID}|META`]: userItem,
+      });
+      await createAuthSession("Bearer google-id-token");
+      const put = send.mock.calls
+        .map(([c]) => c)
+        .find((c) => c instanceof PutCommand);
+      // Desktop OAuth audience = Windows版; anything else is スマホ版.
+      expect(put!.input.Item!.platform).toBe("windows");
+      serveItems({
+        [`USER#${NIARIM_USER_ID}|AUTH_SESSION#${SECRET_HASH}`]: {
+          ...sessionItem(Date.now() + 300 * DAY_MS),
+          platform: "windows",
+        },
+        [`USER#${NIARIM_USER_ID}|META`]: userItem,
+      });
+      const user = await authenticate(`Bearer ${SESSION_TOKEN}`);
+      expect(user.platform).toBe("windows");
+    } finally {
+      delete tokenPayload.aud;
+      delete process.env.GOOGLE_DESKTOP_CLIENT_ID;
+    }
+  });
+
   it("authenticates with a session token without Google", async () => {
     serveItems({
       [`USER#${NIARIM_USER_ID}|AUTH_SESSION#${SECRET_HASH}`]:

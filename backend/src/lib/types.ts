@@ -303,6 +303,8 @@ export interface AuthSessionItem {
   sk: string;
   niarimUserId: string;
   googleSub: string;
+  /** App family the session was issued to (auth.ts platformOfAudience). */
+  platform?: "windows" | "mobile";
   createdAt: string; // ISO8601
   lastUsedAt: string; // ISO8601
   expiresAtEpochMs: number;

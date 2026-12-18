@@ -57,6 +57,10 @@ export const Keys = {
   plazaMissionState: (userId: string) => ({
     pk: "USER#" + userId, sk: "PLAZA_MISSIONS_STATE_V1",
   }),
+  /** One-time スマホ版×Windows版 linkage mission state per account. */
+  crossPlatformMissionState: (userId: string) => ({
+    pk: `USER#${userId}`, sk: "CROSS_PLATFORM_MISSION_STATE_V1",
+  }),
   loginBonusState: (userId: string) => ({
     pk: `USER#${userId}`, sk: "LOGIN_BONUS_STATE",
   }),

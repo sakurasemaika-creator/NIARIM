@@ -9,6 +9,7 @@ import { ddb, Keys, tableName } from "../../lib/dynamo";
 import { parseJsonObject } from "../../lib/request";
 import { recordMissionAchievement } from "../../lib/missionNotifications";
 import { recordRecurringLoginVisit } from "./recurringMissions";
+import { recordCrossPlatformVisit } from "./crossPlatformMission";
 import { badRequest, conflict, forbidden, ok } from "../../lib/response";
 import {
   DAILY_LOGIN_COINS, LOGIN_BONUS_CATALOG_VERSION, LOGIN_BONUS_MILESTONES,
@@ -25,6 +26,11 @@ async function owner(event: APIGatewayProxyEventV2): Promise<string> {
     event.headers["authorization"] ?? event.headers["Authorization"],
   );
   return auth.niarimUserId;
+}
+async function ownerAuth(event: APIGatewayProxyEventV2) {
+  return authenticate(
+    event.headers["authorization"] ?? event.headers["Authorization"],
+  );
 }
 function validDays(value: unknown): number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0
@@ -55,7 +61,16 @@ async function getState(userId: string) {
  * No streaks, no coin writes, no client-supplied clock.
  */
 export async function visitMyLoginBonus(event: APIGatewayProxyEventV2) {
-  const userId = await owner(event);
+  const auth = await ownerAuth(event);
+  const userId = auth.niarimUserId;
+  // スマホ版×Windows版連携ミッション: record which app family this
+  // visit came from (server-derived from the credential, never the
+  // client). Best effort like the recurring visit below.
+  try {
+    await recordCrossPlatformVisit(userId, auth.platform);
+  } catch (error) {
+    console.warn("Cross-platform mission visit update failed", error);
+  }
   const day = jstLoginDay();
   try {
     const result = await ddb.send(new UpdateCommand({

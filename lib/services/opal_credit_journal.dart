@@ -12,6 +12,7 @@ abstract final class OpalCreditSource {
   static const loginBonus = 'login-bonus';
   static const recurringMission = 'recurring-mission';
   static const plazaMission = 'plaza-mission';
+  static const crossPlatformMission = 'cross-platform-mission';
   static const creatorMission = 'creator-mission';
   static const creatorGrid = 'creator-grid';
   static const rewardedAd = 'rewarded-ad';

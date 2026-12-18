@@ -25,6 +25,7 @@ import '../../services/google_auth_service.dart';
 import '../../services/premium_service.dart';
 import '../../services/reward_exchange_combination_store.dart';
 import '../../utils/app_error_reporter.dart';
+import '../../utils/runtime_platform.dart';
 import '../../utils/coin_duration_label.dart';
 import '../../widgets/menu_surface.dart';
 import '../../widgets/action_beside_or_below.dart';
@@ -2143,12 +2144,18 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
                           const SizedBox(height: 4),
                           ButtonRowOrStack(
                             children: [
-                              TextButton.icon(
-                                key: const Key('rewardOpalsShortEarn'),
-                                icon: const Icon(Icons.smart_display_outlined),
-                                onPressed: () => _showEarning(1, '/earn-coins'),
-                                label: messageText(nav['earnTab']),
-                              ),
+                              // Windows版 has no rewarded ads: only the
+                              // missions entry is offered there.
+                              if (!isWindowsDesktop)
+                                TextButton.icon(
+                                  key: const Key('rewardOpalsShortEarn'),
+                                  icon: const Icon(
+                                    Icons.smart_display_outlined,
+                                  ),
+                                  onPressed: () =>
+                                      _showEarning(1, '/earn-coins'),
+                                  label: messageText(nav['earnTab']),
+                                ),
                               TextButton.icon(
                                 key: const Key('rewardOpalsShortMissions'),
                                 icon: const Icon(Icons.flag_outlined),
@@ -2165,11 +2172,13 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
                 ],
               ),
               const SizedBox(height: 16),
-              messageText(
-                t['freeOnly'],
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
+              // 「広告を見るとオパールが貯まります」はWindows版では出さない。
+              if (!isWindowsDesktop)
+                messageText(
+                  t['freeOnly'],
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               messageText(
                 t['earning'],
                 textAlign: TextAlign.center,

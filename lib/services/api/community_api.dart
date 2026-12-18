@@ -626,6 +626,17 @@ class CommunityApi {
     body: {'missionId': missionId},
   );
 
+  /// One-time スマホ版×Windows版 linkage mission; the server derives
+  /// each visit's platform from the credential, never from the client.
+  Future<Map<String, dynamic>> myCrossPlatformMission() =>
+      _client.getJson('/me/missions/cross-platform', authenticated: true);
+
+  Future<Map<String, dynamic>> claimCrossPlatformMission() => _client.postJson(
+    '/me/missions/cross-platform/claim',
+    authenticated: true,
+    body: const {},
+  );
+
   Future<Map<String, dynamic>> myCreatorMissions({String? workId}) => _client
       .getJson('/me/missions', authenticated: true, query: {'workId': ?workId});
 

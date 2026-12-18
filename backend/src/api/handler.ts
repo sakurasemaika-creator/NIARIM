@@ -46,6 +46,7 @@ import { getMyMissionActivity } from "./routes/creatorMissionActivity";
 import { syncMyMissionActivity } from "./routes/creatorMissionActivitySync";
 import { visitMyLoginBonus, getMyLoginBonus, claimMyLoginBonus } from "./routes/loginBonus";
 import { getMyRecurringMissions, claimMyRecurringMission } from "./routes/recurringMissions";
+import { getMyCrossPlatformMission, claimMyCrossPlatformMission } from "./routes/crossPlatformMission";
 import { editSessionAction } from "./routes/creatorEditSession";
 import { getMyPlazaMissions, pulseMyPlazaMissions, claimMyPlazaMission }
   from "./routes/plazaMissions";
@@ -216,6 +217,8 @@ const routes: Route[] = [
   route("POST", "/me/missions/plaza/pulse", (e) => pulseMyPlazaMissions(e)),
   route("POST", "/me/missions/plaza/claim", (e) => claimMyPlazaMission(e)),
   route("POST", "/me/missions/recurring/claim", (e) => claimMyRecurringMission(e)),
+  route("GET", "/me/missions/cross-platform", (e) => getMyCrossPlatformMission(e)),
+  route("POST", "/me/missions/cross-platform/claim", (e) => claimMyCrossPlatformMission(e)),
   route("GET", "/me/missions", (e) => getMyCreatorMissions(e)),
   route("GET", "/me/missions/grid", (e) => getMyWorkCountMissionGrid(e)),
   route("GET", "/me/missions/attention", (e) => getMyCreatorMissionAttention(e)),

@@ -246,6 +246,8 @@ abstract final class OpalCreditReasons {
         return goal != null
             ? mission(l10n, goal)
             : l10n.rewardUnlockHistoryMission;
+      case OpalCreditSource.crossPlatformMission:
+        return l10n.crossPlatformMissionGoal;
       case OpalCreditSource.present:
         return l10n.rewardUnlockHistoryPresent;
       case OpalCreditSource.coupon:

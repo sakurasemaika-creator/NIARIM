@@ -22,6 +22,7 @@ import '../community/community_error_text.dart';
 import 'opal_earned_dialog.dart';
 import 'login_bonus_panel.dart';
 import 'recurring_missions_panel.dart';
+import 'cross_platform_mission_panel.dart';
 import 'plaza_missions_panel.dart';
 import 'rewards_sign_in_button.dart';
 import '../../widgets/fit_or_hide_title.dart';
@@ -218,11 +219,13 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
         api.myLoginBonus(),
         api.myRecurringMissions(),
         api.myPlazaMissions(),
+        api.myCrossPlatformMission(),
       ]);
       if (!sameOwner()) return;
       final login = statuses[0];
       final recurring = statuses[1];
       final plaza = statuses[2];
+      final crossPlatform = statuses[3];
 
       // The day's login bonus brings the double-reward ad offer shown under
       // the summary.
@@ -342,6 +345,14 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
             seconds: (row['requiredSeconds'] as num?)?.toInt() ?? 0,
           ),
           missionId: id,
+        );
+      }
+      if (crossPlatform['ready'] == true) {
+        await collect(
+          const {OpalCreditSource.crossPlatformMission},
+          () => api.claimCrossPlatformMission(),
+          l10n.crossPlatformMissionGoal,
+          missionId: crossPlatform['missionId'] as String?,
         );
       }
       final attempted = <(String, String?)>{};
@@ -980,6 +991,10 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
                   const SizedBox(height: 12),
                   PlazaMissionsPanel(
                     key: ValueKey('plaza-bulk-$_bulkPanelGeneration'),
+                  ),
+                  const SizedBox(height: 12),
+                  CrossPlatformMissionPanel(
+                    key: ValueKey('cross-platform-bulk-$_bulkPanelGeneration'),
                   ),
                   const SizedBox(height: 12),
                 ],

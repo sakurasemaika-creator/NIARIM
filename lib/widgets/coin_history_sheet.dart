@@ -161,6 +161,7 @@ class _CoinHistorySheetState extends State<CoinHistorySheet> {
       'rewarded-ad-double' => l10n.rewardUnlockHistoryAdDouble,
       'plaza-mission' => l10n.plazaMissionsTitle,
       'recurring-mission' => l10n.recurringMissionsTitle,
+      'cross-platform-mission' => l10n.crossPlatformMissionTitle,
       'creator-mission' || 'creator-grid' => t['historyMission'],
       'coin-redemption' => t['historyRedemption'],
       _ => t['historyOther'],

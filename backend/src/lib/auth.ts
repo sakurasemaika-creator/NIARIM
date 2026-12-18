@@ -59,9 +59,19 @@ const oauthClient = new OAuth2Client({
   transporterOptions: { timeout: 5_000 },
 });
 
+export type AuthPlatform = "windows" | "mobile";
+
 export interface AuthenticatedUser {
   niarimUserId: string;
   googleSub: string;
+  /**
+   * Which app family this credential was issued to, derived server-side
+   * from the verified Google ID token audience (desktop OAuth client =
+   * Windows版, the web/mobile client = スマホ版) and carried on the
+   * NIARIM session. Never client-reported. Undefined only for sessions
+   * issued before the platform was recorded.
+   */
+  platform?: AuthPlatform;
   membershipTier: MembershipTier;
   /** Server time the NIARIM account was created (first authenticated call). */
   accountCreatedAt?: string;
@@ -80,18 +90,26 @@ export async function authenticate(
 export async function authenticateWithGoogleIdToken(
   authorizationHeader: string | undefined,
 ): Promise<AuthenticatedUser> {
-  const { sub, iat, email, email_verified } = await verifyGoogleIdentity(authorizationHeader);
+  const { sub, iat, email, email_verified, aud } = await verifyGoogleIdentity(authorizationHeader);
   const contactEmail = email_verified === true && typeof email === "string" && email.includes("@")
     ? email.trim().toLowerCase()
     : undefined;
   const user = await findOrCreateUser(sub, iat, contactEmail);
-  return toAuthenticatedUser(user, sub);
+  return toAuthenticatedUser(user, sub, platformOfAudience(aud));
 }
 
-function toAuthenticatedUser(user: UserItem, googleSub: string): AuthenticatedUser {
+export function platformOfAudience(aud: unknown): AuthPlatform {
+  const desktopClientId = process.env.GOOGLE_DESKTOP_CLIENT_ID?.trim();
+  return desktopClientId && aud === desktopClientId ? "windows" : "mobile";
+}
+
+function toAuthenticatedUser(
+  user: UserItem, googleSub: string, platform?: AuthPlatform,
+): AuthenticatedUser {
   return {
     niarimUserId: user.niarimUserId,
     googleSub,
+    platform,
     accountCreatedAt: typeof user.createdAt === "string" ? user.createdAt : undefined,
     membershipTier: membershipTierOf(user),
   };
@@ -211,6 +229,7 @@ export async function createAuthSession(
       ...Keys.authSession(user.niarimUserId, hashSessionSecret(secret)),
       niarimUserId: user.niarimUserId,
       googleSub: user.googleSub,
+      platform: user.platform,
       createdAt: new Date(now).toISOString(),
       lastUsedAt: new Date(now).toISOString(),
       expiresAtEpochMs,
@@ -423,7 +442,11 @@ async function authenticateWithSessionToken(
       // will see that. This request was already authenticated.
     }
   }
-  return toAuthenticatedUser(user, session.googleSub);
+  return toAuthenticatedUser(
+    user, session.googleSub,
+    session.platform === "windows" || session.platform === "mobile"
+      ? session.platform : undefined,
+  );
 }
 
 export async function verifyGoogleIdentity(authorizationHeader: string | undefined) {
