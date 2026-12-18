@@ -71,8 +71,8 @@ void main() {
     expect(extent, PcDensity.controlExtent);
     expect(actionConstraints?.minWidth, PcDensity.controlExtent);
     expect(actionConstraints?.maxHeight, PcDensity.controlExtent);
-    // PCドックの2行表示に合わせ、見本は16px。
-    expect(tester.getSize(find.byType(StrokeSamplePreview)).height, 16);
+    // PCドックの2行表示に合わせ、見本は18px（2026-12-18密度詰め）。
+    expect(tester.getSize(find.byType(StrokeSamplePreview)).height, 18);
     expect(tester.takeException(), isNull);
   });
 

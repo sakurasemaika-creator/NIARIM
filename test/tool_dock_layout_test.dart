@@ -152,38 +152,35 @@ void main() {
     },
   );
 
-  test(
-    'layouts saved before the brush params window gain it visible, '
-    'but a saved hidden state is respected',
-    () async {
-      SharedPreferences.setMockInitialValues({
-        'tool_dock_layouts':
-            '{"pen":{"order":["colorPicker","penSubTool"],'
-            '"visible":["colorPicker","penSubTool"],"width":null}}',
-      });
-      final settings = await restart();
-      final pen = settings.leftDockLayoutForTool('pen');
-      expect(pen.order.take(3), [
-        CanvasDockPanel.colorPicker,
-        CanvasDockPanel.penSubTool,
-        CanvasDockPanel.brushParams,
-      ]);
-      expect(pen.visible, contains(CanvasDockPanel.brushParams));
+  test('layouts saved before the brush params window gain it visible, '
+      'but a saved hidden state is respected', () async {
+    SharedPreferences.setMockInitialValues({
+      'tool_dock_layouts':
+          '{"pen":{"order":["colorPicker","penSubTool"],'
+          '"visible":["colorPicker","penSubTool"],"width":null}}',
+    });
+    final settings = await restart();
+    final pen = settings.leftDockLayoutForTool('pen');
+    expect(pen.order.take(3), [
+      CanvasDockPanel.colorPicker,
+      CanvasDockPanel.penSubTool,
+      CanvasDockPanel.brushParams,
+    ]);
+    expect(pen.visible, contains(CanvasDockPanel.brushParams));
 
-      // 窓化後に隠した保存（並びに残っている）は表示に戻さない。
-      await settings.saveToolDockLayout(
-        'pen',
-        ToolDockLayout(
-          order: pen.order,
-          visible: {CanvasDockPanel.colorPicker, CanvasDockPanel.penSubTool},
-        ),
-      );
-      expect(
-        settings.leftDockLayoutForTool('pen').visible,
-        isNot(contains(CanvasDockPanel.brushParams)),
-      );
-    },
-  );
+    // 窓化後に隠した保存（並びに残っている）は表示に戻さない。
+    await settings.saveToolDockLayout(
+      'pen',
+      ToolDockLayout(
+        order: pen.order,
+        visible: {CanvasDockPanel.colorPicker, CanvasDockPanel.penSubTool},
+      ),
+    );
+    expect(
+      settings.leftDockLayoutForTool('pen').visible,
+      isNot(contains(CanvasDockPanel.brushParams)),
+    );
+  });
 
   test('saved layouts are restored per tool after a restart', () async {
     SharedPreferences.setMockInitialValues({});

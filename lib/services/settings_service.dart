@@ -945,9 +945,9 @@ class SettingsService extends ChangeNotifier {
   /// 左配置から外す。表示指定だけあって並びに無いパネルは末尾へ補う。
   ToolDockLayout _normalizeToolDockLayout(ToolDockLayout layout) {
     final right = rightDockOrder.toSet();
-    final order = uniqueCanonicalCanvasDocks(layout.order)
-        .where((panel) => !right.contains(panel))
-        .toList();
+    final order = uniqueCanonicalCanvasDocks(
+      layout.order,
+    ).where((panel) => !right.contains(panel)).toList();
     final visible = <CanvasDockPanel>{};
     for (final panel in uniqueCanonicalCanvasDocks(layout.visible)) {
       if (right.contains(panel)) continue;

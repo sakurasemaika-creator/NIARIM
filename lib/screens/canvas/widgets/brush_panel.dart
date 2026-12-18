@@ -249,9 +249,9 @@ class _BrushPanelState extends State<BrushPanel> {
                                   : l10n.brushEmpty,
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
                                 fontSize: 12,
                               ),
                             ),
@@ -312,7 +312,7 @@ class _BrushPanelState extends State<BrushPanel> {
                               // 星の見た目はスマホ22px・PC16px、当たり判定は
                               // IconButton の既定 48×48 にする。
                               IconButton(
-                                iconSize: docked ? 20 : 22,
+                                iconSize: docked ? 16 : 22,
                                 constraints: actionConstraints,
                                 padding: docked
                                     ? EdgeInsets.zero
@@ -339,16 +339,16 @@ class _BrushPanelState extends State<BrushPanel> {
                                   selected: isSelected,
                                   usual: brush.isFavorite
                                       ? ThemeService.activeColorScheme.tertiary
-                                      : Theme.of(context)
-                                            .colorScheme
-                                            .onSurfaceVariant,
+                                      : Theme.of(
+                                          context,
+                                        ).colorScheme.onSurfaceVariant,
                                 ),
                               ),
                           // ごみ箱は独立して置く（削除は3点
                           // メニューにも残す）。組み込み素材は削除
                           // できないので、無効表示で並びをそろえる。
                           deleteAction: IconButton(
-                            iconSize: docked ? 20 : 22,
+                            iconSize: docked ? 16 : 22,
                             constraints: actionConstraints,
                             padding: docked
                                 ? EdgeInsets.zero
@@ -371,9 +371,9 @@ class _BrushPanelState extends State<BrushPanel> {
                             color: selectedRowInk(
                               context,
                               selected: isSelected,
-                              usual: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant,
+                              usual: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
                             ),
                           ),
                           // PopupMenuButton の constraints はボタンの
@@ -382,7 +382,7 @@ class _BrushPanelState extends State<BrushPanel> {
                           // （渡すとメニューが 36/48px 幅に潰れ、項目名が
                           // はみ出して押せなくなる）。
                           menuAction: PopupMenuButton<String>(
-                            icon: Icon(Icons.more_vert, size: docked ? 20 : 22),
+                            icon: Icon(Icons.more_vert, size: docked ? 16 : 22),
                             padding: EdgeInsets.zero,
                             // 行の面の文字色（スマホはパネルの面、ドックは
                             // 用紙。テーマのボタンの色はメニューの文字色）。
@@ -460,13 +460,13 @@ class _BrushPanelState extends State<BrushPanel> {
                                     child: Center(
                                       child: Icon(
                                         Icons.drag_indicator,
-                                        size: docked ? 20 : 22,
+                                        size: docked ? 16 : 22,
                                         color: selectedRowInk(
                                           context,
                                           selected: isSelected,
-                                          usual: Theme.of(context)
-                                              .colorScheme
-                                              .onSurfaceVariant,
+                                          usual: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant,
                                         ),
                                       ),
                                     ),

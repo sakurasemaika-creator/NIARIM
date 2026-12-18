@@ -157,12 +157,19 @@ void main() {
     )!;
     await tester.tap(find.byKey(const Key('desktopWindowVisibilityMenu')));
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.widgetWithText(
-        CheckedPopupMenuItem<CanvasDockPanel>,
-        l10n.referenceWindowTitle,
-      ),
+    // 窓の種類が増えてメニューが画面より長くなったので、項目まで
+    // スクロールしてからタップする。
+    final referenceItem = find.widgetWithText(
+      CheckedPopupMenuItem<CanvasDockPanel>,
+      l10n.referenceWindowTitle,
     );
+    await tester.scrollUntilVisible(
+      referenceItem,
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(referenceItem);
     await tester.pumpAndSettle();
     expect(dock, findsOneWidget);
     expect(floating, findsNothing);

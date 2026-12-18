@@ -453,8 +453,9 @@ class LabeledRangeSlider extends StatelessWidget {
     );
     final slider = SliderTheme(
       // 押せる所を通り道の上下に取り、通り道を真ん中に置く（重ねて描く輪は無い）。
-      data: SliderTheme.of(context)
-          .copyWith(overlayShape: const _RangeTouchRoom()),
+      data: SliderTheme.of(
+        context,
+      ).copyWith(overlayShape: const _RangeTouchRoom()),
       child: RangeSlider(
         key: sliderKey,
         values: clamped,

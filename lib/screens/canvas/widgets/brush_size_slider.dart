@@ -163,100 +163,105 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (!widget.windowed)
-          GestureDetector(
-            key: const Key('brushSizeSliderToggle'),
-            behavior: HitTestBehavior.opaque,
-            onTap: () => setState(() => _expanded = !_expanded),
-            // 押せる高さは行の高さ（[summaryHeight]）。行の高さは矢印の
-            // ボタンで決め、上下に余白を足さない（余白を足すと74pxになり、
-            // PCの縦のツールバーが短くなった）。以前の約21pxは指で押すには
-            // 小さすぎ、44pxはキャンバスの下の段を高くしていた。
-            child: SizedBox(
-              height: summaryHeight,
-              child: Row(
-                children: [
-                  Icon(Icons.circle, size: 8, color: fgColor, shadows: shadows),
-                  const SizedBox(width: 5),
-                  Text(
-                    '${widget.brushSize.round()}',
-                    style: TextStyle(
-                      fontSize: widget.windowed ? 12 : 13,
+            GestureDetector(
+              key: const Key('brushSizeSliderToggle'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => setState(() => _expanded = !_expanded),
+              // 押せる高さは行の高さ（[summaryHeight]）。行の高さは矢印の
+              // ボタンで決め、上下に余白を足さない（余白を足すと74pxになり、
+              // PCの縦のツールバーが短くなった）。以前の約21pxは指で押すには
+              // 小さすぎ、44pxはキャンバスの下の段を高くしていた。
+              child: SizedBox(
+                height: summaryHeight,
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.circle,
+                      size: 8,
                       color: fgColor,
                       shadows: shadows,
                     ),
-                  ),
-                  const SizedBox(width: 14),
-                  Icon(
-                    strength == null ? Icons.opacity : Icons.speed,
-                    size: widget.windowed ? 13 : 14,
-                    color: fgColor,
-                    shadows: shadows,
-                  ),
-                  const SizedBox(width: 3),
-                  Text(
-                    strength == null ? '${widget.opacity}%' : '$strength',
-                    key: const Key('brushSizeSliderSecondValue'),
-                    style: TextStyle(
-                      fontSize: widget.windowed ? 12 : 13,
+                    const SizedBox(width: 5),
+                    Text(
+                      '${widget.brushSize.round()}',
+                      style: TextStyle(
+                        fontSize: widget.windowed ? 12 : 13,
+                        color: fgColor,
+                        shadows: shadows,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Icon(
+                      strength == null ? Icons.opacity : Icons.speed,
+                      size: widget.windowed ? 13 : 14,
                       color: fgColor,
                       shadows: shadows,
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    // 狭いドック＋大きな文字では「詳細」の語が1行の
-                    // 最小幅でも収まらず行がはみ出した（ko/zh/zh-Hant）。
-                    // 切らずに縮めて収める。
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          l10n.canvasBrushSliderToggleLabel,
-                          maxLines: 1,
-                          style: TextStyle(
-                            fontSize: widget.windowed ? 11 : 12,
-                            color: fgColorVariant,
-                            shadows: variantShadows,
+                    const SizedBox(width: 3),
+                    Text(
+                      strength == null ? '${widget.opacity}%' : '$strength',
+                      key: const Key('brushSizeSliderSecondValue'),
+                      style: TextStyle(
+                        fontSize: widget.windowed ? 12 : 13,
+                        color: fgColor,
+                        shadows: shadows,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      // 狭いドック＋大きな文字では「詳細」の語が1行の
+                      // 最小幅でも収まらず行がはみ出した（ko/zh/zh-Hant）。
+                      // 切らずに縮めて収める。
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            l10n.canvasBrushSliderToggleLabel,
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: widget.windowed ? 11 : 12,
+                              color: fgColorVariant,
+                              shadows: variantShadows,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 2),
-                  // 行全体のタップとは別に、矢印自体も行の高さのボタンにする
-                  // （内側のタップが勝ち、行のタップと二重にはならない）。
-                  IconButton(
-                    key: const Key('brushSizeSliderExpandButton'),
-                    iconSize: widget.windowed ? 16 : 18,
-                    padding: EdgeInsets.zero,
-                    constraints: BoxConstraints(
-                      minWidth: summaryHeight,
-                      minHeight: summaryHeight,
+                    const SizedBox(width: 2),
+                    // 行全体のタップとは別に、矢印自体も行の高さのボタンにする
+                    // （内側のタップが勝ち、行のタップと二重にはならない）。
+                    IconButton(
+                      key: const Key('brushSizeSliderExpandButton'),
+                      iconSize: widget.windowed ? 16 : 18,
+                      padding: EdgeInsets.zero,
+                      constraints: BoxConstraints(
+                        minWidth: summaryHeight,
+                        minHeight: summaryHeight,
+                      ),
+                      // 既定の押せる所（48px）へ広げず、行と同じ高さにする。
+                      style: const ButtonStyle(
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      tooltip: l10n.canvasBrushSliderToggleLabel,
+                      onPressed: () => setState(() => _expanded = !_expanded),
+                      // 矢印は開く・閉じる向き。この行は画面の下の段にあり、
+                      // 開くとスライダーの分だけ上へ伸びるので、閉じている間は
+                      // 上向き（開く）、開いている間は下向き（閉じる）。下の
+                      // ツールバー・フレーム一覧の開閉の矢印と同じ決まり。
+                      icon: Icon(
+                        _expanded
+                            ? Icons.keyboard_arrow_down
+                            : Icons.keyboard_arrow_up,
+                        size: widget.windowed ? 16 : 18,
+                        color: fgColor,
+                        shadows: shadows,
+                      ),
                     ),
-                    // 既定の押せる所（48px）へ広げず、行と同じ高さにする。
-                    style: const ButtonStyle(
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    tooltip: l10n.canvasBrushSliderToggleLabel,
-                    onPressed: () => setState(() => _expanded = !_expanded),
-                    // 矢印は開く・閉じる向き。この行は画面の下の段にあり、
-                    // 開くとスライダーの分だけ上へ伸びるので、閉じている間は
-                    // 上向き（開く）、開いている間は下向き（閉じる）。下の
-                    // ツールバー・フレーム一覧の開閉の矢印と同じ決まり。
-                    icon: Icon(
-                      _expanded
-                          ? Icons.keyboard_arrow_down
-                          : Icons.keyboard_arrow_up,
-                      size: widget.windowed ? 16 : 18,
-                      color: fgColor,
-                      shadows: shadows,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
           if (expanded) ...[
             // The app's one slider layout (the name and value on a line of
             // their own, the slider across the row between −/+). Over the

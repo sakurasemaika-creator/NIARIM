@@ -216,9 +216,10 @@ void main() {
       );
       await shot('02c_pc_pen_subtool_stamp_tab_waves');
 
-      await settings.setDefaultDockedPanels({CanvasDockPanel.filter});
-      await navigate('/home');
-      await navigate('/canvas/${demo.id}');
+      // フィルターはツール連動ドック: 左ツールバーのボタンで開く
+      // （2026-12-18。defaultDockedPanelsだけでは開かない）。
+      await tester.tap(find.byKey(const ValueKey('pcToolbarFilter')));
+      await settle();
       expect(find.byType(FilterPanel), findsOneWidget);
       await shot('03_pc_filter_gallery_before_editing');
       final filters = tester
@@ -226,160 +227,26 @@ void main() {
           .read<FilterService>();
       filters.selectFilter('Filter0025');
       await settle();
+      // PCではフィルター一覧・パラメータは左ドック、プレビューは中央
+      // キャンバス（集中表示・浮かぶ窓は使わない、2026-12-18）。
       expect(find.byType(FilterPanel), findsOneWidget);
-      expect(find.byType(MenuBar), findsNothing);
-      expect(find.byType(ToolbarWidget), findsNothing);
-      expect(find.byKey(const ValueKey('filter-bottom-bar')), findsOneWidget);
-      await shot('04_pc_filter_immersive_live_preview');
-      expect(
-        find.byKey(const ValueKey('filter-focus-menu-actions')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: find.byKey(const ValueKey('focus-mode-menu-surface')),
-          matching: find.byKey(const ValueKey('focus-mode-menu-title')),
-        ),
-        findsOneWidget,
-      );
-      final filterTitle = tester.getRect(
-        find.byKey(const ValueKey('focus-mode-menu-title')),
-      );
-      final filterGrip = tester.getRect(
-        find.byKey(const ValueKey('focus-mode-menu-move-grip')),
-      );
-      final filterDragArea = tester.getRect(
-        find.byKey(const ValueKey('focus-mode-menu-drag-handle')),
-      );
-      expect(filterGrip.center.dx, closeTo(filterTitle.center.dx, 0.1));
-      expect(filterGrip.top, greaterThan(filterTitle.bottom));
-      expect(
-        filterDragArea.right,
-        closeTo(
-          tester
-              .getRect(find.byKey(const ValueKey('filter-focus-menu-actions')))
-              .left,
-          0.1,
-        ),
-      );
+      expect(find.byType(ToolbarWidget), findsOneWidget);
+      expect(find.byKey(const ValueKey('filter-bottom-bar')), findsNothing);
+      await shot('04_pc_filter_dock_live_preview');
       await tester.tap(find.byKey(const ValueKey('filter-cancel-button')));
       await settle();
-      // Cancel returns to the filter list; the phone-style popup stays
-      // open (immersive), so the toolbar is still hidden until the
-      // popup itself is closed with its ×.
-      expect(find.byType(MenuBar), findsNothing);
       expect(find.byType(FilterPanel), findsOneWidget);
       expect(find.byKey(const ValueKey('filter-tile-grid')), findsOneWidget);
-      expect(find.byType(ToolbarWidget), findsNothing);
-      await tester.tap(
-        find
-            .descendant(
-              of: find.byKey(const ValueKey('filter-focus-menu')),
-              matching: find.byKey(const ValueKey('focus-mode-menu-close')),
-            )
-            .first,
-      );
+      await tester.tap(find.byKey(const ValueKey('pcToolbarFilter')));
       await settle();
       expect(find.byType(FilterPanel), findsNothing);
-      expect(find.byType(ToolbarWidget), findsOneWidget);
       await shot('05_pc_filter_returns_to_workspace');
 
-      await settings.setDefaultDockedPanels({CanvasDockPanel.colorAdjust});
-      await navigate('/home');
-      await navigate('/canvas/${demo.id}');
+      await tester.tap(find.byKey(const ValueKey('pcToolbarColorAdjust')));
+      await settle();
       expect(find.byType(ColorAdjustSheet), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('color-adjust-focus-menu')),
-        findsOneWidget,
-      );
-      expect(find.byType(MenuBar), findsNothing);
-      expect(find.byType(ToolbarWidget), findsNothing);
-      expect(
-        find.byKey(const ValueKey('color-adjust-bottom-bar')),
-        findsOneWidget,
-      );
-      await shot('06_pc_color_adjust_immersive_canvas');
-
-      final focusSurface = find.byKey(
-        const ValueKey('focus-mode-menu-surface'),
-      );
-      final focusSurfaceBeforeResize = tester.getRect(focusSurface);
-      final resizeHandle = find.byKey(
-        const ValueKey('focus-mode-menu-resize-handle'),
-      );
-      final focusClose = find
-          .descendant(
-            of: focusSurface,
-            matching: find.byKey(const ValueKey('focus-mode-menu-close')),
-          )
-          .first;
-      expect(
-        find.byKey(const ValueKey('color-adjust-save-menu')),
-        findsOneWidget,
-      );
-      final colorTitle = tester.getRect(
-        find.byKey(const ValueKey('focus-mode-menu-title')),
-      );
-      final colorGrip = tester.getRect(
-        find.byKey(const ValueKey('focus-mode-menu-move-grip')),
-      );
-      final colorDragArea = tester.getRect(
-        find.byKey(const ValueKey('focus-mode-menu-drag-handle')),
-      );
-      expect(
-        colorGrip.center.dx,
-        closeTo(colorTitle.center.dx, 0.1),
-        reason:
-            'color-adjust title and move grip are centered in a vertical stack',
-      );
-      expect(
-        colorDragArea.right,
-        closeTo(
-          tester
-              .getRect(find.byKey(const ValueKey('color-adjust-save-menu')))
-              .left,
-          0.1,
-        ),
-        reason:
-            'the color-adjust title/grip stack uses the central header area',
-      );
-      expect(
-        find.text(
-          AppLocalizations.of(
-            tester.element(find.byType(Scaffold).last),
-          )!.canvasColorAdjustTitle,
-        ),
-        findsOneWidget,
-      );
-      expect(
-        tester.getRect(resizeHandle).left,
-        closeTo(focusSurfaceBeforeResize.left, 0.1),
-      );
-      expect(
-        tester.getRect(focusClose).right,
-        closeTo(focusSurfaceBeforeResize.right, 0.1),
-      );
-      await tester.drag(resizeHandle, const Offset(-28, -20));
-      await tester.pumpAndSettle();
-      final focusSurfaceResized = tester.getRect(focusSurface);
-      expect(
-        focusSurfaceResized.width,
-        closeTo(focusSurfaceBeforeResize.width + 28, 0.1),
-      );
-      expect(
-        focusSurfaceResized.height,
-        closeTo(focusSurfaceBeforeResize.height + 20, 0.1),
-      );
-      expect(
-        focusSurfaceResized.right,
-        closeTo(focusSurfaceBeforeResize.right, 0.1),
-      );
-      expect(
-        focusSurfaceResized.bottom,
-        closeTo(focusSurfaceBeforeResize.bottom, 0.1),
-      );
-      await shot('06a_pc_color_adjust_menu_resized');
-
+      expect(find.byType(ToolbarWidget), findsOneWidget);
+      await shot('06_pc_color_adjust_dock_canvas');
       final sliders = find.descendant(
         of: find.byType(ColorAdjustSheet),
         matching: find.byType(Slider),
@@ -387,108 +254,16 @@ void main() {
       expect(sliders, findsNWidgets(4));
       await tester.drag(sliders.first, const Offset(65, 0));
       await shot('07_pc_color_adjust_live_change');
-      final adjustedSaturation = tester.widget<Slider>(sliders.first).value;
-
-      final colorFocusToggle = find.byKey(
-        const ValueKey('focus-mode-menu-toggle'),
-      );
-      await tester.tap(colorFocusToggle);
-      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('pcToolbarColorAdjust')));
+      await settle();
       expect(find.byType(ColorAdjustSheet), findsNothing);
-      await shot('08_pc_color_adjust_menu_minimized');
 
-      await tester.tap(colorFocusToggle);
-      await tester.pumpAndSettle();
-      expect(find.byType(ColorAdjustSheet), findsOneWidget);
-      expect(
-        tester.widget<Slider>(sliders.first).value,
-        closeTo(adjustedSaturation, 0.01),
-        reason: 'minimizing the common menu must retain color-adjust edits',
-      );
-      await tester.drag(
-        find.byKey(const ValueKey('focus-mode-menu-drag-handle')),
-        const Offset(34, -42),
-      );
-      await shot('09_pc_color_adjust_menu_moved');
-
-      await settings.setDefaultDockedPanels(<CanvasDockPanel>{});
-      await navigate('/home');
-      await navigate('/canvas/${demo.id}');
-      await tester.tap(find.byIcon(Icons.settings).first);
-      await settle();
-      final meshL10n = AppLocalizations.of(
-        tester.element(find.byType(Scaffold).last),
-      )!;
-      await tester.ensureVisible(
-        find.text(meshL10n.canvasEditMenuMeshTransform).last,
-      );
-      await settle();
-      await tester.tap(find.text(meshL10n.canvasEditMenuMeshTransform).last);
+      // 変形は左ツールバーのボタンで開き、専用窓が左ドックに出る
+      // （2026-12-18）。
+      await tester.tap(find.byKey(const ValueKey('pcToolbarTransform')));
       await settle();
       expect(find.byType(MeshTransformPanel), findsOneWidget);
-      expect(
-        find.text(meshL10n.meshTransformPanelTitle),
-        findsOneWidget,
-        reason: 'the embedded panel must use the shared header title only',
-      );
-      expect(
-        find.text(meshL10n.meshTransformPanelHint),
-        findsNothing,
-        reason:
-            'mesh editing should be self-explanatory without a hint paragraph',
-      );
-      final meshTitle = tester.getRect(
-        find.byKey(const ValueKey('focus-mode-menu-title')),
-      );
-      final meshGrip = tester.getRect(
-        find.byKey(const ValueKey('focus-mode-menu-move-grip')),
-      );
-      expect(
-        meshGrip.center.dx,
-        closeTo(meshTitle.center.dx, 0.1),
-        reason:
-            'mesh-transform title and move grip are centered in a vertical stack',
-      );
-      expect(
-        tester
-            .getRect(find.byKey(const ValueKey('focus-mode-menu-drag-handle')))
-            .right,
-        closeTo(
-          tester
-              .getRect(find.byKey(const ValueKey('focus-mode-menu-close')))
-              .left,
-          0.1,
-        ),
-        reason:
-            'the mesh-transform title/grip stack uses the central header area',
-      );
-      final meshFocusSurface = find.byKey(
-        const ValueKey('focus-mode-menu-surface'),
-      );
-      expect(
-        find.descendant(
-          of: meshFocusSurface,
-          matching: find.byType(MeshTransformPanel),
-        ),
-        findsOneWidget,
-        reason: 'PC/DeX mesh-transform controls must live inside FocusModeMenu',
-      );
-      await shot('10_pc_mesh_transform_focus_menu_expanded');
-      final meshMenuToggle = find.byKey(
-        const ValueKey('focus-mode-menu-toggle'),
-      );
-      await tester.tap(meshMenuToggle);
-      await tester.pumpAndSettle();
-      expect(find.byType(MeshTransformPanel), findsNothing);
-      await shot('11_pc_mesh_transform_focus_menu_minimized');
-      await tester.tap(meshMenuToggle);
-      await tester.pumpAndSettle();
-      expect(find.byType(MeshTransformPanel), findsOneWidget);
-      await tester.drag(
-        find.byKey(const ValueKey('focus-mode-menu-drag-handle')),
-        const Offset(24, -40),
-      );
-      await shot('12_pc_mesh_transform_focus_menu_moved');
+      await shot('10_pc_mesh_transform_dock');
 
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;

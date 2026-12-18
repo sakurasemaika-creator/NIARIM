@@ -85,65 +85,60 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  test(
-    'pristine dock defaults mirror by hand, but never after a user edit',
-    () async {
-      final settings = SettingsService();
-      await settings.init();
-      expect(settings.desktopDockLayoutCustomized, isFalse);
-      expect(
-        settings.toolOptionDockOrder.contains(CanvasDockPanel.penSubTool),
-        isTrue,
-      );
-      expect(settings.rightDockOrder.contains(CanvasDockPanel.layer), isTrue);
+  test('dock orders are held by role and swap sides with handedness', () async {
+    final settings = SettingsService();
+    await settings.init();
+    expect(settings.desktopDockLayoutCustomized, isFalse);
+    expect(
+      settings.toolOptionDockOrder.contains(CanvasDockPanel.penSubTool),
+      isTrue,
+    );
+    expect(settings.rightDockOrder.contains(CanvasDockPanel.layer), isTrue);
 
-      await settings.setLeftHanded(true);
-      expect(
-        settings.toolOptionDockOrder.contains(CanvasDockPanel.layer),
-        isTrue,
-      );
-      expect(
-        settings.rightDockOrder.contains(CanvasDockPanel.penSubTool),
-        isTrue,
-      );
-      await settings.setLeftHanded(false);
-      expect(
-        settings.toolOptionDockOrder.contains(CanvasDockPanel.penSubTool),
-        isTrue,
-      );
+    // 役割で持つので、利き手を変えても並び自体は変わらず、
+    // 物理配置だけが入れ替わる（toolDockOnRight）。
+    await settings.setLeftHanded(true);
+    expect(settings.toolDockOnRight, isTrue);
+    expect(
+      settings.toolOptionDockOrder.contains(CanvasDockPanel.penSubTool),
+      isTrue,
+    );
+    expect(settings.rightDockOrder.contains(CanvasDockPanel.layer), isTrue);
+    await settings.setLeftHanded(false);
+    expect(settings.toolDockOnRight, isFalse);
+    expect(
+      settings.toolOptionDockOrder.contains(CanvasDockPanel.penSubTool),
+      isTrue,
+    );
 
-      await settings.setLeftHanded(true);
-      await settings.moveDesktopDockPanel(
-        CanvasDockPanel.penSubTool,
-        toRight: false,
-      );
-      expect(settings.desktopDockLayoutCustomized, isTrue);
-      expect(
-        settings.toolOptionDockOrder.contains(CanvasDockPanel.penSubTool),
-        isTrue,
-      );
-      expect(
-        settings.toolOptionDockOrder.contains(CanvasDockPanel.layer),
-        isTrue,
-      );
+    await settings.setLeftHanded(true);
+    await settings.moveDesktopDockPanel(
+      CanvasDockPanel.penSubTool,
+      toRight: true,
+    );
+    expect(settings.desktopDockLayoutCustomized, isTrue);
+    expect(
+      settings.rightDockOrder.contains(CanvasDockPanel.penSubTool),
+      isTrue,
+    );
+    expect(settings.rightDockOrder.contains(CanvasDockPanel.layer), isTrue);
 
-      final physicalLeft = settings.toolOptionDockOrder.toList();
-      final physicalRight = settings.rightDockOrder.toList();
-      await settings.setLeftHanded(false);
-      expect(settings.toolOptionDockOrder, physicalLeft);
-      expect(settings.rightDockOrder, physicalRight);
-      await settings.setLeftHanded(true);
-      expect(settings.toolOptionDockOrder, physicalLeft);
-      expect(settings.rightDockOrder, physicalRight);
+    final physicalLeft = settings.toolOptionDockOrder.toList();
+    final physicalRight = settings.rightDockOrder.toList();
+    await settings.setLeftHanded(false);
+    expect(settings.toolOptionDockOrder, physicalLeft);
+    expect(settings.rightDockOrder, physicalRight);
+    await settings.setLeftHanded(true);
+    expect(settings.toolOptionDockOrder, physicalLeft);
+    expect(settings.rightDockOrder, physicalRight);
 
-      final restarted = SettingsService();
-      await restarted.init();
-      expect(restarted.isLeftHanded, isTrue);
-      expect(restarted.desktopDockLayoutCustomized, isTrue);
-      expect(restarted.toolOptionDockOrder, physicalLeft);
-      expect(restarted.rightDockOrder, physicalRight);
-    },
-  );
+    final restarted = SettingsService();
+    await restarted.init();
+    expect(restarted.isLeftHanded, isTrue);
+    expect(restarted.desktopDockLayoutCustomized, isTrue);
+    expect(restarted.toolOptionDockOrder, physicalLeft);
+    expect(restarted.rightDockOrder, physicalRight);
+  });
 
   test('latest workspace visibility, sizes, folds and reset', () async {
     final settings = SettingsService();
@@ -156,10 +151,7 @@ void main() {
     await settings.setDesktopDockCollapsed(CanvasDockPanel.layer, true);
     await settings.setDesktopDockHeight(CanvasDockPanel.layer, 330);
     await settings.setDesktopPanelWidth(360);
-    expect(
-      settings.toolOptionDockOrder.contains(CanvasDockPanel.layer),
-      isTrue,
-    );
+    expect(settings.rightDockOrder.contains(CanvasDockPanel.layer), isTrue);
     expect(settings.desktopDockLayoutCustomized, isTrue);
     final left = settings.toolOptionDockOrder.toList();
     final right = settings.rightDockOrder.toList();
@@ -182,16 +174,13 @@ void main() {
     await reopened.resetDesktopWorkspaceLayout();
     expect(reopened.desktopDockLayoutCustomized, isFalse);
     expect(
-      reopened.toolOptionDockOrder.contains(CanvasDockPanel.layer),
+      reopened.toolOptionDockOrder.contains(CanvasDockPanel.penSubTool),
       isTrue,
     );
-    expect(
-      reopened.rightDockOrder.contains(CanvasDockPanel.penSubTool),
-      isTrue,
-    );
-    // 左利きの既定では左右が反転する（ブラシ側240・反対側280）。
-    expect(reopened.desktopPanelWidth, 240);
-    expect(reopened.desktopToolPanelWidth, 280);
+    expect(reopened.rightDockOrder.contains(CanvasDockPanel.layer), isTrue);
+    // 幅も役割で持つ（共通280・ツール連動240。物理左右は利き手で決まる）。
+    expect(reopened.desktopPanelWidth, 280);
+    expect(reopened.desktopToolPanelWidth, 240);
     expect(reopened.desktopDockHeight(CanvasDockPanel.layer), 260);
     expect(reopened.isDesktopDockCollapsed(CanvasDockPanel.layer), isFalse);
     expect(reopened.defaultDockedPanels, {
@@ -407,8 +396,8 @@ void main() {
     expect(settings.desktopToolPanelWidth, greaterThan(240));
     expect(settings.desktopPanelWidth, 280);
 
-    // A resized column is already customized: handedness only moves the
-    // outer toolbar and must never relocate its physical dock windows.
+    // Handedness swaps the docks themselves by role: the tool dock moves
+    // to the physical right and the common dock to the physical left.
     final toolColumn = find.byKey(const ValueKey('pcPreviewToolColumn'));
     final rightColumn = find.byKey(const ValueKey('pcPreviewRightColumn'));
     final outerToolbar = find.byKey(const ValueKey('pcPreviewToolbar'));
@@ -425,12 +414,12 @@ void main() {
     expect(
       tester
           .getRect(find.byKey(const ValueKey('pcPreviewDrop-penSubTool')))
-          .right,
-      lessThanOrEqualTo(tester.getRect(toolColumn).right),
+          .left,
+      greaterThanOrEqualTo(tester.getRect(rightColumn).left),
     );
     expect(
-      tester.getRect(find.byKey(const ValueKey('pcPreviewDrop-layer'))).left,
-      greaterThanOrEqualTo(tester.getRect(rightColumn).left),
+      tester.getRect(find.byKey(const ValueKey('pcPreviewDrop-layer'))).right,
+      lessThanOrEqualTo(tester.getRect(toolColumn).right),
     );
     expect(
       tester.getRect(outerToolbar).left,
@@ -701,7 +690,7 @@ void main() {
       greaterThanOrEqualTo(tester.getRect(right).left),
     );
 
-    // The physical left grip now belongs to the saved right dock group.
+    // The physical left grip belongs to the common dock (role width).
     await settings.setDesktopDockCollapsed(CanvasDockPanel.layer, false);
     await tester.pumpAndSettle();
     await tester.drag(
@@ -709,10 +698,10 @@ void main() {
       const Offset(40, 0),
     );
     await tester.pumpAndSettle();
-    expect(settings.desktopToolPanelWidth, greaterThan(240));
-    expect(settings.desktopPanelWidth, 240);
+    expect(settings.desktopPanelWidth, greaterThan(280));
+    expect(settings.desktopToolPanelWidth, 240);
 
-    // Physical right -> physical left must update the SAVED physical left list.
+    // Physical right -> physical left joins the common dock.
     final dragIcon = find.byKey(
       const ValueKey('pcPreviewCollapsedDrag-penSubTool'),
     );
@@ -722,11 +711,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(
-      settings.toolOptionDockOrder.contains(CanvasDockPanel.penSubTool),
+      settings.rightDockOrder.contains(CanvasDockPanel.penSubTool),
       isTrue,
     );
     expect(
-      settings.rightDockOrder.contains(CanvasDockPanel.penSubTool),
+      settings.toolOptionDockOrder.contains(CanvasDockPanel.penSubTool),
       isFalse,
     );
     expect(settings.isDesktopDockCollapsed(CanvasDockPanel.penSubTool), isTrue);
@@ -735,14 +724,14 @@ void main() {
       lessThanOrEqualTo(tester.getRect(left).right),
     );
 
-    // Changing handedness does not rewrite the user's saved dock order.
+    // Changing handedness swaps the docks back without rewriting order.
     final savedRight = settings.rightDockOrder.toList();
     final savedLeft = settings.toolOptionDockOrder.toList();
     await settings.setLeftHanded(false);
     await tester.pumpAndSettle();
     expect(
-      tester.getRect(brush).right,
-      lessThanOrEqualTo(tester.getRect(left).right),
+      tester.getRect(brush).left,
+      greaterThanOrEqualTo(tester.getRect(right).left),
     );
     expect(settings.rightDockOrder, savedRight);
     expect(settings.toolOptionDockOrder, savedLeft);
@@ -769,9 +758,11 @@ void main() {
       CanvasDockPanel.layer,
     });
     await settings.setDesktopDockCollapsed(CanvasDockPanel.penSubTool, true);
+    // Both visible windows in the common dock: the tool dock (physical
+    // right when left-handed) is empty.
     await settings.moveDesktopDockPanel(
       CanvasDockPanel.penSubTool,
-      toRight: false,
+      toRight: true,
     );
     await tester.pumpWidget(
       ChangeNotifierProvider.value(
@@ -803,11 +794,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      settings.rightDockOrder.contains(CanvasDockPanel.penSubTool),
+      settings.toolOptionDockOrder.contains(CanvasDockPanel.penSubTool),
       isTrue,
     );
     expect(
-      settings.toolOptionDockOrder.contains(CanvasDockPanel.penSubTool),
+      settings.rightDockOrder.contains(CanvasDockPanel.penSubTool),
       isFalse,
     );
     expect(settings.isDesktopDockCollapsed(CanvasDockPanel.penSubTool), isTrue);

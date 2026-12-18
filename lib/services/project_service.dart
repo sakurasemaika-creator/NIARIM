@@ -748,8 +748,9 @@ class ProjectService extends ChangeNotifier {
         () => _restoreTimeline(projectId, after, newLayers),
         undoFrame: _changedHistoryFrame(after, before, oldLayers.keys),
         redoFrame: _changedHistoryFrame(before, after, newLayers.keys),
-        retainedMaterialIds: _materialIdsIn(before.scenes)
-            .followedBy(_materialIdsIn(after.scenes)),
+        retainedMaterialIds: _materialIdsIn(
+          before.scenes,
+        ).followedBy(_materialIdsIn(after.scenes)),
       ),
       projectId: projectId,
     );
@@ -2605,8 +2606,9 @@ class ProjectService extends ChangeNotifier {
     _registerHomeIfNeeded(projectId, sceneId, frameIndex, copy);
     if (pixels != null) {
       final targetKey = tileKeyFor(projectId, sceneId, frameIndex, newId);
-      tileManagerOf(projectId)
-          .replaceLayerPixels(targetKey, Uint8List.fromList(pixels));
+      tileManagerOf(
+        projectId,
+      ).replaceLayerPixels(targetKey, Uint8List.fromList(pixels));
     }
     (_recordingTimelineEdits.contains(projectId) ? null : _undoManager)?.push(
       LayerAddUndoAction(
@@ -2933,8 +2935,9 @@ class ProjectService extends ChangeNotifier {
     if (layer == null || !canFlipLayerPixels(layer.type)) return false;
     if (layer.isLocked) throw LayerLockedException();
     final key = tileKeyFor(projectId, sceneId, frameIndex, layerId);
-    final pixels = tileManagerOf(projectId)
-        .flippedLayerPixels(key, horizontal: horizontal);
+    final pixels = tileManagerOf(
+      projectId,
+    ).flippedLayerPixels(key, horizontal: horizontal);
     return replaceLayerPixels(
       projectId: projectId,
       sceneId: sceneId,
@@ -3739,8 +3742,9 @@ class ProjectService extends ChangeNotifier {
             _tileManagers[projectId] = restoredTiles;
             _restoreTimeline(projectId, after, const {});
           },
-          retainedMaterialIds: _materialIdsIn(before.scenes)
-              .followedBy(_materialIdsIn(after.scenes)),
+          retainedMaterialIds: _materialIdsIn(
+            before.scenes,
+          ).followedBy(_materialIdsIn(after.scenes)),
         ),
         projectId: projectId,
       );
@@ -7206,9 +7210,9 @@ class ProjectService extends ChangeNotifier {
     final original = _projects[beforeIndex];
     String? nextPath = original.thumbnailPath;
     if (mode == 'frame') {
-      final scene = scenesOf(projectId)
-          .where((s) => s.id == sceneId)
-          .firstOrNull;
+      final scene = scenesOf(
+        projectId,
+      ).where((s) => s.id == sceneId).firstOrNull;
       if (scene == null ||
           frameIndex == null ||
           frameIndex < 0 ||

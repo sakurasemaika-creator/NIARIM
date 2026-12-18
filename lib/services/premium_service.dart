@@ -1240,8 +1240,9 @@ class PremiumService extends ChangeNotifier {
     notifyListeners();
     try {
       // Keep both plans disabled while checking the account with the backend.
-      final obfuscatedAccountId = await Future<String?>.sync(_playPreflight!)
-          .onError((_, _) => null);
+      final obfuscatedAccountId = await Future<String?>.sync(
+        _playPreflight!,
+      ).onError((_, _) => null);
       if (_disposed) return false;
       if (obfuscatedAccountId == null ||
           _boundGoogleAuth?.account?.id != startingAccount) {
