@@ -157,6 +157,14 @@ void main() {
     }
     // 全統合と下と結合は別の印。
     expect(find.byType(MergeAllLayersIcon), findsOneWidget);
+    // 描画内容クリアは「パッと消える」印（フレーム内初期化と共通）。
+    expect(
+      find.descendant(
+        of: find.byKey(ValueKey('canvasLayerClear_$currentIdForRow2')),
+        matching: find.byType(ClearDrawingIcon),
+      ),
+      findsOneWidget,
+    );
     expect(find.byType(MergeDownLayerIcon), findsWidgets);
     // 不透明度はアイコン＋スライダー＋パーセントで1行。文字の
     // 「不透明度」は出ない。

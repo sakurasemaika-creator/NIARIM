@@ -637,8 +637,7 @@ class _LayerPanelState extends State<LayerPanel> {
                     : null,
                 child: _RowActionTarget(
                   extent: _controlExtent,
-                  child: Icon(
-                    Icons.layers_clear,
+                  child: ClearDrawingIcon(
                     size: 16,
                     color:
                         layer != null &&
@@ -1259,8 +1258,9 @@ class _LayerPanelState extends State<LayerPanel> {
                             // レイヤーと結合」と「削除」をその行の三点メニューの
                             // 中へ移す（どちらもその行のレイヤーに効く）。
                             Tooltip(
-                              message: MaterialLocalizations.of(context)
-                                  .showMenuTooltip,
+                              message: MaterialLocalizations.of(
+                                context,
+                              ).showMenuTooltip,
                               child: GestureDetector(
                                 key: ValueKey('canvasLayerMenu_${layer.id}'),
                                 behavior: HitTestBehavior.opaque,
@@ -1336,8 +1336,9 @@ class _LayerPanelState extends State<LayerPanel> {
                                           : selectedRowInk(
                                               context,
                                               selected: isSelected,
-                                              usual: Theme.of(context)
-                                                  .disabledColor,
+                                              usual: Theme.of(
+                                                context,
+                                              ).disabledColor,
                                               disabled: true,
                                             ),
                                     ),
@@ -1368,8 +1369,9 @@ class _LayerPanelState extends State<LayerPanel> {
                                           : selectedRowInk(
                                               context,
                                               selected: isSelected,
-                                              usual: Theme.of(context)
-                                                  .disabledColor,
+                                              usual: Theme.of(
+                                                context,
+                                              ).disabledColor,
                                               disabled: true,
                                             ),
                                     ),
@@ -2143,7 +2145,7 @@ class _LayerPanelState extends State<LayerPanel> {
     final l10n = AppLocalizations.of(context)!;
     return ListTile(
       key: const ValueKey('layerOptionsClear'),
-      leading: const Icon(Icons.layers_clear),
+      leading: const ClearDrawingIcon(),
       title: wordsText(context, l10n.layerPanelClearPixels),
       subtitle:
           widget.selectionMask == null ||
@@ -4793,8 +4795,9 @@ class _LayerFullscreenPreviewState extends State<_LayerFullscreenPreview> {
                         : Padding(
                             padding: const EdgeInsets.all(24),
                             child: IconNotice.caution(
-                              AppLocalizations.of(context)!
-                                  .layerPreviewLoadFailed,
+                              AppLocalizations.of(
+                                context,
+                              )!.layerPreviewLoadFailed,
                             ),
                           ),
                   )

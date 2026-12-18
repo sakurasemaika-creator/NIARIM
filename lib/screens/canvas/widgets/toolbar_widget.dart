@@ -10,6 +10,7 @@ import '../../../services/tone_service.dart';
 import '../../../widgets/first_use_tooltip.dart';
 import '../../../widgets/help_button.dart';
 import '../../../widgets/labeled_slider.dart';
+import '../../../widgets/layer_state_icons.dart' show ClearDrawingIcon;
 import '../../../widgets/responsive.dart';
 import '../canvas_screen.dart';
 import 'canvas_icon_button.dart';
@@ -506,7 +507,8 @@ class ToolbarWidget extends StatelessWidget {
         ),
         _borderedIconButton(
           context,
-          Icons.layers_clear,
+          null,
+          iconBuilder: (color) => ClearDrawingIcon(size: 20, color: color),
           key: const ValueKey('pcToolbarClearFrame'),
           onPressed: onClearFrameTap,
           tooltip: l10n.canvasClearFrame,
@@ -631,7 +633,8 @@ class ToolbarWidget extends StatelessWidget {
 
   static Widget _borderedIconButton(
     BuildContext context,
-    IconData icon, {
+    IconData? icon, {
+    Widget Function(Color color)? iconBuilder,
     Key? key,
     required VoidCallback? onPressed,
     required String tooltip,
@@ -641,6 +644,7 @@ class ToolbarWidget extends StatelessWidget {
     return CanvasIconButton(
       key: key,
       icon: icon,
+      iconBuilder: iconBuilder,
       onPressed: onPressed,
       tooltip: tooltip,
       selected: selected,
@@ -793,8 +797,9 @@ class ToolbarWidget extends StatelessWidget {
                     children: [
                       const Divider(height: 1),
                       Theme(
-                        data: Theme.of(ctx)
-                            .copyWith(dividerColor: Colors.transparent),
+                        data: Theme.of(
+                          ctx,
+                        ).copyWith(dividerColor: Colors.transparent),
                         child: ExpansionTile(
                           leading: const Icon(Icons.tune),
                           title: Text(

@@ -44,7 +44,8 @@ import '../../widgets/dispose_on_unmount.dart';
 import '../../widgets/first_that_fits.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/labeled_slider.dart';
-import '../../widgets/layer_state_icons.dart' show SelectionInvertIcon;
+import '../../widgets/layer_state_icons.dart'
+    show ClearDrawingIcon, SelectionInvertIcon;
 import '../../widgets/typing_dialog_inset.dart';
 import '../../utils/immersive_mode.dart';
 import '../../utils/text_contrast.dart';
@@ -1680,7 +1681,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
           // 確認ダイアログが出る（対象と残るものはその文面で伝える）。
           ListTile(
             key: const ValueKey('canvasEditMenuClearFrame'),
-            leading: const Icon(Icons.layers_clear),
+            leading: const ClearDrawingIcon(),
             title: wordsText(context, l10n.canvasClearFrame),
             onTap: () {
               Navigator.pop(ctx);
@@ -2784,9 +2785,9 @@ class _CanvasScreenState extends State<CanvasScreen> {
                                             borderRadius: BorderRadius.circular(
                                               10,
                                             ),
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .inverseSurface,
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.inverseSurface,
                                             child: Padding(
                                               padding:
                                                   const EdgeInsets.symmetric(
@@ -2861,10 +2862,12 @@ class _CanvasScreenState extends State<CanvasScreen> {
                                           title:
                                               _currentTool ==
                                                   DrawingTool.meshTransform
-                                              ? AppLocalizations.of(context)!
-                                                    .meshTransformPanelTitle
-                                              : AppLocalizations.of(context)!
-                                                    .helpSelectToolTitle,
+                                              ? AppLocalizations.of(
+                                                  context,
+                                                )!.meshTransformPanelTitle
+                                              : AppLocalizations.of(
+                                                  context,
+                                                )!.helpSelectToolTitle,
                                           onClose:
                                               _currentTool ==
                                                   DrawingTool.meshTransform
@@ -2926,8 +2929,9 @@ class _CanvasScreenState extends State<CanvasScreen> {
                                         maxWidth: 360,
                                         fillWidth: true,
                                         scrollBodyOnResize: true,
-                                        title: AppLocalizations.of(context)!
-                                            .filterPanelTitle,
+                                        title: AppLocalizations.of(
+                                          context,
+                                        )!.filterPanelTitle,
                                         onClose: _closeFilterFocusMenu,
                                         closeTooltip: AppLocalizations.of(
                                           context,
@@ -2950,8 +2954,9 @@ class _CanvasScreenState extends State<CanvasScreen> {
                                         maxWidth: 360,
                                         fillWidth: true,
                                         scrollBodyOnResize: false,
-                                        title: AppLocalizations.of(context)!
-                                            .canvasColorAdjustTitle,
+                                        title: AppLocalizations.of(
+                                          context,
+                                        )!.canvasColorAdjustTitle,
                                         onClose: _closeColorAdjustPanel,
                                         closeTooltip: AppLocalizations.of(
                                           context,
@@ -2976,8 +2981,9 @@ class _CanvasScreenState extends State<CanvasScreen> {
                                         maxWidth: 336,
                                         scrollBodyOnResize: false,
                                         surfaceKey: _placementWindowKey,
-                                        title: AppLocalizations.of(context)!
-                                            .canvasImagePlacementTitle,
+                                        title: AppLocalizations.of(
+                                          context,
+                                        )!.canvasImagePlacementTitle,
                                         onClose: _finishImagePlacement,
                                         closeTooltip: AppLocalizations.of(
                                           context,
@@ -3103,8 +3109,9 @@ class _CanvasScreenState extends State<CanvasScreen> {
                         child: _barWithToggle(
                           context,
                           toggleKey: const ValueKey('canvasToolbarToggle'),
-                          tooltip: AppLocalizations.of(context)!
-                              .canvasToolbarToggleTooltip,
+                          tooltip: AppLocalizations.of(
+                            context,
+                          )!.canvasToolbarToggleTooltip,
                           open: _showToolbar,
                           height: ToolbarWidget.horizontalItemExtent,
                           onToggle: _toggleToolbar,
@@ -3126,8 +3133,9 @@ class _CanvasScreenState extends State<CanvasScreen> {
                         child: _barWithToggle(
                           context,
                           toggleKey: const ValueKey('canvasFrameStripToggle'),
-                          tooltip: AppLocalizations.of(context)!
-                              .canvasFrameStripToggleTooltip,
+                          tooltip: AppLocalizations.of(
+                            context,
+                          )!.canvasFrameStripToggleTooltip,
                           open: _showFrameStrip,
                           height: isDesktop
                               ? FrameStripWidget.desktopHeight
@@ -5862,8 +5870,9 @@ class _CanvasScreenState extends State<CanvasScreen> {
     // ＋左右の余白8pxずつ・枠の2つ分）。
     double referenceSourceWidth() {
       final style =
-          (Theme.of(context).segmentedButtonTheme.style?.textStyle
-                      ?.resolve(const {}) ??
+          (Theme.of(
+                    context,
+                  ).segmentedButtonTheme.style?.textStyle?.resolve(const {}) ??
                   const TextStyle())
               .merge(const TextStyle(fontSize: 12));
       var widest = 0.0;

@@ -169,7 +169,11 @@ class _ClippingPainter extends CustomPainter {
       final length = (b - a).distance;
       final step = (b - a) / length;
       for (var d = 0.0; d < length; d += 3.2) {
-        canvas.drawLine(a + step * d, a + step * math.min(d + 1.8, length), dashed);
+        canvas.drawLine(
+          a + step * d,
+          a + step * math.min(d + 1.8, length),
+          dashed,
+        );
       }
     }
 
@@ -406,5 +410,115 @@ class _SelectionInvertPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _SelectionInvertPainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
+/// 描画内容をクリアする印（レイヤーの描画内容クリアと、フレーム内
+/// 初期化で共通）：シートの中の描線が粒になってほどけ、右上の
+/// 閃光へ「パッと」消えていく形。シートが残って絵だけがなくなる
+/// ことを、描線→粒→閃光の流れで見せる。
+///
+/// 以前は[Icons.layers_clear]で、斜線の入った目のように見えて
+/// 「絵が消える」ことが伝わらなかった（所有者の指摘、
+/// 2026-12-18）。ゴミ箱（レイヤー削除）や消しゴム（部分的に消す
+/// 道具）とも描き分けるため、シートの枠と閃光を組み合わせる。
+class ClearDrawingIcon extends StatelessWidget {
+  const ClearDrawingIcon({super.key, this.size, this.color});
+
+  final double? size;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = IconTheme.of(context);
+    final dimension = size ?? theme.size ?? 24;
+    return SizedBox.square(
+      dimension: dimension,
+      child: CustomPaint(
+        painter: _ClearDrawingPainter(color ?? theme.color ?? Colors.black),
+      ),
+    );
+  }
+}
+
+class _ClearDrawingPainter extends CustomPainter {
+  const _ClearDrawingPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 24, size.height / 24);
+
+    // 残るシート（左下）。絵はこの中から消えていく。
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(2, 6.5, 14, 14.5),
+        const Radius.circular(2),
+      ),
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.7
+        ..strokeJoin = StrokeJoin.round,
+    );
+
+    // シートの中の描線（左下）。右上へ向かうほどほどけて粒になる。
+    final stroke = Path();
+    for (var i = 0; i <= 24; i++) {
+      final t = i / 24;
+      final x = 4.7 + 5.7 * t;
+      final y = 15.9 - 3.2 * t + 1.65 * math.sin(t * math.pi * 3);
+      if (i == 0) {
+        stroke.moveTo(x, y);
+      } else {
+        stroke.lineTo(x, y);
+      }
+    }
+    canvas.drawPath(
+      stroke,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.9
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+
+    // ほどけた粒。シートの右端を越えて閃光へ吸い込まれる。
+    for (final (x, y, radius, alpha) in const [
+      (12.0, 10.3, 0.92, 0.88),
+      (13.9, 8.9, 0.72, 0.72),
+      (15.7, 10.5, 0.52, 0.55),
+    ]) {
+      canvas.drawCircle(
+        Offset(x, y),
+        radius,
+        Paint()..color = color.withValues(alpha: alpha),
+      );
+    }
+
+    // 「パッと」消えた閃光（右上の大きな4方向の星と、小さな星）。
+    void sparkle(Offset center, double radius) {
+      final path = Path();
+      for (var i = 0; i < 8; i++) {
+        final r = i.isEven ? radius : radius * 0.34;
+        final angle = -math.pi / 2 + i * math.pi / 4;
+        final point = center + Offset(math.cos(angle), math.sin(angle)) * r;
+        if (i == 0) {
+          path.moveTo(point.dx, point.dy);
+        } else {
+          path.lineTo(point.dx, point.dy);
+        }
+      }
+      canvas.drawPath(path..close(), Paint()..color = color);
+    }
+
+    sparkle(const Offset(18.7, 5.6), 4.3);
+    sparkle(const Offset(20.6, 13.4), 1.9);
+  }
+
+  @override
+  bool shouldRepaint(covariant _ClearDrawingPainter oldDelegate) =>
       oldDelegate.color != color;
 }

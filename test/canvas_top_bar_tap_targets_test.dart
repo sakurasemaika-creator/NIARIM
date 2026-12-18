@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/app.dart';
+import 'package:niarim/widgets/layer_state_icons.dart' show ClearDrawingIcon;
 import 'package:niarim/widgets/rotation_reset_icon.dart';
 import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/engine/undo_manager.dart' as app_undo;
@@ -355,6 +356,15 @@ void main() {
       // （上部ヘッダーは設定・表示・ファイルだけ）。
       const clearFrame = Key('pcToolbarClearFrame');
       expect(find.byKey(clearFrame), findsOneWidget);
+      // フレーム内初期化はレイヤーの描画内容クリアと同じ
+      // 「パッと消える」印（縁取りの複製があるので複数見つかる）。
+      expect(
+        find.descendant(
+          of: find.byKey(clearFrame),
+          matching: find.byType(ClearDrawingIcon),
+        ),
+        findsWidgets,
+      );
       expect(
         tester.getCenter(find.byKey(clearFrame)).dx,
         lessThan(tester.getCenter(find.byKey(flipH)).dx),
@@ -549,6 +559,13 @@ Future<void> toggleVerticalFromMenu(
   // フレーム全消しはこのメニューの「編集」にもある（スマホはこちらから）。
   expect(
     find.byKey(const ValueKey('canvasEditMenuClearFrame')),
+    findsOneWidget,
+  );
+  expect(
+    find.descendant(
+      of: find.byKey(const ValueKey('canvasEditMenuClearFrame')),
+      matching: find.byType(ClearDrawingIcon),
+    ),
     findsOneWidget,
   );
   expect(switchOn(), before);
