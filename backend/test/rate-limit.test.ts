@@ -236,8 +236,16 @@ describe("the API", () => {
 
   it("bounds machine callbacks, the status poll and invalid tokens per address", async () => {
     const ip = "203.0.113.20";
-    for (let i = 0; i < RATE_LIMIT_RULES.ip.capacity; i++) {
-      chargeIpRateLimit("POST /inquiries", event("POST", "/inquiries", { sourceIp: ip }));
+    // Charge until refused: refill during the charging loop itself can
+    // hand tokens back under load, so a fixed capacity count may leave
+    // the bucket non-empty when the handler calls start.
+    for (let i = 0; ; i++) {
+      try {
+        chargeIpRateLimit("POST /inquiries", event("POST", "/inquiries", { sourceIp: ip }));
+      } catch {
+        expect(i).toBeGreaterThanOrEqual(RATE_LIMIT_RULES.ip.capacity);
+        break;
+      }
     }
     const callsBefore = send.mock.calls.length;
     for (const [method, path] of [

@@ -163,6 +163,7 @@ export const RATE_LIMITED_ROUTES: Readonly<Record<string, RateLimitBucket>> = {
   "POST /me/missions/claim": "claims",
   "POST /me/missions/plaza/claim": "claims",
   "POST /me/missions/recurring/claim": "claims",
+  "POST /me/missions/cross-platform/claim": "claims",
   "POST /me/login-bonus/claim": "claims",
   "POST /me/gifts/presents/{id}/claim": "claims",
 
@@ -205,6 +206,7 @@ export const RATE_LIMITED_ROUTES: Readonly<Record<string, RateLimitBucket>> = {
   "GET /me/gifts": "read",
   "GET /me/login-bonus": "read",
   "GET /me/missions/recurring": "read",
+  "GET /me/missions/cross-platform": "read",
   "GET /me/missions/plaza": "read",
   "GET /me/missions": "read",
   "GET /me/missions/grid": "read",
