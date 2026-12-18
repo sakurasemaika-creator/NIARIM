@@ -130,6 +130,14 @@ void main() {
       ])
         tester.getCenter(find.byTooltip(tooltip)).dx,
     ];
+    // PCドックの1行目は7等分で、アイコンの中心間隔が均等。
+    for (var i = 1; i < row1CentersX.length; i++) {
+      expect(
+        row1CentersX[i] - row1CentersX[i - 1],
+        closeTo((262 - 12) / 7, 0.5),
+        reason: 'PC列$iの間隔',
+      );
+    }
     final currentIdForRow2 = currentId;
     final row2CentersX = <double>[
       for (final key in [
@@ -408,6 +416,50 @@ void main() {
           .hasClipping,
       isFalse,
     );
+    expect(tester.takeException(), isNull);
+
+    // スマホの浮かぶパネル（幅280）も、閉じる×を入れた8等分で
+    // アイコンの中心間隔が均等（以前は追加系だけ約20px間隔だった）。
+    await tester.pumpWidget(
+      app(
+        Scaffold(
+          body: SizedBox(
+            width: 280,
+            height: 700,
+            child: LayerPanel(
+              onClose: () {},
+              projectId: project.id,
+              sceneId: sceneId,
+              frameIndex: 0,
+              currentLayerId: currentId,
+              onSelectSelectionLayer: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final phoneCenters = <Offset>[
+      for (final tooltip in [
+        l10n.layerPanelMergeAllVisibleTooltip,
+        l10n.layerPanelHelpTooltip,
+        l10n.creativePanelSearchTooltip,
+        l10n.layerPanelNewLayerButton,
+        l10n.layerPanelNewFolderButton,
+        l10n.layerPanelAddTooltip,
+        l10n.layerPanelImportImageButton,
+        l10n.commonClose,
+      ])
+        tester.getCenter(find.byTooltip(tooltip)),
+    ];
+    for (var i = 1; i < phoneCenters.length; i++) {
+      expect(
+        phoneCenters[i].dx - phoneCenters[i - 1].dx,
+        closeTo((280 - 8) / 8, 0.5),
+        reason: 'スマホ列$iの間隔',
+      );
+      expect(phoneCenters[i].dy, closeTo(phoneCenters.first.dy, 1));
+    }
     expect(tester.takeException(), isNull);
   });
 }

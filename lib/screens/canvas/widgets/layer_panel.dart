@@ -21,7 +21,6 @@ import '../../../engine/tile_manager.dart' show TileManager;
 import '../../../engine/undo_manager.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../widgets/selected_row_ink.dart';
-import '../../../widgets/fit_or_hide_title.dart';
 import '../../../widgets/menu_surface.dart';
 import '../../../widgets/layer_locked_notice.dart';
 import '../../../l10n/autofill_names.dart';
@@ -36,7 +35,6 @@ import '../../../services/first_use_tooltip_service.dart';
 import '../../../services/project_service.dart';
 import '../../../services/layer_clipboard_service.dart';
 import '../../../services/tone_service.dart';
-import '../../../widgets/first_that_fits.dart';
 import '../../../widgets/blend_mode_preview.dart';
 import '../../../widgets/confirm_delete.dart';
 import '../../../widgets/action_beside_or_below.dart';
@@ -54,7 +52,6 @@ import '../../../widgets/scrollable_sheet_body.dart';
 import '../../../widgets/tall_sheet.dart';
 import '../image_placement.dart';
 import '../../../services/layer_thumbnail_renderer.dart';
-import 'panel_close_bar.dart';
 import 'two_finger_vertical_swipe_detector.dart';
 import '../../../config/font_fallback.dart';
 import '../../../utils/blend_mode_label.dart';
@@ -148,109 +145,6 @@ class _LayerPanelState extends State<LayerPanel> {
   // レイヤー行の中の押せる所の幅。状態アイコン3つを置くぶん、ドックでは
   // 目・三点・つまみを26から24へ詰めて名前の欄へ回す（高さは26のまま）。
   double get _rowControlExtent => widget.dockedMode ? 24.0 : _controlExtent;
-
-  ButtonStyle get _shortcutButtonStyle => TextButton.styleFrom(
-    minimumSize: Size(0, _controlExtent),
-    padding: EdgeInsets.symmetric(
-      horizontal: widget.dockedMode ? 3 : 4,
-      vertical: widget.dockedMode ? 2 : 4,
-    ),
-    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-  );
-
-  /// レイヤーパネル上部のショートカットボタン（新規レイヤー・新規フォルダ・
-  /// 追加・画像読込）の段。
-  ///
-  /// 名前が全部1行に入る幅では、アイコンと名前のボタンを並べる。1つでも
-  /// 入らない幅（狭いドック・大きな文字・名前の長い言語）では、どのボタンも
-  /// アイコンだけにする（名前は長押し・ホバーの吹き出しと読み上げ。所有者の
-  /// 判断3）。以前は4つをExpandedで等分して名前を1行で「…」と切っていて、
-  /// 簡体字のドック200pxでは「新…」「导…」と1字しか読めなかった。文字は
-  /// 縮めない・省略記号で切らない（`test/layer_panel_action_row_test.dart`・
-  /// `test/canvas_pc_dock_labels_fit_test.dart`）。
-  Widget _shortcutRow(
-    List<({IconData icon, String label, VoidCallback onPressed})> items,
-  ) {
-    Widget button(
-      ({IconData icon, String label, VoidCallback onPressed}) item, {
-      required bool labelled,
-      bool shared = false,
-    }) => Tooltip(
-      message: item.label,
-      // 名前つきのボタンは名前を読み上げる（吹き出しの文を重ねて読まない）。
-      excludeFromSemantics: labelled,
-      child: TextButton(
-        // 追加の操作は中立の色（差し色は選んでいるレイヤーと主な操作のため）。
-        style:
-            (labelled
-                    ? _shortcutButtonStyle
-                    : shared
-                    ? _shortcutSharedIconButtonStyle
-                    : _shortcutIconButtonStyle)
-                .copyWith(
-                  // パネルの面の配色（スマホはメニューの面、ドックは用紙）。
-                  foregroundColor: WidgetStatePropertyAll(
-                    (widget.dockedMode
-                            ? Theme.of(context).colorScheme
-                            : menuSurfaceScheme(context))
-                        .onSurfaceVariant,
-                  ),
-                ),
-        onPressed: item.onPressed,
-        child: labelled
-            ? Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(item.icon, size: widget.dockedMode ? 14 : 16),
-                  const SizedBox(width: 4),
-                  Text(
-                    item.label,
-                    style: const TextStyle(fontSize: 12),
-                    maxLines: 1,
-                    softWrap: false,
-                  ),
-                ],
-              )
-            : Icon(item.icon, size: widget.dockedMode ? 16 : 20),
-      ),
-    );
-    return FirstThatFits(
-      children: [
-        for (final labelled in [true, false])
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              for (final item in items) button(item, labelled: labelled),
-            ],
-          ),
-        // 印だけでも並ばない狭い窓（PCの作業画面の幅600pxの窓のドック）では、
-        // 幅を等しく分けて並べる（以前は右の印が窓の外へはみ出した）。
-        Row(
-          children: [
-            for (final item in items)
-              Expanded(child: button(item, labelled: false, shared: true)),
-          ],
-        ),
-      ],
-    );
-  }
-
-  /// アイコンだけのショートカットボタン（押せる所を名前つきより少し広く）。
-  ButtonStyle get _shortcutIconButtonStyle => TextButton.styleFrom(
-    minimumSize: Size(_controlExtent, _controlExtent),
-    padding: EdgeInsets.symmetric(
-      horizontal: widget.dockedMode ? 5 : 10,
-      vertical: widget.dockedMode ? 2 : 4,
-    ),
-    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-  );
-
-  /// 幅を等しく分けて並べるときのアイコンだけのボタン（左右の余白なし）。
-  ButtonStyle get _shortcutSharedIconButtonStyle => TextButton.styleFrom(
-    minimumSize: Size(0, _controlExtent),
-    padding: EdgeInsets.symmetric(vertical: widget.dockedMode ? 2 : 4),
-    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-  );
 
   int _selectedIndex = 0;
   String? _selectedFolderId;
@@ -961,104 +855,57 @@ class _LayerPanelState extends State<LayerPanel> {
     }
 
     final header = <Widget>[
-      // ヘッダー：題・一括結合・ヘルプ・検索と、閉じる×を1行に置く（以前は
-      // ×だけの行が題の上にあり、一覧が1行ぶん下がっていた。他の浮かぶ
-      // パネルと同じ並び）。×の押せる所はパネルの右端まで。
+      // ヘッダー：一括結合・ヘルプ・検索・追加系を1行に置く。ドック
+      // （PC版・スマホアプリ版PC UI共通）は2行目の選択中レイヤーへの
+      // 操作と同じ7列、スマホの浮かぶパネルは閉じる×を入れた8列で、
+      // どちらも列を等分してアイコンの間隔を均等にする（所有者の依頼、
+      // 2026-12-18。以前のスマホ版は題の場所と固定幅ボタンと追加系の
+      // 押し込みで、追加系だけ約20px間隔にぎゅうぎゅうだった）。
+      // 追加系もアイコンだけで、名前は長押し・ホバーの吹き出しと
+      // 読み上げで伝える。題「レイヤー」は読み上げで伝える。
       Container(
         padding: EdgeInsetsDirectional.fromSTEB(
-          widget.dockedMode ? 6 : 8,
+          widget.dockedMode ? 6 : 4,
           widget.dockedMode ? 1 : 4,
-          widget.dockedMode ? 6 : 0,
+          widget.dockedMode ? 6 : 4,
           widget.dockedMode ? 1 : 4,
         ),
-        // ドック（PC版・スマホアプリ版PC UI共通）では、2行目の選択中
-        // レイヤーへの操作と同じ7列グリッドに置き、ボタンサイズと
-        // 間隔をそろえる。追加系もアイコンだけで、名前はホバーの
-        // 吹き出しと読み上げで伝える。
-        child: widget.dockedMode
-            ? _topGridRow([
-                _topGridIconButton(
-                  tooltip: l10n.layerPanelMergeAllVisibleTooltip,
-                  icon: const MergeAllLayersIcon(size: 16),
-                  onPressed: () => _mergeAllVisibleLayers(context, layers),
-                ),
-                _topGridIconButton(
-                  tooltip: l10n.layerPanelHelpTooltip,
-                  icon: const Icon(Icons.help_outline, size: 16),
-                  onPressed: () => _showHelp(context),
-                ),
-                _topGridIconButton(
-                  tooltip: l10n.creativePanelSearchTooltip,
-                  icon: Icon(
-                    _showSearch ? Icons.search_off : Icons.search,
-                    size: 16,
-                  ),
-                  onPressed: toggleSearch,
-                ),
-                for (final item in addItems)
-                  _topGridIconButton(
-                    tooltip: item.label,
-                    icon: Icon(item.icon, size: 16),
-                    onPressed: item.onPressed,
-                  ),
-              ])
-            : Row(
-                children: [
-                  Expanded(
-                    child: DefaultTextStyle.merge(
-                      style: localizedHeadingStyle(
-                        context,
-                        const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      child: FitOrHideTitle(l10n.layerPanelTitle),
-                    ),
-                  ),
-                  IconButton(
-                    icon: const MergeAllLayersIcon(size: 18),
-                    padding: EdgeInsets.zero,
-                    constraints: BoxConstraints.tightFor(
-                      width: _controlExtent,
-                      height: _controlExtent,
-                    ),
-                    style: IconButton.styleFrom(
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    onPressed: () => _mergeAllVisibleLayers(context, layers),
-                    tooltip: l10n.layerPanelMergeAllVisibleTooltip,
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.help_outline, size: 18),
-                    padding: EdgeInsets.zero,
-                    constraints: BoxConstraints.tightFor(
-                      width: _controlExtent,
-                      height: _controlExtent,
-                    ),
-                    style: IconButton.styleFrom(
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    onPressed: () => _showHelp(context),
-                    tooltip: l10n.layerPanelHelpTooltip,
-                  ),
-                  IconButton(
-                    icon: Icon(
-                      _showSearch ? Icons.search_off : Icons.search,
-                      size: 18,
-                    ),
-                    padding: EdgeInsets.zero,
-                    constraints: BoxConstraints.tightFor(
-                      width: _controlExtent,
-                      height: _controlExtent,
-                    ),
-                    style: IconButton.styleFrom(
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    onPressed: toggleSearch,
-                    tooltip: l10n.creativePanelSearchTooltip,
-                  ),
-                  Expanded(flex: 3, child: _shortcutRow(addItems)),
-                  PanelCenterCloseBar(onClose: widget.onClose),
-                ],
+        child: Semantics(
+          container: true,
+          label: widget.dockedMode ? null : l10n.layerPanelTitle,
+          child: _topGridRow([
+            _topGridIconButton(
+              tooltip: l10n.layerPanelMergeAllVisibleTooltip,
+              icon: MergeAllLayersIcon(size: widget.dockedMode ? 16 : 20),
+              onPressed: () => _mergeAllVisibleLayers(context, layers),
+            ),
+            _topGridIconButton(
+              tooltip: l10n.layerPanelHelpTooltip,
+              icon: Icon(Icons.help_outline, size: widget.dockedMode ? 16 : 20),
+              onPressed: () => _showHelp(context),
+            ),
+            _topGridIconButton(
+              tooltip: l10n.creativePanelSearchTooltip,
+              icon: Icon(
+                _showSearch ? Icons.search_off : Icons.search,
+                size: widget.dockedMode ? 16 : 20,
               ),
+              onPressed: toggleSearch,
+            ),
+            for (final item in addItems)
+              _topGridIconButton(
+                tooltip: item.label,
+                icon: Icon(item.icon, size: widget.dockedMode ? 16 : 20),
+                onPressed: item.onPressed,
+              ),
+            if (!widget.dockedMode)
+              _topGridIconButton(
+                tooltip: l10n.commonClose,
+                icon: const Icon(Icons.close, size: 20),
+                onPressed: widget.onClose,
+              ),
+          ]),
+        ),
       ),
       if (_showSearch)
         Padding(
@@ -1387,9 +1234,8 @@ class _LayerPanelState extends State<LayerPanel> {
                             // レイヤーと結合」と「削除」をその行の三点メニューの
                             // 中へ移す（どちらもその行のレイヤーに効く）。
                             Tooltip(
-                              message: MaterialLocalizations.of(
-                                context,
-                              ).showMenuTooltip,
+                              message: MaterialLocalizations.of(context)
+                                  .showMenuTooltip,
                               child: GestureDetector(
                                 key: ValueKey('canvasLayerMenu_${layer.id}'),
                                 behavior: HitTestBehavior.opaque,
@@ -1465,9 +1311,8 @@ class _LayerPanelState extends State<LayerPanel> {
                                           : selectedRowInk(
                                               context,
                                               selected: isSelected,
-                                              usual: Theme.of(
-                                                context,
-                                              ).disabledColor,
+                                              usual: Theme.of(context)
+                                                  .disabledColor,
                                               disabled: true,
                                             ),
                                     ),
@@ -1498,9 +1343,8 @@ class _LayerPanelState extends State<LayerPanel> {
                                           : selectedRowInk(
                                               context,
                                               selected: isSelected,
-                                              usual: Theme.of(
-                                                context,
-                                              ).disabledColor,
+                                              usual: Theme.of(context)
+                                                  .disabledColor,
                                               disabled: true,
                                             ),
                                     ),
@@ -4890,9 +4734,8 @@ class _LayerFullscreenPreviewState extends State<_LayerFullscreenPreview> {
                         : Padding(
                             padding: const EdgeInsets.all(24),
                             child: IconNotice.caution(
-                              AppLocalizations.of(
-                                context,
-                              )!.layerPreviewLoadFailed,
+                              AppLocalizations.of(context)!
+                                  .layerPreviewLoadFailed,
                             ),
                           ),
                   )
