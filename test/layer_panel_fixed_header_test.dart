@@ -17,8 +17,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// レイヤーウィンドウ上部は固定し、スクロールするのはレイヤー一覧だけ
 /// （所有者の依頼、2026-12-18）。窓名の下の2段のボタンは1行にまとめ、
-/// 検索欄は虫眼鏡を押したときにその1つ下へ出る。操作ボタン（表示・
-/// ロック・不透明度ロック・クリッピング・結合・削除・︙）と不透明度
+/// 検索欄は虫眼鏡を押したときにその1つ下へ出る。操作ボタン（ロック・
+/// 不透明度ロック・クリッピング・結合・削除・︙）と不透明度
 /// スライダー・合成モードは上部にまとめ（CLIP STUDIO PAINT方式）、
 /// 各行には名前・不透明度・合成モードなどの情報だけを書く。名前は
 /// 広く見え、プレビューは2行分の高さ。クリッピングは1つ下に掛かり、
@@ -133,7 +133,6 @@ void main() {
     final currentIdForRow2 = currentId;
     final row2CentersX = <double>[
       for (final key in [
-        'pcInspectorLayerVisible',
         'pcInspectorLayerLock',
         'pcInspectorOpacityLock',
         'pcInspectorClipping',
@@ -143,7 +142,7 @@ void main() {
       ])
         tester.getCenter(find.byKey(ValueKey(key)).first).dx,
     ];
-    for (var i = 0; i < 7; i++) {
+    for (var i = 0; i < 6; i++) {
       expect(row2CentersX[i], closeTo(row1CentersX[i], 1), reason: '列$i');
     }
     // 全統合と下と結合は別の印。
@@ -203,8 +202,9 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const ValueKey('pcInspectorBlendMode')), findsOneWidget);
+    // 表示/非表示の目は各行にあるので上部には無い。
+    expect(find.byKey(const ValueKey('pcInspectorLayerVisible')), findsNothing);
     for (final key in [
-      'pcInspectorLayerVisible',
       'pcInspectorLayerLock',
       'pcInspectorOpacityLock',
       'pcInspectorClipping',
@@ -256,6 +256,20 @@ void main() {
         .getTopRight(find.byKey(ValueKey('layerRowVisible_${other.id}')))
         .dx;
     expect(tester.getTopLeft(preview).dx - eyeRight, lessThan(20));
+
+    // 切れている状態の印（ロック・不透明度ロック）は薄くしない。
+    // 薄いと押せない表示に見える（所有者の指摘、2026-12-18）。
+    final lockIcon = tester.widget<Icon>(
+      find.descendant(
+        of: find.byKey(const ValueKey('pcInspectorLayerLock')),
+        matching: find.byType(Icon),
+      ),
+    );
+    expect(lockIcon.color!.a, 1);
+    final opacityLockIcon = tester.widget<OpacityLockIcon>(
+      find.byType(OpacityLockIcon),
+    );
+    expect(opacityLockIcon.color!.a, 1);
 
     // 上部のボタンは現在のレイヤーに効く。
     await tester.tap(find.byKey(const ValueKey('pcInspectorLayerLock')));

@@ -120,7 +120,6 @@ void main() {
     // 操作ボタンは上部にまとまり（CLIP STUDIO PAINT方式）、オニオン行は
     // パレットに無い。各行には情報だけ書く。
     for (final key in [
-      'pcInspectorLayerVisible',
       'pcInspectorLayerLock',
       'pcInspectorOpacityLock',
       'pcInspectorClipping',

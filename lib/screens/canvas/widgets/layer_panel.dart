@@ -564,7 +564,7 @@ class _LayerPanelState extends State<LayerPanel> {
   }
 
   /// PCドックのレイヤーパレット上部（CLIP STUDIO PAINT方式、所有者の
-  /// 依頼、2026-12-18）：今のレイヤーへの操作（表示・ロック・不透明度
+  /// 依頼、2026-12-18）：今のレイヤーへの操作（ロック・不透明度
   /// ロック・クリッピング・結合・削除・︙）と不透明度スライダー・
   /// 合成モードをここにまとめる。各レイヤーの行には名前・合成モード・
   /// 不透明度などの現在の情報だけを書き、名前が広く見えるようにする。
@@ -644,26 +644,6 @@ class _LayerPanelState extends State<LayerPanel> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _topGridRow([
-            _rowStateToggle(
-              context: context,
-              keyName: 'pcInspectorLayerVisible',
-              tooltip: layer?.isVisible ?? true
-                  ? l10n.layerPanelHideLayerTooltip
-                  : l10n.layerPanelShowLayerTooltip,
-              value: layer?.isVisible ?? true,
-              rowSelected: false,
-              icon: (color) => Icon(
-                (layer?.isVisible ?? true)
-                    ? Icons.visibility
-                    : Icons.visibility_off,
-                size: 16,
-                color: color,
-              ),
-              onTap: layer == null
-                  ? () {}
-                  : () =>
-                        updateLayer((l) => l.copyWith(isVisible: !l.isVisible)),
-            ),
             _rowStateToggle(
               context: context,
               keyName: 'pcInspectorLayerLock',
@@ -770,6 +750,10 @@ class _LayerPanelState extends State<LayerPanel> {
                 ),
               ),
             ),
+            // 表示/非表示の目は各レイヤーの行に置くので上部には入れない
+            // （所有者の依頼、2026-12-18）。列の幅と間隔を1行目とそろえる
+            // ため、最後の列は空ける。
+            const SizedBox.shrink(),
           ]),
           // 不透明度は文字ではなくアイコンで、スライダーのマイナスの
           // 左隣に置き、パーセントとペンはプラスの右隣に置いて1行に
@@ -832,9 +816,11 @@ class _LayerPanelState extends State<LayerPanel> {
     );
   }
 
-  /// 上部の状態アイコン（表示・ロック・不透明度ロック・クリッピング）。
-  /// 入っているときはテーマの強調色＋薄い地、切れているときは薄い色で、
-  /// 状態が一目で分かる。[enabled]がfalseのときは押せない薄さにする。
+  /// 上部の状態アイコン（ロック・不透明度ロック・クリッピング）。
+  /// 入っているときはテーマの強調色＋薄い地、切れているときは通常の
+  /// 文字色で、状態が一目で分かる。切れている印を薄くすると押せない
+  /// （disabled）表示に見える（所有者の指摘、2026-12-18）ので、薄く
+  /// するのは[enabled]がfalseのときだけにする。
   Widget _rowStateToggle({
     required BuildContext context,
     required String keyName,
@@ -857,8 +843,8 @@ class _LayerPanelState extends State<LayerPanel> {
         : selectedRowInk(
             context,
             selected: rowSelected,
-            usual: scheme.onSurfaceVariant,
-          ).withValues(alpha: 0.45);
+            usual: scheme.onSurface,
+          );
     return Tooltip(
       message: tooltip,
       child: Semantics(
