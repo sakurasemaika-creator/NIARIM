@@ -358,6 +358,10 @@ class _CanvasScreenState extends State<CanvasScreen> {
   // レイヤーを選ぶと戻る。
   bool _editingSelection = false;
 
+  /// 太さ・不透明度（度合い）のスライダーを触っている間だけ、キャンバス
+  /// 中央に今の色・今のブラシでプレビューを出す（所有者の依頼、2026-12-18）。
+  bool _adjustingBrushParams = false;
+
   bool get _isSelectionToolActive =>
       _currentTool == DrawingTool.selectRect ||
       _currentTool == DrawingTool.selectLasso ||
@@ -3182,6 +3186,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
                       ),
                   ],
                 ),
+                // 太さ・不透明度を触っている間だけのプレビュー（離せば消える）。
+                if (_adjustingBrushParams)
+                  Positioned.fill(
+                    child: IgnorePointer(child: _brushParamPreview()),
+                  ),
                 // パネル表示中は、パネル外をタップすると閉じられるようにする
                 // 透明バリア（パネル本体より下、Columnより上に敷く）。
                 // フィルターパネルがキャンバスを使っている間（球体陰影の光・
@@ -4139,6 +4148,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
     colorAdjustSelected: _showColorAdjustPanel,
     transformSelected: _currentTool == DrawingTool.meshTransform,
     frameMultiSelectSelected: _frameMultiSelectMode,
+    selectionLayerActive: _editingSelection,
     currentTool: _currentTool,
     currentColor: _currentColor,
     isStampSelected: _currentSubTool == PenSubTool.stamp,
@@ -4181,6 +4191,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
     // PCドック下部ではほかのツール窓と同じ背景のある窓にする。
     windowed: docked,
     onChangeEnd: () => context.read<BrushService>().commitRememberedValues(),
+    onAdjustingChanged: (adjusting) {
+      if (_adjustingBrushParams != adjusting) {
+        setState(() => _adjustingBrushParams = adjusting);
+      }
+    },
     onSizeChanged: (v) {
       _setBrushSize(v, remember: true);
       _recordCanvasAutomation(
@@ -4210,6 +4225,57 @@ class _CanvasScreenState extends State<CanvasScreen> {
       );
     },
   );
+
+  /// 太さ・不透明度（指・ぼかし・モザイクでは範囲・度合い）のプレビュー。
+  /// スライダーを触っている間だけキャンバス中央に出し、離せば消える。
+  /// 円の直径は今の太さ（画面に収まるよう最大320pxまで）、色は今の色に
+  /// 今の不透明度を掛けたもの。消しゴムは色が無いので市松模様の円で
+  /// 消える範囲を示す。
+  Widget _brushParamPreview() {
+    final size = _toolBrushSize ?? _brushSize;
+    final opacity = _toolBrushOpacity ?? _brushOpacity;
+    final strength = _toolStrength;
+    final diameter = size.clamp(6.0, 320.0);
+    final scheme = Theme.of(context).colorScheme;
+    final erasing = _currentTool == DrawingTool.eraser;
+    final label = strength != null
+        ? '${size.round()}px · $strength'
+        : '${size.round()}px · $opacity%';
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            key: const ValueKey('brushParamPreview'),
+            width: diameter,
+            height: diameter,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: erasing || strength != null
+                  ? null
+                  : _currentColor.withValues(alpha: opacity / 100),
+              border: Border.all(color: scheme.outline, width: 1),
+            ),
+            child: erasing || strength != null
+                ? CustomPaint(painter: _CheckerCirclePainter(scheme))
+                : null,
+          ),
+          const SizedBox(height: 8),
+          Material(
+            color: scheme.inverseSurface,
+            borderRadius: BorderRadius.circular(999),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              child: Text(
+                label,
+                style: TextStyle(fontSize: 13, color: scheme.onInverseSurface),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _buildRightDockColumn() => _dockedPanelStack(right: true);
 
@@ -6116,7 +6182,31 @@ class _CanvasScreenState extends State<CanvasScreen> {
   /// フィルターだけで、色調整は選択レイヤーの間は適用できない）。
   void _selectSelectionLayer() {
     if (_editingSelection) return;
-    setState(() => _editingSelection = true);
+    setState(() {
+      _editingSelection = true;
+      // 選択レイヤーで使えないツールはツールバーからも隠すので、
+      // 持ち替えたままにせずペンへ戻す（トーン・スタンプも選択範囲は
+      // 描けない）。
+      const unusable = {
+        DrawingTool.finger,
+        DrawingTool.blur,
+        DrawingTool.mosaic,
+        DrawingTool.text,
+        DrawingTool.shape,
+        DrawingTool.move,
+        DrawingTool.meshTransform,
+      };
+      if (unusable.contains(_currentTool) ||
+          (_currentTool == DrawingTool.pen &&
+              (_currentSubTool == PenSubTool.tone ||
+                  _currentSubTool == PenSubTool.stamp))) {
+        _currentTool = DrawingTool.pen;
+        if (_currentSubTool == PenSubTool.tone ||
+            _currentSubTool == PenSubTool.stamp) {
+          _currentSubTool = PenSubTool.brush;
+        }
+      }
+    });
   }
 
   void _invertSelectionFromLayer() => setState(() => _invertSelectionToken++);
@@ -7990,3 +8080,30 @@ class _TextColorRow extends StatelessWidget {
 @visibleForTesting
 double defaultCanvasTextSize(int width, int height) =>
     (math.min(width, height) / 20).roundToDouble().clamp(8, 200).toDouble();
+
+/// 消しゴム・範囲プレビューの市松模様（透明を表す）。
+class _CheckerCirclePainter extends CustomPainter {
+  const _CheckerCirclePainter(this.scheme);
+
+  final ColorScheme scheme;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.clipPath(Path()..addOval(rect));
+    canvas.drawRect(rect, Paint()..color = scheme.surface);
+    final cell = (size.width / 8).clamp(4.0, 16.0);
+    final paint = Paint()..color = scheme.surfaceContainerHighest;
+    for (var y = 0.0; y < size.height; y += cell) {
+      for (var x = 0.0; x < size.width; x += cell) {
+        if (((x / cell).floor() + (y / cell).floor()).isEven) {
+          canvas.drawRect(Rect.fromLTWH(x, y, cell, cell), paint);
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CheckerCirclePainter oldDelegate) =>
+      oldDelegate.scheme != scheme;
+}

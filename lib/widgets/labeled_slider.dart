@@ -20,6 +20,7 @@ class LabeledSlider extends StatelessWidget {
     required this.min,
     required this.max,
     required this.onChanged,
+    this.onChangeStart,
     this.onChangeEnd,
     this.valueText,
     this.unit,
@@ -55,6 +56,7 @@ class LabeledSlider extends StatelessWidget {
   final double min;
   final double max;
   final ValueChanged<double>? onChanged;
+  final ValueChanged<double>? onChangeStart;
   final ValueChanged<double>? onChangeEnd;
 
   /// 1行目の右端に出す値。nullなら出さない。
@@ -201,6 +203,7 @@ class LabeledSlider extends StatelessWidget {
       showSteppers: showSteppers,
       stepperExtent: stepperExtent,
       onChanged: onChanged,
+      onChangeStart: onChangeStart,
       onChangeEnd: onChangeEnd,
     );
     return Row(
@@ -334,6 +337,7 @@ class LabeledSlider extends StatelessWidget {
           showSteppers: showSteppers,
           stepperExtent: stepperExtent,
           onChanged: onChanged,
+          onChangeStart: onChangeStart,
           onChangeEnd: onChangeEnd,
         ),
       ],
@@ -409,9 +413,8 @@ class LabeledRangeSlider extends StatelessWidget {
     );
     final slider = SliderTheme(
       // 押せる所を通り道の上下に取り、通り道を真ん中に置く（重ねて描く輪は無い）。
-      data: SliderTheme.of(
-        context,
-      ).copyWith(overlayShape: const _RangeTouchRoom()),
+      data: SliderTheme.of(context)
+          .copyWith(overlayShape: const _RangeTouchRoom()),
       child: RangeSlider(
         key: sliderKey,
         values: clamped,

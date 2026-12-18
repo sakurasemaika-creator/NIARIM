@@ -31,6 +31,7 @@ class SteppedSlider extends StatelessWidget {
   final double step;
   // nullの場合はSlider同様に操作不可（無効）表示になる。
   final ValueChanged<double>? onChanged;
+  final ValueChanged<double>? onChangeStart;
   final ValueChanged<double>? onChangeEnd;
   final Color? activeColor;
   final Color? inactiveColor;
@@ -76,6 +77,7 @@ class SteppedSlider extends StatelessWidget {
     required this.min,
     required this.max,
     required this.onChanged,
+    this.onChangeStart,
     this.onChangeEnd,
     this.divisions,
     this.step = 1,
@@ -104,6 +106,7 @@ class SteppedSlider extends StatelessWidget {
       activeColor: activeColor,
       inactiveColor: inactiveColor,
       onChanged: onChanged,
+      onChangeStart: onChangeStart,
       onChangeEnd: onChangeEnd,
     );
 
@@ -159,9 +162,8 @@ class SteppedSlider extends StatelessWidget {
               ),
               // 押せないときの色も周りの印の色から作る。既定（本文の文字色）
               // のままだと、メニューの面（PCの帯など）で面と同色になった。
-              disabledColor: IconTheme.of(
-                context,
-              ).color?.withValues(alpha: 0.38),
+              disabledColor: IconTheme.of(context).color
+                  ?.withValues(alpha: 0.38),
               padding: EdgeInsets.zero,
               constraints: BoxConstraints.tightFor(
                 width: stepperExtent,

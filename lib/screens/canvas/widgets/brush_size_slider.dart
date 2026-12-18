@@ -39,6 +39,10 @@ class BrushSizeSlider extends StatefulWidget {
   /// [onOpacityChanged]で届く。
   final VoidCallback? onChangeEnd;
 
+  /// スライダーを触っている間だけ true（離すと false）。キャンバス中央に
+  /// 太さ・不透明度のプレビューを出すために使う（所有者の依頼、2026-12-18）。
+  final ValueChanged<bool>? onAdjustingChanged;
+
   /// 指先・ぼかし・モザイクを初めて選んだときだけ、開いた状態で出す。
   /// 2回目以降は false のまま、折りたたみで出す。
   final bool autoExpand;
@@ -68,6 +72,7 @@ class BrushSizeSlider extends StatefulWidget {
     required this.onSizeChanged,
     required this.onOpacityChanged,
     this.onChangeEnd,
+    this.onAdjustingChanged,
     this.strength,
     this.onStrengthChanged,
     this.autoExpand = false,
@@ -264,7 +269,11 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
               min: 1,
               max: 500,
               onChanged: widget.onSizeChanged,
-              onChangeEnd: (_) => widget.onChangeEnd?.call(),
+              onChangeStart: (_) => widget.onAdjustingChanged?.call(true),
+              onChangeEnd: (_) {
+                widget.onAdjustingChanged?.call(false);
+                widget.onChangeEnd?.call();
+              },
               sliderKey: const Key('brushSizeSliderSize'),
             ),
             if (strength != null)
@@ -281,7 +290,11 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
                 min: 1,
                 max: 100,
                 onChanged: (v) => widget.onStrengthChanged?.call(v.round()),
-                onChangeEnd: (_) => widget.onChangeEnd?.call(),
+                onChangeStart: (_) => widget.onAdjustingChanged?.call(true),
+                onChangeEnd: (_) {
+                  widget.onAdjustingChanged?.call(false);
+                  widget.onChangeEnd?.call();
+                },
                 sliderKey: const Key('brushSizeSliderStrength'),
               )
             else
@@ -299,7 +312,11 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
                 min: 1,
                 max: 100,
                 onChanged: (v) => widget.onOpacityChanged(v.round()),
-                onChangeEnd: (_) => widget.onChangeEnd?.call(),
+                onChangeStart: (_) => widget.onAdjustingChanged?.call(true),
+                onChangeEnd: (_) {
+                  widget.onAdjustingChanged?.call(false);
+                  widget.onChangeEnd?.call();
+                },
               ),
           ],
           if (widget.windowed && _expanded) const SizedBox(height: 2),

@@ -55,6 +55,11 @@ class ToolbarWidget extends StatelessWidget {
   final bool transformSelected;
   final bool frameMultiSelectSelected;
 
+  /// 選択レイヤーを選んでいる間。選択範囲を描けないツール（指・ぼかし・
+  /// モザイク・テキスト・図形、色調・変形）はツールバーから隠す
+  /// （所有者の依頼、2026-12-18。押しても知らせるだけの道具を並べない）。
+  final bool selectionLayerActive;
+
   /// 選択ツールのボタンを押したときに選ぶ選択ツール（最後に使った矩形・
   /// 投げ縄・自動選択）。以前は押すといつも投げ縄になり、長押しで矩形を
   /// 選んだ後でも、次に押すと投げ縄に戻った（印は矩形のまま）。
@@ -99,6 +104,7 @@ class ToolbarWidget extends StatelessWidget {
     this.colorAdjustSelected = false,
     this.transformSelected = false,
     this.frameMultiSelectSelected = false,
+    this.selectionLayerActive = false,
   });
 
   /// Whether this toolbar shows what [other] shows: every setting but the
@@ -121,7 +127,8 @@ class ToolbarWidget extends StatelessWidget {
       filterSelected == other.filterSelected &&
       colorAdjustSelected == other.colorAdjustSelected &&
       transformSelected == other.transformSelected &&
-      frameMultiSelectSelected == other.frameMultiSelectSelected;
+      frameMultiSelectSelected == other.frameMultiSelectSelected &&
+      selectionLayerActive == other.selectionLayerActive;
 
   /// サブツールを持つボタンのフライアウト：右クリック（副ボタン）でも
   /// 長押しと同じ一覧を開く。PCの縦レールでは右下に小さな三角を出し、
@@ -413,7 +420,11 @@ class ToolbarWidget extends StatelessWidget {
     final items = [
       for (final id in settings.toolbarOrder)
         if ((id.alwaysShown || !settings.hiddenToolbarItems.contains(id)) &&
-            (id != ToolbarItemId.pan || canShowPanTool(context)))
+            (id != ToolbarItemId.pan || canShowPanTool(context)) &&
+            !(selectionLayerActive &&
+                (id == ToolbarItemId.finger ||
+                    id == ToolbarItemId.text ||
+                    id == ToolbarItemId.shape)))
           _buildToolItem(context, l10n, id),
       spacer,
       FirstUseTooltip(
@@ -467,22 +478,24 @@ class ToolbarWidget extends StatelessWidget {
           tooltip: l10n.filterPanelTitle,
           selected: filterSelected,
         ),
-        _borderedIconButton(
-          context,
-          Icons.color_lens_outlined,
-          key: const ValueKey('pcToolbarColorAdjust'),
-          onPressed: onColorAdjustTap,
-          tooltip: l10n.canvasColorAdjustMenuTitle,
-          selected: colorAdjustSelected,
-        ),
-        _borderedIconButton(
-          context,
-          Icons.crop_free,
-          key: const ValueKey('pcToolbarTransform'),
-          onPressed: onTransformTap,
-          tooltip: l10n.canvasEditMenuMeshTransform,
-          selected: transformSelected,
-        ),
+        if (!selectionLayerActive)
+          _borderedIconButton(
+            context,
+            Icons.color_lens_outlined,
+            key: const ValueKey('pcToolbarColorAdjust'),
+            onPressed: onColorAdjustTap,
+            tooltip: l10n.canvasColorAdjustMenuTitle,
+            selected: colorAdjustSelected,
+          ),
+        if (!selectionLayerActive)
+          _borderedIconButton(
+            context,
+            Icons.crop_free,
+            key: const ValueKey('pcToolbarTransform'),
+            onPressed: onTransformTap,
+            tooltip: l10n.canvasEditMenuMeshTransform,
+            selected: transformSelected,
+          ),
         _borderedIconButton(
           context,
           frameMultiSelectSelected ? Icons.checklist_rtl : Icons.checklist,
