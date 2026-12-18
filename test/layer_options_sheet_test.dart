@@ -115,4 +115,89 @@ void main() {
     expect(model().isLocked, isTrue);
     expect(model().opacity, 98);
   });
+
+  testWidgets('PCドックの三点メニューに上部と重複する項目とアニメーション・ボーンは無い', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(1080, 2280);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final providers = (await tester.runAsync(buildAppProviders))!;
+    Widget app(Widget home) => MultiProvider(
+      providers: providers,
+      child: Builder(
+        builder: (context) => MaterialApp(
+          theme: context.watch<ThemeService>().themeData,
+          locale: const Locale('ja'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: home,
+        ),
+      ),
+    );
+    await tester.pumpWidget(app(const Scaffold(body: SizedBox())));
+    await tester.pumpAndSettle();
+    final service = tester
+        .element(find.byType(Scaffold))
+        .read<ProjectService>();
+    final project = (await tester.runAsync(
+      () => service.createProject(
+        name: 'layer-options-docked',
+        fps: 12,
+        durationSeconds: 1,
+        backgroundColor: 0xFFFFFFFF,
+        exportWidth: 320,
+        exportHeight: 180,
+      ),
+    ))!;
+    final sceneId = service.scenesOf(project.id).first.id;
+    final layerId = service.layersOf(project.id, sceneId, 0).first.id;
+
+    await tester.pumpWidget(
+      app(
+        Scaffold(
+          body: SizedBox(
+            width: 262,
+            height: 700,
+            child: LayerPanel(
+              onClose: () {},
+              projectId: project.id,
+              sceneId: sceneId,
+              frameIndex: 0,
+              dockedMode: true,
+              currentLayerId: layerId,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final l10n = await AppLocalizations.delegate.load(const Locale('ja'));
+
+    await tester.tap(find.byKey(ValueKey('canvasLayerMenu_$layerId')).first);
+    await tester.pumpAndSettle();
+    // 名前変更は他に入口が無いので残る。
+    expect(find.byKey(const ValueKey('layerOptionsRename')), findsOneWidget);
+    // 上部にあるもの（不透明度・合成モード・ロック・不透明度ロック・
+    // クリッピング）はメニューに出さない（2026-12-18）。
+    expect(find.text(l10n.layerPanelOpacityLabel), findsNothing);
+    expect(find.text(l10n.autofillPartBlendModeLabel), findsNothing);
+    expect(
+      find.widgetWithText(SwitchListTile, l10n.layerPanelLockLabel),
+      findsNothing,
+    );
+    expect(
+      find.widgetWithText(SwitchListTile, l10n.layerPanelOpacityLockLabel),
+      findsNothing,
+    );
+    expect(
+      find.widgetWithText(SwitchListTile, l10n.layerPanelClippingBadge),
+      findsNothing,
+    );
+    // アニメーションとボーンはタイムラインモードへ移した。
+    expect(find.text(l10n.layerPanelKeyframeLabel), findsNothing);
+    expect(find.text(l10n.boneSheetTitle), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

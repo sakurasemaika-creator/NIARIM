@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -2146,7 +2145,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpLayerKeyframeDesc =>
-      'Set each layer’s position, scale, and rotation per frame, with the keyframes interpolated automatically. Where camera keyframes move the whole screen, this moves an individual layer only. Since each autofill part is generated as its own separate layer, this works directly for per-part animation — moving just an arm, opening and closing just a mouth, and so on. Each keyframe can also be given its own easing — Linear, Ease in, Ease out, Ease in and out, or Bounce — controlling how it transitions into the next keyframe, so motion doesn’t have to stay at a flat, constant speed. Set it up from the “Animation (keyframes)” entry in each layer’s three-dot menu in the layer panel. The layer’s artwork itself doesn’t change — it’s a non-destructive transform of where it’s displayed. This only affects the timeline’s display (preview / export) and has no effect on actual drawing in canvas mode.';
+      'Set each layer’s position, scale, and rotation per frame, with the keyframes interpolated automatically. Where camera keyframes move the whole screen, this moves an individual layer only. Since each autofill part is generated as its own separate layer, this works directly for per-part animation — moving just an arm, opening and closing just a mouth, and so on. Each keyframe can also be given its own easing — Linear, Ease in, Ease out, Ease in and out, or Bounce — controlling how it transitions into the next keyframe, so motion doesn’t have to stay at a flat, constant speed. Set it up from the “Animation (keyframes)” button in timeline mode, choosing the layer there. The layer’s artwork itself doesn’t change — it’s a non-destructive transform of where it’s displayed. This only affects the timeline’s display (preview / export) and has no effect on actual drawing in canvas mode.';
 
   @override
   String get helpLayerGroupTitle =>
@@ -7136,7 +7135,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String layerTransformWholeHint(String menu) {
-    return 'The same size and angle are used for the whole layer. To animate it, use “$menu”.';
+    return 'The same size and angle are used for the whole layer. To animate it, use “$menu” in timeline mode.';
   }
 
   @override

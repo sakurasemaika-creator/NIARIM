@@ -65,7 +65,7 @@ import '../../engine/monitor_screen_engine.dart'
         kMonitorDefaultGlow,
         kMonitorDefaultSize,
         kMonitorDefaultVignette;
-import '../../models/layer_keyframe.dart' show LayerKeyframeEasing;
+import '../../models/layer_keyframe.dart';
 import '../../engine/layer_range_resolver.dart';
 import '../../engine/watermark_render.dart';
 import '../../engine/tile_manager.dart';
@@ -112,7 +112,12 @@ import '../../services/theme_service.dart';
 import '../../services/tone_service.dart';
 import '../../services/watermark_service.dart';
 import '../canvas/widgets/canvas_icon_button.dart';
-import '../canvas/widgets/layer_keyframe_sheet.dart' show KeyframeEasingChoices;
+import '../canvas/widgets/bone_rig_sheet.dart' show showBoneRigSheet;
+import '../canvas/widgets/layer_keyframe_sheet.dart'
+    show
+        KeyframeEasingChoices,
+        showLayerGroupKeyframeSheet,
+        showLayerKeyframeSheet;
 import '../canvas/widgets/color_picker_panel.dart';
 import '../../widgets/confirm_delete.dart';
 import '../../models/custom_scatter_settings.dart';
@@ -3653,6 +3658,18 @@ class _TimelineScreenState extends State<TimelineScreen> {
           onPressed: _addCameraKf,
         ),
         PcToolButton(
+          key: const ValueKey('timelineLayerAnimationButton'),
+          icon: Icons.animation_outlined,
+          tooltip: l10n.layerPanelKeyframeLabel,
+          onPressed: hasScene ? _showLayerAnimationPicker : null,
+        ),
+        PcToolButton(
+          key: const ValueKey('timelineBoneButton'),
+          icon: Icons.account_tree_outlined,
+          tooltip: l10n.boneSheetTitle,
+          onPressed: hasScene ? _showBoneRig : null,
+        ),
+        PcToolButton(
           icon: Icons.push_pin_outlined,
           tooltip: l10n.timelineMarkerTrackLabel,
           onPressed: _showAddMarkerDialog,
@@ -4050,6 +4067,186 @@ class _TimelineScreenState extends State<TimelineScreen> {
     });
     _syncMediaPlayback();
     return null;
+  }
+
+  /// レイヤーのアニメーション（キーフレーム）の入口。キャンバスは作画、
+  /// タイムラインは動画編集という役割分担で、2026-12-18にレイヤーパネルの
+  /// 三点メニューからここへ移した。対象のレイヤー（とグループ）を選んでから
+  /// キーフレームシートを開く。素材クリップは編集パネル側にキーフレームが
+  /// あるのでここには出さない。
+  void _showLayerAnimationPicker() {
+    final sceneId = _selectedSceneId;
+    if (sceneId == null) return;
+    final l10n = AppLocalizations.of(context)!;
+    final ps = context.read<ProjectService>();
+    const animatable = {
+      LayerType.normal,
+      LayerType.common,
+      LayerType.autoFill,
+      LayerType.text,
+      LayerType.nullObject,
+    };
+    final layers = [
+      for (final layer in ps.displayLayersOf(
+        widget.projectId,
+        sceneId,
+        _currentFrame,
+      ))
+        if (animatable.contains(layer.type)) layer,
+    ];
+    final groups = ps.layerGroupsOf(widget.projectId, sceneId);
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => ScrollableSheetBody(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(
+                l10n.layerPanelKeyframeLabel,
+                style: localizedHeadingStyle(
+                  context,
+                  const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
+            ),
+            for (final layer in layers)
+              ListTile(
+                key: ValueKey('timelineAnimationLayer-${layer.id}'),
+                leading: const Icon(Icons.animation_outlined),
+                title: wordsText(context, editingLayerLabel(l10n, layer)),
+                trailing: layer.keyframes.isEmpty
+                    ? null
+                    : Icon(
+                        Icons.diamond,
+                        size: 14,
+                        color: AccentTextTheme.of(context),
+                      ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _openLayerKeyframes(layer);
+                },
+              ),
+            for (final group in groups)
+              ListTile(
+                key: ValueKey('timelineAnimationGroup-${group.id}'),
+                leading: const Icon(Icons.workspaces_outline),
+                title: wordsText(context, group.name),
+                trailing: group.keyframes.isEmpty
+                    ? null
+                    : Icon(
+                        Icons.diamond,
+                        size: 14,
+                        color: AccentTextTheme.of(context),
+                      ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _openGroupKeyframes(group);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openLayerKeyframes(Layer layer) {
+    final sceneId = _selectedSceneId;
+    if (sceneId == null) return;
+    final ps = context.read<ProjectService>();
+    final tm = ps.tileManagerOf(widget.projectId);
+    var latest = layer;
+    void update(Layer Function(Layer) updater) {
+      if (layer.type == LayerType.common) {
+        // The layer as stored at its home frame.
+        final home = ps.homeOf(widget.projectId, layer.id);
+        final stored = ps
+            .storedLayersOf(
+              widget.projectId,
+              home?.sceneId ?? sceneId,
+              home?.frameIndex ?? _currentFrame,
+            )
+            .where((l) => l.id == layer.id)
+            .firstOrNull;
+        if (stored == null) return;
+        latest = updater(stored);
+      } else {
+        latest = updater(latest);
+      }
+      ps.updateLayer(
+        projectId: widget.projectId,
+        sceneId: sceneId,
+        frameIndex: _currentFrame,
+        layer: latest,
+      );
+    }
+
+    showLayerKeyframeSheet(
+      context,
+      layer: layer,
+      projects: ps,
+      projectId: widget.projectId,
+      sceneId: sceneId,
+      currentFrame: _currentFrame,
+      totalFrames: ps.frameCount(widget.projectId, sceneId),
+      canvasWidth: tm.canvasWidth,
+      canvasHeight: tm.canvasHeight,
+      onChanged: (kfs) => update((l) => l.copyWith(keyframes: kfs)),
+      onParentChanged: layer.type == LayerType.common
+          ? null
+          : (parentId) => update((l) => l.copyWith(parentLayerId: parentId)),
+    );
+  }
+
+  void _openGroupKeyframes(LayerGroup group) {
+    final sceneId = _selectedSceneId;
+    if (sceneId == null) return;
+    final ps = context.read<ProjectService>();
+    final tm = ps.tileManagerOf(widget.projectId);
+    showLayerGroupKeyframeSheet(
+      context,
+      projects: ps,
+      projectId: widget.projectId,
+      sceneId: sceneId,
+      groupId: group.id,
+      groupName: group.name,
+      initialKeyframes: group.keyframes,
+      currentFrame: _currentFrame,
+      totalFrames: ps.frameCount(widget.projectId, sceneId),
+      canvasWidth: tm.canvasWidth,
+      canvasHeight: tm.canvasHeight,
+      onChanged: (kfs) => ps.updateLayerGroup(
+        widget.projectId,
+        sceneId,
+        group.copyWith(keyframes: kfs),
+      ),
+    );
+  }
+
+  /// ボーンの入口（レイヤーパネルの三点メニューから移した。2026-12-18）。
+  void _showBoneRig() {
+    final sceneId = _selectedSceneId;
+    if (sceneId == null) return;
+    final ps = context.read<ProjectService>();
+    final tm = ps.tileManagerOf(widget.projectId);
+    showBoneRigSheet(
+      context,
+      projects: ps,
+      projectId: widget.projectId,
+      sceneId: sceneId,
+      currentFrame: _currentFrame,
+      canvasWidth: tm.canvasWidth,
+      canvasHeight: tm.canvasHeight,
+      layers: [
+        for (final l in ps.displayLayersOf(
+          widget.projectId,
+          sceneId,
+          _currentFrame,
+        ))
+          (id: l.id, name: l.name),
+      ],
+    );
   }
 
   Widget _buildEditPanel() {
@@ -5454,6 +5651,18 @@ class _TimelineScreenState extends State<TimelineScreen> {
         icon: const Icon(Icons.camera, size: 20),
         onPressed: _addCameraKf,
         tooltip: l10n.timelineAddCameraKfTooltip,
+      ),
+      IconButton(
+        key: const Key('timelineLayerAnimationButton'),
+        icon: const Icon(Icons.animation_outlined, size: 20),
+        onPressed: _selectedSceneId == null ? null : _showLayerAnimationPicker,
+        tooltip: l10n.layerPanelKeyframeLabel,
+      ),
+      IconButton(
+        key: const Key('timelineBoneButton'),
+        icon: const Icon(Icons.account_tree_outlined, size: 20),
+        onPressed: _selectedSceneId == null ? null : _showBoneRig,
+        tooltip: l10n.boneSheetTitle,
       ),
       IconButton(
         icon: const Icon(Icons.push_pin_outlined, size: 20),

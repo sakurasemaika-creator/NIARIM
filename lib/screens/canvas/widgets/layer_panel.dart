@@ -53,8 +53,6 @@ import '../../../widgets/list_ink_clip.dart';
 import '../../../widgets/scrollable_sheet_body.dart';
 import '../../../widgets/tall_sheet.dart';
 import '../image_placement.dart';
-import 'bone_rig_sheet.dart';
-import 'layer_keyframe_sheet.dart';
 import '../../../services/layer_thumbnail_renderer.dart';
 import 'panel_close_bar.dart';
 import 'two_finger_vertical_swipe_detector.dart';
@@ -2469,8 +2467,8 @@ class _LayerPanelState extends State<LayerPanel> {
   }
 
   /// 選択中の複数レイヤーをグループ化する（複数レイヤーを1つのキーフレームで
-  /// まとめて動かす機能）。名前を入力後、すぐにグループのキーフレーム編集
-  /// シートを開き、そのまま動きを設定できるようにする。
+  /// まとめて動かす機能）。動きの設定はタイムラインモードのアニメーション入口から行う
+  /// （キャンバスは作画、タイムラインは動画編集という役割分担、2026-12-18）。
   void _showCreateGroupDialog(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final nameCtrl = TextEditingController(
@@ -2495,7 +2493,7 @@ class _LayerPanelState extends State<LayerPanel> {
                 final name = nameCtrl.text.trim().isEmpty
                     ? l10n.layerPanelGroupDefaultName
                     : nameCtrl.text.trim();
-                final group = context.read<ProjectService>().addLayerGroup(
+                context.read<ProjectService>().addLayerGroup(
                   widget.projectId,
                   widget.sceneId,
                   name,
@@ -2507,34 +2505,6 @@ class _LayerPanelState extends State<LayerPanel> {
                   _isSelectionMode = false;
                   _selectionBaseType = null;
                 });
-                final tm = context.read<ProjectService>().tileManagerOf(
-                  widget.projectId,
-                );
-                showLayerGroupKeyframeSheet(
-                  context,
-                  projects: context.read<ProjectService>(),
-                  projectId: widget.projectId,
-                  sceneId: widget.sceneId,
-                  groupId: group.id,
-                  groupName: group.name,
-                  initialKeyframes: group.keyframes,
-                  currentFrame: widget.frameIndex,
-                  totalFrames:
-                      context
-                          .read<ProjectService>()
-                          .sceneOf(widget.projectId, widget.sceneId)
-                          ?.frames
-                          .length ??
-                      1,
-                  canvasWidth: tm.canvasWidth,
-                  canvasHeight: tm.canvasHeight,
-                  onChanged: (kfs) =>
-                      context.read<ProjectService>().updateLayerGroup(
-                        widget.projectId,
-                        widget.sceneId,
-                        group.copyWith(keyframes: kfs),
-                      ),
-                );
               },
               child: Text(l10n.commonAdd),
             ),
@@ -3001,60 +2971,6 @@ class _LayerPanelState extends State<LayerPanel> {
                 onTap: () {
                   Navigator.pop(ctx);
                   _showRenameDialog(context, layer);
-                },
-              ),
-            // A common layer's keyframes, here as well as on the timeline
-            // (the owner's choice, 2026-11-27). They count this scene's
-            // frames, as when the layer is drawn.
-            if (isCommon)
-              ListTile(
-                key: const ValueKey('commonLayerKeyframes'),
-                leading: const Icon(Icons.animation_outlined),
-                title: wordsText(context, l10n.layerPanelKeyframeLabel),
-                trailing: layer.keyframes.isEmpty
-                    ? null
-                    : Icon(
-                        Icons.diamond,
-                        size: 14,
-                        color: AccentTextTheme.of(context),
-                      ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  final projects = context.read<ProjectService>();
-                  final tm = projects.tileManagerOf(widget.projectId);
-                  showLayerKeyframeSheet(
-                    context,
-                    layer: layer,
-                    projects: projects,
-                    projectId: widget.projectId,
-                    sceneId: widget.sceneId,
-                    currentFrame: widget.frameIndex,
-                    totalFrames: projects.frameCount(
-                      widget.projectId,
-                      widget.sceneId,
-                    ),
-                    canvasWidth: tm.canvasWidth,
-                    canvasHeight: tm.canvasHeight,
-                    onChanged: (keyframes) {
-                      // The layer as stored at its home frame.
-                      final home = projects.homeOf(widget.projectId, layer.id);
-                      final latest = projects
-                          .storedLayersOf(
-                            widget.projectId,
-                            home?.sceneId ?? widget.sceneId,
-                            home?.frameIndex ?? widget.frameIndex,
-                          )
-                          .where((l) => l.id == layer.id)
-                          .firstOrNull;
-                      if (latest == null) return;
-                      projects.updateLayer(
-                        projectId: widget.projectId,
-                        sceneId: widget.sceneId,
-                        frameIndex: widget.frameIndex,
-                        layer: latest.copyWith(keyframes: keyframes),
-                      );
-                    },
-                  );
                 },
               ),
             if (onMergeDown != null)
@@ -3779,24 +3695,28 @@ class _LayerPanelState extends State<LayerPanel> {
                 _runOrphanedAutofill(context, layer);
               },
             ),
-          // 不透明度スライダー
-          StatefulBuilder(
-            builder: (ctx, setS) => LabeledSlider(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              label: l10n.layerPanelOpacityLabel,
-              labelStyle: const TextStyle(fontSize: 13),
-              value: latest.opacity.toDouble(),
-              min: 0,
-              max: 100,
-              divisions: 100,
-              sliderLabel: '${latest.opacity}%',
-              valueText: '${latest.opacity}%',
-              onChanged: (v) {
-                setS(() {});
-                update((l) => l.copyWith(opacity: v.round()));
-              },
+          // 不透明度スライダー（PCドックでは上部のスライダーと重複するので出さない）
+          if (!widget.dockedMode)
+            StatefulBuilder(
+              builder: (ctx, setS) => LabeledSlider(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
+                label: l10n.layerPanelOpacityLabel,
+                labelStyle: const TextStyle(fontSize: 13),
+                value: latest.opacity.toDouble(),
+                min: 0,
+                max: 100,
+                divisions: 100,
+                sliderLabel: '${latest.opacity}%',
+                valueText: '${latest.opacity}%',
+                onChanged: (v) {
+                  setS(() {});
+                  update((l) => l.copyWith(opacity: v.round()));
+                },
+              ),
             ),
-          ),
           // 拡大縮小・回転スライダー：不透明度と同様、レイヤー
           // （素材）全体へ一気に適用する操作として直接編集できる
           // ようにする（アニメーション用のキーフレームを個別に
@@ -3892,132 +3812,73 @@ class _LayerPanelState extends State<LayerPanel> {
               ),
             ),
           ),
-          // ブレンドモード
-          ListTile(
-            title: wordsText(context, l10n.autofillPartBlendModeLabel),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Text(
-                    _blendModeName(l10n, layer.blendMode),
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AccentTextTheme.of(context),
+          // ブレンドモード（PCドックでは上部の合成モードと重複するので出さない）
+          if (!widget.dockedMode)
+            ListTile(
+              title: wordsText(context, l10n.autofillPartBlendModeLabel),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      _blendModeName(l10n, layer.blendMode),
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AccentTextTheme.of(context),
+                      ),
                     ),
                   ),
-                ),
-                Icon(Icons.chevron_right, color: AccentTextTheme.of(context)),
-              ],
-            ),
-            onTap: () {
-              Navigator.pop(ctx);
-              _showBlendModeDialog(context, latest, update);
-            },
-          ),
-          SwitchListTile(
-            title: wordsText(context, l10n.layerPanelLockLabel),
-            value: latest.isLocked,
-            onChanged: (v) {
-              update((l) => l.copyWith(isLocked: v));
-              Navigator.pop(ctx);
-            },
-          ),
-          SwitchListTile(
-            title: wordsText(context, l10n.layerPanelOpacityLockLabel),
-            value: latest.opacityLocked,
-            onChanged: (v) {
-              update((l) => l.copyWith(opacityLocked: v));
-              Navigator.pop(ctx);
-            },
-          ),
-          SwitchListTile(
-            title: wordsText(context, l10n.layerPanelClippingBadge),
-            subtitle: wordsText(context, l10n.layerPanelClippingDescription),
-            value: latest.hasClipping,
-            // 一番下のレイヤーでは元が無いのでdisabled。
-            onChanged:
-                _clippingEnabled(
-                  latest,
-                  _inDrawnOrder(
-                    context.read<ProjectService>(),
-                    context.read<ProjectService>().layersOf(
-                      widget.projectId,
-                      widget.sceneId,
-                      widget.frameIndex,
-                    ),
-                  ),
-                )
-                ? (v) {
-                    update((l) => l.copyWith(hasClipping: v));
-                    Navigator.pop(ctx);
-                  }
-                : null,
-          ),
-          ListTile(
-            leading: const Icon(Icons.animation_outlined),
-            title: wordsText(context, l10n.layerPanelKeyframeLabel),
-            trailing: layer.keyframes.isEmpty
-                ? null
-                : Icon(
-                    Icons.diamond,
-                    size: 14,
-                    color: AccentTextTheme.of(context),
-                  ),
-            onTap: () {
-              Navigator.pop(ctx);
-              final tm = context.read<ProjectService>().tileManagerOf(
-                widget.projectId,
-              );
-              showLayerKeyframeSheet(
-                context,
-                layer: layer,
-                projects: context.read<ProjectService>(),
-                projectId: widget.projectId,
-                sceneId: widget.sceneId,
-                currentFrame: widget.frameIndex,
-                totalFrames:
-                    context
-                        .read<ProjectService>()
-                        .sceneOf(widget.projectId, widget.sceneId)
-                        ?.frames
-                        .length ??
-                    1,
-                canvasWidth: tm.canvasWidth,
-                canvasHeight: tm.canvasHeight,
-                onChanged: (kfs) => update((l) => l.copyWith(keyframes: kfs)),
-                onParentChanged: (parentId) =>
-                    update((l) => l.copyWith(parentLayerId: parentId)),
-              );
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.account_tree_outlined),
-            title: wordsText(context, l10n.boneSheetTitle),
-            onTap: () {
-              Navigator.pop(ctx);
-              final ps = context.read<ProjectService>();
-              final tm = ps.tileManagerOf(widget.projectId);
-              showBoneRigSheet(
-                context,
-                projects: ps,
-                projectId: widget.projectId,
-                sceneId: widget.sceneId,
-                currentFrame: widget.frameIndex,
-                canvasWidth: tm.canvasWidth,
-                canvasHeight: tm.canvasHeight,
-                layers: [
-                  for (final l in ps.displayLayersOf(
-                    widget.projectId,
-                    widget.sceneId,
-                    widget.frameIndex,
-                  ))
-                    (id: l.id, name: l.name),
+                  Icon(Icons.chevron_right, color: AccentTextTheme.of(context)),
                 ],
-              );
-            },
-          ),
+              ),
+              onTap: () {
+                Navigator.pop(ctx);
+                _showBlendModeDialog(context, latest, update);
+              },
+            ),
+          if (!widget.dockedMode)
+            SwitchListTile(
+              title: wordsText(context, l10n.layerPanelLockLabel),
+              value: latest.isLocked,
+              onChanged: (v) {
+                update((l) => l.copyWith(isLocked: v));
+                Navigator.pop(ctx);
+              },
+            ),
+          if (!widget.dockedMode)
+            SwitchListTile(
+              title: wordsText(context, l10n.layerPanelOpacityLockLabel),
+              value: latest.opacityLocked,
+              onChanged: (v) {
+                update((l) => l.copyWith(opacityLocked: v));
+                Navigator.pop(ctx);
+              },
+            ),
+          if (!widget.dockedMode)
+            SwitchListTile(
+              title: wordsText(context, l10n.layerPanelClippingBadge),
+              subtitle: wordsText(context, l10n.layerPanelClippingDescription),
+              value: latest.hasClipping,
+              // 一番下のレイヤーでは元が無いのでdisabled。
+              onChanged:
+                  _clippingEnabled(
+                    latest,
+                    _inDrawnOrder(
+                      context.read<ProjectService>(),
+                      context.read<ProjectService>().layersOf(
+                        widget.projectId,
+                        widget.sceneId,
+                        widget.frameIndex,
+                      ),
+                    ),
+                  )
+                  ? (v) {
+                      update((l) => l.copyWith(hasClipping: v));
+                      Navigator.pop(ctx);
+                    }
+                  : null,
+            ),
           Builder(
             builder: (context) {
               final group = context.read<ProjectService>().groupContainingLayer(
@@ -4052,37 +3913,6 @@ class _LayerPanelState extends State<LayerPanel> {
                   },
                   child: Text(l10n.layerPanelGroupLeaveAction),
                 ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  final tm = context.read<ProjectService>().tileManagerOf(
-                    widget.projectId,
-                  );
-                  showLayerGroupKeyframeSheet(
-                    context,
-                    projects: context.read<ProjectService>(),
-                    projectId: widget.projectId,
-                    sceneId: widget.sceneId,
-                    groupId: group.id,
-                    groupName: group.name,
-                    initialKeyframes: group.keyframes,
-                    currentFrame: widget.frameIndex,
-                    totalFrames:
-                        context
-                            .read<ProjectService>()
-                            .sceneOf(widget.projectId, widget.sceneId)
-                            ?.frames
-                            .length ??
-                        1,
-                    canvasWidth: tm.canvasWidth,
-                    canvasHeight: tm.canvasHeight,
-                    onChanged: (kfs) =>
-                        context.read<ProjectService>().updateLayerGroup(
-                          widget.projectId,
-                          widget.sceneId,
-                          group.copyWith(keyframes: kfs),
-                        ),
-                  );
-                },
               );
             },
           ),

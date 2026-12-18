@@ -4,7 +4,8 @@
 // * ナビゲーターをスマホのメニューにも（以前はPCの窓だけ）。スマホでは
 //   動かせる小窓。
 // * 複数のコマを選んで複製・削除（以前は選んでできるのはフィルターの適用だけ）。
-// * 共通レイヤーのキーフレームをレイヤーパネルで編集（以前はタイムラインだけ）。
+// * 共通レイヤーのキーフレームはタイムラインモードのアニメーション入口で編集
+//   （2026-12-18、キャンバスは作画・タイムラインは動画編集の役割分担）。
 // * オニオンスキンの色を自由に選ぶ（以前は8色だけ）。枚数が品質の設定で
 //   決まっているときは、変える場所を案内する。
 import 'dart:io';
@@ -221,14 +222,13 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a common layer\'s keyframes from the layer panel', (
-    tester,
-  ) async {
+  testWidgets('a common layer\'s keyframes from the timeline', (tester) async {
     final (:ps, :id, :scene, :l10n) = await openCanvas(
       tester,
       commonLayerName: 'Sky',
     );
-    // The layer panel, then the common layer's menu.
+    // The canvas layer menu no longer carries animation or bones
+    // (2026-12-18: canvas draws, the timeline edits the video).
     tester.widget<ToolbarWidget>(find.byType(ToolbarWidget)).onLayerTap();
     await settle(tester);
     final common = ps
@@ -238,7 +238,21 @@ void main() {
     await tester.ensureVisible(menu);
     await tester.tap(menu);
     await settle(tester);
-    await tester.tap(find.byKey(const ValueKey('commonLayerKeyframes')));
+    expect(find.byKey(const ValueKey('commonLayerKeyframes')), findsNothing);
+    expect(find.text(l10n.layerPanelKeyframeLabel), findsNothing);
+    expect(find.text(l10n.boneSheetTitle), findsNothing);
+    // The timeline's animation button, then the common layer.
+    appRouter.go('/timeline/$id');
+    await settle(tester);
+    final animation = find.byKey(
+      const ValueKey('timelineLayerAnimationButton'),
+    );
+    await tester.ensureVisible(animation);
+    await tester.tap(animation);
+    await settle(tester);
+    final tile = find.byKey(ValueKey('timelineAnimationLayer-${common.id}'));
+    expect(tile, findsOneWidget);
+    await tester.tap(tile);
     await settle(tester);
     expect(find.text(l10n.layerKeyframeSheetTitle('Sky')), findsOneWidget);
     await tester.tap(find.text(l10n.layerKeyframeAddAtCurrentFrame(1)));

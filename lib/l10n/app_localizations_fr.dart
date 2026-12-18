@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -2179,7 +2178,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpLayerKeyframeDesc =>
-      'Définissez la position, l’échelle et la rotation de chaque calque par image ; les images clés sont interpolées automatiquement. Là où les images clés de caméra déplacent tout l’écran, celles-ci ne déplacent qu’un seul calque. Comme chaque partie du remplissage automatique est générée comme un calque distinct, cela fonctionne directement pour l’animation par partie — bouger seulement un bras, ouvrir et fermer seulement une bouche, etc. Chaque image clé peut aussi avoir son propre easing (uniforme, entrée douce, sortie douce, entrée et sortie douces, ou rebond) qui détermine comment elle se raccorde à l’image clé suivante, pour que le mouvement ne soit pas toujours à vitesse constante. Se configure depuis « Animation (images clés) » dans le menu à trois points de chaque calque, dans le panneau des calques. Le dessin du calque lui-même ne change pas : c’est une transformation non destructive de son emplacement d’affichage. Cela n’affecte que l’affichage de la timeline (aperçu / export) et n’a aucun effet sur le dessin réel en mode canevas.';
+      'Définissez la position, l’échelle et la rotation de chaque calque par image ; les images clés sont interpolées automatiquement. Là où les images clés de caméra déplacent tout l’écran, celles-ci ne déplacent qu’un seul calque. Comme chaque partie du remplissage automatique est générée comme un calque distinct, cela fonctionne directement pour l’animation par partie — bouger seulement un bras, ouvrir et fermer seulement une bouche, etc. Chaque image clé peut aussi avoir son propre easing (uniforme, entrée douce, sortie douce, entrée et sortie douces, ou rebond) qui détermine comment elle se raccorde à l’image clé suivante, pour que le mouvement ne soit pas toujours à vitesse constante. Se configure depuis le bouton « Animation (images clés) » du mode timeline, en y choisissant le calque. Le dessin du calque lui-même ne change pas : c’est une transformation non destructive de son emplacement d’affichage. Cela n’affecte que l’affichage de la timeline (aperçu / export) et n’a aucun effet sur le dessin réel en mode canevas.';
 
   @override
   String get helpLayerGroupTitle =>
@@ -7246,7 +7245,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String layerTransformWholeHint(String menu) {
-    return 'La même taille et le même angle s’appliquent à tout le calque. Pour l’animer, utilisez « $menu ».';
+    return 'La même taille et le même angle s’appliquent à tout le calque. Pour l’animer, utilisez « $menu » dans le mode timeline.';
   }
 
   @override
