@@ -184,10 +184,17 @@ class _ClippingPainter extends CustomPainter {
       oldDelegate.color != color;
 }
 
-/// 表示中の全レイヤーを1枚に結合する印：3枚のレイヤーが下の1枚へ
-/// 集まる形。2枚だけの「下のレイヤーと結合」([MergeDownLayerIcon])と
-/// 枚数で描き分ける（所有者の依頼、2026-12-18）。以前はどちらも
-/// [Icons.merge_type]で、同じ印が2行に並んでいた。
+/// 表示中の全レイヤーを1枚に結合する印：3枚のレイヤーがそれぞれ
+/// 下向きの矢印で下の1枚へ集まる形。「下のレイヤーと結合」
+/// ([MergeDownLayerIcon]、1枚→矢印→1枚）と、集まる枚数と矢印の
+/// 本数で描き分ける（所有者の依頼、2026-12-18）。
+///
+/// 以前は薄いシートを3枚／2枚重ねただけの印で、本が積み重なって
+/// いるように見えて「統合」と分からなかった（所有者の指摘、
+/// 2026-12-18）。一般的なお絵かきソフト（CLIP STUDIO PAINTの
+/// 「下のレイヤーと結合」、MediBang Paintの「下に統合」、Krita・
+/// Photoshopの結合）でも、結合はシートと下向きの動きで表すので、
+/// シートの間に下向き矢印を入れて「下の1枚になる」動きを見せる。
 class MergeAllLayersIcon extends StatelessWidget {
   const MergeAllLayersIcon({super.key, this.size, this.color});
 
@@ -203,15 +210,17 @@ class MergeAllLayersIcon extends StatelessWidget {
       child: CustomPaint(
         painter: _MergeLayersPainter(
           color ?? theme.color ?? Colors.black,
-          sheets: 3,
+          all: true,
         ),
       ),
     );
   }
 }
 
-/// 選択中のレイヤーを1つ下のレイヤーと結合する印：2枚のレイヤーが
-/// 下の1枚になる形。全統合（3枚）と枚数で描き分ける。
+/// 選択中のレイヤーを1つ下のレイヤーと結合する印：上の1枚が
+/// 下向きの矢印で下の1枚になる形。全統合（3枚が集まる）と
+/// 描き分ける。レイヤー行の結合ボタンと、行・メニューの結合は
+/// すべてこの印にそろえる。
 class MergeDownLayerIcon extends StatelessWidget {
   const MergeDownLayerIcon({super.key, this.size, this.color});
 
@@ -227,7 +236,7 @@ class MergeDownLayerIcon extends StatelessWidget {
       child: CustomPaint(
         painter: _MergeLayersPainter(
           color ?? theme.color ?? Colors.black,
-          sheets: 2,
+          all: false,
         ),
       ),
     );
@@ -235,45 +244,86 @@ class MergeDownLayerIcon extends StatelessWidget {
 }
 
 class _MergeLayersPainter extends CustomPainter {
-  const _MergeLayersPainter(this.color, {required this.sheets});
+  const _MergeLayersPainter(this.color, {required this.all});
 
   final Color color;
 
-  /// 結合する前の枚数（全統合は3、下と結合は2）。
-  final int sheets;
+  /// 全統合ならtrue（3枚が集まる）、下の1枚と結合ならfalse
+  /// （1枚が下りる）。
+  final bool all;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 24, size.height / 24);
-    final outline = Paint()
+    final ink = Paint()..color = color;
+    final sheetFill = Paint()..color = color.withValues(alpha: 0.22);
+    Paint sheetOutline(double width) => Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.7
+      ..strokeWidth = width
       ..strokeJoin = StrokeJoin.round;
-    // 上の薄いレイヤーたち（結合後の1枚と合わせて[sheets]枚）。
-    // 枚数が多いほど「全部」を表す。
-    final tops = sheets == 3 ? const [2.0, 7.0, 12.0] : const [5.0, 11.0];
-    for (var i = 0; i < tops.length; i++) {
-      final sheet = RRect.fromRectAndRadius(
-        Rect.fromLTWH(4, tops[i], 16, 4),
-        const Radius.circular(1.4),
-      );
-      canvas.drawRRect(
-        sheet,
-        Paint()..color = color.withValues(alpha: 0.14 + i * 0.1),
-      );
-      canvas.drawRRect(sheet, outline);
+
+    void sheet(Rect rect, double outlineWidth) {
+      final shape = RRect.fromRectAndRadius(rect, const Radius.circular(1.3));
+      canvas.drawRRect(shape, sheetFill);
+      canvas.drawRRect(shape, sheetOutline(outlineWidth));
     }
-    // 結合した後の1枚（濃く太く）。
-    final merged = RRect.fromRectAndRadius(
-      const Rect.fromLTWH(4, 17.5, 16, 4.5),
-      const Radius.circular(1.4),
+
+    // 矢印（軸と三角の頭）。[from]から[tip]へ向かう。
+    void arrow(Offset from, Offset tip, double shaftWidth, double headHalf) {
+      final direction = (tip - from) / (tip - from).distance;
+      final headLength = headHalf * 1.45;
+      final base = tip - direction * headLength;
+      final perpendicular = Offset(-direction.dy, direction.dx);
+      canvas.drawLine(
+        from,
+        base + direction * 0.6,
+        Paint()
+          ..color = color
+          ..strokeWidth = shaftWidth
+          ..strokeCap = StrokeCap.round,
+      );
+      canvas.drawPath(
+        Path()
+          ..moveTo(tip.dx, tip.dy)
+          ..lineTo(
+            base.dx + perpendicular.dx * headHalf,
+            base.dy + perpendicular.dy * headHalf,
+          )
+          ..lineTo(
+            base.dx - perpendicular.dx * headHalf,
+            base.dy - perpendicular.dy * headHalf,
+          )
+          ..close(),
+        ink,
+      );
+    }
+
+    if (all) {
+      // 上の3枚（全部のレイヤー）と、それぞれから下の1枚へ
+      // 集まる3本の矢印。
+      for (final left in const [1.6, 8.9, 16.2]) {
+        sheet(Rect.fromLTWH(left, 2.6, 6.2, 4.8), 1.5);
+      }
+      arrow(const Offset(4.7, 8.6), const Offset(8, 15.9), 1.8, 1.7);
+      arrow(const Offset(12, 8.6), const Offset(12, 16.1), 2, 1.85);
+      arrow(const Offset(19.3, 8.6), const Offset(16, 15.9), 1.8, 1.7);
+    } else {
+      // 上の1枚と、下の1枚へ下りる1本の矢印。
+      sheet(const Rect.fromLTWH(4, 2.4, 16, 5.4), 1.7);
+      arrow(const Offset(12, 9), const Offset(12, 16.3), 2.3, 2.2);
+    }
+    // 結合した後の1枚（濃く塗る）。
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(4, 17.4, 16, 4.4),
+        const Radius.circular(1.3),
+      ),
+      ink,
     );
-    canvas.drawRRect(merged, Paint()..color = color.withValues(alpha: 0.9));
-    canvas.drawRRect(merged, outline);
   }
 
   @override
   bool shouldRepaint(covariant _MergeLayersPainter oldDelegate) =>
-      oldDelegate.color != color || oldDelegate.sheets != sheets;
+      oldDelegate.color != color || oldDelegate.all != all;
 }
