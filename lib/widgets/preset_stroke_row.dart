@@ -69,7 +69,7 @@ class PresetStrokeRow extends StatelessWidget {
     final docked = DockedPanelScope.of(context);
     final locale = Localizations.maybeLocaleOf(context);
     final style = TextStyle(
-      fontSize: 12,
+      fontSize: 14,
       fontFamily: headingFontFamilyFor(locale),
       fontFamilyFallback: headingFontFallbackFor(locale),
     );
@@ -116,7 +116,7 @@ class PresetStrokeRow extends StatelessWidget {
         }
         final wordBreaks = widest > constraints.maxWidth + 0.5;
         painter.dispose();
-        final twoCharacters = 2 * MediaQuery.textScalerOf(context).scale(12);
+        final twoCharacters = 2 * MediaQuery.textScalerOf(context).scale(14);
         final wraps = !wordBreaks && constraints.maxWidth >= twoCharacters;
         return EllipsizedNameText(
           text: name,
@@ -190,7 +190,16 @@ class PresetStrokeRow extends StatelessWidget {
     // スマホの2行目：見本＋右側にごみ箱・並べ替え。操作が無い行は
     // 見本が半分幅のままで、右側は空ける。
     Widget phoneSecondRow(Widget preview) {
-      final actions = <Widget>[?deleteAction, ?dragAction];
+      // 48pxの当たり判定のままでは行が間延びするので、44pxまで詰める。
+      // アイコン自体は大きくしてあるので、見た目の余白は減る。
+      Widget compact(Widget action) => SizedBox(
+        height: 44,
+        child: FittedBox(fit: BoxFit.scaleDown, child: action),
+      );
+      final actions = <Widget>[
+        if (deleteAction != null) compact(deleteAction!),
+        if (dragAction != null) compact(dragAction!),
+      ];
       if (actions.isEmpty && favoriteAction == null && menuAction == null) {
         return LayoutBuilder(
           builder: (context, constraints) => Row(
@@ -216,6 +225,7 @@ class PresetStrokeRow extends StatelessWidget {
       required Widget nameRow,
       required Widget previewRow,
       required EdgeInsetsGeometry padding,
+      double rowGap = 2,
     }) {
       return SecondaryClickMenu(
         onNoMenu: onLongPress,
@@ -232,7 +242,11 @@ class PresetStrokeRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
-                children: [nameRow, const SizedBox(height: 2), previewRow],
+                children: [
+                  nameRow,
+                  SizedBox(height: rowGap),
+                  previewRow,
+                ],
               ),
             ),
           ),
@@ -244,7 +258,7 @@ class PresetStrokeRow extends StatelessWidget {
       // PCドック：1行目は種類の印＋名前だけ（名前が幅いっぱい使える）、
       // 2行目は半分幅の見本＋右側に操作。
       final compactStyle = style.copyWith(
-        fontSize: 11,
+        fontSize: 12,
         color: selected
             ? (ListTileTheme.of(context).selectedColor ??
                   Theme.of(context).colorScheme.primary)
@@ -258,7 +272,7 @@ class PresetStrokeRow extends StatelessWidget {
       return shell(
         nameRow: Row(
           children: [
-            kindMark(14),
+            kindMark(16),
             const SizedBox(width: 4),
             Expanded(
               child: EllipsizedNameText(
@@ -279,34 +293,44 @@ class PresetStrokeRow extends StatelessWidget {
             tone: tone,
             stamp: stamp,
             color: color,
-            height: 16,
+            height: 18,
           ),
           [
             for (final action in pcActions)
               SizedBox(
-                height: 24,
+                height: 20,
                 child: FittedBox(fit: BoxFit.scaleDown, child: action),
               ),
           ],
         ),
-        padding: const EdgeInsetsDirectional.fromSTEB(4, 1, 2, 1),
+        padding: const EdgeInsetsDirectional.fromSTEB(4, 0, 2, 0),
+        rowGap: 0,
       );
     }
     // スマホは2行：1行目は印＋名前＋右側にお気に入り・3点メニュー、
     // 2行目は見本＋右側にごみ箱・並べ替え。操作を2つずつ分けるので
-    // 48pxのボタンも縮めずに置ける。文字・印・見本はタッチ向けに
-    // 大きいまま。
+    // ボタンは44pxまで詰め、文字・印・見本・アイコンを大きくして
+    // 余白で間延びさせない。
     return shell(
       nameRow: Row(
         children: [
-          kindMark(16),
+          kindMark(20),
           const SizedBox(width: 6),
           Expanded(child: label),
           if (favoriteAction != null) ...[
             const SizedBox(width: 4),
-            favoriteAction!,
+            SizedBox(
+              height: 44,
+              child: FittedBox(fit: BoxFit.scaleDown, child: favoriteAction),
+            ),
           ],
-          if (menuAction != null) ...[const SizedBox(width: 4), menuAction!],
+          if (menuAction != null) ...[
+            const SizedBox(width: 4),
+            SizedBox(
+              height: 44,
+              child: FittedBox(fit: BoxFit.scaleDown, child: menuAction),
+            ),
+          ],
         ],
       ),
       previewRow: phoneSecondRow(
@@ -315,10 +339,11 @@ class PresetStrokeRow extends StatelessWidget {
           tone: tone,
           stamp: stamp,
           color: color,
-          height: 30,
+          height: 38,
         ),
       ),
-      padding: const EdgeInsetsDirectional.fromSTEB(6, 4, 6, 4),
+      padding: const EdgeInsetsDirectional.fromSTEB(6, 2, 6, 2),
+      rowGap: 0,
     );
   }
 }

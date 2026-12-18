@@ -225,9 +225,9 @@ class _StampPanelState extends State<StampPanel> {
                                   : l10n.stampEmpty,
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                                 fontSize: 12,
                               ),
                             ),
@@ -280,10 +280,10 @@ class _StampPanelState extends State<StampPanel> {
                           stamp: stamp,
                           selected: isSelected,
                           favoriteAction:
-                              // 星の見た目は 14px のまま、当たり判定は
+                              // 星の見た目はスマホ22px・PC16px、当たり判定は
                               // IconButton の既定 48×48 にする。
                               IconButton(
-                                iconSize: 14,
+                                iconSize: docked ? 16 : 22,
                                 constraints: actionConstraints,
                                 padding: docked
                                     ? EdgeInsets.zero
@@ -310,16 +310,16 @@ class _StampPanelState extends State<StampPanel> {
                                   selected: isSelected,
                                   usual: stamp.isFavorite
                                       ? ThemeService.activeColorScheme.tertiary
-                                      : Theme.of(
-                                          context,
-                                        ).colorScheme.onSurfaceVariant,
+                                      : Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
                                 ),
                               ),
                           // ごみ箱は独立して置く（削除は3点
                           // メニューにも残す）。組み込み素材は削除
                           // できないので、無効表示で並びをそろえる。
                           deleteAction: IconButton(
-                            iconSize: 14,
+                            iconSize: docked ? 16 : 22,
                             constraints: actionConstraints,
                             padding: docked
                                 ? EdgeInsets.zero
@@ -342,9 +342,9 @@ class _StampPanelState extends State<StampPanel> {
                             color: selectedRowInk(
                               context,
                               selected: isSelected,
-                              usual: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
+                              usual: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
                             ),
                           ),
                           // PopupMenuButton の constraints はボタンの
@@ -353,7 +353,7 @@ class _StampPanelState extends State<StampPanel> {
                           // （渡すとメニューが 36/48px 幅に潰れ、項目名が
                           // はみ出して押せなくなる）。
                           menuAction: PopupMenuButton<String>(
-                            icon: const Icon(Icons.more_vert, size: 14),
+                            icon: Icon(Icons.more_vert, size: docked ? 16 : 22),
                             padding: EdgeInsets.zero,
                             // 行の面の文字色（スマホはパネルの面、ドックは
                             // 用紙。テーマのボタンの色はメニューの文字色）。
@@ -420,13 +420,13 @@ class _StampPanelState extends State<StampPanel> {
                                     child: Center(
                                       child: Icon(
                                         Icons.drag_indicator,
-                                        size: 16,
+                                        size: docked ? 16 : 22,
                                         color: selectedRowInk(
                                           context,
                                           selected: isSelected,
-                                          usual: Theme.of(
-                                            context,
-                                          ).colorScheme.onSurfaceVariant,
+                                          usual: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant,
                                         ),
                                       ),
                                     ),

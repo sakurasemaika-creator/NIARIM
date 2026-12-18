@@ -37,9 +37,8 @@ Future<RenderParagraph> _name(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       theme: ThemeService().themeDataFor(locale),
       builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(
-          context,
-        ).copyWith(textScaler: TextScaler.linear(scale)),
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(scale)),
         child: child!,
       ),
       home: Scaffold(
@@ -142,12 +141,12 @@ void main() {
         tester
             .widget<StrokeSamplePreview>(find.byType(StrokeSamplePreview))
             .height,
-        16,
+        18,
       );
       // PCドックは2行（1行目は印＋名前だけ、2行目は見本＋右側に操作）。
       final icon = find.byKey(const ValueKey('preset-stroke-row-icon'));
       expect(icon, findsOneWidget);
-      expect(tester.getSize(icon), const Size(14, 14));
+      expect(tester.getSize(icon), const Size(16, 16));
       final previewRect = tester.getRect(find.byType(StrokeSamplePreview));
       expect(
         tester.getTopLeft(icon).dx,
@@ -176,21 +175,24 @@ void main() {
         );
         expect(rect.bottom, lessThanOrEqualTo(rowRect.bottom), reason: key);
       }
+      // PC行は余白を詰めて38px以下（以前は約41px）。
       expect(
         tester.getRect(find.byType(PresetStrokeRow)).height,
-        greaterThan(28),
+        lessThanOrEqualTo(38),
       );
       await tester.pumpWidget(row(docked: false));
       expect(
         tester
             .widget<StrokeSamplePreview>(find.byType(StrokeSamplePreview))
             .height,
-        30,
+        38,
       );
       // スマホは2行：名前の行の右にお気に入り・3点メニュー、見本の
       // 行の右にごみ箱・並べ替え。
       final phonePreview = tester.getRect(find.byType(StrokeSamplePreview));
       final phoneRow = tester.getRect(find.byType(PresetStrokeRow));
+      // スマホ行は92px以下（以前は約106px）。
+      expect(phoneRow.height, lessThanOrEqualTo(92));
       final nameRect = tester.getRect(find.text('Test brush'));
       expect(phonePreview.top, greaterThanOrEqualTo(nameRect.bottom));
       for (final key in ['row-favorite', 'row-menu']) {

@@ -116,7 +116,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('ブラシ一覧の1行はスマホ2行構成で 116px 以下', (tester) async {
+  testWidgets('ブラシ一覧の1行はスマホ2行構成で 92px 以下', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('ja'),
@@ -146,8 +146,8 @@ void main() {
     );
     await tester.pump();
     final row = tester.getRect(find.byType(PresetStrokeRow));
-    // スマホは2行：名前＋操作48px／見本＋操作48px＋行間の余白。
-    expect(row.height, lessThanOrEqualTo(116));
+    // スマホは2行：名前＋操作44px／見本＋操作44px＋上下余白4px。
+    expect(row.height, lessThanOrEqualTo(92));
     expect(tester.takeException(), isNull);
   });
 
