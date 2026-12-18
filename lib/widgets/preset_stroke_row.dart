@@ -272,7 +272,7 @@ class PresetStrokeRow extends StatelessWidget {
       return shell(
         nameRow: Row(
           children: [
-            kindMark(16),
+            kindMark(18),
             const SizedBox(width: 4),
             Expanded(
               child: EllipsizedNameText(
@@ -297,8 +297,10 @@ class PresetStrokeRow extends StatelessWidget {
           ),
           [
             for (final action in pcActions)
+              // 操作枠は24px（PcDensity.controlExtent）。20pxに詰めると
+              // FittedBoxがアイコンまで縮小して小さく見えた。
               SizedBox(
-                height: 20,
+                height: 24,
                 child: FittedBox(fit: BoxFit.scaleDown, child: action),
               ),
           ],

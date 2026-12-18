@@ -277,7 +277,7 @@ class _TonePanelState extends State<TonePanel> {
                               // 星の見た目はスマホ22px・PC16px、当たり判定は
                               // IconButton の既定 48×48 にする。
                               IconButton(
-                                iconSize: docked ? 16 : 22,
+                                iconSize: docked ? 20 : 22,
                                 constraints: actionConstraints,
                                 padding: docked
                                     ? EdgeInsets.zero
@@ -313,7 +313,7 @@ class _TonePanelState extends State<TonePanel> {
                           // メニューにも残す）。組み込み素材は削除
                           // できないので、無効表示で並びをそろえる。
                           deleteAction: IconButton(
-                            iconSize: docked ? 16 : 22,
+                            iconSize: docked ? 20 : 22,
                             constraints: actionConstraints,
                             padding: docked
                                 ? EdgeInsets.zero
@@ -343,7 +343,7 @@ class _TonePanelState extends State<TonePanel> {
                           // （渡すとメニューが 36/48px 幅に潰れ、項目名が
                           // はみ出して押せなくなる）。
                           menuAction: PopupMenuButton<String>(
-                            icon: Icon(Icons.more_vert, size: docked ? 16 : 22),
+                            icon: Icon(Icons.more_vert, size: docked ? 20 : 22),
                             padding: EdgeInsets.zero,
                             // 行の面の文字色（スマホはパネルの面、ドックは
                             // 用紙。テーマのボタンの色はメニューの文字色）。
@@ -410,7 +410,7 @@ class _TonePanelState extends State<TonePanel> {
                                     child: Center(
                                       child: Icon(
                                         Icons.drag_indicator,
-                                        size: docked ? 16 : 22,
+                                        size: docked ? 20 : 22,
                                         color: selectedRowInk(
                                           context,
                                           selected: isSelected,

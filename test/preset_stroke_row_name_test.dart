@@ -146,7 +146,7 @@ void main() {
       // PCドックは2行（1行目は印＋名前だけ、2行目は見本＋右側に操作）。
       final icon = find.byKey(const ValueKey('preset-stroke-row-icon'));
       expect(icon, findsOneWidget);
-      expect(tester.getSize(icon), const Size(16, 16));
+      expect(tester.getSize(icon), const Size(18, 18));
       final previewRect = tester.getRect(find.byType(StrokeSamplePreview));
       expect(
         tester.getTopLeft(icon).dx,
@@ -175,10 +175,10 @@ void main() {
         );
         expect(rect.bottom, lessThanOrEqualTo(rowRect.bottom), reason: key);
       }
-      // PC行は余白を詰めて38px以下（以前は約41px）。
+      // PC行は42px以下（操作アイコン20px・枠24px）。
       expect(
         tester.getRect(find.byType(PresetStrokeRow)).height,
-        lessThanOrEqualTo(38),
+        lessThanOrEqualTo(42),
       );
       await tester.pumpWidget(row(docked: false));
       expect(
