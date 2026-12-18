@@ -522,8 +522,9 @@ class _FilterSparklePainter extends CustomPainter {
 }
 
 /// 描画内容をクリアする印（レイヤーの描画内容クリアと、フレーム内
-/// 初期化で共通）：シートの上の描線を、大きな消しゴムが拭って
-/// 消していく形。シートは残り、中の絵だけがなくなることを見せる。
+/// 初期化で共通）：キャンバスを模した正方形の中は何も書かず透過の
+/// まま（全消し済み）で、大きな消しゴムが重なる形。シートは残り、
+/// 中の絵だけがなくなることを見せる（所有者の決定 2026-12-18）。
 ///
 /// 他のイラスト制作アプリを確認した（2026-12-18）：CLIP STUDIO
 /// PAINT・MediBang Paint・Procreate・Kritaはいずれも「クリア」は
@@ -575,30 +576,10 @@ class _ClearDrawingPainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.round,
     );
 
-    // シートの中の描線。右側は消しゴムに拭われて途切れている。
-    final stroke = Path();
-    for (var i = 0; i <= 20; i++) {
-      final t = i / 20;
-      final x = 5 + 7.5 * t;
-      final y = 16.8 - 1.2 * t + 1.5 * math.sin(t * math.pi * 2.5);
-      if (i == 0) {
-        stroke.moveTo(x, y);
-      } else {
-        stroke.lineTo(x, y);
-      }
-    }
-    canvas.drawPath(
-      stroke,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.9
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
+    // シートの中は何も書かない。全消しなので透過のまま空ける。
 
     // 大きな消しゴム（右上、シートの縁に重なる）。周りを少し
-    // 透かして、シートの枠と描線から浮かせる。
+    // 透かして、シートの枠から浮かせる。
     canvas.save();
     canvas.translate(17.4, 5.4);
     canvas.rotate(-0.56);

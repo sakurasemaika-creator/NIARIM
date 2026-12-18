@@ -5,8 +5,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/widgets/layer_state_icons.dart';
 
-/// 描画内容クリアの印は、シートの上の描線を大きな消しゴムが
-/// 拭って消していく形。シートは残り、中の絵だけがなくなる。
+/// 描画内容クリアの印は、キャンバスを模した正方形の中は何も
+/// 書かず透過のまま（全消し済み）で、大きな消しゴムが重なる形。
+/// シートは残り、中の絵だけがなくなる。
 /// 閃光の印はフィルターの印（[FilterSparkleIcon]）へ移した
 /// （所有者の決定、2026-12-18）。ゴミ箱（レイヤー削除）とも
 /// 消しゴムツール（部分的に消す道具）とも描き分ける。
@@ -42,7 +43,7 @@ void main() {
     };
   }
 
-  testWidgets('クリアはシート・描線・消しゴムで描く', (tester) async {
+  testWidgets('クリアは空のシート・消しゴムで描く', (tester) async {
     final dark = await render(
       tester,
       const ClearDrawingIcon(size: 96, color: Colors.black),
@@ -50,8 +51,11 @@ void main() {
     // 残るシートの枠（左辺・下辺）。
     expect(dark(2.5, 13), isTrue, reason: 'シートの左辺');
     expect(dark(9, 21), isTrue, reason: 'シートの下辺');
-    // シートの中の描線（左下）。
-    expect(dark(5, 16.8), isTrue, reason: '描線の始まり');
+    // シートの中は何も書かない（全消しなので透過のまま）。
+    // 旧描線の位置も含め、中は空いている。
+    expect(dark(5, 16.8), isFalse, reason: '旧描線の始まりも空き');
+    expect(dark(8, 15), isFalse, reason: 'シートの中は空き');
+    expect(dark(11, 18), isFalse, reason: 'シートの中は空き');
     // 大きな消しゴム（右上）の本体。
     expect(dark(17.4, 5.4), isTrue, reason: '消しゴムの中心');
     expect(dark(14.2, 7.6), isTrue, reason: '消しゴムの拭う側');
