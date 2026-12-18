@@ -64,6 +64,7 @@ class _PcWorkspaceLayoutSettingsScreenState
         CanvasDockPanel.tone => l10n.workspaceDockPanelTone,
         CanvasDockPanel.stamp => l10n.workspaceDockPanelStamp,
         CanvasDockPanel.penSubTool => l10n.workspaceDockPanelPenSubTool,
+        CanvasDockPanel.bucket => l10n.bucketSettingsTitle,
         CanvasDockPanel.onionSkin => l10n.workspaceDockPanelOnionSkin,
         CanvasDockPanel.ruler => l10n.workspaceDockPanelRuler,
         CanvasDockPanel.filter => l10n.workspaceDockPanelFilter,

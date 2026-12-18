@@ -19,8 +19,8 @@ import 'helpers/load_app_fonts.dart';
 /// PCの作業画面で設定/編集メニューの「フィルター」を押したら、まずフィルターの
 /// 一覧を窓に出す（DISC149：一覧を出さずに前に選んだフィルターの調整へ入り、
 /// スマホと同じ調整モードになってドック・ツールバーが消えた）。
-/// 窓の形はスマホ式ポップアップ（2026-12-16決定：PCでもサイドドックでは
-/// なくポップアップで開く）なので、一覧の下にはスマホと同じ下部バーが付く。
+/// 窓の形は左ドック（2026-12-18決定：集中モードやフローティングにせず、
+/// 一覧・パラメーターは左ドック、プレビューは中央キャンバス）。
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const pathChannel = MethodChannel('plugins.flutter.io/path_provider');
@@ -108,28 +108,23 @@ void main() {
         reason: '$round: the list is shown',
       );
       expect(
-        find.byKey(const ValueKey('filter-bottom-bar')),
-        findsOneWidget,
-        reason: '$round: phone-style popup with its bottom bar',
+        find.byKey(const ValueKey('filter-focus-menu')),
+        findsNothing,
+        reason: '$round: no focus mode on PC, the list lives in the dock',
       );
       // Choose a filter (enters adjusting), then close the panel from the
       // menu without applying.
       filters.selectFilter('Filter0001');
       await settle(tester, 3);
       expect(filters.currentFilter?.id, 'Filter0001');
-      await tester.tap(find.byKey(const ValueKey('filter-cancel-button')));
+      await tester.tapAt(
+        tester.getCenter(find.byKey(const ValueKey('filter-back-to-list'))),
+      );
       await settle(tester, 4);
       if (find.byType(FilterPanel).evaluate().isNotEmpty) {
-        // Back on the list. The popup is immersive (the edit-menu button
-        // is hidden while it is open), so close it with its own ×.
-        await tester.tap(
-          find
-              .descendant(
-                of: find.byKey(const ValueKey('filter-focus-menu')),
-                matching: find.byKey(const ValueKey('focus-mode-menu-close')),
-              )
-              .first,
-        );
+        // Back on the list in the left dock: toggle it off from the
+        // edit menu again (the dock header has no × of its own).
+        await openFromMenu();
         await settle(tester, 4);
       }
       expect(find.byType(FilterPanel), findsNothing, reason: round);

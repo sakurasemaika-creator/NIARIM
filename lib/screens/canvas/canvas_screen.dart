@@ -83,6 +83,7 @@ import 'widgets/stamp_panel.dart';
 import 'widgets/pen_sub_tool_panel.dart';
 import 'widgets/onion_skin_panel.dart';
 import 'widgets/ruler_panel.dart';
+import 'widgets/bucket_panel.dart';
 import 'widgets/filter_panel.dart';
 import 'widgets/quick_tool_panel.dart';
 import 'widgets/mesh_transform_panel.dart';
@@ -149,6 +150,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
   /// 別の欄に覚えられ、ブラシを選び替えても太さが変わらなかった。
   set _currentTool(DrawingTool tool) {
     _tool = tool;
+    if (tool != DrawingTool.pan) _dockToolKey = tool.name;
     if (tool == DrawingTool.selectRect ||
         tool == DrawingTool.selectLasso ||
         tool == DrawingTool.selectMagicWand) {
@@ -256,6 +258,12 @@ class _CanvasScreenState extends State<CanvasScreen> {
   bool _showTonePanel = false;
   bool _showStampPanel = false;
   bool _showPenSubToolPanel = false;
+  bool _showBucketPanel = false;
+  // 左ドック（ツールオプションドック）はツールごとに配置を保存・復元する
+  // （所有者の依頼、2026-12-18）。右ドックはユーザー共通の1設定のまま。
+  // 手のひらツールは一時ツールなので、直前のツールの配置を保つ。
+  String _dockToolKey = DrawingTool.pen.name;
+  String? _appliedDockToolKey;
   bool _showOnionSkinPanel = false;
   bool _showRulerPanel = false;
   bool _showFilterPanel = false;
@@ -399,13 +407,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
   // its temporary drop zone lets users recreate it without a menu.
   bool _desktopDockDragActive = false;
 
+  // フィルター・色調調整も左ドックの窓として出す（所有者の依頼、
+  // 2026-12-18）。集中モードやフローティングにはせず、一覧・
+  // パラメーターは左ドック、プレビューは中央のキャンバスで見る。
   bool _visibleInDock(SettingsService settings, CanvasDockPanel panel) =>
-      _desktopPanelVisible(panel) &&
-      // 色調調整とフィルターは左右ドックではなく、スマホと同じ
-      // ポップアップ（集中表示の窓）で出す（所有者の依頼、2026-12-16。
-      // フィルターは一覧の段階からポップアップ）。
-      panel != CanvasDockPanel.colorAdjust &&
-      panel != CanvasDockPanel.filter;
+      _desktopPanelVisible(panel);
 
   void _setDesktopDockDragging(bool active) {
     if (!mounted || _desktopDockDragActive == active) return;
@@ -421,7 +427,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
     required bool right,
   }) => _physicalDockSideIsRight(right)
       ? settings.rightDockOrder
-      : settings.toolOptionDockOrder;
+      : settings.leftDockLayoutForTool(_dockToolKey).order;
 
   bool _hasPhysicalDockPanels(
     SettingsService settings, {
@@ -439,7 +445,9 @@ class _CanvasScreenState extends State<CanvasScreen> {
     final storedRight = _physicalDockSideIsRight(right);
     final current = storedRight
         ? (_panelWidthDragOverride ?? settings.desktopPanelWidth)
-        : (_toolPanelWidthDragOverride ?? settings.desktopToolPanelWidth);
+        : (_toolPanelWidthDragOverride ??
+              settings.leftDockLayoutForTool(_dockToolKey).width ??
+              settings.desktopToolPanelWidth);
     final next = (current + (right ? -deltaX : deltaX)).clamp(200.0, 480.0);
     setState(() {
       if (storedRight) {
@@ -459,7 +467,13 @@ class _CanvasScreenState extends State<CanvasScreen> {
       _panelWidthDragOverride = null;
     } else {
       final width = _toolPanelWidthDragOverride;
-      if (width != null) settings.setDesktopToolPanelWidth(width);
+      if (width != null) {
+        final layout = settings.leftDockLayoutForTool(_dockToolKey);
+        settings.saveToolDockLayout(
+          _dockToolKey,
+          layout.copyWith(width: width),
+        );
+      }
       _toolPanelWidthDragOverride = null;
     }
   }
@@ -486,7 +500,9 @@ class _CanvasScreenState extends State<CanvasScreen> {
     }
     return storedRight
         ? (_panelWidthDragOverride ?? settings.desktopPanelWidth)
-        : (_toolPanelWidthDragOverride ?? settings.desktopToolPanelWidth);
+        : (_toolPanelWidthDragOverride ??
+              settings.leftDockLayoutForTool(_dockToolKey).width ??
+              settings.desktopToolPanelWidth);
   }
 
   double _desktopDockColumnWidth({
@@ -601,6 +617,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
     _showTonePanel = false;
     _showStampPanel = false;
     _showPenSubToolPanel = false;
+    _showBucketPanel = false;
     _showOnionSkinPanel = false;
     _showRulerPanel = false;
     _showFilterPanel = false;
@@ -1851,6 +1868,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
     _showTonePanel = false;
     _showStampPanel = false;
     _showPenSubToolPanel = canonical.contains(CanvasDockPanel.penSubTool);
+    _showBucketPanel = panels.contains(CanvasDockPanel.bucket);
     _showOnionSkinPanel = panels.contains(CanvasDockPanel.onionSkin);
     _showRulerPanel = panels.contains(CanvasDockPanel.ruler);
     _showFilterPanel = panels.contains(CanvasDockPanel.filter);
@@ -1858,6 +1876,72 @@ class _CanvasScreenState extends State<CanvasScreen> {
     _showColorAdjustPanel = panels.contains(CanvasDockPanel.colorAdjust);
     _showCanvasPreviewPanel = panels.contains(CanvasDockPanel.canvasPreview);
     _showReferenceWindow = panels.contains(CanvasDockPanel.reference);
+  }
+
+  /// 左ドックを現在のツールの配置へ切り替える。右ドックはユーザー共通の
+  /// 1設定（defaultDockedPanelsの右側分）のまま変えない。フィルター・
+  /// 色調調整はドックではなくポップアップなので、開閉は触らない。
+  void _applyToolDockLayout(SettingsService settings) {
+    _appliedDockToolKey = _dockToolKey;
+    // ツール切替で左ドックが丸ごと入れ替わる。フィルター・色調の窓が
+    // 消える場合は、未確定プレビューを残さない。
+    final layout0 = settings.leftDockLayoutForTool(_dockToolKey);
+    if (_showFilterPanel && !layout0.visible.contains(CanvasDockPanel.filter)) {
+      _filterCanvasPreview?.dispose();
+      _filterCanvasPreview = null;
+      _filterColorEyedropperTarget = null;
+    }
+    if (_showColorAdjustPanel &&
+        !layout0.visible.contains(CanvasDockPanel.colorAdjust)) {
+      _colorAdjustCanvasPreview?.dispose();
+      _colorAdjustCanvasPreview = null;
+    }
+    final layout = settings.leftDockLayoutForTool(_dockToolKey);
+    final rightOrder = settings.rightDockOrder.toSet();
+    for (final panel in CanvasDockPanel.values) {
+      final canonical = canonicalCanvasDock(panel);
+      if (rightOrder.contains(canonical)) {
+        _setPanelVisibleFlag(
+          canonical,
+          settings.defaultDockedPanels.contains(canonical),
+        );
+      } else if (layout.order.contains(canonical)) {
+        _setPanelVisibleFlag(canonical, layout.visible.contains(canonical));
+      }
+    }
+  }
+
+  void _setPanelVisibleFlag(CanvasDockPanel p, bool visible) {
+    switch (p) {
+      case CanvasDockPanel.brush:
+        _showBrushPanel = visible;
+      case CanvasDockPanel.colorPicker:
+        _showColorPicker = visible;
+      case CanvasDockPanel.layer:
+        _showLayerPanel = visible;
+      case CanvasDockPanel.tone:
+        _showTonePanel = visible;
+      case CanvasDockPanel.stamp:
+        _showStampPanel = visible;
+      case CanvasDockPanel.penSubTool:
+        _showPenSubToolPanel = visible;
+      case CanvasDockPanel.bucket:
+        _showBucketPanel = visible;
+      case CanvasDockPanel.onionSkin:
+        _showOnionSkinPanel = visible;
+      case CanvasDockPanel.ruler:
+        _showRulerPanel = visible;
+      case CanvasDockPanel.filter:
+        _showFilterPanel = visible;
+      case CanvasDockPanel.quickTool:
+        _showQuickToolPanel = visible;
+      case CanvasDockPanel.colorAdjust:
+        _showColorAdjustPanel = visible;
+      case CanvasDockPanel.canvasPreview:
+        _showCanvasPreviewPanel = visible;
+      case CanvasDockPanel.reference:
+        _showReferenceWindow = visible;
+    }
   }
 
   @override
@@ -2309,7 +2393,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
       desktop: isDesktop,
       selectedFilter: context.watch<FilterService>().currentFilter,
     );
-    final colorAdjusting = _showColorAdjustPanel;
+    // PCでは色調調整も左ドックの窓。集中表示はスマホだけ。
+    final colorAdjusting = _showColorAdjustPanel && !isDesktop;
     final placingImage = _imagePlacement != null;
     // Keep only the actual canvas and the fixed bottom adjustment controls
     // visible while editing, on desktop as well as on phones. Do not change
@@ -2321,6 +2406,9 @@ class _CanvasScreenState extends State<CanvasScreen> {
     final selectionEditingHidden =
         _selectionEditingGivesWay(isDesktop) || colorAdjusting || placingImage;
     final settings = context.watch<SettingsService>();
+    if (isDesktop && _appliedDockToolKey != _dockToolKey) {
+      _applyToolDockLayout(settings);
+    }
     final leftDockHasPanels =
         isDesktop &&
         !immersiveAdjusting &&
@@ -3193,6 +3281,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
     CanvasDockPanel.tone => false,
     CanvasDockPanel.stamp => false,
     CanvasDockPanel.penSubTool => _showPenSubToolPanel,
+    CanvasDockPanel.bucket => _showBucketPanel,
     CanvasDockPanel.onionSkin => _showOnionSkinPanel,
     CanvasDockPanel.ruler => _showRulerPanel,
     CanvasDockPanel.filter => _showFilterPanel,
@@ -3219,6 +3308,21 @@ class _CanvasScreenState extends State<CanvasScreen> {
       return;
     }
     final phone = !isWideScreen(context, listen: false);
+    if (!phone &&
+        (p == CanvasDockPanel.filter || p == CanvasDockPanel.colorAdjust)) {
+      // フィルター・色調は左ドック全体をその作業用の配置へ入れ替える。
+      _dockToolKey = visible ? p.name : _currentTool.name;
+      if (!visible && p == CanvasDockPanel.filter) {
+        _autoLineartEditor.value = null;
+        _filterCanvasPreview?.dispose();
+        _filterCanvasPreview = null;
+        _filterColorEyedropperTarget = null;
+      }
+      if (!visible && p == CanvasDockPanel.colorAdjust) {
+        _colorAdjustCanvasPreview?.dispose();
+        _colorAdjustCanvasPreview = null;
+      }
+    }
     setState(() {
       // スマホの浮かぶパネルは1枚ずつ（2枚目を開くと前の1枚が下敷きになり、
       // ×が2つ重なってキャンバスも隠れた）。ツールバーから開く道
@@ -3243,6 +3347,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
           _showStampPanel = visible;
         case CanvasDockPanel.penSubTool:
           _showPenSubToolPanel = visible;
+        case CanvasDockPanel.bucket:
+          _showBucketPanel = visible;
         case CanvasDockPanel.onionSkin:
           _showOnionSkinPanel = visible;
         case CanvasDockPanel.ruler:
@@ -3265,24 +3371,49 @@ class _CanvasScreenState extends State<CanvasScreen> {
     });
     final settings = context.read<SettingsService>();
     if (phone) return;
-    final next = Set<CanvasDockPanel>.of(settings.defaultDockedPanels);
-    if (visible) {
-      next.add(p);
+    if (settings.rightDockOrder.contains(p)) {
+      // 右ドックはユーザー共通の1設定として保存する。
+      final next = Set<CanvasDockPanel>.of(settings.defaultDockedPanels);
+      if (visible) {
+        next.add(p);
+      } else {
+        next.remove(p);
+      }
+      settings.setDefaultDockedPanels(next);
     } else {
-      next.remove(p);
+      // 左ドックの開閉は現在のツールの配置として保存する。
+      final layout = settings.leftDockLayoutForTool(_dockToolKey);
+      final order = List<CanvasDockPanel>.of(layout.order);
+      if (!order.contains(p)) order.add(p);
+      final visibleSet = Set<CanvasDockPanel>.of(layout.visible);
+      if (visible) {
+        visibleSet.add(p);
+      } else {
+        visibleSet.remove(p);
+      }
+      settings.saveToolDockLayout(
+        _dockToolKey,
+        layout.copyWith(order: order, visible: visibleSet),
+      );
     }
-    settings.setDefaultDockedPanels(next);
   }
 
   /// Only explicit PC dock actions update the cross-project visible set.
   /// Mobile overlay toggles cannot overwrite the desktop workspace.
   void _persistDesktopDockVisibility() {
     if (!mounted || !isWideScreen(context, listen: false)) return;
-    final current = <CanvasDockPanel>{
-      for (final panel in CanvasDockPanel.values)
-        if (_desktopPanelVisible(panel)) panel,
-    };
-    context.read<SettingsService>().setDefaultDockedPanels(current);
+    // 右ドック（ユーザー共通）だけを全体設定へ書き戻す。左ドックの開閉は
+    // ツール別配置が持つので、ここでは触らない。
+    final settings = context.read<SettingsService>();
+    final next = Set<CanvasDockPanel>.of(settings.defaultDockedPanels);
+    for (final panel in settings.rightDockOrder) {
+      if (_desktopPanelVisible(panel)) {
+        next.add(panel);
+      } else {
+        next.remove(panel);
+      }
+    }
+    settings.setDefaultDockedPanels(next);
   }
 
   void _toggleDesktopOrMobileDockPanel(CanvasDockPanel panel) {
@@ -3300,6 +3431,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
       CanvasDockPanel.tone => l.workspaceDockPanelTone,
       CanvasDockPanel.stamp => l.workspaceDockPanelStamp,
       CanvasDockPanel.penSubTool => l.workspaceDockPanelPenSubTool,
+      CanvasDockPanel.bucket => l.bucketSettingsTitle,
       CanvasDockPanel.onionSkin => l.workspaceDockPanelOnionSkin,
       CanvasDockPanel.ruler => l.workspaceDockPanelRuler,
       CanvasDockPanel.filter => l.workspaceDockPanelFilter,
@@ -3374,6 +3506,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
     CanvasDockPanel.tone => Icons.gradient_outlined,
     CanvasDockPanel.stamp => Icons.approval_outlined,
     CanvasDockPanel.penSubTool => Icons.draw_outlined,
+    CanvasDockPanel.bucket => Icons.format_color_fill_outlined,
     // オニオンスキンは[_dockPanelIcon]が描いた印を出す（ここは使わない）。
     CanvasDockPanel.onionSkin => Icons.filter_none_outlined,
     CanvasDockPanel.ruler => Icons.straighten_outlined,
@@ -3458,6 +3591,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
       offstage: _pendingBrushOutlineEyedropper != null,
       child: _penSubToolPanel(),
     ),
+    CanvasDockPanel.bucket => const BucketPanel(),
     CanvasDockPanel.onionSkin => _onionSkinPanel(),
     CanvasDockPanel.ruler => _rulerPanel(),
     CanvasDockPanel.filter => _filterPanel(),
@@ -3503,7 +3637,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
         ),
         onWillAcceptWithDetails: (_) => true,
         onAcceptWithDetails: (details) =>
-            context.read<SettingsService>().moveDesktopDockPanel(
+            context.read<SettingsService>().moveDesktopDockPanelForTool(
+              _dockToolKey,
               details.data,
               toRight: _physicalDockSideIsRight(right),
             ),
@@ -3553,7 +3688,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
           child: DragTarget<CanvasDockPanel>(
             key: ValueKey('dockTarget-${p.name}'),
             onWillAcceptWithDetails: (d) => d.data != p,
-            onAcceptWithDetails: (d) => settings.moveDesktopDockPanel(
+            onAcceptWithDetails: (d) => settings.moveDesktopDockPanelForTool(
+              _dockToolKey,
               d.data,
               toRight: _physicalDockSideIsRight(right),
               before: p,
@@ -3727,7 +3863,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
                                   if (action == 'hide') {
                                     _setDesktopPanelVisible(p, false);
                                   } else {
-                                    settings.moveDesktopDockPanel(
+                                    settings.moveDesktopDockPanelForTool(
+                                      _dockToolKey,
                                       p,
                                       toRight: _physicalDockSideIsRight(
                                         action == 'right',
@@ -3968,8 +4105,10 @@ class _CanvasScreenState extends State<CanvasScreen> {
     // カラーピッカー内のスポイトボタン：スポイトツールへ切り替えて
     // キャンバス上の色を取得できるようにする
     onEyedropperTap: () {
-      setState(() => _currentTool = DrawingTool.eyedropper);
+      // 先に閉じてからツールを替える（替えた後だとスポイト用の左ドック
+      // 配置に「カラーピッカー非表示」が保存されてしまう）。
       _setDesktopPanelVisible(CanvasDockPanel.colorPicker, false);
+      setState(() => _currentTool = DrawingTool.eyedropper);
     },
   );
 
@@ -4246,6 +4385,9 @@ class _CanvasScreenState extends State<CanvasScreen> {
       _filterCanvasPreview?.dispose();
       _filterCanvasPreview = null;
       _showFilterPanel = false;
+      if (_dockToolKey == CanvasDockPanel.filter.name) {
+        _dockToolKey = _currentTool.name;
+      }
       _filterBulkFrames = null;
       if (_frameMultiSelectMode) {
         _frameMultiSelectMode = false;
@@ -4295,6 +4437,9 @@ class _CanvasScreenState extends State<CanvasScreen> {
       _colorAdjustCanvasPreview?.dispose();
       _colorAdjustCanvasPreview = null;
       _showColorAdjustPanel = false;
+      if (_dockToolKey == CanvasDockPanel.colorAdjust.name) {
+        _dockToolKey = _currentTool.name;
+      }
     });
     _persistDesktopDockVisibility();
   }
@@ -5546,7 +5691,10 @@ class _CanvasScreenState extends State<CanvasScreen> {
   /// Apply visibility changes made in the workspace layout editor as soon as
   /// the user returns to the still-mounted canvas route.
   void _applyDesktopDockVisibilityPreferences() {
-    _setDockPanels(context.read<SettingsService>().defaultDockedPanels);
+    final settings = context.read<SettingsService>();
+    _setDockPanels(settings.defaultDockedPanels);
+    _appliedDockToolKey = null;
+    _applyToolDockLayout(settings);
   }
 
   Future<void> _openDesktopWorkspaceSettings() async {

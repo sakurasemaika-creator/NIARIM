@@ -123,6 +123,7 @@ void main() {
         CanvasDockPanel.tone,
         CanvasDockPanel.stamp,
         CanvasDockPanel.penSubTool,
+        CanvasDockPanel.bucket,
         CanvasDockPanel.onionSkin,
         CanvasDockPanel.ruler,
         CanvasDockPanel.filter,

@@ -4,26 +4,23 @@ import 'package:niarim/screens/canvas/filter_immersive_policy.dart';
 import 'package:niarim/services/filter_service.dart';
 
 void main() {
-  test(
-    'Every built-in filter opens the same desktop immersive edit canvas',
-    () {
-      final filters = FilterService.builtInFilters;
-      expect(filters.length, greaterThan(15));
-      for (final filter in filters) {
-        expect(
-          shouldUseImmersiveFilterUi(
-            panelOpen: true,
-            desktop: true,
-            selectedFilter: filter,
-          ),
-          isTrue,
-          reason: '${filter.id}: ${filter.name} must hide canvas chrome',
-        );
-      }
-    },
-  );
+  test('Desktop filters live in the left dock, never immersive', () {
+    final filters = FilterService.builtInFilters;
+    expect(filters.length, greaterThan(15));
+    for (final filter in filters) {
+      expect(
+        shouldUseImmersiveFilterUi(
+          panelOpen: true,
+          desktop: true,
+          selectedFilter: filter,
+        ),
+        isFalse,
+        reason: '${filter.id}: ${filter.name} must stay in the left dock',
+      );
+    }
+  });
 
-  test('Custom filters and instant inversion use the same immersive rule', () {
+  test('Custom filters and instant inversion use the same dock rule', () {
     final custom = FilterDef(
       id: 'custom-focus',
       name: 'User filter',
@@ -39,13 +36,13 @@ void main() {
           desktop: true,
           selectedFilter: filter,
         ),
-        isTrue,
+        isFalse,
       );
     }
   });
 
-  test('Closing adjustment restores chrome; the desktop catalogue is the '
-      'same pop-up as on phones (never the dock)', () {
+  test('Closing adjustment restores chrome; the desktop catalogue lives '
+      'in the left dock, phones keep the focus window', () {
     final filter = FilterService.builtInFilters.first;
     expect(
       shouldUseImmersiveFilterUi(
@@ -61,7 +58,7 @@ void main() {
         desktop: true,
         selectedFilter: null,
       ),
-      isTrue,
+      isFalse,
     );
     expect(
       shouldUseImmersiveFilterUi(

@@ -29,6 +29,11 @@ class WorkspacePreset {
   // 空リストは「未設定＝アプリの既定順を使う」を意味する）。
   final List<String> toolOptionDockOrder;
   final List<String> rightDockOrder;
+  // 左ドックのツール別配置（ツール名→ToolDockLayout.toJson()）。
+  // 左ドックはツールに連動するので、プリセットでもツールごとに保存する。
+  // 右ドックは共通の1設定（rightDockOrder/defaultDockedPanels）のまま。
+  // 空は「未設定＝アプリの既定生成を使う」（旧プリセットには無い）。
+  final Map<String, Map<String, dynamic>> toolDockLayouts;
 
   const WorkspacePreset({
     required this.id,
@@ -43,6 +48,7 @@ class WorkspacePreset {
     this.desktopToolPanelWidth,
     this.toolOptionDockOrder = const [],
     this.rightDockOrder = const [],
+    this.toolDockLayouts = const {},
   });
 
   List<ToolbarItemId> get toolbarOrderIds {
@@ -71,6 +77,7 @@ class WorkspacePreset {
     'desktopToolPanelWidth': desktopToolPanelWidth,
     'toolOptionDockOrder': toolOptionDockOrder,
     'rightDockOrder': rightDockOrder,
+    'toolDockLayouts': toolDockLayouts,
   };
 
   factory WorkspacePreset.fromJson(Map<String, dynamic> json) =>
@@ -91,7 +98,22 @@ class WorkspacePreset {
         desktopToolPanelWidth: _width(json['desktopToolPanelWidth']),
         toolOptionDockOrder: _texts(json['toolOptionDockOrder']),
         rightDockOrder: _texts(json['rightDockOrder']),
+        toolDockLayouts: _toolDockLayouts(json['toolDockLayouts']),
       );
+
+  /// ツール別配置を読む。旧JSONに無ければ空。ツール名でないキーや
+  /// 配置でない値は読み捨てる（壊れた項目でプリセット全体を失わない）。
+  static Map<String, Map<String, dynamic>> _toolDockLayouts(Object? value) {
+    if (value is! Map) return const {};
+    return {
+      for (final entry in value.entries)
+        if (entry.key is String && entry.value is Map)
+          entry.key as String: {
+            for (final field in (entry.value as Map).entries)
+              if (field.key is String) field.key as String: field.value,
+          },
+    };
+  }
 
   /// 文字列の一覧を読む。文字列でない項目があれば、ここで型の違いとして
   /// 扱う（`cast`は使うときまで確かめないので、読み込みは通って、後で

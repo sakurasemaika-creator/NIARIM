@@ -119,6 +119,7 @@ class WorkspacePresetService extends ChangeNotifier {
     double? desktopToolPanelWidth,
     List<String> toolOptionDockOrder = const [],
     List<String> rightDockOrder = const [],
+    Map<String, Map<String, dynamic>> toolDockLayouts = const {},
   }) async {
     if (name.trim().isEmpty) return;
     final trimmed = name.trim();
@@ -137,6 +138,7 @@ class WorkspacePresetService extends ChangeNotifier {
         desktopToolPanelWidth: desktopToolPanelWidth,
         toolOptionDockOrder: toolOptionDockOrder,
         rightDockOrder: rightDockOrder,
+        toolDockLayouts: toolDockLayouts,
       ),
     );
     await _persist();
@@ -176,6 +178,7 @@ class WorkspacePresetService extends ChangeNotifier {
       desktopToolPanelWidth: p.desktopToolPanelWidth,
       toolOptionDockOrder: p.toolOptionDockOrder,
       rightDockOrder: p.rightDockOrder,
+      toolDockLayouts: p.toolDockLayouts,
     );
     await _persist();
     notifyListeners();
@@ -196,6 +199,7 @@ class WorkspacePresetService extends ChangeNotifier {
     double? desktopToolPanelWidth,
     List<String> toolOptionDockOrder = const [],
     List<String> rightDockOrder = const [],
+    Map<String, Map<String, dynamic>> toolDockLayouts = const {},
   }) async {
     final idx = _presets.indexWhere((p) => p.id == id);
     if (idx < 0) return;
@@ -215,6 +219,7 @@ class WorkspacePresetService extends ChangeNotifier {
       desktopToolPanelWidth: desktopToolPanelWidth,
       toolOptionDockOrder: toolOptionDockOrder,
       rightDockOrder: rightDockOrder,
+      toolDockLayouts: toolDockLayouts,
     );
     await _persist();
     notifyListeners();
@@ -265,6 +270,7 @@ class WorkspacePresetService extends ChangeNotifier {
       desktopToolPanelWidth: imported.desktopToolPanelWidth,
       toolOptionDockOrder: imported.toolOptionDockOrder,
       rightDockOrder: imported.rightDockOrder,
+      toolDockLayouts: imported.toolDockLayouts,
     );
     _presets.add(preset);
     await _persist();

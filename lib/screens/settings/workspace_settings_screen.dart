@@ -448,6 +448,7 @@ class WorkspaceSettingsScreen extends StatelessWidget {
         CanvasDockPanel.tone => l10n.workspaceDockPanelTone,
         CanvasDockPanel.stamp => l10n.workspaceDockPanelStamp,
         CanvasDockPanel.penSubTool => l10n.workspaceDockPanelPenSubTool,
+        CanvasDockPanel.bucket => l10n.bucketSettingsTitle,
         CanvasDockPanel.onionSkin => l10n.workspaceDockPanelOnionSkin,
         CanvasDockPanel.ruler => l10n.workspaceDockPanelRuler,
         CanvasDockPanel.filter => l10n.workspaceDockPanelFilter,
@@ -621,6 +622,9 @@ class WorkspaceSettingsScreen extends StatelessWidget {
             .whereType<CanvasDockPanel>()
             .toList();
         settings.setToolOptionDockOrder(order);
+      }
+      if (preset.toolDockLayouts.isNotEmpty) {
+        settings.replaceToolDockLayouts(preset.toolDockLayouts);
       }
       if (preset.rightDockOrder.isNotEmpty) {
         final map = CanvasDockPanel.values.asNameMap();
@@ -877,6 +881,7 @@ class _WorkspaceSaveDialogState extends State<_WorkspaceSaveDialog> {
         rightDockOrder: widget.settings.rightDockOrder
             .map((e) => e.name)
             .toList(),
+        toolDockLayouts: widget.settings.toolDockLayoutsJson,
       );
       if (mounted && ModalRoute.of(context)?.isCurrent == true) {
         _announceSaved(name);
@@ -981,6 +986,7 @@ class _WorkspaceSaveDialogState extends State<_WorkspaceSaveDialog> {
       rightDockOrder: widget.settings.rightDockOrder
           .map((e) => e.name)
           .toList(),
+      toolDockLayouts: widget.settings.toolDockLayoutsJson,
     );
     if (mounted) {
       _announceSaved(newName.isEmpty ? selected.name : newName);

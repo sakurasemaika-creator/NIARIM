@@ -636,6 +636,7 @@ class SettingsService extends ChangeNotifier {
   // saved physical left-side order, regardless of panel type or handedness.
   static const List<CanvasDockPanel> _defaultToolOptionDockOrder = [
     CanvasDockPanel.penSubTool,
+    CanvasDockPanel.bucket,
     CanvasDockPanel.colorPicker,
     CanvasDockPanel.onionSkin,
     CanvasDockPanel.ruler,
@@ -728,6 +729,7 @@ class SettingsService extends ChangeNotifier {
     _desktopPanelWidth = 280.0;
     _desktopPanelHeights.clear();
     _collapsedDesktopDocks.clear();
+    _toolDockLayouts.clear();
     _defaultDockedPanels = {
       CanvasDockPanel.penSubTool,
       CanvasDockPanel.colorPicker,
@@ -748,6 +750,7 @@ class SettingsService extends ChangeNotifier {
     await prefs.setDouble('desktop_tool_panel_width', 240.0);
     await prefs.setDouble('desktop_panel_width', 280.0);
     await prefs.setString('desktop_dock_heights', '{}');
+    await prefs.setString('tool_dock_layouts', '{}');
     await prefs.setStringList('desktop_collapsed_docks', []);
     await prefs.setStringList(
       'default_docked_panels',
@@ -809,6 +812,238 @@ class SettingsService extends ChangeNotifier {
       'right_dock_order',
       right.map((p) => p.name).toList(),
     );
+  }
+
+  // 左ドック（ツールオプションドック）全体はツールに連動し、並び・
+  // 表示/非表示・列幅をツールごとに保存する（所有者の依頼、2026-12-18）。
+  // 右ドックはツールやプロジェクトで変えない共通の1設定
+  // （rightDockOrderとdefaultDockedPanelsの右側分）のまま。
+  // 全体の左右割り当て（toolOptionDockOrder/rightDockOrder）は従来どおり
+  // 基準として残し、ツール別配置はその左側分の並び替え・開閉・幅を持つ。
+  final Map<String, ToolDockLayout> _toolDockLayouts = {};
+
+  /// 保存済みのツール別配置（未保存のツールは含まない）。
+  Map<String, ToolDockLayout> get toolDockLayouts =>
+      Map.unmodifiable(_toolDockLayouts);
+
+  /// ワークスペースプリセットへ保存するためのJSON形式。
+  Map<String, Map<String, dynamic>> get toolDockLayoutsJson => {
+    for (final entry in _toolDockLayouts.entries)
+      entry.key: entry.value.toJson(),
+  };
+
+  static double? _toolDockWidth(double? width) =>
+      width == null || !width.isFinite ? null : width.clamp(200.0, 480.0);
+
+  /// [tool]の左ドック配置。保存があればそれを、無ければ現在の左順序と
+  /// defaultDockedPanelsの左側分を基準に、ツール別の主パネルを
+  /// 表示した既定配置を生成する（既存設定がそのまま基準になる）。
+  /// 右ドックにあるパネルは、保存配置に残っていても左には出さない。
+  ToolDockLayout leftDockLayoutForTool(String tool) {
+    final right = rightDockOrder.toSet();
+    final leftBasis = uniqueCanonicalCanvasDocks(
+      toolOptionDockOrder,
+    ).where((panel) => !right.contains(panel)).toList();
+    final saved = _toolDockLayouts[tool];
+    if (saved != null) {
+      final order = uniqueCanonicalCanvasDocks(
+        saved.order,
+      ).where((panel) => !right.contains(panel)).toList();
+      final visible = saved.visible
+          .map(canonicalCanvasDock)
+          .where(order.contains)
+          .toSet();
+      // 現在左に割り当てられているのに保存配置に無いパネル（右から
+      // 左へ移した・新しく増えた等）は末尾へ補い、表示は基準の
+      // 表示集合（defaultDockedPanelsの左側分）に従う。
+      for (final panel in leftBasis) {
+        if (!order.contains(panel)) {
+          order.add(panel);
+          if (_defaultDockedPanels.contains(panel)) visible.add(panel);
+        }
+      }
+      return ToolDockLayout(
+        order: order,
+        visible: visible,
+        width: _toolDockWidth(saved.width),
+      );
+    }
+    final order = List<CanvasDockPanel>.of(leftBasis);
+    final visible = _defaultDockedPanels.where(order.contains).toSet();
+    // ツール別の主パネル。バケツ・定規・スポイト・フィルター・色調調整は
+    // 先頭へ出して表示し、ペン系と選択系は基準の並びのまま表示だけを
+    // 保証する（ペンとカラーピッカーの上下は基準の並びを尊重する）。
+    // フィルターと色調調整も集中モード／フローティングにせず、左ドックに
+    // 入れる（所有者の依頼、2026-12-18）。主パネルが右ドックにある
+    // ときは、共通の右配置を優先して左へは出さない。
+    final (primary, toFront) = switch (tool) {
+      'bucket' => (CanvasDockPanel.bucket, true),
+      'ruler' => (CanvasDockPanel.ruler, true),
+      'eyedropper' => (CanvasDockPanel.colorPicker, true),
+      'filter' => (CanvasDockPanel.filter, true),
+      'colorAdjust' => (CanvasDockPanel.colorAdjust, true),
+      'pen' ||
+      'eraser' ||
+      'lasso' ||
+      'finger' ||
+      'blur' ||
+      'mosaic' ||
+      'shape' ||
+      'text' => (CanvasDockPanel.penSubTool, false),
+      'selectRect' ||
+      'selectLasso' ||
+      'selectMagicWand' ||
+      'move' ||
+      'meshTransform' => (CanvasDockPanel.quickTool, false),
+      // pan（手のひら）と知らないツールは主パネルなし＝基準のまま。
+      _ => (null, false),
+    };
+    if (primary != null && !right.contains(primary)) {
+      if (toFront) {
+        order.remove(primary);
+        order.insert(0, primary);
+      } else if (!order.contains(primary)) {
+        order.insert(0, primary);
+      }
+      visible.add(primary);
+    }
+    // そのツールで使わない窓は出さない。バケツではペンのサブツール窓が
+    // バケツ窓に代わり、フィルター・色調調整ではどちらも出さない。
+    if (tool == 'bucket' || tool == 'filter' || tool == 'colorAdjust') {
+      visible.remove(CanvasDockPanel.penSubTool);
+    }
+    if (tool == 'filter' || tool == 'colorAdjust') {
+      visible.remove(CanvasDockPanel.bucket);
+    }
+    return ToolDockLayout(order: order, visible: visible);
+  }
+
+  /// 保存する形へ整える：正規化・重複除去し、右ドックのパネルは
+  /// 左配置から外す。表示指定だけあって並びに無いパネルは末尾へ補う。
+  ToolDockLayout _normalizeToolDockLayout(ToolDockLayout layout) {
+    final right = rightDockOrder.toSet();
+    final order = uniqueCanonicalCanvasDocks(
+      layout.order,
+    ).where((panel) => !right.contains(panel)).toList();
+    final visible = <CanvasDockPanel>{};
+    for (final panel in uniqueCanonicalCanvasDocks(layout.visible)) {
+      if (right.contains(panel)) continue;
+      if (!order.contains(panel)) order.add(panel);
+      visible.add(panel);
+    }
+    return ToolDockLayout(
+      order: order,
+      visible: visible,
+      width: _toolDockWidth(layout.width),
+    );
+  }
+
+  Future<void> _persistToolDockLayouts() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('tool_dock_layouts', jsonEncode(toolDockLayoutsJson));
+  }
+
+  /// [tool]の左ドック配置を保存する。
+  Future<void> saveToolDockLayout(String tool, ToolDockLayout layout) async {
+    await _pinDesktopDockLayout();
+    _toolDockLayouts[tool] = _normalizeToolDockLayout(layout);
+    notifyListeners();
+    await _persistToolDockLayouts();
+  }
+
+  /// ワークスペースプリセット適用用：ツール別配置を丸ごと入れ替える。
+  Future<void> replaceToolDockLayouts(
+    Map<String, Map<String, dynamic>> layouts,
+  ) async {
+    await _pinDesktopDockLayout();
+    _toolDockLayouts
+      ..clear()
+      ..addEntries(
+        layouts.entries.map(
+          (entry) => MapEntry(
+            entry.key,
+            _normalizeToolDockLayout(ToolDockLayout.fromJson(entry.value)),
+          ),
+        ),
+      );
+    notifyListeners();
+    await _persistToolDockLayouts();
+  }
+
+  /// キャンバス上での窓の移動。左側の並び・開閉は[tool]の配置として
+  /// 保存し、右側は共通の1設定として保存する。移動した窓は移動先で
+  /// 表示する（ドラッグや窓メニューで動かせるのは表示中の窓だけ）。
+  /// 既存の[moveDesktopDockPanel]は設定プレビュー用に残す。
+  Future<void> moveDesktopDockPanelForTool(
+    String tool,
+    CanvasDockPanel panel, {
+    required bool toRight,
+    CanvasDockPanel? before,
+  }) async {
+    await _pinDesktopDockLayout();
+    panel = canonicalCanvasDock(panel);
+    before = before == null ? null : canonicalCanvasDock(before);
+    if (before == panel) before = null;
+    final layout = leftDockLayoutForTool(tool);
+    final leftOrder = List<CanvasDockPanel>.of(layout.order)..remove(panel);
+    final leftVisible = Set<CanvasDockPanel>.of(layout.visible)..remove(panel);
+    if (toRight) {
+      // 全体の左右割り当てからも外す（残すと再起動時の読み込みで
+      // 左が先に取り、右へ移した窓が左へ戻ってしまう）。
+      _toolOptionDockOrder.remove(panel);
+      final right = List<CanvasDockPanel>.of(_rightDockOrder)..remove(panel);
+      final insertIndex = before == null ? -1 : right.indexOf(before);
+      right.insert(insertIndex < 0 ? right.length : insertIndex, panel);
+      _rightDockOrder = right;
+      _defaultDockedPanels = {..._defaultDockedPanels, panel};
+      // すでに右にある窓の右内での並び替えでは、左配置を新規に
+      // 固定しない（そのツールの既定生成を生かしたままにする）。
+      if (_toolDockLayouts.containsKey(tool) || layout.order.contains(panel)) {
+        _toolDockLayouts[tool] = ToolDockLayout(
+          order: leftOrder,
+          visible: leftVisible,
+          width: layout.width,
+        );
+      }
+    } else {
+      _rightDockOrder.remove(panel);
+      // 全体の左割り当てにも入れる（入れないと再起動時の読み込みで
+      // 既定の側へ戻ってしまう）。他ツールの配置には補完で現れる。
+      if (!_toolOptionDockOrder.contains(panel)) {
+        final insertIndex = before == null
+            ? -1
+            : _toolOptionDockOrder.indexOf(before);
+        _toolOptionDockOrder.insert(
+          insertIndex < 0 ? _toolOptionDockOrder.length : insertIndex,
+          panel,
+        );
+      }
+      final insertIndex = before == null ? -1 : leftOrder.indexOf(before);
+      leftOrder.insert(insertIndex < 0 ? leftOrder.length : insertIndex, panel);
+      leftVisible.add(panel);
+      _toolDockLayouts[tool] = ToolDockLayout(
+        order: leftOrder,
+        visible: leftVisible,
+        width: layout.width,
+      );
+      // defaultDockedPanelsは触らない。右で表示していた窓は基準の
+      // 表示集合に残り、他ツールの既定生成・補完でも表示される。
+    }
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(
+      'tool_option_dock_order',
+      _toolOptionDockOrder.map((p) => p.name).toList(),
+    );
+    await prefs.setStringList(
+      'right_dock_order',
+      _rightDockOrder.map((p) => p.name).toList(),
+    );
+    await prefs.setStringList(
+      'default_docked_panels',
+      _defaultDockedPanels.map((p) => p.name).toList(),
+    );
+    await _persistToolDockLayouts();
   }
 
   // マウス・スタイラス（ペンタブ等）の接続検出フラグ。ポインティング
@@ -1553,6 +1788,27 @@ class SettingsService extends ChangeNotifier {
           .whereType<CanvasDockPanel>()
           .map(canonicalCanvasDock)
           .toSet();
+    }
+    // 左ドックのツール別配置。壊れたJSONや型の違う項目は無視して、
+    // そのツールは既定生成で動かす（起動を止めない）。
+    _toolDockLayouts.clear();
+    final rawToolDockLayouts = prefs.readString('tool_dock_layouts');
+    if (rawToolDockLayouts != null) {
+      try {
+        final decoded = jsonDecode(rawToolDockLayouts);
+        if (decoded is Map) {
+          for (final entry in decoded.entries) {
+            if (entry.key is String && entry.value is Map) {
+              _toolDockLayouts[entry.key as String] = ToolDockLayout.fromJson({
+                for (final field in (entry.value as Map).entries)
+                  if (field.key is String) field.key as String: field.value,
+              });
+            }
+          }
+        }
+      } on FormatException {
+        // Ignore malformed saved tool dock layouts.
+      }
     }
     _twoFingerTap = _gestureActionFromName(
       prefs.readString('gesture_two_finger_tap'),
