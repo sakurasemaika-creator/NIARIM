@@ -17,111 +17,76 @@ void main() {
     return settings;
   }
 
-  test(
-    'bucket panel sits after penSubTool in the default left order',
-    () async {
-      SharedPreferences.setMockInitialValues({});
-      final settings = await restart();
-      final left = settings.toolOptionDockOrder;
+  test('fill panel is in the default tool dock order', () async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = await restart();
+    final left = settings.toolOptionDockOrder;
+    expect(left, contains(CanvasDockPanel.fill));
+    expect(left, isNot(contains(CanvasDockPanel.bucket)));
+    expect(settings.rightDockOrder, isNot(contains(CanvasDockPanel.fill)));
+  });
+
+  test('default layout per tool is the task-based window set', () async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = await restart();
+
+    final expected = <String, Set<CanvasDockPanel>>{
+      'pen': {CanvasDockPanel.colorPicker, CanvasDockPanel.penSubTool},
+      'eraser': {CanvasDockPanel.eraser},
+      'bucket': {CanvasDockPanel.fill, CanvasDockPanel.colorPicker},
+      'lasso': {CanvasDockPanel.fill, CanvasDockPanel.colorPicker},
+      'eyedropper': {CanvasDockPanel.colorPicker},
+      'selectRect': {CanvasDockPanel.selection},
+      'selectLasso': {CanvasDockPanel.selection},
+      'selectMagicWand': {CanvasDockPanel.selection},
+      'move': {CanvasDockPanel.transform},
+      'meshTransform': {CanvasDockPanel.transform},
+      'finger': {CanvasDockPanel.blur},
+      'blur': {CanvasDockPanel.blur},
+      'mosaic': {CanvasDockPanel.blur},
+      'shape': {CanvasDockPanel.shape, CanvasDockPanel.colorPicker},
+      'text': {CanvasDockPanel.text},
+      'ruler': {
+        CanvasDockPanel.ruler,
+        CanvasDockPanel.colorPicker,
+        CanvasDockPanel.penSubTool,
+      },
+      'filter': {CanvasDockPanel.filter},
+      'colorAdjust': {CanvasDockPanel.colorAdjust},
+    };
+    for (final entry in expected.entries) {
+      final layout = settings.leftDockLayoutForTool(entry.key);
+      expect(layout.visible, entry.value, reason: entry.key);
+      // 表示窓は並びの先頭に構成順で置かれる。
       expect(
-        left.indexOf(CanvasDockPanel.bucket),
-        left.indexOf(CanvasDockPanel.penSubTool) + 1,
+        layout.order.take(entry.value.length).toSet(),
+        entry.value,
+        reason: entry.key,
       );
-      expect(settings.rightDockOrder, isNot(contains(CanvasDockPanel.bucket)));
-    },
-  );
-
-  test(
-    'default layout per tool keeps the basis and shows its primary panel',
-    () async {
-      SharedPreferences.setMockInitialValues({});
-      final settings = await restart();
-      final basis = settings.toolOptionDockOrder;
-
-      final pen = settings.leftDockLayoutForTool('pen');
-      expect(pen.order, basis);
-      expect(pen.visible, {
-        CanvasDockPanel.penSubTool,
-        CanvasDockPanel.colorPicker,
-      });
-      expect(pen.width, isNull);
-
-      final bucket = settings.leftDockLayoutForTool('bucket');
-      expect(bucket.order.first, CanvasDockPanel.bucket);
-      expect(bucket.visible, contains(CanvasDockPanel.bucket));
-      expect(bucket.visible, contains(CanvasDockPanel.colorPicker));
-      expect(bucket.visible, isNot(contains(CanvasDockPanel.penSubTool)));
-
-      final ruler = settings.leftDockLayoutForTool('ruler');
-      expect(ruler.order.first, CanvasDockPanel.ruler);
-      expect(ruler.visible, contains(CanvasDockPanel.ruler));
-
-      final eyedropper = settings.leftDockLayoutForTool('eyedropper');
-      expect(eyedropper.order.first, CanvasDockPanel.colorPicker);
-      expect(eyedropper.visible, contains(CanvasDockPanel.colorPicker));
-
-      // ペン系は基準の並びのままペンサブツールを表示する。
-      for (final tool in [
-        'eraser',
-        'lasso',
-        'finger',
-        'blur',
-        'mosaic',
-        'shape',
-        'text',
-      ]) {
-        final layout = settings.leftDockLayoutForTool(tool);
-        expect(layout.order, basis, reason: tool);
-        expect(
-          layout.visible,
-          contains(CanvasDockPanel.penSubTool),
-          reason: tool,
-        );
-      }
-
-      // 選択系は早替えツールを表示する。
-      for (final tool in [
-        'selectRect',
-        'selectLasso',
-        'selectMagicWand',
-        'move',
-        'meshTransform',
-      ]) {
-        final layout = settings.leftDockLayoutForTool(tool);
-        expect(layout.order, basis, reason: tool);
-        expect(
-          layout.visible,
-          contains(CanvasDockPanel.quickTool),
-          reason: tool,
-        );
-      }
-
-      // 手のひらは主パネルなし＝基準のまま。
-      final pan = settings.leftDockLayoutForTool('pan');
-      expect(pan.order, basis);
-      expect(pan.visible, {
-        CanvasDockPanel.penSubTool,
-        CanvasDockPanel.colorPicker,
-      });
-
-      // フィルター・色調調整も左ドックに入れ、使わない窓は出さない。
-      // 基準でペン・バケツが表示でも、この2つでは非表示になる。
-      await settings.setDefaultDockedPanels({
-        ...settings.defaultDockedPanels,
-        CanvasDockPanel.bucket,
-      });
-      final filter = settings.leftDockLayoutForTool('filter');
-      expect(filter.order.first, CanvasDockPanel.filter);
-      expect(filter.visible, contains(CanvasDockPanel.filter));
-      expect(filter.visible, isNot(contains(CanvasDockPanel.penSubTool)));
-      expect(filter.visible, isNot(contains(CanvasDockPanel.bucket)));
-      final colorAdjust = settings.leftDockLayoutForTool('colorAdjust');
-      expect(colorAdjust.order.first, CanvasDockPanel.colorAdjust);
-      expect(colorAdjust.visible, contains(CanvasDockPanel.colorAdjust));
-      expect(colorAdjust.visible, isNot(contains(CanvasDockPanel.penSubTool)));
-      expect(colorAdjust.visible, isNot(contains(CanvasDockPanel.bucket)));
-    },
-  );
+    }
+    // カラーは色を使うツールだけ。消しゴム等には出ない。
+    for (final tool in [
+      'eraser',
+      'selectRect',
+      'move',
+      'finger',
+      'text',
+      'filter',
+      'colorAdjust',
+    ]) {
+      expect(
+        settings.leftDockLayoutForTool(tool).visible,
+        isNot(contains(CanvasDockPanel.colorPicker)),
+        reason: tool,
+      );
+    }
+    final pen = settings.leftDockLayoutForTool('pen');
+    expect(pen.order.take(2), [
+      CanvasDockPanel.colorPicker,
+      CanvasDockPanel.penSubTool,
+    ]);
+    expect(pen.width, isNull);
+  });
 
   test(
     'existing left order and visibility are the basis, not reordered',
@@ -143,7 +108,7 @@ void main() {
         CanvasDockPanel.penSubTool,
       });
       final bucket = settings.leftDockLayoutForTool('bucket');
-      expect(bucket.order.first, CanvasDockPanel.bucket);
+      expect(bucket.order.first, CanvasDockPanel.fill);
       expect(bucket.visible, isNot(contains(CanvasDockPanel.penSubTool)));
     },
   );
@@ -170,11 +135,11 @@ void main() {
         ],
       });
       final settings = await restart();
-      expect(settings.toolOptionDockOrder, contains(CanvasDockPanel.bucket));
-      expect(settings.rightDockOrder, isNot(contains(CanvasDockPanel.bucket)));
+      expect(settings.toolOptionDockOrder, contains(CanvasDockPanel.fill));
+      expect(settings.rightDockOrder, isNot(contains(CanvasDockPanel.fill)));
       final bucket = settings.leftDockLayoutForTool('bucket');
-      expect(bucket.order.first, CanvasDockPanel.bucket);
-      expect(bucket.visible, contains(CanvasDockPanel.bucket));
+      expect(bucket.order.first, CanvasDockPanel.fill);
+      expect(bucket.visible, contains(CanvasDockPanel.fill));
       expect(bucket.visible, isNot(contains(CanvasDockPanel.penSubTool)));
     },
   );
@@ -185,7 +150,7 @@ void main() {
     final penOrder = [
       CanvasDockPanel.colorPicker,
       CanvasDockPanel.penSubTool,
-      CanvasDockPanel.bucket,
+      CanvasDockPanel.fill,
       CanvasDockPanel.onionSkin,
       CanvasDockPanel.ruler,
       CanvasDockPanel.filter,
@@ -204,18 +169,19 @@ void main() {
       'bucket',
       ToolDockLayout(
         order: first.leftDockLayoutForTool('bucket').order,
-        visible: {CanvasDockPanel.bucket, CanvasDockPanel.ruler},
+        visible: {CanvasDockPanel.fill, CanvasDockPanel.ruler},
         width: 260,
       ),
     );
 
     final again = await restart();
     final pen = again.leftDockLayoutForTool('pen');
-    expect(pen.order, penOrder);
+    // 新しく増えた窓は末尾へ非表示で補われる。
+    expect(pen.order.take(penOrder.length), penOrder);
     expect(pen.visible, {CanvasDockPanel.colorPicker});
     expect(pen.width, 320);
     final bucket = again.leftDockLayoutForTool('bucket');
-    expect(bucket.visible, {CanvasDockPanel.bucket, CanvasDockPanel.ruler});
+    expect(bucket.visible, {CanvasDockPanel.fill, CanvasDockPanel.ruler});
     expect(bucket.width, 260);
     // 保存していないツールは既定生成のまま。
     expect(
@@ -252,7 +218,7 @@ void main() {
         CanvasDockPanel.penSubTool,
         CanvasDockPanel.ruler,
       ]);
-      expect(layout.order, contains(CanvasDockPanel.bucket));
+      expect(layout.order, contains(CanvasDockPanel.fill));
       expect(layout.order, isNot(contains(CanvasDockPanel.layer)));
     },
   );
@@ -265,7 +231,7 @@ void main() {
     expect(settings.toolDockLayouts, isEmpty);
     expect(
       settings.leftDockLayoutForTool('bucket').order.first,
-      CanvasDockPanel.bucket,
+      CanvasDockPanel.fill,
     );
   });
 
@@ -287,7 +253,7 @@ void main() {
     // 配置でない値は保存なしとして既定生成になる。
     expect(
       settings.leftDockLayoutForTool('bucket').order.first,
-      CanvasDockPanel.bucket,
+      CanvasDockPanel.fill,
     );
   });
 
@@ -332,7 +298,7 @@ void main() {
         'bucket',
         CanvasDockPanel.layer,
         toRight: false,
-        before: CanvasDockPanel.bucket,
+        before: CanvasDockPanel.fill,
       );
       expect(first.rightDockOrder, isNot(contains(CanvasDockPanel.layer)));
       final bucket = first.leftDockLayoutForTool('bucket');
@@ -374,7 +340,7 @@ void main() {
     // バケツの配置と右ドックは変わらない。
     expect(
       settings.leftDockLayoutForTool('bucket').order.first,
-      CanvasDockPanel.bucket,
+      CanvasDockPanel.fill,
     );
     expect(settings.rightDockOrder, [
       CanvasDockPanel.canvasPreview,
@@ -470,8 +436,8 @@ void main() {
 
   test('ToolDockLayout JSON and copyWith keep order, visible and width', () {
     const layout = ToolDockLayout(
-      order: [CanvasDockPanel.bucket, CanvasDockPanel.colorPicker],
-      visible: {CanvasDockPanel.bucket},
+      order: [CanvasDockPanel.fill, CanvasDockPanel.colorPicker],
+      visible: {CanvasDockPanel.fill},
       width: 280,
     );
     final restored = ToolDockLayout.fromJson(
@@ -482,5 +448,53 @@ void main() {
     expect(copied.order, layout.order);
     expect(copied.visible, layout.visible);
     expect(copied.width, 340);
+  });
+
+  test(
+    'left-handed customized layout migrates to roles keeping appearance',
+    () async {
+      // 旧方式：保存リストは物理左右。左利きでカスタマイズ済みだと
+      // 物理左が共通（レイヤー等）、物理右がツール系だった。
+      SharedPreferences.setMockInitialValues({
+        'is_left_handed': true,
+        'desktop_dock_layout_customized': true,
+        'tool_option_dock_order': ['layer', 'canvasPreview', 'reference'],
+        'right_dock_order': ['colorPicker', 'penSubTool'],
+        'desktop_tool_panel_width': 300.0,
+        'desktop_panel_width': 260.0,
+      });
+      final settings = await restart();
+      // 役割：ツール連動は旧・物理右、共通は旧・物理左。列幅も追随。
+      expect(settings.toolDockOnRight, isTrue);
+      expect(settings.toolOptionDockOrder.take(2), [
+        CanvasDockPanel.colorPicker,
+        CanvasDockPanel.penSubTool,
+      ]);
+      expect(settings.rightDockOrder.first, CanvasDockPanel.layer);
+      expect(settings.desktopToolPanelWidth, 260);
+      expect(settings.desktopPanelWidth, 300);
+      // ツール連動の既定生成も左利きで効く。
+      expect(settings.leftDockLayoutForTool('eraser').visible, {
+        CanvasDockPanel.eraser,
+      });
+      // 移行は1回だけ。再起動しても入れ替わらない。
+      final again = await restart();
+      expect(again.toolOptionDockOrder.take(2), [
+        CanvasDockPanel.colorPicker,
+        CanvasDockPanel.penSubTool,
+      ]);
+      expect(again.desktopToolPanelWidth, 260);
+    },
+  );
+
+  test('left-handed defaults keep tool dock linked', () async {
+    SharedPreferences.setMockInitialValues({'is_left_handed': true});
+    final settings = await restart();
+    expect(settings.toolDockOnRight, isTrue);
+    expect(settings.leftDockLayoutForTool('bucket').visible, {
+      CanvasDockPanel.fill,
+      CanvasDockPanel.colorPicker,
+    });
+    expect(settings.rightDockOrder.first, CanvasDockPanel.canvasPreview);
   });
 }

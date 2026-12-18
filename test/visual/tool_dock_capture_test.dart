@@ -10,6 +10,7 @@ import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/router.dart';
 import 'package:niarim/screens/canvas/widgets/bucket_panel.dart';
 import 'package:niarim/screens/canvas/widgets/filter_panel.dart';
+import 'package:niarim/screens/canvas/widgets/color_picker_panel.dart';
 import 'package:niarim/screens/canvas/widgets/pen_sub_tool_panel.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:niarim/services/settings_service.dart';
@@ -128,5 +129,28 @@ void main() {
     expect(find.byType(FilterPanel), findsOneWidget);
     expect(find.byKey(const ValueKey('filter-focus-menu')), findsNothing);
     await shot('03_filter_left_dock');
+
+    // 消しゴム: 専用窓だけ。カラーピッカーは出ない。
+    await tester.tap(find.byTooltip('消しゴム').first);
+    await settle();
+    expect(find.text('消しゴム'), findsWidgets);
+    expect(find.byType(ColorPickerPanel), findsNothing);
+    expect(find.byType(PenSubToolPanel), findsNothing);
+    await shot('04_eraser_left_dock');
+
+    // 選択: 専用窓（手法選択つき）。浮遊の集中窓は出ない。
+    await tester.tap(find.byTooltip('選択（長押しで種別変更）').first);
+    await settle();
+    expect(find.text('矩形選択'), findsWidgets);
+    expect(find.byKey(const ValueKey('selection-focus-menu')), findsNothing);
+    expect(find.byType(ColorPickerPanel), findsNothing);
+    await shot('05_selection_left_dock');
+
+    // 左利き: ツール連動ドックが右へ移り、共通ドックが左へ来る。
+    await settings.setLeftHanded(true);
+    await settle();
+    final eraserTitle = find.text('矩形選択').first;
+    expect(tester.getCenter(eraserTitle).dx, greaterThan(750));
+    await shot('06_left_handed_selection_right_dock');
   });
 }

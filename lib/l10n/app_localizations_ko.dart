@@ -5070,6 +5070,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get canvasSelectionFreeTransform => '자유 변형';
 
   @override
+  String get canvasSelectionUnifiedTransform => '일체 변형';
+
+  @override
   String get canvasSelectionMeshTransform => '메시 변형';
 
   @override
@@ -7490,6 +7493,27 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get workspaceDockPanelCanvasPreview => '내비게이터';
+
+  @override
+  String get workspaceDockPanelEraser => '지우개';
+
+  @override
+  String get workspaceDockPanelFill => '채우기';
+
+  @override
+  String get workspaceDockPanelSelection => '선택';
+
+  @override
+  String get workspaceDockPanelTransform => '변형';
+
+  @override
+  String get workspaceDockPanelBlur => '흐림·왜곡';
+
+  @override
+  String get workspaceDockPanelShape => '도형';
+
+  @override
+  String get workspaceDockPanelText => '텍스트';
 
   @override
   String get workspacePcLayoutButton => 'PC 레이아웃 설정';

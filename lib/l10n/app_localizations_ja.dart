@@ -5041,6 +5041,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get canvasSelectionFreeTransform => '自由変形';
 
   @override
+  String get canvasSelectionUnifiedTransform => '一体変形';
+
+  @override
   String get canvasSelectionMeshTransform => 'メッシュ変形';
 
   @override
@@ -7449,6 +7452,27 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get workspaceDockPanelCanvasPreview => 'ナビゲーター';
+
+  @override
+  String get workspaceDockPanelEraser => '消しゴム';
+
+  @override
+  String get workspaceDockPanelFill => '塗り';
+
+  @override
+  String get workspaceDockPanelSelection => '範囲選択';
+
+  @override
+  String get workspaceDockPanelTransform => '変形';
+
+  @override
+  String get workspaceDockPanelBlur => 'ぼかし・歪み';
+
+  @override
+  String get workspaceDockPanelShape => '図形';
+
+  @override
+  String get workspaceDockPanelText => 'テキスト';
 
   @override
   String get workspacePcLayoutButton => 'PCレイアウト設定';

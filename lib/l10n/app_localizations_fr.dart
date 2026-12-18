@@ -5366,6 +5366,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get canvasSelectionFreeTransform => 'Transf. libre';
 
   @override
+  String get canvasSelectionUnifiedTransform => 'Transformation unifiée';
+
+  @override
   String get canvasSelectionMeshTransform => 'Maillage';
 
   @override
@@ -7908,6 +7911,27 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get workspaceDockPanelCanvasPreview => 'Navigateur';
+
+  @override
+  String get workspaceDockPanelEraser => 'Gomme';
+
+  @override
+  String get workspaceDockPanelFill => 'Remplissage';
+
+  @override
+  String get workspaceDockPanelSelection => 'Sélection';
+
+  @override
+  String get workspaceDockPanelTransform => 'Transformation';
+
+  @override
+  String get workspaceDockPanelBlur => 'Flou et déformation';
+
+  @override
+  String get workspaceDockPanelShape => 'Forme';
+
+  @override
+  String get workspaceDockPanelText => 'Texte';
 
   @override
   String get workspacePcLayoutButton => 'Réglages de disposition PC';

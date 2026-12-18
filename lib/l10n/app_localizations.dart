@@ -9117,6 +9117,12 @@ abstract class AppLocalizations {
   /// **'自由変形'**
   String get canvasSelectionFreeTransform;
 
+  /// No description provided for @canvasSelectionUnifiedTransform.
+  ///
+  /// In ja, this message translates to:
+  /// **'一体変形'**
+  String get canvasSelectionUnifiedTransform;
+
   /// No description provided for @canvasSelectionMeshTransform.
   ///
   /// In ja, this message translates to:
@@ -13400,6 +13406,48 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'ナビゲーター'**
   String get workspaceDockPanelCanvasPreview;
+
+  /// No description provided for @workspaceDockPanelEraser.
+  ///
+  /// In ja, this message translates to:
+  /// **'消しゴム'**
+  String get workspaceDockPanelEraser;
+
+  /// No description provided for @workspaceDockPanelFill.
+  ///
+  /// In ja, this message translates to:
+  /// **'塗り'**
+  String get workspaceDockPanelFill;
+
+  /// No description provided for @workspaceDockPanelSelection.
+  ///
+  /// In ja, this message translates to:
+  /// **'範囲選択'**
+  String get workspaceDockPanelSelection;
+
+  /// No description provided for @workspaceDockPanelTransform.
+  ///
+  /// In ja, this message translates to:
+  /// **'変形'**
+  String get workspaceDockPanelTransform;
+
+  /// No description provided for @workspaceDockPanelBlur.
+  ///
+  /// In ja, this message translates to:
+  /// **'ぼかし・歪み'**
+  String get workspaceDockPanelBlur;
+
+  /// No description provided for @workspaceDockPanelShape.
+  ///
+  /// In ja, this message translates to:
+  /// **'図形'**
+  String get workspaceDockPanelShape;
+
+  /// No description provided for @workspaceDockPanelText.
+  ///
+  /// In ja, this message translates to:
+  /// **'テキスト'**
+  String get workspaceDockPanelText;
 
   /// No description provided for @workspacePcLayoutButton.
   ///

@@ -4996,6 +4996,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get canvasSelectionFreeTransform => '自由变形';
 
   @override
+  String get canvasSelectionUnifiedTransform => '一体变形';
+
+  @override
   String get canvasSelectionMeshTransform => '网格变形';
 
   @override
@@ -7360,6 +7363,27 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get workspaceDockPanelCanvasPreview => '导航器';
+
+  @override
+  String get workspaceDockPanelEraser => '橡皮擦';
+
+  @override
+  String get workspaceDockPanelFill => '填充';
+
+  @override
+  String get workspaceDockPanelSelection => '选区';
+
+  @override
+  String get workspaceDockPanelTransform => '变形';
+
+  @override
+  String get workspaceDockPanelBlur => '模糊与扭曲';
+
+  @override
+  String get workspaceDockPanelShape => '图形';
+
+  @override
+  String get workspaceDockPanelText => '文字';
 
   @override
   String get workspacePcLayoutButton => 'PC布局设置';
@@ -18020,6 +18044,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get canvasSelectionFreeTransform => '自由變形';
 
   @override
+  String get canvasSelectionUnifiedTransform => '一體變形';
+
+  @override
   String get canvasSelectionMeshTransform => '網格變形';
 
   @override
@@ -20385,6 +20412,27 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get workspaceDockPanelCanvasPreview => '導覽器';
+
+  @override
+  String get workspaceDockPanelEraser => '橡皮擦';
+
+  @override
+  String get workspaceDockPanelFill => '填色';
+
+  @override
+  String get workspaceDockPanelSelection => '選取範圍';
+
+  @override
+  String get workspaceDockPanelTransform => '變形';
+
+  @override
+  String get workspaceDockPanelBlur => '模糊與扭曲';
+
+  @override
+  String get workspaceDockPanelShape => '圖形';
+
+  @override
+  String get workspaceDockPanelText => '文字';
 
   @override
   String get workspacePcLayoutButton => 'PC版面設定';

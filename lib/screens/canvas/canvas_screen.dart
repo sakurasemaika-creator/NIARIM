@@ -51,7 +51,6 @@ import '../../utils/app_error_reporter.dart';
 import '../../utils/custom_automation_labels.dart';
 import '../../utils/filter_display_name.dart';
 import '../../utils/making_strings.dart';
-import '../../utils/blend_mode_label.dart';
 import '../../engine/autofill_engine.dart' show AutofillCheckMode;
 import '../../engine/text_render.dart';
 import '../../engine/undo_manager.dart';
@@ -258,7 +257,13 @@ class _CanvasScreenState extends State<CanvasScreen> {
   bool _showTonePanel = false;
   bool _showStampPanel = false;
   bool _showPenSubToolPanel = false;
-  bool _showBucketPanel = false;
+  bool _showEraserPanel = false;
+  bool _showFillPanel = false;
+  bool _showSelectionPanel = false;
+  bool _showTransformPanel = false;
+  bool _showBlurPanel = false;
+  bool _showShapePanel = false;
+  bool _showTextPanel = false;
   // 左ドック（ツールオプションドック）はツールごとに配置を保存・復元する
   // （所有者の依頼、2026-12-18）。右ドックはユーザー共通の1設定のまま。
   // 手のひらツールは一時ツールなので、直前のツールの配置を保つ。
@@ -426,11 +431,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
     autoCollapseEnabled: settings.desktopDockAutoCollapseEnabled,
     lastUsed: _dockLastUsed,
     activePanel: _activeDockPanel,
-    // カラーピッカーとナビゲーターは余った高さで伸ばさない。伸ばしても
-    // 中身が増えず、余りはレイヤー等の一覧系の窓へ回す。
-    growsWithSurplus: (panel) =>
-        panel != CanvasDockPanel.colorPicker &&
-        panel != CanvasDockPanel.canvasPreview,
+    // カラーピッカーは余った高さで伸ばさない（既定の高さのまま）。
+    growsWithSurplus: dockPanelGrowsWithSurplus,
   );
   // A fully empty column normally disappears. During panel dragging,
   // its temporary drop zone lets users recreate it without a menu.
@@ -447,9 +449,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
     setState(() => _desktopDockDragActive = active);
   }
 
-  // SettingsService's dock orders now represent physical left/right sides.
-  // Only pristine defaults are mirrored by the service.
-  bool _physicalDockSideIsRight(bool physicalRight) => physicalRight;
+  // ドックは役割で持つ：ツール連動ドックと共通ドック。物理左右は
+  // 利き手で決まり、左利きではツール連動が右・共通が左に来る
+  // （所有者の依頼、2026-12-18）。戻り値は「共通ドック側か」。
+  bool _physicalDockSideIsRight(bool physicalRight) =>
+      physicalRight != context.read<SettingsService>().isLeftHanded;
 
   List<CanvasDockPanel> _physicalDockOrder(
     SettingsService settings, {
@@ -646,7 +650,13 @@ class _CanvasScreenState extends State<CanvasScreen> {
     _showTonePanel = false;
     _showStampPanel = false;
     _showPenSubToolPanel = false;
-    _showBucketPanel = false;
+    _showEraserPanel = false;
+    _showFillPanel = false;
+    _showSelectionPanel = false;
+    _showTransformPanel = false;
+    _showBlurPanel = false;
+    _showShapePanel = false;
+    _showTextPanel = false;
     _showOnionSkinPanel = false;
     _showRulerPanel = false;
     _showFilterPanel = false;
@@ -869,6 +879,18 @@ class _CanvasScreenState extends State<CanvasScreen> {
   /// 描画にペンと同じブラシ設定を使う）・図形（線・四角形・円をペンの
   /// ブラシで描く。以前はこの行を隠していて、図形の線の太さを変えるには
   /// ペンへ持ち替える必要があった）が対象。
+  /// 専用窓の中に太さ・不透明度（範囲・度合い）の行があるツール。
+  /// 窓が表示されている間はドック下部の行を重ねて出さない。
+  bool get _toolWindowHasBrushSlider => switch (_currentTool) {
+    DrawingTool.eraser => _showEraserPanel,
+    DrawingTool.lasso => _showFillPanel,
+    DrawingTool.finger ||
+    DrawingTool.blur ||
+    DrawingTool.mosaic => _showBlurPanel,
+    DrawingTool.shape => _showShapePanel,
+    _ => false,
+  };
+
   bool _usesBrushSize(DrawingTool tool) => switch (tool) {
     DrawingTool.pen ||
     DrawingTool.eraser ||
@@ -1897,7 +1919,13 @@ class _CanvasScreenState extends State<CanvasScreen> {
     _showTonePanel = false;
     _showStampPanel = false;
     _showPenSubToolPanel = canonical.contains(CanvasDockPanel.penSubTool);
-    _showBucketPanel = panels.contains(CanvasDockPanel.bucket);
+    _showEraserPanel = panels.contains(CanvasDockPanel.eraser);
+    _showFillPanel = canonical.contains(CanvasDockPanel.fill);
+    _showSelectionPanel = panels.contains(CanvasDockPanel.selection);
+    _showTransformPanel = panels.contains(CanvasDockPanel.transform);
+    _showBlurPanel = panels.contains(CanvasDockPanel.blur);
+    _showShapePanel = panels.contains(CanvasDockPanel.shape);
+    _showTextPanel = panels.contains(CanvasDockPanel.text);
     _showOnionSkinPanel = panels.contains(CanvasDockPanel.onionSkin);
     _showRulerPanel = panels.contains(CanvasDockPanel.ruler);
     _showFilterPanel = panels.contains(CanvasDockPanel.filter);
@@ -1955,7 +1983,21 @@ class _CanvasScreenState extends State<CanvasScreen> {
       case CanvasDockPanel.penSubTool:
         _showPenSubToolPanel = visible;
       case CanvasDockPanel.bucket:
-        _showBucketPanel = visible;
+        _showFillPanel = visible;
+      case CanvasDockPanel.eraser:
+        _showEraserPanel = visible;
+      case CanvasDockPanel.fill:
+        _showFillPanel = visible;
+      case CanvasDockPanel.selection:
+        _showSelectionPanel = visible;
+      case CanvasDockPanel.transform:
+        _showTransformPanel = visible;
+      case CanvasDockPanel.blur:
+        _showBlurPanel = visible;
+      case CanvasDockPanel.shape:
+        _showShapePanel = visible;
+      case CanvasDockPanel.text:
+        _showTextPanel = visible;
       case CanvasDockPanel.onionSkin:
         _showOnionSkinPanel = visible;
       case CanvasDockPanel.ruler:
@@ -2430,8 +2472,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
     // the saved dock/toolbar configuration; it returns when editing ends.
     final immersiveAdjusting =
         filterAdjusting || colorAdjusting || placingImage;
+    // PCでは選択・変形もツール連動ドックの窓で操作する。集中表示の
+    // 浮遊窓はスマホだけ（所有者の依頼、2026-12-18）。
     final focusControlsActive =
-        _isSelectionToolActive || _currentTool == DrawingTool.meshTransform;
+        !isDesktop &&
+        (_isSelectionToolActive || _currentTool == DrawingTool.meshTransform);
     final selectionEditingHidden =
         _selectionEditingGivesWay(isDesktop) || colorAdjusting || placingImage;
     final settings = context.watch<SettingsService>();
@@ -2670,9 +2715,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
                                     Expanded(
                                       child: _dockedPanelStack(right: false),
                                     ),
-                                    // PCでは太さ・透明度はフレーム一覧の上ではなく
-                                    // 左ドックの下部に出す。
-                                    if (_usesBrushSize(_currentTool) &&
+                                    // PCでは太さ・透明度はツール連動ドックの
+                                    // 下部に出す（左利きでは右側の列）。
+                                    if (!leftHanded &&
+                                        _usesBrushSize(_currentTool) &&
+                                        !_toolWindowHasBrushSlider &&
                                         !focusControlsActive &&
                                         _desktopDockColumnWidth(
                                               right: false,
@@ -2782,8 +2829,10 @@ class _CanvasScreenState extends State<CanvasScreen> {
                                         ),
                                       ),
                                     ),
-                                  if (_isSelectionToolActive ||
-                                      _currentTool == DrawingTool.meshTransform)
+                                  if (!isDesktop &&
+                                      (_isSelectionToolActive ||
+                                          _currentTool ==
+                                              DrawingTool.meshTransform))
                                     Positioned.fill(
                                       child: Visibility(
                                         visible: !selectionEditingHidden,
@@ -2988,7 +3037,24 @@ class _CanvasScreenState extends State<CanvasScreen> {
                                   availableWidth: dockRowConstraints.maxWidth,
                                   availableHeight: dockRowConstraints.maxHeight,
                                 ),
-                                child: _buildRightDockColumn(),
+                                child: Column(
+                                  children: [
+                                    Expanded(child: _buildRightDockColumn()),
+                                    if (leftHanded &&
+                                        _usesBrushSize(_currentTool) &&
+                                        !_toolWindowHasBrushSlider &&
+                                        !focusControlsActive &&
+                                        _desktopDockColumnWidth(
+                                              right: true,
+                                              availableWidth:
+                                                  dockRowConstraints.maxWidth,
+                                              availableHeight:
+                                                  dockRowConstraints.maxHeight,
+                                            ) >
+                                            PcDockColumn.foldedWidth)
+                                      _brushSizeSlider(docked: true),
+                                  ],
+                                ),
                               )
                             else if (isDesktop &&
                                 !immersiveAdjusting &&
@@ -3012,19 +3078,24 @@ class _CanvasScreenState extends State<CanvasScreen> {
                     // brush row or temporarily folds the lower rails.
                     if (!immersiveAdjusting &&
                         (!isDesktop ||
-                            !leftDockHasPanels ||
-                            // The docked slider is hidden when the left
+                            _toolWindowHasBrushSlider ||
+                            !(leftHanded
+                                ? rightDockHasPanels
+                                : leftDockHasPanels) ||
+                            // The docked slider is hidden when the tool
                             // dock folds to a narrow strip (tablet
                             // portrait); keep the bottom row then, or
                             // brush size has no control at all.
                             _desktopDockColumnWidth(
-                                  right: false,
+                                  right: leftHanded,
                                   availableWidth: screenSize.width,
                                   availableHeight: screenSize.height,
                                 ) <=
                                 PcDockColumn.foldedWidth))
                       Visibility(
-                        visible: _usesBrushSize(_currentTool),
+                        visible:
+                            _usesBrushSize(_currentTool) &&
+                            !_toolWindowHasBrushSlider,
                         maintainSize: !focusControlsActive,
                         maintainAnimation: true,
                         maintainState: true,
@@ -3292,7 +3363,14 @@ class _CanvasScreenState extends State<CanvasScreen> {
       _showRulerPanel ||
       _showFilterPanel ||
       _showQuickToolPanel ||
-      _showColorAdjustPanel;
+      _showColorAdjustPanel ||
+      _showEraserPanel ||
+      _showFillPanel ||
+      _showSelectionPanel ||
+      _showTransformPanel ||
+      _showBlurPanel ||
+      _showShapePanel ||
+      _showTextPanel;
 
   bool _desktopPanelVisible(CanvasDockPanel p) => switch (p) {
     CanvasDockPanel.brush => false,
@@ -3301,7 +3379,14 @@ class _CanvasScreenState extends State<CanvasScreen> {
     CanvasDockPanel.tone => false,
     CanvasDockPanel.stamp => false,
     CanvasDockPanel.penSubTool => _showPenSubToolPanel,
-    CanvasDockPanel.bucket => _showBucketPanel,
+    CanvasDockPanel.bucket => _showFillPanel,
+    CanvasDockPanel.eraser => _showEraserPanel,
+    CanvasDockPanel.fill => _showFillPanel,
+    CanvasDockPanel.selection => _showSelectionPanel,
+    CanvasDockPanel.transform => _showTransformPanel,
+    CanvasDockPanel.blur => _showBlurPanel,
+    CanvasDockPanel.shape => _showShapePanel,
+    CanvasDockPanel.text => _showTextPanel,
     CanvasDockPanel.onionSkin => _showOnionSkinPanel,
     CanvasDockPanel.ruler => _showRulerPanel,
     CanvasDockPanel.filter => _showFilterPanel,
@@ -3368,7 +3453,21 @@ class _CanvasScreenState extends State<CanvasScreen> {
         case CanvasDockPanel.penSubTool:
           _showPenSubToolPanel = visible;
         case CanvasDockPanel.bucket:
-          _showBucketPanel = visible;
+          _showFillPanel = visible;
+        case CanvasDockPanel.eraser:
+          _showEraserPanel = visible;
+        case CanvasDockPanel.fill:
+          _showFillPanel = visible;
+        case CanvasDockPanel.selection:
+          _showSelectionPanel = visible;
+        case CanvasDockPanel.transform:
+          _showTransformPanel = visible;
+        case CanvasDockPanel.blur:
+          _showBlurPanel = visible;
+        case CanvasDockPanel.shape:
+          _showShapePanel = visible;
+        case CanvasDockPanel.text:
+          _showTextPanel = visible;
         case CanvasDockPanel.onionSkin:
           _showOnionSkinPanel = visible;
         case CanvasDockPanel.ruler:
@@ -3451,7 +3550,14 @@ class _CanvasScreenState extends State<CanvasScreen> {
       CanvasDockPanel.tone => l.workspaceDockPanelTone,
       CanvasDockPanel.stamp => l.workspaceDockPanelStamp,
       CanvasDockPanel.penSubTool => l.workspaceDockPanelPenSubTool,
-      CanvasDockPanel.bucket => l.bucketSettingsTitle,
+      CanvasDockPanel.bucket => l.workspaceDockPanelFill,
+      CanvasDockPanel.eraser => l.workspaceDockPanelEraser,
+      CanvasDockPanel.fill => l.workspaceDockPanelFill,
+      CanvasDockPanel.selection => l.workspaceDockPanelSelection,
+      CanvasDockPanel.transform => l.workspaceDockPanelTransform,
+      CanvasDockPanel.blur => l.workspaceDockPanelBlur,
+      CanvasDockPanel.shape => l.workspaceDockPanelShape,
+      CanvasDockPanel.text => l.workspaceDockPanelText,
       CanvasDockPanel.onionSkin => l.workspaceDockPanelOnionSkin,
       CanvasDockPanel.ruler => l.workspaceDockPanelRuler,
       CanvasDockPanel.filter => l.workspaceDockPanelFilter,
@@ -3527,6 +3633,13 @@ class _CanvasScreenState extends State<CanvasScreen> {
     CanvasDockPanel.stamp => Icons.approval_outlined,
     CanvasDockPanel.penSubTool => Icons.draw_outlined,
     CanvasDockPanel.bucket => Icons.format_color_fill_outlined,
+    CanvasDockPanel.eraser => Icons.auto_fix_normal_outlined,
+    CanvasDockPanel.fill => Icons.format_color_fill_outlined,
+    CanvasDockPanel.selection => Icons.select_all_outlined,
+    CanvasDockPanel.transform => Icons.transform_outlined,
+    CanvasDockPanel.blur => Icons.blur_on_outlined,
+    CanvasDockPanel.shape => Icons.category_outlined,
+    CanvasDockPanel.text => Icons.text_fields_outlined,
     // オニオンスキンは[_dockPanelIcon]が描いた印を出す（ここは使わない）。
     CanvasDockPanel.onionSkin => Icons.filter_none_outlined,
     CanvasDockPanel.ruler => Icons.straighten_outlined,
@@ -3620,7 +3733,18 @@ class _CanvasScreenState extends State<CanvasScreen> {
       offstage: _pendingBrushOutlineEyedropper != null,
       child: _penSubToolPanel(),
     ),
-    CanvasDockPanel.bucket => const BucketPanel(),
+    CanvasDockPanel.bucket => SingleChildScrollView(child: _fillPanel()),
+    CanvasDockPanel.eraser => _eraserPanel(),
+    CanvasDockPanel.fill => SingleChildScrollView(child: _fillPanel()),
+    CanvasDockPanel.selection => SingleChildScrollView(
+      child: _selectionPanel(),
+    ),
+    CanvasDockPanel.transform => SingleChildScrollView(
+      child: _transformPanel(),
+    ),
+    CanvasDockPanel.blur => _blurPanel(),
+    CanvasDockPanel.shape => _shapePanel(),
+    CanvasDockPanel.text => SingleChildScrollView(child: _textPanel()),
     CanvasDockPanel.onionSkin => _onionSkinPanel(),
     CanvasDockPanel.ruler => _rulerPanel(),
     CanvasDockPanel.filter => _filterPanel(),
@@ -4444,6 +4568,434 @@ class _CanvasScreenState extends State<CanvasScreen> {
       }
     });
     _persistDesktopDockVisibility();
+  }
+
+  /// 手法の選択行（「やること」単位の窓の中で手法を選ぶ）。
+  Widget _methodChoiceRow(List<(String, bool, VoidCallback)> choices) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (final (label, selected, onTap) in choices)
+            ChoiceChip(
+              label: Text(label, style: const TextStyle(fontSize: 12)),
+              selected: selected,
+              visualDensity: VisualDensity.compact,
+              onSelected: (_) => onTap(),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _eraserPanel() => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [_brushSizeSlider(docked: true)],
+  );
+
+  Widget _fillPanel() {
+    final l10n = AppLocalizations.of(context)!;
+    final lasso = _currentTool == DrawingTool.lasso;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _methodChoiceRow([
+          (
+            l10n.settingsBucketTitle,
+            !lasso,
+            () => setState(() => _currentTool = DrawingTool.bucket),
+          ),
+          (
+            l10n.penSubToolTabLassoFill,
+            lasso,
+            () => setState(() {
+              _currentSubTool = PenSubTool.lassoFill;
+              _currentTool = DrawingTool.lasso;
+            }),
+          ),
+        ]),
+        if (lasso) ...[
+          _brushSizeSlider(docked: true),
+          SizedBox(height: 320, child: LassoFillToneSheet(onClose: () {})),
+        ] else
+          const BucketPanel(),
+      ],
+    );
+  }
+
+  Widget _selectionPanel() {
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _methodChoiceRow([
+          (
+            l10n.toolbarSelectRect,
+            _currentTool == DrawingTool.selectRect,
+            () => _chooseTool(DrawingTool.selectRect),
+          ),
+          (
+            l10n.toolbarSelectLasso,
+            _currentTool == DrawingTool.selectLasso,
+            () => _chooseTool(DrawingTool.selectLasso),
+          ),
+          (
+            l10n.toolbarSelectMagicWand,
+            _currentTool == DrawingTool.selectMagicWand,
+            () => _chooseTool(DrawingTool.selectMagicWand),
+          ),
+        ]),
+        _selectionToolBar(context),
+      ],
+    );
+  }
+
+  Widget _transformPanel() {
+    final l10n = AppLocalizations.of(context)!;
+    if (_currentTool == DrawingTool.meshTransform) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _methodChoiceRow([
+            (l10n.canvasSelectionUnifiedTransform, false, _cancelMeshTransform),
+            (
+              l10n.canvasSelectionFreeTransform,
+              _meshDensity <= 1,
+              () => setState(() => _meshDensity = 1),
+            ),
+            (
+              l10n.canvasSelectionMeshTransform,
+              _meshDensity > 1,
+              () => setState(() => _meshDensity = 3),
+            ),
+          ]),
+          _meshTransformPanel(embedded: true),
+        ],
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _methodChoiceRow([
+          (l10n.canvasSelectionUnifiedTransform, true, () {}),
+          (
+            l10n.canvasSelectionFreeTransform,
+            false,
+            () => _openMeshTransformPanel(selectionOnly: _hasActiveSelection),
+          ),
+          (
+            l10n.canvasSelectionMeshTransform,
+            false,
+            () => _openMeshTransformPanel(
+              density: 3,
+              selectionOnly: _hasActiveSelection,
+            ),
+          ),
+        ]),
+        if (_hasActiveSelection)
+          SelectionTransformSliders(
+            moveX: _selectionMoveX,
+            moveY: _selectionMoveY,
+            scale: _selectionScale,
+            rotateDeg: _selectionRotateDeg,
+            maxMove: _selectionSliderMaxMove(context),
+            onChanged: ({moveX, moveY, scale, rotateDeg}) => setState(() {
+              _selectionMoveX = moveX ?? _selectionMoveX;
+              _selectionMoveY = moveY ?? _selectionMoveY;
+              _selectionScale = scale ?? _selectionScale;
+              _selectionRotateDeg = rotateDeg ?? _selectionRotateDeg;
+            }),
+            onCommit: () => setState(() {
+              _selectionTransformCommitValues = (
+                moveX: _selectionMoveX,
+                moveY: _selectionMoveY,
+                scale: _selectionScale,
+                rotateDeg: _selectionRotateDeg,
+              );
+              _selectionTransformCommitToken++;
+              _resetSelectionSliders();
+            }),
+          ),
+      ],
+    );
+  }
+
+  Widget _blurPanel() {
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _methodChoiceRow([
+          (
+            l10n.toolbarFingerSubtoolWarp,
+            _currentTool == DrawingTool.finger,
+            () => _chooseTool(DrawingTool.finger),
+          ),
+          (
+            l10n.toolbarItemBlur,
+            _currentTool == DrawingTool.blur,
+            () => _chooseTool(DrawingTool.blur),
+          ),
+          (
+            l10n.toolbarItemMosaic,
+            _currentTool == DrawingTool.mosaic,
+            () => _chooseTool(DrawingTool.mosaic),
+          ),
+        ]),
+        _brushSizeSlider(docked: true),
+      ],
+    );
+  }
+
+  Widget _shapePanel() {
+    final l10n = AppLocalizations.of(context)!;
+    void choose(ShapeKind kind) => setState(() {
+      _shapeKind = kind;
+      _currentTool = kind == ShapeKind.off
+          ? DrawingTool.pen
+          : DrawingTool.shape;
+    });
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _methodChoiceRow([
+          (
+            l10n.canvasShapeLine,
+            _shapeKind == ShapeKind.line,
+            () => choose(ShapeKind.line),
+          ),
+          (
+            l10n.canvasShapeRect,
+            _shapeKind == ShapeKind.rect,
+            () => choose(ShapeKind.rect),
+          ),
+          (
+            l10n.canvasShapeCircle,
+            _shapeKind == ShapeKind.circle,
+            () => choose(ShapeKind.circle),
+          ),
+        ]),
+        _brushSizeSlider(docked: true),
+      ],
+    );
+  }
+
+  /// 次に置く文字の書式の既定値。編集は最後に確定した書式
+  /// （[_lastTextFormat]）へ即座に書き戻し、キャンバスをタップして
+  /// 開く入力ダイアログがその書式で始まる。
+  Widget _textPanel() {
+    final l10n = AppLocalizations.of(context)!;
+    final format =
+        _lastTextFormat ??
+        model.TextObject(
+          id: '__text_format_default__',
+          text: '',
+          fontSize: defaultCanvasTextSize(
+            context
+                .read<ProjectService>()
+                .tileManagerOf(widget.projectId)
+                .canvasWidth,
+            context
+                .read<ProjectService>()
+                .tileManagerOf(widget.projectId)
+                .canvasHeight,
+          ),
+        );
+    void update(model.TextObject next) =>
+        setState(() => _lastTextFormat = next);
+    final outline = format.outline ?? const model.TextOutline();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextFontField(
+            family: format.fontFamily,
+            onChanged: (v) => update(format.copyWith(fontFamily: v)),
+          ),
+          const SizedBox(height: 8),
+          LabeledSlider(
+            label: l10n.brushSettingsSizeLabel,
+            value: format.fontSize,
+            min: 8,
+            max: 200,
+            sliderLabel: format.fontSize.round().toString(),
+            valueText: '${format.fontSize.round()}',
+            onChanged: (v) => update(format.copyWith(fontSize: v)),
+          ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              FilterChip(
+                label: Text(l10n.canvasTextBold),
+                selected: format.isBold,
+                onSelected: (v) => update(format.copyWith(isBold: v)),
+              ),
+              FilterChip(
+                label: Text(l10n.canvasTextItalic),
+                selected: format.isItalic,
+                onSelected: (v) => update(format.copyWith(isItalic: v)),
+              ),
+              FilterChip(
+                label: Text(l10n.canvasTextVertical),
+                selected:
+                    format.direction == model.TextWritingDirection.vertical,
+                onSelected: (v) => update(
+                  format.copyWith(
+                    direction: v
+                        ? model.TextWritingDirection.vertical
+                        : model.TextWritingDirection.horizontal,
+                  ),
+                ),
+              ),
+              _TextColorRow(
+                current: format.color.toARGB32(),
+                onPickColor: () => _pickDockTextColor(
+                  format.color.toARGB32(),
+                  (picked) => update(format.copyWith(color: Color(picked))),
+                ),
+                onEyedropper: () => setState(() {
+                  _textColorEyedropperTarget = _TextColorEyedropperTarget.body;
+                  _pendingTextColorEyedropper = (picked) =>
+                      update(format.copyWith(color: picked));
+                }),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          SegmentedButton<TextAlign>(
+            segments: const [
+              ButtonSegment(
+                value: TextAlign.left,
+                icon: Icon(Icons.format_align_left, size: 18),
+              ),
+              ButtonSegment(
+                value: TextAlign.center,
+                icon: Icon(Icons.format_align_center, size: 18),
+              ),
+              ButtonSegment(
+                value: TextAlign.right,
+                icon: Icon(Icons.format_align_right, size: 18),
+              ),
+            ],
+            selected: {format.align},
+            showSelectedIcon: false,
+            onSelectionChanged: (v) => update(format.copyWith(align: v.first)),
+          ),
+          LabeledSlider(
+            label: l10n.canvasTextLineHeight,
+            value: format.lineHeight,
+            min: 0.8,
+            max: 3.0,
+            valueText: format.lineHeight.toStringAsFixed(2),
+            onChanged: (v) => update(format.copyWith(lineHeight: v)),
+          ),
+          LabeledSlider(
+            label: l10n.canvasTextLetterSpacing,
+            value: format.letterSpacing,
+            min: -2,
+            max: 20,
+            valueText: format.letterSpacing.toStringAsFixed(1),
+            onChanged: (v) => update(format.copyWith(letterSpacing: v)),
+          ),
+          SwitchListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              l10n.canvasTextOutline,
+              style: const TextStyle(fontSize: 13),
+            ),
+            value: outline.enabled,
+            onChanged: (v) => update(
+              format.copyWith(
+                outline: model.TextOutline(
+                  enabled: v,
+                  color: outline.color,
+                  width: outline.width,
+                ),
+              ),
+            ),
+          ),
+          if (outline.enabled) ...[
+            _TextColorRow(
+              current: outline.color.toARGB32(),
+              onPickColor: () => _pickDockTextColor(
+                outline.color.toARGB32(),
+                (picked) => update(
+                  format.copyWith(
+                    outline: model.TextOutline(
+                      enabled: true,
+                      color: Color(picked),
+                      width: outline.width,
+                    ),
+                  ),
+                ),
+              ),
+              onEyedropper: () => setState(() {
+                _textColorEyedropperTarget = _TextColorEyedropperTarget.outline;
+                _pendingTextColorEyedropper = (picked) => update(
+                  format.copyWith(
+                    outline: model.TextOutline(
+                      enabled: true,
+                      color: picked,
+                      width: outline.width,
+                    ),
+                  ),
+                );
+              }),
+            ),
+            LabeledSlider(
+              label: l10n.canvasOutlineWidthLabel,
+              value: outline.width,
+              min: 0,
+              max: 20,
+              valueText: outline.width.toStringAsFixed(1),
+              onChanged: (v) => update(
+                format.copyWith(
+                  outline: model.TextOutline(
+                    enabled: true,
+                    color: outline.color,
+                    width: v,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _pickDockTextColor(
+    int current,
+    ValueChanged<int> onChanged,
+  ) async {
+    await showDialog<void>(
+      context: context,
+      builder: (pickerContext) => Dialog(
+        insetPadding: typingDialogInsetPadding(pickerContext),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520, maxHeight: 720),
+          child: ColorPickerPanel(
+            currentColor: Color(current),
+            onColorChanged: (picked) => onChanged(picked.toARGB32()),
+            onClose: () => Navigator.of(pickerContext).pop(),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _quickToolPanel() => QuickToolPanel(

@@ -502,22 +502,17 @@ class SettingsService extends ChangeNotifier {
   // follow handedness changes. This state is global, never project-specific.
   bool _desktopDockLayoutCustomized = false;
   bool get desktopDockLayoutCustomized => _desktopDockLayoutCustomized;
-  bool get desktopDockDefaultMirrored =>
-      !_desktopDockLayoutCustomized && _isLeftHanded;
 
-  /// Convert the current (possibly mirrored) initial layout into physical
-  /// left/right lists before the first user edit. Persist the snapshot before
-  /// subsequent edits, so switching hands cannot move customized windows.
+  /// ドックは物理左右ではなく役割で持つ（所有者の依頼、2026-12-18）：
+  /// [_toolOptionDockOrder]はツール連動ドック、[_rightDockOrder]は
+  /// ユーザー共通ドック。物理配置は利き手で決まり、左利きでは
+  /// ツール連動が右・共通が左に来る。カスタマイズ後も同じで、
+  /// 利き手を切り替えればドック自体が左右入れ替わる。
+  bool get toolDockOnRight => _isLeftHanded;
+
+  /// Mark the workspace as customized before the first user edit.
   Future<void> _pinDesktopDockLayout() async {
     if (_desktopDockLayoutCustomized) return;
-    if (_isLeftHanded) {
-      final previousLeft = _toolOptionDockOrder;
-      _toolOptionDockOrder = _rightDockOrder;
-      _rightDockOrder = previousLeft;
-      final previousLeftWidth = _desktopToolPanelWidth;
-      _desktopToolPanelWidth = _desktopPanelWidth;
-      _desktopPanelWidth = previousLeftWidth;
-    }
     _desktopDockLayoutCustomized = true;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('desktop_dock_layout_customized', true);
@@ -580,7 +575,17 @@ class SettingsService extends ChangeNotifier {
   /// 2026-12-17）。つまみで変えた高さは保存され、そちらが優先される
   /// （保存済みレイアウトは変えない。既定値だけを変える）。
   static double defaultDesktopDockHeight(CanvasDockPanel panel) =>
-      panel == CanvasDockPanel.colorPicker ? 156.0 : 260.0;
+      switch (panel) {
+        CanvasDockPanel.colorPicker => 156.0,
+        // 設定系の窓は内容の高さぴったりで始める（余白で埋めない）。
+        CanvasDockPanel.eraser => 100.0,
+        CanvasDockPanel.blur || CanvasDockPanel.shape => 150.0,
+        CanvasDockPanel.selection => 380.0,
+        CanvasDockPanel.transform => 220.0,
+        CanvasDockPanel.fill => 400.0,
+        CanvasDockPanel.text => 440.0,
+        _ => 260.0,
+      };
 
   double desktopDockHeight(CanvasDockPanel panel) =>
       _desktopPanelHeights[panel] ?? defaultDesktopDockHeight(panel);
@@ -612,8 +617,8 @@ class SettingsService extends ChangeNotifier {
 
   double _desktopPanelWidth = 280.0;
 
-  double get desktopPanelWidth =>
-      desktopDockDefaultMirrored ? _desktopToolPanelWidth : _desktopPanelWidth;
+  /// 共通ドックの列幅（物理左右によらない）。
+  double get desktopPanelWidth => _desktopPanelWidth;
 
   Future<void> setDesktopPanelWidth(double value) async {
     await _pinDesktopDockLayout();
@@ -623,11 +628,10 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Physical left column width, independent of handedness after editing.
+  // ツール連動ドックの列幅（物理左右によらない）。
   double _desktopToolPanelWidth = 240.0;
 
-  double get desktopToolPanelWidth =>
-      desktopDockDefaultMirrored ? _desktopPanelWidth : _desktopToolPanelWidth;
+  double get desktopToolPanelWidth => _desktopToolPanelWidth;
 
   Future<void> setDesktopToolPanelWidth(double value) async {
     await _pinDesktopDockLayout();
@@ -644,7 +648,13 @@ class SettingsService extends ChangeNotifier {
   static const List<CanvasDockPanel> _defaultToolOptionDockOrder = [
     CanvasDockPanel.colorPicker,
     CanvasDockPanel.penSubTool,
-    CanvasDockPanel.bucket,
+    CanvasDockPanel.eraser,
+    CanvasDockPanel.fill,
+    CanvasDockPanel.selection,
+    CanvasDockPanel.transform,
+    CanvasDockPanel.blur,
+    CanvasDockPanel.shape,
+    CanvasDockPanel.text,
     CanvasDockPanel.onionSkin,
     CanvasDockPanel.ruler,
     CanvasDockPanel.filter,
@@ -655,11 +665,9 @@ class SettingsService extends ChangeNotifier {
     _defaultToolOptionDockOrder,
   );
 
-  List<CanvasDockPanel> get toolOptionDockOrder => List.unmodifiable(
-    desktopDockDefaultMirrored
-        ? _rightDockOrderWithReference
-        : _toolOptionDockOrder,
-  );
+  /// ツール連動ドックの基準の並び（役割の並び。物理左右は利き手で決まる）。
+  List<CanvasDockPanel> get toolOptionDockOrder =>
+      List.unmodifiable(_toolOptionDockOrder);
 
   Future<void> setToolOptionDockOrder(List<CanvasDockPanel> order) async {
     await _pinDesktopDockLayout();
@@ -701,11 +709,9 @@ class SettingsService extends ChangeNotifier {
     return [..._rightDockOrder, CanvasDockPanel.reference];
   }
 
-  List<CanvasDockPanel> get rightDockOrder => List.unmodifiable(
-    desktopDockDefaultMirrored
-        ? _toolOptionDockOrder
-        : _rightDockOrderWithReference,
-  );
+  /// 共通ドックの並び（役割の並び。物理左右は利き手で決まる）。
+  List<CanvasDockPanel> get rightDockOrder =>
+      List.unmodifiable(_rightDockOrderWithReference);
 
   Future<void> setRightDockOrder(List<CanvasDockPanel> order) async {
     await _pinDesktopDockLayout();
@@ -771,12 +777,8 @@ class SettingsService extends ChangeNotifier {
   /// Preserve sizes/visibility and keep the result pinned as a custom layout.
   Future<void> resetDesktopDockOrderToHandedDefaults() async {
     await _pinDesktopDockLayout();
-    _toolOptionDockOrder = List.of(
-      _isLeftHanded ? _defaultRightDockOrder : _defaultToolOptionDockOrder,
-    );
-    _rightDockOrder = List.of(
-      _isLeftHanded ? _defaultToolOptionDockOrder : _defaultRightDockOrder,
-    );
+    _toolOptionDockOrder = List.of(_defaultToolOptionDockOrder);
+    _rightDockOrder = List.of(_defaultRightDockOrder);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(
       'tool_option_dock_order',
@@ -796,7 +798,8 @@ class SettingsService extends ChangeNotifier {
     required bool toRight,
     CanvasDockPanel? before,
   }) async {
-    // [toRight] now always means the physical right edge, regardless of hand.
+    // [toRight] means the common dock (role), not a physical side.
+    // Callers convert the physical drop side through handedness.
     await _pinDesktopDockLayout();
     panel = canonicalCanvasDock(panel);
     before = before == null ? null : canonicalCanvasDock(before);
@@ -842,32 +845,30 @@ class SettingsService extends ChangeNotifier {
   static double? _toolDockWidth(double? width) =>
       width == null || !width.isFinite ? null : width.clamp(200.0, 480.0);
 
-  /// [tool]の左ドック配置。保存があればそれを、無ければ現在の左順序と
-  /// defaultDockedPanelsの左側分を基準に、ツール別の主パネルを
-  /// 表示した既定配置を生成する（既存設定がそのまま基準になる）。
-  /// 右ドックにあるパネルは、保存配置に残っていても左には出さない。
+  /// [tool]のツール連動ドック配置。保存があればそれを尊重し、無ければ
+  /// 「やること」単位の既定構成（所有者の依頼、2026-12-18）を生成する。
+  /// 共通ドックにあるパネルは、保存配置に残っていてもこちらには出さない。
+  /// カラーピッカーは色を使うツールだけに出す（消しゴム・選択・変形・
+  /// ぼかし・テキスト・フィルター・色調には出さない）。
   ToolDockLayout leftDockLayoutForTool(String tool) {
-    final right = rightDockOrder.toSet();
-    final leftBasis = uniqueCanonicalCanvasDocks(toolOptionDockOrder)
-        .where((panel) => !right.contains(panel))
-        .toList();
+    final common = rightDockOrder.toSet();
+    final basis = uniqueCanonicalCanvasDocks(
+      toolOptionDockOrder,
+    ).where((panel) => !common.contains(panel)).toList();
     final saved = _toolDockLayouts[tool];
     if (saved != null) {
-      final order = uniqueCanonicalCanvasDocks(saved.order)
-          .where((panel) => !right.contains(panel))
-          .toList();
+      final order = uniqueCanonicalCanvasDocks(
+        saved.order,
+      ).where((panel) => !common.contains(panel)).toList();
       final visible = saved.visible
           .map(canonicalCanvasDock)
           .where(order.contains)
           .toSet();
-      // 現在左に割り当てられているのに保存配置に無いパネル（右から
-      // 左へ移した・新しく増えた等）は末尾へ補い、表示は基準の
-      // 表示集合（defaultDockedPanelsの左側分）に従う。
-      for (final panel in leftBasis) {
-        if (!order.contains(panel)) {
-          order.add(panel);
-          if (_defaultDockedPanels.contains(panel)) visible.add(panel);
-        }
+      // 現在ツール連動側に割り当てられているのに保存配置に無いパネル
+      // （共通から移した・新しく増えた等）は末尾へ非表示で補う。
+      // 保存済みの表示集合を勝手に広げない。
+      for (final panel in basis) {
+        if (!order.contains(panel)) order.add(panel);
       }
       return ToolDockLayout(
         order: order,
@@ -875,54 +876,41 @@ class SettingsService extends ChangeNotifier {
         width: _toolDockWidth(saved.width),
       );
     }
-    final order = List<CanvasDockPanel>.of(leftBasis);
-    final visible = _defaultDockedPanels.where(order.contains).toSet();
-    // ツール別の主パネル。バケツ・定規・スポイト・フィルター・色調調整は
-    // 先頭へ出して表示し、ペン系と選択系は基準の並びのまま表示だけを
-    // 保証する（ペンとカラーピッカーの上下は基準の並びを尊重する）。
-    // フィルターと色調調整も集中モード／フローティングにせず、左ドックに
-    // 入れる（所有者の依頼、2026-12-18）。主パネルが右ドックにある
-    // ときは、共通の右配置を優先して左へは出さない。
-    final (primary, toFront) = switch (tool) {
-      'bucket' => (CanvasDockPanel.bucket, true),
-      'ruler' => (CanvasDockPanel.ruler, true),
-      'eyedropper' => (CanvasDockPanel.colorPicker, true),
-      'filter' => (CanvasDockPanel.filter, true),
-      'colorAdjust' => (CanvasDockPanel.colorAdjust, true),
-      'pen' ||
-      'eraser' ||
-      'lasso' ||
-      'finger' ||
-      'blur' ||
-      'mosaic' ||
-      'shape' ||
-      'text' => (CanvasDockPanel.penSubTool, false),
+    // 既定構成：そのツールの専用窓（複数可）だけを表示する。並びは
+    // 基準の並びを尊重する（カラーピッカーがペン窓の上、という既定の
+    // 上下を保つ）。基準に無い窓は先頭側へ補う。
+    final panels = switch (tool) {
+      'pen' => [CanvasDockPanel.colorPicker, CanvasDockPanel.penSubTool],
+      'eraser' => [CanvasDockPanel.eraser],
+      'bucket' ||
+      'lasso' => [CanvasDockPanel.fill, CanvasDockPanel.colorPicker],
+      'eyedropper' => [CanvasDockPanel.colorPicker],
       'selectRect' ||
       'selectLasso' ||
-      'selectMagicWand' ||
-      'move' ||
-      'meshTransform' => (CanvasDockPanel.quickTool, false),
-      // pan（手のひら）と知らないツールは主パネルなし＝基準のまま。
-      _ => (null, false),
+      'selectMagicWand' => [CanvasDockPanel.selection],
+      'move' || 'meshTransform' => [CanvasDockPanel.transform],
+      'finger' || 'blur' || 'mosaic' => [CanvasDockPanel.blur],
+      'shape' => [CanvasDockPanel.shape, CanvasDockPanel.colorPicker],
+      'text' => [CanvasDockPanel.text],
+      'ruler' => [
+        CanvasDockPanel.ruler,
+        CanvasDockPanel.colorPicker,
+        CanvasDockPanel.penSubTool,
+      ],
+      'filter' => [CanvasDockPanel.filter],
+      'colorAdjust' => [CanvasDockPanel.colorAdjust],
+      // pan（手のひら）は一時ツールで直前を維持する側が処理する。
+      // ここに来たら描く構成を既定にする。
+      _ => [CanvasDockPanel.colorPicker, CanvasDockPanel.penSubTool],
     };
-    if (primary != null && !right.contains(primary)) {
-      if (toFront) {
-        order.remove(primary);
-        order.insert(0, primary);
-      } else if (!order.contains(primary)) {
-        order.insert(0, primary);
-      }
-      visible.add(primary);
-    }
-    // そのツールで使わない窓は出さない。バケツではペンのサブツール窓が
-    // バケツ窓に代わり、フィルター・色調調整ではどちらも出さない。
-    if (tool == 'bucket' || tool == 'filter' || tool == 'colorAdjust') {
-      visible.remove(CanvasDockPanel.penSubTool);
-    }
-    if (tool == 'filter' || tool == 'colorAdjust') {
-      visible.remove(CanvasDockPanel.bucket);
-    }
-    return ToolDockLayout(order: order, visible: visible);
+    final wanted = panels.where((panel) => !common.contains(panel)).toList();
+    // 表示窓は構成の順（専用窓が先、カラーは後。ペンだけカラーが上）。
+    final order = <CanvasDockPanel>[
+      ...wanted,
+      for (final panel in basis)
+        if (!wanted.contains(panel)) panel,
+    ];
+    return ToolDockLayout(order: order, visible: wanted.toSet());
   }
 
   /// 保存する形へ整える：正規化・重複除去し、右ドックのパネルは
@@ -1747,14 +1735,50 @@ class SettingsService extends ChangeNotifier {
       if (rightDockOrderNames == null) {
         appendUnique(right, _defaultRightDockOrder.map((p) => p.name));
       }
+      // 役割移行前で左利きカスタマイズ済みのとき、保存リストは物理
+      // 左右なので、新しく増えた窓は役割の側（ツール系＝物理右、
+      // 共通＝物理左）へ補う。移行の入れ替えで役割側に残る。
+      final migratingRoles =
+          prefs.readBool('desktop_dock_role_based') != true &&
+          _desktopDockLayoutCustomized &&
+          _isLeftHanded;
       for (final panel in _defaultToolOptionDockOrder) {
-        if (seen.add(panel)) left.add(panel);
+        if (seen.add(panel)) (migratingRoles ? right : left).add(panel);
       }
       for (final panel in _defaultRightDockOrder) {
-        if (seen.add(panel)) right.add(panel);
+        if (seen.add(panel)) (migratingRoles ? left : right).add(panel);
       }
       _toolOptionDockOrder = left;
       _rightDockOrder = right;
+    }
+    // 役割ベースへの移行（2026-12-18）：以前は保存リストが物理左右で、
+    // 左利きのカスタマイズ済み配置は物理左が共通・物理右がツール系
+    // だった。現在の見た目を変えずに役割へ移すため、その場合だけ
+    // 並びと列幅を入れ替えて保存し直す。未カスタマイズは既定が
+    // そのまま役割の並びなので何もしない。
+    if (prefs.readBool('desktop_dock_role_based') != true) {
+      if (_desktopDockLayoutCustomized && _isLeftHanded) {
+        final previousTool = _toolOptionDockOrder;
+        _toolOptionDockOrder = _rightDockOrder;
+        _rightDockOrder = previousTool;
+        final previousToolWidth = _desktopToolPanelWidth;
+        _desktopToolPanelWidth = _desktopPanelWidth;
+        _desktopPanelWidth = previousToolWidth;
+        await prefs.setStringList(
+          'tool_option_dock_order',
+          _toolOptionDockOrder.map((panel) => panel.name).toList(),
+        );
+        await prefs.setStringList(
+          'right_dock_order',
+          _rightDockOrder.map((panel) => panel.name).toList(),
+        );
+        await prefs.setDouble(
+          'desktop_tool_panel_width',
+          _desktopToolPanelWidth,
+        );
+        await prefs.setDouble('desktop_panel_width', _desktopPanelWidth);
+      }
+      await prefs.setBool('desktop_dock_role_based', true);
     }
     final sizePresetStrings = prefs.readStringList('custom_size_presets') ?? [];
     _customSizePresets = [

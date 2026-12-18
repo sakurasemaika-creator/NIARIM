@@ -250,7 +250,9 @@ class WorkspaceSettingsScreen extends StatelessWidget {
                 Column(
                   children: [
                     for (final panel in CanvasDockPanel.values.where(
-                      (p) => !isLegacyMaterialDock(p),
+                      (p) =>
+                          !isLegacyMaterialDock(p) &&
+                          p != CanvasDockPanel.bucket,
                     ))
                       CheckboxListTile(
                         dense: true,
@@ -448,7 +450,14 @@ class WorkspaceSettingsScreen extends StatelessWidget {
         CanvasDockPanel.tone => l10n.workspaceDockPanelTone,
         CanvasDockPanel.stamp => l10n.workspaceDockPanelStamp,
         CanvasDockPanel.penSubTool => l10n.workspaceDockPanelPenSubTool,
-        CanvasDockPanel.bucket => l10n.bucketSettingsTitle,
+        CanvasDockPanel.bucket => l10n.workspaceDockPanelFill,
+        CanvasDockPanel.eraser => l10n.workspaceDockPanelEraser,
+        CanvasDockPanel.fill => l10n.workspaceDockPanelFill,
+        CanvasDockPanel.selection => l10n.workspaceDockPanelSelection,
+        CanvasDockPanel.transform => l10n.workspaceDockPanelTransform,
+        CanvasDockPanel.blur => l10n.workspaceDockPanelBlur,
+        CanvasDockPanel.shape => l10n.workspaceDockPanelShape,
+        CanvasDockPanel.text => l10n.workspaceDockPanelText,
         CanvasDockPanel.onionSkin => l10n.workspaceDockPanelOnionSkin,
         CanvasDockPanel.ruler => l10n.workspaceDockPanelRuler,
         CanvasDockPanel.filter => l10n.workspaceDockPanelFilter,

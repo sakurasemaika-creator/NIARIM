@@ -11,6 +11,15 @@ enum CanvasDockPanel {
   stamp,
   penSubTool,
   bucket,
+  // 「やること」単位の専用窓（所有者の依頼、2026-12-18）。手法は
+  // それぞれの窓の中で選ぶ。bucketは旧保存値として読み、fillへ寄せる。
+  eraser,
+  fill,
+  selection,
+  transform,
+  blur,
+  shape,
+  text,
   onionSkin,
   ruler,
   filter,
@@ -28,7 +37,22 @@ bool isLegacyMaterialDock(CanvasDockPanel value) =>
     value == CanvasDockPanel.stamp;
 
 CanvasDockPanel canonicalCanvasDock(CanvasDockPanel value) =>
-    isLegacyMaterialDock(value) ? CanvasDockPanel.penSubTool : value;
+    isLegacyMaterialDock(value)
+    ? CanvasDockPanel.penSubTool
+    : value == CanvasDockPanel.bucket
+    ? CanvasDockPanel.fill
+    : value;
+
+/// 一覧系の窓だけ、列の余った高さで伸ばす。設定系の窓は内容の高さで
+/// 固定し、空いた分はキャンバスが広がる（所有者の依頼、2026-12-18）。
+bool dockPanelGrowsWithSurplus(CanvasDockPanel panel) => switch (panel) {
+  CanvasDockPanel.penSubTool ||
+  CanvasDockPanel.layer ||
+  CanvasDockPanel.filter ||
+  CanvasDockPanel.reference ||
+  CanvasDockPanel.quickTool => true,
+  _ => false,
+};
 
 List<CanvasDockPanel> uniqueCanonicalCanvasDocks(
   Iterable<CanvasDockPanel> panels,

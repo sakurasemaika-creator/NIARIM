@@ -84,6 +84,7 @@ class _PcWorkspaceLayoutPreviewState extends State<PcWorkspaceLayoutPreview> {
     autoCollapseEnabled: settings.desktopDockAutoCollapseEnabled,
     lastUsed: _dockLastUsed,
     activePanel: _activeDockPanel,
+    growsWithSurplus: dockPanelGrowsWithSurplus,
   );
   // Empty columns reclaim their canvas space outside a panel drag.
   bool _dockDragActive = false;
@@ -140,10 +141,9 @@ class _PcWorkspaceLayoutPreviewState extends State<PcWorkspaceLayoutPreview> {
     settings.setDefaultDockedPanels(next);
   }
 
-  // SettingsService mirrors only pristine defaults; all order getters and
-  // drop targets are otherwise the user's saved physical left/right sides.
+  // ドックは役割で持つ。物理右が共通ドックなのは右利きのときだけ。
   bool _storedRightForPhysicalSide(SettingsService settings, bool right) =>
-      right;
+      right != settings.isLeftHanded;
 
   List<CanvasDockPanel> _physicalDockOrder(
     SettingsService settings, {
@@ -304,7 +304,7 @@ class _PcWorkspaceLayoutPreviewState extends State<PcWorkspaceLayoutPreview> {
             onSelected: (panel) => _toggleVisible(settings, panel),
             itemBuilder: (_) => [
               for (final panel in CanvasDockPanel.values.where(
-                (p) => !isLegacyMaterialDock(p),
+                (p) => !isLegacyMaterialDock(p) && p != CanvasDockPanel.bucket,
               ))
                 CheckedPopupMenuItem<CanvasDockPanel>(
                   value: panel,
@@ -639,8 +639,9 @@ class _PcWorkspaceLayoutPreviewState extends State<PcWorkspaceLayoutPreview> {
                             ),
                             IconButton(
                               key: ValueKey('pcPreviewCollapse-${panel.name}'),
-                              tooltip: AppLocalizations.of(context)!
-                                  .filterPanelCollapse,
+                              tooltip: AppLocalizations.of(
+                                context,
+                              )!.filterPanelCollapse,
                               constraints: const BoxConstraints.tightFor(
                                 width: 36,
                                 height: 32,
