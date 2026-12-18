@@ -634,10 +634,12 @@ class SettingsService extends ChangeNotifier {
 
   // Initial LEFT column order (brush etc.). Once edited it is the user's
   // saved physical left-side order, regardless of panel type or handedness.
+  // デフォルトはカラーピッカー窓が上、ペン窓が下（所有者の依頼、
+  // 2026-12-18。以前はペン窓が上だった）。
   static const List<CanvasDockPanel> _defaultToolOptionDockOrder = [
+    CanvasDockPanel.colorPicker,
     CanvasDockPanel.penSubTool,
     CanvasDockPanel.bucket,
-    CanvasDockPanel.colorPicker,
     CanvasDockPanel.onionSkin,
     CanvasDockPanel.ruler,
     CanvasDockPanel.filter,

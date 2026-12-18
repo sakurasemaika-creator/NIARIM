@@ -286,7 +286,7 @@ class QuickToolPanel extends StatelessWidget {
               ),
             if (currentTool == DrawingTool.pen && currentBrushId != null)
               const Divider(height: 1),
-            // ブラシの一覧はブラシのパネルと同じ2列の行（印＋名前／
+            // ブラシの一覧はブラシのパネルと同じ2行の行（印＋名前／
             // 線の見本）。消しゴム・スポイト・バケツは線の見本が無い
             // ので従来の行のまま。PC幅ではドックと同じ詰めた行にする。
             for (final brush in brushService.brushes)
@@ -342,7 +342,7 @@ class QuickToolPanel extends StatelessWidget {
   }
 
   /// 早替えに追加するブラシの行。PC幅（1024px以上）のシートでは
-  /// ドックと同じ詰めた2列の行にし、スマホでは名前の下に見本を
+  /// ドックと同じ詰めた2行の行にし、スマホでは名前の下に見本を
   /// 出す形のままにする。
   Widget _brushChoiceRow(BuildContext context, Widget row) =>
       MediaQuery.sizeOf(context).width >= 1024

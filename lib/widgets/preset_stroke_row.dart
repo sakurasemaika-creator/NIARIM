@@ -19,12 +19,11 @@ final RegExp _cjk = RegExp(
 );
 
 /// Identical row for the brush, tone and stamp catalogues and their
-/// quick-select tabs. On PC (docked) it is two columns: the kind icon
-/// and name in the first column, the stroke sample filling the rest of
-/// the second column, with the owner's action buttons and drag handle
-/// at the far end. On the phone the name (with the same icon) sits
-/// above a full-width sample, because the 48px touch actions leave no
-/// room for a name column beside the sample.
+/// quick-select tabs. Everywhere it is two rows: the kind icon, name
+/// and the owner's action buttons (favourite, delete, menu, drag
+/// handle) on the first row, and the stroke sample filling the full
+/// width on the second row. PC (docked) uses smaller text, icons and
+/// sample height than the phone.
 class PresetStrokeRow extends StatelessWidget {
   const PresetStrokeRow({
     super.key,
@@ -142,14 +141,11 @@ class PresetStrokeRow extends StatelessWidget {
           : Theme.of(context).colorScheme.onSurfaceVariant,
     );
     if (docked) {
-      // PCドックでは2列にする（所有者の依頼、2026-12-17）：1列目に
-      // 種類の印＋名前、2列目は残りの幅いっぱいの線の見本（操作は
-      // 2列目の右端）。1項目28px（PC密度の一覧1行と同じ。以前は
-      // 34px、その前は名前の行＋見本の行で68〜74px）。
-      // ただし名前の欄（64px）に入らない名前は「…」で切らない。見本と
-      // 操作の分が残る幅なら名前の欄を広げて1行のままにし、残らなければ
-      // 名前を折り返して見本を下の行へ回す（ドック200px・文字2倍で
-      // 「Triangle」「丸角四角」が切れた。字は縮めない）。
+      // PCドックでもスマホと同じ2行に統一する（所有者の依頼、
+      // 2026-12-18）：1行目に種類の印＋名前＋操作（お気に入り・
+      // ごみ箱・3点メニュー・並べ替え）、2行目にドックの幅いっぱいの
+      // 線の見本。以前は名前＋見本＋操作を1行に詰め、名前が欄に
+      // 入らない項目（カリグラフィー等）だけ2行になっていた。
       final compactStyle = style.copyWith(
         fontSize: 11,
         color: selected
@@ -162,17 +158,6 @@ class PresetStrokeRow extends StatelessWidget {
         keep: lineStartKeepParts(name),
         style: compactStyle,
       );
-      final painter = TextPainter(
-        text: compactName.joinedSpan(
-          DefaultTextStyle.of(context).style.merge(compactStyle),
-        ),
-        textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
-        locale: Localizations.maybeLocaleOf(context),
-        maxLines: 1,
-      )..layout();
-      final nameWidth = painter.width;
-      painter.dispose();
       final actions = rowActions == null
           ? null
           : SizedBox(
@@ -186,14 +171,14 @@ class PresetStrokeRow extends StatelessWidget {
         color: color,
         height: 16,
       );
-      final nameText = Semantics(
-        label: semanticsLabel,
-        child: Text(
-          name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: compactStyle,
-        ),
+      final nameRow = Row(
+        children: [
+          kindMark(14),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Semantics(label: semanticsLabel, child: compactName),
+          ),
+        ],
       );
       return SecondaryClickMenu(
         onNoMenu: onLongPress,
@@ -205,104 +190,31 @@ class PresetStrokeRow extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             onLongPress: onLongPress,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 28),
-              child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(4, 1, 2, 1),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    // 名前の欄（64px）・広げられる上限（150px）・見本に残す幅
-                    // （150px）は文字1倍での値。文字を大きくしたときは同じ
-                    // 倍率で広げる（2倍で4字の名前88pxが欄に入らず
-                    // 「细节…」と切れた）。
-                    final scale = MediaQuery.textScalerOf(context).scale(1);
-                    final nameColumn = 64 * scale;
-                    // 狭いドック（120px等）では印＋名前の欄＋操作3つが1行に
-                    // 入らず右へはみ出した。1列目と操作（最大80px）・
-                    // 隙間が入る幅でなければ縦積みの形にする。
-                    final nameBox = nameWidth <= nameColumn
-                        ? math.min(
-                            nameColumn,
-                            math.max(
-                              nameWidth + 1,
-                              constraints.maxWidth * 0.45,
-                            ),
-                          )
-                        : nameWidth + 1;
-                    final oneRow =
-                        constraints.maxWidth >= nameBox + 104 &&
-                        (nameWidth <= nameColumn ||
-                            (nameWidth <= 150 * scale &&
-                                constraints.maxWidth - nameWidth >= 150));
-                    if (oneRow) {
-                      return Row(
-                        children: [
-                          // 1列目：種類の印＋名前（列の幅はそろえる）。
-                          SizedBox(
-                            width: 18 + nameBox,
-                            child: Row(
-                              children: [
-                                kindMark(14),
-                                const SizedBox(width: 4),
-                                Expanded(child: nameText),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          // 2列目：残りの幅いっぱいの線の見本。
-                          Expanded(child: preview),
-                          ?actions,
-                        ],
-                      );
-                    }
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (actions == null)
-                          Row(
-                            children: [
-                              kindMark(14),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: Semantics(
-                                  label: semanticsLabel,
-                                  child: compactName,
-                                ),
-                              ),
-                            ],
-                          )
-                        else
-                          ActionBesideOrBelow(
-                            text: Row(
-                              children: [
-                                kindMark(14),
-                                const SizedBox(width: 4),
-                                Expanded(
-                                  child: Semantics(
-                                    label: semanticsLabel,
-                                    child: compactName,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            action: actions,
-                            // いちばん広い語が横に入らないときは、操作を
-                            // 名前の下へ回して語の途中で折らない。
-                            minTextWidth: _widestWord(
-                              context,
-                              compactName,
-                              compactStyle,
-                            ),
-                            gap: 8,
-                            spacing: 4,
-                          ),
-                        const SizedBox(height: 2),
-                        preview,
-                      ],
-                    );
-                  },
-                ),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(4, 1, 2, 1),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (actions == null)
+                    nameRow
+                  else
+                    ActionBesideOrBelow(
+                      text: nameRow,
+                      action: actions,
+                      // いちばん広い語が横に入らない狭いドックでは、操作を
+                      // 名前の下へ回して語の途中で折らない。
+                      minTextWidth: _widestWord(
+                        context,
+                        compactName,
+                        compactStyle,
+                      ),
+                      gap: 8,
+                      spacing: 4,
+                    ),
+                  const SizedBox(height: 2),
+                  preview,
+                ],
               ),
             ),
           ),

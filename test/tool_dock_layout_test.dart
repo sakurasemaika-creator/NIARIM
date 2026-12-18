@@ -360,7 +360,8 @@ void main() {
       'pen',
       CanvasDockPanel.ruler,
       toRight: false,
-      before: CanvasDockPanel.penSubTool,
+      // デフォルトはカラーピッカー窓が先頭（2026-12-18）。
+      before: CanvasDockPanel.colorPicker,
     );
     expect(
       settings.leftDockLayoutForTool('pen').order.first,

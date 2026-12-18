@@ -349,6 +349,38 @@ class _BrushPanelState extends State<BrushPanel> {
                                         ).colorScheme.onSurfaceVariant,
                                 ),
                               ),
+                              // ごみ箱は1行目に独立して置く（削除は3点
+                              // メニューにも残す）。組み込み素材は削除
+                              // できないので、無効表示で並びをそろえる。
+                              IconButton(
+                                iconSize: 14,
+                                constraints: actionConstraints,
+                                padding: docked
+                                    ? EdgeInsets.zero
+                                    : const EdgeInsets.all(8),
+                                style: docked
+                                    ? IconButton.styleFrom(
+                                        tapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
+                                      )
+                                    : null,
+                                tooltip: l10n.commonDelete,
+                                onPressed: builtIn
+                                    ? null
+                                    : () => _deleteBrush(
+                                        context,
+                                        brushService,
+                                        brush,
+                                      ),
+                                icon: const Icon(Icons.delete_outline),
+                                color: selectedRowInk(
+                                  context,
+                                  selected: isSelected,
+                                  usual: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
+                              ),
                               // PopupMenuButton の constraints はボタンの
                               // 大きさではなく開くメニューの幅の制約なので、
                               // ボタン用の actionConstraints を渡さない

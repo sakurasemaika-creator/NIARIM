@@ -121,9 +121,8 @@ void main() {
             .height,
         16,
       );
-      // PCドックでは2列（1列目に印＋名前、2列目に残りの幅いっぱいの
-      // 見本）で、1項目28px。
-      expect(tester.getRect(find.byType(PresetStrokeRow)).height, 28);
+      // PCドックでもスマホと同じ2行（1行目に印＋名前＋操作、2行目に
+      // 幅いっぱいの見本）。
       final icon = find.byKey(const ValueKey('preset-stroke-row-icon'));
       expect(icon, findsOneWidget);
       expect(tester.getSize(icon), const Size(14, 14));
@@ -132,12 +131,16 @@ void main() {
         tester.getTopLeft(icon).dx,
         lessThan(tester.getTopLeft(find.text('Test brush')).dx),
       );
+      // 見本は名前の行の下にあり、行の幅をほぼいっぱいに使う。
       expect(
-        tester.getTopLeft(find.text('Test brush')).dx,
-        lessThan(previewRect.left),
+        previewRect.top,
+        greaterThanOrEqualTo(tester.getRect(find.text('Test brush')).bottom),
       );
-      // 見本は名前の列の右の残りの幅をほぼいっぱいに使う。
-      expect(previewRect.width, greaterThan(120));
+      expect(previewRect.width, greaterThan(220));
+      expect(
+        tester.getRect(find.byType(PresetStrokeRow)).height,
+        greaterThan(28),
+      );
       await tester.pumpWidget(row(docked: false));
       expect(
         tester

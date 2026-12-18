@@ -14,6 +14,23 @@ void main() {
     return settings;
   }
 
+  test(
+    'default left column puts the colour picker above the pen window',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final settings = await restart();
+      expect(settings.toolOptionDockOrder.take(2), [
+        CanvasDockPanel.colorPicker,
+        CanvasDockPanel.penSubTool,
+      ]);
+      await settings.resetToolOptionDockOrder();
+      expect(settings.toolOptionDockOrder.take(2), [
+        CanvasDockPanel.colorPicker,
+        CanvasDockPanel.penSubTool,
+      ]);
+    },
+  );
+
   test('a window moved to the other column stays only there', () async {
     SharedPreferences.setMockInitialValues({});
     final first = await restart();
