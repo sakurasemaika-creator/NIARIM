@@ -40,6 +40,7 @@ import '../../../utils/filter_display_name.dart';
 import '../../../utils/line_break.dart' show japaneseWordParts;
 import '../../../widgets/keep_together_text.dart';
 import '../../../widgets/layer_locked_notice.dart';
+import '../../../widgets/layer_state_icons.dart' show SelectionInvertIcon;
 import '../../../widgets/filter_preset_actions.dart';
 import '../../../widgets/filter_sample_preview.dart';
 import '../../../widgets/confirm_delete.dart';
@@ -2181,7 +2182,7 @@ class _FilterPanelState extends State<FilterPanel> {
           child: TextButton.icon(
             key: const ValueKey('filterInvertSelection'),
             onPressed: _applying ? null : invert,
-            icon: const Icon(Icons.flip_outlined, size: 18),
+            icon: const SelectionInvertIcon(size: 18),
             label: Text(l10n.canvasInvertSelectionTooltip),
           ),
         ),

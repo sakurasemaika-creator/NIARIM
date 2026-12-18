@@ -44,6 +44,7 @@ import '../../widgets/dispose_on_unmount.dart';
 import '../../widgets/first_that_fits.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/labeled_slider.dart';
+import '../../widgets/layer_state_icons.dart' show SelectionInvertIcon;
 import '../../widgets/typing_dialog_inset.dart';
 import '../../utils/immersive_mode.dart';
 import '../../utils/text_contrast.dart';
@@ -5699,7 +5700,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
     const gap = 4.0;
     const invertWidth = 48.0;
     Widget chip({
-      required IconData icon,
+      IconData? icon,
+      Widget Function(Color color)? iconWidget,
       String? label,
       required VoidCallback? onTap,
       String? tooltip,
@@ -5735,7 +5737,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                   mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(icon, size: 18, color: fg),
+                    iconWidget?.call(fg) ?? Icon(icon, size: 18, color: fg),
                     if (label != null) ...[
                       const SizedBox(height: 2),
                       // 語の途中・小さいかなで折らない（「メッシ / ュ変形」）。
@@ -5796,7 +5798,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
     // 押せるかどうか（`selectionInvertKey`の`InkWell.onTap`）で分かる。
     final invert = chip(
       key: selectionInvertKey,
-      icon: Icons.invert_colors_outlined,
+      // しずく（色の反転）ではなく、点線の外側が塗られた形。
+      iconWidget: (color) => SelectionInvertIcon(size: 18, color: color),
       tooltip: l10n.canvasInvertSelectionTooltip,
       onTap: _hasActiveSelection
           ? () => setState(() => _invertSelectionToken++)

@@ -1975,13 +1975,21 @@ class _LayerPanelState extends State<LayerPanel> {
   double _selectionLayerRowHeight(BuildContext context, double maxWidth) {
     if (widget.onSelectSelectionLayer == null) return 0;
     final scaler = MediaQuery.textScalerOf(context);
-    // Title slot: panel width minus the row's fixed parts (the leading
-    // mark and thumbnail, and the reset/invert buttons at the right).
-    final titleWidth =
-        (maxWidth - (66 + _controlExtent + _rowControlExtent * 2)).clamp(
-          0.0,
-          double.infinity,
-        );
+    // Title slot: panel width minus the row's fixed parts, which mirror
+    // a drawing layer's row (list padding, content padding, the eye
+    // slot, the type-mark slot on the phone, the thumbnail, the title
+    // gap, and the reset/invert buttons at the right).
+    final fixedWidth = widget.dockedMode
+        ? 2 * 2 + 4 * 2 + 20 + 40 + 4 + _rowControlExtent * 2
+        : 4 * 2 +
+              6 * 2 +
+              _controlExtent +
+              12 +
+              4 +
+              24 +
+              6 +
+              _rowControlExtent * 2;
+    final titleWidth = (maxWidth - fixedWidth).clamp(0.0, double.infinity);
     final painter = TextPainter(
       text: TextSpan(
         text: AppLocalizations.of(context)!.layerPanelSelectionLayerName,
@@ -1995,9 +2003,10 @@ class _LayerPanelState extends State<LayerPanel> {
     )..layout(maxWidth: titleWidth);
     final lineHeight = scaler.scale(12) * kHeadingLineHeight;
     final textHeight = painter.height + lineHeight;
-    // Keep phone targets comfortably tall; the desktop dock uses the
-    // compact list rhythm and shorter icon targets.
-    final minimum = widget.dockedMode ? 30.0 : 48.0;
+    // The row is as tall as a drawing layer's row (the dock's two-line
+    // row with its 44px thumbnail is 48px), so the pinned row and the
+    // list below it share one rhythm.
+    const minimum = 48.0;
     return math.max(minimum, textHeight + (widget.dockedMode ? 2 : 8)) + 1;
   }
 
@@ -2010,7 +2019,7 @@ class _LayerPanelState extends State<LayerPanel> {
     required BuildContext context,
     required String keyName,
     required String tooltip,
-    required IconData icon,
+    required Widget Function(Color color) icon,
     required bool enabled,
     required VoidCallback? onPressed,
   }) => Tooltip(
@@ -2026,11 +2035,10 @@ class _LayerPanelState extends State<LayerPanel> {
         onTap: enabled ? onPressed : () {},
         child: _RowActionTarget(
           extent: _rowControlExtent,
-          child: Icon(
-            icon,
-            size: widget.dockedMode ? 16 : 18,
-            color: enabled
-                ? IconTheme.of(context).color
+          child: icon(
+            enabled
+                ? IconTheme.of(context).color ??
+                      Theme.of(context).colorScheme.onSurface
                 : selectedRowInk(
                     context,
                     selected: widget.selectionLayerActive,
@@ -2055,36 +2063,50 @@ class _LayerPanelState extends State<LayerPanel> {
       widget.projectId,
     );
     final hasSelection = widget.selectionMask != null;
+    // 左右の位置は描くレイヤーの行とそろえる（所有者の依頼、
+    // 2026-12-18）：一覧の左右余白、行の余白、目の場所、種別の印の
+    // 場所（スマホだけ。PCドックの通常レイヤーは印の空きも名前へ
+    // 回す）、プレビューの大きさ、名前までの隙間、右端の余白まで
+    // 同じにする。名前はPCドックでは通常行の1行目と同じ高さに置き、
+    // 2行目の情報の分だけ空ける。
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
+      padding: EdgeInsets.symmetric(horizontal: widget.dockedMode ? 2 : 4),
       child: ListTile(
         key: const ValueKey('layerPanelSelectionLayer'),
         selected: widget.selectionLayerActive,
         dense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 6),
-        horizontalTitleGap: 6,
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: widget.dockedMode ? 4 : 6,
+        ),
+        horizontalTitleGap: widget.dockedMode ? 4 : 6,
         minLeadingWidth: 0,
-        minVerticalPadding: widget.dockedMode ? 1 : 4,
-        minTileHeight: widget.dockedMode ? 28 : null,
-        // 名前の始まりを描くレイヤーの行（目・種別の印12＋4・絵24）に
-        // そろえる。
+        minVerticalPadding: 0,
+        minTileHeight: widget.dockedMode ? 48 : null,
         leading: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // 目の場所に選択範囲の印。
             SizedBox(
-              width: _controlExtent,
+              width: widget.dockedMode ? 20 : _controlExtent,
               height: _controlExtent,
-              child: Center(
+              child: Align(
+                alignment: Alignment.center,
                 child: Icon(
                   Icons.highlight_alt,
                   size: widget.dockedMode ? 16 : 18,
                 ),
               ),
             ),
-            const SizedBox(width: 16),
+            // 種別の印の場所（スマホだけ）。選択範囲の印は目の場所に
+            // 出ているので、ここは空けて幅だけそろえる。
+            if (!widget.dockedMode) ...[
+              const SizedBox(width: 12),
+              const SizedBox(width: 4),
+            ],
             SizedBox(
-              width: 24,
-              height: 24,
+              key: const ValueKey('selectionLayerPreview'),
+              width: widget.dockedMode ? 40 : 24,
+              height: widget.dockedMode ? 44 : 24,
               child: CustomPaint(
                 painter: _SelectionMaskThumbnailPainter(
                   mask: widget.selectionMask,
@@ -2098,14 +2120,33 @@ class _LayerPanelState extends State<LayerPanel> {
         ),
         // The row's own name (not a name the user gave): wraps to a second
         // line instead of being cut.
-        title: wordsText(
-          context,
-          l10n.layerPanelSelectionLayerName,
-          style: localizedHeadingStyle(
-            context,
-            const TextStyle(fontSize: 12, height: kHeadingLineHeight),
-          ),
-        ),
+        title: widget.dockedMode
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  wordsText(
+                    context,
+                    l10n.layerPanelSelectionLayerName,
+                    style: localizedHeadingStyle(
+                      context,
+                      const TextStyle(fontSize: 12, height: kHeadingLineHeight),
+                    ),
+                  ),
+                  // 通常行の2行目（不透明度／合成モード）の分の空き。
+                  SizedBox(
+                    height: MediaQuery.textScalerOf(context).scale(11) * 1.2,
+                  ),
+                ],
+              )
+            : wordsText(
+                context,
+                l10n.layerPanelSelectionLayerName,
+                style: localizedHeadingStyle(
+                  context,
+                  const TextStyle(fontSize: 12, height: kHeadingLineHeight),
+                ),
+              ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -2113,7 +2154,11 @@ class _LayerPanelState extends State<LayerPanel> {
               context: context,
               keyName: 'selectionLayerReset',
               tooltip: l10n.layerPanelSelectionReset,
-              icon: Icons.deselect,
+              icon: (color) => Icon(
+                Icons.deselect,
+                size: widget.dockedMode ? 16 : 18,
+                color: color,
+              ),
               enabled:
                   widget.onResetSelection != null &&
                   (hasSelection || widget.selectionLayerActive),
@@ -2123,7 +2168,10 @@ class _LayerPanelState extends State<LayerPanel> {
               context: context,
               keyName: 'selectionLayerInvert',
               tooltip: l10n.canvasInvertSelectionTooltip,
-              icon: Icons.invert_colors_outlined,
+              icon: (color) => SelectionInvertIcon(
+                size: widget.dockedMode ? 16 : 18,
+                color: color,
+              ),
               enabled: widget.onInvertSelection != null && hasSelection,
               onPressed: widget.onInvertSelection,
             ),

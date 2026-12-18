@@ -327,3 +327,84 @@ class _MergeLayersPainter extends CustomPainter {
   bool shouldRepaint(covariant _MergeLayersPainter oldDelegate) =>
       oldDelegate.color != color || oldDelegate.all != all;
 }
+
+/// 選択範囲を反転する印：キャンバスの枠の中で、選択範囲の境界
+/// （点線の四角）の外側が塗られ、内側が空いた形。「選ばれている
+/// 部分と選ばれていない部分が入れ替わる」ことを、塗りの位置で表す。
+/// 以前のしずく（[Icons.invert_colors_outlined]）は色の反転に見え、
+/// 不透明度のしずく（[Icons.opacity]）とも紛らわしかった（所有者の
+/// 指摘、2026-12-18）。
+class SelectionInvertIcon extends StatelessWidget {
+  const SelectionInvertIcon({super.key, this.size, this.color});
+
+  final double? size;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = IconTheme.of(context);
+    final dimension = size ?? theme.size ?? 24;
+    return SizedBox.square(
+      dimension: dimension,
+      child: CustomPaint(
+        painter: _SelectionInvertPainter(color ?? theme.color ?? Colors.black),
+      ),
+    );
+  }
+}
+
+class _SelectionInvertPainter extends CustomPainter {
+  const _SelectionInvertPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 24, size.height / 24);
+
+    // キャンバスの枠と、その中いっぱいに塗られた「反転後の
+    // 選択範囲」。元の選択範囲（点線の四角）の内側だけ空ける。
+    const frame = Rect.fromLTWH(2.5, 2.5, 19, 19);
+    const hole = Rect.fromLTWH(7.5, 7.5, 9, 9);
+    canvas.saveLayer(const Rect.fromLTWH(0, 0, 24, 24), Paint());
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(frame, const Radius.circular(2)),
+      Paint()..color = color.withValues(alpha: 0.55),
+    );
+    canvas.drawRect(hole, Paint()..blendMode = BlendMode.clear);
+    canvas.restore();
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(frame, const Radius.circular(2)),
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6,
+    );
+    // 元の選択範囲の境界は点線（マーチングアンツ）。
+    final dashed = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round;
+    void dashedLine(Offset a, Offset b) {
+      final length = (b - a).distance;
+      final step = (b - a) / length;
+      for (var d = 0.0; d < length; d += 3.4) {
+        canvas.drawLine(
+          a + step * d,
+          a + step * math.min(d + 2, length),
+          dashed,
+        );
+      }
+    }
+
+    dashedLine(hole.topLeft, hole.topRight);
+    dashedLine(hole.topRight, hole.bottomRight);
+    dashedLine(hole.bottomRight, hole.bottomLeft);
+    dashedLine(hole.bottomLeft, hole.topLeft);
+  }
+
+  @override
+  bool shouldRepaint(covariant _SelectionInvertPainter oldDelegate) =>
+      oldDelegate.color != color;
+}

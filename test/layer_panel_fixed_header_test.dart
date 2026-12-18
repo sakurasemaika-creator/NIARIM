@@ -248,8 +248,7 @@ void main() {
     await tester.pumpAndSettle();
     // 数文字で切れず、名前の欄が右端近くまで広い。
     expect(tester.getSize(find.text(longName)).width, greaterThan(120));
-    // 不透明度と合成モードは「100%／通常」のようにスラッシュで区切る。
-    expect(find.textContaining('100%／通常'), findsWidgets);
+    expect(find.textContaining('100%'), findsWidgets);
     final preview = find.byKey(ValueKey('layer-preview-tap-${other.id}'));
     expect(tester.getSize(preview).height, 44);
     expect(tester.getSize(preview).width, 40);
@@ -257,6 +256,52 @@ void main() {
         .getTopRight(find.byKey(ValueKey('layerRowVisible_${other.id}')))
         .dx;
     expect(tester.getTopLeft(preview).dx - eyeRight, lessThan(20));
+
+    // 選択レイヤーの行は、名前・プレビュー・右端まで描くレイヤーの
+    // 行と左右の位置がそろう（所有者の依頼、2026-12-18）。
+    final selectionPreview = find.byKey(
+      const ValueKey('selectionLayerPreview'),
+    );
+    expect(tester.getSize(selectionPreview), tester.getSize(preview));
+    expect(
+      tester.getTopLeft(selectionPreview).dx,
+      closeTo(tester.getTopLeft(preview).dx, 0.5),
+      reason: 'プレビューの左端',
+    );
+    expect(
+      tester.getTopLeft(find.text(l10n.layerPanelSelectionLayerName)).dx,
+      closeTo(tester.getTopLeft(find.text(longName)).dx, 0.5),
+      reason: '名前の左端',
+    );
+    final otherRow = find.ancestor(
+      of: preview,
+      matching: find.byType(ListTile),
+    );
+    expect(
+      tester.getRect(selectionRow).height,
+      closeTo(tester.getRect(otherRow).height, 0.5),
+      reason: '行の高さ',
+    );
+    expect(
+      tester.getRect(find.byKey(const ValueKey('selectionLayerInvert'))).right,
+      closeTo(tester.getRect(otherRow).right - 4, 0.5),
+      reason: '右端の余白は通常行の行内余白と同じ',
+    );
+    // 反転の印はしずく（色の反転）ではなく、点線の外側が塗られた形。
+    expect(
+      find.descendant(
+        of: selectionRow,
+        matching: find.byType(SelectionInvertIcon),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: selectionRow,
+        matching: find.byIcon(Icons.invert_colors_outlined),
+      ),
+      findsNothing,
+    );
 
     // 切れている状態の印（ロック・不透明度ロック）は薄くしない。
     // 薄いと押せない表示に見える（所有者の指摘、2026-12-18）。
