@@ -7449,7 +7449,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get workspaceDockPanelColorAdjust => '色調調整';
 
   @override
-  String get workspaceDockPanelCanvasPreview => 'キャンバスプレビュー';
+  String get workspaceDockPanelCanvasPreview => 'ナビゲーター';
 
   @override
   String get workspacePcLayoutButton => 'PCレイアウト設定';
@@ -7487,13 +7487,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pcWorkspaceLayoutResetOrderConfirmBody => 'パネルの並び順をデフォルトに戻します。';
 
   @override
-  String get canvasPreviewNavigatorTitle => 'キャンバスプレビュー';
+  String get canvasPreviewNavigatorTitle => 'ナビゲーター';
 
   @override
   String get canvasPreviewNavigatorHint => 'タップ／ドラッグで視点移動';
 
   @override
-  String get canvasEditMenuPreviewNavigator => 'キャンバスプレビュー';
+  String get canvasEditMenuPreviewNavigator => 'ナビゲーター';
 
   @override
   String get canvasEditMenuPreviewNavigatorSubtitle => '全体を縮小表示（ナビゲーター）';

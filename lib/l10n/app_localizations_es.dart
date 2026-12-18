@@ -7902,7 +7902,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get workspaceDockPanelColorAdjust => 'Ajuste de color';
 
   @override
-  String get workspaceDockPanelCanvasPreview => 'Vista previa del lienzo';
+  String get workspaceDockPanelCanvasPreview => 'Navegador';
 
   @override
   String get workspacePcLayoutButton => 'Ajustes de diseño para PC';
@@ -7945,14 +7945,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'Se restaurará el orden predeterminado de los paneles.';
 
   @override
-  String get canvasPreviewNavigatorTitle => 'Vista previa del lienzo';
+  String get canvasPreviewNavigatorTitle => 'Navegador';
 
   @override
   String get canvasPreviewNavigatorHint =>
       'Toca o arrastra para mover la vista';
 
   @override
-  String get canvasEditMenuPreviewNavigator => 'Vista previa del lienzo';
+  String get canvasEditMenuPreviewNavigator => 'Navegador';
 
   @override
   String get canvasEditMenuPreviewNavigatorSubtitle =>

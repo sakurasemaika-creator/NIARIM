@@ -13398,7 +13398,7 @@ abstract class AppLocalizations {
   /// No description provided for @workspaceDockPanelCanvasPreview.
   ///
   /// In ja, this message translates to:
-  /// **'キャンバスプレビュー'**
+  /// **'ナビゲーター'**
   String get workspaceDockPanelCanvasPreview;
 
   /// No description provided for @workspacePcLayoutButton.
@@ -13470,7 +13470,7 @@ abstract class AppLocalizations {
   /// No description provided for @canvasPreviewNavigatorTitle.
   ///
   /// In ja, this message translates to:
-  /// **'キャンバスプレビュー'**
+  /// **'ナビゲーター'**
   String get canvasPreviewNavigatorTitle;
 
   /// No description provided for @canvasPreviewNavigatorHint.
@@ -13482,7 +13482,7 @@ abstract class AppLocalizations {
   /// No description provided for @canvasEditMenuPreviewNavigator.
   ///
   /// In ja, this message translates to:
-  /// **'キャンバスプレビュー'**
+  /// **'ナビゲーター'**
   String get canvasEditMenuPreviewNavigator;
 
   /// No description provided for @canvasEditMenuPreviewNavigatorSubtitle.

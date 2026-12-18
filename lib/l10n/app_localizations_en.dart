@@ -7780,7 +7780,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get workspaceDockPanelColorAdjust => 'Color Adjustment';
 
   @override
-  String get workspaceDockPanelCanvasPreview => 'Canvas Preview';
+  String get workspaceDockPanelCanvasPreview => 'Navigator';
 
   @override
   String get workspacePcLayoutButton => 'PC layout settings';
@@ -7820,13 +7820,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'This restores the default panel order.';
 
   @override
-  String get canvasPreviewNavigatorTitle => 'Canvas Preview';
+  String get canvasPreviewNavigatorTitle => 'Navigator';
 
   @override
   String get canvasPreviewNavigatorHint => 'Tap or drag to move the view';
 
   @override
-  String get canvasEditMenuPreviewNavigator => 'Canvas Preview';
+  String get canvasEditMenuPreviewNavigator => 'Navigator';
 
   @override
   String get canvasEditMenuPreviewNavigatorSubtitle =>

@@ -585,6 +585,11 @@ class SettingsService extends ChangeNotifier {
   double desktopDockHeight(CanvasDockPanel panel) =>
       _desktopPanelHeights[panel] ?? defaultDesktopDockHeight(panel);
 
+  /// 利用者がつまみで決めた高さがあるか。無い窓は既定の高さで開く
+  /// （ナビゲーターはドック幅と絵の縦横比から既定の高さを決める）。
+  bool hasDesktopDockHeight(CanvasDockPanel panel) =>
+      _desktopPanelHeights.containsKey(panel);
+
   Future<void> setDesktopDockHeight(CanvasDockPanel panel, double value) async {
     await _pinDesktopDockLayout();
     final height = _finiteClamp(
@@ -843,14 +848,14 @@ class SettingsService extends ChangeNotifier {
   /// 右ドックにあるパネルは、保存配置に残っていても左には出さない。
   ToolDockLayout leftDockLayoutForTool(String tool) {
     final right = rightDockOrder.toSet();
-    final leftBasis = uniqueCanonicalCanvasDocks(
-      toolOptionDockOrder,
-    ).where((panel) => !right.contains(panel)).toList();
+    final leftBasis = uniqueCanonicalCanvasDocks(toolOptionDockOrder)
+        .where((panel) => !right.contains(panel))
+        .toList();
     final saved = _toolDockLayouts[tool];
     if (saved != null) {
-      final order = uniqueCanonicalCanvasDocks(
-        saved.order,
-      ).where((panel) => !right.contains(panel)).toList();
+      final order = uniqueCanonicalCanvasDocks(saved.order)
+          .where((panel) => !right.contains(panel))
+          .toList();
       final visible = saved.visible
           .map(canonicalCanvasDock)
           .where(order.contains)
@@ -924,9 +929,9 @@ class SettingsService extends ChangeNotifier {
   /// 左配置から外す。表示指定だけあって並びに無いパネルは末尾へ補う。
   ToolDockLayout _normalizeToolDockLayout(ToolDockLayout layout) {
     final right = rightDockOrder.toSet();
-    final order = uniqueCanonicalCanvasDocks(
-      layout.order,
-    ).where((panel) => !right.contains(panel)).toList();
+    final order = uniqueCanonicalCanvasDocks(layout.order)
+        .where((panel) => !right.contains(panel))
+        .toList();
     final visible = <CanvasDockPanel>{};
     for (final panel in uniqueCanonicalCanvasDocks(layout.visible)) {
       if (right.contains(panel)) continue;

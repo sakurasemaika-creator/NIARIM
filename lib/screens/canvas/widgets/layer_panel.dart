@@ -27,6 +27,8 @@ import '../../../widgets/layer_locked_notice.dart';
 import '../../../l10n/autofill_names.dart';
 import '../../../l10n/creative_preset_labels.dart';
 import '../../../models/layer.dart' as model;
+import '../../../models/onion_skin_settings.dart';
+import '../../../widgets/onion_skin_icon.dart';
 import '../../../models/layer_keyframe.dart';
 import '../../../models/autofill_preset.dart';
 import '../../../services/autofill_preset_service.dart';
@@ -114,6 +116,13 @@ class LayerPanel extends StatefulWidget {
   /// トークンで指示する）。nullなら項目を出さない。
   final ValueChanged<String>? onSelectionFromLayer;
 
+  /// PCドック表示のとき、以前ヘッダー2行目の帯にあった現在のレイヤーの
+  /// 操作（不透明度・合成・ロック等）とオニオンスキンの入切・前後枚数を
+  /// このパレットの上部に出すための値。nullなら出さない（スマホ）。
+  final OnionSkinSettings? onionSkinSettings;
+  final ValueChanged<OnionSkinSettings>? onOnionSkinSettingsChanged;
+  final VoidCallback? onOpenOnionSkinSettings;
+
   const LayerPanel({
     super.key,
     required this.onClose,
@@ -132,6 +141,9 @@ class LayerPanel extends StatefulWidget {
     this.onResetSelection,
     this.onInvertSelection,
     this.onSelectionFromLayer,
+    this.onionSkinSettings,
+    this.onOnionSkinSettingsChanged,
+    this.onOpenOnionSkinSettings,
   });
 
   @override
@@ -558,6 +570,272 @@ class _LayerPanelState extends State<LayerPanel> {
   }
 
   @override
+  /// PCドックのレイヤーパレット上部：今のレイヤーの不透明度・合成
+  /// モード・表示／ロック／不透明度ロック／クリッピングと、オニオン
+  /// スキンの入切・前後枚数。以前はキャンバス画面ヘッダーの2行目の
+  /// 帯にあったものを、ヘッダーを1行にするためにここへ移した
+  /// （所有者の依頼、2026-12-18）。
+  Widget _currentLayerInspector(
+    BuildContext context,
+    List<model.Layer> allLayers,
+  ) {
+    final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    final layer =
+        allLayers.where((l) => l.id == widget.currentLayerId).firstOrNull ??
+        allLayers.firstOrNull;
+    void updateLayer(model.Layer Function(model.Layer) change) {
+      if (layer == null) return;
+      context.read<ProjectService>().updateLayer(
+        projectId: widget.projectId,
+        sceneId: widget.sceneId,
+        frameIndex: widget.frameIndex,
+        layer: change(layer),
+      );
+    }
+
+    Widget toggle({
+      required String keyName,
+      required Widget icon,
+      required String tooltip,
+      required bool selected,
+      required VoidCallback? onPressed,
+    }) => IconButton(
+      key: ValueKey(keyName),
+      icon: icon,
+      iconSize: 16,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 26, height: 26),
+      style: IconButton.styleFrom(
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        backgroundColor: selected ? scheme.primaryContainer : null,
+        foregroundColor: selected
+            ? scheme.onPrimaryContainer
+            : scheme.onSurfaceVariant,
+      ),
+      tooltip: tooltip,
+      onPressed: onPressed,
+    );
+
+    Widget stepper({
+      required String keyName,
+      required String label,
+      required int value,
+      required ValueChanged<int> onChanged,
+    }) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(label, style: const TextStyle(fontSize: 12)),
+        IconButton(
+          key: ValueKey('${keyName}Minus'),
+          icon: const Icon(Icons.remove, size: 16),
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints.tightFor(width: 24, height: 26),
+          style: IconButton.styleFrom(
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          tooltip: label,
+          onPressed: value > 1 ? () => onChanged(value - 1) : null,
+        ),
+        SizedBox(
+          width: 18,
+          child: Text(
+            '$value',
+            key: ValueKey('${keyName}Value'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 12),
+          ),
+        ),
+        IconButton(
+          key: ValueKey('${keyName}Plus'),
+          icon: const Icon(Icons.add, size: 16),
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints.tightFor(width: 24, height: 26),
+          style: IconButton.styleFrom(
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          tooltip: label,
+          onPressed: value < 10 ? () => onChanged(value + 1) : null,
+        ),
+      ],
+    );
+
+    final onion = widget.onionSkinSettings;
+    return Padding(
+      key: const ValueKey('layerPanelCurrentLayerInspector'),
+      padding: const EdgeInsets.fromLTRB(6, 2, 6, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.layers, size: 16, color: scheme.onSurfaceVariant),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  layer?.name ?? '',
+                  key: const ValueKey('pcInspectorLayerName'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+              toggle(
+                keyName: 'pcInspectorLayerVisible',
+                icon: Icon(
+                  (layer?.isVisible ?? true)
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                ),
+                tooltip: l10n.layerPanelOpacityLabel,
+                selected: !(layer?.isVisible ?? true),
+                onPressed: layer == null
+                    ? null
+                    : () => updateLayer(
+                        (l) => l.copyWith(isVisible: !l.isVisible),
+                      ),
+              ),
+              toggle(
+                keyName: 'pcInspectorLayerLock',
+                icon: Icon(
+                  (layer?.isLocked ?? false)
+                      ? Icons.lock
+                      : Icons.lock_open_outlined,
+                ),
+                tooltip: l10n.layerPanelLockLabel,
+                selected: layer?.isLocked ?? false,
+                onPressed: layer == null
+                    ? null
+                    : () =>
+                          updateLayer((l) => l.copyWith(isLocked: !l.isLocked)),
+              ),
+              toggle(
+                keyName: 'pcInspectorOpacityLock',
+                icon: const Icon(Icons.opacity),
+                tooltip: l10n.layerPanelOpacityLockLabel,
+                selected: layer?.opacityLocked ?? false,
+                onPressed: layer == null
+                    ? null
+                    : () => updateLayer(
+                        (l) => l.copyWith(opacityLocked: !l.opacityLocked),
+                      ),
+              ),
+              toggle(
+                keyName: 'pcInspectorClipping',
+                icon: const Icon(Icons.content_cut),
+                tooltip: l10n.layerPanelClippingBadge,
+                selected: layer?.hasClipping ?? false,
+                onPressed: layer == null
+                    ? null
+                    : () => updateLayer(
+                        (l) => l.copyWith(hasClipping: !l.hasClipping),
+                      ),
+              ),
+            ],
+          ),
+          LabeledSlider(
+            padding: EdgeInsets.zero,
+            label: l10n.layerPanelOpacityLabel,
+            labelStyle: const TextStyle(fontSize: 12),
+            valueStyle: const TextStyle(fontSize: 12),
+            value: (layer?.opacity ?? 100).toDouble(),
+            min: 0,
+            max: 100,
+            divisions: 100,
+            stepperExtent: 26,
+            sliderKey: const ValueKey('pcInspectorLayerOpacity'),
+            sliderLabel: '${layer?.opacity ?? 100}%',
+            valueText: '${layer?.opacity ?? 100}%',
+            onChanged: layer == null
+                ? null
+                : (v) => updateLayer((l) => l.copyWith(opacity: v.round())),
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: DropdownButton<model.LayerBlendMode>(
+                  key: const ValueKey('pcInspectorBlendMode'),
+                  value: layer?.blendMode ?? model.LayerBlendMode.normal,
+                  isExpanded: true,
+                  isDense: true,
+                  underline: const SizedBox.shrink(),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: scheme.onSurface,
+                    fontFamilyFallback: bodyFontFallbackFor(
+                      Localizations.localeOf(context),
+                    ),
+                  ),
+                  items: [
+                    for (final mode in model.LayerBlendMode.values)
+                      DropdownMenuItem(
+                        value: mode,
+                        child: Text(blendModeLabel(l10n, mode)),
+                      ),
+                  ],
+                  onChanged: layer == null
+                      ? null
+                      : (mode) {
+                          if (mode == null) return;
+                          updateLayer((l) => l.copyWith(blendMode: mode));
+                        },
+                ),
+              ),
+            ],
+          ),
+          if (onion != null)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  toggle(
+                    keyName: 'pcOnionToggle',
+                    icon: OnionSkinIcon(
+                      size: 16,
+                      color: onion.enabled
+                          ? scheme.onPrimaryContainer
+                          : scheme.onSurfaceVariant,
+                    ),
+                    tooltip: l10n.onionSkinTitle,
+                    selected: onion.enabled,
+                    onPressed: () => widget.onOnionSkinSettingsChanged?.call(
+                      onion.copyWith(enabled: !onion.enabled),
+                    ),
+                  ),
+                  stepper(
+                    keyName: 'pcOnionPrev',
+                    label: l10n.onionSkinPrevFrame,
+                    value: onion.prevFrames,
+                    onChanged: (v) => widget.onOnionSkinSettingsChanged?.call(
+                      onion.copyWith(prevFrames: v),
+                    ),
+                  ),
+                  stepper(
+                    keyName: 'pcOnionNext',
+                    label: l10n.onionSkinNextFrame,
+                    value: onion.nextFrames,
+                    onChanged: (v) => widget.onOnionSkinSettingsChanged?.call(
+                      onion.copyWith(nextFrames: v),
+                    ),
+                  ),
+                  toggle(
+                    keyName: 'pcOnionSettings',
+                    icon: OnionSkinIcon(
+                      size: 18,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    tooltip: l10n.onionSkinTitle,
+                    selected: false,
+                    onPressed: widget.onOpenOnionSkinSettings,
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final projectService = context.watch<ProjectService>();
@@ -793,6 +1071,9 @@ class _LayerPanelState extends State<LayerPanel> {
         ]),
       ),
       const Divider(height: 1),
+      // PCドック：現在のレイヤーの操作とオニオンスキン（以前はヘッダー
+      // 2行目の帯。ヘッダーを1行にするためここへ移した、2026-12-18）。
+      if (widget.dockedMode) _currentLayerInspector(context, allLayers),
     ];
     final footer = <Widget>[
       // パネル下部の三点メニュー・ゴミ箱は各レイヤー右側へ移動したため削除した。
@@ -861,7 +1142,7 @@ class _LayerPanelState extends State<LayerPanel> {
           // overflowed by 3/37/71px). Without it the pinned row alone can
           // already be taller than the panel.
           final controlsHeight =
-              (widget.dockedMode ? 110.0 : 190.0) +
+              (widget.dockedMode ? 260.0 : 190.0) +
               (_isSelectionMode ? 160.0 : 0) +
               (_showSearch ? (widget.dockedMode ? 48.0 : 72.0) : 0) +
               _selectionLayerRowHeight(context, limits.maxWidth);
@@ -1202,9 +1483,8 @@ class _LayerPanelState extends State<LayerPanel> {
                                   // レイヤーと結合」と「削除」をその行の三点メニューの
                                   // 中へ移す（どちらもその行のレイヤーに効く）。
                                   Tooltip(
-                                    message: MaterialLocalizations.of(
-                                      context,
-                                    ).showMenuTooltip,
+                                    message: MaterialLocalizations.of(context)
+                                        .showMenuTooltip,
                                     child: GestureDetector(
                                       key: ValueKey(
                                         'canvasLayerMenu_${layer.id}',
@@ -1295,9 +1575,8 @@ class _LayerPanelState extends State<LayerPanel> {
                                                 : selectedRowInk(
                                                     context,
                                                     selected: isSelected,
-                                                    usual: Theme.of(
-                                                      context,
-                                                    ).disabledColor,
+                                                    usual: Theme.of(context)
+                                                        .disabledColor,
                                                     disabled: true,
                                                   ),
                                           ),
@@ -1332,9 +1611,8 @@ class _LayerPanelState extends State<LayerPanel> {
                                                 : selectedRowInk(
                                                     context,
                                                     selected: isSelected,
-                                                    usual: Theme.of(
-                                                      context,
-                                                    ).disabledColor,
+                                                    usual: Theme.of(context)
+                                                        .disabledColor,
                                                     disabled: true,
                                                   ),
                                           ),
@@ -4444,9 +4722,8 @@ class _LayerFullscreenPreviewState extends State<_LayerFullscreenPreview> {
                         : Padding(
                             padding: const EdgeInsets.all(24),
                             child: IconNotice.caution(
-                              AppLocalizations.of(
-                                context,
-                              )!.layerPreviewLoadFailed,
+                              AppLocalizations.of(context)!
+                                  .layerPreviewLoadFailed,
                             ),
                           ),
                   )

@@ -387,21 +387,50 @@ class _CanvasScreenState extends State<CanvasScreen> {
     settings.setDesktopDockCollapsed(panel, true);
   }
 
+  /// ナビゲーター窓の既定の本文の高さ：ドックの幅いっぱいに絵が収まる
+  /// 高さ（絵の縦横比＋上下の余白とヒント1行）。以前は他の窓と同じ
+  /// 260pxで、横長の絵では窓の下が大きく空き、その分レイヤーパレットが
+  /// 狭かった（所有者の依頼、2026-12-18）。つまみで変えた高さが保存
+  /// されていればそちらが優先される。
+  double _navigatorDefaultBodyHeight(double columnWidth) {
+    final tm = context.read<ProjectService>().tileManagerOf(widget.projectId);
+    final aspect = tm.canvasHeight <= 0
+        ? 1.0
+        : tm.canvasWidth / tm.canvasHeight;
+    final pictureWidth = (columnWidth - 16).clamp(80.0, 480.0);
+    // 本文の余白8×2＋絵とヒントの間4＋ヒント1行（11px文字）。
+    return (pictureWidth / aspect + 16 + 4 + 16).clamp(80.0, 700.0);
+  }
+
   DesktopDockLayout _fitDesktopDock(
     SettingsService settings,
     List<CanvasDockPanel> visible,
-    double availableHeight,
-  ) => DesktopDockColumnFit.layout(
+    double availableHeight, {
+    double? columnWidth,
+  }) => DesktopDockColumnFit.layout(
     availableHeight: availableHeight,
     visible: visible,
     isManuallyCollapsed: settings.isDesktopDockCollapsed,
-    preferredHeight: (panel) =>
-        _dockDragHeight[panel] ?? settings.desktopDockHeight(panel),
+    preferredHeight: (panel) {
+      final dragged = _dockDragHeight[panel];
+      if (dragged != null) return dragged;
+      if (panel == CanvasDockPanel.canvasPreview &&
+          columnWidth != null &&
+          columnWidth.isFinite &&
+          columnWidth > 0 &&
+          !settings.hasDesktopDockHeight(panel)) {
+        return _navigatorDefaultBodyHeight(columnWidth);
+      }
+      return settings.desktopDockHeight(panel);
+    },
     autoCollapseEnabled: settings.desktopDockAutoCollapseEnabled,
     lastUsed: _dockLastUsed,
     activePanel: _activeDockPanel,
-    // カラーピッカーは余った高さで伸ばさない（既定の高さのまま）。
-    growsWithSurplus: (panel) => panel != CanvasDockPanel.colorPicker,
+    // カラーピッカーとナビゲーターは余った高さで伸ばさない。伸ばしても
+    // 中身が増えず、余りはレイヤー等の一覧系の窓へ回す。
+    growsWithSurplus: (panel) =>
+        panel != CanvasDockPanel.colorPicker &&
+        panel != CanvasDockPanel.canvasPreview,
   );
   // A fully empty column normally disappears. During panel dragging,
   // its temporary drop zone lets users recreate it without a menu.
@@ -2608,8 +2637,6 @@ class _CanvasScreenState extends State<CanvasScreen> {
                     // 調整パネル側だけにして、同じ役割のボタンを重ねて出さない。
                     if (!immersiveAdjusting)
                       KeyedSubtree(key: _phoneTopBarKey, child: _buildTopBar()),
-                    if (isDesktop && !immersiveAdjusting)
-                      _buildPcInspectorBand(),
                     Expanded(
                       child: LayoutBuilder(
                         builder: (context, dockRowConstraints) => Row(
@@ -2715,9 +2742,9 @@ class _CanvasScreenState extends State<CanvasScreen> {
                                             borderRadius: BorderRadius.circular(
                                               10,
                                             ),
-                                            color: Theme.of(
-                                              context,
-                                            ).colorScheme.inverseSurface,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .inverseSurface,
                                             child: Padding(
                                               padding:
                                                   const EdgeInsets.symmetric(
@@ -2790,12 +2817,10 @@ class _CanvasScreenState extends State<CanvasScreen> {
                                           title:
                                               _currentTool ==
                                                   DrawingTool.meshTransform
-                                              ? AppLocalizations.of(
-                                                  context,
-                                                )!.meshTransformPanelTitle
-                                              : AppLocalizations.of(
-                                                  context,
-                                                )!.helpSelectToolTitle,
+                                              ? AppLocalizations.of(context)!
+                                                    .meshTransformPanelTitle
+                                              : AppLocalizations.of(context)!
+                                                    .helpSelectToolTitle,
                                           onClose:
                                               _currentTool ==
                                                   DrawingTool.meshTransform
@@ -2857,9 +2882,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
                                         maxWidth: 360,
                                         fillWidth: true,
                                         scrollBodyOnResize: true,
-                                        title: AppLocalizations.of(
-                                          context,
-                                        )!.filterPanelTitle,
+                                        title: AppLocalizations.of(context)!
+                                            .filterPanelTitle,
                                         onClose: _closeFilterFocusMenu,
                                         closeTooltip: AppLocalizations.of(
                                           context,
@@ -2882,9 +2906,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
                                         maxWidth: 360,
                                         fillWidth: true,
                                         scrollBodyOnResize: false,
-                                        title: AppLocalizations.of(
-                                          context,
-                                        )!.canvasColorAdjustTitle,
+                                        title: AppLocalizations.of(context)!
+                                            .canvasColorAdjustTitle,
                                         onClose: _closeColorAdjustPanel,
                                         closeTooltip: AppLocalizations.of(
                                           context,
@@ -2909,9 +2932,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
                                         maxWidth: 336,
                                         scrollBodyOnResize: false,
                                         surfaceKey: _placementWindowKey,
-                                        title: AppLocalizations.of(
-                                          context,
-                                        )!.canvasImagePlacementTitle,
+                                        title: AppLocalizations.of(context)!
+                                            .canvasImagePlacementTitle,
                                         onClose: _finishImagePlacement,
                                         closeTooltip: AppLocalizations.of(
                                           context,
@@ -3028,9 +3050,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
                         child: _barWithToggle(
                           context,
                           toggleKey: const ValueKey('canvasToolbarToggle'),
-                          tooltip: AppLocalizations.of(
-                            context,
-                          )!.canvasToolbarToggleTooltip,
+                          tooltip: AppLocalizations.of(context)!
+                              .canvasToolbarToggleTooltip,
                           open: _showToolbar,
                           height: ToolbarWidget.horizontalItemExtent,
                           onToggle: _toggleToolbar,
@@ -3052,9 +3073,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
                         child: _barWithToggle(
                           context,
                           toggleKey: const ValueKey('canvasFrameStripToggle'),
-                          tooltip: AppLocalizations.of(
-                            context,
-                          )!.canvasFrameStripToggleTooltip,
+                          tooltip: AppLocalizations.of(context)!
+                              .canvasFrameStripToggleTooltip,
                           open: _showFrameStrip,
                           height: isDesktop
                               ? FrameStripWidget.desktopHeight
@@ -3531,6 +3551,10 @@ class _CanvasScreenState extends State<CanvasScreen> {
   /// panels scale their contents by width, but retain vertical scrolling.
   Widget _responsiveDockBody(CanvasDockPanel panel) {
     if (panel == CanvasDockPanel.reference) return _dockBody(panel);
+    // ナビゲーターは実寸で描く。本文の高さはドック幅と絵の縦横比に
+    // 合わせてあるので、絵が幅いっぱいに収まる（fit縮小だと高さが
+    // 220px未満のとき絵まで横に縮んでいた）。
+    if (panel == CanvasDockPanel.canvasPreview) return _dockBody(panel);
     if (panel == CanvasDockPanel.penSubTool) {
       // Preserve enough height for the tabs and list controls when another
       // panel shares this column. The dock still uses its actual width.
@@ -3584,6 +3608,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
       onInvertSelection: _invertSelectionFromLayer,
       onSelectionFromLayer: _selectionFromLayer,
       onImportImage: _pickImageToPlace,
+      // 現在のレイヤーの操作とオニオンスキンの入切・枚数は、ヘッダー
+      // 2行目の帯からレイヤーパレット上部へ移した（2026-12-18）。
+      onionSkinSettings: _onionSkinSettings,
+      onOnionSkinSettingsChanged: (s) => setState(() => _onionSkinSettings = s),
+      onOpenOnionSkinSettings: _toggleOnionSkinPanel,
     ),
     CanvasDockPanel.tone => _penSubToolPanel(),
     CanvasDockPanel.stamp => _penSubToolPanel(),
@@ -3910,11 +3939,12 @@ class _CanvasScreenState extends State<CanvasScreen> {
                             key: ValueKey('dockResize-${p.name}'),
                             behavior: HitTestBehavior.opaque,
                             onVerticalDragUpdate: (d) => setState(() {
-                              _dockDragHeight[p] =
-                                  ((_dockDragHeight[p] ??
-                                              settings.desktopDockHeight(p)) +
-                                          d.delta.dy)
-                                      .clamp(140.0, 700.0);
+                              // 今表示されている高さから動かす（既定の
+                              // 高さが幅・比率で決まる窓でも跳ねない）。
+                              _dockDragHeight[p] = (height + d.delta.dy).clamp(
+                                80.0,
+                                700.0,
+                              );
                             }),
                             onVerticalDragEnd: (_) {
                               final value = _dockDragHeight.remove(p);
@@ -4060,7 +4090,12 @@ class _CanvasScreenState extends State<CanvasScreen> {
               automaticallyCollapsed: visible.toSet(),
               bodyHeights: const {},
             )
-          : _fitDesktopDock(settings, visible, constraints.maxHeight);
+          : _fitDesktopDock(
+              settings,
+              visible,
+              constraints.maxHeight,
+              columnWidth: constraints.maxWidth,
+            );
       final heights = fitted.bodyHeights;
       return ClipRect(
         child: Scrollbar(
@@ -5214,9 +5249,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
     // ＋左右の余白8pxずつ・枠の2つ分）。
     double referenceSourceWidth() {
       final style =
-          (Theme.of(
-                    context,
-                  ).segmentedButtonTheme.style?.textStyle?.resolve(const {}) ??
+          (Theme.of(context).segmentedButtonTheme.style?.textStyle
+                      ?.resolve(const {}) ??
                   const TextStyle())
               .merge(const TextStyle(fontSize: 12));
       var widest = 0.0;
@@ -5787,254 +5821,6 @@ class _CanvasScreenState extends State<CanvasScreen> {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  /// PC常設インスペクタ帯＋オニオン帯：今のレイヤーの不透明度・合成
-  /// モード・表示／ロック／クリッピングと、オニオンスキンの入切・
-  /// 前後枚数を、パネルを開かずにその場で変えられるようにする。
-  Widget _buildPcInspectorBand() {
-    final l10n = AppLocalizations.of(context)!;
-    final colors = PcWorkspaceColors.of(context);
-    final projects = context.watch<ProjectService>();
-    final layers = projects.layersOf(
-      widget.projectId,
-      _currentSceneId,
-      _currentFrame,
-    );
-    final layer =
-        layers.where((l) => l.id == _currentLayerId).firstOrNull ??
-        layers.firstOrNull;
-    void updateLayer(model.Layer Function(model.Layer) change) {
-      if (layer == null) return;
-      projects.updateLayer(
-        projectId: widget.projectId,
-        sceneId: _currentSceneId,
-        frameIndex: _currentFrame,
-        layer: change(layer),
-      );
-    }
-
-    Widget stepper({
-      required String keyName,
-      required String label,
-      required int value,
-      required ValueChanged<int> onChanged,
-    }) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(label, style: TextStyle(fontSize: 12, color: colors.onChrome)),
-          IconButton(
-            key: ValueKey('${keyName}Minus'),
-            icon: const Icon(Icons.remove, size: 16),
-            // 帯（メニューの面）の印。本文の文字色のままだと、本文と
-            // メニューの文字色が逆のテーマで面と同色になって見えなかった。
-            color: colors.onChrome,
-            disabledColor: colors.onChrome.withValues(alpha: 0.38),
-            tooltip: label,
-            // compactだと24×26px指定の最小値が8px引かれて縮む。
-            visualDensity: VisualDensity.standard,
-            constraints: const BoxConstraints.tightFor(width: 24, height: 26),
-            padding: EdgeInsets.zero,
-            onPressed: value > 1 ? () => onChanged(value - 1) : null,
-          ),
-          SizedBox(
-            width: 18,
-            child: Text(
-              '$value',
-              key: ValueKey('${keyName}Value'),
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: colors.onChrome),
-            ),
-          ),
-          IconButton(
-            key: ValueKey('${keyName}Plus'),
-            icon: const Icon(Icons.add, size: 16),
-            color: colors.onChrome,
-            disabledColor: colors.onChrome.withValues(alpha: 0.38),
-            tooltip: label,
-            // compactだと24×26px指定の最小値が8px引かれて縮む。
-            visualDensity: VisualDensity.standard,
-            constraints: const BoxConstraints.tightFor(width: 24, height: 26),
-            padding: EdgeInsets.zero,
-            onPressed: value < 10 ? () => onChanged(value + 1) : null,
-          ),
-        ],
-      );
-    }
-
-    final onion = _onionSkinSettings;
-    return Material(
-      key: const ValueKey('pcCanvasInspectorBand'),
-      color: colors.chrome,
-      child: Container(
-        height: 30,
-        width: double.infinity,
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: colors.divider)),
-        ),
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Row(
-            children: [
-              Icon(Icons.layers, size: 16, color: colors.onChrome),
-              const SizedBox(width: 6),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 140),
-                child: Text(
-                  layer?.name ?? '',
-                  key: const ValueKey('pcInspectorLayerName'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, color: colors.onChrome),
-                ),
-              ),
-              const SizedBox(width: 10),
-              // 不透明度もほかのスライダーと同じ形（［－］［＋］と打てる値）。
-              // 帯の高さに収めるため1行の形を使う。
-              IconTheme(
-                data: IconThemeData(color: colors.onChrome),
-                child: LabeledSlider(
-                  compact: true,
-                  padding: EdgeInsets.zero,
-                  label: l10n.layerPanelOpacityLabel,
-                  labelStyle: TextStyle(fontSize: 12, color: colors.onChrome),
-                  valueStyle: TextStyle(fontSize: 12, color: colors.onChrome),
-                  value: (layer?.opacity ?? 100).toDouble(),
-                  min: 0,
-                  max: 100,
-                  divisions: 100,
-                  stepperExtent: 26,
-                  sliderKey: const ValueKey('pcInspectorLayerOpacity'),
-                  sliderLabel: '${layer?.opacity ?? 100}%',
-                  valueText: '${layer?.opacity ?? 100}%',
-                  onChanged: layer == null
-                      ? null
-                      : (v) =>
-                            updateLayer((l) => l.copyWith(opacity: v.round())),
-                ),
-              ),
-              DropdownButton<model.LayerBlendMode>(
-                key: const ValueKey('pcInspectorBlendMode'),
-                value: layer?.blendMode ?? model.LayerBlendMode.normal,
-                // 開く印も帯（メニューの面）の文字色。既定の灰色・白だと
-                // メニューの面と明暗が逆のテーマで見えなかった。
-                iconEnabledColor: colors.onChrome,
-                iconDisabledColor: colors.onChrome.withValues(alpha: 0.38),
-                // 開いた一覧も帯と同じ面（項目名は帯の文字色で書くので、
-                // 用紙の色の面に出すと明暗が逆のテーマで読めなかった）。
-                dropdownColor: colors.chrome,
-                underline: const SizedBox.shrink(),
-                style: TextStyle(
-                  fontSize: 12,
-                  color: colors.onChrome,
-                  fontFamilyFallback: bodyFontFallbackFor(
-                    Localizations.localeOf(context),
-                  ),
-                ),
-                items: [
-                  for (final mode in model.LayerBlendMode.values)
-                    DropdownMenuItem(
-                      value: mode,
-                      child: Text(blendModeLabel(l10n, mode)),
-                    ),
-                ],
-                onChanged: layer == null
-                    ? null
-                    : (mode) {
-                        if (mode == null) return;
-                        updateLayer((l) => l.copyWith(blendMode: mode));
-                      },
-              ),
-              PcToolButton(
-                key: const ValueKey('pcInspectorLayerVisible'),
-                icon: (layer?.isVisible ?? true)
-                    ? Icons.visibility_outlined
-                    : Icons.visibility_off_outlined,
-                tooltip: l10n.layerPanelOpacityLabel,
-                selected: !(layer?.isVisible ?? true),
-                onPressed: layer == null
-                    ? null
-                    : () => updateLayer(
-                        (l) => l.copyWith(isVisible: !l.isVisible),
-                      ),
-              ),
-              PcToolButton(
-                key: const ValueKey('pcInspectorLayerLock'),
-                icon: (layer?.isLocked ?? false)
-                    ? Icons.lock
-                    : Icons.lock_open_outlined,
-                tooltip: l10n.layerPanelLockLabel,
-                selected: layer?.isLocked ?? false,
-                onPressed: layer == null
-                    ? null
-                    : () =>
-                          updateLayer((l) => l.copyWith(isLocked: !l.isLocked)),
-              ),
-              PcToolButton(
-                key: const ValueKey('pcInspectorOpacityLock'),
-                icon: Icons.opacity,
-                tooltip: l10n.layerPanelOpacityLockLabel,
-                selected: layer?.opacityLocked ?? false,
-                onPressed: layer == null
-                    ? null
-                    : () => updateLayer(
-                        (l) => l.copyWith(opacityLocked: !l.opacityLocked),
-                      ),
-              ),
-              PcToolButton(
-                key: const ValueKey('pcInspectorClipping'),
-                icon: Icons.content_cut,
-                tooltip: l10n.layerPanelClippingBadge,
-                selected: layer?.hasClipping ?? false,
-                onPressed: layer == null
-                    ? null
-                    : () => updateLayer(
-                        (l) => l.copyWith(hasClipping: !l.hasClipping),
-                      ),
-              ),
-              const PcCommandDivider(),
-              // オニオン帯：入切と前後枚数ステッパーを常設する。
-              PcToolButton(
-                key: const ValueKey('pcOnionToggle'),
-                iconBuilder: (color) => OnionSkinIcon(size: 16, color: color),
-                tooltip: l10n.onionSkinTitle,
-                selected: onion.enabled,
-                onPressed: () => setState(
-                  () => _onionSkinSettings = onion.copyWith(
-                    enabled: !onion.enabled,
-                  ),
-                ),
-              ),
-              stepper(
-                keyName: 'pcOnionPrev',
-                label: l10n.onionSkinPrevFrame,
-                value: onion.prevFrames,
-                onChanged: (v) => setState(
-                  () => _onionSkinSettings = onion.copyWith(prevFrames: v),
-                ),
-              ),
-              stepper(
-                keyName: 'pcOnionNext',
-                label: l10n.onionSkinNextFrame,
-                value: onion.nextFrames,
-                onChanged: (v) => setState(
-                  () => _onionSkinSettings = onion.copyWith(nextFrames: v),
-                ),
-              ),
-              PcToolButton(
-                key: const ValueKey('pcOnionSettings'),
-                iconBuilder: (color) => OnionSkinIcon(size: 18, color: color),
-                tooltip: l10n.onionSkinTitle,
-                selected: _showOnionSkinPanel,
-                onPressed: _toggleOnionSkinPanel,
-              ),
-            ],
-          ),
         ),
       ),
     );

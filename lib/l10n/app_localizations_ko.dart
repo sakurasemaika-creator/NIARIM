@@ -7490,7 +7490,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get workspaceDockPanelColorAdjust => '색조 조정';
 
   @override
-  String get workspaceDockPanelCanvasPreview => '캔버스 미리보기';
+  String get workspaceDockPanelCanvasPreview => '내비게이터';
 
   @override
   String get workspacePcLayoutButton => 'PC 레이아웃 설정';
@@ -7528,13 +7528,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pcWorkspaceLayoutResetOrderConfirmBody => '패널 순서를 기본값으로 되돌립니다.';
 
   @override
-  String get canvasPreviewNavigatorTitle => '캔버스 미리보기';
+  String get canvasPreviewNavigatorTitle => '내비게이터';
 
   @override
   String get canvasPreviewNavigatorHint => '탭하거나 드래그하여 화면 이동';
 
   @override
-  String get canvasEditMenuPreviewNavigator => '캔버스 미리보기';
+  String get canvasEditMenuPreviewNavigator => '내비게이터';
 
   @override
   String get canvasEditMenuPreviewNavigatorSubtitle => '전체를 축소 표시(내비게이터)';

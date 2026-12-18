@@ -1,5 +1,6 @@
-// PCキャンバス：編集メニューの頻用アイコン常時表示、インスペクタ帯
-// （レイヤー不透明度・合成等）＋オニオン入切・枚数ステッパー常設、
+// PCキャンバス：編集メニューの頻用アイコン常時表示、現在のレイヤーの
+// 操作（不透明度・合成等）＋オニオン入切・枚数ステッパーはレイヤー
+// パレット上部（ヘッダーは1行）、
 // フレーム帯の複製・削除・保持常時表示＋右クリック、サブツールの
 // 右クリックフライアウト、スマホ横画面の左右レール化。
 import 'dart:io';
@@ -84,7 +85,7 @@ void main() {
     return work.id;
   }
 
-  testWidgets('PC: frequent icons, inspector/onion band, frame actions', (
+  testWidgets('PC: frequent icons, layer palette inspector, frame actions', (
     tester,
   ) async {
     final id = await openCanvas(tester, size: const Size(1440, 900), pc: true);
@@ -97,7 +98,7 @@ void main() {
       'pcCanvasEditColorAdjust',
       'pcCanvasEditMesh',
       'pcCanvasEditFrameMultiSelect',
-      'pcCanvasInspectorBand',
+      'layerPanelCurrentLayerInspector',
       'pcInspectorLayerOpacity',
       'pcInspectorBlendMode',
       'pcInspectorLayerLock',
@@ -112,6 +113,10 @@ void main() {
     ]) {
       expect(find.byKey(ValueKey(key)), findsOneWidget, reason: key);
     }
+
+    // ヘッダーは1行（2行目の帯は無い）。窓の名前はナビゲーター。
+    expect(find.byKey(const ValueKey('pcCanvasInspectorBand')), findsNothing);
+    expect(find.text('ナビゲーター'), findsWidgets);
 
     // オニオン前枚数ステッパー（初期値は性能プリセット由来）。
     final prevBefore = int.parse(

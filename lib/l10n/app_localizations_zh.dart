@@ -7360,7 +7360,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get workspaceDockPanelColorAdjust => '色调调整';
 
   @override
-  String get workspaceDockPanelCanvasPreview => '画布预览';
+  String get workspaceDockPanelCanvasPreview => '导航器';
 
   @override
   String get workspacePcLayoutButton => 'PC布局设置';
@@ -7398,13 +7398,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pcWorkspaceLayoutResetOrderConfirmBody => '将恢复面板的默认顺序。';
 
   @override
-  String get canvasPreviewNavigatorTitle => '画布预览';
+  String get canvasPreviewNavigatorTitle => '导航器';
 
   @override
   String get canvasPreviewNavigatorHint => '点按或拖动以移动视图';
 
   @override
-  String get canvasEditMenuPreviewNavigator => '画布预览';
+  String get canvasEditMenuPreviewNavigator => '导航器';
 
   @override
   String get canvasEditMenuPreviewNavigatorSubtitle => '缩小显示全图（导航器）';
@@ -20362,7 +20362,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get workspaceDockPanelColorAdjust => '色調調整';
 
   @override
-  String get workspaceDockPanelCanvasPreview => '畫布預覽';
+  String get workspaceDockPanelCanvasPreview => '導覽器';
 
   @override
   String get workspacePcLayoutButton => 'PC版面設定';
@@ -20400,13 +20400,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get pcWorkspaceLayoutResetOrderConfirmBody => '將恢復面板的預設順序。';
 
   @override
-  String get canvasPreviewNavigatorTitle => '畫布預覽';
+  String get canvasPreviewNavigatorTitle => '導覽器';
 
   @override
   String get canvasPreviewNavigatorHint => '點按或拖曳以移動檢視';
 
   @override
-  String get canvasEditMenuPreviewNavigator => '畫布預覽';
+  String get canvasEditMenuPreviewNavigator => '導覽器';
 
   @override
   String get canvasEditMenuPreviewNavigatorSubtitle => '顯示縮小的整體概覽（導覽器）';
