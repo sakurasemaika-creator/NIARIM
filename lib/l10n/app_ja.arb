@@ -4107,7 +4107,6 @@
   "pcWorkspaceLayoutResetSizeConfirmBody": "パネルの幅と高さをデフォルトに戻します。",
   "pcWorkspaceLayoutResetOrderConfirmBody": "パネルの並び順をデフォルトに戻します。",
   "canvasPreviewNavigatorTitle": "ナビゲーター",
-  "canvasPreviewNavigatorHint": "タップ／ドラッグで視点移動",
   "canvasEditMenuPreviewNavigator": "ナビゲーター",
   "canvasEditMenuPreviewNavigatorSubtitle": "全体を縮小表示（ナビゲーター）",
   "filterNamePrism": "プリズム",

@@ -2999,7 +2999,6 @@
   "pcWorkspaceLayoutResetSizeConfirmBody": "Se restaurarán el ancho y el alto predeterminados de los paneles.",
   "pcWorkspaceLayoutResetOrderConfirmBody": "Se restaurará el orden predeterminado de los paneles.",
   "canvasPreviewNavigatorTitle": "Navegador",
-  "canvasPreviewNavigatorHint": "Toca o arrastra para mover la vista",
   "canvasEditMenuPreviewNavigator": "Navegador",
   "canvasEditMenuPreviewNavigatorSubtitle": "Muestra una vista general reducida (navegador)",
   "filterNamePrism": "Prisma",

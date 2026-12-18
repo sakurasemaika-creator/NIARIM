@@ -3037,7 +3037,6 @@
   "pcWorkspaceLayoutResetSizeConfirmBody": "This restores the default panel widths and heights.",
   "pcWorkspaceLayoutResetOrderConfirmBody": "This restores the default panel order.",
   "canvasPreviewNavigatorTitle": "Navigator",
-  "canvasPreviewNavigatorHint": "Tap or drag to move the view",
   "canvasEditMenuPreviewNavigator": "Navigator",
   "canvasEditMenuPreviewNavigatorSubtitle": "Show a scaled-down overview (navigator)",
   "filterNamePrism": "Prism",

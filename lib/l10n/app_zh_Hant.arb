@@ -2999,7 +2999,6 @@
   "pcWorkspaceLayoutResetSizeConfirmBody": "將恢復面板的預設寬度和高度。",
   "pcWorkspaceLayoutResetOrderConfirmBody": "將恢復面板的預設順序。",
   "canvasPreviewNavigatorTitle": "導覽器",
-  "canvasPreviewNavigatorHint": "點按或拖曳以移動檢視",
   "canvasEditMenuPreviewNavigator": "導覽器",
   "canvasEditMenuPreviewNavigatorSubtitle": "顯示縮小的整體概覽（導覽器）",
   "filterNameThreshold": "二值化",

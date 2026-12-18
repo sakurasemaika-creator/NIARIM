@@ -2999,7 +2999,6 @@
   "pcWorkspaceLayoutResetSizeConfirmBody": "将恢复面板的默认宽度和高度。",
   "pcWorkspaceLayoutResetOrderConfirmBody": "将恢复面板的默认顺序。",
   "canvasPreviewNavigatorTitle": "导航器",
-  "canvasPreviewNavigatorHint": "点按或拖动以移动视图",
   "canvasEditMenuPreviewNavigator": "导航器",
   "canvasEditMenuPreviewNavigatorSubtitle": "缩小显示全图（导航器）",
   "filterNamePrism": "棱镜",

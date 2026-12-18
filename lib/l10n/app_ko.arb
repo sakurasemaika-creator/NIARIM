@@ -2999,7 +2999,6 @@
   "pcWorkspaceLayoutResetSizeConfirmBody": "패널 너비와 높이를 기본값으로 되돌립니다.",
   "pcWorkspaceLayoutResetOrderConfirmBody": "패널 순서를 기본값으로 되돌립니다.",
   "canvasPreviewNavigatorTitle": "내비게이터",
-  "canvasPreviewNavigatorHint": "탭하거나 드래그하여 화면 이동",
   "canvasEditMenuPreviewNavigator": "내비게이터",
   "canvasEditMenuPreviewNavigatorSubtitle": "전체를 축소 표시(내비게이터)",
   "filterNamePrism": "프리즘",

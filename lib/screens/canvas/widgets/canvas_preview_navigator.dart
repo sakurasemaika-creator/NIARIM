@@ -177,25 +177,12 @@ class _CanvasPreviewNavigatorState extends State<CanvasPreviewNavigator> {
     final theme = context.watch<ThemeService>().current;
     final scheme = Theme.of(context).colorScheme;
     final preview = _preview(scheme);
-    // The tap/drag navigation is otherwise invisible, so a one-line hint
-    // stays under the preview in both layouts.
-    final hint = Text(
-      l10n.canvasPreviewNavigatorHint,
-      style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
-      textAlign: TextAlign.center,
-    );
     // PC/DeXモードのドックでは、見出しと閉じるボタンはペインが持つ。
     // 縮小した絵はペインの大きさに収めて中央へ置く。
     if (DockedPanelScope.of(context)) {
       return Padding(
         padding: const EdgeInsets.all(8),
-        child: Column(
-          children: [
-            Expanded(child: Center(child: preview)),
-            const SizedBox(height: 4),
-            hint,
-          ],
-        ),
+        child: Center(child: preview),
       );
     }
     return Material(
@@ -221,10 +208,11 @@ class _CanvasPreviewNavigatorState extends State<CanvasPreviewNavigator> {
               closeTooltip: l10n.commonClose,
               onClose: widget.showCloseButton ? widget.onClose : null,
             ),
-            Expanded(child: Center(child: preview)),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 8, 6),
-              child: hint,
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Center(child: preview),
+              ),
             ),
           ],
         ),

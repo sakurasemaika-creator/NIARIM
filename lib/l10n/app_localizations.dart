@@ -13473,12 +13473,6 @@ abstract class AppLocalizations {
   /// **'ナビゲーター'**
   String get canvasPreviewNavigatorTitle;
 
-  /// No description provided for @canvasPreviewNavigatorHint.
-  ///
-  /// In ja, this message translates to:
-  /// **'タップ／ドラッグで視点移動'**
-  String get canvasPreviewNavigatorHint;
-
   /// No description provided for @canvasEditMenuPreviewNavigator.
   ///
   /// In ja, this message translates to:

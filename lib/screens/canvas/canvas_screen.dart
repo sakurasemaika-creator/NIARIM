@@ -388,7 +388,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
   }
 
   /// ナビゲーター窓の既定の本文の高さ：ドックの幅いっぱいに絵が収まる
-  /// 高さ（絵の縦横比＋上下の余白とヒント1行）。以前は他の窓と同じ
+  /// 高さ（絵の縦横比＋上下の余白）。以前は他の窓と同じ
   /// 260pxで、横長の絵では窓の下が大きく空き、その分レイヤーパレットが
   /// 狭かった（所有者の依頼、2026-12-18）。つまみで変えた高さが保存
   /// されていればそちらが優先される。
@@ -398,8 +398,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
         ? 1.0
         : tm.canvasWidth / tm.canvasHeight;
     final pictureWidth = (columnWidth - 16).clamp(80.0, 480.0);
-    // 本文の余白8×2＋絵とヒントの間4＋ヒント1行（11px文字）。
-    return (pictureWidth / aspect + 16 + 4 + 16).clamp(80.0, 700.0);
+    // 本文の余白8×2。
+    return (pictureWidth / aspect + 16).clamp(80.0, 700.0);
   }
 
   DesktopDockLayout _fitDesktopDock(

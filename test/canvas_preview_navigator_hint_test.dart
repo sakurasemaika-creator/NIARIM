@@ -61,15 +61,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
   }
 
-  testWidgets('浮かぶプレビューに視点移動のヒントが出る', (tester) async {
+  testWidgets('浮かぶプレビューに視点移動のヒントは出ない', (tester) async {
     await pumpNavigator(tester);
-    expect(find.text('タップ／ドラッグで視点移動'), findsOneWidget);
+    expect(find.text('タップ／ドラッグで視点移動'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('ドックのプレビューにも視点移動のヒントが出る', (tester) async {
+  testWidgets('ドックのプレビューにも視点移動のヒントは出ない', (tester) async {
     await pumpNavigator(tester, docked: true);
-    expect(find.text('タップ／ドラッグで視点移動'), findsOneWidget);
+    expect(find.text('タップ／ドラッグで視点移動'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }
