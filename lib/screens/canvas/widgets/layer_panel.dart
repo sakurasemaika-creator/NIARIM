@@ -457,7 +457,8 @@ class _LayerPanelState extends State<LayerPanel> {
 
   /// PCドックのレイヤーパレット上部（CLIP STUDIO PAINT方式、所有者の
   /// 依頼、2026-12-18）：今のレイヤーへの操作（ロック・不透明度
-  /// ロック・クリッピング・結合・削除・︙）と不透明度スライダー・
+  /// ロック・クリッピング・結合・削除・描画内容をクリア・︙）と
+  /// 不透明度スライダー・
   /// 合成モードをここにまとめる。各レイヤーの行には名前・合成モード・
   /// 不透明度などの現在の情報だけを書き、名前が広く見えるようにする。
   /// オニオンスキンの表示設定はヘッダーで行うので、ここには出さない。
@@ -620,6 +621,34 @@ class _LayerPanelState extends State<LayerPanel> {
                 ),
               ),
             ),
+            // 描画内容をクリアはどのレイヤーでも使うので、三点メニューの
+            // 中に隠さず左隣に直接出す（所有者の依頼、2026-12-18）。
+            // これで1行目・2行目とも7ボタンになる。絵を持たない
+            // レイヤー（フォルダ・ヌル等）ではdisabled。
+            Tooltip(
+              message: l10n.layerPanelClearPixels,
+              child: GestureDetector(
+                key: ValueKey('canvasLayerClear_${layer?.id}'),
+                behavior: HitTestBehavior.opaque,
+                onTap:
+                    layer != null &&
+                        ProjectService.canClearLayerDrawing(layer.type)
+                    ? () => _confirmClearLayer(context, layer)
+                    : null,
+                child: _RowActionTarget(
+                  extent: _controlExtent,
+                  child: Icon(
+                    Icons.layers_clear,
+                    size: 16,
+                    color:
+                        layer != null &&
+                            ProjectService.canClearLayerDrawing(layer.type)
+                        ? null
+                        : Theme.of(context).disabledColor,
+                  ),
+                ),
+              ),
+            ),
             Tooltip(
               message: MaterialLocalizations.of(context).showMenuTooltip,
               child: GestureDetector(
@@ -642,10 +671,6 @@ class _LayerPanelState extends State<LayerPanel> {
                 ),
               ),
             ),
-            // 表示/非表示の目は各レイヤーの行に置くので上部には入れない
-            // （所有者の依頼、2026-12-18）。列の幅と間隔を1行目とそろえる
-            // ため、最後の列は空ける。
-            const SizedBox.shrink(),
           ]),
           // 不透明度は文字ではなくアイコンで、スライダーのマイナスの
           // 左隣に置き、パーセントとペンはプラスの右隣に置いて1行に
@@ -2048,13 +2073,15 @@ class _LayerPanelState extends State<LayerPanel> {
 
   /// 「描画内容をクリア」の確認：破壊的操作なので、消す前に確かめる。
   /// 選択範囲があればその中だけ、共通レイヤーは表示されるすべての
-  /// フレームで消えることを文面で伝える。ロック中は確認を出さず、
-  /// これまで通りロックの知らせを出す。
+  /// フレームで消え、素材レイヤーはその1フレームだけ素材がなくなる
+  /// ことを文面で伝える。ロック中は確認を出さず、これまで通りロックの
+  /// 知らせを出す（素材は不透明度ロックでは止めない）。
   Future<void> _confirmClearLayer(
     BuildContext context,
     model.Layer layer,
   ) async {
-    if (layer.isLocked || layer.opacityLocked) {
+    final isMaterial = ProjectService.isMaterialClearLayerType(layer.type);
+    if (layer.isLocked || (!isMaterial && layer.opacityLocked)) {
       showLayerLockedNotice(
         context,
         clearOpacity: !layer.isLocked && layer.opacityLocked,
@@ -2063,7 +2090,9 @@ class _LayerPanelState extends State<LayerPanel> {
     }
     final l10n = AppLocalizations.of(context)!;
     final isCommon = layer.type == model.LayerType.common;
-    final body = widget.selectionMask != null
+    final body = isMaterial
+        ? l10n.layerPanelClearConfirmBodyMaterial
+        : widget.selectionMask != null
         ? isCommon
               ? '${l10n.layerPanelClearConfirmBodyInSelection} '
                     '${l10n.layerPanelClearConfirmCommonNote}'
@@ -2093,7 +2122,9 @@ class _LayerPanelState extends State<LayerPanel> {
       key: const ValueKey('layerOptionsClear'),
       leading: const Icon(Icons.layers_clear),
       title: wordsText(context, l10n.layerPanelClearPixels),
-      subtitle: widget.selectionMask == null
+      subtitle:
+          widget.selectionMask == null ||
+              ProjectService.isMaterialClearLayerType(layer.type)
           ? null
           : wordsText(context, l10n.layerPanelClearPixelsInSelection),
       onTap: () {
@@ -2795,7 +2826,11 @@ class _LayerPanelState extends State<LayerPanel> {
                   _showPartAssignDialog(context, layer);
                 },
               ),
-            if (isCommon || isLineart) _clearLayerTile(context, ctx, layer),
+            // PCドックでは上部のボタンと重複するので出さない。スマホでは
+            // ここが入口（素材はその1フレームだけなくなる）。
+            if (!widget.dockedMode &&
+                ProjectService.canClearLayerDrawing(layer.type))
+              _clearLayerTile(context, ctx, layer),
             // そのレイヤーの不透明なピクセルからキャンバスの選択範囲を作る
             // （タイルに実ピクセルを持つレイヤーだけ。所有者の決定、2026-12-07）。
             // 絵のない所は選択範囲に入らない。絵が何も無ければ選択範囲は空になる。
@@ -3526,8 +3561,9 @@ class _LayerPanelState extends State<LayerPanel> {
                 },
               ),
           // 描いた絵を消す（選択範囲があればその中だけ。所有者の依頼、
-          // 2026-12-06）。文字・素材は自分のデータから描き直すので出さない。
-          if (ProjectService.canFlipLayerPixels(layer.type))
+          // 2026-12-06）。PCドックでは上部のボタンと重複するので出さない。
+          if (!widget.dockedMode &&
+              ProjectService.canFlipLayerPixels(layer.type))
             _clearLayerTile(context, ctx, layer),
           // そのレイヤーの不透明なピクセルからキャンバスの選択範囲を作る
           // （タイルに実ピクセルを持つレイヤーだけ。所有者の決定、2026-12-07）。

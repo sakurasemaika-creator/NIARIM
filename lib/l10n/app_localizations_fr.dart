@@ -1671,7 +1671,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpClearDrawingDesc =>
-      'Ces actions effacent le dessin d’un seul coup. « Effacer tout le dessin de cette image » se trouve à côté des boutons de retournement dans la barre supérieure sur PC, et dans le menu d’édition sur téléphone. Elle efface le dessin des calques de dessin propres à cette image, y compris les calques masqués, tandis que les calques verrouillés, les calques communs, le texte et les matériaux restent. « Effacer le dessin » pour un seul calque se trouve dans le menu du calque. Si une sélection est active, seul l’intérieur de la sélection est effacé ; pour un calque commun, le dessin est effacé dans toutes les images où il apparaît. Les deux actions demandent une confirmation et peuvent être annulées.';
+      'Ces actions effacent le dessin d’un seul coup. « Effacer tout le dessin de cette image » se trouve à côté des boutons de retournement dans la barre supérieure sur PC, et dans le menu d’édition sur téléphone. Elle efface le dessin des calques de dessin propres à cette image, y compris les calques masqués, tandis que les calques verrouillés, les calques communs, le texte et les matériaux restent. « Effacer le dessin » pour un seul calque est un bouton en haut de la fenêtre des calques sur PC, et se trouve dans le menu du calque sur téléphone. Si une sélection est active, seul l’intérieur de la sélection est effacé ; pour un calque commun, le dessin est effacé dans toutes les images où il apparaît ; pour un calque de matériau, le matériau disparaît sur cette seule image et reste affiché avant et après. Les deux actions demandent une confirmation et peuvent être annulées.';
 
   @override
   String get helpBlendModeTitle => 'Mode de fusion';
@@ -5801,6 +5801,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get layerPanelClearConfirmBodyCommon =>
       'Tout le dessin de ce calque commun sera effacé dans toutes les images où il est affiché. Vous pouvez annuler.';
+
+  @override
+  String get layerPanelClearConfirmBodyMaterial =>
+      'Le matériau disparaît sur cette image seulement. Il reste affiché sur les images précédente et suivante. Vous pouvez annuler.';
 
   @override
   String get layerPanelClearConfirmBodyInSelection =>

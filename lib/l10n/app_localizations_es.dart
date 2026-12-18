@@ -1677,7 +1677,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpClearDrawingDesc =>
-      'Estas acciones borran el dibujo de una sola vez. «Borrar todo el dibujo de este fotograma» está junto a los botones de volteo en la barra superior en PC, y en el menú de edición en el teléfono. Borra el dibujo de las capas de dibujo propias de ese fotograma, incluidas las capas ocultas, mientras que las capas bloqueadas, las capas comunes, el texto y los materiales permanecen. «Borrar el dibujo» para una sola capa está en el menú de la capa. Si hay una selección activa, solo se borra el interior de la selección; en una capa común, el dibujo se borra en todos los fotogramas donde aparece. Ambas acciones piden confirmación y se pueden deshacer.';
+      'Estas acciones borran el dibujo de una sola vez. «Borrar todo el dibujo de este fotograma» está junto a los botones de volteo en la barra superior en PC, y en el menú de edición en el teléfono. Borra el dibujo de las capas de dibujo propias de ese fotograma, incluidas las capas ocultas, mientras que las capas bloqueadas, las capas comunes, el texto y los materiales permanecen. «Borrar el dibujo» para una sola capa es un botón en la parte superior de la ventana de capas en PC, y está en el menú de la capa en el teléfono. Si hay una selección activa, solo se borra el interior de la selección; en una capa común, el dibujo se borra en todos los fotogramas donde aparece; en una capa de material, el material desaparece solo en ese fotograma y sigue mostrándose antes y después. Ambas acciones piden confirmación y se pueden deshacer.';
 
   @override
   String get helpBlendModeTitle => 'Modo de fusión';
@@ -5801,6 +5801,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get layerPanelClearConfirmBodyCommon =>
       'Se borrará todo el dibujo de esta capa común en todos los fotogramas donde se muestra. Puedes deshacerlo.';
+
+  @override
+  String get layerPanelClearConfirmBodyMaterial =>
+      'El material desaparece solo en este fotograma. Sigue mostrándose en los fotogramas anterior y posterior. Puedes deshacerlo.';
 
   @override
   String get layerPanelClearConfirmBodyInSelection =>

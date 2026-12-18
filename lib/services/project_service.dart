@@ -16,6 +16,7 @@ import 'package:image/image.dart' as img;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../engine/archive_security.dart' show ArchiveLimits;
+import '../engine/clip_speed.dart' show sourcePositionAfter;
 import '../engine/layer_compositor.dart';
 import '../engine/layer_range_resolver.dart';
 import '../engine/niapro_serializer.dart';
@@ -747,9 +748,8 @@ class ProjectService extends ChangeNotifier {
         () => _restoreTimeline(projectId, after, newLayers),
         undoFrame: _changedHistoryFrame(after, before, oldLayers.keys),
         redoFrame: _changedHistoryFrame(before, after, newLayers.keys),
-        retainedMaterialIds: _materialIdsIn(
-          before.scenes,
-        ).followedBy(_materialIdsIn(after.scenes)),
+        retainedMaterialIds: _materialIdsIn(before.scenes)
+            .followedBy(_materialIdsIn(after.scenes)),
       ),
       projectId: projectId,
     );
@@ -2605,9 +2605,8 @@ class ProjectService extends ChangeNotifier {
     _registerHomeIfNeeded(projectId, sceneId, frameIndex, copy);
     if (pixels != null) {
       final targetKey = tileKeyFor(projectId, sceneId, frameIndex, newId);
-      tileManagerOf(
-        projectId,
-      ).replaceLayerPixels(targetKey, Uint8List.fromList(pixels));
+      tileManagerOf(projectId)
+          .replaceLayerPixels(targetKey, Uint8List.fromList(pixels));
     }
     (_recordingTimelineEdits.contains(projectId) ? null : _undoManager)?.push(
       LayerAddUndoAction(
@@ -2934,9 +2933,8 @@ class ProjectService extends ChangeNotifier {
     if (layer == null || !canFlipLayerPixels(layer.type)) return false;
     if (layer.isLocked) throw LayerLockedException();
     final key = tileKeyFor(projectId, sceneId, frameIndex, layerId);
-    final pixels = tileManagerOf(
-      projectId,
-    ).flippedLayerPixels(key, horizontal: horizontal);
+    final pixels = tileManagerOf(projectId)
+        .flippedLayerPixels(key, horizontal: horizontal);
     return replaceLayerPixels(
       projectId: projectId,
       sceneId: sceneId,
@@ -2946,13 +2944,34 @@ class ProjectService extends ChangeNotifier {
     );
   }
 
-  /// レイヤーの︙の「描画内容をクリア」：今のコマのそのレイヤーの絵を消す。
+  /// 「描画内容をクリア」が使えるレイヤー種別か。絵を利用者が描く
+  /// レイヤー（[canFlipLayerPixels]）は絵を消し、素材レイヤー
+  /// （タイムラインの画像・動画・テキストと透かし）はその1フレームだけ
+  /// 素材がなくなる（前後はそのまま。所有者の依頼、2026-12-18）。
+  /// フォルダ・ヌル・選択は絵を持たず、キャンバスの文字は文字そのものが
+  /// 内容なので対象にしない。
+  static bool canClearLayerDrawing(LayerType type) =>
+      canFlipLayerPixels(type) ||
+      isTimelineMaterialLayerType(type) ||
+      type == LayerType.watermark;
+
+  /// 素材レイヤーか（[canClearLayerDrawing]のうち、1フレームだけ素材を
+  /// なくす側）。
+  static bool isMaterialClearLayerType(LayerType type) =>
+      isTimelineMaterialLayerType(type) || type == LayerType.watermark;
+
+  /// 「描画内容をクリア」：今のコマのそのレイヤーの絵を消す。
   /// [selection]（キャンバスの選択範囲）があればその中だけを消す。1手で
   /// 取り消せる（[replaceLayerPixels]）。
   ///
-  /// ロック・不透明度ロックのレイヤーは変えずに[LayerLockedException]を
-  /// 投げる（不透明度ロックで消しても、どの画素も前のまま残るだけになる）。
-  /// 絵を利用者が描くレイヤー（[canFlipLayerPixels]）でなければ何もせず
+  /// 素材レイヤーでは選択範囲によらず、その1フレームだけ素材がなくなり
+  /// 前後のフレームではそのまま出る（タイムライン上もクリップが分かれる。
+  /// [_clearMaterialLayerInFrame]）。
+  ///
+  /// ロック中のレイヤーは変えずに[LayerLockedException]を投げる。
+  /// 不透明度ロックも絵を消す側では投げる（消しても、どの画素も前のまま
+  /// 残るだけになるため）。素材をなくす側は不透明度とは関係ないので
+  /// 不透明度ロックでは止めない。[canClearLayerDrawing]でなければ何もせず
   /// falseを返す。
   bool clearLayerPixels({
     required String projectId,
@@ -2966,8 +2985,16 @@ class ProjectService extends ChangeNotifier {
       sceneId,
       frameIndex,
     ).where((layer) => layer.id == layerId).firstOrNull;
-    if (layer == null || !canFlipLayerPixels(layer.type)) return false;
+    if (layer == null || !canClearLayerDrawing(layer.type)) return false;
     if (layer.isLocked) throw LayerLockedException();
+    if (isMaterialClearLayerType(layer.type)) {
+      return _clearMaterialLayerInFrame(
+        projectId: projectId,
+        sceneId: sceneId,
+        frameIndex: frameIndex,
+        layer: layer,
+      );
+    }
     if (layer.opacityLocked) throw LayerLockedException(opacity: true);
     final tm = tileManagerOf(projectId);
     return replaceLayerPixels(
@@ -2979,6 +3006,141 @@ class ProjectService extends ChangeNotifier {
       selection: selection,
       honorLayerLocks: true,
     );
+  }
+
+  /// 素材レイヤーの「描画内容をクリア」：[frameIndex]の1フレームだけ素材が
+  /// なくなり、前後はそのまま出る。表示範囲がフレーム範囲の素材は
+  /// タイムラインのクリップ分割と同じ扱いにする（端なら範囲を縮め、
+  /// 真ん中なら前後2つのクリップに分け、動画は素材内の再生位置も
+  /// 前後でつながるようずらす。1フレームだけの素材はレイヤーごと消える）。
+  /// 全フレーム・シーン範囲などフレーム範囲でない素材は、そのフレーム
+  /// だけ外す（共通レイヤーの「このフレームから削除」と同じ仕組み）。
+  /// 全部まとめて1手で取り消せる。
+  bool _clearMaterialLayerInFrame({
+    required String projectId,
+    required String sceneId,
+    required int frameIndex,
+    required Layer layer,
+  }) {
+    if (layer.rangeMode != LayerRangeMode.frameRange) {
+      hideCommonLayerInFrame(
+        projectId: projectId,
+        sceneId: sceneId,
+        frameIndex: frameIndex,
+        layerId: layer.id,
+      );
+      return true;
+    }
+    final start = (layer.rangeStart ?? 1) - 1;
+    final end = layer.rangeEnd ?? (start + 1); // 出る最後の次のフレーム
+    if (frameIndex < start || frameIndex >= end) return false;
+    final home =
+        homeOf(projectId, layer.id) ??
+        (sceneId: sceneId, frameIndex: frameIndex);
+    final isVideo = layer.type == LayerType.timelineVideo;
+    // 動画の素材内の位置：[elapsed]フレーム進んだ所から始まる右側と、
+    // [length]フレームで終わる左側の使用範囲の終わり（タイムラインの
+    // クリップ分割と同じ計算）。
+    ({int frame, double fraction}) sourceAfter(int elapsed) =>
+        sourcePositionAfter(
+          startFrame: layer.sourceTrimStart ?? 0,
+          startFraction: layer.sourceTrimStartFraction,
+          elapsedFrames: elapsed,
+          rate: layer.playbackRate,
+        );
+    int leftSourceEnd(int length) {
+      final last = sourceAfter(length - 1);
+      final trimEnd =
+          layer.sourceTrimEnd ??
+          ((layer.sourceTrimStart ?? 0) + (end - start) - 1);
+      return math.min(last.fraction > 0 ? last.frame + 1 : last.frame, trimEnd);
+    }
+
+    editTimeline(projectId, 'Clear material in frame', () {
+      if (end - start == 1) {
+        removeLayer(
+          projectId: projectId,
+          sceneId: sceneId,
+          frameIndex: frameIndex,
+          layerId: layer.id,
+        );
+        return;
+      }
+      if (frameIndex == start) {
+        final next = sourceAfter(1);
+        updateLayer(
+          projectId: projectId,
+          sceneId: home.sceneId,
+          frameIndex: home.frameIndex,
+          layer: layer.copyWith(
+            rangeStart: start + 2,
+            sourceTrimStart: isVideo ? next.frame : layer.sourceTrimStart,
+            sourceTrimStartFraction: isVideo ? next.fraction : null,
+          ),
+        );
+        return;
+      }
+      if (frameIndex == end - 1) {
+        updateLayer(
+          projectId: projectId,
+          sceneId: home.sceneId,
+          frameIndex: home.frameIndex,
+          layer: layer.copyWith(
+            rangeEnd: end - 1,
+            sourceTrimEnd: isVideo
+                ? leftSourceEnd(end - start - 1)
+                : layer.sourceTrimEnd,
+          ),
+        );
+        return;
+      }
+      // 真ん中：前（今のレイヤー）と後（新しいレイヤー）に分ける。
+      final rightStart = frameIndex + 1;
+      final rightSource = sourceAfter(rightStart - start);
+      final added = addLayer(
+        projectId: projectId,
+        sceneId: home.sceneId,
+        frameIndex: home.frameIndex,
+        type: layer.type,
+        name: layer.name,
+      );
+      tileManagerOf(projectId).copyLayer(
+        tileKeyFor(projectId, sceneId, frameIndex, layer.id),
+        tileKeyFor(projectId, home.sceneId, home.frameIndex, added.id),
+      );
+      updateLayer(
+        projectId: projectId,
+        sceneId: home.sceneId,
+        frameIndex: home.frameIndex,
+        layer: layer.copyWith(
+          rangeEnd: frameIndex,
+          sourceTrimEnd: isVideo
+              ? leftSourceEnd(frameIndex - start)
+              : layer.sourceTrimEnd,
+        ),
+      );
+      updateLayer(
+        projectId: projectId,
+        sceneId: home.sceneId,
+        frameIndex: home.frameIndex,
+        layer: layer.copyWith(
+          id: added.id,
+          rangeStart: rightStart + 1,
+          sourceTrimStart: isVideo ? rightSource.frame : layer.sourceTrimStart,
+          sourceTrimStartFraction: isVideo ? rightSource.fraction : null,
+          textObject: layer.textObject?.copyWith(id: added.id),
+        ),
+      );
+      final group = groupContainingLayer(projectId, home.sceneId, layer.id);
+      if (group != null) {
+        updateLayerGroup(
+          projectId,
+          home.sceneId,
+          group.copyWith(memberLayerIds: [...group.memberLayerIds, added.id]),
+        );
+      }
+    });
+    return true;
   }
 
   /// フレーム全消しの対象になるレイヤーか：そのフレーム自身の絵として
@@ -3577,9 +3739,8 @@ class ProjectService extends ChangeNotifier {
             _tileManagers[projectId] = restoredTiles;
             _restoreTimeline(projectId, after, const {});
           },
-          retainedMaterialIds: _materialIdsIn(
-            before.scenes,
-          ).followedBy(_materialIdsIn(after.scenes)),
+          retainedMaterialIds: _materialIdsIn(before.scenes)
+              .followedBy(_materialIdsIn(after.scenes)),
         ),
         projectId: projectId,
       );
@@ -7045,9 +7206,9 @@ class ProjectService extends ChangeNotifier {
     final original = _projects[beforeIndex];
     String? nextPath = original.thumbnailPath;
     if (mode == 'frame') {
-      final scene = scenesOf(
-        projectId,
-      ).where((s) => s.id == sceneId).firstOrNull;
+      final scene = scenesOf(projectId)
+          .where((s) => s.id == sceneId)
+          .firstOrNull;
       if (scene == null ||
           frameIndex == null ||
           frameIndex < 0 ||

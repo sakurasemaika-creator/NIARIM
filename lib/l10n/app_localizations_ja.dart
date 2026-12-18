@@ -1593,7 +1593,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get helpClearDrawingDesc =>
-      '描いた絵をまとめて消す機能です。「このフレームの絵を全消し」は、PC版では画面上部の反転ボタンの隣、スマホ版では編集メニューから使えます。そのフレーム自身の描画レイヤーの絵がすべて消えます。非表示のレイヤーも対象ですが、ロック中のレイヤー、共通レイヤー、文字、素材は残ります。レイヤーごとの「描画内容をクリア」はレイヤーのメニューから使えます。選択範囲があるときはその中だけが消え、共通レイヤーでは表示されるすべてのフレームで消えます。どちらも実行前に確認が表示され、取り消しで元に戻せます。';
+      '描いた絵をまとめて消す機能です。「このフレームの絵を全消し」は、PC版では画面上部の反転ボタンの隣、スマホ版では編集メニューから使えます。そのフレーム自身の描画レイヤーの絵がすべて消えます。非表示のレイヤーも対象ですが、ロック中のレイヤー、共通レイヤー、文字、素材は残ります。レイヤーごとの「描画内容をクリア」は、PC版ではレイヤーウィンドウ上部のボタン、スマホ版ではレイヤーのメニューから使えます。選択範囲があるときはその中だけが消え、共通レイヤーでは表示されるすべてのフレームで消え、素材レイヤーではその1フレームだけ素材がなくなって前後はそのまま表示されます。どちらも実行前に確認が表示され、取り消しで元に戻せます。';
 
   @override
   String get helpBlendModeTitle => 'ブレンドモード';
@@ -5458,6 +5458,10 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get layerPanelClearConfirmBodyCommon =>
       '表示されるすべてのフレームで、この共通レイヤーの絵をすべて消します。取り消しで戻せます。';
+
+  @override
+  String get layerPanelClearConfirmBodyMaterial =>
+      'このフレームだけ素材がなくなります。前後のフレームではそのまま表示されます。取り消しで戻せます。';
 
   @override
   String get layerPanelClearConfirmBodyInSelection =>

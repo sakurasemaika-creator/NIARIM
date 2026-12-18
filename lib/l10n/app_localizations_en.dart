@@ -1643,7 +1643,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpClearDrawingDesc =>
-      'These actions erase drawn artwork all at once. “Clear this frame’s drawing” is next to the flip buttons in the top bar on PC, and in the edit menu on phones. It erases the artwork on that frame’s own drawing layers, including hidden layers, while locked layers, common layers, text, and materials remain. “Clear drawing” for a single layer is in the layer menu. If a selection is active, only the inside of the selection is erased; for a common layer, the artwork is erased in every frame where it appears. Both actions ask for confirmation first and can be undone.';
+      'These actions erase drawn artwork all at once. “Clear this frame’s drawing” is next to the flip buttons in the top bar on PC, and in the edit menu on phones. It erases the artwork on that frame’s own drawing layers, including hidden layers, while locked layers, common layers, text, and materials remain. “Clear drawing” for a single layer is a button at the top of the layer window on PC, and in the layer menu on phones. If a selection is active, only the inside of the selection is erased; for a common layer, the artwork is erased in every frame where it appears; for a material layer, the material is removed from that one frame only and still shows before and after. Both actions ask for confirmation first and can be undone.';
 
   @override
   String get helpBlendModeTitle => 'Blend Mode';
@@ -5712,6 +5712,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get layerPanelClearConfirmBodyCommon =>
       'This clears the whole drawing on this common layer in every frame where it is shown. You can undo this.';
+
+  @override
+  String get layerPanelClearConfirmBodyMaterial =>
+      'The material is removed from this frame only. It still shows in the frames before and after. You can undo this.';
 
   @override
   String get layerPanelClearConfirmBodyInSelection =>

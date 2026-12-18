@@ -195,6 +195,12 @@ void main() {
       find.widgetWithText(SwitchListTile, l10n.layerPanelClippingBadge),
       findsNothing,
     );
+    // 描画内容をクリアは上部の直接ボタンに出したのでメニューには無い。
+    expect(find.byKey(const ValueKey('layerOptionsClear')), findsNothing);
+    expect(
+      find.byKey(ValueKey('canvasLayerClear_$layerId')),
+      findsOneWidget,
+    );
     // アニメーションとボーンはタイムラインモードへ移した。
     expect(find.text(l10n.layerPanelKeyframeLabel), findsNothing);
     expect(find.text(l10n.boneSheetTitle), findsNothing);
