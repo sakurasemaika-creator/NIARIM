@@ -561,15 +561,31 @@ class _LayerPanelState extends State<LayerPanel> {
     return depth;
   }
 
-  /// PCドックのレイヤーパレット上部：今のレイヤーの不透明度・
-  /// 合成モード。表示・ロック・不透明度ロック・クリッピングは各
-  /// レイヤーの行のアイコンへ移した（所有者の依頼、2026-12-18）。
-  /// 不透明度スライダーと合成モードは横幅が要る（スライダーの可動域と
-  /// 合成モード名）ため行には乗せず、ここに残す。オニオンスキンの
-  /// 表示設定はヘッダーで行うので、このパレットには出さない。
+  /// PCドックのレイヤーパレット上部（CLIP STUDIO PAINT方式、所有者の
+  /// 依頼、2026-12-18）：今のレイヤーへの操作（表示・ロック・不透明度
+  /// ロック・クリッピング・結合・削除・︙）と不透明度スライダー・
+  /// 合成モードをここにまとめる。各レイヤーの行には名前・合成モード・
+  /// 不透明度などの現在の情報だけを書き、名前が広く見えるようにする。
+  /// オニオンスキンの表示設定はヘッダーで行うので、ここには出さない。
+  /// クリッピングは常に1つ下のレイヤーに掛かり、その下もクリッピング
+  /// なら大元のレイヤーに掛かる（所有者の訂正、2026-12-18）。元が無い
+  /// クリッピングは存在しないので、同じフォルダの中で一番下の絵のある
+  /// レイヤーではクリッピングを入れられない（ボタンはdisabled）。
+  bool _clippingEnabled(model.Layer layer, List<model.Layer> ordered) {
+    if (layer.hasClipping) return true;
+    final index = ordered.indexWhere((l) => l.id == layer.id);
+    if (index < 0) return false;
+    for (var i = index + 1; i < ordered.length; i++) {
+      if (ordered[i].parentFolderId != layer.parentFolderId) break;
+      if (pixelLayerTypes.contains(ordered[i].type)) return true;
+    }
+    return false;
+  }
+
   Widget _currentLayerInspector(
     BuildContext context,
     List<model.Layer> allLayers,
+    List<model.Layer> layers,
   ) {
     final l10n = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
@@ -592,6 +608,140 @@ class _LayerPanelState extends State<LayerPanel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Row(
+            children: [
+              _rowStateToggle(
+                context: context,
+                keyName: 'pcInspectorLayerVisible',
+                tooltip: layer?.isVisible ?? true
+                    ? l10n.layerPanelHideLayerTooltip
+                    : l10n.layerPanelShowLayerTooltip,
+                value: layer?.isVisible ?? true,
+                rowSelected: false,
+                icon: (color) => Icon(
+                  (layer?.isVisible ?? true)
+                      ? Icons.visibility
+                      : Icons.visibility_off,
+                  size: 16,
+                  color: color,
+                ),
+                onTap: layer == null
+                    ? () {}
+                    : () => updateLayer(
+                        (l) => l.copyWith(isVisible: !l.isVisible),
+                      ),
+              ),
+              _rowStateToggle(
+                context: context,
+                keyName: 'pcInspectorLayerLock',
+                tooltip: l10n.layerPanelLockLabel,
+                value: layer?.isLocked ?? false,
+                rowSelected: false,
+                icon: (color) => Icon(
+                  (layer?.isLocked ?? false)
+                      ? Icons.lock
+                      : Icons.lock_open_outlined,
+                  size: 16,
+                  color: color,
+                ),
+                onTap: layer == null
+                    ? () {}
+                    : () =>
+                          updateLayer((l) => l.copyWith(isLocked: !l.isLocked)),
+              ),
+              _rowStateToggle(
+                context: context,
+                keyName: 'pcInspectorOpacityLock',
+                tooltip: l10n.layerPanelOpacityLockLabel,
+                value: layer?.opacityLocked ?? false,
+                rowSelected: false,
+                icon: (color) => OpacityLockIcon(size: 16, color: color),
+                onTap: layer == null
+                    ? () {}
+                    : () => updateLayer(
+                        (l) => l.copyWith(opacityLocked: !l.opacityLocked),
+                      ),
+              ),
+              _rowStateToggle(
+                context: context,
+                keyName: 'pcInspectorClipping',
+                tooltip: l10n.layerPanelClippingBadge,
+                value: layer?.hasClipping ?? false,
+                rowSelected: false,
+                icon: (color) => ClippingIcon(size: 16, color: color),
+                // 一番下のレイヤーでは元が無いのでdisabled。
+                enabled: layer != null && _clippingEnabled(layer, layers),
+                onTap: layer == null
+                    ? null
+                    : () => updateLayer(
+                        (l) => l.copyWith(hasClipping: !l.hasClipping),
+                      ),
+              ),
+              const Spacer(),
+              Tooltip(
+                message: l10n.layerPanelMergeDownTooltip,
+                child: GestureDetector(
+                  key: ValueKey('canvasLayerMerge_${layer?.id}'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: layer != null && _layerBelow(layer, layers) != null
+                      ? () => _mergeWithLayerBelow(context, layer, layers)
+                      : null,
+                  child: _RowActionTarget(
+                    extent: _rowControlExtent,
+                    child: Icon(
+                      Icons.merge_type,
+                      size: 16,
+                      color: layer != null && _layerBelow(layer, layers) != null
+                          ? null
+                          : Theme.of(context).disabledColor,
+                    ),
+                  ),
+                ),
+              ),
+              Tooltip(
+                message: l10n.commonDelete,
+                child: GestureDetector(
+                  key: ValueKey('canvasLayerDelete_${layer?.id}'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: layer != null && _canDeleteLayerRow(layer, layers)
+                      ? () => _deleteLayerRow(context, layer, layers)
+                      : null,
+                  child: _RowActionTarget(
+                    extent: _rowControlExtent,
+                    child: Icon(
+                      Icons.delete_outline,
+                      size: 16,
+                      color: layer != null && _canDeleteLayerRow(layer, layers)
+                          ? null
+                          : Theme.of(context).disabledColor,
+                    ),
+                  ),
+                ),
+              ),
+              Tooltip(
+                message: MaterialLocalizations.of(context).showMenuTooltip,
+                child: GestureDetector(
+                  key: ValueKey('canvasLayerMenu_${layer?.id}'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: layer == null
+                      ? null
+                      : () {
+                          if (_isTimelineMaterial(layer.type) ||
+                              layer.type == model.LayerType.common ||
+                              layer.type == model.LayerType.autoFillLineart) {
+                            _showTimelineLayerMenu(context, layer);
+                          } else {
+                            _showLayerOptions(context, layer);
+                          }
+                        },
+                  child: _RowActionTarget(
+                    extent: _rowControlExtent,
+                    child: const Icon(Icons.more_vert, size: 16),
+                  ),
+                ),
+              ),
+            ],
+          ),
           LabeledSlider(
             padding: EdgeInsets.zero,
             label: l10n.layerPanelOpacityLabel,
@@ -647,10 +797,9 @@ class _LayerPanelState extends State<LayerPanel> {
     );
   }
 
-  /// レイヤー行の状態アイコン（ロック・不透明度ロック・クリッピング）。
-  /// PCドックの行に直接置き、そのレイヤーを選ばなくても入切できる
-  /// （所有者の依頼、2026-12-18）。入っているときはテーマの強調色＋
-  /// 薄い地、切れているときは薄い色で、状態が一目で分かる。
+  /// 上部の状態アイコン（表示・ロック・不透明度ロック・クリッピング）。
+  /// 入っているときはテーマの強調色＋薄い地、切れているときは薄い色で、
+  /// 状態が一目で分かる。[enabled]がfalseのときは押せない薄さにする。
   Widget _rowStateToggle({
     required BuildContext context,
     required String keyName,
@@ -658,10 +807,13 @@ class _LayerPanelState extends State<LayerPanel> {
     required bool value,
     required bool rowSelected,
     required Widget Function(Color color) icon,
-    required VoidCallback onTap,
+    required VoidCallback? onTap,
+    bool enabled = true,
   }) {
     final scheme = Theme.of(context).colorScheme;
-    final color = value
+    final color = !enabled
+        ? scheme.onSurfaceVariant.withValues(alpha: 0.25)
+        : value
         ? selectedRowInk(
             context,
             selected: rowSelected,
@@ -676,13 +828,14 @@ class _LayerPanelState extends State<LayerPanel> {
       message: tooltip,
       child: Semantics(
         button: true,
+        enabled: enabled,
         toggled: value,
         label: tooltip,
-        onTap: onTap,
+        onTap: enabled ? onTap : null,
         child: GestureDetector(
           key: ValueKey(keyName),
           behavior: HitTestBehavior.opaque,
-          onTap: onTap,
+          onTap: enabled ? onTap : null,
           child: SizedBox(
             width: 22,
             height: _controlExtent,
@@ -930,9 +1083,14 @@ class _LayerPanelState extends State<LayerPanel> {
           ),
         ),
       const Divider(height: 1),
-      // PCドック：現在のレイヤーの不透明度・合成モード（表示・ロック等は
-      // 各レイヤーの行のアイコン、2026-12-18）。
-      if (widget.dockedMode) _currentLayerInspector(context, allLayers),
+      // PCドック：現在のレイヤーへの操作は上部にまとめ、行には情報だけ
+      // 書く（CLIP STUDIO PAINT方式、2026-12-18）。
+      if (widget.dockedMode)
+        _currentLayerInspector(
+          context,
+          allLayers,
+          _inDrawnOrder(projectService, allLayers),
+        ),
     ];
     final footer = <Widget>[
       // パネル下部の三点メニュー・ゴミ箱は各レイヤー右側へ移動したため削除した。
@@ -1001,7 +1159,7 @@ class _LayerPanelState extends State<LayerPanel> {
           // スクロールしても上部は動かない）。「選択レイヤー」の行は
           // その場合も一覧の上に固定するので、高さの見積もりに含める。
           final controlsHeight =
-              (widget.dockedMode ? 158.0 : 150.0) +
+              (widget.dockedMode ? 196.0 : 150.0) +
               (_isSelectionMode ? 160.0 : 0) +
               (_showSearch ? (widget.dockedMode ? 48.0 : 72.0) : 0) +
               _selectionLayerRowHeight(context, limits.maxWidth);
@@ -1025,25 +1183,15 @@ class _LayerPanelState extends State<LayerPanel> {
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, listBox) {
-                    // PCドックでは各行に状態アイコン3つ（ロック・不透明度
-                    // ロック・クリッピング、各22px）を置く。ドックを狭く
-                    // したとき（下限200）は名前の欄が無くなるので、その
-                    // 幅ではアイコンを出さず、三点メニューのスイッチで
-                    // 入切する（入っている状態は小さい印で示す）。
-                    // アイコン群は名前の下の2行目に置くので、狭いドック
-                    // （下限200）でも状態アイコンを出せる。
-                    final showStateToggles =
-                        widget.dockedMode && !_isSelectionMode;
+                    // PCドックでは操作ボタンは上部にまとめ、各行には
+                    // 名前・合成モード・不透明度などの情報だけを書く
+                    // （CLIP STUDIO PAINT方式）。スマホの浮かぶパネルは
+                    // 従来どおり行に操作を置く。
                     // 行に4つ（三点・結合・削除・並べ替え）を置いても、
                     // 名前の欄に12pxの8文字ぶん（文字の大きさ込み）が残る幅か。
-                    final rowActionsInline = widget.dockedMode
-                        ? listBox.maxWidth >= 176
-                        : listBox.maxWidth -
-                                  12 -
-                                  96 -
-                                  (showStateToggles ? 66 : 0) -
-                                  4 * _controlExtent >=
-                              MediaQuery.textScalerOf(context).scale(96);
+                    final rowActionsInline =
+                        listBox.maxWidth - 12 - 96 - 4 * _controlExtent >=
+                        MediaQuery.textScalerOf(context).scale(96);
                     return ReorderableListView.builder(
                       // 選んだ行の塗りがパネルの端に接しないよう左右を少し空ける
                       // （ブラシ・トーン・スタンプの一覧と同じく、塗りの角が
@@ -1118,6 +1266,9 @@ class _LayerPanelState extends State<LayerPanel> {
                         // その下の最初の非クリッピング行を元にする。行の
                         // 左の括弧線で、どの行がどの元に切り取られるか示す。
                         final isClipped = layer.hasClipping;
+                        // クリッピングは1つ下に掛かり、その下も
+                        // クリッピングなら大元まで辿る。括弧線は
+                        // 大元の行まで途切れずつながる。
                         var clipHasBase = false;
                         if (isClipped) {
                           for (var i = index + 1; i < layers.length; i++) {
@@ -1128,8 +1279,10 @@ class _LayerPanelState extends State<LayerPanel> {
                             if (!pixelLayerTypes.contains(layers[i].type)) {
                               continue;
                             }
-                            clipHasBase = !layers[i].hasClipping;
-                            break;
+                            if (!layers[i].hasClipping) {
+                              clipHasBase = true;
+                              break;
+                            }
                           }
                         }
                         final isClipBase =
@@ -1180,79 +1333,15 @@ class _LayerPanelState extends State<LayerPanel> {
                                   ),
                                 ),
                               ),
-                            // 状態アイコン：PCドックでは行に直接置いて
-                            // 入切できる。スマホ・狭いドック・選択モード
-                            // では入っている状態の印だけ出す（入切は
-                            // 三点メニューのスイッチ）。
-                            if (showStateToggles) ...[
-                              _rowStateToggle(
-                                context: context,
-                                keyName: 'layerRowLock_${layer.id}',
-                                tooltip: l10n.layerPanelLockLabel,
-                                value: layer.isLocked,
-                                rowSelected: isSelected,
-                                icon: (color) => Icon(
-                                  layer.isLocked
-                                      ? Icons.lock
-                                      : Icons.lock_open_outlined,
-                                  size: 16,
-                                  color: color,
-                                ),
-                                onTap: () =>
-                                    context.read<ProjectService>().updateLayer(
-                                      projectId: widget.projectId,
-                                      sceneId: widget.sceneId,
-                                      frameIndex: widget.frameIndex,
-                                      layer: layer.copyWith(
-                                        isLocked: !layer.isLocked,
-                                      ),
-                                    ),
+                            // 入っている状態の印だけ出す（入切は三点
+                            // メニューのスイッチ。PCドックは上部のボタン）。
+                            if (layer.opacityLocked)
+                              OpacityLockIcon(
+                                size: 14,
+                                color: AccentTextTheme.of(context),
                               ),
-                              _rowStateToggle(
-                                context: context,
-                                keyName: 'layerRowOpacityLock_${layer.id}',
-                                tooltip: l10n.layerPanelOpacityLockLabel,
-                                value: layer.opacityLocked,
-                                rowSelected: isSelected,
-                                icon: (color) =>
-                                    OpacityLockIcon(size: 16, color: color),
-                                onTap: () =>
-                                    context.read<ProjectService>().updateLayer(
-                                      projectId: widget.projectId,
-                                      sceneId: widget.sceneId,
-                                      frameIndex: widget.frameIndex,
-                                      layer: layer.copyWith(
-                                        opacityLocked: !layer.opacityLocked,
-                                      ),
-                                    ),
-                              ),
-                              _rowStateToggle(
-                                context: context,
-                                keyName: 'layerRowClipping_${layer.id}',
-                                tooltip: l10n.layerPanelClippingBadge,
-                                value: layer.hasClipping,
-                                rowSelected: isSelected,
-                                icon: (color) =>
-                                    ClippingIcon(size: 16, color: color),
-                                onTap: () =>
-                                    context.read<ProjectService>().updateLayer(
-                                      projectId: widget.projectId,
-                                      sceneId: widget.sceneId,
-                                      frameIndex: widget.frameIndex,
-                                      layer: layer.copyWith(
-                                        hasClipping: !layer.hasClipping,
-                                      ),
-                                    ),
-                              ),
-                            ] else ...[
-                              if (layer.opacityLocked)
-                                OpacityLockIcon(
-                                  size: 14,
-                                  color: AccentTextTheme.of(context),
-                                ),
-                              if (layer.isLocked)
-                                const Icon(Icons.lock, size: 14),
-                            ],
+                            if (layer.isLocked)
+                              const Icon(Icons.lock, size: 14),
                             // 三点メニュー・ゴミ箱は各レイヤーの右側に配置する
                             // （対象レイヤーが常に明確になり、選択状態に依存しない）。
                             // 押せる所はどれも40×40（以前は22×40で、指では隣を
@@ -1544,10 +1633,16 @@ class _LayerPanelState extends State<LayerPanel> {
                                         ),
                                       if (_isSelectionMode)
                                         const SizedBox(width: 4),
-                                      _layerTypeIcon(context, layer.type),
-                                      SizedBox(
-                                        width: widget.dockedMode ? 2 : 4,
-                                      ),
+                                      // 通常レイヤーは種別の印が無いので、
+                                      // PCドックではその空きも名前へ回す。
+                                      if (!widget.dockedMode ||
+                                          layer.type !=
+                                              model.LayerType.normal) ...[
+                                        _layerTypeIcon(context, layer.type),
+                                        SizedBox(
+                                          width: widget.dockedMode ? 2 : 4,
+                                        ),
+                                      ],
                                       GestureDetector(
                                         key: ValueKey(
                                           'layer-preview-tap-${layer.id}',
@@ -1585,8 +1680,10 @@ class _LayerPanelState extends State<LayerPanel> {
                                   // 幅を取られ、パネル幅約250dpだと名前に約50dpしか残らない。
                                   // 折り返しを許すと日本語名が**1文字ずつ縦に積まれて**
                                   // 行の高さが3倍になり読めなくなるため、必ず1行で省略する。
-                                  // PCドック：名前で1行使い、アイコン群は
-                                  // 2行目。名前の欄が右端まで広がる。
+                                  // PCドック：名前で1行使い、2行目は
+                                  // 合成モード・不透明度などの現在の情報
+                                  // だけ（操作は上部）。名前の欄が右端まで
+                                  // 広がる。
                                   title: widget.dockedMode
                                       ? Column(
                                           crossAxisAlignment:
@@ -1606,27 +1703,85 @@ class _LayerPanelState extends State<LayerPanel> {
                                             Row(
                                               children: [
                                                 Expanded(
-                                                  child:
-                                                      layer.type ==
-                                                          model.LayerType.common
-                                                      ? Text(
-                                                          _rangeSummary(
-                                                            l10n,
-                                                            layer,
-                                                          ),
-                                                          maxLines: 1,
-                                                          softWrap: false,
-                                                          overflow: TextOverflow
-                                                              .ellipsis,
-                                                          style: TextStyle(
-                                                            fontSize: 11,
-                                                            color: ThemeService
-                                                                .activeAccentText,
-                                                          ),
-                                                        )
-                                                      : const SizedBox.shrink(),
+                                                  child: Text(
+                                                    layer.type ==
+                                                            model
+                                                                .LayerType
+                                                                .common
+                                                        ? '${layer.opacity}% '
+                                                              '${blendModeLabel(l10n, layer.blendMode)} '
+                                                              '${_rangeSummary(l10n, layer)}'
+                                                        : '${layer.opacity}% '
+                                                              '${blendModeLabel(l10n, layer.blendMode)}',
+                                                    maxLines: 1,
+                                                    softWrap: false,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: TextStyle(
+                                                      fontSize: 11,
+                                                      color: selectedRowInk(
+                                                        context,
+                                                        selected: isSelected,
+                                                        usual: Theme.of(context)
+                                                            .colorScheme
+                                                            .onSurfaceVariant,
+                                                      ),
+                                                    ),
+                                                  ),
                                                 ),
-                                                rowActions,
+                                                // 入っている状態の印だけ
+                                                // （入切は上部のボタン）。
+                                                if (layer.isLocked)
+                                                  Icon(
+                                                    Icons.lock,
+                                                    size: 14,
+                                                    color: AccentTextTheme.of(
+                                                      context,
+                                                    ),
+                                                  ),
+                                                if (layer.opacityLocked)
+                                                  OpacityLockIcon(
+                                                    size: 14,
+                                                    color: AccentTextTheme.of(
+                                                      context,
+                                                    ),
+                                                  ),
+                                                if (layer.hasClipping)
+                                                  ClippingIcon(
+                                                    size: 14,
+                                                    color: AccentTextTheme.of(
+                                                      context,
+                                                    ),
+                                                  ),
+                                                if (layer.needsAutofillUpdate)
+                                                  GestureDetector(
+                                                    behavior:
+                                                        HitTestBehavior.opaque,
+                                                    onTap: () =>
+                                                        _showAutofillDialog(
+                                                          context,
+                                                          layer,
+                                                        ),
+                                                    child: Icon(
+                                                      Icons.error,
+                                                      size: 14,
+                                                      color: ThemeService
+                                                          .activeColorScheme
+                                                          .tertiary,
+                                                    ),
+                                                  ),
+                                                // 並べ替えのつまみは情報の行の
+                                                // 右端（名前の幅を取らない）。
+                                                ReorderableDragStartListener(
+                                                  index: index,
+                                                  child: _RowActionTarget(
+                                                    extent: _rowControlExtent,
+                                                    child: const Icon(
+                                                      Icons.drag_handle,
+                                                      size: 16,
+                                                    ),
+                                                  ),
+                                                ),
                                               ],
                                             ),
                                           ],
@@ -1655,7 +1810,7 @@ class _LayerPanelState extends State<LayerPanel> {
                                                 ThemeService.activeAccentText,
                                           ),
                                         )
-                                      : layer.hasClipping && !showStateToggles
+                                      : layer.hasClipping
                                       ? Text(
                                           l10n.layerPanelClippingBadge,
                                           maxLines: 1,
@@ -1730,13 +1885,12 @@ class _LayerPanelState extends State<LayerPanel> {
                                               : 'layerRowClippingBase_${layer.id}',
                                         ),
                                         painter: _ClippingBracketPainter(
-                                          color: isClipped && !clipHasBase
-                                              ? Theme.of(
-                                                  context,
-                                                ).colorScheme.error
-                                              : AccentTextTheme.of(context),
-                                          isBase: isClipBase,
-                                          hasBase: clipHasBase,
+                                          color: AccentTextTheme.of(context),
+                                          // 大元が一覧の外（検索・折り畳み）
+                                          // のときも線は途切れさせない。
+                                          isBase:
+                                              isClipBase ||
+                                              (isClipped && !clipHasBase),
                                           isGroupTop: isClipGroupTop,
                                         ),
                                       ),
@@ -3725,10 +3879,24 @@ class _LayerPanelState extends State<LayerPanel> {
             title: wordsText(context, l10n.layerPanelClippingBadge),
             subtitle: wordsText(context, l10n.layerPanelClippingDescription),
             value: latest.hasClipping,
-            onChanged: (v) {
-              update((l) => l.copyWith(hasClipping: v));
-              Navigator.pop(ctx);
-            },
+            // 一番下のレイヤーでは元が無いのでdisabled。
+            onChanged:
+                _clippingEnabled(
+                  latest,
+                  _inDrawnOrder(
+                    context.read<ProjectService>(),
+                    context.read<ProjectService>().layersOf(
+                      widget.projectId,
+                      widget.sceneId,
+                      widget.frameIndex,
+                    ),
+                  ),
+                )
+                ? (v) {
+                    update((l) => l.copyWith(hasClipping: v));
+                    Navigator.pop(ctx);
+                  }
+                : null,
           ),
           ListTile(
             leading: const Icon(Icons.animation_outlined),
@@ -4835,19 +5003,16 @@ class _LayerFullscreenPreviewState extends State<_LayerFullscreenPreview> {
 }
 
 /// クリッピングのまとまりを示す左の括弧線。連続したクリッピング行を
-/// 縦線でつなぎ、元のレイヤーの行で横線を引いて終わる。元が無い
-/// （一番下までクリッピング）場合は線が途中で切れ、色も警告色になる。
+/// 縦線でつなぎ、大元のレイヤーの行で横線を引いて終わる。
 class _ClippingBracketPainter extends CustomPainter {
   const _ClippingBracketPainter({
     required this.color,
     required this.isBase,
-    required this.hasBase,
     required this.isGroupTop,
   });
 
   final Color color;
   final bool isBase;
-  final bool hasBase;
   final bool isGroupTop;
 
   @override
@@ -4859,7 +5024,7 @@ class _ClippingBracketPainter extends CustomPainter {
     const x = 2.0;
     final midY = size.height / 2;
     final top = isBase ? 0.0 : (isGroupTop ? 8.0 : 0.0);
-    final bottom = isBase ? midY : (hasBase ? size.height : size.height - 8);
+    final bottom = isBase ? midY : size.height;
     canvas.drawLine(Offset(x, top), Offset(x, bottom), paint);
     // 行の中央からプレビューへ向かう横線。
     canvas.drawLine(Offset(x, midY), Offset(size.width - 1, midY), paint);
@@ -4869,7 +5034,6 @@ class _ClippingBracketPainter extends CustomPainter {
   bool shouldRepaint(covariant _ClippingBracketPainter old) =>
       old.color != color ||
       old.isBase != isBase ||
-      old.hasBase != hasBase ||
       old.isGroupTop != isGroupTop;
 }
 

@@ -117,12 +117,17 @@ void main() {
     expect(find.byKey(const ValueKey('pcCanvasInspectorBand')), findsNothing);
     expect(find.text('ナビゲーター'), findsWidgets);
 
-    // 旧上部トグルとオニオン行はパレットに無い。
+    // 操作ボタンは上部にまとまり（CLIP STUDIO PAINT方式）、オニオン行は
+    // パレットに無い。各行には情報だけ書く。
     for (final key in [
       'pcInspectorLayerVisible',
       'pcInspectorLayerLock',
       'pcInspectorOpacityLock',
       'pcInspectorClipping',
+    ]) {
+      expect(find.byKey(ValueKey(key)), findsOneWidget, reason: key);
+    }
+    for (final key in [
       'pcOnionToggle',
       'pcOnionPrevPlus',
       'pcOnionNextMinus',
@@ -130,21 +135,23 @@ void main() {
     ]) {
       expect(find.byKey(ValueKey(key)), findsNothing, reason: key);
     }
-    // 状態アイコンは各レイヤーの行にある。
     final projects0 = tester
         .element(find.byType(MaterialApp).first)
         .read<ProjectService>();
     final scene0 = projects0.scenesOf(id).first.id;
     final layer0 = projects0.layersOf(id, scene0, 0).first;
+    expect(
+      find.byKey(ValueKey('layerRowVisible_${layer0.id}')),
+      findsOneWidget,
+    );
     for (final prefix in [
-      'layerRowVisible',
       'layerRowLock',
       'layerRowOpacityLock',
       'layerRowClipping',
     ]) {
       expect(
         find.byKey(ValueKey('${prefix}_${layer0.id}')),
-        findsOneWidget,
+        findsNothing,
         reason: prefix,
       );
     }

@@ -1,5 +1,7 @@
 import 'helpers/project_storage.dart';
 
+import 'dart:ui' show Tristate;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/app_bootstrap.dart';
@@ -14,11 +16,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// レイヤーウィンドウ上部は固定し、スクロールするのはレイヤー一覧だけ
 /// （所有者の依頼、2026-12-18）。窓名の下の2段のボタンは1行にまとめ、
-/// 検索欄は虫眼鏡を押したときにその1つ下へ出る。表示・ロック・
-/// 不透明度ロック・クリッピングは各レイヤーの行のアイコンで入切し、
-/// 上部には不透明度スライダーと合成モードだけ残り、レイヤー名の行は無い。
-/// 各行は名前1行＋アイコン群2行目で、プレビューは2行分の高さ。
-/// クリッピングのまとまりは左の括弧線と字下げで示す。オニオンスキンの
+/// 検索欄は虫眼鏡を押したときにその1つ下へ出る。操作ボタン（表示・
+/// ロック・不透明度ロック・クリッピング・結合・削除・︙）と不透明度
+/// スライダー・合成モードは上部にまとめ（CLIP STUDIO PAINT方式）、
+/// 各行には名前・不透明度・合成モードなどの情報だけを書く。名前は
+/// 広く見え、プレビューは2行分の高さ。クリッピングは1つ下に掛かり、
+/// その下もクリッピングなら大元に掛かる。括弧線は大元までつながり、
+/// 一番下のレイヤーではクリッピングボタンはdisabled。オニオンスキンの
 /// 行は無い（ヘッダーで設定する）。
 void main() {
   useTemporaryProjectStorage();
@@ -117,18 +121,23 @@ void main() {
     final inspector = find.byKey(
       const ValueKey('layerPanelCurrentLayerInspector'),
     );
-    final selectionRow = find.byKey(
-      const ValueKey('layerPanelSelectionLayer'),
-    );
-    // 上部は名前・不透明度・合成モードだけ。旧トグルとオニオン行は無い。
+    final selectionRow = find.byKey(const ValueKey('layerPanelSelectionLayer'));
+    // 上部に操作ボタンと不透明度・合成モード。名前の行とオニオン行は無い。
     expect(find.byKey(const ValueKey('pcInspectorLayerName')), findsNothing);
-    expect(find.byKey(const ValueKey('pcInspectorLayerOpacity')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('pcInspectorLayerOpacity')),
+      findsOneWidget,
+    );
     expect(find.byKey(const ValueKey('pcInspectorBlendMode')), findsOneWidget);
     for (final key in [
       'pcInspectorLayerVisible',
       'pcInspectorLayerLock',
       'pcInspectorOpacityLock',
       'pcInspectorClipping',
+    ]) {
+      expect(find.byKey(ValueKey(key)), findsOneWidget, reason: key);
+    }
+    for (final key in [
       'pcOnionToggle',
       'pcOnionPrevPlus',
       'pcOnionNextPlus',
@@ -139,77 +148,75 @@ void main() {
     expect(find.text(l10n.onionSkinPrevFrame), findsNothing);
     expect(find.text(l10n.onionSkinNextFrame), findsNothing);
 
-    // 状態アイコンは各行にあり、選んでいないレイヤーも直接入切できる。
+    // 各行には操作アイコンが無く、名前が広く見える。2行目は情報
+    // （不透明度・合成モード）。
     final layers = service.layersOf(project.id, sceneId, 0);
     final other = layers.firstWhere((l) => l.id != currentId);
+    expect(find.byKey(ValueKey('layerRowVisible_${other.id}')), findsOneWidget);
     for (final prefix in [
-      'layerRowVisible',
       'layerRowLock',
       'layerRowOpacityLock',
       'layerRowClipping',
     ]) {
       expect(
         find.byKey(ValueKey('${prefix}_${other.id}')),
-        findsOneWidget,
+        findsNothing,
         reason: prefix,
       );
     }
-    // 名前は1行目、アイコン群は2行目。プレビューは2行分の高さで、
-    // 目のすぐ右にある。
-    final nameTop = tester.getTopLeft(find.text(other.name)).dy;
-    final lockTop =
-        tester.getTopLeft(find.byKey(ValueKey('layerRowLock_${other.id}'))).dy;
-    expect(lockTop, greaterThan(nameTop + 10));
+    const longName = 'とても長いレイヤー名のテストです';
+    service.updateLayer(
+      projectId: project.id,
+      sceneId: sceneId,
+      frameIndex: 0,
+      layer: other.copyWith(name: longName),
+    );
+    await tester.pumpAndSettle();
+    // 数文字で切れず、名前の欄が右端近くまで広い。
+    expect(tester.getSize(find.text(longName)).width, greaterThan(120));
+    expect(find.textContaining('100%'), findsWidgets);
     final preview = find.byKey(ValueKey('layer-preview-tap-${other.id}'));
     expect(tester.getSize(preview).height, 44);
     expect(tester.getSize(preview).width, 40);
-    final eyeRight =
-        tester.getTopRight(find.byKey(ValueKey('layerRowVisible_${other.id}'))).dx;
+    final eyeRight = tester
+        .getTopRight(find.byKey(ValueKey('layerRowVisible_${other.id}')))
+        .dx;
     expect(tester.getTopLeft(preview).dx - eyeRight, lessThan(20));
-    await tester.tap(find.byKey(ValueKey('layerRowLock_${other.id}')));
+
+    // 上部のボタンは現在のレイヤーに効く。
+    await tester.tap(find.byKey(const ValueKey('pcInspectorLayerLock')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(ValueKey('layerRowOpacityLock_${other.id}')));
+    await tester.tap(find.byKey(const ValueKey('pcInspectorOpacityLock')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(ValueKey('layerRowClipping_${other.id}')));
+    await tester.tap(find.byKey(const ValueKey('pcInspectorClipping')));
     await tester.pumpAndSettle();
     final changed = service
         .layersOf(project.id, sceneId, 0)
-        .firstWhere((l) => l.id == other.id);
+        .firstWhere((l) => l.id == currentId);
     expect(changed.isLocked, isTrue);
     expect(changed.opacityLocked, isTrue);
     expect(changed.hasClipping, isTrue);
-    // クリッピング中は行の左端に縦線が出る。
+    // クリッピング中は行の左端に括弧線が出て、元の行で終わる。
     expect(
-      find.byKey(ValueKey('layerRowClippingBar_${other.id}')),
+      find.byKey(ValueKey('layerRowClippingBar_$currentId')),
       findsOneWidget,
     );
-    // クリッピング行は字下げされ、元の行には括弧線の終わりが出る。
-    final otherIndex = layers.indexWhere((l) => l.id == other.id);
-    final base = layers[otherIndex + 1];
+    final currentIndex = layers.indexWhere((l) => l.id == currentId);
+    final base = layers[currentIndex + 1];
     expect(
       find.byKey(ValueKey('layerRowClippingBase_${base.id}')),
       findsOneWidget,
     );
     expect(
-      tester.getTopLeft(find.text(other.name)).dx,
-      greaterThan(tester.getTopLeft(find.text(base.name)).dx),
+      tester.getTopLeft(find.text(changed.name)).dx,
+      greaterThan(tester.getTopLeft(find.text(longName)).dx),
     );
-    // 現在のレイヤーは変わっていない。
-    final current = service
-        .layersOf(project.id, sceneId, 0)
-        .firstWhere((l) => l.id == currentId);
-    expect(current.isLocked, isFalse);
-    expect(current.opacityLocked, isFalse);
-    expect(current.hasClipping, isFalse);
 
     final headerTop = tester.getTopLeft(inspector).dy;
     final selectionTop = tester.getTopLeft(selectionRow).dy;
 
     // 一覧だけをスクロールする。
-    await tester.drag(
-      find.byType(ReorderableListView),
-      const Offset(0, -400),
-    );
+    await tester.drag(find.byType(ReorderableListView), const Offset(0, -400));
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(inspector).dy, closeTo(headerTop, 0.1));
     expect(tester.getTopLeft(selectionRow).dy, closeTo(selectionTop, 0.1));
@@ -219,13 +226,50 @@ void main() {
     await tester.pumpAndSettle();
     final field = find.byType(TextField);
     expect(field, findsOneWidget);
-    expect(
-      tester.getTopLeft(field).dy,
-      greaterThan(rowCenters.first),
-    );
+    expect(tester.getTopLeft(field).dy, greaterThan(rowCenters.first));
     expect(
       tester.getTopLeft(field).dy,
       lessThan(tester.getTopLeft(inspector).dy),
+    );
+
+    // 一番下のレイヤーを選ぶとクリッピングボタンはdisabledで、
+    // 押してもクリッピングにならない（元が無いクリッピングは無い）。
+    final bottomId = service.layersOf(project.id, sceneId, 0).last.id;
+    await tester.pumpWidget(
+      app(
+        Scaffold(
+          body: DockedPanelScope(
+            child: SizedBox(
+              width: 262,
+              height: 700,
+              child: LayerPanel(
+                onClose: () {},
+                projectId: project.id,
+                sceneId: sceneId,
+                frameIndex: 0,
+                dockedMode: true,
+                currentLayerId: bottomId,
+                onSelectSelectionLayer: () {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final clipButton = find.byKey(const ValueKey('pcInspectorClipping'));
+    expect(
+      tester.getSemantics(clipButton).flagsCollection.isEnabled,
+      Tristate.isFalse,
+    );
+    await tester.tap(clipButton);
+    await tester.pumpAndSettle();
+    expect(
+      service
+          .layersOf(project.id, sceneId, 0)
+          .firstWhere((l) => l.id == bottomId)
+          .hasClipping,
+      isFalse,
     );
     expect(tester.takeException(), isNull);
   });
