@@ -107,6 +107,69 @@ class DrawingEngine {
   bool isEraser = false;
   bool pressureEnabled = true;
 
+  /// The last point of the stroke being drawn, after stabilisation and
+  /// constraints (canvas pixels), or null outside a stroke. The display
+  /// draws the newest segment from this point at once, without waiting
+  /// for the changed tiles to decode.
+  ui.Offset? get lastStrokePoint => _currentStroke.isEmpty
+      ? null
+      : ui.Offset(_currentStroke.last.x, _currentStroke.last.y);
+
+  /// Whether the newest segment can be shown at once as a plain round
+  /// stroke of the brush's width and opacity, matching what the stamps
+  /// lay down (the coverage cap keeps a stroke at the brush opacity, so
+  /// a uniform segment has the same density). Brushes whose look comes
+  /// from a patterned tip image, grain, bristles, scatter, mixing or
+  /// an outline are left to the decoded tiles alone. The plain round
+  /// tip image every round brush carries is the segment itself.
+  bool get tipPreviewEligible {
+    final brush = currentBrush;
+    if (brush == null) return false;
+    final paths = brush.resolvedCustomImagePaths;
+    return !brush.pixelMode &&
+        !brush.outlineEnabled &&
+        brush.scatter <= 0 &&
+        brush.grainStrength <= 0 &&
+        brush.bristleStreaks <= 0 &&
+        brush.dryBrush <= 0 &&
+        brush.calligraphyAngle == null &&
+        !brush.lateralRepeatEnabled &&
+        brush.tipShape == BrushTipShape.round &&
+        (paths.isEmpty ||
+            (paths.length == 1 && paths.single.endsWith('round_tip.png'))) &&
+        !brush.pressureOn.mixing.enabled &&
+        !brush.pressureOff.mixing.enabled &&
+        !brush.pressureOn.edgeJitter.enabled &&
+        !brush.pressureOff.edgeJitter.enabled;
+  }
+
+  /// The dab a stamp at [point] lays: its diameter, the opacity it
+  /// covers a pixel to, and its blur (canvas pixels), as [_stampBrush]
+  /// works them out for a brush [tipPreviewEligible] accepts, with
+  /// the taper, fade and decay at the stroke's current length.
+  ({double diameter, double alpha, double blur})? tipPreviewAt(
+    StrokePoint point,
+  ) {
+    final brush = currentBrush;
+    if (brush == null) return null;
+    final resolved = _resolvePressure(brush, point.pressure);
+    var diameter = brush.size * resolved.sizeScale;
+    if (brush.shapeTaperMode != FadeMode.off) {
+      diameter *= _taperRamp(brush).at(_strokeDistance);
+    }
+    var alpha = (brush.opacity / 100.0) * resolved.opacityScale;
+    if (brush.colourFadeMode != FadeMode.off) {
+      alpha *= _fadeRamp(brush).at(_strokeDistance);
+    }
+    if (brush.strokeDecay) alpha *= _calculateDecay(_strokeDistance);
+    if (!isEraser) alpha *= currentColor.a;
+    return (
+      diameter: diameter.clamp(0.5, 2000.0),
+      alpha: alpha.clamp(0.0, 1.0),
+      blur: resolved.blur.toDouble(),
+    );
+  }
+
   // 定規など、手ブレ補正より後に必ず満たすべき最終座標制約。
   ui.Offset Function(ui.Offset)? pointConstraint;
   List<ui.Offset> Function(ui.Offset, ui.Offset)? curveBetween;
@@ -2390,6 +2453,45 @@ class DrawingEngine {
           }
           var rowMinX = localMinX;
           var rowMaxX = localMaxX;
+          // Only the row's span within the dab's reach can take paint:
+          // outside it every pixel's alpha is worked out as zero below.
+          // The span solves the same ellipse distance the pixel loop
+          // uses, with a pixel to spare, so no painted pixel is cut.
+          if (pixelMask == null &&
+              silhouetteDistanceMap == null &&
+              !debugEveryDabPixel &&
+              cx.isFinite &&
+              cy.isFinite &&
+              tilt.scaleX > 0 &&
+              tilt.scaleY > 0 &&
+              tilt.scaleX.isFinite &&
+              tilt.scaleY.isFinite) {
+            // A tip image and a hollow square reach their corners, a
+            // diagonal further than their radius.
+            final reach =
+                (customTexture != null || hollowSquare
+                    ? (radius + blur + 0.5) * math.sqrt2
+                    : radius + blur) +
+                1.0 +
+                (edgeJitter ? edgeJitterStrength / 40.0 : 0.0);
+            final dy = tileOriginY + py + 0.5 - cy;
+            final invSx2 = 1 / (tilt.scaleX * tilt.scaleX);
+            final invSy2 = 1 / (tilt.scaleY * tilt.scaleY);
+            final a = cosA * cosA * invSx2 + sinA * sinA * invSy2;
+            final b = 2 * sinA * cosA * (invSy2 - invSx2) * dy;
+            final c =
+                (sinA * sinA * invSx2 + cosA * cosA * invSy2) * dy * dy -
+                reach * reach;
+            final discriminant = b * b - 4 * a * c;
+            if (discriminant < 0) continue;
+            final root = math.sqrt(discriminant);
+            final centre = cx - tileOriginX - 0.5;
+            final fromX = (centre + (-b - root) / (2 * a) - 1).floor();
+            final toX = (centre + (-b + root) / (2 * a) + 1).ceil();
+            if (fromX > rowMinX) rowMinX = fromX;
+            if (toX < rowMaxX) rowMaxX = toX;
+            if (rowMinX > rowMaxX) continue;
+          }
           if (tipExtent > 0) {
             // Only where the tip image can have any alpha (by distance), with
             // two pixels to spare on each side.

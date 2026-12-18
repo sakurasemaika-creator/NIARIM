@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.MotionEvent
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -41,6 +42,47 @@ class MainActivity : FlutterActivity() {
         super.onCreate(savedInstanceState)
         pendingUri = extractUri(intent)
         pendingWidgetRoute = CommunityNotices.tappedRoute(this, intent)
+        requestHighestRefreshRate()
+    }
+
+    /**
+     * Ask for the display's highest refresh rate (90/120Hz where the
+     * panel has it). Without a request, many devices keep a Flutter
+     * app at 60Hz, and every frame of pen lag is 16.7ms instead of
+     * 8.3ms. This is a preference: the system still decides, taking
+     * power and thermal state into account.
+     */
+    private fun requestHighestRefreshRate() {
+        try {
+            @Suppress("DEPRECATION")
+            val display = windowManager.defaultDisplay ?: return
+            val highest = display.supportedModes.maxOfOrNull { it.refreshRate }
+                ?: return
+            if (highest <= 60f) return
+            val attributes = window.attributes
+            attributes.preferredRefreshRate = highest
+            window.attributes = attributes
+        } catch (_: Exception) {
+            // A drawing app at 60Hz still works; never fail startup.
+        }
+    }
+
+    /**
+     * Deliver motion events as soon as they arrive instead of batched
+     * to the next frame: the input system's batching is a frame of
+     * pen lag before the app even sees the move.
+     */
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN ||
+            event.actionMasked == MotionEvent.ACTION_POINTER_DOWN
+        ) {
+            try {
+                window.decorView.requestUnbufferedDispatch(event)
+            } catch (_: Exception) {
+                // Batched dispatch still works.
+            }
+        }
+        return super.dispatchTouchEvent(event)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

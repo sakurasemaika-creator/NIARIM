@@ -928,7 +928,40 @@ class CanvasAreaState extends State<CanvasArea> {
   // （[_scheduleStrokeDisplay]）。合成はストロークの終わりに1回だけ行い、
   // その結果が来たら重ねたタイルを外す。
   final _LiveStrokeTiles _liveTiles = _LiveStrokeTiles();
+  late final _LiveBelowGate _liveBelowGate = _LiveBelowGate(_liveTiles);
   String? _liveLayerKey;
+
+  /// The last effective stroke point the tip segment was drawn to, the
+  /// one before it, and when the last move arrived: the prediction of
+  /// where the pen is one frame from now.
+  Offset? _tipPoint;
+  Offset? _tipPreviousPoint;
+  int? _lastMoveMs;
+  Timer? _predictionTimer;
+
+  /// The canvas widget's last laid-out size, for the live slice's
+  /// position. Null while unbounded (the slice is then not used).
+  Size? _canvasViewSize;
+
+  /// Stroke points whose stamps are deferred to frame callbacks
+  /// because stamping them in the move handler would block the next
+  /// events (a large soft brush at speed). The tip segment shows the
+  /// line meanwhile; the stamps catch up within a frame budget, and
+  /// are flushed whole before the stroke ends, so the artwork and
+  /// its undo record are exactly as if stamped in the handler.
+  final List<({StrokePoint point, Offset screen, int seq, double estMs})>
+  _pendingStamps = [];
+  bool _drainScheduled = false;
+
+  /// The tip sequence the stamps have reached: segments past it are
+  /// not dropped when tiles decode, because their stamps are not in
+  /// the tiles yet.
+  int _tipStampedSeq = 0;
+
+  /// Measured stamp cost of the last synchronous segment, per canvas
+  /// pixel, for deciding to defer and bounding the queue.
+  double _stampMsPerPx = 0;
+  double _queuedStampEstMs = 0;
   bool _liveAwaitingComposite = false;
   bool _liveUpdating = false;
   bool _liveUpdatePending = false;
@@ -1150,6 +1183,57 @@ class CanvasAreaState extends State<CanvasArea> {
     if (_strokeTimingEnabled) {
       SchedulerBinding.instance.addTimingsCallback(_recordFrameTimings);
     }
+    _warmUpStrokeDisplay();
+  }
+
+  static bool _strokeDisplayWarmedUp = false;
+
+  /// The first tile decode and the first segment paint of a session
+  /// pay for codec and shader setup (measured: tens of milliseconds
+  /// cold against a fraction warm). Pay it once, off the stroke path,
+  /// so the first stroke does not.
+  void _warmUpStrokeDisplay() {
+    if (_strokeDisplayWarmedUp) return;
+    _strokeDisplayWarmedUp = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        final pixels = Uint8List(
+          TileManager.tileSize * TileManager.tileSize * 4,
+        );
+        final buffer = await ui.ImmutableBuffer.fromUint8List(pixels);
+        final descriptor = ui.ImageDescriptor.raw(
+          buffer,
+          width: TileManager.tileSize,
+          height: TileManager.tileSize,
+          pixelFormat: ui.PixelFormat.rgba8888,
+        );
+        final codec = await descriptor.instantiateCodec();
+        final frame = await codec.getNextFrame();
+        codec.dispose();
+        descriptor.dispose();
+        buffer.dispose();
+        final recorder = ui.PictureRecorder();
+        final canvas = ui.Canvas(recorder);
+        canvas.saveLayer(const Rect.fromLTWH(0, 0, 64, 64), Paint());
+        canvas.drawImage(frame.image, Offset.zero, Paint());
+        canvas.drawLine(
+          const Offset(4, 32),
+          const Offset(60, 32),
+          Paint()
+            ..strokeWidth = 16
+            ..strokeCap = StrokeCap.round
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+        );
+        canvas.restore();
+        final picture = recorder.endRecording();
+        picture.toImageSync(64, 64).dispose();
+        picture.dispose();
+        frame.image.dispose();
+      } catch (_) {
+        // Warm-up only: a failure here costs the first stroke its
+        // setup time, nothing else.
+      }
+    });
   }
 
   void _recordFrameTimings(List<ui.FrameTiming> timings) {
@@ -1822,7 +1906,9 @@ class CanvasAreaState extends State<CanvasArea> {
     if (_strokeTimingEnabled) {
       SchedulerBinding.instance.removeTimingsCallback(_recordFrameTimings);
     }
+    _predictionTimer?.cancel();
     _liveGeneration++;
+    _liveBelowGate.dispose();
     _liveTiles.dispose();
     _hoverPosition.dispose();
     meshSourceImage?.dispose();
@@ -2828,6 +2914,8 @@ class CanvasAreaState extends State<CanvasArea> {
     // 定規外の点が残らないようにする。透視定規はRulerEngine側で最初の点を
     // anchorとして扱うため、この呼び出しで既存仕様も維持される。
     final point = _toCanvasPoint(_rawToStrokePoint(event));
+    _flushPendingStamps();
+    _tipStampedSeq = _liveTiles.tipSeq;
     _beginTileUndo();
     _strokePointer = event.pointer;
     _lastStrokeContact = point;
@@ -3013,29 +3101,118 @@ class CanvasAreaState extends State<CanvasArea> {
     if (event.pointer != _strokePointer) return;
     _updateHoldEyedropper(event, canvasPos);
     final point = _toCanvasPoint(_rawToStrokePoint(event));
+    final previousContact = _lastStrokeContact;
     _lastStrokeContact = point;
     _lastStrokeScreenPosition = event.localPosition;
-    if (_strokeTimingEnabled) {
-      final watch = Stopwatch()..start();
-      _drawingEngine.continueStroke(
-        point,
-        _tileKeyFor(_layerId),
-        screenPosition: event.localPosition,
+    final segmentLength = previousContact == null
+        ? 0.0
+        : math.sqrt(
+            math.pow(point.x - previousContact.x, 2) +
+                math.pow(point.y - previousContact.y, 2),
+          );
+    if (_shouldDeferStamp(segmentLength)) {
+      _pendingStamps.add((
+        point: point,
+        screen: event.localPosition,
+        seq: _liveTiles.tipSeq + 1,
+        estMs: segmentLength * _stampMsPerPx,
+      ));
+      _queuedStampEstMs += segmentLength * _stampMsPerPx;
+      _scheduleStampDrain();
+      _scheduleStrokeDisplay(
+        stamped: false,
+        pointOverride: Offset(point.x, point.y),
       );
-      watch.stop();
+      return;
+    }
+    _stampSegment(point, event.localPosition, segmentLength);
+    _scheduleStrokeDisplay();
+  }
+
+  /// Stamps one segment now, measuring its cost per pixel.
+  void _stampSegment(StrokePoint point, Offset screen, double length) {
+    final watch = Stopwatch()..start();
+    _drawingEngine.continueStroke(
+      point,
+      _tileKeyFor(_layerId),
+      screenPosition: screen,
+    );
+    watch.stop();
+    if (length > 1) {
+      _stampMsPerPx = watch.elapsedMicroseconds / 1000 / length;
+    }
+    if (_strokeTimingEnabled) {
       _timingEvents++;
       _timingStampUs += watch.elapsedMicroseconds;
       if (watch.elapsedMicroseconds > _timingStampMaxUs) {
         _timingStampMaxUs = watch.elapsedMicroseconds;
       }
-    } else {
-      _drawingEngine.continueStroke(
-        point,
-        _tileKeyFor(_layerId),
-        screenPosition: event.localPosition,
-      );
     }
-    _scheduleStrokeDisplay();
+  }
+
+  /// Whether this segment's stamps go to the frame-callback queue:
+  /// the last segment cost more than half a frame, the tip segment
+  /// can stand in for the line meanwhile, and nothing transforms the
+  /// points on their way to the stamps (stabilisation, a ruler
+  /// constraint or a guide curve would make the tip lie). The queue
+  /// is bounded by estimated stamp time, so lifting the pen never
+  /// waits long for the flush.
+  bool _shouldDeferStamp(double segmentLength) {
+    if (!_liveEligible() ||
+        !_drawingEngine.tipPreviewEligible ||
+        _drawingEngine.stabilizationStrength > 0 ||
+        _drawingEngine.pointConstraint != null ||
+        _drawingEngine.curveBetween != null) {
+      return false;
+    }
+    if (_pendingStamps.isEmpty && segmentLength * _stampMsPerPx <= 7) {
+      return false;
+    }
+    if (_queuedStampEstMs + segmentLength * _stampMsPerPx > 100) {
+      _flushPendingStamps();
+      return false;
+    }
+    return true;
+  }
+
+  void _scheduleStampDrain() {
+    if (_drainScheduled) return;
+    _drainScheduled = true;
+    SchedulerBinding.instance.scheduleFrameCallback((_) {
+      _drainScheduled = false;
+      if (!mounted || _pendingStamps.isEmpty) return;
+      final watch = Stopwatch()..start();
+      while (_pendingStamps.isNotEmpty && watch.elapsedMilliseconds < 5) {
+        final next = _pendingStamps.removeAt(0);
+        _queuedStampEstMs = math.max(0, _queuedStampEstMs - next.estMs);
+        _drawingEngine.continueStroke(
+          next.point,
+          _tileKeyFor(_layerId),
+          screenPosition: next.screen,
+        );
+        _tipStampedSeq = next.seq;
+      }
+      if (_pendingStamps.isEmpty) _queuedStampEstMs = 0;
+      _updateLiveTiles();
+      if (_pendingStamps.isNotEmpty) _scheduleStampDrain();
+    });
+  }
+
+  /// Stamps every queued point now (the pen is lifting, or the queue
+  /// bound was reached).
+  void _flushPendingStamps() {
+    if (_pendingStamps.isEmpty) return;
+    final queued = List.of(_pendingStamps);
+    _pendingStamps.clear();
+    _queuedStampEstMs = 0;
+    for (final next in queued) {
+      _drawingEngine.continueStroke(
+        next.point,
+        _tileKeyFor(_layerId),
+        screenPosition: next.screen,
+      );
+      _tipStampedSeq = next.seq;
+    }
   }
 
   void _onPointerUp(PointerEvent event, {required bool touchTransform}) {
@@ -3196,6 +3373,7 @@ class CanvasAreaState extends State<CanvasArea> {
       return;
     }
     _strokePointer = null;
+    _flushPendingStamps();
     final lastContact = _lastStrokeContact;
     final lift = touchTransform
         ? _lastStrokeScreenPosition
@@ -3232,6 +3410,17 @@ class CanvasAreaState extends State<CanvasArea> {
     _drawingEngine.endStroke();
     _quantizeStrokeIfNeeded();
     _inputHandler.onPointerUp(event);
+    // The tip segments were the newest piece only; the end of the
+    // stroke (its fade, its exact shape) is the tiles' to show.
+    _predictionTimer?.cancel();
+    _tipPoint = null;
+    _tipPreviousPoint = null;
+    _lastMoveMs = null;
+    if (_liveTiles.hasTip) {
+      _liveTiles.tipSegments.clear();
+      _liveTiles.predicted = null;
+      _liveTiles.changed();
+    }
     // 重ねて見せているタイルは、終わりの合成が来るまで外さない
     // （先に外すと合成が終わるまで線が消えて見える）。
     _liveAwaitingComposite = _liveTiles.active;
@@ -4600,7 +4789,18 @@ class CanvasAreaState extends State<CanvasArea> {
     }
     if (pointer == _strokePointer) {
       _strokePointer = null;
+      _pendingStamps.clear();
+      _queuedStampEstMs = 0;
       _drawingEngine.endStroke(cancel: true);
+      _predictionTimer?.cancel();
+      _tipPoint = null;
+      _tipPreviousPoint = null;
+      _lastMoveMs = null;
+      if (_liveTiles.hasTip) {
+        _liveTiles.tipSegments.clear();
+        _liveTiles.predicted = null;
+        _liveTiles.changed();
+      }
       if (_undoRecordingLayerKey != null) _cancelTileUndoAndRestore();
       return;
     }
@@ -6499,6 +6699,30 @@ class CanvasAreaState extends State<CanvasArea> {
           _liveTakenSequence <= displaySequence) {
         // 上のsetStateで描き直されるので、通知は要らない。
         _clearLiveTiles(notify: false);
+      } else if (_liveTiles.active &&
+          _liveTiles.bboxMode &&
+          _strokePointer != null &&
+          _liveTakenSequence <= displaySequence &&
+          !_liveUpdating) {
+        // A mid-stroke composite (the live region had grown over most
+        // of the canvas): the new composite already shows the decoded
+        // tiles, so drop them and shrink the live region back to the
+        // newest piece. Segments not yet decoded stay.
+        for (final img in _liveTiles.tiles.values) {
+          img?.dispose();
+        }
+        _liveTiles.tiles.clear();
+        Rect? dirty;
+        final canvasPx = canvasPixelSizeOf(widget.project);
+        for (final segment in _liveTiles.tipSegments) {
+          dirty = expandLiveDirty(dirty, segment.bounds, canvasPx);
+        }
+        final predicted = _liveTiles.predicted;
+        if (predicted != null) {
+          dirty = expandLiveDirty(dirty, predicted.bounds, canvasPx);
+        }
+        _liveTiles.dirtyRect = dirty;
+        _liveTiles.changed();
       }
       _scheduleExactBlend();
       // 上のレイヤーが今のレイヤーにクリッピングしていれば、新しい形で切り抜く。
@@ -6521,7 +6745,12 @@ class CanvasAreaState extends State<CanvasArea> {
   /// CanvasArea全体を作り直していた。差分合成（c8d68ff）で描き直すタイルは
   /// 減ったが、toImageはキャンバス全体サイズのラスタライズと画像の確保を
   /// 毎回行い、表示の更新はその完了待ち＋次のフレーム待ちになっていた。
-  void _scheduleStrokeDisplay() {
+  void _scheduleStrokeDisplay({bool stamped = true, Offset? pointOverride}) {
+    // The newest segment is shown at once, in this event, without
+    // waiting for the changed tiles to decode: that wait (decode,
+    // then the next frame) was the visible lag behind a fast pen.
+    _addTipSegment(pointOverride: pointOverride);
+    if (stamped) _tipStampedSeq = _liveTiles.tipSeq;
     if (_liveTiles.active || _tryBeginLiveTiles()) {
       _updateLiveTiles();
       return;
@@ -6531,6 +6760,88 @@ class CanvasAreaState extends State<CanvasArea> {
     // イベントで重ね表示が始まり、その間の変更もタイルで取り込む）。
     if (_liveEligible()) return;
     _scheduleComposite();
+  }
+
+  /// Adds the segment ending at the stroke's last effective point to
+  /// the display, with a predicted piece one frame ahead, and notifies
+  /// synchronously so it paints in the frame this event belongs to.
+  void _addTipSegment({Offset? pointOverride}) {
+    if (!_liveEligible() || !_drawingEngine.tipPreviewEligible) {
+      _tipPoint = pointOverride ?? _drawingEngine.lastStrokePoint;
+      return;
+    }
+    final point = pointOverride ?? _drawingEngine.lastStrokePoint;
+    final contact = _lastStrokeContact;
+    if (point == null || contact == null) return;
+    final preview = _drawingEngine.tipPreviewAt(contact);
+    if (preview == null || preview.alpha <= 0) {
+      _tipPoint = point;
+      return;
+    }
+    final from = _tipPoint ?? point;
+    final color = _drawingEngine.currentColor.withValues(alpha: preview.alpha);
+    final segment = _TipSegment(
+      from: from,
+      to: point,
+      width: preview.diameter,
+      color: color,
+      blur: preview.blur,
+      erase: _drawingEngine.isEraser,
+      seq: ++_liveTiles.tipSeq,
+    );
+    _liveTiles.tipSegments.add(segment);
+    final canvasPx = canvasPixelSizeOf(widget.project);
+    _liveTiles.dirtyRect = expandLiveDirty(
+      _liveTiles.dirtyRect,
+      segment.bounds,
+      canvasPx,
+    );
+    // One frame of prediction, from the last two segments and the
+    // time between moves. It is replaced by the next real segment,
+    // and cleared by a timer if the pen stops, so it never stays
+    // drawn past a stopped pen.
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final intervalMs = _lastMoveMs == null
+        ? 0.0
+        : (nowMs - _lastMoveMs!).toDouble();
+    _lastMoveMs = nowMs;
+    final previous = _tipPreviousPoint;
+    final predictedEnd = previous == null
+        ? null
+        : predictedTipEnd(
+            previous: previous,
+            from: from,
+            to: point,
+            intervalMs: intervalMs,
+            horizonMs: intervalMs.clamp(8.0, 16.7),
+          );
+    _liveTiles.predicted = predictedEnd == null
+        ? null
+        : _TipSegment(
+            from: point,
+            to: predictedEnd,
+            width: preview.diameter,
+            color: color,
+            blur: preview.blur,
+            erase: _drawingEngine.isEraser,
+            seq: segment.seq,
+          );
+    if (_liveTiles.predicted != null) {
+      _liveTiles.dirtyRect = expandLiveDirty(
+        _liveTiles.dirtyRect,
+        _liveTiles.predicted!.bounds,
+        canvasPx,
+      );
+      _predictionTimer?.cancel();
+      _predictionTimer = Timer(const Duration(milliseconds: 34), () {
+        if (!mounted || _liveTiles.predicted == null) return;
+        _liveTiles.predicted = null;
+        _liveTiles.changed();
+      });
+    }
+    _tipPreviousPoint = from;
+    _tipPoint = point;
+    _liveTiles.changed();
   }
 
   /// 重ね表示を始められるか。下地の合成画像が今のレイヤーの絵そのもので、
@@ -6545,6 +6856,16 @@ class CanvasAreaState extends State<CanvasArea> {
     _liveLayerKey = _tileKeyFor(_layerId);
     _liveAwaitingComposite = false;
     _liveTiles.active = true;
+    // The small live slice can carry the stroke only when laying the
+    // composite again inside it is the identity: full opacity, the
+    // normal blend, no tint. Otherwise the static scene below draws
+    // the live tiles itself, with the layer's paint applied once.
+    _liveTiles.bboxMode =
+        _canvasViewSize != null &&
+        _currentDisplayOpacity == 100 &&
+        _currentDisplayBlendMode == LayerBlendMode.normal &&
+        _currentCheckTint == null &&
+        !_currentIsSelectionLayer;
     return true;
   }
 
@@ -6567,10 +6888,10 @@ class CanvasAreaState extends State<CanvasArea> {
         !LayerCompositor.requiresCpuBlend(_currentDisplayBlendMode);
   }
 
-  /// 変わったタイルの画像を取り直して重ね表示へ渡す。取り直しは1つずつ
-  /// 行い、その間に来た変更は終わってからまとめて取る（イベントごとに
-  /// 並行してデコードしない）。表示の更新はsetStateではなくペインターへの
-  /// 通知だけなので、CanvasAreaのbuildは走らない。
+  /// 変わったタイルの画像を取り直して重ね表示へ渡す。タイルは並行して
+  /// デコードし、その間に来た変更は終わってからまとめて取る。表示の
+  /// 更新はsetStateではなくペインターへの通知だけなので、CanvasAreaの
+  /// buildは走らない。デコードが追いついた区間の先端表示は外す。
   void _updateLiveTiles() {
     if (!_liveTiles.active) return;
     if (_liveUpdating) {
@@ -6582,19 +6903,19 @@ class CanvasAreaState extends State<CanvasArea> {
     final stale = _tileManager.takeDisplayStaleTiles(layerKey);
     if (stale.isEmpty) return;
     _liveTakenSequence = _tileManager.displayStaleSequence;
+    final tipSeqAtTake = math.min(_liveTiles.tipSeq, _tipStampedSeq);
     _liveUpdating = true;
     final generation = _liveGeneration;
     final watch = _strokeTimingEnabled ? (Stopwatch()..start()) : null;
     () async {
-      final decoded = <String, ui.Image?>{};
-      for (final tileKey in stale) {
-        final parts = tileKey.split(',');
-        decoded[tileKey] = await _tileManager.displayTileImage(
-          layerKey,
-          int.parse(parts[0]),
-          int.parse(parts[1]),
-        );
-      }
+      final keys = [
+        for (final tileKey in stale)
+          (int.parse(tileKey.split(',')[0]), int.parse(tileKey.split(',')[1])),
+      ];
+      final images = await Future.wait([
+        for (final key in keys)
+          _tileManager.displayTileImage(layerKey, key.$1, key.$2),
+      ]);
       if (watch != null) {
         watch.stop();
         _timingLiveCount++;
@@ -6605,7 +6926,7 @@ class CanvasAreaState extends State<CanvasArea> {
       }
       _liveUpdating = false;
       if (!mounted || generation != _liveGeneration || !_liveTiles.active) {
-        for (final img in decoded.values) {
+        for (final img in images) {
           img?.dispose();
         }
         if (mounted && _liveUpdatePending && _liveTiles.active) {
@@ -6614,16 +6935,46 @@ class CanvasAreaState extends State<CanvasArea> {
         }
         return;
       }
-      for (final entry in decoded.entries) {
-        _liveTiles.tiles[entry.key]?.dispose();
-        _liveTiles.tiles[entry.key] = entry.value;
+      final canvasPx = canvasPixelSizeOf(widget.project);
+      for (var i = 0; i < keys.length; i++) {
+        _liveTiles.tiles[keys[i]]?.dispose();
+        _liveTiles.tiles[keys[i]] = images[i];
+        _liveTiles.dirtyRect = expandLiveDirty(
+          _liveTiles.dirtyRect,
+          Rect.fromLTWH(
+            keys[i].$1 * TileManager.tileSize.toDouble(),
+            keys[i].$2 * TileManager.tileSize.toDouble(),
+            TileManager.tileSize.toDouble(),
+            TileManager.tileSize.toDouble(),
+          ),
+          canvasPx,
+        );
       }
+      // The decoded tiles now show these segments exactly.
+      _liveTiles.tipSegments.removeWhere((s) => s.seq <= tipSeqAtTake);
       _liveTiles.changed();
+      _maybeFlushLiveTiles(canvasPx);
       if (_liveUpdatePending) {
         _liveUpdatePending = false;
         _updateLiveTiles();
       }
     }();
+  }
+
+  /// A long stroke's live region grows to the whole canvas, and the
+  /// slice then re-rasters that much on every move. Once it covers
+  /// most of the canvas, composite in the background; when that
+  /// composite lands, the tiles it contains are dropped from the
+  /// slice and the region shrinks back to the newest piece.
+  void _maybeFlushLiveTiles(Size canvasPx) {
+    final dirty = _liveTiles.dirtyRect;
+    if (!_liveTiles.bboxMode || dirty == null || _strokePointer == null) {
+      return;
+    }
+    if (dirty.width * dirty.height < canvasPx.width * canvasPx.height * 0.6) {
+      return;
+    }
+    _scheduleComposite();
   }
 
   void _clearLiveTiles({bool notify = true}) {
@@ -6632,6 +6983,10 @@ class CanvasAreaState extends State<CanvasArea> {
     _liveLayerKey = null;
     _liveAwaitingComposite = false;
     _liveUpdatePending = false;
+    _predictionTimer?.cancel();
+    _tipPoint = null;
+    _tipPreviousPoint = null;
+    _lastMoveMs = null;
     _liveTiles.clear(notify: notify);
   }
 
@@ -7409,6 +7764,11 @@ class CanvasAreaState extends State<CanvasArea> {
                     context,
                     theme: theme,
                     pixelBrushActive: pixelBrushActive,
+                    size:
+                        constraints.hasBoundedWidth &&
+                            constraints.hasBoundedHeight
+                        ? constraints.biggest
+                        : null,
                     view:
                         constraints.hasBoundedWidth &&
                             constraints.hasBoundedHeight
@@ -7459,140 +7819,212 @@ class CanvasAreaState extends State<CanvasArea> {
   }
 
   /// キャンバスの絵（[view]＝画面に映す変換。表示の反転を含む）。
+  /// 背景・下レイヤー・現在レイヤー（below）、ストロークで変わった
+  /// 範囲だけ（live）、上レイヤーと操作用の重ね描き（above）の
+  /// 3つのRepaintBoundaryに分け、ストローク中はliveだけを
+  /// 再ラスタする。liveが担えない条件ではbelowが従来どおり
+  /// 変わったタイルを描く。
   Widget _buildCanvasView(
     BuildContext context, {
     required AppThemePreset theme,
     required bool pixelBrushActive,
     required Matrix4 view,
-  }) => ClipRect(
-    child: Transform(
+    required Size? size,
+  }) {
+    _canvasViewSize = size;
+    _CanvasPainter painterFor(
+      _CanvasPart part, {
+      Rect? liveRect,
+      Listenable? repaint,
+    }) => _CanvasPainter(
+      part: part,
+      liveRect: liveRect,
+      fullSize: size,
+      repaint: repaint,
+      project: widget.project,
+      paperLift: widget.paperLift,
+      background: widget.background,
       transform: view,
-      // 低スペック端末対策：キャンバスの再描画を他ウィジェットから分離し、
-      // ストローク中の再描画コストを最小限に抑える。
-      child: RepaintBoundary(
-        child: CustomPaint(
-          painter: _CanvasPainter(
-            project: widget.project,
-            paperLift: widget.paperLift,
-            background: widget.background,
-            transform: view,
-            compositeImage: _showSelectionPreview
-                ? _selectionBasePreview
-                : widget.currentLayerPreview ?? _compositeImage,
-            // フィルターのプレビューや選択の変形プレビューの上には重ねない。
-            liveStrokeTiles:
-                widget.currentLayerPreview == null && !_showSelectionPreview
-                ? _liveTiles
-                : null,
-            belowImage: _belowImage,
-            abovePicture: _abovePicture,
-            exactCurrentBlend:
-                !_showSelectionPreview &&
-                    _exactBlendKey != null &&
-                    _exactBlendKey == _exactBlendInputs
-                ? _exactBlend
-                : null,
-            currentLayerOpacity: _currentDisplayOpacity,
-            currentLayerTint: _currentCheckTint,
-            currentLayerBlendMode:
-                (widget.currentLayerPreview != null
-                    ? widget.currentLayerPreviewBlendMode
-                    : null) ??
-                _layers.where((l) => l.id == _layerId).firstOrNull?.blendMode ??
-                LayerBlendMode.normal,
-            onionImages: _onionImagesView,
-            onionSettings: widget.onionSkinSettings,
-            onionEngine: _onionSkinEngine,
-            selectionStart: _selectionStart,
-            selectionEnd: _selectionEnd,
-            selectionOverlayImage: _selectionOverlayImage,
-            selectionClip: _selectionClip,
-            // Not the previous shape's edge while the new one is worked out.
-            selectionLayerContourPath:
-                identical(_selectionLayerContourOf, _selectionLayerOverlayImage)
-                ? _selectionLayerContourPath
-                : null,
-            selectionLayerContourMetrics: _selectionLayerContourMetrics,
-            currentIsSelectionLayer: _currentIsSelectionLayer,
-            editingSelectionLayer: widget.editsSelection,
-            selectionContourPath: _selectionContourForDisplay(context),
-            selectionContourMetrics: _selectionContourMetrics,
-            selectionAntsPhase: _selectionAntsPhase,
-            lensMaskImage: widget.filterLensMask == null
-                ? null
-                : _lensMaskImage,
-            lensStroke: _lensStroke,
-            lensStrokeScreenRadius: widget.filterLensMask?.brushRadius ?? 0,
-            lensStrokeErases:
-                widget.filterLensMask?.tool == FilterLensMaskTool.eraser,
-            selectionPaintStroke: _selectionPaintStroke,
-            selectionPaintRadius: _selectionPaintRadius,
-            selectionPaintErases: _selectionPaintErases,
-            lassoPoints: _lassoPoints,
-            activeRuler: widget.activeRuler,
-            shapeKind: widget.shapeKind,
-            shapeStart: _shapeStart,
-            shapeEnd: _shapeEnd,
-            shapePen: _shapeStart == null ? null : _shapePreviewPen(),
-            moveDelta: _moveStart == null ? null : _moveDelta,
-            textDragRect: _textDragDelta == null
-                ? null
-                : _textGrabbed?.shift(_textDragDelta!),
-            floatingSelectionImage: _showSelectionPreview
-                ? _floatingSelectionImage
-                : null,
-            selectionTransformLive: _selectionTransformLive,
-            selectionTransformBounds: _selectionTransformBounds,
-            selectionOverlayTransform: _selectionOverlayFollow,
-            // 選択範囲がある間は、掴む前からハンドルを描いておく
-            // （何ができるか画面に出ていないと使われないため）。
-            // 変形中は上のselectionTransformBoundsの枠を描くので出さない。
-            // While a filter is adjusted its own UI has the canvas.
-            selectionAffordanceBounds:
-                _isSelectionTool &&
-                    !_selectionTransformActive &&
-                    !widget.lockToolInput
-                ? _selectionMaskBounds()
-                : null,
-            imagePlacement: widget.imagePlacement,
-            placementOpacityLocked:
-                widget.imagePlacement?.replaceLayerId != null &&
-                _layers.any((l) => l.id == _layerId && l.opacityLocked),
-            meshRows: meshRows,
-            meshCols: meshCols,
-            meshControlPoints: meshControlPoints,
-            meshSourceImage: meshSourceImage,
-            meshBaseImage: _meshBaseImage,
-            meshSourceBounds: _meshSourceBounds,
-            showMeshHandles: widget.currentTool == DrawingTool.meshTransform,
-            handleColor: theme.selectionColor,
-            handleOutlineColor: theme.menuBgColor,
-            // 書き出されない所があることを知らせる枠（何も失われない
-            // 注意）なので注意色。
-            extendedAreaWarningColor: SignalColors.of(context).caution,
-            viewTransform: view,
-            viewFlipHorizontal: _flipH,
-            viewFlipVertical: _flipV,
-            filterGizmo: widget.filterGizmo,
-            filterGizmoReachAngle: _gizmoReachAngle,
-            filterGizmoReachAngleFixed: _gizmoHandle == FilterGizmoHandle.reach,
-            autoLineartGraph:
-                _anchorDisplayGraph ?? widget.autoLineartEditor?.graph,
-            autoLineartActivePoint: _anchorActive,
-            autoLineartColor: Theme.of(context).colorScheme.primary,
-          ),
-          foregroundPainter: _PixelGridPainter(
-            project: widget.project,
-            paperLift: widget.paperLift,
-            enabled: pixelBrushActive,
-            color: theme.textColor,
-            viewTransform: view,
-          ),
-          size: Size.infinite,
+      compositeImage: _showSelectionPreview
+          ? _selectionBasePreview
+          : widget.currentLayerPreview ?? _compositeImage,
+      // フィルターのプレビューや選択の変形プレビューの上には重ねない。
+      liveStrokeTiles:
+          widget.currentLayerPreview == null && !_showSelectionPreview
+          ? _liveTiles
+          : null,
+      belowImage: _belowImage,
+      abovePicture: _abovePicture,
+      exactCurrentBlend:
+          !_showSelectionPreview &&
+              _exactBlendKey != null &&
+              _exactBlendKey == _exactBlendInputs
+          ? _exactBlend
+          : null,
+      currentLayerOpacity: _currentDisplayOpacity,
+      currentLayerTint: _currentCheckTint,
+      currentLayerBlendMode:
+          (widget.currentLayerPreview != null
+              ? widget.currentLayerPreviewBlendMode
+              : null) ??
+          _layers.where((l) => l.id == _layerId).firstOrNull?.blendMode ??
+          LayerBlendMode.normal,
+      onionImages: _onionImagesView,
+      onionSettings: widget.onionSkinSettings,
+      onionEngine: _onionSkinEngine,
+      selectionStart: _selectionStart,
+      selectionEnd: _selectionEnd,
+      selectionOverlayImage: _selectionOverlayImage,
+      selectionClip: _selectionClip,
+      // Not the previous shape's edge while the new one is worked out.
+      selectionLayerContourPath:
+          identical(_selectionLayerContourOf, _selectionLayerOverlayImage)
+          ? _selectionLayerContourPath
+          : null,
+      selectionLayerContourMetrics: _selectionLayerContourMetrics,
+      currentIsSelectionLayer: _currentIsSelectionLayer,
+      editingSelectionLayer: widget.editsSelection,
+      selectionContourPath: _selectionContourForDisplay(context),
+      selectionContourMetrics: _selectionContourMetrics,
+      selectionAntsPhase: _selectionAntsPhase,
+      lensMaskImage: widget.filterLensMask == null ? null : _lensMaskImage,
+      lensStroke: _lensStroke,
+      lensStrokeScreenRadius: widget.filterLensMask?.brushRadius ?? 0,
+      lensStrokeErases:
+          widget.filterLensMask?.tool == FilterLensMaskTool.eraser,
+      selectionPaintStroke: _selectionPaintStroke,
+      selectionPaintRadius: _selectionPaintRadius,
+      selectionPaintErases: _selectionPaintErases,
+      lassoPoints: _lassoPoints,
+      activeRuler: widget.activeRuler,
+      shapeKind: widget.shapeKind,
+      shapeStart: _shapeStart,
+      shapeEnd: _shapeEnd,
+      shapePen: _shapeStart == null ? null : _shapePreviewPen(),
+      moveDelta: _moveStart == null ? null : _moveDelta,
+      textDragRect: _textDragDelta == null
+          ? null
+          : _textGrabbed?.shift(_textDragDelta!),
+      floatingSelectionImage: _showSelectionPreview
+          ? _floatingSelectionImage
+          : null,
+      selectionTransformLive: _selectionTransformLive,
+      selectionTransformBounds: _selectionTransformBounds,
+      selectionOverlayTransform: _selectionOverlayFollow,
+      // 選択範囲がある間は、掴む前からハンドルを描いておく
+      // （何ができるか画面に出ていないと使われないため）。
+      // 変形中は上のselectionTransformBoundsの枠を描くので出さない。
+      // While a filter is adjusted its own UI has the canvas.
+      selectionAffordanceBounds:
+          _isSelectionTool &&
+              !_selectionTransformActive &&
+              !widget.lockToolInput
+          ? _selectionMaskBounds()
+          : null,
+      imagePlacement: widget.imagePlacement,
+      placementOpacityLocked:
+          widget.imagePlacement?.replaceLayerId != null &&
+          _layers.any((l) => l.id == _layerId && l.opacityLocked),
+      meshRows: meshRows,
+      meshCols: meshCols,
+      meshControlPoints: meshControlPoints,
+      meshSourceImage: meshSourceImage,
+      meshBaseImage: _meshBaseImage,
+      meshSourceBounds: _meshSourceBounds,
+      showMeshHandles: widget.currentTool == DrawingTool.meshTransform,
+      handleColor: theme.selectionColor,
+      handleOutlineColor: theme.menuBgColor,
+      // 書き出されない所があることを知らせる枠（何も失われない
+      // 注意）なので注意色。
+      extendedAreaWarningColor: SignalColors.of(context).caution,
+      viewTransform: view,
+      viewFlipHorizontal: _flipH,
+      viewFlipVertical: _flipV,
+      filterGizmo: widget.filterGizmo,
+      filterGizmoReachAngle: _gizmoReachAngle,
+      filterGizmoReachAngleFixed: _gizmoHandle == FilterGizmoHandle.reach,
+      autoLineartGraph: _anchorDisplayGraph ?? widget.autoLineartEditor?.graph,
+      autoLineartActivePoint: _anchorActive,
+      autoLineartColor: Theme.of(context).colorScheme.primary,
+    );
+    return ClipRect(
+      child: Transform(
+        transform: view,
+        child: Stack(
+          children: [
+            RepaintBoundary(
+              child: CustomPaint(
+                painter: painterFor(_CanvasPart.below, repaint: _liveBelowGate),
+                size: Size.infinite,
+              ),
+            ),
+            AnimatedBuilder(
+              animation: _liveTiles,
+              builder: (context, _) {
+                final dirty = _liveTiles.dirtyRect;
+                if (!_liveTiles.bboxMode ||
+                    dirty == null ||
+                    size == null ||
+                    widget.currentLayerPreview != null ||
+                    _showSelectionPreview) {
+                  return const SizedBox.shrink();
+                }
+                final drawingRect = canvasDrawingRectFor(
+                  size,
+                  widget.project,
+                  lift: widget.paperLift,
+                );
+                final canvasPx = canvasPixelSizeOf(widget.project);
+                if (canvasPx.width <= 0 || canvasPx.height <= 0) {
+                  return const SizedBox.shrink();
+                }
+                final sx = drawingRect.width / canvasPx.width;
+                final sy = drawingRect.height / canvasPx.height;
+                final rect = Rect.fromLTWH(
+                  drawingRect.left + dirty.left * sx,
+                  drawingRect.top + dirty.top * sy,
+                  dirty.width * sx,
+                  dirty.height * sy,
+                );
+                return Positioned.fromRect(
+                  rect: rect,
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                      painter: painterFor(
+                        _CanvasPart.live,
+                        liveRect: rect,
+                        repaint: _liveTiles,
+                      ),
+                      size: rect.size,
+                    ),
+                  ),
+                );
+              },
+            ),
+            RepaintBoundary(
+              child: CustomPaint(
+                painter: painterFor(
+                  _CanvasPart.above,
+                  repaint: Listenable.merge([
+                    widget.imagePlacement,
+                    _selectionAntsPhase,
+                  ]),
+                ),
+                foregroundPainter: _PixelGridPainter(
+                  project: widget.project,
+                  paperLift: widget.paperLift,
+                  enabled: pixelBrushActive,
+                  color: theme.textColor,
+                  viewTransform: view,
+                ),
+                size: Size.infinite,
+              ),
+            ),
+          ],
         ),
       ),
-    ),
-  );
+    );
+  }
 
   void _handleGesture(BuildContext context, GestureAction action) {
     // 読み込んだ画像を置いている間は、適用・キャンセルするまでほかの操作
@@ -7721,12 +8153,109 @@ class _PixelGridPainter extends CustomPainter {
       oldDelegate.viewTransform != viewTransform;
 }
 
-/// ストローク中に変わったタイルの画像（`tx,ty`→画像。nullはタイルが
-/// 消えた・何も見えない）。[_CanvasPainter]は直前の合成画像の上にこれらを
-/// 重ねて描き、変わるたびに通知で描き直す（buildは走らない）。
+/// One newest piece of the stroke being drawn, shown at once as a plain
+/// round segment (canvas pixels) while the changed tiles decode. It is
+/// never written to the artwork: when the decoded tiles covering it
+/// arrive, the segment is dropped and the tiles show the same place.
+class _TipSegment {
+  const _TipSegment({
+    required this.from,
+    required this.to,
+    required this.width,
+    required this.color,
+    required this.blur,
+    required this.erase,
+    required this.seq,
+  });
+
+  final Offset from;
+  final Offset to;
+  final double width;
+  final Color color;
+  final double blur;
+  final bool erase;
+  final int seq;
+
+  Rect get bounds => Rect.fromPoints(from, to).inflate(width / 2 + blur + 2);
+}
+
+/// Where the pen is expected one display frame from now, from the last
+/// two segments, or null when predicting would guess: slow movement
+/// (the lag is under a brush width), a sharp turn, or no timing yet.
+/// The predicted piece is display only and is replaced by the next
+/// real segment; it never enters the artwork. Measured on synthetic
+/// paths (straight, arc, zigzag at 3600px/s), one frame of prediction
+/// cuts the mean tip error from 30–77px to 0–18px.
+@visibleForTesting
+Offset? predictedTipEnd({
+  required Offset previous,
+  required Offset from,
+  required Offset to,
+  required double intervalMs,
+  required double horizonMs,
+}) {
+  if (intervalMs <= 0 || horizonMs <= 0) return null;
+  final segment = to - from;
+  final length = segment.distance;
+  if (length <= 0) return null;
+  final speedPxPerSec = length / intervalMs * 1000;
+  if (speedPxPerSec < 800) return null;
+  final before = from - previous;
+  if (before.distance > 0) {
+    final cos =
+        (before.dx * segment.dx + before.dy * segment.dy) /
+        (before.distance * length);
+    if (cos < 0.82) return null; // turned more than about 35 degrees
+  }
+  var extension = segment * (horizonMs / intervalMs);
+  final cap = math.min(length * 1.5, 80.0);
+  if (extension.distance > cap) {
+    extension = extension * (cap / extension.distance);
+  }
+  return to + extension;
+}
+
+/// [current] grown to cover [add] (canvas pixels), in chunks so the
+/// live layer does not resize on every move, clamped to the canvas.
+/// It only ever grows during a stroke.
+@visibleForTesting
+Rect expandLiveDirty(Rect? current, Rect add, Size canvasPx) {
+  if (current != null &&
+      current.contains(add.topLeft) &&
+      current.contains(add.bottomRight)) {
+    return current;
+  }
+  final union = (current == null ? add : current.expandToInclude(add)).inflate(
+    64,
+  );
+  const snap = 64.0;
+  final grown = Rect.fromLTRB(
+    (union.left / snap).floor() * snap,
+    (union.top / snap).floor() * snap,
+    (union.right / snap).ceil() * snap,
+    (union.bottom / snap).ceil() * snap,
+  );
+  return grown.intersect(Offset.zero & canvasPx);
+}
+
+/// ストローク中に変わったタイルの画像（タイル座標→画像。nullはタイルが
+/// 消えた・何も見えない）と、まだデコードが追いついていない先端の
+/// 区間。変わるたびに通知で描き直す（buildは走らない）。
+///
+/// [bboxMode]のときは、変わった範囲（[dirtyRect]）だけの小さい
+/// RepaintBoundaryに重ねて描き、静的な絵（背景・下レイヤー・合成画像・
+/// 上レイヤー）はキャッシュ済みのまま再ラスタしない。現在レイヤーの
+/// 不透明度・合成モード・色付けがそのまま重ねられる場合だけ使う。
 class _LiveStrokeTiles extends ChangeNotifier {
-  final Map<String, ui.Image?> tiles = {};
+  final Map<(int, int), ui.Image?> tiles = {};
+  final List<_TipSegment> tipSegments = [];
+  _TipSegment? predicted;
+  Rect? dirtyRect;
   bool active = false;
+  bool bboxMode = false;
+  int tipSeq = 0;
+
+  bool get hasTip => tipSegments.isNotEmpty || predicted != null;
 
   void changed() => notifyListeners();
 
@@ -7735,7 +8264,11 @@ class _LiveStrokeTiles extends ChangeNotifier {
       img?.dispose();
     }
     tiles.clear();
+    tipSegments.clear();
+    predicted = null;
+    dirtyRect = null;
     active = false;
+    bboxMode = false;
     if (notify) notifyListeners();
   }
 
@@ -7746,7 +8279,48 @@ class _LiveStrokeTiles extends ChangeNotifier {
   }
 }
 
+/// Forwards [_LiveStrokeTiles] changes to the static scene below the
+/// live layer only while the live layer is not carrying the stroke on
+/// its own ([_LiveStrokeTiles.bboxMode]): then the static scene must
+/// not re-raster on every move.
+class _LiveBelowGate extends ChangeNotifier {
+  _LiveBelowGate(this._live) {
+    _live.addListener(_forward);
+  }
+
+  final _LiveStrokeTiles _live;
+
+  void _forward() {
+    if (!_live.bboxMode) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _live.removeListener(_forward);
+    super.dispose();
+  }
+}
+
+/// Which slice of the canvas scene a [_CanvasPainter] draws. The scene
+/// is split into three RepaintBoundaries so a stroke re-rasters only
+/// the small live slice: [below] (background, lower layers, the
+/// current layer's composite) and [above] (upper layers and every
+/// overlay) stay cached while [live] carries the changed tiles and
+/// the newest segment. When the live slice cannot carry the stroke
+/// (the current layer's opacity, blend or tint would apply twice),
+/// [below] draws the live tiles itself and repaints on each change,
+/// as the single boundary did before.
+enum _CanvasPart { below, live, above }
+
 class _CanvasPainter extends CustomPainter {
+  final _CanvasPart part;
+
+  /// For [_CanvasPart.live]: the widget-space rect this slice covers
+  /// and the full canvas widget size the drawing rect is worked out
+  /// from. The slice is positioned at [liveRect]'s top-left.
+  final Rect? liveRect;
+  final Size? fullSize;
+
   final Project? project;
 
   /// 紙を上へ動かす量（[CanvasArea.paperLift]）。
@@ -7894,6 +8468,10 @@ class _CanvasPainter extends CustomPainter {
   static const double _checkerSize = 16.0;
 
   _CanvasPainter({
+    this.part = _CanvasPart.below,
+    this.liveRect,
+    this.fullSize,
+    Listenable? repaint,
     this.paperLift = 0,
     required this.background,
     required this.transform,
@@ -7962,11 +8540,13 @@ class _CanvasPainter extends CustomPainter {
     this.autoLineartActivePoint,
     this.autoLineartColor = Colors.red,
   }) : super(
-         repaint: Listenable.merge([
-           imagePlacement,
-           liveStrokeTiles,
-           selectionAntsPhase,
-         ]),
+         repaint:
+             repaint ??
+             Listenable.merge([
+               imagePlacement,
+               liveStrokeTiles,
+               selectionAntsPhase,
+             ]),
        );
 
   /// The placed image as it will be written, in canvas pixels: scaled to the
@@ -8092,156 +8672,229 @@ class _CanvasPainter extends CustomPainter {
     return tint == null ? null : ColorFilter.mode(Color(tint), BlendMode.srcIn);
   }
 
+  /// The live slice: only the changed region of the current layer,
+  /// over the cached static scene. Inside one saveLayer the composite
+  /// is laid again, the changed tiles are cleared and redrawn (so an
+  /// eraser's transparency is exact), and the newest segment is drawn
+  /// on top. Only used when the layer's paint is the identity, so
+  /// laying the composite again changes nothing outside the tiles.
+  void _paintLiveSlice(Canvas canvas, Size size) {
+    final live = liveStrokeTiles;
+    final rect = liveRect;
+    final full = fullSize;
+    final composite = compositeImage;
+    if (live == null || rect == null || full == null || composite == null) {
+      return;
+    }
+    final drawingRect = canvasDrawingRectFor(full, project, lift: paperLift);
+    canvas.translate(-rect.left, -rect.top);
+    canvas.clipRect(rect);
+    canvas.saveLayer(rect, Paint());
+    canvas.drawImageRect(
+      composite,
+      Rect.fromLTWH(
+        0,
+        0,
+        composite.width.toDouble(),
+        composite.height.toDouble(),
+      ),
+      drawingRect,
+      Paint(),
+    );
+    final sx = drawingRect.width / composite.width;
+    final sy = drawingRect.height / composite.height;
+    canvas.save();
+    canvas.translate(drawingRect.left, drawingRect.top);
+    canvas.scale(sx, sy);
+    _paintLiveTilesAndTip(canvas, live);
+    canvas.restore();
+    canvas.restore();
+  }
+
+  /// The changed tiles (cleared, then redrawn) and the newest segment,
+  /// in canvas pixels. The caller has the saveLayer the clear and the
+  /// eraser segment erase into.
+  void _paintLiveTilesAndTip(Canvas canvas, _LiveStrokeTiles live) {
+    final clear = Paint()..blendMode = BlendMode.clear;
+    for (final entry in live.tiles.entries) {
+      final origin = Offset(
+        entry.key.$1 * TileManager.tileSize.toDouble(),
+        entry.key.$2 * TileManager.tileSize.toDouble(),
+      );
+      canvas.drawRect(
+        Rect.fromLTWH(
+          origin.dx,
+          origin.dy,
+          TileManager.tileSize.toDouble(),
+          TileManager.tileSize.toDouble(),
+        ),
+        clear,
+      );
+      final tileImage = entry.value;
+      if (tileImage != null) {
+        canvas.drawImage(tileImage, origin, Paint());
+      }
+    }
+    for (final segment in live.tipSegments) {
+      _paintTipSegment(canvas, segment);
+    }
+    final predicted = live.predicted;
+    if (predicted != null) _paintTipSegment(canvas, predicted);
+  }
+
+  void _paintTipSegment(Canvas canvas, _TipSegment segment) {
+    final paint = Paint()
+      ..strokeWidth = segment.width
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    if (segment.erase) {
+      paint.blendMode = BlendMode.clear;
+    } else {
+      paint.color = segment.color;
+    }
+    if (segment.blur > 0) {
+      paint.maskFilter = MaskFilter.blur(BlurStyle.normal, segment.blur / 3);
+    }
+    canvas.drawLine(segment.from, segment.to, paint);
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
+    if (part == _CanvasPart.live) {
+      _paintLiveSlice(canvas, size);
+      return;
+    }
     // ポインター座標→プロジェクトピクセル座標への変換
     // （CanvasAreaState._widgetLocalToCanvasPixel）と同じ計算元を使う。
     final drawingRect = canvasDrawingRectFor(size, project, lift: paperLift);
-
-    // 「枠外」の塗りつぶしは、この描画全体を包む親側（canvas_screen.dart）が
-    // 固定背景（kCanvasOutsideColor）として1枚だけ敷いている。ここで
-    // 重ねて塗ると背景が二重になり、ピンチズームでキャンバス内容ごと
-    // 縮小されるこの塗りの方だけが一緒に縮んで見た目がちぐはぐになるため、
-    // ここでは描画内容（drawingRect）だけを塗り、枠外は透明のままにして
-    // 親の固定背景をそのまま透過させる。
-    _paintBackground(canvas, drawingRect);
-
-    // 現在レイヤーより奥（背面）のレイヤー群。現在レイヤーがGPUで描けない
-    // 合成モードのときは、下のレイヤーと現在レイヤーを正確に合成した1枚。
-    // オニオンスキン（前後のコマの影）は、下のレイヤーの絵の中に、紙のすぐ上・
-    // 今のコマのすべてのレイヤーの下として描いてある（CanvasArea.
-    // _paintOnionUnderlay。所有者の指定、2026-11-27）。
-
     final placement = imagePlacement;
     final placementReplaces = placement?.replaceLayerId != null;
-    final exact =
-        moveDelta == null && meshSourceImage == null && !placementReplaces
-        ? exactCurrentBlend
-        : null;
-    _drawFrameImage(canvas, drawingRect, exact ?? belowImage, Paint());
 
-    // 現在レイヤー（不透明度・ブレンドモードを反映）
-    if (placement != null && placementReplaces) {
-      _paintPlacementOverCurrent(canvas, drawingRect, placement);
-    } else if (meshSourceImage != null && meshControlPoints != null) {
-      // レイヤー全体の自由変形・メッシュ変形：ドラッグ中はコミット前の
-      // ワーププレビューとして、通常のcompositeImageの代わりにワープ元画像を
-      // ui.Vertices（三角形メッシュ・テクスチャ座標付き）で描画する。
-      final meshCurrentPaint = Paint()
-        ..color = Color.fromARGB(
-          (currentLayerOpacity.clamp(0, 100) * 255 / 100).round(),
-          255,
-          255,
-          255,
-        )
-        ..blendMode = LayerCompositor.displayBlendMode(currentLayerBlendMode)
-        ..colorFilter = _currentTintFilter;
-      final sx = drawingRect.width / meshSourceImage!.width;
-      final sy = drawingRect.height / meshSourceImage!.height;
-      canvas.saveLayer(drawingRect, meshCurrentPaint);
-      canvas.translate(drawingRect.left, drawingRect.top);
-      canvas.scale(sx, sy);
-      if (meshBaseImage != null) {
-        canvas.drawImage(meshBaseImage!, Offset.zero, Paint());
-      }
-      // The warped selection may reach past where it was selected.
-      MeshWarpEngine.draw(
-        canvas,
-        image: meshSourceImage!,
-        rows: meshRows,
-        cols: meshCols,
-        controlPoints: meshControlPoints!,
-        sourceBounds: meshSourceBounds,
-      );
-      canvas.restore();
-    } else if (compositeImage != null && exact == null) {
-      final currentPaint = Paint()
-        ..color = Color.fromARGB(
-          (currentLayerOpacity.clamp(0, 100) * 255 / 100).round(),
-          255,
-          255,
-          255,
-        )
-        ..blendMode = LayerCompositor.displayBlendMode(currentLayerBlendMode)
-        ..colorFilter = _currentTintFilter;
-      final sx = drawingRect.width / compositeImage!.width;
-      final sy = drawingRect.height / compositeImage!.height;
-      final live = liveStrokeTiles;
-      if (live != null &&
-          live.active &&
-          live.tiles.isNotEmpty &&
-          floatingSelectionImage == null &&
-          moveDelta == null) {
-        // ストローク中：直前の合成画像を下地に、変わったタイルだけを
-        // 消して描き直す。不透明度・合成モード・色付けはレイヤー全体へ
-        // 1回だけかけるため、saveLayerの中で下地とタイルを重ねる
-        // （消しゴムで透明になった所も正しく抜ける）。
-        canvas.saveLayer(drawingRect, currentPaint);
-        canvas.drawImageRect(
-          compositeImage!,
-          Rect.fromLTWH(
+    if (part != _CanvasPart.above) {
+      // 「枠外」の塗りつぶしは、この描画全体を包む親側（canvas_screen.dart）が
+      // 固定背景（kCanvasOutsideColor）として1枚だけ敷いている。ここで
+      // 重ねて塗ると背景が二重になり、ピンチズームでキャンバス内容ごと
+      // 縮小されるこの塗りの方だけが一緒に縮んで見た目がちぐはぐになるため、
+      // ここでは描画内容（drawingRect）だけを塗り、枠外は透明のままにして
+      // 親の固定背景をそのまま透過させる。
+      _paintBackground(canvas, drawingRect);
+
+      // 現在レイヤーより奥（背面）のレイヤー群。現在レイヤーがGPUで描けない
+      // 合成モードのときは、下のレイヤーと現在レイヤーを正確に合成した1枚。
+      // オニオンスキン（前後のコマの影）は、下のレイヤーの絵の中に、紙のすぐ上・
+      // 今のコマのすべてのレイヤーの下として描いてある（CanvasArea.
+      // _paintOnionUnderlay。所有者の指定、2026-11-27）。
+
+      final exact =
+          moveDelta == null && meshSourceImage == null && !placementReplaces
+          ? exactCurrentBlend
+          : null;
+      _drawFrameImage(canvas, drawingRect, exact ?? belowImage, Paint());
+
+      // 現在レイヤー（不透明度・ブレンドモードを反映）
+      if (placement != null && placementReplaces) {
+        _paintPlacementOverCurrent(canvas, drawingRect, placement);
+      } else if (meshSourceImage != null && meshControlPoints != null) {
+        // レイヤー全体の自由変形・メッシュ変形：ドラッグ中はコミット前の
+        // ワーププレビューとして、通常のcompositeImageの代わりにワープ元画像を
+        // ui.Vertices（三角形メッシュ・テクスチャ座標付き）で描画する。
+        final meshCurrentPaint = Paint()
+          ..color = Color.fromARGB(
+            (currentLayerOpacity.clamp(0, 100) * 255 / 100).round(),
+            255,
+            255,
+            255,
+          )
+          ..blendMode = LayerCompositor.displayBlendMode(currentLayerBlendMode)
+          ..colorFilter = _currentTintFilter;
+        final sx = drawingRect.width / meshSourceImage!.width;
+        final sy = drawingRect.height / meshSourceImage!.height;
+        canvas.saveLayer(drawingRect, meshCurrentPaint);
+        canvas.translate(drawingRect.left, drawingRect.top);
+        canvas.scale(sx, sy);
+        if (meshBaseImage != null) {
+          canvas.drawImage(meshBaseImage!, Offset.zero, Paint());
+        }
+        // The warped selection may reach past where it was selected.
+        MeshWarpEngine.draw(
+          canvas,
+          image: meshSourceImage!,
+          rows: meshRows,
+          cols: meshCols,
+          controlPoints: meshControlPoints!,
+          sourceBounds: meshSourceBounds,
+        );
+        canvas.restore();
+      } else if (compositeImage != null && exact == null) {
+        final currentPaint = Paint()
+          ..color = Color.fromARGB(
+            (currentLayerOpacity.clamp(0, 100) * 255 / 100).round(),
+            255,
+            255,
+            255,
+          )
+          ..blendMode = LayerCompositor.displayBlendMode(currentLayerBlendMode)
+          ..colorFilter = _currentTintFilter;
+        final sx = drawingRect.width / compositeImage!.width;
+        final sy = drawingRect.height / compositeImage!.height;
+        final live = liveStrokeTiles;
+        if (live != null &&
+            !live.bboxMode &&
+            (live.tiles.isNotEmpty || live.hasTip) &&
+            floatingSelectionImage == null &&
+            moveDelta == null) {
+          // ストローク中：直前の合成画像を下地に、変わったタイルだけを
+          // 消して描き直す。不透明度・合成モード・色付けはレイヤー全体へ
+          // 1回だけかけるため、saveLayerの中で下地とタイルを重ねる
+          // （消しゴムで透明になった所も正しく抜ける）。
+          canvas.saveLayer(drawingRect, currentPaint);
+          canvas.drawImageRect(
+            compositeImage!,
+            Rect.fromLTWH(
+              0,
+              0,
+              compositeImage!.width.toDouble(),
+              compositeImage!.height.toDouble(),
+            ),
+            drawingRect,
+            Paint(),
+          );
+          canvas.save();
+          canvas.translate(drawingRect.left, drawingRect.top);
+          canvas.scale(sx, sy);
+          _paintLiveTilesAndTip(canvas, live);
+          canvas.restore();
+          canvas.restore();
+        } else if (floatingSelectionImage != null &&
+            selectionTransformLive != null) {
+          canvas.saveLayer(drawingRect, currentPaint);
+          canvas.translate(drawingRect.left, drawingRect.top);
+          canvas.scale(sx, sy);
+          canvas.drawImage(compositeImage!, Offset.zero, Paint());
+          // The picked-up pixels go wherever they are dragged (the selection
+          // goes with them), so they are not cut at the old selection.
+          canvas.transform(selectionTransformLive!.storage);
+          canvas.drawImage(floatingSelectionImage!, Offset.zero, Paint());
+          canvas.restore();
+        } else if (moveDelta != null) {
+          // 移動ツール：ドラッグ中はコミット前のプレビューとして表示する
+          canvas.save();
+          canvas.translate(drawingRect.left, drawingRect.top);
+          canvas.scale(sx, sy);
+          canvas.translate(moveDelta!.dx, moveDelta!.dy);
+          canvas.drawImage(compositeImage!, Offset.zero, currentPaint);
+          canvas.restore();
+        } else {
+          final src = Rect.fromLTWH(
             0,
             0,
             compositeImage!.width.toDouble(),
             compositeImage!.height.toDouble(),
-          ),
-          drawingRect,
-          Paint(),
-        );
-        canvas.save();
-        canvas.translate(drawingRect.left, drawingRect.top);
-        canvas.scale(sx, sy);
-        final clear = Paint()..blendMode = BlendMode.clear;
-        for (final entry in live.tiles.entries) {
-          final parts = entry.key.split(',');
-          final origin = Offset(
-            int.parse(parts[0]) * TileManager.tileSize.toDouble(),
-            int.parse(parts[1]) * TileManager.tileSize.toDouble(),
           );
-          canvas.drawRect(
-            Rect.fromLTWH(
-              origin.dx,
-              origin.dy,
-              TileManager.tileSize.toDouble(),
-              TileManager.tileSize.toDouble(),
-            ),
-            clear,
-          );
-          final tileImage = entry.value;
-          if (tileImage != null) {
-            canvas.drawImage(tileImage, origin, Paint());
-          }
+          canvas.drawImageRect(compositeImage!, src, drawingRect, currentPaint);
         }
-        canvas.restore();
-        canvas.restore();
-      } else if (floatingSelectionImage != null &&
-          selectionTransformLive != null) {
-        canvas.saveLayer(drawingRect, currentPaint);
-        canvas.translate(drawingRect.left, drawingRect.top);
-        canvas.scale(sx, sy);
-        canvas.drawImage(compositeImage!, Offset.zero, Paint());
-        // The picked-up pixels go wherever they are dragged (the selection
-        // goes with them), so they are not cut at the old selection.
-        canvas.transform(selectionTransformLive!.storage);
-        canvas.drawImage(floatingSelectionImage!, Offset.zero, Paint());
-        canvas.restore();
-      } else if (moveDelta != null) {
-        // 移動ツール：ドラッグ中はコミット前のプレビューとして表示する
-        canvas.save();
-        canvas.translate(drawingRect.left, drawingRect.top);
-        canvas.scale(sx, sy);
-        canvas.translate(moveDelta!.dx, moveDelta!.dy);
-        canvas.drawImage(compositeImage!, Offset.zero, currentPaint);
-        canvas.restore();
-      } else {
-        final src = Rect.fromLTWH(
-          0,
-          0,
-          compositeImage!.width.toDouble(),
-          compositeImage!.height.toDouble(),
-        );
-        canvas.drawImageRect(compositeImage!, src, drawingRect, currentPaint);
       }
+      if (part == _CanvasPart.below) return;
     }
 
     // 現在レイヤーより手前（前面）のレイヤー群。描画命令のまま再生するので、
@@ -9446,6 +10099,9 @@ class _CanvasPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_CanvasPainter old) =>
+      old.part != part ||
+      old.liveRect != liveRect ||
+      old.fullSize != fullSize ||
       old.paperLift != paperLift ||
       old.compositeImage != compositeImage ||
       // 中身の変更はrepaint通知で描き直す。ここでは入れ替えだけ見る。
