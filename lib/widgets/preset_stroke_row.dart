@@ -7,7 +7,6 @@ import '../models/brush.dart';
 import '../models/stamp.dart';
 import '../models/tone.dart';
 import '../utils/line_break.dart';
-import 'action_beside_or_below.dart';
 import 'keep_together_text.dart';
 import 'stroke_sample_preview.dart';
 import 'docked_panel_scope.dart';
@@ -19,11 +18,14 @@ final RegExp _cjk = RegExp(
 );
 
 /// Identical row for the brush, tone and stamp catalogues and their
-/// quick-select tabs. Everywhere it is two rows: the kind icon, name
-/// and the owner's action buttons (favourite, delete, menu, drag
-/// handle) on the first row, and the stroke sample filling the full
-/// width on the second row. PC (docked) uses smaller text, icons and
-/// sample height than the phone.
+/// quick-select tabs. Everywhere it is two rows: the kind icon and
+/// name alone on the first row (the name gets the full width), and
+/// on the second row the stroke sample at half width with the
+/// owner's action buttons (favourite, delete, menu, drag handle)
+/// on its right. The action count never changes while the name
+/// length does, so this keeps the layout stable (owner, 2026-12-18).
+/// PC (docked) uses smaller text, icons and sample height than
+/// the phone; the shape is the same.
 class PresetStrokeRow extends StatelessWidget {
   const PresetStrokeRow({
     super.key,
@@ -119,11 +121,6 @@ class PresetStrokeRow extends StatelessWidget {
     final label = semanticsLabel == null
         ? title
         : Semantics(label: semanticsLabel, child: title);
-    // 操作（お気に入り・メニュー・並べ替え）は名前の右に置き、線の見本は
-    // 行の幅いっぱいに描く（スマホの浮かぶパネルもドックと同じ形）。以前の
-    // スマホの形（操作を2行の右に縦の真ん中で置く）では、名前の欄が操作の
-    // 幅だけ狭く、文字2倍の320pxで「Calligraphi / e」と語の途中で折れた。
-    // 名前のいちばん広い語が横に入らない行だけ、操作を名前の下へ回す。
     final rowActions = trailing;
     // 種類の印はペンのタブ（ブラシ・トーン・スタンプ）と同じ印。
     final kindIcon = brush != null
@@ -140,12 +137,73 @@ class PresetStrokeRow extends StatelessWidget {
                 Theme.of(context).colorScheme.primary)
           : Theme.of(context).colorScheme.onSurfaceVariant,
     );
+    // 2行目：半分幅の線の見本＋右側に操作（お気に入り・ごみ箱・
+    // 3点メニュー・並べ替え）。操作が無い行（クイック変更）も見本は
+    // 半分幅のままで、右側は空ける（行ごとに形を変えない）。
+    Widget secondRow(Widget preview, Widget? actions) {
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final half = (constraints.maxWidth - 8) / 2;
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              SizedBox(width: half, child: preview),
+              const SizedBox(width: 8),
+              Expanded(
+                child: actions == null
+                    ? const SizedBox.shrink()
+                    : Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        // スマホの操作は48px×4つで半分幅に入らないので、
+                        // 見本を半分に保ったまま操作側を縮めて1行に収める。
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: actions,
+                        ),
+                      ),
+              ),
+            ],
+          );
+        },
+      );
+    }
+
+    Widget shell({
+      required Widget nameRow,
+      required Widget preview,
+      required Widget? actions,
+      required EdgeInsetsGeometry padding,
+    }) {
+      return SecondaryClickMenu(
+        onNoMenu: onLongPress,
+        child: Material(
+          color: selected
+              ? (ListTileTheme.of(context).selectedTileColor ??
+                    Theme.of(context).colorScheme.primaryContainer)
+              : Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            onLongPress: onLongPress,
+            child: Padding(
+              padding: padding,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  nameRow,
+                  const SizedBox(height: 2),
+                  secondRow(preview, actions),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     if (docked) {
-      // PCドックでもスマホと同じ2行に統一する（所有者の依頼、
-      // 2026-12-18）：1行目に種類の印＋名前＋操作（お気に入り・
-      // ごみ箱・3点メニュー・並べ替え）、2行目にドックの幅いっぱいの
-      // 線の見本。以前は名前＋見本＋操作を1行に詰め、名前が欄に
-      // 入らない項目（カリグラフィー等）だけ2行になっていた。
+      // PCドック：1行目は種類の印＋名前だけ（名前が幅いっぱい使える）、
+      // 2行目は半分幅の見本＋右側に操作。
       final compactStyle = style.copyWith(
         fontSize: 11,
         color: selected
@@ -158,153 +216,51 @@ class PresetStrokeRow extends StatelessWidget {
         keep: lineStartKeepParts(name),
         style: compactStyle,
       );
-      final actions = rowActions == null
-          ? null
-          : SizedBox(
-              height: 24,
-              child: FittedBox(fit: BoxFit.scaleDown, child: rowActions),
-            );
-      final preview = StrokeSamplePreview(
-        brush: brush,
-        tone: tone,
-        stamp: stamp,
-        color: color,
-        height: 16,
-      );
-      final nameRow = Row(
-        children: [
-          kindMark(14),
-          const SizedBox(width: 4),
-          Expanded(
-            child: Semantics(label: semanticsLabel, child: compactName),
-          ),
-        ],
-      );
-      return SecondaryClickMenu(
-        onNoMenu: onLongPress,
-        child: Material(
-          color: selected
-              ? (ListTileTheme.of(context).selectedTileColor ??
-                    Theme.of(context).colorScheme.primaryContainer)
-              : Colors.transparent,
-          child: InkWell(
-            onTap: onTap,
-            onLongPress: onLongPress,
-            child: Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(4, 1, 2, 1),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (actions == null)
-                    nameRow
-                  else
-                    ActionBesideOrBelow(
-                      text: nameRow,
-                      action: actions,
-                      // いちばん広い語が横に入らない狭いドックでは、操作を
-                      // 名前の下へ回して語の途中で折らない。
-                      minTextWidth: _widestWord(
-                        context,
-                        compactName,
-                        compactStyle,
-                      ),
-                      gap: 8,
-                      spacing: 4,
-                    ),
-                  const SizedBox(height: 2),
-                  preview,
-                ],
-              ),
+      return shell(
+        nameRow: Row(
+          children: [
+            kindMark(14),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Semantics(label: semanticsLabel, child: compactName),
             ),
-          ),
+          ],
         ),
-      );
-    }
-    return SecondaryClickMenu(
-      onNoMenu: onLongPress,
-      child: ListTile(
-        dense: true,
-        contentPadding: EdgeInsetsDirectional.fromSTEB(
-          6,
-          docked ? 0 : 1,
-          6,
-          docked ? 0 : 1,
-        ),
-        selected: selected,
-        title: Padding(
-          // Shift names slightly higher and separate all three asset samples.
-          padding: EdgeInsets.only(bottom: docked ? 2 : 2),
-          child: rowActions == null
-              ? Row(
-                  children: [
-                    kindMark(16),
-                    const SizedBox(width: 6),
-                    Expanded(child: label),
-                  ],
-                )
-              : ActionBesideOrBelow(
-                  text: Row(
-                    children: [
-                      kindMark(16),
-                      const SizedBox(width: 6),
-                      Expanded(child: label),
-                    ],
-                  ),
-                  action: rowActions,
-                  // 名前のいちばん広い語が横の幅に入らない行だけ、操作を名前の
-                  // 下へ回す（狭いドックで「Cuadrado redondeado」が1行の「…」に
-                  // 切れた）。
-                  minTextWidth: math.max(
-                    MediaQuery.textScalerOf(context).scale(72),
-                    _widestWord(context, shown, style),
-                  ),
-                  gap: 8,
-                ),
-        ),
-        subtitle: StrokeSamplePreview(
+        preview: StrokeSamplePreview(
           brush: brush,
           tone: tone,
           stamp: stamp,
           color: color,
-          // The compact PC dock shows more presets per column without
-          // shrinking the phone's larger, touch-oriented preview.
-          height: docked ? 20 : 30,
+          height: 16,
         ),
-
-        onTap: onTap,
-        onLongPress: onLongPress,
+        actions: rowActions == null
+            ? null
+            : SizedBox(
+                height: 24,
+                child: FittedBox(fit: BoxFit.scaleDown, child: rowActions),
+              ),
+        padding: const EdgeInsetsDirectional.fromSTEB(4, 1, 2, 1),
+      );
+    }
+    // スマホも同じ形（名前1行／半分幅の見本＋右側に操作）。文字・印・
+    // 見本はタッチ向けに大きいまま。
+    return shell(
+      nameRow: Row(
+        children: [
+          kindMark(16),
+          const SizedBox(width: 6),
+          Expanded(child: label),
+        ],
       ),
+      preview: StrokeSamplePreview(
+        brush: brush,
+        tone: tone,
+        stamp: stamp,
+        color: color,
+        height: 30,
+      ),
+      actions: rowActions,
+      padding: const EdgeInsetsDirectional.fromSTEB(6, 4, 6, 4),
     );
   }
-}
-
-/// [shown]の名前の、行の途中で折れないいちばん広いかたまりの幅（欧文の語、
-/// 行頭禁則でつないだ字、数と単位）。日本語・中国語の字の間は折れるので
-/// 1字ずつ数える。
-double _widestWord(
-  BuildContext context,
-  KeepTogetherText shown,
-  TextStyle style,
-) {
-  final merged = DefaultTextStyle.of(context).style.merge(style);
-  final painter = TextPainter(
-    text: shown.joinedSpan(merged),
-    textDirection: Directionality.of(context),
-    textScaler: MediaQuery.textScalerOf(context),
-    locale: Localizations.maybeLocaleOf(context),
-  )..layout();
-  var widest = painter.minIntrinsicWidth;
-  if (_cjk.hasMatch(shown.data ?? '')) {
-    painter.layout(maxWidth: 1);
-    widest = math.min(widest, painter.minIntrinsicWidth);
-  }
-  for (final part in shown.keptParts()) {
-    painter
-      ..text = TextSpan(text: part, style: merged)
-      ..layout();
-    widest = math.max(widest, painter.width);
-  }
-  painter.dispose();
-  return widest;
 }

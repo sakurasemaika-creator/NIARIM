@@ -103,6 +103,11 @@ void main() {
             selected: false,
             onTap: () {},
             stamp: Stamp(id: 'preview-size-test', name: 'Test brush'),
+            trailing: const SizedBox(
+              key: ValueKey('row-actions'),
+              width: 80,
+              height: 24,
+            ),
           ),
         );
         return MaterialApp(
@@ -121,8 +126,8 @@ void main() {
             .height,
         16,
       );
-      // PCドックでもスマホと同じ2行（1行目に印＋名前＋操作、2行目に
-      // 幅いっぱいの見本）。
+      // PCドックでもスマホと同じ2行（1行目は印＋名前だけ、2行目は
+      // 半分幅の見本＋右側に操作）。
       final icon = find.byKey(const ValueKey('preset-stroke-row-icon'));
       expect(icon, findsOneWidget);
       expect(tester.getSize(icon), const Size(14, 14));
@@ -131,12 +136,20 @@ void main() {
         tester.getTopLeft(icon).dx,
         lessThan(tester.getTopLeft(find.text('Test brush')).dx),
       );
-      // 見本は名前の行の下にあり、行の幅をほぼいっぱいに使う。
+      // 見本は名前の行の下にあり、行の半分の幅。操作は見本の右側で
+      // 同じ2行目に並ぶ。
       expect(
         previewRect.top,
         greaterThanOrEqualTo(tester.getRect(find.text('Test brush')).bottom),
       );
-      expect(previewRect.width, greaterThan(220));
+      final rowRect = tester.getRect(find.byType(PresetStrokeRow));
+      expect(previewRect.width, closeTo(rowRect.width / 2, 12));
+      final actionsRect = tester.getRect(
+        find.byKey(const ValueKey('row-actions')),
+      );
+      expect(actionsRect.left, greaterThan(previewRect.right));
+      expect(actionsRect.top, greaterThanOrEqualTo(previewRect.top - 12));
+      expect(actionsRect.bottom, lessThanOrEqualTo(rowRect.bottom));
       expect(
         tester.getRect(find.byType(PresetStrokeRow)).height,
         greaterThan(28),
@@ -156,8 +169,7 @@ void main() {
     await loadAppFonts(tester);
     final p = await _name(tester, const Locale('zh'), '三角形', 200, 2.0);
     expect(p.didExceedMaxLines, isFalse, reason: '「…」で切れた');
-    // 操作が名前の横に入らない行では操作を名前の下へ回すので、名前は行の
-    // 幅を使える（以前は操作の横の狭い欄で2行に折り返していた）。
+    // 名前は1行目で幅いっぱい使える（操作は2行目の見本の右）。
     expect(_lines(p), lessThanOrEqualTo(2));
   });
 
@@ -167,7 +179,7 @@ void main() {
       tester,
       const Locale('fr'),
       'Aquarelle humide',
-      // 操作を名前の下へ回しても「Aquarelle」が1行に入らない幅。
+      // 名前が幅いっぱいでも「Aquarelle」が1行に入らない幅。
       120,
       2.0,
     );
