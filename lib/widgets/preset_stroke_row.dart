@@ -19,14 +19,13 @@ final RegExp _cjk = RegExp(
 );
 
 /// Identical row for the brush, tone and stamp catalogues and their
-/// quick-select tabs. Everywhere it is two rows: the kind icon and
+/// quick-select tabs. PC (docked) is two rows: the kind icon and
 /// name alone on the first row (the name gets the full width), and
-/// on the second row the stroke sample at half width with the
-/// owner's action buttons (favourite, delete, menu, drag handle)
-/// on its right. The action count never changes while the name
-/// length does, so this keeps the layout stable (owner, 2026-12-18).
-/// PC (docked) uses smaller text, icons and sample height than
-/// the phone; the shape is the same.
+/// on the second row the stroke sample with the owner's action
+/// buttons (favourite, delete, menu, drag handle) on its right;
+/// the sample stretches up to the buttons. The phone is three
+/// rows per brush — name, sample, then the action buttons — so
+/// the large touch buttons are never squeezed (owner, 2026-12-18).
 class PresetStrokeRow extends StatelessWidget {
   const PresetStrokeRow({
     super.key,
@@ -143,28 +142,29 @@ class PresetStrokeRow extends StatelessWidget {
                 Theme.of(context).colorScheme.primary)
           : Theme.of(context).colorScheme.onSurfaceVariant,
     );
-    // 2行目：半分幅の線の見本＋右側に操作（お気に入り・ごみ箱・
-    // 3点メニュー・並べ替え）。操作が無い行（クイック変更）も見本は
-    // 半分幅のままで、右側は空ける（行ごとに形を変えない）。
+    // PCの2行目：線の見本＋右側に操作（お気に入り・ごみ箱・
+    // 3点メニュー・並べ替え）。見本は半分幅を下限に、操作の手前まで
+    // 伸ばす（右の余白を残さない）。操作が無い行（クイック変更）は
+    // 見本が半分幅のままで、右側は空ける（行ごとに形を変えない）。
     Widget secondRow(Widget preview, Widget? actions) {
       return LayoutBuilder(
         builder: (context, constraints) {
           final half = (constraints.maxWidth - 8) / 2;
+          if (actions == null) {
+            return Row(
+              children: [
+                SizedBox(width: half, child: preview),
+                const SizedBox(width: 8),
+                const Expanded(child: SizedBox.shrink()),
+              ],
+            );
+          }
           return Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              SizedBox(width: half, child: preview),
+              Expanded(child: preview),
               const SizedBox(width: 8),
-              Expanded(
-                child: actions == null
-                    ? const SizedBox.shrink()
-                    : Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        // スマホの操作は48px×4つで半分幅に入らないので、
-                        // 見本を半分に保ったまま操作側を縮めて1行に収める。
-                        child: FittedBox(fit: BoxFit.scaleDown, child: actions),
-                      ),
-              ),
+              actions,
             ],
           );
         },
@@ -176,6 +176,7 @@ class PresetStrokeRow extends StatelessWidget {
       required Widget preview,
       required Widget? actions,
       required EdgeInsetsGeometry padding,
+      bool threeRows = false,
     }) {
       return SecondaryClickMenu(
         onNoMenu: onLongPress,
@@ -195,7 +196,18 @@ class PresetStrokeRow extends StatelessWidget {
                 children: [
                   nameRow,
                   const SizedBox(height: 2),
-                  secondRow(preview, actions),
+                  if (threeRows) ...[
+                    // スマホ：2行目は見本だけ（幅いっぱい）、3行目に操作。
+                    preview,
+                    if (actions != null) ...[
+                      const SizedBox(height: 2),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: actions,
+                      ),
+                    ],
+                  ] else
+                    secondRow(preview, actions),
                 ],
               ),
             ),
@@ -206,7 +218,7 @@ class PresetStrokeRow extends StatelessWidget {
 
     if (docked) {
       // PCドック：1行目は種類の印＋名前だけ（名前が幅いっぱい使える）、
-      // 2行目は半分幅の見本＋右側に操作。
+      // 2行目は操作の手前まで伸ばした見本＋右側に操作。
       final compactStyle = style.copyWith(
         fontSize: 11,
         color: selected
@@ -253,9 +265,11 @@ class PresetStrokeRow extends StatelessWidget {
         padding: const EdgeInsetsDirectional.fromSTEB(4, 1, 2, 1),
       );
     }
-    // スマホも同じ形（名前1行／半分幅の見本＋右側に操作）。文字・印・
-    // 見本はタッチ向けに大きいまま。
+    // スマホは3行（名前／見本／操作）。操作は48px×4つで見本の右に
+    // 入らないので、縮めずに3行目へ置く。文字・印・見本はタッチ向けに
+    // 大きいまま。
     return shell(
+      threeRows: true,
       nameRow: Row(
         children: [
           kindMark(16),

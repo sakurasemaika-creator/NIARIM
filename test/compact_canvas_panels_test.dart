@@ -116,7 +116,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('ブラシ一覧の1行は 1行の名前で 86px 以下（以前は 96px）', (tester) async {
+  testWidgets('ブラシ一覧の1行はスマホ3行構成で 116px 以下', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('ja'),
@@ -143,9 +143,8 @@ void main() {
     );
     await tester.pump();
     final row = tester.getRect(find.byType(PresetStrokeRow));
-    // 名前 1行＋下の余白 4px＋線の見本 30px＋テーマの上下の最小余白 12px×2。
-    // 以前は 96px（名前＋6px＋見本 38px＋同じ余白）。
-    expect(row.height, lessThanOrEqualTo(86));
+    // スマホは3行：名前1行＋見本30px＋操作24px＋行間の余白。
+    expect(row.height, lessThanOrEqualTo(116));
     expect(tester.takeException(), isNull);
   });
 

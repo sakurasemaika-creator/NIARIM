@@ -126,8 +126,7 @@ void main() {
             .height,
         16,
       );
-      // PCドックでもスマホと同じ2行（1行目は印＋名前だけ、2行目は
-      // 半分幅の見本＋右側に操作）。
+      // PCドックは2行（1行目は印＋名前だけ、2行目は見本＋右側に操作）。
       final icon = find.byKey(const ValueKey('preset-stroke-row-icon'));
       expect(icon, findsOneWidget);
       expect(tester.getSize(icon), const Size(14, 14));
@@ -136,14 +135,14 @@ void main() {
         tester.getTopLeft(icon).dx,
         lessThan(tester.getTopLeft(find.text('Test brush')).dx),
       );
-      // 見本は名前の行の下にあり、行の半分の幅。操作は見本の右側で
-      // 同じ2行目に並ぶ。
+      // 見本は名前の行の下にあり、半分幅より広く操作の手前まで伸びる。
+      // 操作は見本の右側で同じ2行目に並ぶ。
       expect(
         previewRect.top,
         greaterThanOrEqualTo(tester.getRect(find.text('Test brush')).bottom),
       );
       final rowRect = tester.getRect(find.byType(PresetStrokeRow));
-      expect(previewRect.width, closeTo(rowRect.width / 2, 12));
+      expect(previewRect.width, greaterThan(rowRect.width / 2));
       final actionsRect = tester.getRect(
         find.byKey(const ValueKey('row-actions')),
       );
@@ -161,6 +160,19 @@ void main() {
             .height,
         30,
       );
+      // スマホは3行：名前／見本（幅いっぱい）／操作（見本の下）。
+      final phonePreview = tester.getRect(find.byType(StrokeSamplePreview));
+      final phoneActions = tester.getRect(
+        find.byKey(const ValueKey('row-actions')),
+      );
+      final phoneRow = tester.getRect(find.byType(PresetStrokeRow));
+      expect(
+        phonePreview.top,
+        greaterThanOrEqualTo(tester.getRect(find.text('Test brush')).bottom),
+      );
+      expect(phonePreview.width, greaterThan(phoneRow.width * 0.9));
+      expect(phoneActions.top, greaterThanOrEqualTo(phonePreview.bottom));
+      expect(phoneActions.bottom, lessThanOrEqualTo(phoneRow.bottom));
       expect(tester.takeException(), isNull);
     },
   );
