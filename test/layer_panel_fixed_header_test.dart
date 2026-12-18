@@ -297,6 +297,13 @@ void main() {
       closeTo(tester.getRect(otherRow).right - 4, 0.5),
       reason: '右端の余白は通常行の行内余白と同じ',
     );
+    // PCドックの並べ替えのつまみは2行目ではなく、行全体の上下中央
+    // （所有者の依頼、2026-12-18）。
+    expect(
+      tester.getCenter(find.byKey(ValueKey('layerRowDrag_${other.id}'))).dy,
+      closeTo(tester.getRect(otherRow).center.dy, 0.5),
+      reason: 'ドラッグハンドルは行全体の上下中央',
+    );
     // 反転の印はしずく（色の反転）ではなく、点線の外側が塗られた形。
     expect(
       find.descendant(

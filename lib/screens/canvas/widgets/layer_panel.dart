@@ -1587,114 +1587,137 @@ class _LayerPanelState extends State<LayerPanel> {
                                   // 行の高さが3倍になり読めなくなるため、必ず1行で省略する。
                                   // PCドック：名前で1行使い、2行目は
                                   // 合成モード・不透明度などの現在の情報
-                                  // だけ（操作は上部）。名前の欄が右端まで
-                                  // 広がる。
+                                  // だけ（操作は上部）。並べ替えのつまみは
+                                  // 2行目の右端ではなく、行全体の上下中央
+                                  // に置く（所有者の依頼、2026-12-18）。
                                   title: widget.dockedMode
-                                      ? Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          mainAxisSize: MainAxisSize.min,
+                                      ? Row(
                                           children: [
-                                            EllipsizedNameText(
-                                              text: editingLayerLabel(
-                                                l10n,
-                                                layer,
-                                              ),
-                                              style: localizedHeadingStyle(
-                                                context,
-                                                const TextStyle(fontSize: 12),
-                                              ),
-                                              child: Text(
-                                                editingLayerLabel(l10n, layer),
-                                                maxLines: 1,
-                                                softWrap: false,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: localizedHeadingStyle(
-                                                  context,
-                                                  const TextStyle(fontSize: 12),
-                                                ),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  EllipsizedNameText(
+                                                    text: editingLayerLabel(
+                                                      l10n,
+                                                      layer,
+                                                    ),
+                                                    style:
+                                                        localizedHeadingStyle(
+                                                          context,
+                                                          const TextStyle(
+                                                            fontSize: 12,
+                                                          ),
+                                                        ),
+                                                    child: Text(
+                                                      editingLayerLabel(
+                                                        l10n,
+                                                        layer,
+                                                      ),
+                                                      maxLines: 1,
+                                                      softWrap: false,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style:
+                                                          localizedHeadingStyle(
+                                                            context,
+                                                            const TextStyle(
+                                                              fontSize: 12,
+                                                            ),
+                                                          ),
+                                                    ),
+                                                  ),
+                                                  Row(
+                                                    children: [
+                                                      Expanded(
+                                                        child: Text(
+                                                          layer.type ==
+                                                                  model
+                                                                      .LayerType
+                                                                      .common
+                                                              ? '${layer.opacity}%／'
+                                                                    '${blendModeLabel(l10n, layer.blendMode)} '
+                                                                    '${_rangeSummary(l10n, layer)}'
+                                                              : '${layer.opacity}%／'
+                                                                    '${blendModeLabel(l10n, layer.blendMode)}',
+                                                          maxLines: 1,
+                                                          softWrap: false,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                          style: TextStyle(
+                                                            fontSize: 11,
+                                                            color: selectedRowInk(
+                                                              context,
+                                                              selected:
+                                                                  isSelected,
+                                                              usual: Theme.of(context)
+                                                                  .colorScheme
+                                                                  .onSurfaceVariant,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                      // 入っている状態の印だけ
+                                                      // （入切は上部のボタン）。
+                                                      if (layer.isLocked)
+                                                        Icon(
+                                                          Icons.lock,
+                                                          size: 14,
+                                                          color:
+                                                              AccentTextTheme.of(
+                                                                context,
+                                                              ),
+                                                        ),
+                                                      if (layer.opacityLocked)
+                                                        OpacityLockIcon(
+                                                          size: 14,
+                                                          color:
+                                                              AccentTextTheme.of(
+                                                                context,
+                                                              ),
+                                                        ),
+                                                      // クリッピングの状態は左の
+                                                      // 括弧線で表すので、ここに
+                                                      // 印は出さない（所有者の
+                                                      // 依頼、2026-12-18）。
+                                                      if (layer
+                                                          .needsAutofillUpdate)
+                                                        GestureDetector(
+                                                          behavior:
+                                                              HitTestBehavior
+                                                                  .opaque,
+                                                          onTap: () =>
+                                                              _showAutofillDialog(
+                                                                context,
+                                                                layer,
+                                                              ),
+                                                          child: Icon(
+                                                            Icons.error,
+                                                            size: 14,
+                                                            color: ThemeService
+                                                                .activeColorScheme
+                                                                .tertiary,
+                                                          ),
+                                                        ),
+                                                    ],
+                                                  ),
+                                                ],
                                               ),
                                             ),
-                                            Row(
-                                              children: [
-                                                Expanded(
-                                                  child: Text(
-                                                    layer.type ==
-                                                            model
-                                                                .LayerType
-                                                                .common
-                                                        ? '${layer.opacity}%／'
-                                                              '${blendModeLabel(l10n, layer.blendMode)} '
-                                                              '${_rangeSummary(l10n, layer)}'
-                                                        : '${layer.opacity}%／'
-                                                              '${blendModeLabel(l10n, layer.blendMode)}',
-                                                    maxLines: 1,
-                                                    softWrap: false,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                    style: TextStyle(
-                                                      fontSize: 11,
-                                                      color: selectedRowInk(
-                                                        context,
-                                                        selected: isSelected,
-                                                        usual: Theme.of(context)
-                                                            .colorScheme
-                                                            .onSurfaceVariant,
-                                                      ),
-                                                    ),
-                                                  ),
+                                            ReorderableDragStartListener(
+                                              key: ValueKey(
+                                                'layerRowDrag_${layer.id}',
+                                              ),
+                                              index: index,
+                                              child: _RowActionTarget(
+                                                extent: _rowControlExtent,
+                                                child: const Icon(
+                                                  Icons.drag_handle,
+                                                  size: 16,
                                                 ),
-                                                // 入っている状態の印だけ
-                                                // （入切は上部のボタン）。
-                                                if (layer.isLocked)
-                                                  Icon(
-                                                    Icons.lock,
-                                                    size: 14,
-                                                    color: AccentTextTheme.of(
-                                                      context,
-                                                    ),
-                                                  ),
-                                                if (layer.opacityLocked)
-                                                  OpacityLockIcon(
-                                                    size: 14,
-                                                    color: AccentTextTheme.of(
-                                                      context,
-                                                    ),
-                                                  ),
-                                                // クリッピングの状態は左の
-                                                // 括弧線で表すので、ここに
-                                                // 印は出さない（所有者の
-                                                // 依頼、2026-12-18）。
-                                                if (layer.needsAutofillUpdate)
-                                                  GestureDetector(
-                                                    behavior:
-                                                        HitTestBehavior.opaque,
-                                                    onTap: () =>
-                                                        _showAutofillDialog(
-                                                          context,
-                                                          layer,
-                                                        ),
-                                                    child: Icon(
-                                                      Icons.error,
-                                                      size: 14,
-                                                      color: ThemeService
-                                                          .activeColorScheme
-                                                          .tertiary,
-                                                    ),
-                                                  ),
-                                                // 並べ替えのつまみは情報の行の
-                                                // 右端（名前の幅を取らない）。
-                                                ReorderableDragStartListener(
-                                                  index: index,
-                                                  child: _RowActionTarget(
-                                                    extent: _rowControlExtent,
-                                                    child: const Icon(
-                                                      Icons.drag_handle,
-                                                      size: 16,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ],
+                                              ),
                                             ),
                                           ],
                                         )
