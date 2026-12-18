@@ -28,6 +28,7 @@ import 'widgets/app_scroll_behavior.dart';
 import 'widgets/app_chip_theme.dart';
 import 'widgets/app_toast_messenger.dart';
 import 'widgets/pc_density.dart';
+import 'widgets/responsive.dart';
 import 'widgets/pointer_back_and_escape.dart';
 import 'widgets/save_failure_notice.dart';
 import 'widgets/ad_banner_mock_widget.dart';
@@ -330,6 +331,10 @@ class _NiarimAppState extends State<NiarimApp> with WidgetsBindingObserver {
                       // （アプリ内全部共通。画面・ダイアログ・シートは
                       // Navigator＝childの中なのでここで包めば届く）。
                       child: PcHoverTooltipScope(
+                        // スマホアプリ版のPCモード（片側ドック幅を含む）も
+                        // PCソフト版と同じホバー説明にする。
+                        pcMode:
+                            workspaceLayout(context) != WorkspaceLayout.phone,
                         child: Stack(
                           children: [
                             child!,

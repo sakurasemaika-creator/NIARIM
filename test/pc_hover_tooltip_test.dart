@@ -13,6 +13,7 @@ void main() {
     WidgetTester tester, {
     required Size size,
     bool pcDensity = false,
+    bool pcMode = false,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -43,6 +44,7 @@ void main() {
         ),
         home: Scaffold(
           body: PcHoverTooltipScope(
+            pcMode: pcMode,
             child: pcDensity ? PcDensityScope(child: buttons) : buttons,
           ),
         ),
@@ -82,6 +84,19 @@ void main() {
   testWidgets('PC密度の範囲（片側ドック等）でもホバーで説明が出る', (tester) async {
     // 幅1024px未満でも、作業画面のPC密度の範囲内はPC版の出し方。
     await pumpButtons(tester, size: const Size(800, 600), pcDensity: true);
+
+    await tester.longPress(find.byKey(const Key('undoButton')));
+    await tester.pumpAndSettle();
+    expect(find.text('取り消し'), findsNothing);
+
+    await hover(tester, find.byKey(const Key('undoButton')));
+    expect(find.text('取り消し'), findsOneWidget);
+  });
+
+  testWidgets('スマホアプリ版のPCモード（幅800px）でもホバーで説明が出る', (tester) async {
+    // PCソフト版とそろえる：片側ドック幅でもPCモードなら長押しではなく
+    // ホバー（ダイアログ等、PC密度の範囲外も含む）。
+    await pumpButtons(tester, size: const Size(800, 600), pcMode: true);
 
     await tester.longPress(find.byKey(const Key('undoButton')));
     await tester.pumpAndSettle();

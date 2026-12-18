@@ -103,8 +103,12 @@ bool isPcDensityContext(BuildContext context) =>
 
 /// アプリ全体のボタン説明の出し方をそろえる（所有者の依頼、2026-12-18）。
 ///
-/// スマホ版は長押しで説明を出す（テーマ既定）。PC版（Windows版、または
-/// PCレイアウトの幅1024px以上）は長押しではなくマウスのホバーで出す。
+/// スマホ版は長押しで説明を出す（テーマ既定）。PC版（Windows版と、
+/// スマホアプリ版のPCモード）は長押しではなくマウスのホバーで出す。
+/// 判定は作業画面の並び（responsive.dartのworkspaceLayout）とそろえ、
+/// 幅1024px未満の片側ドックでもPCモードならホバーにする。以前は
+/// 幅1024px以上だけが対象で、スマホアプリ版のPCモード（600〜1023px）
+/// だけ長押しのままになり、PCソフト版と食い違っていた。
 /// Flutterの[Tooltip]はホバーでも出るが、テーマのtriggerModeが長押しの
 /// ままだとタッチ・ペンの長押しでも出てしまい、PCの操作体系（長押しは
 /// メニュー・ドラッグ開始等）とぶつかる。PCではmanualにして、ホバー
@@ -115,13 +119,20 @@ bool isPcDensityContext(BuildContext context) =>
 /// ライン）の片側ドック等、幅1024px未満のPC密度の範囲は
 /// [pcDensityTheme]側の同じ設定でまかなう。
 class PcHoverTooltipScope extends StatelessWidget {
-  const PcHoverTooltipScope({super.key, required this.child});
+  const PcHoverTooltipScope({super.key, required this.child, this.pcMode});
 
   final Widget child;
 
+  /// スマホアプリ版がPCモードかどうか（作業画面の並び判定の結果を
+  /// アプリの一番外側から渡す）。省略時はWindows版・幅1024px以上だけ。
+  final bool? pcMode;
+
   @override
   Widget build(BuildContext context) {
-    final pc = isWindowsDesktop || MediaQuery.sizeOf(context).width >= 1024;
+    final pc =
+        isWindowsDesktop ||
+        MediaQuery.sizeOf(context).width >= 1024 ||
+        (pcMode ?? false);
     if (!pc) return child;
     final theme = Theme.of(context);
     return Theme(
