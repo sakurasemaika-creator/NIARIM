@@ -40,6 +40,21 @@ class ToolbarWidget extends StatelessWidget {
   final bool isStampSelected;
   final bool vertical;
 
+  /// PCの左ツールバー（縦レール）として出すか。スマホ横画面の縦レールと
+  /// 区別する。PCでは描画・編集の道具（フィルター・色調・変形・フレーム
+  /// 複数選択・フレーム全消し）をこのレールに集め、設定・表示・ファイル
+  /// （保存・ヘルプ等）は上部ヘッダーに置く（所有者の依頼、2026-12-18）。
+  final bool pcRail;
+  final VoidCallback? onFilterTap;
+  final VoidCallback? onColorAdjustTap;
+  final VoidCallback? onTransformTap;
+  final VoidCallback? onFrameMultiSelectTap;
+  final VoidCallback? onClearFrameTap;
+  final bool filterSelected;
+  final bool colorAdjustSelected;
+  final bool transformSelected;
+  final bool frameMultiSelectSelected;
+
   /// 選択ツールのボタンを押したときに選ぶ選択ツール（最後に使った矩形・
   /// 投げ縄・自動選択）。以前は押すといつも投げ縄になり、長押しで矩形を
   /// 選んだ後でも、次に押すと投げ縄に戻った（印は矩形のまま）。
@@ -74,6 +89,16 @@ class ToolbarWidget extends StatelessWidget {
     this.shapeKind = ShapeKind.off,
     this.isStampSelected = false,
     this.vertical = false,
+    this.pcRail = false,
+    this.onFilterTap,
+    this.onColorAdjustTap,
+    this.onTransformTap,
+    this.onFrameMultiSelectTap,
+    this.onClearFrameTap,
+    this.filterSelected = false,
+    this.colorAdjustSelected = false,
+    this.transformSelected = false,
+    this.frameMultiSelectSelected = false,
   });
 
   /// Whether this toolbar shows what [other] shows: every setting but the
@@ -91,7 +116,12 @@ class ToolbarWidget extends StatelessWidget {
       vertical == other.vertical &&
       lastSelectTool == other.lastSelectTool &&
       isLassoFillActive == other.isLassoFillActive &&
-      shapeKind == other.shapeKind;
+      shapeKind == other.shapeKind &&
+      pcRail == other.pcRail &&
+      filterSelected == other.filterSelected &&
+      colorAdjustSelected == other.colorAdjustSelected &&
+      transformSelected == other.transformSelected &&
+      frameMultiSelectSelected == other.frameMultiSelectSelected;
 
   /// サブツールを持つボタンのフライアウト：右クリック（副ボタン）でも
   /// 長押しと同じ一覧を開く。PCの縦レールでは右下に小さな三角を出し、
@@ -407,12 +437,14 @@ class ToolbarWidget extends StatelessWidget {
           ),
         ),
       ),
-      _borderedIconButton(
-        context,
-        Icons.save_outlined,
-        onPressed: onSaveTap,
-        tooltip: l10n.toolbarSaveTooltip,
-      ),
+      // 保存はファイル操作なのでPCでは上部ヘッダーに置く。
+      if (!pcRail)
+        _borderedIconButton(
+          context,
+          Icons.save_outlined,
+          onPressed: onSaveTap,
+          tooltip: l10n.toolbarSaveTooltip,
+        ),
       FirstUseTooltip(
         tooltipKey: 'ruler_tool',
         message: l10n.canvasRulerFirstUseTip,
@@ -424,14 +456,59 @@ class ToolbarWidget extends StatelessWidget {
           selected: currentTool == DrawingTool.ruler,
         ),
       ),
-      HelpButton(
-        iconColor: colorScheme.onSurface,
-        iconShadows: CanvasIconButton.foregroundShadows(
-          colorScheme.onSurface,
-          colorScheme,
+      if (pcRail) ...[
+        // 描画・編集の道具はPCの左ツールバーに集める（上部ヘッダーは
+        // 設定・表示・ファイル）。フィルター・色調の設定は左ドックに出る。
+        _borderedIconButton(
+          context,
+          Icons.blur_on,
+          key: const ValueKey('pcToolbarFilter'),
+          onPressed: onFilterTap,
+          tooltip: l10n.filterPanelTitle,
+          selected: filterSelected,
         ),
-        iconSize: 24 * iconScale,
-      ),
+        _borderedIconButton(
+          context,
+          Icons.color_lens_outlined,
+          key: const ValueKey('pcToolbarColorAdjust'),
+          onPressed: onColorAdjustTap,
+          tooltip: l10n.canvasColorAdjustMenuTitle,
+          selected: colorAdjustSelected,
+        ),
+        _borderedIconButton(
+          context,
+          Icons.crop_free,
+          key: const ValueKey('pcToolbarTransform'),
+          onPressed: onTransformTap,
+          tooltip: l10n.canvasEditMenuMeshTransform,
+          selected: transformSelected,
+        ),
+        _borderedIconButton(
+          context,
+          frameMultiSelectSelected ? Icons.checklist_rtl : Icons.checklist,
+          key: const ValueKey('pcToolbarFrameMultiSelect'),
+          onPressed: onFrameMultiSelectTap,
+          tooltip: l10n.canvasEditMenuFrameMultiSelect,
+          selected: frameMultiSelectSelected,
+        ),
+        _borderedIconButton(
+          context,
+          Icons.layers_clear,
+          key: const ValueKey('pcToolbarClearFrame'),
+          onPressed: onClearFrameTap,
+          tooltip: l10n.canvasClearFrame,
+        ),
+      ],
+      // ヘルプはPCでは上部ヘッダーに置く。
+      if (!pcRail)
+        HelpButton(
+          iconColor: colorScheme.onSurface,
+          iconShadows: CanvasIconButton.foregroundShadows(
+            colorScheme.onSurface,
+            colorScheme,
+          ),
+          iconSize: 24 * iconScale,
+        ),
     ];
 
     // PCの縦レールはマウス/スタイラス向けの24〜26pxピッチで並べ、
@@ -542,12 +619,14 @@ class ToolbarWidget extends StatelessWidget {
   static Widget _borderedIconButton(
     BuildContext context,
     IconData icon, {
+    Key? key,
     required VoidCallback? onPressed,
     required String tooltip,
     bool selected = false,
     bool longPressTooltip = true,
   }) {
     return CanvasIconButton(
+      key: key,
       icon: icon,
       onPressed: onPressed,
       tooltip: tooltip,
@@ -701,9 +780,8 @@ class ToolbarWidget extends StatelessWidget {
                     children: [
                       const Divider(height: 1),
                       Theme(
-                        data: Theme.of(
-                          ctx,
-                        ).copyWith(dividerColor: Colors.transparent),
+                        data: Theme.of(ctx)
+                            .copyWith(dividerColor: Colors.transparent),
                         child: ExpansionTile(
                           leading: const Icon(Icons.tune),
                           title: Text(

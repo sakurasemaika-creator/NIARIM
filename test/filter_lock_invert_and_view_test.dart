@@ -86,9 +86,9 @@ void main() {
 
   Future<AppLocalizations> openFilters(WidgetTester tester) async {
     final l10n = AppLocalizations.of(tester.element(find.byType(CanvasArea)))!;
-    // PCの上部バーにはフィルターの常設ボタンがある。編集メニューの
+    // PCの左ツールバーにはフィルターの常設ボタンがある。編集メニューの
     // フィルター行は画面の下の外にあり、押しても開かなかった。
-    await tester.tap(find.byKey(const ValueKey('pcCanvasEditFilter')));
+    await tester.tap(find.byKey(const ValueKey('pcToolbarFilter')));
     await settle(tester, 4);
     expect(find.byType(FilterPanel), findsOneWidget);
     return l10n;

@@ -158,7 +158,7 @@ void main() {
       expect(find.byKey(const Key('canvasViewFlipVertical')), findsNothing);
       // フレーム全消しはスマホの上部バーには置かず（密度を変えない）、
       // 設定/編集メニューから使う。
-      expect(find.byKey(const Key('pcCanvasClearFrame')), findsNothing);
+      expect(find.byKey(const Key('pcToolbarClearFrame')), findsNothing);
       final rects = [
         rectOf(find.byTooltip(l10n.commonUndo)),
         rectOf(find.byTooltip(l10n.commonRedo)),
@@ -351,20 +351,14 @@ void main() {
       const resetRotation = Key('pcCanvasResetRotation');
       expect(find.byKey(flipH), findsOneWidget);
       expect(find.byKey(const Key('pcCanvasViewFlipVertical')), findsNothing);
-      // フレーム全消しは反転ボタンの隣（回転より左）にある。狭い窓では
-      // 上部バーが2段に折り返すので、並びは1段の幅でだけ見る。
-      const clearFrame = Key('pcCanvasClearFrame');
+      // フレーム全消しは描画・編集の道具として左ツールバーにある
+      // （上部ヘッダーは設定・表示・ファイルだけ）。
+      const clearFrame = Key('pcToolbarClearFrame');
       expect(find.byKey(clearFrame), findsOneWidget);
-      if (width >= 1280) {
-        expect(
-          tester.getCenter(find.byKey(flipH)).dx,
-          lessThan(tester.getCenter(find.byKey(clearFrame)).dx),
-        );
-        expect(
-          tester.getCenter(find.byKey(clearFrame)).dx,
-          lessThan(tester.getCenter(find.byKey(rotateLeft)).dx),
-        );
-      }
+      expect(
+        tester.getCenter(find.byKey(clearFrame)).dx,
+        lessThan(tester.getCenter(find.byKey(flipH)).dx),
+      );
       // 等倍表示のボタン（旧「…」メニュー）は置かない。
       expect(find.byKey(const Key('pcCanvasViewMoreActions')), findsNothing);
       for (final key in [

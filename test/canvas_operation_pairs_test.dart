@@ -649,10 +649,10 @@ void main() {
 
   Future<void> openEditMenuItem(_Ctx c, IconData icon) async {
     if (c.desktop) {
-      // The dock layout puts the frequent edit items on the top bar;
+      // The dock layout puts filter on the left toolbar and onion on the header;
       // they toggle their dock window, so only press when it is shut.
       final (key, panel) = switch (icon) {
-        Icons.blur_on => ('pcCanvasEditFilter', FilterPanel),
+        Icons.blur_on => ('pcToolbarFilter', FilterPanel),
         Icons.layers_outlined => ('pcCanvasEditOnion', OnionSkinPanel),
         _ => (null, null),
       };
@@ -704,7 +704,7 @@ void main() {
   Future<void> closeFilter(_Ctx c) async {
     if (c.desktop) {
       if (find.byType(FilterPanel).evaluate().isEmpty) return;
-      final button = find.byKey(const ValueKey('pcCanvasEditFilter'));
+      final button = find.byKey(const ValueKey('pcToolbarFilter'));
       if (button.evaluate().isNotEmpty) {
         await c.tester.ensureVisible(button.first);
         await c.tester.pump();

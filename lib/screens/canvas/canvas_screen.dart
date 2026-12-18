@@ -4001,6 +4001,20 @@ class _CanvasScreenState extends State<CanvasScreen> {
 
   ToolbarWidget _newToolbarWidget({required bool vertical}) => ToolbarWidget(
     vertical: vertical,
+    // PCの左ツールバーには描画・編集の道具を集める（フィルター・色調・
+    // 変形・フレーム複数選択・フレーム全消し）。設定・表示・ファイルは
+    // 上部ヘッダー（所有者の依頼、2026-12-18）。スマホは従来どおり。
+    pcRail: vertical && isWideScreen(context),
+    onFilterTap: _toggleFilterPanel,
+    onColorAdjustTap: () =>
+        _toggleDesktopOrMobileDockPanel(CanvasDockPanel.colorAdjust),
+    onTransformTap: () => _openMeshTransformPanel(chooseDensity: true),
+    onFrameMultiSelectTap: _toggleFrameMultiSelect,
+    onClearFrameTap: _confirmClearFrame,
+    filterSelected: _showFilterPanel,
+    colorAdjustSelected: _showColorAdjustPanel,
+    transformSelected: _currentTool == DrawingTool.meshTransform,
+    frameMultiSelectSelected: _frameMultiSelectMode,
     currentTool: _currentTool,
     currentColor: _currentColor,
     isStampSelected: _currentSubTool == PenSubTool.stamp,
@@ -5834,11 +5848,10 @@ class _CanvasScreenState extends State<CanvasScreen> {
     final barStyle = pcBarButtonStyle(context);
     return PcCommandBar(
       key: const ValueKey('pcCanvasTopBar'),
-      // PC密度（ボタン26px・ピッチ28px）で右側は約588px（フレーム全消し
-      // ボタン込み）。左の取り消し・やり直し・保存表示も要るので、
-      // 788px未満の窓では2段に折り返す
-      // （以前はボタン30pxで右側約747px、980px未満で折り返していた）。
-      wrapBelowWidth: 788,
+      // 描画・編集の道具を左ツールバーへ移したので右側は短くなった。
+      // 左の取り消し・やり直し・保存表示も要るので、700px未満の窓では
+      // 2段に折り返す。
+      wrapBelowWidth: 700,
       leading: [
         PcToolButton(
           key: const ValueKey('pcCanvasUndo'),
@@ -5869,8 +5882,10 @@ class _CanvasScreenState extends State<CanvasScreen> {
         ),
       ],
       trailing: [
-        // 編集メニュー（17項目）のうち頻用項目は常時アイコンで出す。
-        // メニューを開かなくても1クリックで届く（残りは歯車の中）。
+        // 上部ヘッダーは設定・表示・ファイルだけにする（書き出し・
+        // オニオンスキン表示・参考窓・ナビゲーター等）。描画・編集の
+        // 道具（フィルター・色調・変形・フレーム複数選択・全消し）は
+        // 左ツールバーに集めた（所有者の依頼、2026-12-18）。
         PcToolButton(
           key: const ValueKey('pcCanvasEditExport'),
           icon: Icons.file_download_outlined,
@@ -5906,34 +5921,6 @@ class _CanvasScreenState extends State<CanvasScreen> {
             !_showCanvasPreviewPanel,
           ),
         ),
-        PcToolButton(
-          key: const ValueKey('pcCanvasEditFilter'),
-          icon: Icons.blur_on,
-          tooltip: l10n.filterPanelTitle,
-          selected: _showFilterPanel,
-          onPressed: _toggleFilterPanel,
-        ),
-        PcToolButton(
-          key: const ValueKey('pcCanvasEditColorAdjust'),
-          icon: Icons.color_lens_outlined,
-          tooltip: l10n.canvasColorAdjustMenuTitle,
-          selected: _showColorAdjustPanel,
-          onPressed: () =>
-              _toggleDesktopOrMobileDockPanel(CanvasDockPanel.colorAdjust),
-        ),
-        PcToolButton(
-          key: const ValueKey('pcCanvasEditMesh'),
-          icon: Icons.crop_free,
-          tooltip: l10n.canvasEditMenuMeshTransform,
-          onPressed: () => _openMeshTransformPanel(chooseDensity: true),
-        ),
-        PcToolButton(
-          key: const ValueKey('pcCanvasEditFrameMultiSelect'),
-          icon: _frameMultiSelectMode ? Icons.checklist_rtl : Icons.checklist,
-          tooltip: l10n.canvasEditMenuFrameMultiSelect,
-          selected: _frameMultiSelectMode,
-          onPressed: _toggleFrameMultiSelect,
-        ),
         const PcCommandDivider(),
         // 表示だけの左右反転（スマホの上部バーと同じ切り替え）。上下の反転は
         // 設定/編集メニューの「表示」にある。
@@ -5946,14 +5933,6 @@ class _CanvasScreenState extends State<CanvasScreen> {
             selected: _viewFlipHorizontal,
             onPressed: () => _toggleViewFlip(horizontal: true),
           ),
-        ),
-        // このフレームの絵の全消し（反転の隣。確認ダイアログ付きで、
-        // 1手で取り消せる。スマホは設定/編集メニューの「編集」から）。
-        PcToolButton(
-          key: const ValueKey('pcCanvasClearFrame'),
-          icon: Icons.layers_clear,
-          tooltip: l10n.canvasClearFrame,
-          onPressed: _confirmClearFrame,
         ),
         const PcCommandDivider(),
         PcToolButton(
@@ -6058,6 +6037,22 @@ class _CanvasScreenState extends State<CanvasScreen> {
           ],
         ),
         const PcCommandDivider(),
+        // 保存・ヘルプはファイル／設定側なのでヘッダーに置く
+        // （以前は左ツールバーの下の方にあった）。
+        PcToolButton(
+          key: const ValueKey('pcCanvasSave'),
+          icon: Icons.save_outlined,
+          tooltip: l10n.toolbarSaveTooltip,
+          onPressed: () => _runAutomationBlockedAction(
+            () => context.push('/save-tree/${widget.projectId}'),
+          ),
+        ),
+        PcToolButton(
+          key: const ValueKey('pcCanvasHelp'),
+          icon: Icons.help_outline,
+          tooltip: l10n.layerPanelHelpTooltip,
+          onPressed: () => context.push('/help'),
+        ),
         PcToolButton(
           icon: Icons.settings,
           tooltip: l10n.canvasSettingsMenuTooltip,
