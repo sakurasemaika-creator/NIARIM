@@ -2028,7 +2028,6 @@ class _CommunityScreenState extends State<CommunityScreen>
                     message: _tagSearchMode
                         ? l10n.creativePanelSearchModeTag
                         : l10n.creativePanelSearchModeKeyword,
-                    triggerMode: TooltipTriggerMode.longPress,
                     child: Material(
                       color: _tagSearchMode
                           ? scheme.secondaryContainer
@@ -2333,7 +2332,6 @@ class _CommunityScreenState extends State<CommunityScreen>
                                     width: tabWidth,
                                     child: Tooltip(
                                       message: labels[i],
-                                      triggerMode: TooltipTriggerMode.longPress,
                                       child: Center(
                                         child: showLabels
                                             ? Row(

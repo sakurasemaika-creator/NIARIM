@@ -27,6 +27,7 @@ import 'utils/runtime_platform.dart';
 import 'widgets/app_scroll_behavior.dart';
 import 'widgets/app_chip_theme.dart';
 import 'widgets/app_toast_messenger.dart';
+import 'widgets/pc_density.dart';
 import 'widgets/pointer_back_and_escape.dart';
 import 'widgets/save_failure_notice.dart';
 import 'widgets/ad_banner_mock_widget.dart';
@@ -325,14 +326,20 @@ class _NiarimAppState extends State<NiarimApp> with WidgetsBindingObserver {
                     key: PushNotificationService.scaffoldMessengerKey,
                     // 背景の保存の失敗は、どの画面にいてもここで知らせる。
                     child: SaveFailureNotice(
-                      child: Stack(
-                        children: [
-                          child!,
-                          CommunityFloatingPreview(
-                            obscured:
-                                adModalVisibilityObserver.isModalVisible.value,
-                          ),
-                        ],
+                      // ボタンの意味説明はスマホ版は長押し・PC版はホバー
+                      // （アプリ内全部共通。画面・ダイアログ・シートは
+                      // Navigator＝childの中なのでここで包めば届く）。
+                      child: PcHoverTooltipScope(
+                        child: Stack(
+                          children: [
+                            child!,
+                            CommunityFloatingPreview(
+                              obscured: adModalVisibilityObserver
+                                  .isModalVisible
+                                  .value,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

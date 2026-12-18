@@ -456,6 +456,7 @@ class _LayerKeyframeListSheetState extends State<_LayerKeyframeListSheet> {
                 children: [
                   IconButton(
                     icon: const Icon(Icons.remove),
+                    tooltip: l10n.commonDecrease,
                     onPressed: repeats > 1
                         ? () => setLocal(() => repeats--)
                         : null,
@@ -463,6 +464,7 @@ class _LayerKeyframeListSheetState extends State<_LayerKeyframeListSheet> {
                   Text('$repeats'),
                   IconButton(
                     icon: const Icon(Icons.add),
+                    tooltip: l10n.commonIncrease,
                     onPressed: repeats < 20
                         ? () => setLocal(() => repeats++)
                         : null,

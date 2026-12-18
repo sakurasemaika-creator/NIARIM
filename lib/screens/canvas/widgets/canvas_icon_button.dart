@@ -227,8 +227,12 @@ class CanvasIconButton extends StatelessWidget {
     final longPress = onTooltipLongPress;
     final button = Tooltip(
       message: tooltip,
+      // 説明の出し方はテーマに任せる（スマホ版は長押し、PC版はホバー。
+      // pc_density.dartのPcHoverTooltipScope／pcDensityTheme）。
+      // 長押しで開く物がある・外側が長押しを持つボタンだけmanualにして、
+      // 長押しをそちらへ明け渡す（ホバーでは説明が出る）。
       triggerMode: longPressTooltip && longPress == null
-          ? TooltipTriggerMode.longPress
+          ? null
           : TooltipTriggerMode.manual,
       // 押した波紋・重ねた色はボタンの形（正方形のボタンは円、横長のボタンは
       // 角の丸い長方形）の中に描く。以前は円の半径（24）より5px大きく広がる

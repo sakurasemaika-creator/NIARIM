@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../utils/runtime_platform.dart';
+
 /// PC版の密度トークン（所有者の依頼、2026-12-17）。
 ///
 /// スマホ基準（押せる所48px・本文14px・アイコン24px）をそのままPCへ
@@ -98,6 +100,41 @@ class _PcDensityMarker extends InheritedWidget {
 bool isPcDensityContext(BuildContext context) =>
     context.dependOnInheritedWidgetOfExactType<_PcDensityMarker>() != null ||
     MediaQuery.sizeOf(context).width >= 1024;
+
+/// アプリ全体のボタン説明の出し方をそろえる（所有者の依頼、2026-12-18）。
+///
+/// スマホ版は長押しで説明を出す（テーマ既定）。PC版（Windows版、または
+/// PCレイアウトの幅1024px以上）は長押しではなくマウスのホバーで出す。
+/// Flutterの[Tooltip]はホバーでも出るが、テーマのtriggerModeが長押しの
+/// ままだとタッチ・ペンの長押しでも出てしまい、PCの操作体系（長押しは
+/// メニュー・ドラッグ開始等）とぶつかる。PCではmanualにして、ホバー
+/// （とプログラムからの表示）だけで出す。
+///
+/// 画面ごとの[PcDensityScope]が届かないダイアログ・シート・メニューにも
+/// 効くよう、アプリの一番外側で包む。作業画面（キャンバス・タイム
+/// ライン）の片側ドック等、幅1024px未満のPC密度の範囲は
+/// [pcDensityTheme]側の同じ設定でまかなう。
+class PcHoverTooltipScope extends StatelessWidget {
+  const PcHoverTooltipScope({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final pc = isWindowsDesktop || MediaQuery.sizeOf(context).width >= 1024;
+    if (!pc) return child;
+    final theme = Theme.of(context);
+    return Theme(
+      data: theme.copyWith(
+        tooltipTheme: theme.tooltipTheme.copyWith(
+          triggerMode: TooltipTriggerMode.manual,
+          waitDuration: Duration.zero,
+        ),
+      ),
+      child: child,
+    );
+  }
+}
 
 /// [theme]の大きさだけをPC密度へ寄せたテーマ。
 ThemeData pcDensityTheme(ThemeData theme) {
@@ -316,7 +353,13 @@ ThemeData pcDensityTheme(ThemeData theme) {
     bottomSheetTheme: theme.bottomSheetTheme.copyWith(
       dragHandleSize: const Size(28, 3),
     ),
+    // PC版のボタン説明は長押しではなくホバーで出す（所有者の依頼、
+    // 2026-12-18。アプリ全体の決まりはPcHoverTooltipScope参照）。
+    // manualでもマウスのホバーでは出る。タッチ・ペンの長押しでは
+    // 出さず、長押しはメニュー・ドラッグ開始等の操作に明け渡す。
     tooltipTheme: theme.tooltipTheme.copyWith(
+      triggerMode: TooltipTriggerMode.manual,
+      waitDuration: Duration.zero,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       textStyle: theme.tooltipTheme.textStyle?.copyWith(

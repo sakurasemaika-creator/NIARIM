@@ -141,6 +141,10 @@ class _InfoIconTooltipState extends State<InfoIconTooltip> {
     // 見た目は小さな「i」のまま、押せる範囲は指で押しやすい40px四方にする
     // （以前は約20px四方で押し損じやすかった）。読み上げでは説明を開く
     // ボタンとして伝える。
+    // PC版ではホバーでも説明が出る（所有者の依頼、2026-12-18：ボタン
+    // の意味説明はPC版は長押しではなくホバー、アプリ内全部共通）。
+    // manualなのでスマホ版の長押しでは出ず、タップの吹き出しは従来どおり。
+    // 読み上げは下のSemanticsが担うので、吹き出しは読み上げから除く。
     return KeyedSubtree(
       key: _anchorKey,
       child: Semantics(
@@ -151,15 +155,21 @@ class _InfoIconTooltipState extends State<InfoIconTooltip> {
         // （渡さないとスクリーンリーダー・スイッチ操作から開けない）。
         onTap: _toggle,
         excludeSemantics: true,
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: _toggle,
-          child: SizedBox.square(
-            dimension: math.max(40, widget.size + 4),
-            child: Icon(
-              Icons.info_outline,
-              size: widget.size,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+        child: Tooltip(
+          message: widget.message,
+          triggerMode: TooltipTriggerMode.manual,
+          excludeFromSemantics: true,
+          constraints: const BoxConstraints(maxWidth: 320),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: _toggle,
+            child: SizedBox.square(
+              dimension: math.max(40, widget.size + 4),
+              child: Icon(
+                Icons.info_outline,
+                size: widget.size,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
         ),

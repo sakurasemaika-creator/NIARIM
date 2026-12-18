@@ -5330,7 +5330,6 @@ class _HomeTabBar extends StatelessWidget {
                   label: labels[i],
                   child: Tooltip(
                     message: labels[i],
-                    triggerMode: TooltipTriggerMode.longPress,
                     child: Center(
                       child: switch (layout) {
                         _HomeTabLabelLayout.horizontal => Row(
