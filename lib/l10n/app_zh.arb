@@ -2127,6 +2127,7 @@
   "layerPanelMenuCommonLayer": "公共图层",
   "layerPanelMenuLineartLayer": "自动上色用线稿图层",
   "layerPanelMenuAutofillLayer": "自动上色图层",
+  "layerPanelVisibilityLabel": "显示",
   "layerPanelOpacityLabel": "不透明度",
   "layerPanelLockLabel": "锁定",
   "layerPanelOpacityLockLabel": "锁定不透明度",

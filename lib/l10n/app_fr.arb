@@ -2127,6 +2127,7 @@
   "layerPanelMenuCommonLayer": "Calque commun",
   "layerPanelMenuLineartLayer": "Calque de trait pour remplissage auto",
   "layerPanelMenuAutofillLayer": "Calque de remplissage auto",
+  "layerPanelVisibilityLabel": "Affichage",
   "layerPanelOpacityLabel": "Opacité",
   "layerPanelLockLabel": "Verrouiller",
   "layerPanelOpacityLockLabel": "Verrouiller l’opacité",

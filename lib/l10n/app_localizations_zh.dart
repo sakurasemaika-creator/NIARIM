@@ -5351,6 +5351,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get layerPanelMenuAutofillLayer => '自动上色图层';
 
   @override
+  String get layerPanelVisibilityLabel => '显示';
+
+  @override
   String get layerPanelOpacityLabel => '不透明度';
 
   @override
@@ -18397,6 +18400,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get layerPanelMenuAutofillLayer => '自動上色圖層';
+
+  @override
+  String get layerPanelVisibilityLabel => '顯示';
 
   @override
   String get layerPanelOpacityLabel => '不透明度';

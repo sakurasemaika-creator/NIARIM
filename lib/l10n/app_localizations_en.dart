@@ -5651,6 +5651,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get layerPanelMenuAutofillLayer => 'Autofill layer';
 
   @override
+  String get layerPanelVisibilityLabel => 'Visibility';
+
+  @override
   String get layerPanelOpacityLabel => 'Opacity';
 
   @override

@@ -2896,6 +2896,7 @@
   "layerPanelMenuCommonLayer": "共通レイヤー",
   "layerPanelMenuLineartLayer": "自動塗り用線画レイヤー",
   "layerPanelMenuAutofillLayer": "自動塗りレイヤー",
+  "layerPanelVisibilityLabel": "表示",
   "layerPanelOpacityLabel": "不透明度",
   "layerPanelLockLabel": "ロック",
   "layerPanelOpacityLockLabel": "不透明度ロック",

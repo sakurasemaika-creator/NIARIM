@@ -2127,6 +2127,7 @@
   "layerPanelMenuCommonLayer": "Capa común",
   "layerPanelMenuLineartLayer": "Capa de líneas para relleno automático",
   "layerPanelMenuAutofillLayer": "Capa de relleno automático",
+  "layerPanelVisibilityLabel": "Visibilidad",
   "layerPanelOpacityLabel": "Opacidad",
   "layerPanelLockLabel": "Bloquear",
   "layerPanelOpacityLockLabel": "Bloquear opacidad",

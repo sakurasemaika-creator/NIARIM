@@ -5428,6 +5428,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get layerPanelMenuAutofillLayer => '자동 채색 레이어';
 
   @override
+  String get layerPanelVisibilityLabel => '표시';
+
+  @override
   String get layerPanelOpacityLabel => '불투명도';
 
   @override

@@ -5739,6 +5739,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get layerPanelMenuAutofillLayer => 'Calque de remplissage auto';
 
   @override
+  String get layerPanelVisibilityLabel => 'Affichage';
+
+  @override
   String get layerPanelOpacityLabel => 'Opacité';
 
   @override

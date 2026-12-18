@@ -9765,6 +9765,12 @@ abstract class AppLocalizations {
   /// **'自動塗りレイヤー'**
   String get layerPanelMenuAutofillLayer;
 
+  /// No description provided for @layerPanelVisibilityLabel.
+  ///
+  /// In ja, this message translates to:
+  /// **'表示'**
+  String get layerPanelVisibilityLabel;
+
   /// No description provided for @layerPanelOpacityLabel.
   ///
   /// In ja, this message translates to:

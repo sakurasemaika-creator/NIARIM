@@ -1,0 +1,149 @@
+import 'helpers/project_storage.dart';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:niarim/app_bootstrap.dart';
+import 'package:niarim/l10n/app_localizations.dart';
+import 'package:niarim/models/layer.dart' show LayerType;
+import 'package:niarim/models/onion_skin_settings.dart';
+import 'package:niarim/screens/canvas/widgets/layer_panel.dart';
+import 'package:niarim/services/project_service.dart';
+import 'package:niarim/services/theme_service.dart';
+import 'package:niarim/widgets/docked_panel_scope.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// レイヤーウィンドウ上部は固定し、スクロールするのはレイヤー一覧だけ
+/// （所有者の依頼、2026-12-18）。窓名の下の2段のボタンは1行にまとめ、
+/// 検索欄は虫眼鏡を押したときにその1つ下へ出る。
+void main() {
+  useTemporaryProjectStorage();
+
+  testWidgets('上部ボタンは1行で、一覧をスクロールしても上部は動かない', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(1080, 2280);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final providers = (await tester.runAsync(buildAppProviders))!;
+    Widget app(Widget home) => MultiProvider(
+      providers: providers,
+      child: Builder(
+        builder: (context) => MaterialApp(
+          theme: context.watch<ThemeService>().themeData,
+          locale: const Locale('ja'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: home,
+        ),
+      ),
+    );
+    await tester.pumpWidget(app(const Scaffold(body: SizedBox())));
+    await tester.pumpAndSettle();
+    final service = tester
+        .element(find.byType(Scaffold))
+        .read<ProjectService>();
+    final project = (await tester.runAsync(
+      () => service.createProject(
+        name: 'layer-fixed-header',
+        fps: 12,
+        durationSeconds: 1,
+        backgroundColor: 0xFFFFFFFF,
+        exportWidth: 320,
+        exportHeight: 180,
+      ),
+    ))!;
+    final sceneId = service.scenesOf(project.id).first.id;
+    for (var i = 0; i < 30; i++) {
+      service.addLayer(
+        projectId: project.id,
+        sceneId: sceneId,
+        frameIndex: 0,
+        type: LayerType.normal,
+        name: 'layer-$i',
+      );
+    }
+    final currentId = service.layersOf(project.id, sceneId, 0).first.id;
+
+    await tester.pumpWidget(
+      app(
+        Scaffold(
+          body: DockedPanelScope(
+            child: SizedBox(
+              width: 262,
+              height: 700,
+              child: LayerPanel(
+                onClose: () {},
+                projectId: project.id,
+                sceneId: sceneId,
+                frameIndex: 0,
+                dockedMode: true,
+                currentLayerId: currentId,
+                onSelectSelectionLayer: () {},
+                onionSkinSettings: const OnionSkinSettings(),
+                onOnionSkinSettingsChanged: (_) {},
+                onOpenOnionSkinSettings: () {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    final l10n = await AppLocalizations.delegate.load(const Locale('ja'));
+    // 結合・ヘルプ・検索と追加系4つが同じ行（中心の縦位置がそろう）。
+    final rowCenters = <double>[
+      for (final tooltip in [
+        l10n.layerPanelMergeAllVisibleTooltip,
+        l10n.layerPanelHelpTooltip,
+        l10n.creativePanelSearchTooltip,
+        l10n.layerPanelNewLayerButton,
+        l10n.layerPanelNewFolderButton,
+        l10n.layerPanelAddTooltip,
+        l10n.layerPanelImportImageButton,
+      ])
+        tester.getCenter(find.byTooltip(tooltip)).dy,
+    ];
+    for (final dy in rowCenters) {
+      expect(dy, closeTo(rowCenters.first, 1));
+    }
+    // 検索欄は最初は出ていない。
+    expect(find.byType(TextField), findsNothing);
+
+    final inspector = find.byKey(
+      const ValueKey('layerPanelCurrentLayerInspector'),
+    );
+    final selectionRow = find.byKey(
+      const ValueKey('layerPanelSelectionLayer'),
+    );
+    final headerTop = tester.getTopLeft(inspector).dy;
+    final selectionTop = tester.getTopLeft(selectionRow).dy;
+
+    // 一覧だけをスクロールする。
+    await tester.drag(
+      find.byType(ReorderableListView),
+      const Offset(0, -400),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(inspector).dy, closeTo(headerTop, 0.1));
+    expect(tester.getTopLeft(selectionRow).dy, closeTo(selectionTop, 0.1));
+
+    // 虫眼鏡を押すと検索欄がボタンの行の1つ下に出る。
+    await tester.tap(find.byTooltip(l10n.creativePanelSearchTooltip));
+    await tester.pumpAndSettle();
+    final field = find.byType(TextField);
+    expect(field, findsOneWidget);
+    expect(
+      tester.getTopLeft(field).dy,
+      greaterThan(rowCenters.first),
+    );
+    expect(
+      tester.getTopLeft(field).dy,
+      lessThan(tester.getTopLeft(inspector).dy),
+    );
+    expect(tester.takeException(), isNull);
+  });
+}

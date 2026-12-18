@@ -432,20 +432,25 @@ void main() {
       expect(selected(tester, 30, 40), isTrue);
       expect(layerBytes(s.tiles, s.key), s.pixels);
 
-      // The text tool cannot draw a selection: it says so and adds nothing.
+      // The text tool cannot draw a selection, so it is hidden from the
+      // toolbar while the selection layer is chosen (2026-12-18) and no
+      // text layer can be added from here.
       final layerCount = projects
           .layersOf(s.projectId, projects.scenesOf(s.projectId).first.id, 0)
           .length;
-      await tool(tester, find.byIcon(Icons.text_fields));
-      await tapAt(tester, s.projectId, const Offset(60, 120));
-      expect(find.text(l10n.canvasSelectionLayerNotice), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(ToolbarWidget),
+          matching: find.byIcon(Icons.text_fields),
+        ),
+        findsNothing,
+      );
       expect(
         projects
             .layersOf(s.projectId, projects.scenesOf(s.projectId).first.id, 0)
             .length,
         layerCount,
       );
-      await dismissNotices(tester);
 
       // Filters do not open on the selection layer.
       await tester.tap(find.byIcon(Icons.settings).first);

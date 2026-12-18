@@ -687,7 +687,7 @@ class _LayerPanelState extends State<LayerPanel> {
                       ? Icons.visibility_outlined
                       : Icons.visibility_off_outlined,
                 ),
-                tooltip: l10n.layerPanelOpacityLabel,
+                tooltip: l10n.layerPanelVisibilityLabel,
                 selected: !(layer?.isVisible ?? true),
                 onPressed: layer == null
                     ? null
@@ -901,29 +901,27 @@ class _LayerPanelState extends State<LayerPanel> {
             // 使わずに済む一括操作の一つ）。
             IconButton(
               icon: Icon(Icons.merge_type, size: widget.dockedMode ? 16 : 18),
-              padding: widget.dockedMode ? EdgeInsets.zero : null,
-              constraints: widget.dockedMode
-                  ? const BoxConstraints.tightFor(width: 26, height: 26)
-                  : null,
-              style: widget.dockedMode
-                  ? IconButton.styleFrom(
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    )
-                  : null,
+              padding: EdgeInsets.zero,
+              constraints: BoxConstraints.tightFor(
+                width: _controlExtent,
+                height: _controlExtent,
+              ),
+              style: IconButton.styleFrom(
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
               onPressed: () => _mergeAllVisibleLayers(context, layers),
               tooltip: l10n.layerPanelMergeAllVisibleTooltip,
             ),
             IconButton(
               icon: Icon(Icons.help_outline, size: widget.dockedMode ? 16 : 18),
-              padding: widget.dockedMode ? EdgeInsets.zero : null,
-              constraints: widget.dockedMode
-                  ? const BoxConstraints.tightFor(width: 26, height: 26)
-                  : null,
-              style: widget.dockedMode
-                  ? IconButton.styleFrom(
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    )
-                  : null,
+              padding: EdgeInsets.zero,
+              constraints: BoxConstraints.tightFor(
+                width: _controlExtent,
+                height: _controlExtent,
+              ),
+              style: IconButton.styleFrom(
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
               onPressed: () => _showHelp(context),
               tooltip: l10n.layerPanelHelpTooltip,
             ),
@@ -932,15 +930,14 @@ class _LayerPanelState extends State<LayerPanel> {
                 _showSearch ? Icons.search_off : Icons.search,
                 size: widget.dockedMode ? 16 : 18,
               ),
-              padding: widget.dockedMode ? EdgeInsets.zero : null,
-              constraints: widget.dockedMode
-                  ? const BoxConstraints.tightFor(width: 26, height: 26)
-                  : null,
-              style: widget.dockedMode
-                  ? IconButton.styleFrom(
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    )
-                  : null,
+              padding: EdgeInsets.zero,
+              constraints: BoxConstraints.tightFor(
+                width: _controlExtent,
+                height: _controlExtent,
+              ),
+              style: IconButton.styleFrom(
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
               onPressed: () {
                 setState(() {
                   _showSearch = !_showSearch;
@@ -958,6 +955,45 @@ class _LayerPanelState extends State<LayerPanel> {
                 }
               },
               tooltip: l10n.creativePanelSearchTooltip,
+            ),
+            // 窓名の下の2段（結合・ヘルプ・検索と、追加系4つ）は1行に
+            // まとめる（所有者の依頼、2026-12-18）。検索欄だけは虫眼鏡を
+            // 押したときにこの行の1つ下へ出る。
+            Expanded(
+              flex: 3,
+              child: _shortcutRow([
+                (
+                  icon: Icons.add,
+                  label: l10n.layerPanelNewLayerButton,
+                  onPressed: () => _addLayer(
+                    context,
+                    model.LayerType.normal,
+                    (n) => l10n.layerPanelDefaultLayerName(n),
+                  ),
+                ),
+                (
+                  icon: Icons.folder,
+                  label: l10n.layerPanelNewFolderButton,
+                  onPressed: () => _addLayer(
+                    context,
+                    model.LayerType.folder,
+                    (n) => l10n.layerPanelDefaultFolderName(n),
+                  ),
+                ),
+                // 共通レイヤー・自動塗り線画・自動塗りレイヤー等の
+                // その他種別を選ぶメニュー。新規レイヤーボタンとアイコンが
+                // 被らないようlibrary_addを使用。
+                (
+                  icon: Icons.library_add,
+                  label: l10n.layerPanelAddTooltip,
+                  onPressed: () => _showAddLayerMenu(context),
+                ),
+                (
+                  icon: Icons.photo,
+                  label: l10n.layerPanelImportImageButton,
+                  onPressed: () => _showImportImageMenu(context),
+                ),
+              ]),
             ),
             if (!widget.dockedMode)
               PanelCenterCloseBar(onClose: widget.onClose),
@@ -1024,53 +1060,6 @@ class _LayerPanelState extends State<LayerPanel> {
           ),
         ),
       const Divider(height: 1),
-      // 上部ショートカットボタン。
-      // `TextButton.icon`は既定で高さ40dp・タップ判定48dpを確保し、
-      // さらにアイコンとラベルの間に8dpの固定の隙間を入れる。4つ並べる
-      // だけで段が約48dp（レイヤー1行ぶんに近い高さ）を占めるうえ、
-      // パネル幅（約250dp）を4等分した約58dpからその隙間が引かれ、
-      // 日本語ラベルが2文字も出ない。実寸に合わせて詰めた自前の
-      // Rowにして、段の高さをおおよそ半分にしている。
-      Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: widget.dockedMode ? 6 : 8,
-          vertical: widget.dockedMode ? 1 : 2,
-        ),
-        child: _shortcutRow([
-          (
-            icon: Icons.add,
-            label: l10n.layerPanelNewLayerButton,
-            onPressed: () => _addLayer(
-              context,
-              model.LayerType.normal,
-              (n) => l10n.layerPanelDefaultLayerName(n),
-            ),
-          ),
-          (
-            icon: Icons.folder,
-            label: l10n.layerPanelNewFolderButton,
-            onPressed: () => _addLayer(
-              context,
-              model.LayerType.folder,
-              (n) => l10n.layerPanelDefaultFolderName(n),
-            ),
-          ),
-          // 共通レイヤー・自動塗り線画・自動塗りレイヤー等の
-          // その他種別を選ぶメニュー。新規レイヤーボタンとアイコンが
-          // 被らないようlibrary_addを使用。
-          (
-            icon: Icons.library_add,
-            label: l10n.layerPanelAddTooltip,
-            onPressed: () => _showAddLayerMenu(context),
-          ),
-          (
-            icon: Icons.photo,
-            label: l10n.layerPanelImportImageButton,
-            onPressed: () => _showImportImageMenu(context),
-          ),
-        ]),
-      ),
-      const Divider(height: 1),
       // PCドック：現在のレイヤーの操作とオニオンスキン（以前はヘッダー
       // 2行目の帯。ヘッダーを1行にするためここへ移した、2026-12-18）。
       if (widget.dockedMode) _currentLayerInspector(context, allLayers),
@@ -1133,23 +1122,28 @@ class _LayerPanelState extends State<LayerPanel> {
       color: surfaceColor,
       child: LayoutBuilder(
         builder: (context, limits) {
-          // Short docks need the same scrollable area for the layer rows and
-          // their controls. On a taller panel the controls can stay visible.
-          // The 「選択レイヤー」 row stays pinned above the list even when
-          // the controls scroll, so its height has to be counted here too:
-          // its name wraps instead of being cut, and in a narrow dock at
-          // large text it grows by one line per wrap (dock200 x2.0
-          // overflowed by 3/37/71px). Without it the pinned row alone can
-          // already be taller than the panel.
+          // 上部（ボタン・検索欄・現在のレイヤーの操作・オニオンスキン）は
+          // 一覧の外に固定し、スクロールするのはレイヤー一覧だけにする
+          // （所有者の依頼、2026-12-18）。以前は短いドックで上部も一覧の
+          // 中に入れて一緒にスクロールしていた。
+          // 上部だけで窓の高さを使い切る極端に短い窓では、上部だけを
+          // 別にスクロールできる領域にして、一覧の場所を残す（一覧を
+          // スクロールしても上部は動かない）。「選択レイヤー」の行は
+          // その場合も一覧の上に固定するので、高さの見積もりに含める。
           final controlsHeight =
-              (widget.dockedMode ? 260.0 : 190.0) +
+              (widget.dockedMode ? 234.0 : 150.0) +
               (_isSelectionMode ? 160.0 : 0) +
               (_showSearch ? (widget.dockedMode ? 48.0 : 72.0) : 0) +
               _selectionLayerRowHeight(context, limits.maxWidth);
-          final scrollControls = limits.maxHeight < controlsHeight;
+          final shortPanel = limits.maxHeight < controlsHeight;
           return Column(
             children: [
-              if (!scrollControls) ...header,
+              if (!shortPanel)
+                ...header
+              else
+                Flexible(
+                  child: SingleChildScrollView(child: Column(children: header)),
+                ),
               // 選択レイヤーはいつも一覧の上に固定する（一覧をスクロール
               // しても隠れない。所有者の依頼、2026-12-06）。
               if (widget.onSelectSelectionLayer != null) ...[
@@ -1171,10 +1165,6 @@ class _LayerPanelState extends State<LayerPanel> {
                       // （ブラシ・トーン・スタンプの一覧と同じく、塗りの角が
                       // 面の中に収まる）。
                       padding: const EdgeInsets.symmetric(horizontal: 4),
-                      header: scrollControls ? Column(children: header) : null,
-                      footer: scrollControls && footer.isNotEmpty
-                          ? Column(children: footer)
-                          : null,
                       // 標準の自動ドラッグハンドル（PC/DeXモードなどマウス操作環境で
                       // 自動的に行の末尾へ付与される）は、ゴミ箱アイコンなど自前の
                       // 末尾アイコン群と重なって表示されてしまっていたため無効化し、
@@ -1686,7 +1676,7 @@ class _LayerPanelState extends State<LayerPanel> {
                   },
                 ),
               ),
-              if (!scrollControls) ...footer,
+              ...footer,
             ],
           );
         },
@@ -1700,7 +1690,7 @@ class _LayerPanelState extends State<LayerPanel> {
   /// ([_selectionLayerRow]), so in a narrow dock at large text it grows by
   /// one line (12px x text scale x [kHeadingLineHeight], 33.6px at x2.0)
   /// per wrapped line. Measure it with the real name and width so the
-  /// [scrollControls] decision counts it; one spare line covers
+  /// short-panel decision counts it; one spare line covers
   /// [wordsText]'s keep-together chunks breaking a line earlier than a
   /// plain [Text] would.
   double _selectionLayerRowHeight(BuildContext context, double maxWidth) {

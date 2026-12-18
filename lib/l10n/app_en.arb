@@ -2165,6 +2165,7 @@
   "layerPanelMenuCommonLayer": "Common layer",
   "layerPanelMenuLineartLayer": "Autofill lineart layer",
   "layerPanelMenuAutofillLayer": "Autofill layer",
+  "layerPanelVisibilityLabel": "Visibility",
   "layerPanelOpacityLabel": "Opacity",
   "layerPanelLockLabel": "Lock",
   "layerPanelOpacityLockLabel": "Lock opacity",

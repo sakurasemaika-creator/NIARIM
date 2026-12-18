@@ -2127,6 +2127,7 @@
   "layerPanelMenuCommonLayer": "공통 레이어",
   "layerPanelMenuLineartLayer": "자동 채색용 선화 레이어",
   "layerPanelMenuAutofillLayer": "자동 채색 레이어",
+  "layerPanelVisibilityLabel": "표시",
   "layerPanelOpacityLabel": "불투명도",
   "layerPanelLockLabel": "잠금",
   "layerPanelOpacityLockLabel": "불투명도 잠금",

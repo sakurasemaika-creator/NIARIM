@@ -5399,6 +5399,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get layerPanelMenuAutofillLayer => '自動塗りレイヤー';
 
   @override
+  String get layerPanelVisibilityLabel => '表示';
+
+  @override
   String get layerPanelOpacityLabel => '不透明度';
 
   @override
