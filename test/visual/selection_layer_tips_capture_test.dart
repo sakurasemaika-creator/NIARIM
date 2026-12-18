@@ -146,12 +146,29 @@ void main() {
       findsOneWidget,
       reason: 'the row is named ${l10n.layerPanelSelectionLayerName}',
     );
-    // 描くレイヤーの行より上にある。
-    final layerRows = find.byWidgetPredicate(
-      (w) =>
-          w.key is ValueKey<String> &&
-          (w.key! as ValueKey<String>).value.startsWith('canvasLayerMenu_'),
+    // 描くレイヤーの行より上にある。（今のレイヤーの︙はドック上部の
+    // インスペクターにあり、この行より上なので、行そのものと比べる。）
+    final layerRows = find.descendant(
+      of: find.byType(LayerPanel),
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w is ListTile &&
+            w.key != const ValueKey('layerPanelSelectionLayer'),
+      ),
     );
+    // 行の右には︙ではなく「選択範囲をリセット」「選択範囲を反転」の
+    // 直接ボタンが並ぶ（2026-12-18）。
+    expect(
+      find.byKey(const ValueKey('layerPanelSelectionLayerMenu')),
+      findsNothing,
+    );
+    for (final key in ['selectionLayerReset', 'selectionLayerInvert']) {
+      expect(
+        find.descendant(of: row, matching: find.byKey(ValueKey(key))),
+        findsOneWidget,
+        reason: key,
+      );
+    }
     for (final e in layerRows.evaluate()) {
       expect(
         tester.getRect(find.byWidget(e.widget)).top,

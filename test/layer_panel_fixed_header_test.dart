@@ -164,6 +164,38 @@ void main() {
       const ValueKey('layerPanelCurrentLayerInspector'),
     );
     final selectionRow = find.byKey(const ValueKey('layerPanelSelectionLayer'));
+    // 選択レイヤーの行の右には︙メニューではなく「選択範囲をリセット」
+    // 「選択範囲を反転」の直接ボタンが並ぶ（PCドック・スマホのPC UI共通、
+    // 2026-12-18）。押せる所は行の操作と同じ24px。
+    expect(
+      find.byKey(const ValueKey('layerPanelSelectionLayerMenu')),
+      findsNothing,
+    );
+    for (final (key, tooltip) in [
+      ('selectionLayerReset', l10n.layerPanelSelectionReset),
+      ('selectionLayerInvert', l10n.canvasInvertSelectionTooltip),
+    ]) {
+      final button = find.descendant(
+        of: selectionRow,
+        matching: find.byKey(ValueKey(key)),
+      );
+      expect(button, findsOneWidget, reason: key);
+      expect(
+        find.descendant(of: selectionRow, matching: find.byTooltip(tooltip)),
+        findsOneWidget,
+        reason: tooltip,
+      );
+      expect(tester.getSize(button), const Size(24, 24), reason: key);
+    }
+    expect(
+      tester.getRect(find.byKey(const ValueKey('selectionLayerReset'))).right,
+      lessThanOrEqualTo(
+        tester
+                .getRect(find.byKey(const ValueKey('selectionLayerInvert')))
+                .left +
+            1,
+      ),
+    );
     // 上部に操作ボタンと不透明度・合成モード。名前の行とオニオン行は無い。
     expect(find.byKey(const ValueKey('pcInspectorLayerName')), findsNothing);
     expect(

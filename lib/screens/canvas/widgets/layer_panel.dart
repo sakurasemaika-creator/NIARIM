@@ -104,8 +104,9 @@ class LayerPanel extends StatefulWidget {
   /// The 「選択レイヤー」 row pinned at the top of the palette (shown when
   /// [onSelectSelectionLayer] is given): choosing it makes the canvas's pen,
   /// eraser and bucket draw the selection instead of the picture
-  /// ([selectionLayerActive] while it is the one chosen). Its ︙ resets
-  /// ([onResetSelection]: the selection ends) or inverts the selection.
+  /// ([selectionLayerActive] while it is the one chosen). The two buttons
+  /// at the right of its row reset ([onResetSelection]: the selection
+  /// ends) or invert the selection directly (no ︙ menu).
   final bool selectionLayerActive;
   final VoidCallback? onSelectSelectionLayer;
   final VoidCallback? onResetSelection;
@@ -1990,12 +1991,13 @@ class _LayerPanelState extends State<LayerPanel> {
   double _selectionLayerRowHeight(BuildContext context, double maxWidth) {
     if (widget.onSelectSelectionLayer == null) return 0;
     final scaler = MediaQuery.textScalerOf(context);
-    // Title slot: panel width minus the row's fixed parts. In desktop docks,
-    // the eye/menu targets contract with the compact 34px layer controls.
-    final titleWidth = (maxWidth - (66 + _controlExtent * 2)).clamp(
-      0.0,
-      double.infinity,
-    );
+    // Title slot: panel width minus the row's fixed parts (the leading
+    // mark and thumbnail, and the reset/invert buttons at the right).
+    final titleWidth =
+        (maxWidth - (66 + _controlExtent + _rowControlExtent * 2)).clamp(
+          0.0,
+          double.infinity,
+        );
     final painter = TextPainter(
       text: TextSpan(
         text: AppLocalizations.of(context)!.layerPanelSelectionLayerName,
@@ -2015,131 +2017,135 @@ class _LayerPanelState extends State<LayerPanel> {
     return math.max(minimum, textHeight + (widget.dockedMode ? 2 : 8)) + 1;
   }
 
-  /// The 「選択レイヤー」 row: the eye control follows the dock's compact
-  /// size; the thumbnail shows the selection on the
-  /// paper), chosen with a tap, with its own ︙.
+  /// One of the two buttons at the right of the 「選択レイヤー」 row
+  /// (「選択範囲をリセット」・「選択範囲を反転」). The name is the tooltip
+  /// (hover on PC, long-press on the phone) and the semantics label. A
+  /// disabled button still takes the tap, so pressing it does not choose
+  /// the row underneath.
+  Widget _selectionLayerActionButton({
+    required BuildContext context,
+    required String keyName,
+    required String tooltip,
+    required IconData icon,
+    required bool enabled,
+    required VoidCallback? onPressed,
+  }) => Tooltip(
+    message: tooltip,
+    child: Semantics(
+      button: true,
+      enabled: enabled,
+      label: tooltip,
+      onTap: enabled ? onPressed : null,
+      child: GestureDetector(
+        key: ValueKey(keyName),
+        behavior: HitTestBehavior.opaque,
+        onTap: enabled ? onPressed : () {},
+        child: _RowActionTarget(
+          extent: _rowControlExtent,
+          child: Icon(
+            icon,
+            size: widget.dockedMode ? 16 : 18,
+            color: enabled
+                ? IconTheme.of(context).color
+                : selectedRowInk(
+                    context,
+                    selected: widget.selectionLayerActive,
+                    usual: Theme.of(context).disabledColor,
+                    disabled: true,
+                  ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  /// The 「選択レイヤー」 row: chosen with a tap; the thumbnail shows the
+  /// selection on the paper. At the right, 「選択範囲をリセット」 (ends the
+  /// selection and goes back to drawing on the layer) and
+  /// 「選択範囲を反転」 sit as direct buttons instead of a ︙ menu (the
+  /// owner's request, 2026-12-18; the same row in the PC dock and the
+  /// phone's PC UI).
   Widget _selectionLayerRow(BuildContext context, int canvasBackground) {
     final l10n = AppLocalizations.of(context)!;
     final tiles = context.read<ProjectService>().tileManagerOf(
       widget.projectId,
     );
-    return SecondaryClickMenu(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: ListTile(
-          key: const ValueKey('layerPanelSelectionLayer'),
-          selected: widget.selectionLayerActive,
-          dense: true,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 6),
-          horizontalTitleGap: 6,
-          minLeadingWidth: 0,
-          minVerticalPadding: widget.dockedMode ? 1 : 4,
-          minTileHeight: widget.dockedMode ? 28 : null,
-          // 名前の始まりを描くレイヤーの行（目・種別の印12＋4・絵24）に
-          // そろえる。
-          leading: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: _controlExtent,
-                height: _controlExtent,
-                child: Center(
-                  child: Icon(
-                    Icons.highlight_alt,
-                    size: widget.dockedMode ? 16 : 18,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 16),
-              SizedBox(
-                width: 24,
-                height: 24,
-                child: CustomPaint(
-                  painter: _SelectionMaskThumbnailPainter(
-                    mask: widget.selectionMask,
-                    canvasWidth: tiles.canvasWidth,
-                    canvasHeight: tiles.canvasHeight,
-                    paper: Color(canvasBackground),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          // The row's own name (not a name the user gave): wraps to a second
-          // line instead of being cut.
-          title: wordsText(
-            context,
-            l10n.layerPanelSelectionLayerName,
-            style: localizedHeadingStyle(
-              context,
-              const TextStyle(fontSize: 12, height: kHeadingLineHeight),
-            ),
-          ),
-          trailing: Tooltip(
-            message: MaterialLocalizations.of(context).showMenuTooltip,
-            child: GestureDetector(
-              key: const ValueKey('layerPanelSelectionLayerMenu'),
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _showSelectionLayerMenu(context),
-              child: _RowActionTarget(
-                extent: _controlExtent,
-                child: Icon(Icons.more_vert, size: widget.dockedMode ? 16 : 18),
-              ),
-            ),
-          ),
-          onTap: widget.onSelectSelectionLayer,
-        ),
-      ),
-    );
-  }
-
-  /// The selection layer's ︙: 「選択範囲をリセット」 ends the selection (and
-  /// goes back to drawing on the layer), 「選択範囲を反転」 inverts it.
-  void _showSelectionLayerMenu(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final hasSelection = widget.selectionMask != null;
-    final reset = widget.onResetSelection;
-    final invert = widget.onInvertSelection;
-    showModalBottomSheet(
-      context: context,
-      builder: (ctx) => ScrollableSheetBody(
-        child: Column(
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: ListTile(
+        key: const ValueKey('layerPanelSelectionLayer'),
+        selected: widget.selectionLayerActive,
+        dense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+        horizontalTitleGap: 6,
+        minLeadingWidth: 0,
+        minVerticalPadding: widget.dockedMode ? 1 : 4,
+        minTileHeight: widget.dockedMode ? 28 : null,
+        // 名前の始まりを描くレイヤーの行（目・種別の印12＋4・絵24）に
+        // そろえる。
+        leading: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(
-                l10n.layerPanelSelectionLayerName,
-                style: localizedHeadingStyle(
-                  context,
-                  const TextStyle(fontWeight: FontWeight.bold),
+            SizedBox(
+              width: _controlExtent,
+              height: _controlExtent,
+              child: Center(
+                child: Icon(
+                  Icons.highlight_alt,
+                  size: widget.dockedMode ? 16 : 18,
                 ),
               ),
             ),
-            ListTile(
-              key: const ValueKey('selectionLayerReset'),
-              leading: const Icon(Icons.deselect),
-              title: wordsText(context, l10n.layerPanelSelectionReset),
-              enabled:
-                  reset != null &&
-                  (hasSelection || widget.selectionLayerActive),
-              onTap: () {
-                Navigator.pop(ctx);
-                reset?.call();
-              },
-            ),
-            ListTile(
-              key: const ValueKey('selectionLayerInvert'),
-              leading: const Icon(Icons.invert_colors_outlined),
-              title: wordsText(context, l10n.canvasInvertSelectionTooltip),
-              enabled: invert != null && hasSelection,
-              onTap: () {
-                Navigator.pop(ctx);
-                invert?.call();
-              },
+            const SizedBox(width: 16),
+            SizedBox(
+              width: 24,
+              height: 24,
+              child: CustomPaint(
+                painter: _SelectionMaskThumbnailPainter(
+                  mask: widget.selectionMask,
+                  canvasWidth: tiles.canvasWidth,
+                  canvasHeight: tiles.canvasHeight,
+                  paper: Color(canvasBackground),
+                ),
+              ),
             ),
           ],
         ),
+        // The row's own name (not a name the user gave): wraps to a second
+        // line instead of being cut.
+        title: wordsText(
+          context,
+          l10n.layerPanelSelectionLayerName,
+          style: localizedHeadingStyle(
+            context,
+            const TextStyle(fontSize: 12, height: kHeadingLineHeight),
+          ),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _selectionLayerActionButton(
+              context: context,
+              keyName: 'selectionLayerReset',
+              tooltip: l10n.layerPanelSelectionReset,
+              icon: Icons.deselect,
+              enabled:
+                  widget.onResetSelection != null &&
+                  (hasSelection || widget.selectionLayerActive),
+              onPressed: widget.onResetSelection,
+            ),
+            _selectionLayerActionButton(
+              context: context,
+              keyName: 'selectionLayerInvert',
+              tooltip: l10n.canvasInvertSelectionTooltip,
+              icon: Icons.invert_colors_outlined,
+              enabled: widget.onInvertSelection != null && hasSelection,
+              onPressed: widget.onInvertSelection,
+            ),
+          ],
+        ),
+        onTap: widget.onSelectSelectionLayer,
       ),
     );
   }

@@ -8,7 +8,8 @@
 //   スクロールしても動かない）。選ぶと、ペンは選択範囲を足し、消しゴムは削り、
 //   バケツは塗りつぶす範囲を足す（1回ずつ取り消せる）。ほかのツール・
 //   フィルターは絵を書き換えずに知らせる。
-// - 選択レイヤーの︙の「選択範囲をリセット」で範囲選択が終わる。
+// - 選択レイヤーの行の右の「選択範囲をリセット」ボタンで範囲選択が終わる
+//   （︙メニューは無く、「選択範囲を反転」と並んで直接押せる。2026-12-18）。
 // - 各レイヤーの︙の「描画内容をクリア」は、確認ダイアログのあと、
 //   選択範囲があればその中だけ、無ければ今のコマのそのレイヤーの絵を
 //   全部消す（1手、ロックを守る）。
@@ -370,11 +371,16 @@ void main() {
       final l10n = lookupAppLocalizations(const Locale('ja'));
       final row = find.byKey(const ValueKey('layerPanelSelectionLayer'));
       expect(row, findsOneWidget, reason: 'always on top of the palette');
-      // Above every drawing layer's row.
-      final layerRows = find.byWidgetPredicate(
-        (w) =>
-            w.key is ValueKey<String> &&
-            (w.key! as ValueKey<String>).value.startsWith('canvasLayerMenu_'),
+      // Above every drawing layer's row. (The current layer's ︙ now sits
+      // in the dock's header inspector, above this row, so the rows
+      // themselves are what is compared.)
+      final layerRows = find.descendant(
+        of: find.byType(LayerPanel),
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is ListTile &&
+              w.key != const ValueKey('layerPanelSelectionLayer'),
+        ),
       );
       for (final e in layerRows.evaluate()) {
         expect(
@@ -473,14 +479,15 @@ void main() {
           .layersOf(s.projectId, projects.scenesOf(s.projectId).first.id, 0)
           .first
           .id;
-      final layerRow = find.ancestor(
-        of: find.byKey(ValueKey('canvasLayerMenu_$layerId')),
-        matching: find.byType(ListTile),
+      // The drawing layer's row itself (in the dock its ︙ is in the
+      // header inspector, not in the row).
+      final layerRow = find.byWidgetPredicate(
+        (w) => w is ListTile && w.key == ValueKey(layerId),
       );
       await tester.tap(layerRow.first, warnIfMissed: false);
       await tester.pumpAndSettle();
       if (editsSelection(tester)) {
-        // The row's name, if the ︙ took the tap.
+        // The row's name, if a control in the row took the tap.
         await tester.tap(
           find
               .descendant(of: layerRow.first, matching: find.bySubtype<Text>())
@@ -491,15 +498,30 @@ void main() {
       expect(editsSelection(tester), isFalse);
       expect(selected(tester, 30, 40), isTrue);
 
-      // 「選択範囲をリセット」 ends the selection.
+      // 「選択範囲をリセット」 ends the selection. It and
+      // 「選択範囲を反転」 are direct buttons at the right of the row;
+      // there is no ︙ menu to open first.
       await tester.tap(row);
       await tester.pumpAndSettle();
       expect(editsSelection(tester), isTrue);
-      await tester.tap(
+      expect(
         find.byKey(const ValueKey('layerPanelSelectionLayerMenu')),
+        findsNothing,
       );
-      await tester.pumpAndSettle();
-      expect(find.text(l10n.layerPanelSelectionReset), findsOneWidget);
+      expect(
+        find.descendant(
+          of: row,
+          matching: find.byTooltip(l10n.layerPanelSelectionReset),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: row,
+          matching: find.byTooltip(l10n.canvasInvertSelectionTooltip),
+        ),
+        findsOneWidget,
+      );
       await tester.tap(find.byKey(const ValueKey('selectionLayerReset')));
       await pumpRealAsync(tester, const Duration(milliseconds: 120));
       await tester.pumpAndSettle();
@@ -630,8 +652,8 @@ void main() {
   });
 
   // The palette alone, phone-sized, in long and wide languages and large
-  // text: the pinned row stays on top while the list scrolls; its ︙ and
-  // the layer's 描画内容をクリア.
+  // text: the pinned row stays on top while the list scrolls; its
+  // reset/invert buttons and the layer's 描画内容をクリア.
   for (final (locale, scale) in [
     ('ja', 1.0),
     ('ja', 2.0),
@@ -776,27 +798,46 @@ void main() {
       await tester.drag(list.last, const Offset(0, 800));
       await tester.pumpAndSettle();
 
-      // Nothing selected yet: reset and invert cannot be pressed.
-      await tester.tap(
+      // Nothing selected yet: the reset and invert buttons are at the
+      // right of the row (no ︙ menu), named by their tooltips, and
+      // pressing them does nothing — not even choose the row.
+      expect(
         find.byKey(const ValueKey('layerPanelSelectionLayerMenu')),
+        findsNothing,
       );
-      await tester.pumpAndSettle();
+      final resetButton = find.byKey(const ValueKey('selectionLayerReset'));
+      final invertButton = find.byKey(const ValueKey('selectionLayerInvert'));
+      expect(resetButton, findsOneWidget);
+      expect(invertButton, findsOneWidget);
       expect(
-        tester
-            .widget<ListTile>(find.byKey(const ValueKey('selectionLayerReset')))
-            .enabled,
-        isFalse,
+        find.descendant(
+          of: row,
+          matching: find.byTooltip(l10n.layerPanelSelectionReset),
+        ),
+        findsOneWidget,
       );
       expect(
-        tester
-            .widget<ListTile>(
-              find.byKey(const ValueKey('selectionLayerInvert')),
-            )
-            .enabled,
-        isFalse,
+        find.descendant(
+          of: row,
+          matching: find.byTooltip(l10n.canvasInvertSelectionTooltip),
+        ),
+        findsOneWidget,
       );
-      Navigator.of(tester.element(find.byType(BottomSheet).last)).pop();
+      expect(
+        tester.getRect(resetButton).right,
+        lessThanOrEqualTo(tester.getRect(invertButton).left + 1),
+        reason: 'reset, then invert, at the right of the row',
+      );
+      expect(
+        tester.getRect(invertButton).right,
+        closeTo(rowRect.right - 6, 1),
+      );
+      await tester.tap(resetButton);
+      await tester.tap(invertButton);
       await tester.pumpAndSettle();
+      expect(reset, 0);
+      expect(inverted, 0);
+      expect(chosen, 0, reason: 'a disabled button does not choose the row');
 
       // Choose it, with a selection: the row is chosen and the menu works.
       final mask = Uint8List(_w * _h);
@@ -813,19 +854,10 @@ void main() {
       );
       expect((thumb.painter as dynamic).mask, same(mask));
       await capture('palette_chosen_$tag');
-      await tester.tap(
-        find.byKey(const ValueKey('layerPanelSelectionLayerMenu')),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text(l10n.layerPanelSelectionReset), findsOneWidget);
-      await capture('selection_menu_$tag');
+      await capture('palette_buttons_$tag');
       await tester.tap(find.byKey(const ValueKey('selectionLayerInvert')));
       await tester.pumpAndSettle();
       expect(inverted, 1);
-      await tester.tap(
-        find.byKey(const ValueKey('layerPanelSelectionLayerMenu')),
-      );
-      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('selectionLayerReset')));
       await tester.pumpAndSettle();
       expect(reset, 1);
