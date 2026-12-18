@@ -257,6 +257,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
   bool _showTonePanel = false;
   bool _showStampPanel = false;
   bool _showPenSubToolPanel = false;
+  bool _showBrushParamsPanel = false;
   bool _showEraserPanel = false;
   bool _showFillPanel = false;
   bool _showSelectionPanel = false;
@@ -654,6 +655,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
     _showTonePanel = false;
     _showStampPanel = false;
     _showPenSubToolPanel = false;
+    _showBrushParamsPanel = false;
     _showEraserPanel = false;
     _showFillPanel = false;
     _showSelectionPanel = false;
@@ -1923,6 +1925,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
     _showTonePanel = false;
     _showStampPanel = false;
     _showPenSubToolPanel = canonical.contains(CanvasDockPanel.penSubTool);
+    _showBrushParamsPanel = panels.contains(CanvasDockPanel.brushParams);
     _showEraserPanel = panels.contains(CanvasDockPanel.eraser);
     _showFillPanel = canonical.contains(CanvasDockPanel.fill);
     _showSelectionPanel = panels.contains(CanvasDockPanel.selection);
@@ -1986,6 +1989,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
         _showStampPanel = visible;
       case CanvasDockPanel.penSubTool:
         _showPenSubToolPanel = visible;
+      case CanvasDockPanel.brushParams:
+        _showBrushParamsPanel = visible;
       case CanvasDockPanel.bucket:
         _showFillPanel = visible;
       case CanvasDockPanel.eraser:
@@ -2719,21 +2724,6 @@ class _CanvasScreenState extends State<CanvasScreen> {
                                     Expanded(
                                       child: _dockedPanelStack(right: false),
                                     ),
-                                    // PCでは太さ・透明度はツール連動ドックの
-                                    // 下部に出す（左利きでは右側の列）。
-                                    if (!leftHanded &&
-                                        _usesBrushSize(_currentTool) &&
-                                        !_toolWindowHasBrushSlider &&
-                                        !focusControlsActive &&
-                                        _desktopDockColumnWidth(
-                                              right: false,
-                                              availableWidth:
-                                                  dockRowConstraints.maxWidth,
-                                              availableHeight:
-                                                  dockRowConstraints.maxHeight,
-                                            ) >
-                                            PcDockColumn.foldedWidth)
-                                      _brushSizeSlider(docked: true),
                                   ],
                                 ),
                               ),
@@ -3044,19 +3034,6 @@ class _CanvasScreenState extends State<CanvasScreen> {
                                 child: Column(
                                   children: [
                                     Expanded(child: _buildRightDockColumn()),
-                                    if (leftHanded &&
-                                        _usesBrushSize(_currentTool) &&
-                                        !_toolWindowHasBrushSlider &&
-                                        !focusControlsActive &&
-                                        _desktopDockColumnWidth(
-                                              right: true,
-                                              availableWidth:
-                                                  dockRowConstraints.maxWidth,
-                                              availableHeight:
-                                                  dockRowConstraints.maxHeight,
-                                            ) >
-                                            PcDockColumn.foldedWidth)
-                                      _brushSizeSlider(docked: true),
                                   ],
                                 ),
                               )
@@ -3388,6 +3365,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
     CanvasDockPanel.tone => false,
     CanvasDockPanel.stamp => false,
     CanvasDockPanel.penSubTool => _showPenSubToolPanel,
+    CanvasDockPanel.brushParams => _showBrushParamsPanel,
     CanvasDockPanel.bucket => _showFillPanel,
     CanvasDockPanel.eraser => _showEraserPanel,
     CanvasDockPanel.fill => _showFillPanel,
@@ -3461,6 +3439,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
           _showStampPanel = visible;
         case CanvasDockPanel.penSubTool:
           _showPenSubToolPanel = visible;
+        case CanvasDockPanel.brushParams:
+          _showBrushParamsPanel = visible;
         case CanvasDockPanel.bucket:
           _showFillPanel = visible;
         case CanvasDockPanel.eraser:
@@ -3559,6 +3539,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
       CanvasDockPanel.tone => l.workspaceDockPanelTone,
       CanvasDockPanel.stamp => l.workspaceDockPanelStamp,
       CanvasDockPanel.penSubTool => l.workspaceDockPanelPenSubTool,
+      CanvasDockPanel.brushParams => l.workspaceDockPanelBrushParams,
       CanvasDockPanel.bucket => l.workspaceDockPanelFill,
       CanvasDockPanel.eraser => l.workspaceDockPanelEraser,
       CanvasDockPanel.fill => l.workspaceDockPanelFill,
@@ -3641,6 +3622,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
     CanvasDockPanel.tone => Icons.gradient_outlined,
     CanvasDockPanel.stamp => Icons.approval_outlined,
     CanvasDockPanel.penSubTool => Icons.draw_outlined,
+    CanvasDockPanel.brushParams => Icons.opacity,
     CanvasDockPanel.bucket => Icons.format_color_fill_outlined,
     CanvasDockPanel.eraser => Icons.auto_fix_normal_outlined,
     CanvasDockPanel.fill => Icons.format_color_fill_outlined,
@@ -3738,6 +3720,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
     ),
     CanvasDockPanel.tone => _penSubToolPanel(),
     CanvasDockPanel.stamp => _penSubToolPanel(),
+    CanvasDockPanel.brushParams => _brushSizeSlider(docked: true),
     CanvasDockPanel.penSubTool => Offstage(
       offstage: _pendingBrushOutlineEyedropper != null,
       child: _penSubToolPanel(),

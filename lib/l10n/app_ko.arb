@@ -2983,6 +2983,7 @@
   "workspaceDockPanelTone": "스크린톤",
   "workspaceDockPanelStamp": "스탬프",
   "workspaceDockPanelPenSubTool": "펜",
+  "workspaceDockPanelBrushParams": "크기·불투명도",
   "workspaceDockPanelOnionSkin": "어니언 스킨",
   "workspaceDockPanelRuler": "자",
   "workspaceDockPanelFilter": "필터",

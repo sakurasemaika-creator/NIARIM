@@ -577,6 +577,7 @@ class SettingsService extends ChangeNotifier {
   static double defaultDesktopDockHeight(CanvasDockPanel panel) =>
       switch (panel) {
         CanvasDockPanel.colorPicker => 156.0,
+        CanvasDockPanel.brushParams => 80.0,
         // 設定系の窓は内容の高さぴったりで始める（余白で埋めない）。
         CanvasDockPanel.eraser => 100.0,
         CanvasDockPanel.blur || CanvasDockPanel.shape => 150.0,
@@ -648,6 +649,7 @@ class SettingsService extends ChangeNotifier {
   static const List<CanvasDockPanel> _defaultToolOptionDockOrder = [
     CanvasDockPanel.colorPicker,
     CanvasDockPanel.penSubTool,
+    CanvasDockPanel.brushParams,
     CanvasDockPanel.eraser,
     CanvasDockPanel.fill,
     CanvasDockPanel.selection,
@@ -866,9 +868,26 @@ class SettingsService extends ChangeNotifier {
           .toSet();
       // 現在ツール連動側に割り当てられているのに保存配置に無いパネル
       // （共通から移した・新しく増えた等）は末尾へ非表示で補う。
-      // 保存済みの表示集合を勝手に広げない。
+      // 保存済みの表示集合を勝手に広げない。ただし太さ・不透明度の窓は
+      // 以前ドック列下部に固定表示されていたものなので、保存配置に
+      // まだ無い（＝窓化より前の保存）ペン・定規では、ペン窓の下に
+      // 表示して補う。窓化後に利用者が隠した保存では並びに残るので、
+      // ここでは表示に戻さない。
+      final brushParamsIsNew =
+          (tool == 'pen' || tool == 'ruler') &&
+          !saved.order.contains(CanvasDockPanel.brushParams) &&
+          !common.contains(CanvasDockPanel.brushParams);
       for (final panel in basis) {
         if (!order.contains(panel)) order.add(panel);
+      }
+      if (brushParamsIsNew) {
+        order.remove(CanvasDockPanel.brushParams);
+        final penIndex = order.indexOf(CanvasDockPanel.penSubTool);
+        order.insert(
+          penIndex >= 0 ? penIndex + 1 : order.length,
+          CanvasDockPanel.brushParams,
+        );
+        visible.add(CanvasDockPanel.brushParams);
       }
       return ToolDockLayout(
         order: order,
@@ -880,7 +899,11 @@ class SettingsService extends ChangeNotifier {
     // 基準の並びを尊重する（カラーピッカーがペン窓の上、という既定の
     // 上下を保つ）。基準に無い窓は先頭側へ補う。
     final panels = switch (tool) {
-      'pen' => [CanvasDockPanel.colorPicker, CanvasDockPanel.penSubTool],
+      'pen' => [
+        CanvasDockPanel.colorPicker,
+        CanvasDockPanel.penSubTool,
+        CanvasDockPanel.brushParams,
+      ],
       'eraser' => [CanvasDockPanel.eraser],
       'bucket' ||
       'lasso' => [CanvasDockPanel.fill, CanvasDockPanel.colorPicker],
@@ -896,12 +919,17 @@ class SettingsService extends ChangeNotifier {
         CanvasDockPanel.ruler,
         CanvasDockPanel.colorPicker,
         CanvasDockPanel.penSubTool,
+        CanvasDockPanel.brushParams,
       ],
       'filter' => [CanvasDockPanel.filter],
       'colorAdjust' => [CanvasDockPanel.colorAdjust],
       // pan（手のひら）は一時ツールで直前を維持する側が処理する。
       // ここに来たら描く構成を既定にする。
-      _ => [CanvasDockPanel.colorPicker, CanvasDockPanel.penSubTool],
+      _ => [
+        CanvasDockPanel.colorPicker,
+        CanvasDockPanel.penSubTool,
+        CanvasDockPanel.brushParams,
+      ],
     };
     final wanted = panels.where((panel) => !common.contains(panel)).toList();
     // 表示窓は構成の順（専用窓が先、カラーは後。ペンだけカラーが上）。

@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -7437,6 +7438,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get workspaceDockPanelPenSubTool => 'ペン';
+
+  @override
+  String get workspaceDockPanelBrushParams => '太さ・不透明度';
 
   @override
   String get workspaceDockPanelOnionSkin => 'オニオンスキン';

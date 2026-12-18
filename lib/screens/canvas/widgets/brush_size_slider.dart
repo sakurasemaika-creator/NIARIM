@@ -16,9 +16,12 @@ import 'canvas_icon_button.dart';
 /// 高さを詰める（所有者の依頼、2026-12-17）。
 ///
 /// キャンバス上の常設UIとして、帯状の背景は持たせず完全に透過する。
-/// 文字・アイコン色は現在のテーマから取得する。PCドック下部では
-/// [windowed] で、ほかのツール窓と同じ背景・枠のある窓にし、高さも
-/// 詰める（所有者の依頼、2026-12-11）。
+/// 文字・アイコン色は現在のテーマから取得する。PCドックでは[windowed]で
+/// ほかのツール窓と同じドック窓（ドラッグハンドル・題・折り畳み・
+/// 窓メニュー・高さリサイズはドック側が付ける）の中身として出し、
+/// 要約行は出さずスライダーだけを並べる。項目名は文字ではなく
+/// アイコンで表し、長押しで「サイズ」「不透明度」と出る
+/// （所有者の依頼、2026-12-18）。
 ///
 /// 指先（歪み）・ぼかし・モザイクでは、同じ行が「範囲」（効く円の大きさ。
 /// 値は太さと同じ）と「度合い」（[strength]）になる（不透明度はこの
@@ -47,11 +50,11 @@ class BrushSizeSlider extends StatefulWidget {
   /// 2回目以降は false のまま、折りたたみで出す。
   final bool autoExpand;
 
-  /// PCドック下部では最初から開いて出す。
+  /// PCドックでは最初から開いて出す。
   final bool initiallyExpanded;
 
-  /// PCドック下部の窓として出す：ほかのツール窓と同じ背景・枠を付け、
-  /// 見出し行とスライダーの高さを詰める。
+  /// PCドックの窓の中身として出す：要約行を出さず、項目名は
+  /// アイコン（長押しで名前）にして高さを詰める。
   final bool windowed;
 
   /// [autoExpand] の対象（ツール名など）。対象が変わって [autoExpand]
@@ -148,6 +151,9 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
         ? BrushSizeSlider.windowedSummaryHeight
         : BrushSizeSlider.summaryHeight;
     final strength = widget.strength;
+    // ドック窓では折り畳みは窓側のルール（見出しの矢印）で行うので、
+    // 中身は常にスライダーを出す。
+    final expanded = widget.windowed || _expanded;
     // 透明な色でも塗ると行全体が押せる所になり、下のキャンバスへ指が届かない。
     // 塗らずに、行の何も無い所（左右の余白・「詳細」の項目名と値の間）の
     // 押下はキャンバスへ届ける。
@@ -156,6 +162,7 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (!widget.windowed)
           GestureDetector(
             key: const Key('brushSizeSliderToggle'),
             behavior: HitTestBehavior.opaque,
@@ -250,7 +257,7 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
               ),
             ),
           ),
-          if (_expanded) ...[
+          if (expanded) ...[
             // The app's one slider layout (the name and value on a line of
             // their own, the slider across the row between −/+). Over the
             // artwork the words carry the same outline as the toolbar.
@@ -262,6 +269,7 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
               label: strength == null
                   ? l10n.brushSettingsSizeLabel
                   : l10n.canvasFingerRangeLabel,
+              labelIcon: widget.windowed ? Icons.circle_outlined : null,
               labelStyle: labelStyle,
               valueStyle: labelStyle,
               valueText: '${widget.brushSize.round()}',
@@ -283,6 +291,7 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
                 compactSliderWidth: widget.windowed ? null : 190,
                 stepperExtent: widget.windowed ? 24 : 48,
                 label: l10n.canvasFingerStrengthLabel,
+                labelIcon: widget.windowed ? Icons.speed : null,
                 labelStyle: labelStyle,
                 valueStyle: labelStyle,
                 valueText: '$strength',
@@ -304,6 +313,7 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
                 compactSliderWidth: widget.windowed ? null : 190,
                 stepperExtent: widget.windowed ? 24 : 48,
                 label: l10n.brushSettingsOpacityLabel,
+                labelIcon: widget.windowed ? Icons.opacity : null,
                 labelStyle: labelStyle,
                 valueStyle: labelStyle,
                 valueText: '${widget.opacity}%',
@@ -319,19 +329,13 @@ class _BrushSizeSliderState extends State<BrushSizeSlider> {
                 },
               ),
           ],
-          if (widget.windowed && _expanded) const SizedBox(height: 2),
+          if (widget.windowed) const SizedBox(height: 2),
         ],
       ),
     );
     if (!widget.windowed) return body;
-    // ほかのツール窓と同じ背景・枠（_desktopDockWindow と同じ色）。
-    return Container(
-      key: const Key('brushSizeSliderWindow'),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        border: Border.all(color: scheme.outlineVariant),
-      ),
-      child: body,
-    );
+    // 背景・枠・ドラッグハンドル・折り畳み・窓メニューはドック窓側が
+    // ほかの窓と同じルールで付ける。ここでは中身だけを出す。
+    return KeyedSubtree(key: const Key('brushSizeSliderWindow'), child: body);
   }
 }

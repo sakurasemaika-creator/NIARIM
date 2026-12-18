@@ -191,7 +191,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('windowed は背景のある窓で、開いた高さが詰まる', (tester) async {
+  testWidgets('windowed は要約行なし・アイコン表示で高さが詰まる', (tester) async {
     Future<double> pump({required bool windowed}) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -223,20 +223,24 @@ void main() {
     final plainHeight = await pump(windowed: false);
     expect(find.byKey(const Key('brushSizeSliderWindow')), findsNothing);
     final windowedHeight = await pump(windowed: true);
-    final window = find.byKey(const Key('brushSizeSliderWindow'));
-    expect(window, findsOneWidget);
-    final decoration =
-        tester.widget<Container>(window).decoration! as BoxDecoration;
-    expect(decoration.color, isNotNull);
-    expect(decoration.border, isNotNull);
+    expect(find.byKey(const Key('brushSizeSliderWindow')), findsOneWidget);
     expect(windowedHeight, lessThan(plainHeight));
-    // PC密度（2026-12-17）：見出し24＋1行スライダー24×2＋余白2＝74px
-    // （従来は見出し34＋2行スライダー約50×2で約139px）。
-    expect(windowedHeight, lessThanOrEqualTo(80));
-    expect(
-      tester.getSize(find.byKey(const Key('brushSizeSliderToggle'))).height,
-      BrushSizeSlider.windowedSummaryHeight,
-    );
+    // ドック窓の中身はスライダー2本だけ（要約行なし）。項目名は文字
+    // ではなくアイコンで、長押しで「サイズ」「不透明度」が出る。
+    expect(find.byKey(const Key('brushSizeSliderToggle')), findsNothing);
+    expect(find.text('サイズ'), findsNothing);
+    expect(find.text('不透明度'), findsNothing);
+    expect(find.byIcon(Icons.circle_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.opacity), findsOneWidget);
+    await tester.longPress(find.byIcon(Icons.circle_outlined));
+    await tester.pumpAndSettle();
+    expect(find.text('サイズ'), findsOneWidget);
+    await tester.tapAt(const Offset(700, 500));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.byIcon(Icons.opacity));
+    await tester.pumpAndSettle();
+    expect(find.text('不透明度'), findsOneWidget);
+    expect(windowedHeight, lessThanOrEqualTo(56));
     expect(tester.takeException(), isNull);
   });
 }

@@ -31,7 +31,11 @@ void main() {
     final settings = await restart();
 
     final expected = <String, Set<CanvasDockPanel>>{
-      'pen': {CanvasDockPanel.colorPicker, CanvasDockPanel.penSubTool},
+      'pen': {
+        CanvasDockPanel.colorPicker,
+        CanvasDockPanel.penSubTool,
+        CanvasDockPanel.brushParams,
+      },
       'eraser': {CanvasDockPanel.eraser},
       'bucket': {CanvasDockPanel.fill, CanvasDockPanel.colorPicker},
       'lasso': {CanvasDockPanel.fill, CanvasDockPanel.colorPicker},
@@ -50,6 +54,7 @@ void main() {
         CanvasDockPanel.ruler,
         CanvasDockPanel.colorPicker,
         CanvasDockPanel.penSubTool,
+        CanvasDockPanel.brushParams,
       },
       'filter': {CanvasDockPanel.filter},
       'colorAdjust': {CanvasDockPanel.colorAdjust},
@@ -81,9 +86,10 @@ void main() {
       );
     }
     final pen = settings.leftDockLayoutForTool('pen');
-    expect(pen.order.take(2), [
+    expect(pen.order.take(3), [
       CanvasDockPanel.colorPicker,
       CanvasDockPanel.penSubTool,
+      CanvasDockPanel.brushParams,
     ]);
     expect(pen.width, isNull);
   });
@@ -99,13 +105,15 @@ void main() {
       final settings = await restart();
       final pen = settings.leftDockLayoutForTool('pen');
       // カラーピッカーがペンの上という既存の並びを保ち、主パネルだけ表示を足す。
-      expect(pen.order.take(2), [
+      expect(pen.order.take(3), [
         CanvasDockPanel.colorPicker,
         CanvasDockPanel.penSubTool,
+        CanvasDockPanel.brushParams,
       ]);
       expect(pen.visible, {
         CanvasDockPanel.colorPicker,
         CanvasDockPanel.penSubTool,
+        CanvasDockPanel.brushParams,
       });
       final bucket = settings.leftDockLayoutForTool('bucket');
       expect(bucket.order.first, CanvasDockPanel.fill);
@@ -144,12 +152,46 @@ void main() {
     },
   );
 
+  test(
+    'layouts saved before the brush params window gain it visible, '
+    'but a saved hidden state is respected',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'tool_dock_layouts':
+            '{"pen":{"order":["colorPicker","penSubTool"],'
+            '"visible":["colorPicker","penSubTool"],"width":null}}',
+      });
+      final settings = await restart();
+      final pen = settings.leftDockLayoutForTool('pen');
+      expect(pen.order.take(3), [
+        CanvasDockPanel.colorPicker,
+        CanvasDockPanel.penSubTool,
+        CanvasDockPanel.brushParams,
+      ]);
+      expect(pen.visible, contains(CanvasDockPanel.brushParams));
+
+      // 窓化後に隠した保存（並びに残っている）は表示に戻さない。
+      await settings.saveToolDockLayout(
+        'pen',
+        ToolDockLayout(
+          order: pen.order,
+          visible: {CanvasDockPanel.colorPicker, CanvasDockPanel.penSubTool},
+        ),
+      );
+      expect(
+        settings.leftDockLayoutForTool('pen').visible,
+        isNot(contains(CanvasDockPanel.brushParams)),
+      );
+    },
+  );
+
   test('saved layouts are restored per tool after a restart', () async {
     SharedPreferences.setMockInitialValues({});
     final first = await restart();
     final penOrder = [
       CanvasDockPanel.colorPicker,
       CanvasDockPanel.penSubTool,
+      CanvasDockPanel.brushParams,
       CanvasDockPanel.fill,
       CanvasDockPanel.onionSkin,
       CanvasDockPanel.ruler,
@@ -214,10 +256,13 @@ void main() {
       expect(stored['width'], 480.0);
       // 読み出しでは現在左にある残りのパネルが末尾へ補われる。
       final layout = settings.leftDockLayoutForTool('pen');
-      expect(layout.order.take(2), [
+      // 太さ・不透明度の窓は窓化前の保存としてペン窓の下に表示で補われる。
+      expect(layout.order.take(3), [
         CanvasDockPanel.penSubTool,
+        CanvasDockPanel.brushParams,
         CanvasDockPanel.ruler,
       ]);
+      expect(layout.visible, contains(CanvasDockPanel.brushParams));
       expect(layout.order, contains(CanvasDockPanel.fill));
       expect(layout.order, isNot(contains(CanvasDockPanel.layer)));
     },
@@ -381,6 +426,7 @@ void main() {
     expect(first.leftDockLayoutForTool('pen').visible, {
       CanvasDockPanel.penSubTool,
       CanvasDockPanel.colorPicker,
+      CanvasDockPanel.brushParams,
     });
 
     final again = await restart();
@@ -430,6 +476,7 @@ void main() {
       expect(applied.leftDockLayoutForTool('pen').visible, {
         CanvasDockPanel.penSubTool,
         CanvasDockPanel.colorPicker,
+        CanvasDockPanel.brushParams,
       });
     },
   );

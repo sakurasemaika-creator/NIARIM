@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -7348,6 +7349,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get workspaceDockPanelPenSubTool => '笔';
+
+  @override
+  String get workspaceDockPanelBrushParams => '大小与不透明度';
 
   @override
   String get workspaceDockPanelOnionSkin => '洋葱皮';
@@ -20400,6 +20404,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get workspaceDockPanelPenSubTool => '畫筆';
+
+  @override
+  String get workspaceDockPanelBrushParams => '大小與不透明度';
 
   @override
   String get workspaceDockPanelOnionSkin => '洋蔥皮';

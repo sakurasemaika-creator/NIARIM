@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -7478,6 +7479,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get workspaceDockPanelPenSubTool => '펜';
+
+  @override
+  String get workspaceDockPanelBrushParams => '크기·불투명도';
 
   @override
   String get workspaceDockPanelOnionSkin => '어니언 스킨';

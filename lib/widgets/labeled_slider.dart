@@ -29,6 +29,7 @@ class LabeledSlider extends StatelessWidget {
     this.divisions,
     this.step = 1,
     this.labelTrailing,
+    this.labelIcon,
     this.activeColor,
     this.inactiveColor,
     this.sliderLabel,
@@ -77,6 +78,11 @@ class LabeledSlider extends StatelessWidget {
 
   /// 項目名の右に添えるもの（説明のアイコン・スイッチ等）。
   final Widget? labelTrailing;
+
+  /// 項目名の代わりに出すアイコン。長押し（PCではホバー）で項目名が
+  /// 吹き出しで出る。PCドックの太さ・不透明度のように、文字を置かず
+  /// アイコンで表す所用（所有者の依頼、2026-12-18）。
+  final IconData? labelIcon;
   final Color? activeColor;
   final Color? inactiveColor;
 
@@ -149,11 +155,13 @@ class LabeledSlider extends StatelessWidget {
         ? SteppedSlider.sliderInset
         : stepperExtent;
     final minSliderWidth = showSteppers ? inset * 2 + 48 : 48.0;
-    final labelWidth = _textWidth(
-      context,
-      label,
-      labelStyle ?? const TextStyle(fontSize: 13, height: 1.35),
-    );
+    final labelWidth = labelIcon != null
+        ? 24.0
+        : _textWidth(
+            context,
+            label,
+            labelStyle ?? const TextStyle(fontSize: 13, height: 1.35),
+          );
     final shown = valueText;
     final valueWidth = shown == null
         ? 0.0
@@ -214,19 +222,37 @@ class LabeledSlider extends StatelessWidget {
         // 残りの幅いっぱいに伸ばす形では、長い項目名（言語によっては
         // 「X-axis rotation」等）がスライダーを押し潰さないよう、
         // 名前は全体の4割までで「…」にする。
-        ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: compactSliderWidth == null && constraints.hasBoundedWidth
-                ? constraints.maxWidth * 0.4
-                : double.infinity,
+        if (labelIcon != null)
+          Tooltip(
+            message: label,
+            child: Semantics(
+              label: label,
+              child: SizedBox(
+                width: 24,
+                child: Icon(
+                  labelIcon,
+                  size: 16,
+                  color: labelStyle?.color,
+                  shadows: labelStyle?.shadows,
+                ),
+              ),
+            ),
+          )
+        else
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth:
+                  compactSliderWidth == null && constraints.hasBoundedWidth
+                  ? constraints.maxWidth * 0.4
+                  : double.infinity,
+            ),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: labelStyle ?? const TextStyle(fontSize: 13, height: 1.35),
+            ),
           ),
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: labelStyle ?? const TextStyle(fontSize: 13, height: 1.35),
-          ),
-        ),
         if (compactSliderWidth case final width?)
           SizedBox(width: width, child: stepped)
         else
@@ -277,14 +303,28 @@ class LabeledSlider extends StatelessWidget {
             text: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Flexible(
-                  child: Text(
-                    label,
-                    style:
-                        labelStyle ??
-                        const TextStyle(fontSize: 13, height: 1.35),
+                if (labelIcon != null)
+                  Tooltip(
+                    message: label,
+                    child: Semantics(
+                      label: label,
+                      child: Icon(
+                        labelIcon,
+                        size: 16,
+                        color: labelStyle?.color,
+                        shadows: labelStyle?.shadows,
+                      ),
+                    ),
+                  )
+                else
+                  Flexible(
+                    child: Text(
+                      label,
+                      style:
+                          labelStyle ??
+                          const TextStyle(fontSize: 13, height: 1.35),
+                    ),
                   ),
-                ),
                 ?labelTrailing,
               ],
             ),

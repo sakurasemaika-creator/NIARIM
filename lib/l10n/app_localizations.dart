@@ -13377,6 +13377,12 @@ abstract class AppLocalizations {
   /// **'ペン'**
   String get workspaceDockPanelPenSubTool;
 
+  /// No description provided for @workspaceDockPanelBrushParams.
+  ///
+  /// In ja, this message translates to:
+  /// **'太さ・不透明度'**
+  String get workspaceDockPanelBrushParams;
+
   /// No description provided for @workspaceDockPanelOnionSkin.
   ///
   /// In ja, this message translates to:
