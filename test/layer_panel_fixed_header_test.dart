@@ -248,7 +248,8 @@ void main() {
     await tester.pumpAndSettle();
     // 数文字で切れず、名前の欄が右端近くまで広い。
     expect(tester.getSize(find.text(longName)).width, greaterThan(120));
-    expect(find.textContaining('100%'), findsWidgets);
+    // 不透明度と合成モードは「100%／通常」のようにスラッシュで区切る。
+    expect(find.textContaining('100%／通常'), findsWidgets);
     final preview = find.byKey(ValueKey('layer-preview-tap-${other.id}'));
     expect(tester.getSize(preview).height, 44);
     expect(tester.getSize(preview).width, 40);
