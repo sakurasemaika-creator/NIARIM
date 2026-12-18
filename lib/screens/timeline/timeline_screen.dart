@@ -199,6 +199,18 @@ _ClipTrackType _clipTypeOf(TimelineRowKind kind) => switch (kind) {
   TimelineRowKind.text => _ClipTrackType.text,
 };
 
+/// What a text clip shows on its track: the text itself (its lines joined
+/// with spaces for the one-line clip), not the layer's shortened name.
+/// Falls back to [name] when the layer carries no text.
+String _textClipLabel(String? text, String name) {
+  final joined = (text ?? '')
+      .split('\n')
+      .map((l) => l.trim())
+      .where((l) => l.isNotEmpty)
+      .join(' ');
+  return joined.isEmpty ? name : joined;
+}
+
 // クリップの長押しドラッグ操作の種別。
 enum _ClipDragMode { move, resizeLeft, resizeRight }
 
@@ -3870,7 +3882,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final clip = _clipById(layer.id);
     if (clip == null) return;
     setState(() {
-      clip.label = layer.name;
+      clip.label = clip.trackType == _ClipTrackType.text
+          ? _textClipLabel(layer.textObject?.text, layer.name)
+          : layer.name;
       clip.videoOpacity = layer.opacity / 100.0;
       if (clip.trackType == _ClipTrackType.video) {
         clip.volume = layer.videoVolume.clamp(0.0, 1.0);
@@ -8374,8 +8388,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
                               // Picture and waveform clips show only
                               // what is on screen / sounding at that
                               // moment, at full opacity, with no file
-                              // name over it. A text clip keeps its
-                              // text.
+                              // name over it. A text clip shows the
+                              // text itself.
                               if (clip.trackType == _ClipTrackType.text)
                                 _buildClipName(clip),
                             ],
@@ -10945,7 +10959,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
       _textClips.add(
         _TrackClip(
           id: layer.id,
-          label: name,
+          label: _textClipLabel(text, name),
           startFrame: start,
           lengthFrames: length,
           color: _textClipColor,
@@ -12303,7 +12317,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
           text.add(
             _TrackClip(
               id: layer.id,
-              label: layer.name,
+              label: _textClipLabel(layer.textObject?.text, layer.name),
               startFrame: start,
               lengthFrames: (end - start).clamp(1, 1 << 30),
               color: _textClipColor,

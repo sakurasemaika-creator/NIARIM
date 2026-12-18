@@ -16,6 +16,7 @@ import 'package:niarim/models/layer.dart';
 import 'package:niarim/models/material_asset.dart';
 import 'package:niarim/models/project.dart';
 import 'package:niarim/models/scene.dart';
+import 'package:niarim/models/text_object.dart';
 import 'package:niarim/models/timeline_row_kind.dart';
 import 'package:niarim/models/video_track_display.dart';
 import 'package:niarim/router.dart';
@@ -350,6 +351,29 @@ void main() {
           sourceTrimEnd: 29,
         ),
       );
+      // A text clip whose layer name is not its text: the clip shows the
+      // text itself (lines joined), not the shortened layer name.
+      final textLayer = ps.addLayer(
+        projectId: project.id,
+        sceneId: sceneId,
+        frameIndex: 0,
+        type: LayerType.timelineText,
+        name: 'テキスト',
+      );
+      ps.updateLayer(
+        projectId: project.id,
+        sceneId: sceneId,
+        frameIndex: 0,
+        layer: textLayer.copyWith(
+          rangeMode: LayerRangeMode.frameRange,
+          rangeStart: 1,
+          rangeEnd: 10,
+          textObject: TextObject(
+            id: textLayer.id,
+            text: 'こんにちは、世界！\n二行目のセリフです',
+          ),
+        ),
+      );
       return project.id;
     });
     final projectId = created!;
@@ -369,6 +393,8 @@ void main() {
     // A picture clip shows only its frames: no file name over them,
     // and no + button at the track row's right edge.
     expect(find.byKey(ValueKey('timelineClipName-$videoId')), findsNothing);
+    // The text clip shows its text itself, lines joined with a space.
+    expect(find.text('こんにちは、世界！ 二行目のセリフです'), findsOneWidget);
     expect(find.byTooltip('トラックに行を追加'), findsNothing);
     expect(find.byKey(ValueKey('wf_$videoId')), findsNothing);
     final stripImages = find.descendant(
