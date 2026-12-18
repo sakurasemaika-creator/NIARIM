@@ -413,17 +413,15 @@ class _SelectionInvertPainter extends CustomPainter {
       oldDelegate.color != color;
 }
 
-/// 描画内容をクリアする印（レイヤーの描画内容クリアと、フレーム内
-/// 初期化で共通）：シートの中の描線が粒になってほどけ、右上の
-/// 閃光へ「パッと」消えていく形。シートが残って絵だけがなくなる
-/// ことを、描線→粒→閃光の流れで見せる。
+/// フィルターの印：シートの中の描線が粒になってほどけ、右上の
+/// 閃光へ変わっていく形。絵に効果がかかってきらめく様子を、
+/// 描線→粒→閃光の流れで見せる。
 ///
-/// 以前は[Icons.layers_clear]で、斜線の入った目のように見えて
-/// 「絵が消える」ことが伝わらなかった（所有者の指摘、
-/// 2026-12-18）。ゴミ箱（レイヤー削除）や消しゴム（部分的に消す
-/// 道具）とも描き分けるため、シートの枠と閃光を組み合わせる。
-class ClearDrawingIcon extends StatelessWidget {
-  const ClearDrawingIcon({super.key, this.size, this.color});
+/// もとは描画内容クリアの印として描いたが、所有者が「フィルター
+/// ボタンのアイコンにしてください。クリアはまた違う表現のほうが
+/// いいですね」と決めた（2026-12-18）ため、フィルターへ移した。
+class FilterSparkleIcon extends StatelessWidget {
+  const FilterSparkleIcon({super.key, this.size, this.color});
 
   final double? size;
   final Color? color;
@@ -435,14 +433,14 @@ class ClearDrawingIcon extends StatelessWidget {
     return SizedBox.square(
       dimension: dimension,
       child: CustomPaint(
-        painter: _ClearDrawingPainter(color ?? theme.color ?? Colors.black),
+        painter: _FilterSparklePainter(color ?? theme.color ?? Colors.black),
       ),
     );
   }
 }
 
-class _ClearDrawingPainter extends CustomPainter {
-  const _ClearDrawingPainter(this.color);
+class _FilterSparklePainter extends CustomPainter {
+  const _FilterSparklePainter(this.color);
 
   final Color color;
 
@@ -450,7 +448,7 @@ class _ClearDrawingPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 24, size.height / 24);
 
-    // 残るシート（左下）。絵はこの中から消えていく。
+    // シート（左下）。絵はこの中で効果を受けて変わっていく。
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         const Rect.fromLTWH(2, 6.5, 14, 14.5),
@@ -498,7 +496,7 @@ class _ClearDrawingPainter extends CustomPainter {
       );
     }
 
-    // 「パッと」消えた閃光（右上の大きな4方向の星と、小さな星）。
+    // 効果の閃光（右上の大きな4方向の星と、小さな星）。
     void sparkle(Offset center, double radius) {
       final path = Path();
       for (var i = 0; i < 8; i++) {
@@ -516,6 +514,118 @@ class _ClearDrawingPainter extends CustomPainter {
 
     sparkle(const Offset(18.7, 5.6), 4.3);
     sparkle(const Offset(20.6, 13.4), 1.9);
+  }
+
+  @override
+  bool shouldRepaint(covariant _FilterSparklePainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
+/// 描画内容をクリアする印（レイヤーの描画内容クリアと、フレーム内
+/// 初期化で共通）：シートの上の描線を、大きな消しゴムが拭って
+/// 消していく形。シートは残り、中の絵だけがなくなることを見せる。
+///
+/// 他のイラスト制作アプリを確認した（2026-12-18）：CLIP STUDIO
+/// PAINT・MediBang Paint・Procreate・Kritaはいずれも「クリア」は
+/// メニュー文字やDeleteキーで、ゴミ箱はレイヤー削除に使う。つまり
+/// アイコンだけで表すなら、ゴミ箱（レイヤーごと消える）と消しゴム
+/// ツール（部分的に消す道具）のどちらとも違う形が要る。シート＋
+/// 消しゴムなら「シートは残して中身を全部拭う」と読める。閃光の印は
+/// フィルターへ移した（[FilterSparkleIcon]）。
+class ClearDrawingIcon extends StatelessWidget {
+  const ClearDrawingIcon({super.key, this.size, this.color});
+
+  final double? size;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = IconTheme.of(context);
+    final dimension = size ?? theme.size ?? 24;
+    return SizedBox.square(
+      dimension: dimension,
+      child: CustomPaint(
+        painter: _ClearDrawingPainter(color ?? theme.color ?? Colors.black),
+      ),
+    );
+  }
+}
+
+class _ClearDrawingPainter extends CustomPainter {
+  const _ClearDrawingPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 24, size.height / 24);
+    // 消しゴムの周りを透かすため、全体を1枚のレイヤーに描く。
+    canvas.saveLayer(const Rect.fromLTWH(0, 0, 24, 24), Paint());
+
+    // 残るシート（左下）。絵はこの中から拭われてなくなる。
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(2.5, 6, 14.5, 15),
+        const Radius.circular(2),
+      ),
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.7
+        ..strokeJoin = StrokeJoin.round,
+    );
+
+    // シートの中の描線。右側は消しゴムに拭われて途切れている。
+    final stroke = Path();
+    for (var i = 0; i <= 20; i++) {
+      final t = i / 20;
+      final x = 5 + 7.5 * t;
+      final y = 16.8 - 1.2 * t + 1.5 * math.sin(t * math.pi * 2.5);
+      if (i == 0) {
+        stroke.moveTo(x, y);
+      } else {
+        stroke.lineTo(x, y);
+      }
+    }
+    canvas.drawPath(
+      stroke,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.9
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+
+    // 大きな消しゴム（右上、シートの縁に重なる）。周りを少し
+    // 透かして、シートの枠と描線から浮かせる。
+    canvas.save();
+    canvas.translate(17.4, 5.4);
+    canvas.rotate(-0.56);
+    final eraser = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(-5.8, -3.1, 11.6, 6.2),
+      const Radius.circular(1.6),
+    );
+    canvas.drawRRect(
+      eraser,
+      Paint()
+        ..blendMode = BlendMode.clear
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4,
+    );
+    // 下のシートの枠が透けないよう、中も一度透かしてから塗る。
+    canvas.drawRRect(eraser, Paint()..blendMode = BlendMode.clear);
+    canvas.drawRRect(eraser, Paint()..color = color);
+    // 消しゴムの帯（持ち手側の境目）。
+    canvas.drawLine(
+      const Offset(2.2, -3.1),
+      const Offset(2.2, 3.1),
+      Paint()
+        ..blendMode = BlendMode.clear
+        ..strokeWidth = 1.5,
+    );
+    canvas.restore();
+    canvas.restore();
   }
 
   @override

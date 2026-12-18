@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart' hide UndoManager;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/app_bootstrap.dart';
+import 'package:niarim/widgets/layer_state_icons.dart' show FilterSparkleIcon;
 import 'package:niarim/engine/undo_manager.dart';
 import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/models/filter_canvas_gizmo.dart';
@@ -198,7 +199,7 @@ void main() {
     Future<void> openFilters() async {
       await tester.tap(find.byIcon(Icons.settings).first);
       await tester.pump(const Duration(milliseconds: 250));
-      final filterMenuEntry = find.byIcon(Icons.blur_on);
+      final filterMenuEntry = find.byType(FilterSparkleIcon);
       await tester.ensureVisible(filterMenuEntry);
       await pumpRealAsync(tester, const Duration(milliseconds: 300));
       await tester.tap(filterMenuEntry);

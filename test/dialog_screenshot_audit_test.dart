@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/app.dart';
+import 'package:niarim/widgets/layer_state_icons.dart' show FilterSparkleIcon;
 import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/router.dart';
 import 'package:niarim/screens/canvas/widgets/brush_panel.dart';
@@ -647,7 +648,11 @@ void main() {
     for (final entry in <({Finder finder, Type type, String name})>[
       // オニオンスキンの印は描いたアイコン（OnionSkinIcon）。
       (finder: find.byType(OnionSkinIcon), type: OnionSkinPanel, name: 'onion'),
-      (finder: find.byIcon(Icons.blur_on), type: FilterPanel, name: 'filter'),
+      (
+        finder: find.byType(FilterSparkleIcon),
+        type: FilterPanel,
+        name: 'filter',
+      ),
     ]) {
       try {
         await sweepPanelViaSettingsSheet(entry.finder, entry.type, entry.name);

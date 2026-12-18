@@ -45,7 +45,7 @@ import '../../widgets/first_that_fits.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/labeled_slider.dart';
 import '../../widgets/layer_state_icons.dart'
-    show ClearDrawingIcon, SelectionInvertIcon;
+    show ClearDrawingIcon, FilterSparkleIcon, SelectionInvertIcon;
 import '../../widgets/typing_dialog_inset.dart';
 import '../../utils/immersive_mode.dart';
 import '../../utils/text_contrast.dart';
@@ -1626,7 +1626,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
           _editMenuGroupLabel(ctx, l10n.canvasEditMenuGroupEdit, first: false),
           ListTile(
             key: const ValueKey('canvasEditMenuFilter'),
-            leading: const Icon(Icons.blur_on),
+            leading: const FilterSparkleIcon(),
             title: wordsText(context, l10n.filterPanelTitle),
             subtitle: wordsText(context, l10n.canvasEditMenuFilterSubtitle),
             onTap: () {
@@ -3656,9 +3656,13 @@ class _CanvasScreenState extends State<CanvasScreen> {
     CanvasDockPanel panel, {
     required double size,
     Color? color,
-  }) => panel == CanvasDockPanel.onionSkin
-      ? OnionSkinIcon(size: size, color: color)
-      : Icon(_dockCollapsedIcon(panel), size: size, color: color);
+  }) => switch (panel) {
+    CanvasDockPanel.onionSkin => OnionSkinIcon(size: size, color: color),
+    // フィルターの窓の印は、ツールバーのフィルターボタンと同じ
+    // 閃光の印（所有者の決定、2026-12-18）。
+    CanvasDockPanel.filter => FilterSparkleIcon(size: size, color: color),
+    _ => Icon(_dockCollapsedIcon(panel), size: size, color: color),
+  };
 
   /// Full-scene tools keep their entire primary visual in view. Collection
   /// panels scale their contents by width, but retain vertical scrolling.
@@ -6992,7 +6996,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
         ),
         FilledButton.icon(
           onPressed: applyFilter,
-          icon: const Icon(Icons.blur_on, size: 14),
+          icon: const FilterSparkleIcon(size: 14),
           label: Text(l10n.canvasApplyFilterButton, style: labelStyle),
           style: FilledButton.styleFrom(
             padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -7028,7 +7032,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
           onPressed: remove,
         ),
         IconButton.filled(
-          icon: const Icon(Icons.blur_on, size: 20),
+          icon: const FilterSparkleIcon(size: 20),
           tooltip: l10n.canvasApplyFilterButton,
           onPressed: applyFilter,
         ),

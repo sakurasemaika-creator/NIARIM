@@ -49,6 +49,7 @@ import 'package:niarim/engine/undo_manager.dart' as app_undo;
 import 'package:niarim/models/layer.dart' as model;
 import 'package:niarim/models/project.dart';
 import 'package:niarim/router.dart';
+import 'package:niarim/widgets/layer_state_icons.dart' show FilterSparkleIcon;
 import 'package:niarim/screens/canvas/canvas_screen.dart';
 import 'package:niarim/screens/canvas/widgets/brush_panel.dart';
 import 'package:niarim/screens/canvas/widgets/brush_size_slider.dart';
@@ -647,13 +648,13 @@ void main() {
     }
   }
 
-  Future<void> openEditMenuItem(_Ctx c, IconData icon) async {
+  Future<void> openEditMenuItem(_Ctx c, String item) async {
     if (c.desktop) {
       // The dock layout puts filter on the left toolbar and onion on the header;
       // they toggle their dock window, so only press when it is shut.
-      final (key, panel) = switch (icon) {
-        Icons.blur_on => ('pcToolbarFilter', FilterPanel),
-        Icons.layers_outlined => ('pcCanvasEditOnion', OnionSkinPanel),
+      final (key, panel) = switch (item) {
+        'filter' => ('pcToolbarFilter', FilterPanel),
+        'onion' => ('pcCanvasEditOnion', OnionSkinPanel),
         _ => (null, null),
       };
       if (key != null && panel != null) {
@@ -670,12 +671,13 @@ void main() {
     }
     await c.tester.tap(find.byIcon(Icons.settings).first);
     await settle(c, 3);
-    // オニオンスキンの印は描いたアイコン（OnionSkinIcon）。
+    // オニオンスキンとフィルターの印は描いたアイコン
+    // （OnionSkinIcon / FilterSparkleIcon）。
     final entry = find.descendant(
       of: find.byType(BottomSheet),
-      matching: icon == Icons.layers_outlined
+      matching: item == 'onion'
           ? find.byType(OnionSkinIcon)
-          : find.byIcon(icon),
+          : find.byType(FilterSparkleIcon),
     );
     if (entry.evaluate().isEmpty) {
       // The sheet's list is lazy at large text sizes: scroll it until
@@ -1908,7 +1910,7 @@ void main() {
         noteTarget(c, 'filterApply');
         // A selection keeps the filter inside it (it may hold nothing).
         c.notes['filterApply.inSelection'] = _invertEnabled();
-        await openEditMenuItem(c, Icons.blur_on);
+        await openEditMenuItem(c, 'filter');
         if (find.byType(FilterPanel).evaluate().isEmpty) {
           c.problem('the filter panel did not open');
           return;
@@ -1955,7 +1957,7 @@ void main() {
     _Op(
       'filterCancel',
       (c) async {
-        await openEditMenuItem(c, Icons.blur_on);
+        await openEditMenuItem(c, 'filter');
         if (find.byType(FilterPanel).evaluate().isEmpty) {
           c.problem('the filter panel did not open');
           return;
@@ -2441,7 +2443,7 @@ void main() {
       'onionToggle',
       (c) async {
         c.notes['onionToggle.was'] = c.area.onionSkinSettings.enabled;
-        await openEditMenuItem(c, Icons.layers_outlined);
+        await openEditMenuItem(c, 'onion');
         final panel = find.byType(OnionSkinPanel);
         if (panel.evaluate().isEmpty) {
           c.problem('the onion skin panel did not open');

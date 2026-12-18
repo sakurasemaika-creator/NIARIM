@@ -24,6 +24,7 @@ import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/app_bootstrap.dart';
+import 'package:niarim/widgets/layer_state_icons.dart' show FilterSparkleIcon;
 import 'package:niarim/engine/tile_manager.dart';
 import 'package:niarim/engine/undo_manager.dart' as app_undo;
 import 'package:niarim/l10n/app_localizations.dart';
@@ -463,7 +464,7 @@ void main() {
       await tester.pumpAndSettle();
       final filterEntry = find.descendant(
         of: find.byType(BottomSheet),
-        matching: find.byIcon(Icons.blur_on),
+        matching: find.byType(FilterSparkleIcon),
       );
       await tester.ensureVisible(filterEntry.first);
       await tester.pumpAndSettle();
@@ -828,10 +829,7 @@ void main() {
         lessThanOrEqualTo(tester.getRect(invertButton).left + 1),
         reason: 'reset, then invert, at the right of the row',
       );
-      expect(
-        tester.getRect(invertButton).right,
-        closeTo(rowRect.right - 6, 1),
-      );
+      expect(tester.getRect(invertButton).right, closeTo(rowRect.right - 6, 1));
       await tester.tap(resetButton);
       await tester.tap(invertButton);
       await tester.pumpAndSettle();

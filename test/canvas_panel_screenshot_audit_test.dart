@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/app_bootstrap.dart';
+import 'package:niarim/widgets/layer_state_icons.dart' show FilterSparkleIcon;
 import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/screens/canvas/canvas_screen.dart';
 import 'package:niarim/screens/canvas/widgets/brush_panel.dart';
@@ -297,7 +298,7 @@ void main() {
     await capture('07_onion_skin_panel');
 
     await openSettingsSheet();
-    await tapInSheet(find.byIcon(Icons.blur_on));
+    await tapInSheet(find.byType(FilterSparkleIcon));
     await tester.pump(const Duration(milliseconds: 500));
     _expectNoException(tester, 'filter_panel');
     expect(find.byType(FilterPanel), findsOneWidget);

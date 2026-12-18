@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart' hide UndoManager;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/app_bootstrap.dart';
+import 'package:niarim/widgets/layer_state_icons.dart' show FilterSparkleIcon;
 import 'package:niarim/engine/filter_lens_mask.dart';
 import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/models/filter_def.dart';
@@ -189,7 +190,7 @@ void main() {
     Future<void> openFilterPanel() async {
       await tester.tap(find.byIcon(Icons.settings).first);
       await tester.pump(const Duration(milliseconds: 250));
-      final entry = find.byIcon(Icons.blur_on);
+      final entry = find.byType(FilterSparkleIcon);
       await tester.ensureVisible(entry);
       await pumpRealAsync(tester, const Duration(milliseconds: 300));
       await tester.tap(entry);

@@ -5,23 +5,23 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/widgets/layer_state_icons.dart';
 
-/// 描画内容クリアの印は、シートの中の描線が粒になってほどけ、
-/// 右上の閃光へ「パッと」消えていく形（所有者の依頼、
-/// 2026-12-18）。以前の[Icons.layers_clear]は斜線の入った目の
-/// ように見えて「絵が消える」ことが伝わらなかった。レイヤーの
-/// 描画内容クリアとフレーム内初期化はこの印にそろえる。
+/// 描画内容クリアの印は、シートの上の描線を大きな消しゴムが
+/// 拭って消していく形。シートは残り、中の絵だけがなくなる。
+/// 閃光の印はフィルターの印（[FilterSparkleIcon]）へ移した
+/// （所有者の決定、2026-12-18）。ゴミ箱（レイヤー削除）とも
+/// 消しゴムツール（部分的に消す道具）とも描き分ける。
 void main() {
-  testWidgets('シート・描線・粒・閃光で「パッと消える」を描く', (tester) async {
+  Future<bool Function(double, double)> render(
+    WidgetTester tester,
+    Widget icon,
+  ) async {
     final key = GlobalKey();
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: RepaintBoundary(
             key: key,
-            child: Container(
-              color: Colors.white,
-              child: const ClearDrawingIcon(size: 96, color: Colors.black),
-            ),
+            child: Container(color: Colors.white, child: icon),
           ),
         ),
       ),
@@ -33,30 +33,52 @@ void main() {
     final bytes = await tester.runAsync(
       () => image!.toByteData(format: ui.ImageByteFormat.rawRgba),
     );
-
     // 96pxで描くので、24の格子の1単位は4px。
-    bool dark(double gridX, double gridY) {
+    return (gridX, gridY) {
       final x = (gridX * 4).round();
       final y = (gridY * 4).round();
       final offset = (y * 96 + x) * 4;
       return bytes!.getUint8(offset) < 100;
-    }
+    };
+  }
 
+  testWidgets('クリアはシート・描線・消しゴムで描く', (tester) async {
+    final dark = await render(
+      tester,
+      const ClearDrawingIcon(size: 96, color: Colors.black),
+    );
     // 残るシートの枠（左辺・下辺）。
+    expect(dark(2.5, 13), isTrue, reason: 'シートの左辺');
+    expect(dark(9, 21), isTrue, reason: 'シートの下辺');
+    // シートの中の描線（左下）。
+    expect(dark(5, 16.8), isTrue, reason: '描線の始まり');
+    // 大きな消しゴム（右上）の本体。
+    expect(dark(17.4, 5.4), isTrue, reason: '消しゴムの中心');
+    expect(dark(14.2, 7.6), isTrue, reason: '消しゴムの拭う側');
+    // 閃光は無い（フィルターへ移した）。シートの中の上部と
+    // 右下の外は空いている。
+    expect(dark(6, 9), isFalse, reason: 'シートの中の空き');
+    expect(dark(21.5, 20), isFalse, reason: 'シートの外の空き');
+    expect(dark(20.6, 13.4), isFalse, reason: '小さな閃光は無い');
+  });
+
+  testWidgets('フィルターはシート・描線・粒・閃光で描く', (tester) async {
+    final dark = await render(
+      tester,
+      const FilterSparkleIcon(size: 96, color: Colors.black),
+    );
+    // シートの枠（左辺・下辺）。
     expect(dark(2, 13.75), isTrue, reason: 'シートの左辺');
     expect(dark(9, 21), isTrue, reason: 'シートの下辺');
-    // シートの中の描線（左下）と、ほどけた粒（右上へ）。
+    // シートの中の描線と、ほどけた粒。
     expect(dark(4.7, 15.9), isTrue, reason: '描線の始まり');
     expect(dark(12, 10.3), isTrue, reason: 'ほどけた粒');
     expect(dark(13.9, 8.9), isTrue, reason: '小さくなった粒');
-    // 「パッと」消えた閃光（大きな星の中心と上向きの先、小さな星）。
+    // 効果の閃光（大きな星の中心と上向きの先、小さな星）。
     expect(dark(18.7, 5.6), isTrue, reason: '閃光の中心');
     expect(dark(18.7, 2.2), isTrue, reason: '閃光の上向きの先');
     expect(dark(20.6, 13.4), isTrue, reason: '小さな閃光');
-    // シートの中は描線と粒以外は空き、閃光の周りも空いている
-    // （絵が消えてシートだけが残る）。
     expect(dark(5, 9), isFalse, reason: 'シートの中の空き');
-    expect(dark(9, 18.5), isFalse, reason: '描線の下の空き');
     expect(dark(21.5, 20), isFalse, reason: 'シートの外の空き');
   });
 }

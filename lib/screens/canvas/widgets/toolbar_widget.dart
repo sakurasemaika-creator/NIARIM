@@ -10,7 +10,8 @@ import '../../../services/tone_service.dart';
 import '../../../widgets/first_use_tooltip.dart';
 import '../../../widgets/help_button.dart';
 import '../../../widgets/labeled_slider.dart';
-import '../../../widgets/layer_state_icons.dart' show ClearDrawingIcon;
+import '../../../widgets/layer_state_icons.dart'
+    show ClearDrawingIcon, FilterSparkleIcon;
 import '../../../widgets/responsive.dart';
 import '../canvas_screen.dart';
 import 'canvas_icon_button.dart';
@@ -473,7 +474,8 @@ class ToolbarWidget extends StatelessWidget {
         // 設定・表示・ファイル）。フィルター・色調の設定は左ドックに出る。
         _borderedIconButton(
           context,
-          Icons.blur_on,
+          null,
+          iconBuilder: (color) => FilterSparkleIcon(size: 20, color: color),
           key: const ValueKey('pcToolbarFilter'),
           onPressed: onFilterTap,
           tooltip: l10n.filterPanelTitle,
