@@ -39,6 +39,7 @@ import '../../../widgets/grouped_sheet.dart';
 import '../../../widgets/list_ink_clip.dart';
 import '../../../widgets/stroke_sample_preview.dart';
 import '../../../widgets/typing_dialog_inset.dart';
+import '../../../widgets/name_entry_dialog.dart';
 import '../../../utils/file_failure_reason.dart';
 
 class BrushPanel extends StatefulWidget {
@@ -1172,9 +1173,11 @@ class _BrushSettingsSheetState extends State<_BrushSettingsSheet> {
                   TextField(
                     key: const Key('brush-settings-name'),
                     controller: _nameController,
+                    maxLength: kNameMaxLength,
                     decoration: InputDecoration(
                       labelText: l10n.creativeAssetNameLabel,
                       border: const OutlineInputBorder(),
+                      counterText: '',
                     ),
                     onChanged: (_) => setState(() {}),
                   ),

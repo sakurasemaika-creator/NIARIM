@@ -81,7 +81,7 @@ void main() {
     matching: find.byType(DataTitle),
   );
 
-  testWidgets('a long work name ends in … and a tap shows all of it', (
+  testWidgets('a long work name ends in … and a long press shows all of it', (
     tester,
   ) async {
     const name = 'Bouncing Ball Practice for Monday';
@@ -96,8 +96,8 @@ void main() {
       find.byKey(const Key('dataTitleFullName')),
     );
     expect(tooltip.message, name);
-    // 押すと全部の名前が吹き出しに出る。
-    await tester.tap(title());
+    // 長押しすると全部の名前が吹き出しに出る（スマホの決まり）。
+    await tester.longPress(title());
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.text(name), findsNWidgets(2));
     // 読み上げは全部の名前（吹き出しで二重にしない）。

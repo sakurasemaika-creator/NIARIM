@@ -10,6 +10,7 @@ import '../utils/line_break.dart';
 import 'keep_together_text.dart';
 import 'stroke_sample_preview.dart';
 import 'docked_panel_scope.dart';
+import 'ellipsized_name_text.dart';
 import 'secondary_click_menu.dart';
 
 /// 字の間で折り返せる日本語・中国語の字（かな・漢字）。
@@ -111,10 +112,15 @@ class PresetStrokeRow extends StatelessWidget {
         painter.dispose();
         final twoCharacters = 2 * MediaQuery.textScalerOf(context).scale(12);
         final wraps = !wordBreaks && constraints.maxWidth >= twoCharacters;
-        return DefaultTextStyle.merge(
+        return EllipsizedNameText(
+          text: name,
+          style: style,
           maxLines: wraps ? 2 : 1,
-          overflow: TextOverflow.ellipsis,
-          child: shown,
+          child: DefaultTextStyle.merge(
+            maxLines: wraps ? 2 : 1,
+            overflow: TextOverflow.ellipsis,
+            child: shown,
+          ),
         );
       },
     );
@@ -156,10 +162,7 @@ class PresetStrokeRow extends StatelessWidget {
                         alignment: AlignmentDirectional.centerEnd,
                         // スマホの操作は48px×4つで半分幅に入らないので、
                         // 見本を半分に保ったまま操作側を縮めて1行に収める。
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: actions,
-                        ),
+                        child: FittedBox(fit: BoxFit.scaleDown, child: actions),
                       ),
               ),
             ],
@@ -222,7 +225,15 @@ class PresetStrokeRow extends StatelessWidget {
             kindMark(14),
             const SizedBox(width: 4),
             Expanded(
-              child: Semantics(label: semanticsLabel, child: compactName),
+              child: EllipsizedNameText(
+                text: name,
+                style: compactStyle,
+                child: DefaultTextStyle.merge(
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  child: Semantics(label: semanticsLabel, child: compactName),
+                ),
+              ),
             ),
           ],
         ),

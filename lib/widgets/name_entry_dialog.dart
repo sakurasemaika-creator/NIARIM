@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../config/accent_text_theme.dart';
 import '../screens/canvas/widgets/canvas_icon_button.dart';
 
 import '../utils/app_error_reporter.dart';
 import 'typing_dialog_inset.dart';
+
+/// ユーザーが付ける名前の字数の上限（ブラシ名・レイヤー名・作品名等で
+/// 共通。所有者の決まり、2026-12-18「ユーザーが入力できるテキスト
+/// ボックスはすべて文字数制限」）。保存メモの上限と同じ100字。
+const int kNameMaxLength = 100;
 
 /// 名前を1つ入力するダイアログ（フォルダの作成・作品やフォルダの名前の
 /// 変更）。入力欄のコントローラーはこのダイアログ自身が持ち、閉じ終えて
@@ -26,6 +32,7 @@ class NameEntryDialog extends StatefulWidget {
     this.failureText,
     this.showsProgress = false,
     this.closableWhileSubmitting = false,
+    this.maxLength = kNameMaxLength,
   });
 
   final String title;
@@ -49,6 +56,9 @@ class NameEntryDialog extends StatefulWidget {
   /// 終わっても、下の画面は閉じない）。既定では処理中は閉じない。
   final bool closableWhileSubmitting;
 
+  /// 名前の字数の上限。
+  final int maxLength;
+
   /// 前後の空白を除いた名前を受け取る。終わったらダイアログを閉じる。
   final Future<void> Function(String name) onSubmit;
 
@@ -63,6 +73,9 @@ class _NameEntryDialogState extends State<NameEntryDialog> {
           baseOffset: 0,
           extentOffset: widget.initialName.length,
         );
+  // 上限より長く付けた既存の名前は、1字直しただけで切らない。
+  late final bool _longBefore =
+      _controller.text.characters.length > widget.maxLength;
   bool _submitting = false;
   Object? _failure;
   final _failureKey = GlobalKey();
@@ -160,6 +173,10 @@ class _NameEntryDialogState extends State<NameEntryDialog> {
           TextField(
             controller: _controller,
             autofocus: true,
+            maxLength: widget.maxLength,
+            maxLengthEnforcement: _longBefore
+                ? MaxLengthEnforcement.none
+                : null,
             textInputAction: TextInputAction.done,
             onChanged: (_) => setState(() => _failure = null),
             // 空のままEnterを押しても欄から抜けず、続けて打てる。
@@ -168,6 +185,7 @@ class _NameEntryDialogState extends State<NameEntryDialog> {
             decoration: InputDecoration(
               labelText: widget.labelText,
               border: const OutlineInputBorder(),
+              counterText: '',
             ),
           ),
           if (widget.hint != null) ...[const SizedBox(height: 8), widget.hint!],

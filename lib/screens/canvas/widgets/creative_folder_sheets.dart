@@ -371,9 +371,11 @@ Future<String?> promptCreativeAssetName(
             TextField(
               controller: controller,
               autofocus: true,
+              maxLength: kNameMaxLength,
               decoration: InputDecoration(
                 labelText: l10n.creativeAssetNameLabel,
                 border: const OutlineInputBorder(),
+                counterText: '',
               ),
             ),
             const SizedBox(height: 8),

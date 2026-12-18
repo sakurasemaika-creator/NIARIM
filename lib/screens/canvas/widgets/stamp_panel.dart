@@ -31,6 +31,7 @@ import '../../../widgets/preset_stroke_row.dart';
 import '../../../widgets/list_ink_clip.dart';
 import '../../../utils/file_failure_reason.dart';
 import '../../../widgets/menu_action_label.dart';
+import '../../../widgets/name_entry_dialog.dart';
 
 /// スタンプの全機能管理パネル（一覧・お気に入り・検索・
 /// 自作スタンプ・読み込み・書き出し・フォルダ管理）。ブラシパネルと同構成。
@@ -686,9 +687,11 @@ class _StampSettingsSheetState extends State<_StampSettingsSheet> {
           const SizedBox(height: 8),
           TextField(
             controller: _nameController,
+            maxLength: kNameMaxLength,
             decoration: InputDecoration(
               labelText: l10n.creativeAssetNameLabel,
               border: const OutlineInputBorder(),
+              counterText: '',
             ),
           ),
           const SizedBox(height: 8),

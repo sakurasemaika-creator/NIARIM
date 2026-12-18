@@ -6,6 +6,7 @@ import '../models/color_palette.dart';
 import '../services/pixel_art_palette_service.dart';
 import 'pixel_color_chip_list.dart';
 import 'typing_dialog_inset.dart';
+import 'name_entry_dialog.dart';
 
 /// ドット絵専用パレットの新規作成・編集ダイアログ。
 /// パレット名（未入力ならエラー表示して保存を拒否する）と、色チップの
@@ -77,10 +78,12 @@ class _PixelArtPaletteEditDialogState extends State<PixelArtPaletteEditDialog> {
           children: [
             TextField(
               controller: _nameController,
+              maxLength: kNameMaxLength,
               autofocus: true,
               decoration: InputDecoration(
                 labelText: l10n.pixelArtPaletteNameLabel,
                 errorText: _nameError,
+                counterText: '',
               ),
               onChanged: (_) {
                 if (_nameError != null) setState(() => _nameError = null);

@@ -378,9 +378,11 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
     final leftSection = <Widget>[
       TextField(
         controller: _nameController,
+        maxLength: kNameMaxLength,
         decoration: InputDecoration(
           labelText: l10n.newProjectNameLabel,
           border: const OutlineInputBorder(),
+          counterText: '',
         ),
       ),
       SizedBox(

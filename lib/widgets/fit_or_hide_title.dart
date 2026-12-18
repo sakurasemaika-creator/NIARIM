@@ -49,7 +49,7 @@ class FitOrHideTitle extends StatelessWidget {
 
 /// アプリバーのデータの題（作品名・作者名・プリセット名など）。画面名と違い
 /// 隠さず、入らないときは1行で「…」にする（所有者の判断4の決まり）。そのとき
-/// だけ、題を押す・長押しする・マウスを重ねると全部の名前を吹き出しで出す
+/// だけ、題を長押しする（スマホ）・マウスを重ねる（PC）と全部の名前を吹き出しで出す
 /// （以前は作品詳細の題が「Bouncing B…」のまま、全部の名前を見る所が無かった）。
 /// 読み上げは元から全部の名前を読む。
 ///
@@ -83,7 +83,6 @@ class DataTitle extends StatelessWidget {
         return Tooltip(
           key: const Key('dataTitleFullName'),
           message: text,
-          triggerMode: TooltipTriggerMode.tap,
           excludeFromSemantics: true,
           child: title,
         );

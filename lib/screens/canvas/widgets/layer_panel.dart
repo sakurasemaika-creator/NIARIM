@@ -44,6 +44,7 @@ import '../../../widgets/keep_together_text.dart';
 import '../../../widgets/autofill_preset_selection_sheet.dart';
 import '../../../widgets/dispose_on_unmount.dart';
 import '../../../widgets/empty_state_placeholder.dart';
+import '../../../widgets/ellipsized_name_text.dart';
 import '../../../widgets/name_entry_dialog.dart';
 import '../../../widgets/first_use_tooltip.dart';
 import '../../../widgets/labeled_slider.dart';
@@ -1690,14 +1691,24 @@ class _LayerPanelState extends State<LayerPanel> {
                                               CrossAxisAlignment.start,
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            Text(
-                                              editingLayerLabel(l10n, layer),
-                                              maxLines: 1,
-                                              softWrap: false,
-                                              overflow: TextOverflow.ellipsis,
+                                            EllipsizedNameText(
+                                              text: editingLayerLabel(
+                                                l10n,
+                                                layer,
+                                              ),
                                               style: localizedHeadingStyle(
                                                 context,
                                                 const TextStyle(fontSize: 12),
+                                              ),
+                                              child: Text(
+                                                editingLayerLabel(l10n, layer),
+                                                maxLines: 1,
+                                                softWrap: false,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: localizedHeadingStyle(
+                                                  context,
+                                                  const TextStyle(fontSize: 12),
+                                                ),
                                               ),
                                             ),
                                             Row(
@@ -1786,14 +1797,21 @@ class _LayerPanelState extends State<LayerPanel> {
                                             ),
                                           ],
                                         )
-                                      : Text(
-                                          editingLayerLabel(l10n, layer),
-                                          maxLines: 1,
-                                          softWrap: false,
-                                          overflow: TextOverflow.ellipsis,
+                                      : EllipsizedNameText(
+                                          text: editingLayerLabel(l10n, layer),
                                           style: localizedHeadingStyle(
                                             context,
                                             const TextStyle(fontSize: 12),
+                                          ),
+                                          child: Text(
+                                            editingLayerLabel(l10n, layer),
+                                            maxLines: 1,
+                                            softWrap: false,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: localizedHeadingStyle(
+                                              context,
+                                              const TextStyle(fontSize: 12),
+                                            ),
                                           ),
                                         ),
                                   subtitle: widget.dockedMode
