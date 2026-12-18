@@ -616,10 +616,11 @@ class _ClearDrawingPainter extends CustomPainter {
     // 下のシートの枠が透けないよう、中も一度透かしてから塗る。
     canvas.drawRRect(eraser, Paint()..blendMode = BlendMode.clear);
     canvas.drawRRect(eraser, Paint()..color = color);
-    // 消しゴムの帯（持ち手側の境目）。
+    // 消しゴムの帯（拭う側＝左下寄りの境目。角度はそのままで
+    // 向きを逆にした、所有者の決定 2026-12-18）。
     canvas.drawLine(
-      const Offset(2.2, -3.1),
-      const Offset(2.2, 3.1),
+      const Offset(-2.8, -3.1),
+      const Offset(-2.8, 3.1),
       Paint()
         ..blendMode = BlendMode.clear
         ..strokeWidth = 1.5,
