@@ -583,6 +583,39 @@ class _LayerPanelState extends State<LayerPanel> {
     return false;
   }
 
+  /// レイヤーウィンドウ上部のボタン行（1行目のフレーム全体への操作と、
+  /// 2行目の選択中レイヤーへの操作）。どちらも7ボタンなので、同じ7列
+  /// グリッドに置いてボタンサイズと間隔をそろえる（所有者の依頼、
+  /// 2026-12-18）。押せる所は列いっぱい、高さは[_controlExtent]。
+  Widget _topGridRow(List<Widget> cells) => Row(
+    children: [
+      for (final cell in cells)
+        Expanded(
+          child: SizedBox(height: _controlExtent, child: cell),
+        ),
+    ],
+  );
+
+  /// [_topGridRow]の1列に入るアイコンボタン。列いっぱいが押せる所で、
+  /// 印は16pxで真ん中に置く（1行目・2行目で同じ大きさ・間隔）。
+  Widget _topGridIconButton({
+    required String tooltip,
+    required Widget icon,
+    required VoidCallback onPressed,
+  }) => Tooltip(
+    message: tooltip,
+    child: Semantics(
+      button: true,
+      label: tooltip,
+      onTap: onPressed,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onPressed,
+        child: SizedBox.expand(child: Center(child: icon)),
+      ),
+    ),
+  );
+
   Widget _currentLayerInspector(
     BuildContext context,
     List<model.Layer> allLayers,
@@ -609,142 +642,142 @@ class _LayerPanelState extends State<LayerPanel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              _rowStateToggle(
-                context: context,
-                keyName: 'pcInspectorLayerVisible',
-                tooltip: layer?.isVisible ?? true
-                    ? l10n.layerPanelHideLayerTooltip
-                    : l10n.layerPanelShowLayerTooltip,
-                value: layer?.isVisible ?? true,
-                rowSelected: false,
-                icon: (color) => Icon(
-                  (layer?.isVisible ?? true)
-                      ? Icons.visibility
-                      : Icons.visibility_off,
-                  size: 16,
-                  color: color,
+          _topGridRow([
+            _rowStateToggle(
+              context: context,
+              keyName: 'pcInspectorLayerVisible',
+              tooltip: layer?.isVisible ?? true
+                  ? l10n.layerPanelHideLayerTooltip
+                  : l10n.layerPanelShowLayerTooltip,
+              value: layer?.isVisible ?? true,
+              rowSelected: false,
+              icon: (color) => Icon(
+                (layer?.isVisible ?? true)
+                    ? Icons.visibility
+                    : Icons.visibility_off,
+                size: 16,
+                color: color,
+              ),
+              onTap: layer == null
+                  ? () {}
+                  : () =>
+                        updateLayer((l) => l.copyWith(isVisible: !l.isVisible)),
+            ),
+            _rowStateToggle(
+              context: context,
+              keyName: 'pcInspectorLayerLock',
+              tooltip: l10n.layerPanelLockLabel,
+              value: layer?.isLocked ?? false,
+              rowSelected: false,
+              icon: (color) => Icon(
+                (layer?.isLocked ?? false)
+                    ? Icons.lock
+                    : Icons.lock_open_outlined,
+                size: 16,
+                color: color,
+              ),
+              onTap: layer == null
+                  ? () {}
+                  : () => updateLayer((l) => l.copyWith(isLocked: !l.isLocked)),
+            ),
+            _rowStateToggle(
+              context: context,
+              keyName: 'pcInspectorOpacityLock',
+              tooltip: l10n.layerPanelOpacityLockLabel,
+              value: layer?.opacityLocked ?? false,
+              rowSelected: false,
+              icon: (color) => OpacityLockIcon(size: 16, color: color),
+              onTap: layer == null
+                  ? () {}
+                  : () => updateLayer(
+                      (l) => l.copyWith(opacityLocked: !l.opacityLocked),
+                    ),
+            ),
+            _rowStateToggle(
+              context: context,
+              keyName: 'pcInspectorClipping',
+              tooltip: l10n.layerPanelClippingBadge,
+              value: layer?.hasClipping ?? false,
+              rowSelected: false,
+              icon: (color) => ClippingIcon(size: 16, color: color),
+              // 一番下のレイヤーでは元が無いのでdisabled。
+              enabled: layer != null && _clippingEnabled(layer, layers),
+              onTap: layer == null
+                  ? null
+                  : () => updateLayer(
+                      (l) => l.copyWith(hasClipping: !l.hasClipping),
+                    ),
+            ),
+            Tooltip(
+              message: l10n.layerPanelMergeDownTooltip,
+              child: GestureDetector(
+                key: ValueKey('canvasLayerMerge_${layer?.id}'),
+                behavior: HitTestBehavior.opaque,
+                onTap: layer != null && _layerBelow(layer, layers) != null
+                    ? () => _mergeWithLayerBelow(context, layer, layers)
+                    : null,
+                child: _RowActionTarget(
+                  extent: _controlExtent,
+                  child: MergeDownLayerIcon(
+                    size: 16,
+                    color: layer != null && _layerBelow(layer, layers) != null
+                        ? null
+                        : Theme.of(context).disabledColor,
+                  ),
                 ),
-                onTap: layer == null
-                    ? () {}
-                    : () => updateLayer(
-                        (l) => l.copyWith(isVisible: !l.isVisible),
-                      ),
               ),
-              _rowStateToggle(
-                context: context,
-                keyName: 'pcInspectorLayerLock',
-                tooltip: l10n.layerPanelLockLabel,
-                value: layer?.isLocked ?? false,
-                rowSelected: false,
-                icon: (color) => Icon(
-                  (layer?.isLocked ?? false)
-                      ? Icons.lock
-                      : Icons.lock_open_outlined,
-                  size: 16,
-                  color: color,
+            ),
+            Tooltip(
+              message: l10n.commonDelete,
+              child: GestureDetector(
+                key: ValueKey('canvasLayerDelete_${layer?.id}'),
+                behavior: HitTestBehavior.opaque,
+                onTap: layer != null && _canDeleteLayerRow(layer, layers)
+                    ? () => _deleteLayerRow(context, layer, layers)
+                    : null,
+                child: _RowActionTarget(
+                  extent: _controlExtent,
+                  child: Icon(
+                    Icons.delete_outline,
+                    size: 16,
+                    color: layer != null && _canDeleteLayerRow(layer, layers)
+                        ? null
+                        : Theme.of(context).disabledColor,
+                  ),
                 ),
-                onTap: layer == null
-                    ? () {}
-                    : () =>
-                          updateLayer((l) => l.copyWith(isLocked: !l.isLocked)),
               ),
-              _rowStateToggle(
-                context: context,
-                keyName: 'pcInspectorOpacityLock',
-                tooltip: l10n.layerPanelOpacityLockLabel,
-                value: layer?.opacityLocked ?? false,
-                rowSelected: false,
-                icon: (color) => OpacityLockIcon(size: 16, color: color),
-                onTap: layer == null
-                    ? () {}
-                    : () => updateLayer(
-                        (l) => l.copyWith(opacityLocked: !l.opacityLocked),
-                      ),
-              ),
-              _rowStateToggle(
-                context: context,
-                keyName: 'pcInspectorClipping',
-                tooltip: l10n.layerPanelClippingBadge,
-                value: layer?.hasClipping ?? false,
-                rowSelected: false,
-                icon: (color) => ClippingIcon(size: 16, color: color),
-                // 一番下のレイヤーでは元が無いのでdisabled。
-                enabled: layer != null && _clippingEnabled(layer, layers),
+            ),
+            Tooltip(
+              message: MaterialLocalizations.of(context).showMenuTooltip,
+              child: GestureDetector(
+                key: ValueKey('canvasLayerMenu_${layer?.id}'),
+                behavior: HitTestBehavior.opaque,
                 onTap: layer == null
                     ? null
-                    : () => updateLayer(
-                        (l) => l.copyWith(hasClipping: !l.hasClipping),
-                      ),
-              ),
-              const Spacer(),
-              Tooltip(
-                message: l10n.layerPanelMergeDownTooltip,
-                child: GestureDetector(
-                  key: ValueKey('canvasLayerMerge_${layer?.id}'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: layer != null && _layerBelow(layer, layers) != null
-                      ? () => _mergeWithLayerBelow(context, layer, layers)
-                      : null,
-                  child: _RowActionTarget(
-                    extent: _rowControlExtent,
-                    child: Icon(
-                      Icons.merge_type,
-                      size: 16,
-                      color: layer != null && _layerBelow(layer, layers) != null
-                          ? null
-                          : Theme.of(context).disabledColor,
-                    ),
-                  ),
+                    : () {
+                        if (_isTimelineMaterial(layer.type) ||
+                            layer.type == model.LayerType.common ||
+                            layer.type == model.LayerType.autoFillLineart) {
+                          _showTimelineLayerMenu(context, layer);
+                        } else {
+                          _showLayerOptions(context, layer);
+                        }
+                      },
+                child: _RowActionTarget(
+                  extent: _controlExtent,
+                  child: const Icon(Icons.more_vert, size: 16),
                 ),
               ),
-              Tooltip(
-                message: l10n.commonDelete,
-                child: GestureDetector(
-                  key: ValueKey('canvasLayerDelete_${layer?.id}'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: layer != null && _canDeleteLayerRow(layer, layers)
-                      ? () => _deleteLayerRow(context, layer, layers)
-                      : null,
-                  child: _RowActionTarget(
-                    extent: _rowControlExtent,
-                    child: Icon(
-                      Icons.delete_outline,
-                      size: 16,
-                      color: layer != null && _canDeleteLayerRow(layer, layers)
-                          ? null
-                          : Theme.of(context).disabledColor,
-                    ),
-                  ),
-                ),
-              ),
-              Tooltip(
-                message: MaterialLocalizations.of(context).showMenuTooltip,
-                child: GestureDetector(
-                  key: ValueKey('canvasLayerMenu_${layer?.id}'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: layer == null
-                      ? null
-                      : () {
-                          if (_isTimelineMaterial(layer.type) ||
-                              layer.type == model.LayerType.common ||
-                              layer.type == model.LayerType.autoFillLineart) {
-                            _showTimelineLayerMenu(context, layer);
-                          } else {
-                            _showLayerOptions(context, layer);
-                          }
-                        },
-                  child: _RowActionTarget(
-                    extent: _rowControlExtent,
-                    child: const Icon(Icons.more_vert, size: 16),
-                  ),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ]),
+          // 不透明度は文字ではなくアイコンで、スライダーのマイナスの
+          // 左隣に置き、パーセントとペンはプラスの右隣に置いて1行に
+          // する（所有者の依頼、2026-12-18）。
           LabeledSlider(
             padding: EdgeInsets.zero,
+            compact: true,
+            compactSliderWidth: null,
+            labelIcon: Icons.opacity,
             label: l10n.layerPanelOpacityLabel,
             labelStyle: const TextStyle(fontSize: 12),
             valueStyle: const TextStyle(fontSize: 12),
@@ -838,7 +871,7 @@ class _LayerPanelState extends State<LayerPanel> {
           behavior: HitTestBehavior.opaque,
           onTap: enabled ? onTap : null,
           child: SizedBox(
-            width: 22,
+            width: double.infinity,
             height: _controlExtent,
             child: Center(
               child: Container(
@@ -894,6 +927,54 @@ class _LayerPanelState extends State<LayerPanel> {
       }
     }
 
+    final addItems = <({IconData icon, String label, VoidCallback onPressed})>[
+      (
+        icon: Icons.add,
+        label: l10n.layerPanelNewLayerButton,
+        onPressed: () => _addLayer(
+          context,
+          model.LayerType.normal,
+          (n) => l10n.layerPanelDefaultLayerName(n),
+        ),
+      ),
+      (
+        icon: Icons.folder,
+        label: l10n.layerPanelNewFolderButton,
+        onPressed: () => _addLayer(
+          context,
+          model.LayerType.folder,
+          (n) => l10n.layerPanelDefaultFolderName(n),
+        ),
+      ),
+      // 共通レイヤー・自動塗り線画・自動塗りレイヤー等のその他種別を
+      // 選ぶメニュー。新規レイヤーボタンとアイコンが被らないよう
+      // library_addを使用。
+      (
+        icon: Icons.library_add,
+        label: l10n.layerPanelAddTooltip,
+        onPressed: () => _showAddLayerMenu(context),
+      ),
+      (
+        icon: Icons.photo,
+        label: l10n.layerPanelImportImageButton,
+        onPressed: () => _showImportImageMenu(context),
+      ),
+    ];
+    void toggleSearch() {
+      setState(() {
+        _showSearch = !_showSearch;
+        if (!_showSearch) {
+          _searchQuery = '';
+          _searchController.clear();
+        }
+      });
+      if (_showSearch) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _showSearch) _searchFocus.requestFocus();
+        });
+      }
+    }
+
     final header = <Widget>[
       // ヘッダー：題・一括結合・ヘルプ・検索と、閉じる×を1行に置く（以前は
       // ×だけの行が題の上にあり、一覧が1行ぶん下がっていた。他の浮かぶ
@@ -905,124 +986,94 @@ class _LayerPanelState extends State<LayerPanel> {
           widget.dockedMode ? 6 : 0,
           widget.dockedMode ? 1 : 4,
         ),
-        child: Row(
-          children: [
-            // ドックを狭めたとき（下限200）でも右のボタンを押せるよう、
-            // 見出しの方を省略する。
-            // 入らない幅（大きな文字）では題を出さない（「レイ…」と切らない。
-            // 画面名と同じ決まり）。
-            if (!widget.dockedMode)
-              Expanded(
-                child: DefaultTextStyle.merge(
-                  style: localizedHeadingStyle(
-                    context,
-                    const TextStyle(fontWeight: FontWeight.bold),
+        // ドック（PC版・スマホアプリ版PC UI共通）では、2行目の選択中
+        // レイヤーへの操作と同じ7列グリッドに置き、ボタンサイズと
+        // 間隔をそろえる。追加系もアイコンだけで、名前はホバーの
+        // 吹き出しと読み上げで伝える。
+        child: widget.dockedMode
+            ? _topGridRow([
+                _topGridIconButton(
+                  tooltip: l10n.layerPanelMergeAllVisibleTooltip,
+                  icon: const MergeAllLayersIcon(size: 16),
+                  onPressed: () => _mergeAllVisibleLayers(context, layers),
+                ),
+                _topGridIconButton(
+                  tooltip: l10n.layerPanelHelpTooltip,
+                  icon: const Icon(Icons.help_outline, size: 16),
+                  onPressed: () => _showHelp(context),
+                ),
+                _topGridIconButton(
+                  tooltip: l10n.creativePanelSearchTooltip,
+                  icon: Icon(
+                    _showSearch ? Icons.search_off : Icons.search,
+                    size: 16,
                   ),
-                  child: FitOrHideTitle(l10n.layerPanelTitle),
+                  onPressed: toggleSearch,
                 ),
-              ),
-            // 表示中の全レイヤーをワンタップで結合する（複数選択モードを
-            // 使わずに済む一括操作の一つ）。
-            IconButton(
-              icon: Icon(Icons.merge_type, size: widget.dockedMode ? 16 : 18),
-              padding: EdgeInsets.zero,
-              constraints: BoxConstraints.tightFor(
-                width: _controlExtent,
-                height: _controlExtent,
-              ),
-              style: IconButton.styleFrom(
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              onPressed: () => _mergeAllVisibleLayers(context, layers),
-              tooltip: l10n.layerPanelMergeAllVisibleTooltip,
-            ),
-            IconButton(
-              icon: Icon(Icons.help_outline, size: widget.dockedMode ? 16 : 18),
-              padding: EdgeInsets.zero,
-              constraints: BoxConstraints.tightFor(
-                width: _controlExtent,
-                height: _controlExtent,
-              ),
-              style: IconButton.styleFrom(
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              onPressed: () => _showHelp(context),
-              tooltip: l10n.layerPanelHelpTooltip,
-            ),
-            IconButton(
-              icon: Icon(
-                _showSearch ? Icons.search_off : Icons.search,
-                size: widget.dockedMode ? 16 : 18,
-              ),
-              padding: EdgeInsets.zero,
-              constraints: BoxConstraints.tightFor(
-                width: _controlExtent,
-                height: _controlExtent,
-              ),
-              style: IconButton.styleFrom(
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              onPressed: () {
-                setState(() {
-                  _showSearch = !_showSearch;
-                  if (!_showSearch) {
-                    _searchQuery = '';
-                    _searchController.clear();
-                  }
-                });
-                if (_showSearch) {
-                  // The toolbar can move into the scroll view when the field
-                  // opens. Focus the field once it is attached there.
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (mounted && _showSearch) _searchFocus.requestFocus();
-                  });
-                }
-              },
-              tooltip: l10n.creativePanelSearchTooltip,
-            ),
-            // 窓名の下の2段（結合・ヘルプ・検索と、追加系4つ）は1行に
-            // まとめる（所有者の依頼、2026-12-18）。検索欄だけは虫眼鏡を
-            // 押したときにこの行の1つ下へ出る。
-            Expanded(
-              flex: 3,
-              child: _shortcutRow([
-                (
-                  icon: Icons.add,
-                  label: l10n.layerPanelNewLayerButton,
-                  onPressed: () => _addLayer(
-                    context,
-                    model.LayerType.normal,
-                    (n) => l10n.layerPanelDefaultLayerName(n),
+                for (final item in addItems)
+                  _topGridIconButton(
+                    tooltip: item.label,
+                    icon: Icon(item.icon, size: 16),
+                    onPressed: item.onPressed,
                   ),
-                ),
-                (
-                  icon: Icons.folder,
-                  label: l10n.layerPanelNewFolderButton,
-                  onPressed: () => _addLayer(
-                    context,
-                    model.LayerType.folder,
-                    (n) => l10n.layerPanelDefaultFolderName(n),
+              ])
+            : Row(
+                children: [
+                  Expanded(
+                    child: DefaultTextStyle.merge(
+                      style: localizedHeadingStyle(
+                        context,
+                        const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      child: FitOrHideTitle(l10n.layerPanelTitle),
+                    ),
                   ),
-                ),
-                // 共通レイヤー・自動塗り線画・自動塗りレイヤー等の
-                // その他種別を選ぶメニュー。新規レイヤーボタンとアイコンが
-                // 被らないようlibrary_addを使用。
-                (
-                  icon: Icons.library_add,
-                  label: l10n.layerPanelAddTooltip,
-                  onPressed: () => _showAddLayerMenu(context),
-                ),
-                (
-                  icon: Icons.photo,
-                  label: l10n.layerPanelImportImageButton,
-                  onPressed: () => _showImportImageMenu(context),
-                ),
-              ]),
-            ),
-            if (!widget.dockedMode)
-              PanelCenterCloseBar(onClose: widget.onClose),
-          ],
-        ),
+                  IconButton(
+                    icon: const MergeAllLayersIcon(size: 18),
+                    padding: EdgeInsets.zero,
+                    constraints: BoxConstraints.tightFor(
+                      width: _controlExtent,
+                      height: _controlExtent,
+                    ),
+                    style: IconButton.styleFrom(
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: () => _mergeAllVisibleLayers(context, layers),
+                    tooltip: l10n.layerPanelMergeAllVisibleTooltip,
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.help_outline, size: 18),
+                    padding: EdgeInsets.zero,
+                    constraints: BoxConstraints.tightFor(
+                      width: _controlExtent,
+                      height: _controlExtent,
+                    ),
+                    style: IconButton.styleFrom(
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: () => _showHelp(context),
+                    tooltip: l10n.layerPanelHelpTooltip,
+                  ),
+                  IconButton(
+                    icon: Icon(
+                      _showSearch ? Icons.search_off : Icons.search,
+                      size: 18,
+                    ),
+                    padding: EdgeInsets.zero,
+                    constraints: BoxConstraints.tightFor(
+                      width: _controlExtent,
+                      height: _controlExtent,
+                    ),
+                    style: IconButton.styleFrom(
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: toggleSearch,
+                    tooltip: l10n.creativePanelSearchTooltip,
+                  ),
+                  Expanded(flex: 3, child: _shortcutRow(addItems)),
+                  PanelCenterCloseBar(onClose: widget.onClose),
+                ],
+              ),
       ),
       if (_showSearch)
         Padding(
@@ -1420,8 +1471,7 @@ class _LayerPanelState extends State<LayerPanel> {
                                       : null,
                                   child: _RowActionTarget(
                                     extent: _rowControlExtent,
-                                    child: Icon(
-                                      Icons.merge_type,
+                                    child: MergeDownLayerIcon(
                                       size: widget.dockedMode ? 16 : 18,
                                       // 押せない印も、選んだ行（選択色の地）では
                                       // 名前の色を薄くして描く。
@@ -1757,13 +1807,10 @@ class _LayerPanelState extends State<LayerPanel> {
                                                       context,
                                                     ),
                                                   ),
-                                                if (layer.hasClipping)
-                                                  ClippingIcon(
-                                                    size: 14,
-                                                    color: AccentTextTheme.of(
-                                                      context,
-                                                    ),
-                                                  ),
+                                                // クリッピングの状態は左の
+                                                // 括弧線で表すので、ここに
+                                                // 印は出さない（所有者の
+                                                // 依頼、2026-12-18）。
                                                 if (layer.needsAutofillUpdate)
                                                   GestureDetector(
                                                     behavior:
@@ -3020,7 +3067,7 @@ class _LayerPanelState extends State<LayerPanel> {
               ),
             if (onMergeDown != null)
               ListTile(
-                leading: const Icon(Icons.merge_type),
+                leading: const MergeDownLayerIcon(),
                 title: wordsText(context, l10n.layerPanelMergeDownTooltip),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -3622,7 +3669,7 @@ class _LayerPanelState extends State<LayerPanel> {
           if (onMergeDown != null)
             ListTile(
               key: const ValueKey('layerOptionsMergeDown'),
-              leading: const Icon(Icons.merge_type),
+              leading: const MergeDownLayerIcon(),
               title: wordsText(context, l10n.layerPanelMergeDownTooltip),
               onTap: () {
                 Navigator.pop(ctx);

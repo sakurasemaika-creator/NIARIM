@@ -11,6 +11,7 @@ import 'package:niarim/screens/canvas/widgets/layer_panel.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:niarim/services/theme_service.dart';
 import 'package:niarim/widgets/docked_panel_scope.dart';
+import 'package:niarim/widgets/layer_state_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -115,6 +116,47 @@ void main() {
     for (final dy in rowCenters) {
       expect(dy, closeTo(rowCenters.first, 1));
     }
+    // 2行目（選択中レイヤーへの操作）も同じ7列グリッドで、1行目と
+    // 列の中心がそろう（ボタンサイズと間隔の統一）。
+    final row1CentersX = <double>[
+      for (final tooltip in [
+        l10n.layerPanelMergeAllVisibleTooltip,
+        l10n.layerPanelHelpTooltip,
+        l10n.creativePanelSearchTooltip,
+        l10n.layerPanelNewLayerButton,
+        l10n.layerPanelNewFolderButton,
+        l10n.layerPanelAddTooltip,
+        l10n.layerPanelImportImageButton,
+      ])
+        tester.getCenter(find.byTooltip(tooltip)).dx,
+    ];
+    final currentIdForRow2 = currentId;
+    final row2CentersX = <double>[
+      for (final key in [
+        'pcInspectorLayerVisible',
+        'pcInspectorLayerLock',
+        'pcInspectorOpacityLock',
+        'pcInspectorClipping',
+        'canvasLayerMerge_$currentIdForRow2',
+        'canvasLayerDelete_$currentIdForRow2',
+        'canvasLayerMenu_$currentIdForRow2',
+      ])
+        tester.getCenter(find.byKey(ValueKey(key)).first).dx,
+    ];
+    for (var i = 0; i < 7; i++) {
+      expect(row2CentersX[i], closeTo(row1CentersX[i], 1), reason: '列$i');
+    }
+    // 全統合と下と結合は別の印。
+    expect(find.byType(MergeAllLayersIcon), findsOneWidget);
+    expect(find.byType(MergeDownLayerIcon), findsWidgets);
+    // 不透明度はアイコン＋スライダー＋パーセントで1行。文字の
+    // 「不透明度」は出ない。
+    final opacityIconDy = tester.getCenter(find.byIcon(Icons.opacity)).dy;
+    final opacitySliderDy = tester
+        .getCenter(find.byKey(const ValueKey('pcInspectorLayerOpacity')))
+        .dy;
+    expect(opacityIconDy, closeTo(opacitySliderDy, 2));
+    expect(find.text(l10n.layerPanelOpacityLabel), findsNothing);
     // 検索欄は最初は出ていない。
     expect(find.byType(TextField), findsNothing);
 
@@ -201,6 +243,9 @@ void main() {
       find.byKey(ValueKey('layerRowClippingBar_$currentId')),
       findsOneWidget,
     );
+    // 行の情報行にクリッピングの印は出さない（括弧線で表す）。
+    // 残るのは上部のボタン1つだけ。
+    expect(find.byType(ClippingIcon), findsOneWidget);
     final currentIndex = layers.indexWhere((l) => l.id == currentId);
     final base = layers[currentIndex + 1];
     expect(
