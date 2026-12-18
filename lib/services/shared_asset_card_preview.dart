@@ -24,21 +24,22 @@ class SharedAssetCardPreview {
   static const int _waveInset = 12;
   static const int _waveAmplitude = 9;
 
-  static List<ui.Offset> _wavePoints([int inset = _waveInset]) => [
-    for (var x = inset; x <= _width - inset; x += 2)
+  // 波の周期は元の240px幅で2周期（108px周期）。幅が広い見本でも
+  // 周期を保ち、線が横に伸びて平らにならないようにする。
+  static List<ui.Offset> _wavePoints(int width, [int inset = _waveInset]) => [
+    for (var x = inset; x <= width - inset; x += 2)
       ui.Offset(
         x.toDouble(),
         _height / 2 +
-            _waveAmplitude *
-                math.sin((x - inset) / (_width - 2 * inset) * math.pi * 4),
+            _waveAmplitude * math.sin((x - inset) / 108 * math.pi * 2),
       ),
   ];
 
-  static Future<ui.Image> _decode(Uint8List rgba) {
+  static Future<ui.Image> _decode(Uint8List rgba, int width) {
     final completer = Completer<ui.Image>();
     ui.decodeImageFromPixels(
       rgba,
-      _width,
+      width,
       _height,
       ui.PixelFormat.rgba8888,
       completer.complete,
@@ -51,6 +52,9 @@ class SharedAssetCardPreview {
     Tone? tone,
     Stamp? stamp,
     Color color = Colors.black,
+    // 表示枠の縦横比に合わせた横幅。既定は共有カード用の240px。
+    // 一覧の見本は枠いっぱいに線が伸びるよう、表示側が幅を指定する。
+    int width = _width,
   }) async {
     if (brush != null) {
       await preloadBrushTextures(
@@ -111,7 +115,7 @@ class SharedAssetCardPreview {
           ),
         ),
       );
-      final tiles = TileManager(canvasWidth: _width, canvasHeight: _height);
+      final tiles = TileManager(canvasWidth: width, canvasHeight: _height);
       try {
         final engine = DrawingEngine(tileManager: tiles)
           ..currentColor = brush.presetColor == null
@@ -131,7 +135,7 @@ class SharedAssetCardPreview {
                         .ceil() +
                     2,
               );
-        final points = _wavePoints(inset);
+        final points = _wavePoints(width, inset);
         StrokePoint samplePoint(ui.Offset p, int index) {
           final t = index / (points.length - 1);
           return StrokePoint(
@@ -168,17 +172,17 @@ class SharedAssetCardPreview {
       await ensureToneTextureLoaded(tone, size: textureSize);
       final texture = generateBuiltInToneTexture(tone, size: textureSize);
       final result = ToneEngine().drawToneStroke(
-        points: _wavePoints(),
+        points: _wavePoints(width),
         brushSize: 17,
         color: color,
-        canvasData: Uint8List(_width * _height * 4),
-        canvasWidth: _width,
+        canvasData: Uint8List(width * _height * 4),
+        canvasWidth: width,
         canvasHeight: _height,
         toneTexture: texture,
         toneWidth: textureSize,
         toneHeight: textureSize,
       );
-      return _decode(result);
+      return _decode(result, width);
     }
 
     final activeStamp = stamp!;
@@ -190,12 +194,12 @@ class SharedAssetCardPreview {
       color: color,
     );
     final result = StampEngine().stampAlongPath(
-      canvasData: Uint8List(_width * _height * 4),
-      width: _width,
+      canvasData: Uint8List(width * _height * 4),
+      width: width,
       height: _height,
       texture: texture,
       texSize: 48,
-      points: _wavePoints(),
+      points: _wavePoints(width),
       stampSize: stampSize,
       rotation: activeStamp.rotation,
       scatter: activeStamp.scatter * stampSize,
@@ -206,6 +210,6 @@ class SharedAssetCardPreview {
       smooth: !activeStamp.pixelMode,
       seed: 0,
     );
-    return _decode(result);
+    return _decode(result, width);
   }
 }

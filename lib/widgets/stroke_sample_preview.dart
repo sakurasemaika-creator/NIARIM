@@ -38,6 +38,11 @@ class StrokeSamplePreview extends StatefulWidget {
 class _StrokeSamplePreviewState extends State<StrokeSamplePreview> {
   ui.Image? _sample;
   int _revision = 0;
+  // 見本ラスタの横幅。表示枠の縦横比に合わせて決める（高さは48px固定）。
+  // 240px固定のままだと、横長の枠では contain で線が中央に縮んで
+  // 枠だけが広がって見えた（2026-12-18所有者指摘）。
+  int _rasterWidth = 240;
+  bool _widthCheckScheduled = false;
 
   @override
   void initState() {
@@ -71,6 +76,7 @@ class _StrokeSamplePreviewState extends State<StrokeSamplePreview> {
         tone: widget.tone,
         stamp: widget.stamp,
         color: widget.color,
+        width: _rasterWidth,
       );
       if (!mounted || revision != _revision) {
         next.dispose();
@@ -111,24 +117,52 @@ class _StrokeSamplePreviewState extends State<StrokeSamplePreview> {
           height: widget.height,
           child: ColoredBox(
             color: paper,
-            child: _sample == null
-                ? const SizedBox.expand()
-                : RawImage(
-                    image: _sample,
-                    fit: BoxFit.contain,
-                    // The 240px raster is normally shrunk into a narrow
-                    // dock. Smooth resampling must preserve the diffuse
-                    // edge of airbrush and blur presets instead of turning
-                    // their soft halo into jagged opaque-looking pixels.
-                    // Pixel-art brushes, stamps and dot-grid tones must
-                    // remain crisp; soften only continuous-color samples.
-                    filterQuality:
-                        (widget.brush?.pixelMode ?? false) ||
-                            (widget.stamp?.pixelMode ?? false) ||
-                            (widget.tone?.name.startsWith('ピクセル') ?? false)
-                        ? FilterQuality.none
-                        : FilterQuality.high,
-                  ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth.isFinite && constraints.maxWidth > 0) {
+                  // 60px刻みに丸めて、ドック幅の微調整のたびに
+                  // 描き直さないようにする。
+                  final wanted =
+                      ((48 * constraints.maxWidth / widget.height) / 60)
+                          .round()
+                          .clamp(4, 16) *
+                      60;
+                  if (wanted != _rasterWidth && !_widthCheckScheduled) {
+                    _widthCheckScheduled = true;
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      _widthCheckScheduled = false;
+                      if (!mounted || wanted == _rasterWidth) return;
+                      _rasterWidth = wanted;
+                      _refresh();
+                    });
+                  }
+                }
+                return _sample == null
+                    ? const SizedBox.expand()
+                    : RawImage(
+                        image: _sample,
+                        width: constraints.maxWidth.isFinite
+                            ? constraints.maxWidth
+                            : null,
+                        height: widget.height,
+                        // ラスタ自体を表示枠の縦横比で描くので、
+                        // fillでも線は歪まず枠いっぱいに伸びる。
+                        fit: BoxFit.fill,
+                        // The 240px raster is normally shrunk into a narrow
+                        // dock. Smooth resampling must preserve the diffuse
+                        // edge of airbrush and blur presets instead of turning
+                        // their soft halo into jagged opaque-looking pixels.
+                        // Pixel-art brushes, stamps and dot-grid tones must
+                        // remain crisp; soften only continuous-color samples.
+                        filterQuality:
+                            (widget.brush?.pixelMode ?? false) ||
+                                (widget.stamp?.pixelMode ?? false) ||
+                                (widget.tone?.name.startsWith('ピクセル') ?? false)
+                            ? FilterQuality.none
+                            : FilterQuality.high,
+                      );
+              },
+            ),
           ),
         ),
       ),

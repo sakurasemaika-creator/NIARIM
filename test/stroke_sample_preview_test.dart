@@ -282,4 +282,67 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('stroke sample itself stretches to the full frame width', (
+    tester,
+  ) async {
+    // PCドック（220x16）とスマホ（340x30）の横長枠。以前は240x48の
+    // ラスタをcontainで入れたため、枠だけ広がって線は中央に縮んでいた。
+    for (final (width, height) in [(220.0, 16.0), (340.0, 30.0)]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: width,
+                child: StrokeSamplePreview(
+                  brush: BrushService.builtInBrushes.firstWhere(
+                    (b) => b.name == 'ペン',
+                  ),
+                  color: Colors.black,
+                  height: height,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      ui.Image? img;
+      for (var attempt = 0; attempt < 60; attempt++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
+        if (!tester.any(find.byType(RawImage))) continue;
+        final candidate = tester.widget<RawImage>(find.byType(RawImage));
+        // 枠の縦横比で描き直されたラスタを待つ。
+        if (candidate.image != null && candidate.image!.width > 240) {
+          img = candidate.image;
+          break;
+        }
+      }
+      expect(img, isNotNull, reason: 'wide frame must re-render wider');
+      expect(tester.getSize(find.byType(RawImage)), Size(width, height));
+      final data = (await tester.runAsync(
+        () => img!.toByteData(format: ui.ImageByteFormat.rawRgba),
+      ))!;
+      bool inkInColumnRange(int x0, int x1) {
+        for (var y = 0; y < img!.height; y++) {
+          for (var x = x0; x < x1; x++) {
+            if (data.getUint8((y * img.width + x) * 4 + 3) > 0) return true;
+          }
+        }
+        return false;
+      }
+
+      // 線は左右の端近く（余白12pxの少し内側）まで届く。
+      expect(inkInColumnRange(0, 40), isTrue, reason: 'left edge $width');
+      expect(
+        inkInColumnRange(img!.width - 40, img.width),
+        isTrue,
+        reason: 'right edge $width',
+      );
+    }
+  });
 }
