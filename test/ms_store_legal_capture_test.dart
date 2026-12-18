@@ -17,7 +17,6 @@ import 'package:niarim/screens/community/widgets/community_floating_preview.dart
 import 'package:niarim/screens/community/widgets/community_shorts_viewer.dart';
 import 'package:niarim/screens/community/widgets/community_work_card.dart';
 import 'package:niarim/screens/community/widgets/community_youtube_player.dart';
-import 'package:niarim/screens/settings/community_notification_settings_screen.dart';
 import 'package:niarim/screens/settings/license_screen.dart';
 import 'package:niarim/screens/settings/privacy_policy_screen.dart';
 import 'package:niarim/screens/settings/settings_screen.dart';
@@ -133,24 +132,29 @@ void main() {
       return root;
     }
 
-    testWidgets('$label 通知設定（Windows相当）', (tester) async {
+    testWidgets('$label 設定（Windows相当・通知設定の項目なし）', (tester) async {
+      // Windows版はプッシュ通知自体が無いため、設定一覧に通知設定の項目も
+      // 利用できない旨の表示も出さない（2026-12-18）。
       final settings = SettingsService();
+      final premium = PremiumService();
+      final firstUse = FirstUseTooltipService();
       addTearDown(settings.dispose);
+      addTearDown(premium.dispose);
+      addTearDown(firstUse.dispose);
       final root = await pump(
         tester,
-        const CommunityNotificationSettingsScreen(
-          pushNotificationsSupported: false,
-        ),
+        const SettingsScreen(pushNotificationsSupported: false),
+        router: true,
         providers: [
           ChangeNotifierProvider<SettingsService>.value(value: settings),
+          ChangeNotifierProvider<PremiumService>.value(value: premium),
+          ChangeNotifierProvider<FirstUseTooltipService>.value(value: firstUse),
         ],
       );
-      expect(
-        find.byKey(const Key('communityNotificationSettingsUnavailable')),
-        findsOneWidget,
-      );
-      expect(find.byKey(const Key('pushNotificationsOnDevice')), findsNothing);
-      await capture(root, '${label}_01_notification_settings', tester);
+      final l = lookupAppLocalizations(const Locale('ja'));
+      expect(find.text(l.communityNotificationSettingsTitle), findsNothing);
+      expect(find.text(l.settingsNotificationsSubtitle), findsNothing);
+      await capture(root, '${label}_01_settings_no_notification', tester);
     });
 
     testWidgets('$label 法務導線（設定）', (tester) async {

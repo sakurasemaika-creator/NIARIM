@@ -4785,7 +4785,6 @@
   "layerPanelMenuSelectionFromLayer": "从图层创建选区",
   "privacyPolicyOnlineLink": "打开在线隐私政策",
   "licenseTermsOnlineLink": "打开在线版使用条款",
-  "communityNotificationSettingsUnavailable": "此环境无法使用推送通知。通知可在应用内的通知列表中查看。",
   "unsavedChangesDiscard": "丢弃并返回",
   "paletteColorRemoved": "已从调色板中删除该颜色",
   "paletteColorSemantics": "颜色 {hex}。点按选择，长按删除",

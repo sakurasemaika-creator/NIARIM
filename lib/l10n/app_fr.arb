@@ -4785,7 +4785,6 @@
   "layerPanelMenuSelectionFromLayer": "Créer une sélection depuis le calque",
   "privacyPolicyOnlineLink": "Ouvrir la politique de confidentialité en ligne",
   "licenseTermsOnlineLink": "Ouvrir les conditions d’utilisation en ligne",
-  "communityNotificationSettingsUnavailable": "Les notifications push ne sont pas disponibles dans cet environnement. Vous pouvez consulter les avis dans la liste des notifications de l’application.",
   "unsavedChangesDiscard": "Abandonner et revenir",
   "paletteColorRemoved": "La couleur a été retirée de la palette",
   "paletteColorSemantics": "Couleur {hex}. Touchez pour choisir, appui long pour retirer",

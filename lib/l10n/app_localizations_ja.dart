@@ -13149,10 +13149,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get licenseTermsOnlineLink => 'オンライン版の利用規約を開く';
 
   @override
-  String get communityNotificationSettingsUnavailable =>
-      'この環境ではプッシュ通知を利用できません。お知らせはアプリ内の通知一覧で確認できます。';
-
-  @override
   String get unsavedChangesDiscard => '破棄して戻る';
 
   @override

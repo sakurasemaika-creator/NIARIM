@@ -10,6 +10,7 @@ import '../../services/api/community_api.dart';
 import '../../services/community_service.dart';
 import '../../services/community_notice.dart';
 import '../../services/google_auth_service.dart';
+import '../../utils/runtime_platform.dart';
 import '../../widgets/empty_state_placeholder.dart';
 import '../../widgets/responsive.dart';
 import '../../widgets/fit_or_hide_title.dart';
@@ -17,7 +18,15 @@ import '../rewards/rewards_sign_in_button.dart';
 
 /// Shows the plaza activity history and mission achievements.
 class CommunityFollowNotificationsScreen extends StatefulWidget {
-  const CommunityFollowNotificationsScreen({super.key});
+  const CommunityFollowNotificationsScreen({
+    super.key,
+    this.pushNotificationsSupported,
+  });
+
+  /// 通知設定への入口（歯車）を出すか。省略時はWindows版で出さず、
+  /// それ以外（Android）で出す。Windows版はプッシュ通知自体が無いため、
+  /// 入口も利用できない旨の表示も出さない（2026-12-18）。
+  final bool? pushNotificationsSupported;
 
   @override
   State<CommunityFollowNotificationsScreen> createState() =>
@@ -349,12 +358,13 @@ class _CommunityFollowNotificationsScreenState
               icon: const Icon(Icons.refresh),
               onPressed: () => _refresh(api),
             ),
-          IconButton(
-            key: const Key('plazaNotificationSettings'),
-            tooltip: l10n.communityNotificationSettingsTitle,
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => context.push(communityNotificationSettingsRoute),
-          ),
+          if (widget.pushNotificationsSupported ?? !isWindowsDesktop)
+            IconButton(
+              key: const Key('plazaNotificationSettings'),
+              tooltip: l10n.communityNotificationSettingsTitle,
+              icon: const Icon(Icons.settings_outlined),
+              onPressed: () => context.push(communityNotificationSettingsRoute),
+            ),
         ],
       ),
       body: desktopCentered(

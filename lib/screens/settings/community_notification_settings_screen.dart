@@ -16,8 +16,9 @@ class CommunityNotificationSettingsScreen extends StatelessWidget {
   });
 
   /// プッシュ通知のスイッチを出すか。省略時はWindows版で出さず、それ以外
-  /// （Android）で出す。Windows版はプッシュ通知自体が無く、スイッチを
-  /// 出しても何も起きないため、利用できない旨だけを表示する。
+  /// （Android）で出す。Windows版はプッシュ通知自体が無いため、設定一覧
+  /// や広場の通知画面にこの画面への入口自体を出さない（2026-12-18）。
+  /// 直接開かれた場合も、利用できない旨の表示は出さない。
   final bool? pushNotificationsSupported;
 
   @override
@@ -45,22 +46,7 @@ class CommunityNotificationSettingsScreen extends StatelessWidget {
             // ほかの設定の画面と同じ欄に収める（以前は欄が無く、1つ目の
             // スイッチが上部バーのすぐ下に詰まっていた）。種類ごとの通知は
             // この端末の通知がオンのときだけ切り替えられる。
-            if (!pushSupported)
-              GroupedSheet(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(
-                      l10n.communityNotificationSettingsUnavailable,
-                      key: const Key(
-                        'communityNotificationSettingsUnavailable',
-                      ),
-                      style: const TextStyle(fontSize: 14, height: 1.6),
-                    ),
-                  ),
-                ],
-              )
-            else
+            if (pushSupported)
               GroupedSheet(
                 children: [
                   SheetSwitchRow(

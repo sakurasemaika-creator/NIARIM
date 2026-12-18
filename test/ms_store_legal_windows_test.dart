@@ -112,11 +112,6 @@ void main() {
       );
       expect(l.privacyPolicyArt7Body, contains('Store ID key'), reason: reason);
       expect(l.licenseTermsOnlineLink, isNotEmpty, reason: reason);
-      expect(
-        l.communityNotificationSettingsUnavailable,
-        isNotEmpty,
-        reason: reason,
-      );
     }
   });
 
@@ -132,7 +127,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('通知未対応の環境ではスイッチを出さず利用できない旨を出す', (tester) async {
+  testWidgets('通知未対応の環境ではスイッチも利用できない旨も出さない', (tester) async {
     final settings = SettingsService();
     addTearDown(settings.dispose);
     await tester.pumpWidget(
@@ -146,14 +141,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final l = lookupAppLocalizations(const Locale('ja'));
+    // Windows版は入口自体を出さないため直接開かれることは無いが、開かれても
+    // 利用できない旨の表示は出さない（2026-12-18）。
     expect(
       find.byKey(const Key('communityNotificationSettingsUnavailable')),
-      findsOneWidget,
-    );
-    expect(
-      find.text(l.communityNotificationSettingsUnavailable),
-      findsOneWidget,
+      findsNothing,
     );
     expect(find.byKey(const Key('pushNotificationsOnDevice')), findsNothing);
     expect(find.byType(SwitchListTile), findsNothing);

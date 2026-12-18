@@ -13222,10 +13222,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get licenseTermsOnlineLink => '온라인 이용약관 열기';
 
   @override
-  String get communityNotificationSettingsUnavailable =>
-      '이 환경에서는 푸시 알림을 이용할 수 없습니다. 알림은 앱 내 알림 목록에서 확인할 수 있습니다.';
-
-  @override
   String get unsavedChangesDiscard => '버리고 돌아가기';
 
   @override

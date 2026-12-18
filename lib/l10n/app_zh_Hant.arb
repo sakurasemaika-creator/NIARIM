@@ -4785,7 +4785,6 @@
   "layerPanelMenuSelectionFromLayer": "從圖層建立選區",
   "privacyPolicyOnlineLink": "開啟線上私隱政策",
   "licenseTermsOnlineLink": "開啟線上版使用條款",
-  "communityNotificationSettingsUnavailable": "此環境無法使用推播通知。通知可於應用程式內之通知清單中查看。",
   "unsavedChangesDiscard": "捨棄並返回",
   "paletteColorRemoved": "已從色票中刪除該顏色",
   "paletteColorSemantics": "顏色 {hex}。點按選擇，長按刪除",

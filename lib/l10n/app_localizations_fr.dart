@@ -14352,10 +14352,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ouvrir les conditions d’utilisation en ligne';
 
   @override
-  String get communityNotificationSettingsUnavailable =>
-      'Les notifications push ne sont pas disponibles dans cet environnement. Vous pouvez consulter les avis dans la liste des notifications de l’application.';
-
-  @override
   String get unsavedChangesDiscard => 'Abandonner et revenir';
 
   @override

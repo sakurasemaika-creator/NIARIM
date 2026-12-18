@@ -12978,10 +12978,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get licenseTermsOnlineLink => '打开在线版使用条款';
 
   @override
-  String get communityNotificationSettingsUnavailable =>
-      '此环境无法使用推送通知。通知可在应用内的通知列表中查看。';
-
-  @override
   String get unsavedChangesDiscard => '丢弃并返回';
 
   @override
@@ -26036,10 +26032,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get licenseTermsOnlineLink => '開啟線上版使用條款';
-
-  @override
-  String get communityNotificationSettingsUnavailable =>
-      '此環境無法使用推播通知。通知可於應用程式內之通知清單中查看。';
 
   @override
   String get unsavedChangesDiscard => '捨棄並返回';

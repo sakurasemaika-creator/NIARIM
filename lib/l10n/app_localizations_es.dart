@@ -14285,10 +14285,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get licenseTermsOnlineLink => 'Abrir las condiciones de uso en línea';
 
   @override
-  String get communityNotificationSettingsUnavailable =>
-      'Las notificaciones push no están disponibles en este entorno. Puede consultar los avisos en la lista de notificaciones de la aplicación.';
-
-  @override
   String get unsavedChangesDiscard => 'Descartar y volver';
 
   @override

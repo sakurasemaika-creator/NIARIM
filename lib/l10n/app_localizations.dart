@@ -22882,12 +22882,6 @@ abstract class AppLocalizations {
   /// **'オンライン版の利用規約を開く'**
   String get licenseTermsOnlineLink;
 
-  /// No description provided for @communityNotificationSettingsUnavailable.
-  ///
-  /// In ja, this message translates to:
-  /// **'この環境ではプッシュ通知を利用できません。お知らせはアプリ内の通知一覧で確認できます。'**
-  String get communityNotificationSettingsUnavailable;
-
   /// No description provided for @unsavedChangesDiscard.
   ///
   /// In ja, this message translates to:

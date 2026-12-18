@@ -4785,7 +4785,6 @@
   "layerPanelMenuSelectionFromLayer": "선택 영역으로 만들기",
   "privacyPolicyOnlineLink": "온라인 개인정보 처리방침 열기",
   "licenseTermsOnlineLink": "온라인 이용약관 열기",
-  "communityNotificationSettingsUnavailable": "이 환경에서는 푸시 알림을 이용할 수 없습니다. 알림은 앱 내 알림 목록에서 확인할 수 있습니다.",
   "unsavedChangesDiscard": "버리고 돌아가기",
   "paletteColorRemoved": "팔레트에서 색상을 삭제했습니다",
   "paletteColorSemantics": "색상 {hex}. 탭하면 선택, 길게 누르면 삭제",

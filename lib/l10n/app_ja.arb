@@ -8501,7 +8501,6 @@
   "layerPanelMenuSelectionFromLayer": "選択範囲にする",
   "privacyPolicyOnlineLink": "オンライン版のプライバシーポリシーを開く",
   "licenseTermsOnlineLink": "オンライン版の利用規約を開く",
-  "communityNotificationSettingsUnavailable": "この環境ではプッシュ通知を利用できません。お知らせはアプリ内の通知一覧で確認できます。",
   "unsavedChangesDiscard": "破棄して戻る",
   "paletteColorRemoved": "パレットから色を削除しました",
   "paletteColorSemantics": "色 {hex}。タップで選択、長押しで削除",

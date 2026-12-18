@@ -14096,10 +14096,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get licenseTermsOnlineLink => 'Open the online Terms of Service';
 
   @override
-  String get communityNotificationSettingsUnavailable =>
-      'Push notifications are not available in this environment. You can check notices in the in-app notification list.';
-
-  @override
   String get unsavedChangesDiscard => 'Discard and go back';
 
   @override

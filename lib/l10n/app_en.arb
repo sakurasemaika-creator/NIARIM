@@ -4837,7 +4837,6 @@
   "layerPanelMenuSelectionFromLayer": "Make selection from layer",
   "privacyPolicyOnlineLink": "Open the online privacy policy",
   "licenseTermsOnlineLink": "Open the online Terms of Service",
-  "communityNotificationSettingsUnavailable": "Push notifications are not available in this environment. You can check notices in the in-app notification list.",
   "unsavedChangesDiscard": "Discard and go back",
   "paletteColorRemoved": "Removed the color from the palette",
   "paletteColorSemantics": "Color {hex}. Tap to select, long-press to remove",

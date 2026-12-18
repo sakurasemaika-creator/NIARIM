@@ -43,11 +43,17 @@ import '../../config/font_fallback.dart';
 import '../../utils/app_locale.dart';
 import '../../config/accent_text_theme.dart';
 import '../../utils/name_collation.dart';
+import '../../utils/runtime_platform.dart';
 import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/grouped_sheet.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.pushNotificationsSupported});
+
+  /// 通知設定の項目を出すか。省略時はWindows版で出さず、それ以外
+  /// （Android）で出す。Windows版はプッシュ通知自体が無いため、項目も
+  /// 利用できない旨の表示も出さない（2026-12-18）。
+  final bool? pushNotificationsSupported;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -330,17 +336,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
         onTap: () => context.push('/settings/theme'),
         detail: () => const ThemeSettingsScreen(),
       ),
-      (
-        icon: Icons.notifications_outlined,
-        // The name of the screen it opens; the subtitle says what is set
-        // there (this device's push notifications and the posting ones).
-        title: l10n.communityNotificationSettingsTitle,
-        group: _SettingsGroup.general,
-        subtitle: l10n.settingsNotificationsSubtitle,
-        keywords: '通知 プッシュ この端末 push notifications device',
-        onTap: () => context.push(communityNotificationSettingsRoute),
-        detail: () => const CommunityNotificationSettingsScreen(),
-      ),
+      if (widget.pushNotificationsSupported ?? !isWindowsDesktop)
+        (
+          icon: Icons.notifications_outlined,
+          // The name of the screen it opens; the subtitle says what is set
+          // there (this device's push notifications and the posting ones).
+          title: l10n.communityNotificationSettingsTitle,
+          group: _SettingsGroup.general,
+          subtitle: l10n.settingsNotificationsSubtitle,
+          keywords: '通知 プッシュ この端末 push notifications device',
+          onTap: () => context.push(communityNotificationSettingsRoute),
+          detail: () => const CommunityNotificationSettingsScreen(),
+        ),
       // 無料会員はMaterialのlockアイコンで表示
       (
         icon: watermarkAvailable ? Icons.water : Icons.lock_outline,
