@@ -1,4 +1,5 @@
 bool? _debugSupportsMobilePluginRuntimeOverride;
+bool? _debugIsWindowsDesktopOverride;
 
 /// テスト用：[supportsMobilePluginRuntime]を上書きする（nullで実環境判定へ
 /// 戻す）。assertの中だけで効くため、リリースビルドでは上書きできず、
@@ -15,4 +16,11 @@ bool get supportsMobilePluginRuntime =>
     _debugSupportsMobilePluginRuntimeOverride ?? false;
 
 /// Webなど`dart:io`を利用できない環境はWindowsデスクトップではない。
-bool get isWindowsDesktop => false;
+set debugIsWindowsDesktopOverride(bool? value) {
+  assert(() {
+    _debugIsWindowsDesktopOverride = value;
+    return true;
+  }());
+}
+
+bool get isWindowsDesktop => _debugIsWindowsDesktopOverride ?? false;

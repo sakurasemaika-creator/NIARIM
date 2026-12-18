@@ -12657,6 +12657,132 @@ abstract class AppLocalizations {
   /// **'中型レクタングル広告（300×250・配置検討用モック）'**
   String get adMediumRectangleMockPlaceholderLabel;
 
+  /// No description provided for @houseAdPremiumTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'NIARIMプレミアム'**
+  String get houseAdPremiumTitle;
+
+  /// No description provided for @houseAdPremiumSubtitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'¥550/月〜'**
+  String get houseAdPremiumSubtitle;
+
+  /// No description provided for @houseAdPremiumCta.
+  ///
+  /// In ja, this message translates to:
+  /// **'特典を見る'**
+  String get houseAdPremiumCta;
+
+  /// No description provided for @houseAdPremiumFeatures.
+  ///
+  /// In ja, this message translates to:
+  /// **'広告なし・エンドマーク切替・トーンカーブ・尺は最大2時間・ウォーターマーク・自動操作'**
+  String get houseAdPremiumFeatures;
+
+  /// No description provided for @houseAdYoutubeTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'MIRANIMA公式YouTube'**
+  String get houseAdYoutubeTitle;
+
+  /// No description provided for @houseAdYoutubeSubtitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'@MIRANIMA_App｜作例と公式PV'**
+  String get houseAdYoutubeSubtitle;
+
+  /// No description provided for @houseAdYoutubeCta.
+  ///
+  /// In ja, this message translates to:
+  /// **'動画を見る'**
+  String get houseAdYoutubeCta;
+
+  /// No description provided for @houseAdXTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'MIRANIMA公式X'**
+  String get houseAdXTitle;
+
+  /// No description provided for @houseAdXSubtitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'最新情報とお知らせ'**
+  String get houseAdXSubtitle;
+
+  /// No description provided for @houseAdXCta.
+  ///
+  /// In ja, this message translates to:
+  /// **'最新情報を見る'**
+  String get houseAdXCta;
+
+  /// No description provided for @houseAdTiktokTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'MIRANIMA公式TikTok'**
+  String get houseAdTiktokTitle;
+
+  /// No description provided for @houseAdTiktokSubtitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'短い作例動画'**
+  String get houseAdTiktokSubtitle;
+
+  /// No description provided for @houseAdTiktokCta.
+  ///
+  /// In ja, this message translates to:
+  /// **'作品を見る'**
+  String get houseAdTiktokCta;
+
+  /// No description provided for @houseAdInstagramTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'MIRANIMA公式Instagram'**
+  String get houseAdInstagramTitle;
+
+  /// No description provided for @houseAdInstagramSubtitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'作品と制作の様子'**
+  String get houseAdInstagramSubtitle;
+
+  /// No description provided for @houseAdInstagramCta.
+  ///
+  /// In ja, this message translates to:
+  /// **'作品を見る'**
+  String get houseAdInstagramCta;
+
+  /// No description provided for @houseAdNiarimHpTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'NIARIM公式サイト'**
+  String get houseAdNiarimHpTitle;
+
+  /// No description provided for @houseAdNiarimHpSubtitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'niarim.miranima-studio.com｜機能紹介'**
+  String get houseAdNiarimHpSubtitle;
+
+  /// No description provided for @houseAdHpCta.
+  ///
+  /// In ja, this message translates to:
+  /// **'公式サイトへ'**
+  String get houseAdHpCta;
+
+  /// No description provided for @houseAdMiranimaHpTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'MIRANIMA公式サイト'**
+  String get houseAdMiranimaHpTitle;
+
+  /// No description provided for @houseAdMiranimaHpSubtitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'miranima-studio.com｜開発元について'**
+  String get houseAdMiranimaHpSubtitle;
+
   /// No description provided for @progressDialogTipLabel.
   ///
   /// In ja, this message translates to:

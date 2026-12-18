@@ -168,6 +168,7 @@ flutter:
     - assets/font_catalog/
     - assets/tips/
     - assets/tips/captures/
+    - assets/house_ads/
     # 同梱フォント（SIL Open Font License 1.1）の著作権表示・ライセンス
     # 本文。OFL第2条が求める「著作権表示とライセンス本文の同梱」を満たす
     # ため、アセットとして同梱しmain.dartでLicenseRegistryへ登録する

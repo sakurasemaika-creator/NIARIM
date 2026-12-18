@@ -7,6 +7,8 @@ import '../services/premium_service.dart';
 import '../services/admob_provider.dart';
 import '../services/advertising_service.dart';
 import 'ad_live_slot_widget.dart';
+import 'house_ad_banner.dart';
+import '../utils/runtime_platform.dart';
 import '../l10n/app_localizations.dart';
 
 /// Map exactly the three editable app areas that offer scoped coin ad removal.
@@ -170,19 +172,29 @@ class _AdMockPageFrameState extends State<AdMockPageFrame> {
         // A keyboard, accessibility IME or other system input surface can
         // put an ad beside rapidly touched text/controls; suppress it.
         final live = ads != null && !kNiarimAdSnapshotPreview;
+        // PCソフト版（Windows）はAdMobの代わりに同じ枠へ自社宣伝を出す。
+        // プレミアム加入者にも枠は出し、プレミアム宣伝だけを除く。
+        final houseAd = isWindowsDesktop;
         final showSlot =
             widget.allowBanner &&
-            !adFree &&
-            !_wasAdFree &&
+            (houseAd || !adFree) &&
+            (houseAd || !_wasAdFree) &&
             media.viewInsets.bottom <= 0 &&
-            (ads == null || ads.shouldShowAds || kNiarimAdSnapshotPreview) &&
+            (houseAd ||
+                ads == null ||
+                ads.shouldShowAds ||
+                kNiarimAdSnapshotPreview) &&
             // A build without the banner unit keeps no empty band.
-            (!live || AdMobProvider.bannerAdUnitId.isNotEmpty) &&
+            (houseAd || !live || AdMobProvider.bannerAdUnitId.isNotEmpty) &&
             bannerSize != null;
         return Column(
           children: [
             if (showSlot)
-              _AdBannerMockSlot(live: live, size: bannerSize)
+              _AdBannerMockSlot(
+                live: live,
+                size: bannerSize,
+                hidePremiumPromotion: adFree,
+              )
             else
               const SizedBox.shrink(),
             Expanded(
@@ -209,10 +221,15 @@ MaterialPageRoute<T> adMockMaterialPageRoute<T>({
 }
 
 class _AdBannerMockSlot extends StatelessWidget {
-  const _AdBannerMockSlot({required this.live, required this.size});
+  const _AdBannerMockSlot({
+    required this.live,
+    required this.size,
+    this.hidePremiumPromotion = false,
+  });
 
   final bool live;
   final Size size;
+  final bool hidePremiumPromotion;
 
   @override
   Widget build(BuildContext context) {
@@ -237,7 +254,12 @@ class _AdBannerMockSlot extends StatelessWidget {
               width: double.infinity,
               height: size.height,
               child: Center(
-                child: live
+                child: isWindowsDesktop
+                    ? HouseAdBanner(
+                        size: size,
+                        hidePremiumPromotion: hidePremiumPromotion,
+                      )
+                    : live
                     ? AdMobLiveSlot(
                         key: ValueKey('top-${size.width}x${size.height}'),
                         rectangle: false,
@@ -318,8 +340,11 @@ class _AdMediumRectangleMockWidgetState
         premium.isPremium ||
         premium.isServerCoinBenefitActive('allAds') ||
         premium.isServerCoinBenefitActive('processingAds');
-    if (_wasAdFree ||
-        (ads != null && !ads.shouldShowAds && !kNiarimAdSnapshotPreview)) {
+    // PCソフト版（Windows）はプレミアム加入者にも自社宣伝を出す
+    // （プレミアム宣伝だけ除く）。
+    if (!isWindowsDesktop &&
+        (_wasAdFree ||
+            (ads != null && !ads.shouldShowAds && !kNiarimAdSnapshotPreview))) {
       return const SizedBox.shrink();
     }
     // AlertDialog uses intrinsic sizing, so LayoutBuilder cannot be placed
@@ -330,6 +355,14 @@ class _AdMediumRectangleMockWidgetState
     final safeWidth = media.size.width - media.padding.horizontal;
     if (safeWidth < 320 || media.size.height - media.viewInsets.bottom < 360) {
       return const SizedBox.shrink();
+    }
+    if (isWindowsDesktop) {
+      return Center(
+        child: HouseAdBanner(
+          size: const Size(300, 250),
+          hidePremiumPromotion: _wasAdFree,
+        ),
+      );
     }
     return _mediumRectangleForAvailableSpace(context, ads);
   }

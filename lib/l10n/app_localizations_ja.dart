@@ -7038,6 +7038,70 @@ class AppLocalizationsJa extends AppLocalizations {
       '中型レクタングル広告（300×250・配置検討用モック）';
 
   @override
+  String get houseAdPremiumTitle => 'NIARIMプレミアム';
+
+  @override
+  String get houseAdPremiumSubtitle => '¥550/月〜';
+
+  @override
+  String get houseAdPremiumCta => '特典を見る';
+
+  @override
+  String get houseAdPremiumFeatures =>
+      '広告なし・エンドマーク切替・トーンカーブ・尺は最大2時間・ウォーターマーク・自動操作';
+
+  @override
+  String get houseAdYoutubeTitle => 'MIRANIMA公式YouTube';
+
+  @override
+  String get houseAdYoutubeSubtitle => '@MIRANIMA_App｜作例と公式PV';
+
+  @override
+  String get houseAdYoutubeCta => '動画を見る';
+
+  @override
+  String get houseAdXTitle => 'MIRANIMA公式X';
+
+  @override
+  String get houseAdXSubtitle => '最新情報とお知らせ';
+
+  @override
+  String get houseAdXCta => '最新情報を見る';
+
+  @override
+  String get houseAdTiktokTitle => 'MIRANIMA公式TikTok';
+
+  @override
+  String get houseAdTiktokSubtitle => '短い作例動画';
+
+  @override
+  String get houseAdTiktokCta => '作品を見る';
+
+  @override
+  String get houseAdInstagramTitle => 'MIRANIMA公式Instagram';
+
+  @override
+  String get houseAdInstagramSubtitle => '作品と制作の様子';
+
+  @override
+  String get houseAdInstagramCta => '作品を見る';
+
+  @override
+  String get houseAdNiarimHpTitle => 'NIARIM公式サイト';
+
+  @override
+  String get houseAdNiarimHpSubtitle => 'niarim.miranima-studio.com｜機能紹介';
+
+  @override
+  String get houseAdHpCta => '公式サイトへ';
+
+  @override
+  String get houseAdMiranimaHpTitle => 'MIRANIMA公式サイト';
+
+  @override
+  String get houseAdMiranimaHpSubtitle => 'miranima-studio.com｜開発元について';
+
+  @override
   String get progressDialogTipLabel => 'ヒント';
 
   @override

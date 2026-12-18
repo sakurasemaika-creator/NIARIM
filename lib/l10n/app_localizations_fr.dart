@@ -7462,6 +7462,73 @@ class AppLocalizationsFr extends AppLocalizations {
       'Publicité rectangle moyen (maquette 300×250)';
 
   @override
+  String get houseAdPremiumTitle => 'NIARIM Premium';
+
+  @override
+  String get houseAdPremiumSubtitle => 'Dès 550 ¥/mois';
+
+  @override
+  String get houseAdPremiumCta => 'Voir les avantages';
+
+  @override
+  String get houseAdPremiumFeatures =>
+      'Sans publicité · Marque de fin activable · Courbe des tons · Vidéos jusqu\'à 2 h · Filigrane · Automatisations';
+
+  @override
+  String get houseAdYoutubeTitle => 'YouTube officiel MIRANIMA';
+
+  @override
+  String get houseAdYoutubeSubtitle =>
+      '@MIRANIMA_App | Exemples et PV officiel';
+
+  @override
+  String get houseAdYoutubeCta => 'Voir les vidéos';
+
+  @override
+  String get houseAdXTitle => 'X officiel MIRANIMA';
+
+  @override
+  String get houseAdXSubtitle => 'Actualités et annonces';
+
+  @override
+  String get houseAdXCta => 'Voir les actualités';
+
+  @override
+  String get houseAdTiktokTitle => 'TikTok officiel MIRANIMA';
+
+  @override
+  String get houseAdTiktokSubtitle => 'Courtes vidéos d’exemples';
+
+  @override
+  String get houseAdTiktokCta => 'Voir les œuvres';
+
+  @override
+  String get houseAdInstagramTitle => 'Instagram officiel MIRANIMA';
+
+  @override
+  String get houseAdInstagramSubtitle => 'Œuvres et coulisses';
+
+  @override
+  String get houseAdInstagramCta => 'Voir les œuvres';
+
+  @override
+  String get houseAdNiarimHpTitle => 'Site officiel NIARIM';
+
+  @override
+  String get houseAdNiarimHpSubtitle =>
+      'niarim.miranima-studio.com | Fonctions';
+
+  @override
+  String get houseAdHpCta => 'Voir le site';
+
+  @override
+  String get houseAdMiranimaHpTitle => 'Site officiel MIRANIMA';
+
+  @override
+  String get houseAdMiranimaHpSubtitle =>
+      'miranima-studio.com | À propos du développeur';
+
+  @override
   String get progressDialogTipLabel => 'Astuce';
 
   @override

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 bool? _debugSupportsMobilePluginRuntimeOverride;
+bool? _debugIsWindowsDesktopOverride;
 
 /// テスト用：[supportsMobilePluginRuntime]を上書きする（nullで実OS判定へ
 /// 戻す）。Linux等のCIでAndroid/iOS専用の経路（ホーム画面ウィジェットの
@@ -20,4 +21,12 @@ bool get supportsMobilePluginRuntime =>
 
 /// Windowsデスクトップ版かどうか。動画再生（video_playerのWindows実装）と
 /// 広場YouTube（WebView2）の差し替え先を選ぶために使う。
-bool get isWindowsDesktop => Platform.isWindows;
+set debugIsWindowsDesktopOverride(bool? value) {
+  assert(() {
+    _debugIsWindowsDesktopOverride = value;
+    return true;
+  }());
+}
+
+bool get isWindowsDesktop =>
+    _debugIsWindowsDesktopOverride ?? Platform.isWindows;

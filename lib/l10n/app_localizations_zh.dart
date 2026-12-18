@@ -6948,6 +6948,70 @@ class AppLocalizationsZh extends AppLocalizations {
   String get adMediumRectangleMockPlaceholderLabel => '中矩形广告（300×250 位置测试模型）';
 
   @override
+  String get houseAdPremiumTitle => 'NIARIM高级版';
+
+  @override
+  String get houseAdPremiumSubtitle => '每月¥550起';
+
+  @override
+  String get houseAdPremiumCta => '查看特典';
+
+  @override
+  String get houseAdPremiumFeatures =>
+      '无广告 · 片尾标志开关 · 色调曲线 · 最长2小时 · 水印 · 自动操作';
+
+  @override
+  String get houseAdYoutubeTitle => 'MIRANIMA官方YouTube';
+
+  @override
+  String get houseAdYoutubeSubtitle => '@MIRANIMA_App｜作例与官方PV';
+
+  @override
+  String get houseAdYoutubeCta => '观看视频';
+
+  @override
+  String get houseAdXTitle => 'MIRANIMA官方X';
+
+  @override
+  String get houseAdXSubtitle => '最新信息与通知';
+
+  @override
+  String get houseAdXCta => '查看最新信息';
+
+  @override
+  String get houseAdTiktokTitle => 'MIRANIMA官方TikTok';
+
+  @override
+  String get houseAdTiktokSubtitle => '短作例视频';
+
+  @override
+  String get houseAdTiktokCta => '查看作品';
+
+  @override
+  String get houseAdInstagramTitle => 'MIRANIMA官方Instagram';
+
+  @override
+  String get houseAdInstagramSubtitle => '作品与制作过程';
+
+  @override
+  String get houseAdInstagramCta => '查看作品';
+
+  @override
+  String get houseAdNiarimHpTitle => 'NIARIM官方网站';
+
+  @override
+  String get houseAdNiarimHpSubtitle => 'niarim.miranima-studio.com｜功能介绍';
+
+  @override
+  String get houseAdHpCta => '前往官方网站';
+
+  @override
+  String get houseAdMiranimaHpTitle => 'MIRANIMA官方网站';
+
+  @override
+  String get houseAdMiranimaHpSubtitle => 'miranima-studio.com｜关于开发方';
+
+  @override
   String get progressDialogTipLabel => '提示';
 
   @override
@@ -20000,6 +20064,70 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get adMediumRectangleMockPlaceholderLabel => '中型矩形廣告（300×250 版位測試模型）';
+
+  @override
+  String get houseAdPremiumTitle => 'NIARIM高級版';
+
+  @override
+  String get houseAdPremiumSubtitle => '每月¥550起';
+
+  @override
+  String get houseAdPremiumCta => '查看特典';
+
+  @override
+  String get houseAdPremiumFeatures =>
+      '無廣告 · 片尾標誌開關 · 色調曲線 · 最長2小時 · 浮水印 · 自動操作';
+
+  @override
+  String get houseAdYoutubeTitle => 'MIRANIMA官方YouTube';
+
+  @override
+  String get houseAdYoutubeSubtitle => '@MIRANIMA_App｜作例與官方PV';
+
+  @override
+  String get houseAdYoutubeCta => '觀看影片';
+
+  @override
+  String get houseAdXTitle => 'MIRANIMA官方X';
+
+  @override
+  String get houseAdXSubtitle => '最新資訊與通知';
+
+  @override
+  String get houseAdXCta => '查看最新資訊';
+
+  @override
+  String get houseAdTiktokTitle => 'MIRANIMA官方TikTok';
+
+  @override
+  String get houseAdTiktokSubtitle => '短作例影片';
+
+  @override
+  String get houseAdTiktokCta => '查看作品';
+
+  @override
+  String get houseAdInstagramTitle => 'MIRANIMA官方Instagram';
+
+  @override
+  String get houseAdInstagramSubtitle => '作品與製作過程';
+
+  @override
+  String get houseAdInstagramCta => '查看作品';
+
+  @override
+  String get houseAdNiarimHpTitle => 'NIARIM官方網站';
+
+  @override
+  String get houseAdNiarimHpSubtitle => 'niarim.miranima-studio.com｜功能介紹';
+
+  @override
+  String get houseAdHpCta => '前往官方網站';
+
+  @override
+  String get houseAdMiranimaHpTitle => 'MIRANIMA官方網站';
+
+  @override
+  String get houseAdMiranimaHpSubtitle => 'miranima-studio.com｜關於開發方';
 
   @override
   String get progressDialogTipLabel => '提示';
