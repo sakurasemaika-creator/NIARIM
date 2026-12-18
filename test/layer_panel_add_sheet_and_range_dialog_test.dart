@@ -124,10 +124,10 @@ void main() {
     final sceneId = projects.scenesOf(projectId).first.id;
     final layer = projects.layersOf(projectId, sceneId, 0).single;
     final preview = find.byKey(ValueKey('layer-preview-tap-${layer.id}'));
-    final scrollable = find.descendant(
-      of: panel,
-      matching: find.byType(Scrollable),
-    );
+    // 上部固定部とレイヤー一覧の2つのスクロールがある。一覧側を使う。
+    final scrollable = find
+        .descendant(of: panel, matching: find.byType(Scrollable))
+        .last;
     await tester.scrollUntilVisible(preview, 55, scrollable: scrollable);
     await tester.pumpAndSettle();
     await tester.longPress(preview);
