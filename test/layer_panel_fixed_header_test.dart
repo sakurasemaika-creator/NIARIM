@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/models/layer.dart' show LayerType;
-import 'package:niarim/models/onion_skin_settings.dart';
 import 'package:niarim/screens/canvas/widgets/layer_panel.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:niarim/services/theme_service.dart';
@@ -15,7 +14,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// レイヤーウィンドウ上部は固定し、スクロールするのはレイヤー一覧だけ
 /// （所有者の依頼、2026-12-18）。窓名の下の2段のボタンは1行にまとめ、
-/// 検索欄は虫眼鏡を押したときにその1つ下へ出る。
+/// 検索欄は虫眼鏡を押したときにその1つ下へ出る。表示・ロック・
+/// 不透明度ロック・クリッピングは各レイヤーの行のアイコンで入切し、
+/// 上部には不透明度スライダーと合成モードだけ残る。オニオンスキンの
+/// 行は無い（ヘッダーで設定する）。
 void main() {
   useTemporaryProjectStorage();
 
@@ -81,9 +83,6 @@ void main() {
                 dockedMode: true,
                 currentLayerId: currentId,
                 onSelectSelectionLayer: () {},
-                onionSkinSettings: const OnionSkinSettings(),
-                onOnionSkinSettingsChanged: (_) {},
-                onOpenOnionSkinSettings: () {},
               ),
             ),
           ),
@@ -119,6 +118,64 @@ void main() {
     final selectionRow = find.byKey(
       const ValueKey('layerPanelSelectionLayer'),
     );
+    // 上部は名前・不透明度・合成モードだけ。旧トグルとオニオン行は無い。
+    expect(find.byKey(const ValueKey('pcInspectorLayerOpacity')), findsOneWidget);
+    expect(find.byKey(const ValueKey('pcInspectorBlendMode')), findsOneWidget);
+    for (final key in [
+      'pcInspectorLayerVisible',
+      'pcInspectorLayerLock',
+      'pcInspectorOpacityLock',
+      'pcInspectorClipping',
+      'pcOnionToggle',
+      'pcOnionPrevPlus',
+      'pcOnionNextPlus',
+      'pcOnionSettings',
+    ]) {
+      expect(find.byKey(ValueKey(key)), findsNothing, reason: key);
+    }
+    expect(find.text(l10n.onionSkinPrevFrame), findsNothing);
+    expect(find.text(l10n.onionSkinNextFrame), findsNothing);
+
+    // 状態アイコンは各行にあり、選んでいないレイヤーも直接入切できる。
+    final layers = service.layersOf(project.id, sceneId, 0);
+    final other = layers.firstWhere((l) => l.id != currentId);
+    for (final prefix in [
+      'layerRowVisible',
+      'layerRowLock',
+      'layerRowOpacityLock',
+      'layerRowClipping',
+    ]) {
+      expect(
+        find.byKey(ValueKey('${prefix}_${other.id}')),
+        findsOneWidget,
+        reason: prefix,
+      );
+    }
+    await tester.tap(find.byKey(ValueKey('layerRowLock_${other.id}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey('layerRowOpacityLock_${other.id}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey('layerRowClipping_${other.id}')));
+    await tester.pumpAndSettle();
+    final changed = service
+        .layersOf(project.id, sceneId, 0)
+        .firstWhere((l) => l.id == other.id);
+    expect(changed.isLocked, isTrue);
+    expect(changed.opacityLocked, isTrue);
+    expect(changed.hasClipping, isTrue);
+    // クリッピング中は行の左端に縦線が出る。
+    expect(
+      find.byKey(ValueKey('layerRowClippingBar_${other.id}')),
+      findsOneWidget,
+    );
+    // 現在のレイヤーは変わっていない。
+    final current = service
+        .layersOf(project.id, sceneId, 0)
+        .firstWhere((l) => l.id == currentId);
+    expect(current.isLocked, isFalse);
+    expect(current.opacityLocked, isFalse);
+    expect(current.hasClipping, isFalse);
+
     final headerTop = tester.getTopLeft(inspector).dy;
     final selectionTop = tester.getTopLeft(selectionRow).dy;
 

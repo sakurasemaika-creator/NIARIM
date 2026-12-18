@@ -250,8 +250,9 @@ void main() {
     await tester.pumpAndSettle();
     final pcMenu = find.byKey(ValueKey('canvasLayerMenu_$layerId'));
     expect(pcMenu, findsOneWidget);
-    expect(sizeOf(pcMenu).width, closeTo(26, 0.1));
-    expect(sizeOf(pcMenu).height, closeTo(26, 0.1));
+    // 状態アイコン3つを各行に置くぶん、行の三点は24×24。
+    expect(sizeOf(pcMenu).width, closeTo(24, 0.1));
+    expect(sizeOf(pcMenu).height, closeTo(24, 0.1));
     expect(tester.takeException(), isNull);
   });
 

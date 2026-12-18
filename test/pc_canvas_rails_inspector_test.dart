@@ -1,6 +1,7 @@
 // PCキャンバス：編集メニューの頻用アイコン常時表示、現在のレイヤーの
-// 操作（不透明度・合成等）＋オニオン入切・枚数ステッパーはレイヤー
-// パレット上部（ヘッダーは1行）、
+// 不透明度・合成はレイヤーパレット上部（ヘッダーは1行）、表示・
+// ロック・不透明度ロック・クリッピングは各レイヤーの行のアイコン、
+// オニオンスキンはヘッダーで設定（パレットにオニオン行は無い）、
 // フレーム帯の複製・削除・保持常時表示＋右クリック、サブツールの
 // 右クリックフライアウト、スマホ横画面の左右レール化。
 import 'dart:io';
@@ -104,11 +105,6 @@ void main() {
       'layerPanelCurrentLayerInspector',
       'pcInspectorLayerOpacity',
       'pcInspectorBlendMode',
-      'pcInspectorLayerLock',
-      'pcInspectorClipping',
-      'pcOnionToggle',
-      'pcOnionPrevPlus',
-      'pcOnionNextMinus',
       'frameStripDuplicateButton',
       'frameStripDeleteButton',
       'frameStripHoldButton',
@@ -121,16 +117,37 @@ void main() {
     expect(find.byKey(const ValueKey('pcCanvasInspectorBand')), findsNothing);
     expect(find.text('ナビゲーター'), findsWidgets);
 
-    // オニオン前枚数ステッパー（初期値は性能プリセット由来）。
-    final prevBefore = int.parse(
-      tester.widget<Text>(find.byKey(const ValueKey('pcOnionPrevValue'))).data!,
-    );
-    await tester.tap(find.byKey(const ValueKey('pcOnionPrevPlus')));
-    await tester.pump();
-    expect(
-      tester.widget<Text>(find.byKey(const ValueKey('pcOnionPrevValue'))).data,
-      '${prevBefore + 1}',
-    );
+    // 旧上部トグルとオニオン行はパレットに無い。
+    for (final key in [
+      'pcInspectorLayerVisible',
+      'pcInspectorLayerLock',
+      'pcInspectorOpacityLock',
+      'pcInspectorClipping',
+      'pcOnionToggle',
+      'pcOnionPrevPlus',
+      'pcOnionNextMinus',
+      'pcOnionSettings',
+    ]) {
+      expect(find.byKey(ValueKey(key)), findsNothing, reason: key);
+    }
+    // 状態アイコンは各レイヤーの行にある。
+    final projects0 = tester
+        .element(find.byType(MaterialApp).first)
+        .read<ProjectService>();
+    final scene0 = projects0.scenesOf(id).first.id;
+    final layer0 = projects0.layersOf(id, scene0, 0).first;
+    for (final prefix in [
+      'layerRowVisible',
+      'layerRowLock',
+      'layerRowOpacityLock',
+      'layerRowClipping',
+    ]) {
+      expect(
+        find.byKey(ValueKey('${prefix}_${layer0.id}')),
+        findsOneWidget,
+        reason: prefix,
+      );
+    }
 
     // フレーム複製・削除の常時ボタン。
     final projects = tester

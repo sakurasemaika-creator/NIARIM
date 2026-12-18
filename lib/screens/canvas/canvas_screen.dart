@@ -3712,11 +3712,6 @@ class _CanvasScreenState extends State<CanvasScreen> {
       onInvertSelection: _invertSelectionFromLayer,
       onSelectionFromLayer: _selectionFromLayer,
       onImportImage: _pickImageToPlace,
-      // 現在のレイヤーの操作とオニオンスキンの入切・枚数は、ヘッダー
-      // 2行目の帯からレイヤーパレット上部へ移した（2026-12-18）。
-      onionSkinSettings: _onionSkinSettings,
-      onOnionSkinSettingsChanged: (s) => setState(() => _onionSkinSettings = s),
-      onOpenOnionSkinSettings: _toggleOnionSkinPanel,
     ),
     CanvasDockPanel.tone => _penSubToolPanel(),
     CanvasDockPanel.stamp => _penSubToolPanel(),
