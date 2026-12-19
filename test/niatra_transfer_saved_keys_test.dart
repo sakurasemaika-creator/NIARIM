@@ -147,6 +147,9 @@ void main() {
       'lib/services/settings_service.dart category.preferenceKey, value);',
       'lib/services/settings_service.dart category.preferenceKey) == false,',
       'lib/services/work_folder_service.dart key',
+      // 既定値追加の記録2つ（どちらもdeviceRecordKeysにある）を
+      // defaultsPendingへ渡して読む。
+      'lib/services/shortcut_service.dart key',
       'lib/utils/folder_persistence.dart key',
       "lib/screens/community/community_screen.dart '\$key.\$account'",
       'lib/screens/community/community_screen.dart key',
