@@ -344,10 +344,31 @@ void main() {
     await pumpRealAsync(tester, const Duration(milliseconds: 300));
     appRouter.go('/timeline/$projectId');
     await pumpRealAsync(tester, const Duration(milliseconds: 600));
+    // Square frame cells put clip B past the right edge, unbuilt until the
+    // tracks scroll: drag the frame strip until it exists, then back.
+    final strip = tester.getCenter(
+      find.byKey(const ValueKey('timelineFrameCell0')),
+    );
+    for (
+      var i = 0;
+      i < 8 &&
+          find
+              .byKey(const ValueKey('timelineClip-b'), skipOffstage: false)
+              .evaluate()
+              .isEmpty;
+      i++
+    ) {
+      await tester.dragFrom(strip, const Offset(-300, 0));
+      await tester.pump();
+    }
     expect(
       find.byKey(const ValueKey('timelineClip-b'), skipOffstage: false),
       findsOneWidget,
     );
+    // Back to the start (the drag clamps there), so clip A is clear of
+    // the track-label column again.
+    await tester.dragFrom(strip, const Offset(2000, 0));
+    await tester.pump();
     final clip = find.byKey(const ValueKey('timelineClip-a'));
     await tester.ensureVisible(
       find.byKey(const ValueKey('timelineClip-a'), skipOffstage: false),

@@ -24,6 +24,7 @@ import 'package:niarim/services/tone_service.dart';
 import 'package:niarim/services/workspace_preset_service.dart';
 import 'package:niarim/utils/app_error_reporter.dart';
 import 'package:niarim/widgets/pixel_art_palette_picker_dialog.dart';
+import 'package:niarim/widgets/preset_stroke_row.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -279,7 +280,7 @@ void main() {
         ),
         size: const Size(450, 1200),
       );
-      final panel = tester.element(find.byType(ListTile).first);
+      final panel = tester.element(find.byType(PresetStrokeRow).first);
       final name = switch (kind) {
         'brush' => panel.read<BrushService>().brushes.first.name,
         'tone' => panel.read<ToneService>().tones.first.name,
@@ -296,7 +297,7 @@ void main() {
       Future<bool> export() async {
         final row = find.ancestor(
           of: find.text(name).first,
-          matching: find.byType(ListTile),
+          matching: find.byType(PresetStrokeRow),
         );
         final enabled = await chooseFromMenu(
           tester,

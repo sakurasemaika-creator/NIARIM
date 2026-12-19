@@ -620,6 +620,13 @@ void main() {
       final dock = canonicalCanvasDock(panel);
       await navigate('/home');
       await settings.setDefaultDockedPanels({dock});
+      // 左ドックはツール連動（2026-12-18）で、表示はペンツールの
+      // 配置が決める。共通ドックの既定集合だけでは、オニオンスキン・
+      // フィルター・早替え・定規の窓は開かない。
+      await settings.saveToolDockLayout(
+        'pen',
+        ToolDockLayout(order: settings.toolOptionDockOrder, visible: {dock}),
+      );
       await settings.setDesktopDockHeight(dock, 520);
       await navigate('/canvas/${colored.id}');
       final tabIndex = switch (panel) {
@@ -640,19 +647,9 @@ void main() {
         );
         await settle();
       }
-      // The filter is a pop-up on PC too (2026-12-16), never a dock
-      // window, so it has no dock grip; its focus window is the proof.
-      if (panel == CanvasDockPanel.filter) {
-        if (find
-            .byKey(const ValueKey('filter-focus-menu'))
-            .evaluate()
-            .isNotEmpty) {
-          await shot('popup_fix_${panel.name}');
-        } else {
-          errors.add('popup_fix_${panel.name}: focus window missing');
-        }
-        continue;
-      }
+      // フィルターもPCでは左ドックの窓（集中表示の浮遊窓はスマホ
+      // だけ。2026-12-18）なので、ほかの窓と同じくドックのつまみで
+      // 開いていることを確かめる。
       final grip = find.byKey(ValueKey('dockDrag-${dock.name}'));
       if (grip.evaluate().isNotEmpty) {
         await shot('popup_fix_${panel.name}');
@@ -671,6 +668,10 @@ void main() {
     // dock panels; open them through the same settings/edit menu as users do.
     await navigate('/home');
     await settings.setDefaultDockedPanels(<CanvasDockPanel>{});
+    await settings.saveToolDockLayout(
+      'pen',
+      ToolDockLayout(order: settings.toolOptionDockOrder, visible: {}),
+    );
     await navigate('/canvas/${colored.id}');
     final topSettings = find.byIcon(Icons.settings).first;
     await tester.tap(topSettings);
@@ -683,16 +684,10 @@ void main() {
     await tester.tap(meshEntry.last);
     await settle();
     expect(find.byType(MeshTransformPanel), findsOneWidget);
-    // On PC the mesh controls are the panel itself, inside the movable
-    // focus window (phones show a smaller bar of Cancel/Apply there).
-    final meshWindow = find.byKey(const ValueKey('selection-focus-menu'));
-    expect(
-      find.descendant(
-        of: meshWindow,
-        matching: find.byType(MeshTransformPanel),
-      ),
-      findsOneWidget,
-    );
+    // On PC the mesh controls are the panel itself in the transform dock
+    // window; the movable focus window is phone-only now (phones show a
+    // smaller bar of Cancel/Apply there).
+    expect(find.byKey(const ValueKey('selection-focus-menu')), findsNothing);
     // Regressions: the phone's mesh action bar must not draw a black shadow
     // or an opaque enclosing rectangle.
     final meshBar = find.byKey(const ValueKey('mesh-transform-action-bar'));
@@ -777,11 +772,15 @@ void main() {
     expect(fullPreview, findsNothing);
 
     // Free positioning is removed: desktop tools share the regular docks.
-    await settings.setDefaultDockedPanels({
-      CanvasDockPanel.penSubTool,
-      CanvasDockPanel.colorPicker,
-      CanvasDockPanel.layer,
-    });
+    // 左ドックの表示はペンツールの配置、右ドックは共通の既定集合。
+    await settings.setDefaultDockedPanels({CanvasDockPanel.layer});
+    await settings.saveToolDockLayout(
+      'pen',
+      ToolDockLayout(
+        order: settings.toolOptionDockOrder,
+        visible: {CanvasDockPanel.penSubTool, CanvasDockPanel.colorPicker},
+      ),
+    );
     await navigate('/home');
     await navigate('/canvas/${colored.id}');
     expect(find.byKey(const ValueKey('dockTarget-penSubTool')), findsOneWidget);

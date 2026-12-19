@@ -8,6 +8,7 @@ import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/router.dart';
 import 'package:niarim/screens/canvas/widgets/canvas_area.dart';
+import 'package:niarim/screens/canvas/widgets/layer_panel.dart';
 import 'package:niarim/screens/canvas/widgets/panel_close_bar.dart';
 import 'package:niarim/screens/canvas/widgets/pen_sub_tool_panel.dart';
 import 'package:niarim/screens/canvas/widgets/toolbar_widget.dart';
@@ -155,17 +156,27 @@ void main() {
           await _settle(tester, 4);
           continue;
         }
-        final close = find
+        // The layer panel's header close is a plain gesture target, not
+        // an IconButton in a close bar.
+        final layerClose = find
             .descendant(
-              of: find.byWidgetPredicate(
-                (w) =>
-                    w is PanelCenterCloseBar ||
-                    w is PanelHeaderRow ||
-                    w is PenSubToolPanel,
-              ),
-              matching: find.widgetWithIcon(IconButton, Icons.close),
+              of: find.byType(LayerPanel),
+              matching: find.byIcon(Icons.close),
             )
             .hitTestable();
+        final close = layerClose.evaluate().isNotEmpty
+            ? layerClose
+            : find
+                  .descendant(
+                    of: find.byWidgetPredicate(
+                      (w) =>
+                          w is PanelCenterCloseBar ||
+                          w is PanelHeaderRow ||
+                          w is PenSubToolPanel,
+                    ),
+                    matching: find.widgetWithIcon(IconButton, Icons.close),
+                  )
+                  .hitTestable();
         if (close.evaluate().isNotEmpty) {
           await tester.tap(close.first);
           await _settle(tester, 3);

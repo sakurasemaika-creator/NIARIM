@@ -125,14 +125,9 @@ void main() {
 
   Future<void> closePanels(WidgetTester tester) async {
     for (var i = 0; i < 3; i++) {
-      final close = find
-          .byWidgetPredicate(
-            (w) =>
-                w is IconButton &&
-                w.icon is Icon &&
-                (w.icon as Icon).icon == Icons.close,
-          )
-          .hitTestable();
+      // The layer panel's close is a plain gesture target in its header
+      // grid, not an IconButton, so match the icon itself.
+      final close = find.byIcon(Icons.close).hitTestable();
       if (close.evaluate().isEmpty) break;
       await tester.tap(close.first, warnIfMissed: false);
       await settle(tester, 3);

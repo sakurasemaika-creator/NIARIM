@@ -319,7 +319,11 @@ void main() {
     ).go('/canvas/${ids.$1}');
     await tester.pump(const Duration(milliseconds: 700));
     await openTimelineFromCanvas(tester);
-    await tapReachable(tester, find.text('比較用音声', skipOffstage: false));
+    // Audio clips show the waveform without a name: tap by clip key.
+    await tapReachable(
+      tester,
+      find.byKey(const ValueKey('timelineClip-webref_audio')),
+    );
     final postTapException = tester.takeException();
     if (postTapException != null &&
         !postTapException.toString().contains(

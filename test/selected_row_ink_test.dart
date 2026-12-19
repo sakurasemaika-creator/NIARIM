@@ -17,6 +17,7 @@ import 'package:niarim/services/stamp_service.dart';
 import 'package:niarim/services/theme_service.dart';
 import 'package:niarim/services/tone_service.dart';
 import 'package:niarim/utils/color_contrast.dart';
+import 'package:niarim/widgets/preset_stroke_row.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -147,7 +148,11 @@ Future<void> _sweep(
     }
     // The selected row was on screen (the sweep looked at something).
     expect(
-      find.byWidgetPredicate((w) => w is ListTile && w.selected),
+      find.byWidgetPredicate(
+        (w) =>
+            (w is ListTile && w.selected) ||
+            (w is PresetStrokeRow && w.selected),
+      ),
       findsWidgets,
       reason: '${theme.name} $where',
     );

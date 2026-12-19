@@ -950,6 +950,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull, reason: 'キャンバスモードへの遷移で例外');
 
+    // スマホ幅で操作する。bootToHomeの1080x2280（論理ピクセル）は
+    // PC表示になり、設定/編集シートの項目が画面下部でタップに
+    // 反応しなかった（シートは開いたまま）。スマホ表示のメニュー
+    // 項目タップは canvas_edit_menu_walkthrough_test でも検証済み。
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pump(const Duration(milliseconds: 300));
+
     // 「設定/編集」メニュー→「自由変形・メッシュ変形」で変形モードへ入る。
     final settingsMenuFinder = find.byTooltip('設定/編集');
     expect(settingsMenuFinder, findsOneWidget);
@@ -962,10 +969,23 @@ void main() {
     // メニューは項目数が多くスクロール可能なため、画面外にある項目を
     // スクロールして表示させてからタップする。
     await tester.ensureVisible(meshMenuItemFinder);
-    await tester.pump(const Duration(milliseconds: 200));
+    // スクロールが動いている間にタップすると、タップではなくスクロール
+    // 側が勝って項目が選ばれない（メニューが開いたままになる）。
+    // アニメーションが終わるまで待ってからタップする。
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     await tester.tap(meshMenuItemFinder);
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull, reason: '自由変形・メッシュ変形パネル表示で例外');
+    // 変形モードに入ったこと（キャンセル／適用が出ていること）を
+    // ドラッグの前に確かめる。入っていないままドラッグしても例外は
+    // 出ないので、ここで確かめないと最後のキャンセル探しで落ちる。
+    expect(
+      find.text('キャンセル', skipOffstage: false),
+      findsOneWidget,
+      reason: '自由変形・メッシュ変形に入っていない',
+    );
 
     final canvasFinder = find.byType(CanvasArea);
     expect(canvasFinder, findsOneWidget);
@@ -1003,8 +1023,14 @@ void main() {
     // 変形モードを抜ける（キャンセルで確定はしない。ワープ確定
     // 処理自体はcompute()でのisolate実行を伴うため、ここでは
     // 「ドラッグ操作自体が例外なく機能するか」の検証に留める）。
-    final cancelButtonFinder = find.text('キャンセル');
+    // The focus window opens scrolled to the end of its body, so the
+    // cancel/apply bar at the top starts offstage: scroll it into view.
+    final cancelButtonFinder = find.text('キャンセル', skipOffstage: false);
     expect(cancelButtonFinder, findsOneWidget);
+    await tester.ensureVisible(cancelButtonFinder);
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     await tester.tap(cancelButtonFinder);
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull, reason: '自由変形のキャンセルで例外');

@@ -18,6 +18,7 @@ import 'package:niarim/services/theme_service.dart';
 import 'package:niarim/services/tone_service.dart';
 import 'package:niarim/utils/duplicate_name.dart';
 import 'package:niarim/utils/transfer_merge.dart';
+import 'package:niarim/widgets/preset_stroke_row.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -87,7 +88,7 @@ void main() {
       );
       final row = find.ancestor(
         of: find.text('Soft pencil').first,
-        matching: find.byType(ListTile),
+        matching: find.byType(PresetStrokeRow),
       );
       // 一覧の最後の行は、見える所まで送ってから押す。
       await tester.ensureVisible(row.first);

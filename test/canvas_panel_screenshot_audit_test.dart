@@ -175,13 +175,21 @@ void main() {
     // ままだと次のツールバー操作がパネル側に吸われてボタンが反応しない。
     // 実際の操作と同じく、次を開く前に今開いているパネルを閉じる。
     Future<void> closeOpenPanel() async {
-      final close = find.descendant(
-        of: find.byWidgetPredicate(
-          (widget) =>
-              widget is PanelCenterCloseBar || widget is PenSubToolPanel,
-        ),
-        matching: find.widgetWithIcon(IconButton, Icons.close),
+      // The layer panel's header close is a plain gesture target, not an
+      // IconButton in a close bar, so match its icon inside the panel.
+      final layerClose = find.descendant(
+        of: find.byType(LayerPanel),
+        matching: find.byIcon(Icons.close),
       );
+      final close = layerClose.evaluate().isNotEmpty
+          ? layerClose
+          : find.descendant(
+              of: find.byWidgetPredicate(
+                (widget) =>
+                    widget is PanelCenterCloseBar || widget is PenSubToolPanel,
+              ),
+              matching: find.widgetWithIcon(IconButton, Icons.close),
+            );
       // フィルター・色調整・選択範囲はキャンバスのフォーカスの窓に入り、
       // 閉じるボタンは窓の見出しにある。
       final windowClose = find.byKey(const ValueKey('focus-mode-menu-close'));

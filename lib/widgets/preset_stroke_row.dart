@@ -70,6 +70,13 @@ class PresetStrokeRow extends StatelessWidget {
     final locale = Localizations.maybeLocaleOf(context);
     final style = TextStyle(
       fontSize: 14,
+      // 選んだ行は地が選択色になるので、名前も選択色の上の文字色で描く
+      // （PCの compactStyle と同じ。スマホだけ面の文字色のままで、
+      // ダークのテーマでは選択色の上で読めなかった）。
+      color: selected
+          ? (ListTileTheme.of(context).selectedColor ??
+                Theme.of(context).colorScheme.primary)
+          : null,
       fontFamily: headingFontFamilyFor(locale),
       fontFamilyFallback: headingFontFallbackFor(locale),
     );

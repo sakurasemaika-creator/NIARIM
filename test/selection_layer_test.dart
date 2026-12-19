@@ -580,16 +580,11 @@ void main() {
           .layersOf(s.projectId, projects.scenesOf(s.projectId).first.id, 0)
           .first
           .id;
-      await tester.tap(find.byKey(ValueKey('canvasLayerMenu_$layerId')));
-      await tester.pumpAndSettle();
-      final clear = find.byKey(const ValueKey('layerOptionsClear'));
+      // On the PC dock, 描画内容をクリア is a direct button in the layer
+      // window's inspector, not an item of the layer's menu.
+      final clear = find.byKey(ValueKey('canvasLayerClear_$layerId'));
       await tester.ensureVisible(clear);
       await tester.pumpAndSettle();
-      expect(
-        tester.widget<ListTile>(clear).subtitle,
-        isNotNull,
-        reason: 'it says only the selection is cleared',
-      );
       await tester.tap(clear);
       await tester.pumpAndSettle();
       // 破壊的操作なので確認ダイアログが出る。取り消すと絵はそのまま。
@@ -601,8 +596,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(layerBytes(s.tiles, s.key), drawn);
       expect(history.undoCount, undoBefore);
-      await tester.tap(find.byKey(ValueKey('canvasLayerMenu_$layerId')));
-      await tester.pumpAndSettle();
       await tester.ensureVisible(clear);
       await tester.pumpAndSettle();
       await tester.tap(clear);

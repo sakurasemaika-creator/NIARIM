@@ -248,9 +248,17 @@ void main() {
       await settle();
       await shot('16_pc_layer_palette_after_preview');
 
-      await settings.setDefaultDockedPanels({CanvasDockPanel.filter});
+      // PCのフィルターは左ドックの窓（集中表示はスマホだけ。
+      // 2026-12-18）。設定/編集メニューから開く。
+      await settings.setDefaultDockedPanels(<CanvasDockPanel>{});
       await navigate('/home');
       await navigate('/canvas/${demo.id}');
+      await tester.tap(find.byIcon(Icons.settings).first);
+      await settle();
+      final filterEntry = find.byKey(const ValueKey('canvasEditMenuFilter'));
+      await tester.ensureVisible(filterEntry);
+      await tester.tap(filterEntry);
+      await settle();
       expect(find.byType(FilterPanel), findsOneWidget);
       await shot('03_pc_filter_gallery_before_editing');
       final filters = tester
@@ -260,41 +268,25 @@ void main() {
       await settle();
       expect(find.byType(FilterPanel), findsOneWidget);
       expect(find.byType(MenuBar), findsNothing);
-      expect(find.byType(ToolbarWidget), findsNothing);
-      expect(find.byKey(const ValueKey('filter-bottom-bar')), findsOneWidget);
+      // ドック窓なのでツールバーは残り、画面下部の帯は出ない。
+      expect(find.byType(ToolbarWidget), findsOneWidget);
+      expect(find.byKey(const ValueKey('filter-bottom-bar')), findsNothing);
       await shot('04_pc_filter_immersive_live_preview');
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('filter-cancel-button')),
+      );
+      await settle();
       await tester.tap(find.byKey(const ValueKey('filter-cancel-button')));
       await settle();
-      // Cancel returns to the filter list; the phone-style popup stays
-      // open (immersive), so the toolbar is still hidden until the
-      // popup itself is closed with its ×.
+      // Cancel returns to the filter list in the same dock window.
       expect(find.byType(MenuBar), findsNothing);
       expect(find.byType(FilterPanel), findsOneWidget);
       expect(find.byKey(const ValueKey('filter-tile-grid')), findsOneWidget);
-      expect(find.byType(ToolbarWidget), findsNothing);
-      await tester.tap(
-        find
-            .descendant(
-              of: find.byKey(const ValueKey('filter-focus-menu')),
-              matching: find.byKey(const ValueKey('focus-mode-menu-close')),
-            )
-            .first,
-      );
-      await settle();
-      expect(find.byType(FilterPanel), findsNothing);
       expect(find.byType(ToolbarWidget), findsOneWidget);
       await shot('05_pc_filter_returns_to_workspace');
-      // The popup was closed above; selectFilter only enters the
-      // immersive editor while the filter panel is open, so reopen it
-      // Closing the popup removed it from the docked-panel default,
-      // so restore that default before cycling through the families.
-      await settings.setDefaultDockedPanels({CanvasDockPanel.filter});
-      await navigate('/home');
-      await navigate('/canvas/${demo.id}');
-      expect(find.byType(FilterPanel), findsOneWidget);
-      // Multiple distinct filter families use the identical immersive
-      // editing chrome and restoration behavior; catalog already shows all
-      // built-in and custom filter tiles.
+      // Multiple distinct filter families use the identical dock-window
+      // editing chrome; catalog already shows all built-in and custom
+      // filter tiles.
       for (final caseItem in [
         (id: 'Filter0001', label: '17_pc_gaussian_blur_immersive'),
         (id: 'Filter0003', label: '18_pc_anime_effect_immersive'),
@@ -302,24 +294,35 @@ void main() {
       ]) {
         filters.selectFilter(caseItem.id);
         await settle();
-        expect(find.byKey(const ValueKey('filter-bottom-bar')), findsOneWidget);
+        expect(find.byKey(const ValueKey('filter-bottom-bar')), findsNothing);
         expect(find.byType(MenuBar), findsNothing);
         await shot(caseItem.label);
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('filter-cancel-button')),
+        );
+        await settle();
         await tester.tap(find.byKey(const ValueKey('filter-cancel-button')));
         await settle();
         expect(find.byType(MenuBar), findsNothing);
-        // Back on the list with the popup still open (immersive), ready
-        // for the next filter family.
+        // Back on the list in the dock window, ready for the next family.
         expect(find.byType(FilterPanel), findsOneWidget);
-        expect(find.byType(ToolbarWidget), findsNothing);
+        expect(find.byType(ToolbarWidget), findsOneWidget);
       }
 
-      await settings.setDefaultDockedPanels({CanvasDockPanel.colorAdjust});
+      // 色調調整もPCでは左ドックの窓。表示はペンツールの配置が決める。
+      await settings.setDefaultDockedPanels(<CanvasDockPanel>{});
+      await settings.saveToolDockLayout(
+        'pen',
+        ToolDockLayout(
+          order: settings.toolOptionDockOrder,
+          visible: {CanvasDockPanel.colorAdjust},
+        ),
+      );
       await navigate('/home');
       await navigate('/canvas/${demo.id}');
       expect(find.byType(ColorAdjustSheet), findsOneWidget);
       expect(find.byType(MenuBar), findsNothing);
-      expect(find.byType(ToolbarWidget), findsNothing);
+      expect(find.byType(ToolbarWidget), findsOneWidget);
       expect(
         find.byKey(const ValueKey('color-adjust-bottom-bar')),
         findsOneWidget,

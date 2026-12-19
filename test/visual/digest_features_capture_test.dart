@@ -1158,9 +1158,11 @@ class _H {
         maxScrolls: 300,
       );
     }
-    await tap(
-      find.descendant(of: tile, matching: find.byIcon(Icons.more_vert)),
-    );
+    // On the PC dock the row itself carries no menu button: selecting the
+    // row puts its menu in the inspector at the top of the layer window.
+    // The phone row carries the same key, so tap the row first either way.
+    await tap(tile.first);
+    await tap(find.byKey(ValueKey('canvasLayerMenu_$layerId')).first);
   }
 
   /// 画面に写っている紙（キャンバス）の矩形。線を引く位置の目安にする。

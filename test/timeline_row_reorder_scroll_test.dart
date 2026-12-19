@@ -257,11 +257,22 @@ void main() {
   testWidgets('material detail buttons wrap by width on the phone, '
       'and its sliders stay full height', (tester) async {
     await _open(tester, size: const Size(320, 640), pc: false, setup: _picture);
-    // The clip's key carries the layer id, not its name: tap by its label.
-    final label = find.text('picture');
-    await tester.ensureVisible(label);
+    // Picture clips show the picture itself, without a name: tap the clip
+    // by its key (the layer id follows the prefix).
+    final label = find.byWidgetPredicate(
+      (w) =>
+          w.key is ValueKey<String> &&
+          (w.key! as ValueKey<String>).value.startsWith('timelineClip-'),
+    );
+    await tester.ensureVisible(label.first);
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(label);
+    // Square cells make the clip wider than the phone screen, and the
+    // track-label column overlays its left part: tap the centre of the
+    // part of the clip that is actually on screen.
+    final clipRect = tester.getRect(label.first);
+    final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+    final visible = clipRect.intersect(Offset.zero & screen);
+    await tester.tapAt(visible.center);
     await pumpRealAsync(tester, const Duration(milliseconds: 400));
 
     final chips = find.byType(ChoiceChip);
@@ -293,10 +304,20 @@ void main() {
       findsNothing,
     );
 
-    final label = find.text('picture');
-    await tester.ensureVisible(label);
+    final label = find.byWidgetPredicate(
+      (w) =>
+          w.key is ValueKey<String> &&
+          (w.key! as ValueKey<String>).value.startsWith('timelineClip-'),
+    );
+    await tester.ensureVisible(label.first);
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(label);
+    // Square cells make the clip wider than the phone screen, and the
+    // track-label column overlays its left part: tap the centre of the
+    // part of the clip that is actually on screen.
+    final clipRect = tester.getRect(label.first);
+    final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+    final visible = clipRect.intersect(Offset.zero & screen);
+    await tester.tapAt(visible.center);
     await pumpRealAsync(tester, const Duration(milliseconds: 400));
 
     await tester.tap(find.widgetWithText(ChoiceChip, '配置'));

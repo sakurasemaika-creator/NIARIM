@@ -346,6 +346,14 @@ class _StampPanelState extends State<StampPanel> {
                                 context,
                               ).colorScheme.onSurfaceVariant,
                             ),
+                            // 無効のとき IconButton は color を使わないので、
+                            // 選んだ行では無効色も選択色の上の文字色を薄くする。
+                            disabledColor: selectedRowInk(
+                              context,
+                              selected: isSelected,
+                              usual: Theme.of(context).disabledColor,
+                              disabled: true,
+                            ),
                           ),
                           // PopupMenuButton の constraints はボタンの
                           // 大きさではなく開くメニューの幅の制約なので、

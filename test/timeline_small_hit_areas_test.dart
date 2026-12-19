@@ -1,5 +1,6 @@
-// 行の隅の＋ボタン（20pxの円）、エンドマークの目アイコン（14px）、
-// シーンの︙（18px幅）のタップできる範囲は、見た目を変えずに広げる。
+// エンドマークの目アイコン（14px）、シーンの︙（18px幅）のタップできる
+// 範囲は、見た目を変えずに広げる。（行の隅の＋ボタンは2026-12-18に
+// 削除されたので、その当たり判定のテストも無い。）
 // 押したつもりが当たらない、という失敗をなくすためのもの。
 import 'dart:io';
 
@@ -10,7 +11,6 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:niarim/app.dart';
 import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/models/audio_clip.dart';
-import 'package:niarim/models/timeline_row_kind.dart';
 import 'package:niarim/router.dart';
 import 'package:niarim/services/google_auth_service.dart';
 import 'package:niarim/services/premium_service.dart';
@@ -109,29 +109,6 @@ openTimelineForHitAreas(WidgetTester tester, {bool premium = false}) async {
 }
 
 void main() {
-  testWidgets('the add-row button answers a tap outside its 20px circle', (
-    tester,
-  ) async {
-    final (:ps, :projectId, :sceneId) = await openTimelineForHitAreas(tester);
-    expect(
-      ps.rowNamesOf(projectId, sceneId, TimelineRowKind.audio),
-      hasLength(1),
-    );
-    final addRow = find.byTooltip('トラックに行を追加');
-    await tester.ensureVisible(addRow);
-    await tester.pump();
-    // 32pxのタップ範囲の隅（右端から28px・上から28px）は、20pxの円
-    // （右端から4〜24px・上から4〜24px）の外側。
-    await tester.tapAt(tester.getTopRight(addRow) + const Offset(-28, 28));
-    await pumpRealAsync(tester, const Duration(milliseconds: 300));
-    expect(
-      ps.rowNamesOf(projectId, sceneId, TimelineRowKind.audio),
-      hasLength(2),
-    );
-    final pending = tester.takeException();
-    expect(pending == null || pending is MissingPluginException, isTrue);
-  });
-
   testWidgets('the scene menu answers a tap outside its old 18px width', (
     tester,
   ) async {

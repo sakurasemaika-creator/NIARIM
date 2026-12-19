@@ -11,6 +11,7 @@ import 'package:niarim/app.dart';
 import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/screens/timeline/timeline_screen.dart';
+import 'package:niarim/screens/timeline/widgets/track_label.dart';
 import 'package:niarim/models/audio_clip.dart';
 import 'package:niarim/router.dart';
 import 'package:niarim/services/project_service.dart';
@@ -139,8 +140,15 @@ Future<void> copyClipsAndSeek(
     for (var i = 0; i < 16; i++) {
       final centre = tester.getRect(finder).center;
       // The track-label column overlays the left of the tracks, so a
-      // centre merely inside the viewport can still be under it.
-      if (centre.dx >= 140 && centre.dx <= width - 20) return;
+      // centre merely inside the viewport can still be under it. The
+      // column is wider in French/Spanish (long fixed labels), so measure
+      // its actual right edge instead of assuming a fixed width.
+      final labelRight = find
+          .byType(TrackLabel)
+          .evaluate()
+          .map((e) => tester.getRect(find.byWidget(e.widget)).right)
+          .fold<double>(140, (a, b) => a > b ? a : b);
+      if (centre.dx >= labelRight + 20 && centre.dx <= width - 20) return;
       await tester.dragFrom(
         stripCenter,
         Offset(centre.dx > width - 20 ? -240 : 240, 0),
