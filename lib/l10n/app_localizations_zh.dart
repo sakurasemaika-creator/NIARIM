@@ -4932,9 +4932,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get meshTransformPanelTitle => '自由变形、网格变形';
 
   @override
-  String get meshTransformPanelHint => '用手指拖动角点或网格点（双指同时拖动不同的点即可旋转、缩放）';
-
-  @override
   String get meshTransformDensityLabel => '网格密度';
 
   @override
@@ -5349,9 +5346,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get layerPanelMenuAutofillLayer => '自动上色图层';
-
-  @override
-  String get layerPanelVisibilityLabel => '显示';
 
   @override
   String get layerPanelOpacityLabel => '不透明度';
@@ -12573,9 +12567,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get layerPanelMergeDownTooltip => '与下方图层合并';
 
   @override
-  String get timelineAddTrackRowTooltip => '添加轨道行';
-
-  @override
   String get timelineVideoTrackShowingFrames => '正在显示视频画面（点按切换为声音波形）';
 
   @override
@@ -18064,9 +18055,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get meshTransformPanelTitle => '自由變形、網格變形';
 
   @override
-  String get meshTransformPanelHint => '用手指拖曳角點或網格點（雙指同時拖曳不同的點即可旋轉、縮放）';
-
-  @override
   String get meshTransformDensityLabel => '網格密度';
 
   @override
@@ -18481,9 +18469,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get layerPanelMenuAutofillLayer => '自動上色圖層';
-
-  @override
-  String get layerPanelVisibilityLabel => '顯示';
 
   @override
   String get layerPanelOpacityLabel => '不透明度';
@@ -25706,9 +25691,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get layerPanelMergeDownTooltip => '與下方圖層合併';
-
-  @override
-  String get timelineAddTrackRowTooltip => '新增軌道列';
 
   @override
   String get timelineVideoTrackShowingFrames => '正在顯示影片畫面（點按切換為聲音波形）';

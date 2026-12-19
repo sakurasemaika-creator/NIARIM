@@ -5005,10 +5005,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get meshTransformPanelTitle => '자유 변형·메시 변형';
 
   @override
-  String get meshTransformPanelHint =>
-      '손가락으로 모서리나 격자점을 드래그하세요(두 손가락으로 각각 다른 점을 잡으면 회전·확대축소도 가능)';
-
-  @override
   String get meshTransformDensityLabel => '분할 수';
 
   @override
@@ -5426,9 +5422,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get layerPanelMenuAutofillLayer => '자동 채색 레이어';
-
-  @override
-  String get layerPanelVisibilityLabel => '표시';
 
   @override
   String get layerPanelOpacityLabel => '불투명도';
@@ -12801,9 +12794,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get layerPanelMergeDownTooltip => '아래 레이어와 병합';
-
-  @override
-  String get timelineAddTrackRowTooltip => '트랙 행 추가';
 
   @override
   String get timelineVideoTrackShowingFrames => '영상 프레임 표시 중(탭하면 소리 파형으로 전환)';

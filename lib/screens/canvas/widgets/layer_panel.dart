@@ -1643,10 +1643,10 @@ class _LayerPanelState extends State<LayerPanel> {
                                                                   model
                                                                       .LayerType
                                                                       .common
-                                                              ? '${layer.opacity}%／'
+                                                              ? '${layer.opacity}%/'
                                                                     '${blendModeLabel(l10n, layer.blendMode)} '
                                                                     '${_rangeSummary(l10n, layer)}'
-                                                              : '${layer.opacity}%／'
+                                                              : '${layer.opacity}%/'
                                                                     '${blendModeLabel(l10n, layer.blendMode)}',
                                                           maxLines: 1,
                                                           softWrap: false,

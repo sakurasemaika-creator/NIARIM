@@ -1921,7 +1921,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpOpalRewardsDesc =>
-      'Gagnez des opales en accomplissant des missions et en regardant des publicités, puis échangez-les contre des avantages. Ouvrez « Opales et bonus ». Pour voir votre solde et gagner des opales, connectez-vous avec votre compte Google. Les abonnés Premium peuvent aussi cumuler des opales.\nDans l’onglet « Missions », récupérez les missions accomplies avec « Réclamer » ou « Tout réclamer ». Les « Bonus de connexion cumulés » donnent des opales chaque jour et des bonus selon le total de vos jours de connexion. Les « Missions de la semaine et du mois » s’accomplissent selon le nombre de jours où vous vous connectez dans la semaine ou le mois, et les « Missions de temps sur la Place des œuvres » comptent le temps passé avec la Place des œuvres ouverte, à l’heure du Japon (aucune lecture ni action requise). Il existe aussi des missions pour la publication d’œuvres, les favoris, les recommandations, les abonnés et le classement des favoris.\nDans l’onglet « Voir des pubs pour des opales », regardez des publicités récompensées pour gagner des opales. Le nombre de publicités pouvant être lues dépend notamment de leur disponibilité. Dans l’onglet « Échanger des avantages », choisissez des avantages et une durée pour voir le total d’opales nécessaires, puis échangez-les avec « Échanger les opales ». Vous pouvez aussi choisir le « Pack complet d’avantages (comme l’abonnement Premium) ». Avant l’échange, « Vérifier les doublons et l’expiration » permet de vérifier les avantages qui se recoupent et les dates d’expiration. « Historique des opales », dans la zone du solde, montre les opales reçues et dépensées.\nDans la zone du solde des onglets « Voir des pubs pour des opales » et « Échanger des avantages », « Actualiser le solde » recharge votre solde. « Saisir un code promo » permet de saisir un code promo pour recevoir des opales (majuscules, minuscules, espaces et tirets sont ignorés). La « Boîte à cadeaux » permet de recevoir les cadeaux de l’équipe NIARIM.\nLa « Mission de liaison mobile × Windows » donne des opales une seule fois lorsque vous vous connectez avec le même compte sur l\'application mobile et l\'application Windows. L\'application Windows n\'a pas d\'onglet de publicités récompensées, mais les missions et l\'échange d\'avantages fonctionnent de la même façon.';
+      'Gagnez des opales en accomplissant des missions et en regardant des publicités, puis échangez-les contre des avantages. Ouvrez « Opales et bonus ». Pour voir votre solde et gagner des opales, connectez-vous avec votre compte Google. Les abonnés Premium peuvent aussi cumuler des opales.\nDans l’onglet « Missions », récupérez les missions accomplies avec « Réclamer » ou « Tout réclamer ». Les « Bonus de connexion cumulés » donnent des opales chaque jour et des bonus selon le total de vos jours de connexion. Les « Missions de la semaine et du mois » s’accomplissent selon le nombre de jours où vous vous connectez dans la semaine ou le mois, et les « Missions de temps sur la Place des œuvres » comptent le temps passé avec la Place des œuvres ouverte, à l’heure du Japon (aucune lecture ni action requise). Il existe aussi des missions pour la publication d’œuvres, les favoris, les recommandations, les abonnés et le classement des favoris.\nDans l’onglet « Voir des pubs pour des opales », regardez des publicités récompensées pour gagner des opales. Le nombre de publicités pouvant être lues dépend notamment de leur disponibilité. Dans l’onglet « Échanger des avantages », choisissez des avantages et une durée pour voir le total d’opales nécessaires, puis échangez-les avec « Échanger les opales ». Vous pouvez aussi choisir le « Pack complet d’avantages (comme l’abonnement Premium) ». Avant l’échange, « Vérifier les doublons et l’expiration » permet de vérifier les avantages qui se recoupent et les dates d’expiration. « Historique des opales », dans la zone du solde, montre les opales reçues et dépensées.\nDans la zone du solde des onglets « Voir des pubs pour des opales » et « Échanger des avantages », « Actualiser le solde » recharge votre solde. « Saisir un code promo » permet de saisir un code promo pour recevoir des opales (majuscules, minuscules, espaces et tirets sont ignorés). La « Boîte à cadeaux » permet de recevoir les cadeaux de l’équipe NIARIM.\nLa « Mission de liaison mobile × Windows » donne des opales une seule fois lorsque vous vous connectez avec le même compte sur l’application mobile et l’application Windows. L’application Windows n’a pas d\'onglet de publicités récompensées, mais les missions et l\'échange d’avantages fonctionnent de la même façon.';
 
   @override
   String get helpPerformanceSettingsTitle => 'Réglages de performance';
@@ -5292,10 +5292,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Transformation libre / Déformation maillée';
 
   @override
-  String get meshTransformPanelHint =>
-      'Faites glisser les coins ou les points de la grille avec le doigt (pincez deux points différents avec deux doigts pour pivoter ou redimensionner)';
-
-  @override
   String get meshTransformDensityLabel => 'Densité de grille';
 
   @override
@@ -5737,9 +5733,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get layerPanelMenuAutofillLayer => 'Calque de remplissage auto';
-
-  @override
-  String get layerPanelVisibilityLabel => 'Affichage';
 
   @override
   String get layerPanelOpacityLabel => 'Opacité';
@@ -7472,7 +7465,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get houseAdPremiumFeatures =>
-      'Sans publicité · Marque de fin activable · Courbe des tons · Vidéos jusqu\'à 2 h · Filigrane · Automatisations';
+      'Sans publicité · Marque de fin activable · Courbe des tons · Vidéos jusqu’à 2 h · Filigrane · Automatisations';
 
   @override
   String get houseAdYoutubeTitle => 'YouTube officiel MIRANIMA';
@@ -13893,9 +13886,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get layerPanelMergeDownTooltip => 'Fusionner avec le calque inférieur';
 
   @override
-  String get timelineAddTrackRowTooltip => 'Ajouter une ligne à la piste';
-
-  @override
   String get timelineVideoTrackShowingFrames =>
       'Images de la vidéo affichées (touchez pour afficher la forme d’onde du son)';
 
@@ -14504,7 +14494,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get crossPlatformMissionGoal =>
-      'Connectez-vous avec le même compte sur l\'application mobile et l\'application Windows';
+      'Connectez-vous avec le même compte sur l’application mobile et l’application Windows';
 
   @override
   String get crossPlatformMissionMobile => 'Application mobile';

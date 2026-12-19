@@ -61,6 +61,7 @@ const _sameInLocale = <String, Set<String>>{
     'filterLevelsGamma',
     'helpPremiumEntryTitle',
     'communityPlazaMenuPremiumPlan', // プランの名前（Premium）。
+    'houseAdPremiumTitle', // アプリ名＋プランの名前（NIARIM Premium）。
     'homeProjectMeta',
     'layerPanelBrightnessToAlphaColorButton',
     'onionSkinColorLabel',
@@ -108,7 +109,7 @@ const _sameInLocale = <String, Set<String>>{
     'communityFollowNotificationsTooltip',
     'communityPlazaMenuTooltip', // Menu は仏語でも同じ綴り。
     'communityPlazaMenuPremiumPlan', // プランの名前（Premium）。
-
+    'houseAdPremiumTitle', // アプリ名＋プランの名前（NIARIM Premium）。
     'communityVisibilityPublishedBadge',
     'creatorMissionActivityTitle',
     'exportFormatSection',

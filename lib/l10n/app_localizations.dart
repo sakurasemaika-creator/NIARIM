@@ -8997,12 +8997,6 @@ abstract class AppLocalizations {
   /// **'自由変形・メッシュ変形'**
   String get meshTransformPanelTitle;
 
-  /// No description provided for @meshTransformPanelHint.
-  ///
-  /// In ja, this message translates to:
-  /// **'角や格子点を指でドラッグして動かせます（2本指で別々の点をつまむと回転・拡大縮小も可能）'**
-  String get meshTransformPanelHint;
-
   /// No description provided for @meshTransformDensityLabel.
   ///
   /// In ja, this message translates to:
@@ -9764,12 +9758,6 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'自動塗りレイヤー'**
   String get layerPanelMenuAutofillLayer;
-
-  /// No description provided for @layerPanelVisibilityLabel.
-  ///
-  /// In ja, this message translates to:
-  /// **'表示'**
-  String get layerPanelVisibilityLabel;
 
   /// No description provided for @layerPanelOpacityLabel.
   ///
@@ -12678,7 +12666,7 @@ abstract class AppLocalizations {
   /// No description provided for @houseAdPremiumFeatures.
   ///
   /// In ja, this message translates to:
-  /// **'広告なし・エンドマーク切替・トーンカーブ・尺は最大2時間・ウォーターマーク・自動操作'**
+  /// **'広告なし · エンドマーク切替 · トーンカーブ · 尺は最大2時間 · ウォーターマーク · 自動操作'**
   String get houseAdPremiumFeatures;
 
   /// No description provided for @houseAdYoutubeTitle.
@@ -22179,12 +22167,6 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'下のレイヤーと結合'**
   String get layerPanelMergeDownTooltip;
-
-  /// No description provided for @timelineAddTrackRowTooltip.
-  ///
-  /// In ja, this message translates to:
-  /// **'トラックに行を追加'**
-  String get timelineAddTrackRowTooltip;
 
   /// No description provided for @timelineVideoTrackShowingFrames.
   ///

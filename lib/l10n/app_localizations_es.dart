@@ -5294,10 +5294,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Transformación libre / Deformación de malla';
 
   @override
-  String get meshTransformPanelHint =>
-      'Arrastra las esquinas o los puntos de la cuadrícula con el dedo (pellizca dos puntos distintos con dos dedos para rotar o escalar)';
-
-  @override
   String get meshTransformDensityLabel => 'Densidad de cuadrícula';
 
   @override
@@ -5737,9 +5733,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get layerPanelMenuAutofillLayer => 'Capa de relleno automático';
-
-  @override
-  String get layerPanelVisibilityLabel => 'Visibilidad';
 
   @override
   String get layerPanelOpacityLabel => 'Opacidad';
@@ -13826,9 +13819,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get layerPanelMergeDownTooltip => 'Combinar con la capa inferior';
-
-  @override
-  String get timelineAddTrackRowTooltip => 'Añadir una fila a la pista';
 
   @override
   String get timelineVideoTrackShowingFrames =>

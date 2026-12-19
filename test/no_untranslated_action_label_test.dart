@@ -20,6 +20,9 @@ void main() {
         if (entity is! File || !entity.path.endsWith('.dart')) continue;
         final lines = entity.readAsLinesSync();
         for (var i = 0; i < lines.length; i++) {
+          // アセットのパス（'assets/...'）は表示名ではないので数えない
+          // （ハウス広告のキャプチャ画像の出し分け）。
+          if (lines[i].contains("=> 'assets/")) continue;
           if (pattern.hasMatch(lines[i])) {
             offenders.add('${entity.path}:${i + 1}: ${lines[i].trim()}');
           }

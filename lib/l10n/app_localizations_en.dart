@@ -5212,10 +5212,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get meshTransformPanelTitle => 'Free Transform / Mesh Warp';
 
   @override
-  String get meshTransformPanelHint =>
-      'Drag corners or grid points with your finger (pinch two different points with two fingers to rotate or scale)';
-
-  @override
   String get meshTransformDensityLabel => 'Grid density';
 
   @override
@@ -5649,9 +5645,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get layerPanelMenuAutofillLayer => 'Autofill layer';
-
-  @override
-  String get layerPanelVisibilityLabel => 'Visibility';
 
   @override
   String get layerPanelOpacityLabel => 'Opacity';
@@ -13640,9 +13633,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get layerPanelMergeDownTooltip => 'Merge with the layer below';
-
-  @override
-  String get timelineAddTrackRowTooltip => 'Add a track row';
 
   @override
   String get timelineVideoTrackShowingFrames =>

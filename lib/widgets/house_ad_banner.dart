@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../config/font_fallback.dart';
 import '../l10n/app_localizations.dart';
 
 /// PCソフト版（Windows）の自社宣伝バナー。
@@ -389,11 +390,13 @@ class _HouseAdFace extends StatelessWidget {
               children: [
                 _FittedText(
                   _title(l10n, destination),
-                  style: TextStyle(
-                    color: palette.foreground,
-                    fontFamily: 'Kuramubon',
-                    fontSize: compact ? 15 : (size.height >= 90 ? 26 : 19),
-                    height: 1.1,
+                  style: localizedHeadingStyle(
+                    context,
+                    TextStyle(
+                      color: palette.foreground,
+                      fontSize: compact ? 15 : (size.height >= 90 ? 26 : 19),
+                      height: 1.1,
+                    ),
                   ),
                 ),
                 if (!compact || size.width >= 468)
@@ -475,11 +478,13 @@ class _HouseAdFace extends StatelessWidget {
                 _FittedText(
                   _title(l10n, destination),
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: palette.foreground,
-                    fontFamily: 'Kuramubon',
-                    fontSize: 24,
-                    height: 1.15,
+                  style: localizedHeadingStyle(
+                    context,
+                    TextStyle(
+                      color: palette.foreground,
+                      fontSize: 24,
+                      height: 1.15,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -538,7 +543,8 @@ class _PremiumFeatures extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final items = text.split('・').expand((e) => e.split(' · ')).toList();
+    // 区切りは7言語とも「 · 」にそろえてある（houseAdPremiumFeatures）。
+    final items = text.split(' · ');
     return Wrap(
       alignment: centered ? WrapAlignment.center : WrapAlignment.start,
       spacing: 6,
@@ -613,11 +619,13 @@ class _CtaChip extends StatelessWidget {
                   label!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: palette.ctaForeground,
-                    fontFamily: 'Kuramubon',
-                    fontSize: 15,
-                    height: 1.1,
+                  style: localizedHeadingStyle(
+                    context,
+                    TextStyle(
+                      color: palette.ctaForeground,
+                      fontSize: 15,
+                      height: 1.1,
+                    ),
                   ),
                 ),
               ),

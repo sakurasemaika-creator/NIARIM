@@ -1574,11 +1574,12 @@ void main() {
           'ツールのボタンの2回押し・長押しの判定（押した指を止めない）',
         ),
         'lib/screens/canvas/widgets/canvas_area.dart': (
-          7,
+          8,
           '外で変わったレイヤーをまとめて描き直す・長押しのスポイト・'
               '裏で仕上げる描き込みが描いている線の終わりを待つ・'
               'トーン・スタンプの線が前の線の終わりを待つ・'
-              '前後のコマの影をまとめて描き直す・選択範囲の縁取り点線を流す',
+              '前後のコマの影をまとめて描き直す・選択範囲の縁取り点線を流す・'
+              'ペン先の予測表示を、ペンが止まったら消す',
         ),
         'lib/screens/canvas/widgets/canvas_preview_navigator.dart': (
           1,
@@ -1665,6 +1666,7 @@ void main() {
           'アップロードの待ち時間の上限と、やり直すまでの間',
         ),
         'lib/widgets/app_toast_messenger.dart': (1, '知らせの期限（この決まりそのもの）'),
+        'lib/widgets/house_ad_banner.dart': (1, '自社宣伝の宣伝先を20秒ごとに切り替える'),
         'lib/widgets/first_use_tooltip.dart': (1, '長押しかどうかの判定'),
         'lib/widgets/progress_dialog.dart': (1, '待っている間のひとことを10秒ごとに替える'),
         'lib/screens/autofill/reference_image_panel.dart': (

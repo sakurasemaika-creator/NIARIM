@@ -4976,10 +4976,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get meshTransformPanelTitle => '自由変形・メッシュ変形';
 
   @override
-  String get meshTransformPanelHint =>
-      '角や格子点を指でドラッグして動かせます（2本指で別々の点をつまむと回転・拡大縮小も可能）';
-
-  @override
   String get meshTransformDensityLabel => '分割数';
 
   @override
@@ -5397,9 +5393,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get layerPanelMenuAutofillLayer => '自動塗りレイヤー';
-
-  @override
-  String get layerPanelVisibilityLabel => '表示';
 
   @override
   String get layerPanelOpacityLabel => '不透明度';
@@ -7048,7 +7041,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get houseAdPremiumFeatures =>
-      '広告なし・エンドマーク切替・トーンカーブ・尺は最大2時間・ウォーターマーク・自動操作';
+      '広告なし · エンドマーク切替 · トーンカーブ · 尺は最大2時間 · ウォーターマーク · 自動操作';
 
   @override
   String get houseAdYoutubeTitle => 'MIRANIMA公式YouTube';
@@ -12731,9 +12724,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get layerPanelMergeDownTooltip => '下のレイヤーと結合';
-
-  @override
-  String get timelineAddTrackRowTooltip => 'トラックに行を追加';
 
   @override
   String get timelineVideoTrackShowingFrames => '映像のコマを表示中（タップで音声の波形に切り替え）';
