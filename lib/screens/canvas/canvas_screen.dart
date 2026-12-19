@@ -109,6 +109,7 @@ import '../../widgets/premium_lock_widget.dart';
 import '../../widgets/project_duration_limit_dialog.dart';
 import '../../widgets/typing_aware_shortcuts.dart';
 import '../../widgets/docked_panel_scope.dart';
+import '../../widgets/list_ink_clip.dart';
 import '../../widgets/menu_surface.dart';
 import '../../utils/scene_label.dart';
 import '../../widgets/text_font_picker.dart';
@@ -3733,18 +3734,28 @@ class _CanvasScreenState extends State<CanvasScreen> {
       offstage: _pendingBrushOutlineEyedropper != null,
       child: _penSubToolPanel(),
     ),
-    CanvasDockPanel.bucket => SingleChildScrollView(child: _fillPanel()),
+    // clipListInk: 窓の面（DecoratedBox）の下にListTileの色・波紋が
+    // 隠れないよう、スクロール範囲と同じ大きさの透明なMaterialを置く
+    // （文字の窓の縁取りスイッチ等。PanelSurfaceを持つパネルは自前で
+    // 持つが、ここで包んでも二重にはならない）。
+    CanvasDockPanel.bucket => SingleChildScrollView(
+      child: _fillPanel(),
+    ).clipListInk(),
     CanvasDockPanel.eraser => _eraserPanel(),
-    CanvasDockPanel.fill => SingleChildScrollView(child: _fillPanel()),
+    CanvasDockPanel.fill => SingleChildScrollView(
+      child: _fillPanel(),
+    ).clipListInk(),
     CanvasDockPanel.selection => SingleChildScrollView(
       child: _selectionPanel(),
-    ),
+    ).clipListInk(),
     CanvasDockPanel.transform => SingleChildScrollView(
       child: _transformPanel(),
-    ),
+    ).clipListInk(),
     CanvasDockPanel.blur => _blurPanel(),
     CanvasDockPanel.shape => _shapePanel(),
-    CanvasDockPanel.text => SingleChildScrollView(child: _textPanel()),
+    CanvasDockPanel.text => SingleChildScrollView(
+      child: _textPanel(),
+    ).clipListInk(),
     CanvasDockPanel.onionSkin => _onionSkinPanel(),
     CanvasDockPanel.ruler => _rulerPanel(),
     CanvasDockPanel.filter => _filterPanel(),

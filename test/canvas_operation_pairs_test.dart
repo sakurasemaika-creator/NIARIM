@@ -2581,15 +2581,19 @@ void main() {
     final frame = area.currentFrame;
     final layers = c.service.displayLayersOf(c.id, c.sceneId, frame);
     final tiles = c.service.tileManagerOf(c.id);
-    final boundary = c.tester.renderObject<RenderRepaintBoundary>(
-      find
-          .descendant(
-            of: find.byType(CanvasArea),
-            matching: find.byType(RepaintBoundary),
-          )
-          .first,
+    // The canvas picture is split over three repaint boundaries (below
+    // the current layer, the live stroke slice, and the layers above it
+    // with the overlays), so the shown picture is those boundaries
+    // composited in paint order. Capturing only the first boundary
+    // misses every layer above the current one (the fixture's text).
+    final boundaries = c.tester.renderObjectList<RenderRepaintBoundary>(
+      find.descendant(
+        of: find.byType(CanvasArea),
+        matching: find.byType(RepaintBoundary),
+      ),
     );
-    final size = boundary.size;
+    if (boundaries.isEmpty) return;
+    final size = boundaries.first.size;
     final drawing = canvasDrawingRectFor(
       size,
       c.project,
@@ -2606,7 +2610,25 @@ void main() {
       );
       final e = await expected.toByteData(format: ui.ImageByteFormat.rawRgba);
       expected.dispose();
-      final shown = await boundary.toImage();
+      final recorder = ui.PictureRecorder();
+      final canvas = ui.Canvas(recorder);
+      for (final boundary in boundaries) {
+        final part = await boundary.toImage();
+        // Each boundary is a direct child of the canvas stack (the live
+        // slice through a Positioned), so its stack offset places it.
+        final parentData = boundary.parentData;
+        final offset = parentData is BoxParentData
+            ? parentData.offset
+            : Offset.zero;
+        canvas.drawImage(part, offset, ui.Paint());
+        part.dispose();
+      }
+      final picture = recorder.endRecording();
+      final shown = await picture.toImage(
+        size.width.ceil(),
+        size.height.ceil(),
+      );
+      picture.dispose();
       final s = await shown.toByteData(format: ui.ImageByteFormat.rawRgba);
       final sw = shown.width;
       shown.dispose();

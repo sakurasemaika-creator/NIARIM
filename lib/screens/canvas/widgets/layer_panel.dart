@@ -1078,7 +1078,11 @@ class _LayerPanelState extends State<LayerPanel> {
                 ...header
               else
                 Flexible(
-                  child: SingleChildScrollView(child: Column(children: header)),
+                  // 上部の行の色をこのスクロール範囲の外（下の一覧）へ
+                  // はみ出させない（下の一覧と同じclipListInk）。
+                  child: SingleChildScrollView(
+                    child: Column(children: header),
+                  ).clipListInk(),
                 ),
               // 選択レイヤーはいつも一覧の上に固定する（一覧をスクロール
               // しても隠れない。所有者の依頼、2026-12-06）。
