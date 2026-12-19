@@ -76,6 +76,10 @@ class _Server {
   bool recurringClaimed = false;
   bool plazaClaimed = false;
   bool creatorClaimed = false;
+
+  /// The phone-and-Windows link mission is ready only when a test asks.
+  bool crossReady = false;
+  bool crossClaimed = false;
   Map<String, Object?>? dailyOffer;
 
   /// Refuses the next creator claim before paying.
@@ -307,6 +311,34 @@ class _Api extends CommunityApi {
   }
 
   @override
+  Future<Map<String, dynamic>> myCrossPlatformMission() async => {
+    'enabled': true,
+    'missionId': 'cross_platform_link',
+    'coins': 50,
+    'mobileVisited': server.crossReady,
+    'windowsVisited': server.crossReady,
+    'eligible': server.crossReady,
+    'claimed': server.crossClaimed,
+    'ready': server.crossReady && !server.crossClaimed,
+  };
+
+  @override
+  Future<Map<String, dynamic>> claimCrossPlatformMission() async {
+    server.crossClaimed = true;
+    server.credit(
+      50,
+      'cross-platform-mission',
+      missionId: 'cross_platform_link',
+    );
+    return {
+      'claimed': true,
+      'duplicate': false,
+      'awardedCoins': 50,
+      'missionId': 'cross_platform_link',
+    };
+  }
+
+  @override
   Future<Map<String, dynamic>> rewardedAdStatus(String nonce) async {
     if (server.adPendingChecks > 0) {
       server.adPendingChecks--;
@@ -526,6 +558,7 @@ void main() {
         'double-reward ad of the day\'s bonus', (tester) async {
       final h = _Harness();
       addTearDown(h.dispose);
+      h.server.crossReady = true;
       h.server.dailyOffer = {
         'ticket': loginAdDoubleTestUuid(1),
         'rewardCoins': 20,
@@ -544,7 +577,7 @@ void main() {
       expect(find.byType(Dialog), findsOneWidget);
       expect(
         _text(tester, 'opalEarnedTitle'),
-        l10n.loginAdDoubleEarned(l10n.coinAmount(5 + 30 + 10 + 15 + 20)),
+        l10n.loginAdDoubleEarned(l10n.coinAmount(5 + 30 + 10 + 15 + 50 + 20)),
       );
       final want = [
         (l10n.loginBonusDaily, 5),
@@ -557,6 +590,7 @@ void main() {
           ),
           15,
         ),
+        (l10n.crossPlatformMissionGoal, 50),
         (l10n.opalEarnedMission(l10n.creatorMissionFollowers(10)), 20),
       ];
       for (final (index, (reason, coins)) in want.indexed) {

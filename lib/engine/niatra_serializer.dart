@@ -137,6 +137,10 @@ class NiatraSerializer {
     'draw_filter_auto_lineart_taper_off_v1',
     'shortcut_canvas_view_defaults_added',
     'shortcut_playback_defaults_added',
+    // Whether this installation already moved its saved dock lists from
+    // physical sides to roles. The lists themselves travel as settings, so
+    // the receiving device must judge its own lists by its own record.
+    'desktop_dock_role_based',
     // The frame range last chosen for auto-fill, by this device's project.
     'autofill_frame_ranges_v1',
   };
@@ -265,6 +269,8 @@ class NiatraSerializer {
     'canvas_toolbar_open_landscape',
     'desktop_tool_panel_width',
     'desktop_dock_heights',
+    // The tool-linked dock layout of each tool (JSON in one string).
+    'tool_dock_layouts',
     'desktop_dock_auto_collapse_enabled',
     'desktop_dock_layout_customized',
     'default_drawing_area_enabled',

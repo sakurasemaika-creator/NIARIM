@@ -46,6 +46,17 @@ class ShortcutService extends ChangeNotifier {
         if (!isRetiredBuiltInBrush(binding.brushId)) binding,
     ];
     final removed = saved.length != read.length;
+    // A defaults record holding a value of another type is left as it
+    // was: startup neither overwrites it nor treats the defaults as
+    // never added (which would put back keys the user took out).
+    bool defaultsPending(String key) {
+      prefs.readBool(key); // records a value of another type, if any
+      final value = prefs.get(key);
+      return value == null || value == false;
+    }
+
+    final canvasDefaultsPending = defaultsPending(_canvasDefaultsKey);
+    final playbackDefaultsPending = defaultsPending(_playbackDefaultsKey);
     if (saved.isEmpty) {
       // 既定値：従来ハードコードされていたUndo/Redoのキー割り当てを
       // そのまま初期状態として引き継ぐ。
@@ -53,18 +64,22 @@ class ShortcutService extends ChangeNotifier {
         ..._defaultUndoRedoBindings,
         ..._defaultClipboardBindings,
       ]);
-      if (prefs.readBool(_canvasDefaultsKey) != true) {
+      if (canvasDefaultsPending || prefs.get(_canvasDefaultsKey) is! bool) {
         _bindings.add(_defaultCanvasFitBinding);
       }
-      if (prefs.readBool(_playbackDefaultsKey) != true) {
+      if (playbackDefaultsPending || prefs.get(_playbackDefaultsKey) is! bool) {
         _bindings.addAll(_defaultPlaybackBindings);
       }
       // 保存が無い（初回）・空のときだけ既定を保存する。読めない値・
       // 読めない項目だけの保存は、既定の内容で動かすだけで書き換えない。
       if (raw == null ? !prefs.containsKey(_prefsKey) : raw.isEmpty) {
         await _persist();
-        await prefs.setBool(_canvasDefaultsKey, true);
-        await prefs.setBool(_playbackDefaultsKey, true);
+        if (canvasDefaultsPending) {
+          await prefs.setBool(_canvasDefaultsKey, true);
+        }
+        if (playbackDefaultsPending) {
+          await prefs.setBool(_playbackDefaultsKey, true);
+        }
       } else if (removed && intact) {
         await _persist();
       }
@@ -81,7 +96,7 @@ class ShortcutService extends ChangeNotifier {
         }
       }
       // 読めない項目があった保存は、起動では書き換えない。
-      final needsCanvasDefaults = prefs.readBool(_canvasDefaultsKey) != true;
+      final needsCanvasDefaults = canvasDefaultsPending;
       if (needsCanvasDefaults &&
           findConflict(_defaultCanvasFitBinding) == null &&
           !_bindings.any(
@@ -94,8 +109,7 @@ class ShortcutService extends ChangeNotifier {
       }
       // The playback keys (2026-11-27) once, where the key is free and no
       // key does the same.
-      final needsPlaybackDefaults =
-          prefs.readBool(_playbackDefaultsKey) != true;
+      final needsPlaybackDefaults = playbackDefaultsPending;
       if (needsPlaybackDefaults) {
         for (final candidate in _defaultPlaybackBindings) {
           if (findConflict(candidate) == null &&

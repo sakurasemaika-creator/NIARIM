@@ -125,7 +125,7 @@ class _StampPanelState extends State<StampPanel> {
       embedded: widget.embedded,
       child: Padding(
         // PCドックでは一覧のまわりの余白を詰める（スマホは10px）。
-        padding: EdgeInsets.all(docked ? 6 : 10),
+        padding: EdgeInsets.all(docked ? 4 : 10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

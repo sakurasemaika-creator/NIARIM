@@ -1298,15 +1298,18 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 30)),
       );
       await tester.pump(const Duration(milliseconds: 30));
-      if (settingsService.desktopToolPanelWidth > 280.0) break;
+      if ((settingsService.leftDockLayoutForTool('pen').width ?? 0) > 280.0) {
+        break;
+      }
     }
     expect(tester.takeException(), isNull, reason: 'リサイズハンドルドラッグで例外');
 
     // ドラッグ確定（onDragEnd）でSettingsServiceへ実際に永続化される
     // ため、既定値240.0から実際に変化したことまで検証する
-    // （単なる例外の有無だけでなく実際の効果を確認する）。
+    // （単なる例外の有無だけでなく実際の効果を確認する）。ツール連動
+    // ドックの列幅はツールごとに保存するので、ペンの配置の幅で見る。
     expect(
-      settingsService.desktopToolPanelWidth,
+      settingsService.leftDockLayoutForTool('pen').width,
       greaterThan(280.0),
       reason: 'リサイズハンドルドラッグでツールパネル幅が広がるはず',
     );

@@ -78,58 +78,64 @@ class PresetStrokeRow extends StatelessWidget {
     // 1行に2字も入らない狭い行（折り返すと1字ずつ縦に並ぶ）は、1行で「…」に
     // する。折り返すときは、長音符・小さいかな・閉じ括弧で行を始めない
     // （「カリグラフィ / ー」にしない。日本語の行頭禁則）。
-    final shown = KeepTogetherText(
-      name,
-      keep: lineStartKeepParts(name),
-      style: style,
-    );
-    final title = LayoutBuilder(
-      builder: (context, constraints) {
-        final merged = DefaultTextStyle.of(context).style.merge(style);
-        final painter = TextPainter(
-          text: shown.joinedSpan(merged),
-          textDirection: Directionality.of(context),
-          textScaler: MediaQuery.textScalerOf(context),
-          locale: Localizations.maybeLocaleOf(context),
-          maxLines: 2,
-        )..layout(maxWidth: constraints.maxWidth);
-        // 折り返して並べた後の最小の固有幅は、いちばん広い語の幅。ただし
-        // Flutter（SkParagraph）は、日本語・中国語の文が1つの書体で描けて途中に
-        // 空白が無いと文全体を1つの語と数える。字の間で折り返せるので、1pxの
-        // 幅で並べ直して数え直す（欧文の語・数は1つのまま数える）。
-        var widest = painter.minIntrinsicWidth;
-        if (_cjk.hasMatch(name)) {
-          painter
-            ..maxLines = null
-            ..layout(maxWidth: 1);
-          widest = math.min(widest, painter.minIntrinsicWidth);
-        }
-        // 行頭禁則でつないだ字（「フィー」）・数と単位は、1つのまま数える
-        // （1pxで並べ直した最小の固有幅は、つないだ字の間でも折れるものと
-        // して数え、入らないかたまりを字の途中で折った）。
-        for (final part in shown.keptParts()) {
-          painter
-            ..text = TextSpan(text: part, style: merged)
-            ..maxLines = null
-            ..layout();
-          widest = math.max(widest, painter.width);
-        }
-        final wordBreaks = widest > constraints.maxWidth + 0.5;
-        painter.dispose();
-        final twoCharacters = 2 * MediaQuery.textScalerOf(context).scale(14);
-        final wraps = !wordBreaks && constraints.maxWidth >= twoCharacters;
-        return EllipsizedNameText(
-          text: name,
-          style: style,
-          maxLines: wraps ? 2 : 1,
-          child: DefaultTextStyle.merge(
+    Widget nameText(TextStyle nameStyle) {
+      final shown = KeepTogetherText(
+        name,
+        keep: lineStartKeepParts(name),
+        style: nameStyle,
+      );
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final merged = DefaultTextStyle.of(context).style.merge(nameStyle);
+          final painter = TextPainter(
+            text: shown.joinedSpan(merged),
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+            locale: Localizations.maybeLocaleOf(context),
+            maxLines: 2,
+          )..layout(maxWidth: constraints.maxWidth);
+          // 折り返して並べた後の最小の固有幅は、いちばん広い語の幅。ただし
+          // Flutter（SkParagraph）は、日本語・中国語の文が1つの書体で描けて途中に
+          // 空白が無いと文全体を1つの語と数える。字の間で折り返せるので、1pxの
+          // 幅で並べ直して数え直す（欧文の語・数は1つのまま数える）。
+          var widest = painter.minIntrinsicWidth;
+          if (_cjk.hasMatch(name)) {
+            painter
+              ..maxLines = null
+              ..layout(maxWidth: 1);
+            widest = math.min(widest, painter.minIntrinsicWidth);
+          }
+          // 行頭禁則でつないだ字（「フィー」）・数と単位は、1つのまま数える
+          // （1pxで並べ直した最小の固有幅は、つないだ字の間でも折れるものと
+          // して数え、入らないかたまりを字の途中で折った）。
+          for (final part in shown.keptParts()) {
+            painter
+              ..text = TextSpan(text: part, style: merged)
+              ..maxLines = null
+              ..layout();
+            widest = math.max(widest, painter.width);
+          }
+          final wordBreaks = widest > constraints.maxWidth + 0.5;
+          painter.dispose();
+          final twoCharacters =
+              2 *
+              MediaQuery.textScalerOf(context).scale(nameStyle.fontSize ?? 14);
+          final wraps = !wordBreaks && constraints.maxWidth >= twoCharacters;
+          return EllipsizedNameText(
+            text: name,
+            style: nameStyle,
             maxLines: wraps ? 2 : 1,
-            overflow: TextOverflow.ellipsis,
-            child: shown,
-          ),
-        );
-      },
-    );
+            child: DefaultTextStyle.merge(
+              maxLines: wraps ? 2 : 1,
+              overflow: TextOverflow.ellipsis,
+              child: shown,
+            ),
+          );
+        },
+      );
+    }
+
+    final title = nameText(style);
     final label = semanticsLabel == null
         ? title
         : Semantics(label: semanticsLabel, child: title);
@@ -264,25 +270,17 @@ class PresetStrokeRow extends StatelessWidget {
                   Theme.of(context).colorScheme.primary)
             : null,
       );
-      final compactName = KeepTogetherText(
-        name,
-        keep: lineStartKeepParts(name),
-        style: compactStyle,
-      );
       return shell(
         nameRow: Row(
           children: [
             kindMark(18),
             const SizedBox(width: 4),
+            // PCドックでも名前は2行まで折り返す（ドック200px・文字2倍で
+            // 「Rounded square」が1行で切れた）。
             Expanded(
-              child: EllipsizedNameText(
-                text: name,
-                style: compactStyle,
-                child: DefaultTextStyle.merge(
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  child: Semantics(label: semanticsLabel, child: compactName),
-                ),
+              child: Semantics(
+                label: semanticsLabel,
+                child: nameText(compactStyle),
               ),
             ),
           ],

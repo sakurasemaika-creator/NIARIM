@@ -231,6 +231,9 @@ void main() {
     final brushWindow = tester.getRect(
       find.byKey(const ValueKey('dockTarget-penSubTool')),
     );
+    final colorWindow = tester.getRect(
+      find.byKey(const ValueKey('dockTarget-colorPicker')),
+    );
     final previewWindow = tester.getRect(
       find.byKey(const ValueKey('dockTarget-canvasPreview')),
     );
@@ -242,7 +245,10 @@ void main() {
       'left=$leftDock right=$rightDock '
       'brush=$brushWindow preview=$previewWindow frame=$frameStrip',
     );
-    expect(brushWindow.top, closeTo(leftDock.top, 2));
+    // The pen tool's dock starts with the colour window, then the pen
+    // window below it; neither column centres its windows vertically.
+    expect(colorWindow.top, closeTo(leftDock.top, 2));
+    expect(brushWindow.top, closeTo(colorWindow.bottom, 2));
     expect(previewWindow.top, closeTo(rightDock.top, 2));
     expect(
       leftDock.top,
@@ -281,7 +287,8 @@ void main() {
     expect(narrowRight.right, lessThanOrEqualTo(801));
     expect(narrowLeft.right, lessThan(narrowRight.left));
     expect(narrowLeft.top, closeTo(narrowRight.top, 2));
-    expect(narrowBrush.top, closeTo(narrowLeft.top, 2));
+    expect(narrowColor.top, closeTo(narrowLeft.top, 2));
+    expect(narrowBrush.top, closeTo(narrowColor.bottom, 2));
     expect(narrowPreview.top, closeTo(narrowRight.top, 2));
     expect(narrowLeft.bottom, lessThanOrEqualTo(narrowFrames.top + 1));
     expect(narrowRight.bottom, lessThanOrEqualTo(narrowFrames.top + 1));
@@ -520,6 +527,11 @@ void main() {
       CanvasDockPanel.colorPicker,
       toRight: true,
     );
+    // The thickness window is open in the pen tool's dock too.
+    await settings.moveDesktopDockPanel(
+      CanvasDockPanel.brushParams,
+      toRight: true,
+    );
     await _shot(tester, root, '31_canvas_left_empty');
     expect(find.byKey(const ValueKey('desktopLeftDockScroll')), findsNothing);
     final toLeft = await tester.startGesture(
@@ -551,6 +563,10 @@ void main() {
       toRight: false,
     );
     await settings.moveDesktopDockPanel(CanvasDockPanel.layer, toRight: false);
+    await settings.moveDesktopDockPanel(
+      CanvasDockPanel.brushParams,
+      toRight: false,
+    );
     await _shot(tester, root, '35_canvas_right_empty');
     expect(find.byKey(const ValueKey('desktopRightDockScroll')), findsNothing);
     final toRight = await tester.startGesture(
@@ -760,10 +776,13 @@ void main() {
     expect(width, findsOneWidget);
     await tester.drag(width, const Offset(40, 0));
     await _shot(tester, root, '52_mirror_canvas_left_hand_resize_left');
-    expect(settings.desktopToolPanelWidth, greaterThan(240));
-    expect(settings.desktopPanelWidth, 240);
+    // Left-handed, the physical left column is the common dock, so its
+    // width is the common column width; the tool dock keeps its own.
+    expect(settings.desktopPanelWidth, greaterThan(280));
+    expect(settings.desktopToolPanelWidth, 240);
 
-    // Physical right -> physical left: persist to the shared physical left.
+    // Physical right -> physical left: the pen window joins the common
+    // dock, which sits on the physical left while left-handed.
     await settings.setDesktopDockCollapsed(CanvasDockPanel.penSubTool, true);
     await _settle(tester);
     final source = find.byKey(const ValueKey('dockCollapsedDrag-penSubTool'));
@@ -776,16 +795,15 @@ void main() {
     );
     await _shot(tester, root, '53_mirror_canvas_drag_brush_to_physical_left');
     expect(
-      settings.toolOptionDockOrder.contains(CanvasDockPanel.penSubTool),
+      settings.rightDockOrder.contains(CanvasDockPanel.penSubTool),
       isTrue,
     );
     expect(settings.isDesktopDockCollapsed(CanvasDockPanel.penSubTool), isTrue);
 
-    // Moving every left-side window to the right empties the physical left.
-    for (final panel in List<CanvasDockPanel>.of(
-      settings.toolOptionDockOrder,
-    )) {
-      await settings.moveDesktopDockPanel(panel, toRight: true);
+    // Moving every common-dock window to the tool dock empties the
+    // physical left (the common dock's side while left-handed).
+    for (final panel in List<CanvasDockPanel>.of(settings.rightDockOrder)) {
+      await settings.moveDesktopDockPanel(panel, toRight: false);
     }
     await _shot(tester, root, '54_mirror_canvas_physical_left_empty');
     expect(find.byKey(const ValueKey('desktopLeftDockScroll')), findsNothing);
@@ -807,17 +825,19 @@ void main() {
     await gesture.up();
     await _shot(tester, root, '56_mirror_canvas_left_dock_restored');
     expect(
-      settings.toolOptionDockOrder.contains(CanvasDockPanel.penSubTool),
+      settings.rightDockOrder.contains(CanvasDockPanel.penSubTool),
       isTrue,
     );
     expect(settings.isDesktopDockCollapsed(CanvasDockPanel.penSubTool), isTrue);
 
     await settings.setLeftHanded(false);
     await _shot(tester, root, '57_mirror_canvas_return_normal_mode');
-    // Customized physical position remains unchanged when hand changes.
+    // The pen window is in the common dock and the layer window in the
+    // tool dock, so right-handed the layer sits on the physical left and
+    // the pen window on the physical right.
     expect(
-      tester.getRect(brush).right,
-      lessThanOrEqualTo(tester.getRect(layer).left),
+      tester.getRect(layer).right,
+      lessThanOrEqualTo(tester.getRect(brush).left),
     );
     expect(tester.takeException(), isNull);
   }, timeout: const Timeout(Duration(minutes: 11)));
@@ -869,8 +889,9 @@ void main() {
     final target = find.byKey(const ValueKey('pcPreviewDrop-layer'));
     await tester.drag(drag, tester.getCenter(target) - tester.getCenter(drag));
     await _shot(tester, root, '61_mirror_preview_drag_brush_to_left');
+    // The physical left column is the common dock while left-handed.
     expect(
-      settings.toolOptionDockOrder.contains(CanvasDockPanel.penSubTool),
+      settings.rightDockOrder.contains(CanvasDockPanel.penSubTool),
       isTrue,
     );
 
@@ -879,11 +900,17 @@ void main() {
     final grip = find.byKey(const ValueKey('pcPreviewToolColumnResize'));
     await tester.drag(grip, const Offset(40, 0));
     await _shot(tester, root, '62_mirror_preview_left_column_resized');
-    expect(settings.desktopToolPanelWidth, greaterThan(240));
+    // That grip belongs to the physical left column, which is the common
+    // dock while left-handed, so the common width grows.
+    expect(settings.desktopPanelWidth, greaterThan(280));
+    expect(settings.desktopToolPanelWidth, 240);
 
-    // Empty physical right by moving any remaining right windows left.
-    for (final panel in List<CanvasDockPanel>.of(settings.rightDockOrder)) {
-      await settings.moveDesktopDockPanel(panel, toRight: false);
+    // Empty the physical right (the tool dock while left-handed) by
+    // moving its windows into the common dock.
+    for (final panel in List<CanvasDockPanel>.of(
+      settings.toolOptionDockOrder,
+    )) {
+      await settings.moveDesktopDockPanel(panel, toRight: true);
     }
     await _shot(tester, root, '63_mirror_preview_physical_right_empty');
     final physicalRight = find.byKey(const ValueKey('pcPreviewRightColumn'));
@@ -902,7 +929,7 @@ void main() {
     await toRight.up();
     await _shot(tester, root, '65_mirror_preview_right_dock_restored');
     expect(
-      settings.rightDockOrder.contains(CanvasDockPanel.penSubTool),
+      settings.toolOptionDockOrder.contains(CanvasDockPanel.penSubTool),
       isTrue,
     );
 

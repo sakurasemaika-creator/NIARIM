@@ -119,6 +119,21 @@ void main() {
       await tester.pumpAndSettle();
       expect(range(), (start: 1, end: 3));
 
+      // On the phone the bar's end handle starts past the right edge of
+      // the screen, so scroll the timeline two frames to bring it into
+      // view first, as a user would.
+      final endHandle = find.byKey(
+        const ValueKey('timelineEffectBarEdge-end-fade'),
+      );
+      if (tester.getRect(endHandle).right > size.width) {
+        await tester.drag(
+          find.byKey(const ValueKey('timelineFrameCell0')),
+          Offset(-cellW * 2, 0),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.getRect(endHandle).right, lessThanOrEqualTo(size.width));
+      }
+
       // The handles change the range: the end one shortens it, the start
       // one lengthens it to the left, and it can't pass the end. (Leftward,
       // away from the edge where the timeline scrolls along.)

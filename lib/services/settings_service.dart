@@ -510,8 +510,20 @@ class SettingsService extends ChangeNotifier {
   /// 利き手を切り替えればドック自体が左右入れ替わる。
   bool get toolDockOnRight => _isLeftHanded;
 
+  // The role-migration record held a value of another type at startup.
+  // Startup leaves it as it was (and re-derives the role layout in memory
+  // from the saved physical lists each time); the first dock edit the user
+  // makes writes the record in its proper type, because that edit saves
+  // the role lists themselves.
+  bool _desktopDockRoleRecordUnreadable = false;
+
   /// Mark the workspace as customized before the first user edit.
   Future<void> _pinDesktopDockLayout() async {
+    if (_desktopDockRoleRecordUnreadable) {
+      _desktopDockRoleRecordUnreadable = false;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('desktop_dock_role_based', true);
+    }
     if (_desktopDockLayoutCustomized) return;
     _desktopDockLayoutCustomized = true;
     final prefs = await SharedPreferences.getInstance();
@@ -753,6 +765,10 @@ class SettingsService extends ChangeNotifier {
     };
     _desktopDockAutoCollapseEnabled = true;
     final prefs = await SharedPreferences.getInstance();
+    if (_desktopDockRoleRecordUnreadable) {
+      _desktopDockRoleRecordUnreadable = false;
+      await prefs.setBool('desktop_dock_role_based', true);
+    }
     await prefs.setBool('desktop_dock_layout_customized', false);
     await prefs.setStringList(
       'tool_option_dock_order',
@@ -1784,6 +1800,14 @@ class SettingsService extends ChangeNotifier {
     // だった。現在の見た目を変えずに役割へ移すため、その場合だけ
     // 並びと列幅を入れ替えて保存し直す。未カスタマイズは既定が
     // そのまま役割の並びなので何もしない。
+    // 移行の記録に型の違う値が入っているときは、起動ではその値を
+    // 書き換えない（読めない保存は読めないまま残す決まり）。入れ替えは
+    // メモリの中だけで行い、保存リストは物理左右のまま残るので、次回
+    // 起動でも同じ役割配置を導ける。記録は利用者がドックを変えたときに
+    // 正しい型で書く（_pinDesktopDockLayout）。
+    final roleRecord = prefs.get('desktop_dock_role_based');
+    _desktopDockRoleRecordUnreadable =
+        roleRecord != null && roleRecord is! bool;
     if (prefs.readBool('desktop_dock_role_based') != true) {
       if (_desktopDockLayoutCustomized && _isLeftHanded) {
         final previousTool = _toolOptionDockOrder;
@@ -1792,21 +1816,25 @@ class SettingsService extends ChangeNotifier {
         final previousToolWidth = _desktopToolPanelWidth;
         _desktopToolPanelWidth = _desktopPanelWidth;
         _desktopPanelWidth = previousToolWidth;
-        await prefs.setStringList(
-          'tool_option_dock_order',
-          _toolOptionDockOrder.map((panel) => panel.name).toList(),
-        );
-        await prefs.setStringList(
-          'right_dock_order',
-          _rightDockOrder.map((panel) => panel.name).toList(),
-        );
-        await prefs.setDouble(
-          'desktop_tool_panel_width',
-          _desktopToolPanelWidth,
-        );
-        await prefs.setDouble('desktop_panel_width', _desktopPanelWidth);
+        if (!_desktopDockRoleRecordUnreadable) {
+          await prefs.setStringList(
+            'tool_option_dock_order',
+            _toolOptionDockOrder.map((panel) => panel.name).toList(),
+          );
+          await prefs.setStringList(
+            'right_dock_order',
+            _rightDockOrder.map((panel) => panel.name).toList(),
+          );
+          await prefs.setDouble(
+            'desktop_tool_panel_width',
+            _desktopToolPanelWidth,
+          );
+          await prefs.setDouble('desktop_panel_width', _desktopPanelWidth);
+        }
       }
-      await prefs.setBool('desktop_dock_role_based', true);
+      if (!_desktopDockRoleRecordUnreadable) {
+        await prefs.setBool('desktop_dock_role_based', true);
+      }
     }
     final sizePresetStrings = prefs.readStringList('custom_size_presets') ?? [];
     _customSizePresets = [

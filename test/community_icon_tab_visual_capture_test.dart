@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -227,8 +228,21 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.widget<TabBar>(find.byType(TabBar)).controller!.index, 4);
         await capture('bookmarks');
-        await tester.longPress(find.byKey(const Key('communityTab1')));
-        await tester.pump(const Duration(milliseconds: 250));
+        // The tab name is discoverable without switching tabs: by long
+        // press on the phone, by hover in PC mode (where a long press is
+        // just a click and switches).
+        TestGesture? mouse;
+        if (pc) {
+          mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+          await mouse.addPointer(location: Offset.zero);
+          await mouse.moveTo(
+            tester.getCenter(find.byKey(const Key('communityTab1'))),
+          );
+          await tester.pumpAndSettle();
+        } else {
+          await tester.longPress(find.byKey(const Key('communityTab1')));
+          await tester.pump(const Duration(milliseconds: 250));
+        }
         final l10n = AppLocalizations.of(
           tester.element(find.byType(CommunityScreen)),
         )!;
@@ -236,10 +250,12 @@ void main() {
           find.text(l10n.communityTabRanking),
           findsWidgets,
           reason:
-              '$width long press keeps the localized ranking name discoverable',
+              '$width ${pc ? 'hover' : 'long press'} keeps the localized '
+              'ranking name discoverable',
         );
         expect(tester.widget<TabBar>(find.byType(TabBar)).controller!.index, 4);
         await capture('ranking-tooltip');
+        await mouse?.removePointer();
         await tester.pumpWidget(const SizedBox.shrink());
       }
     },

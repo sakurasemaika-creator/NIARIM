@@ -123,7 +123,15 @@ void main() {
         CanvasDockPanel.tone,
         CanvasDockPanel.stamp,
         CanvasDockPanel.penSubTool,
+        CanvasDockPanel.brushParams,
         CanvasDockPanel.bucket,
+        CanvasDockPanel.eraser,
+        CanvasDockPanel.fill,
+        CanvasDockPanel.selection,
+        CanvasDockPanel.transform,
+        CanvasDockPanel.blur,
+        CanvasDockPanel.shape,
+        CanvasDockPanel.text,
         CanvasDockPanel.onionSkin,
         CanvasDockPanel.ruler,
         CanvasDockPanel.filter,
@@ -162,9 +170,9 @@ void main() {
       expect(s.hiddenToolbarItems, isNot(contains(ToolbarItemId.bucket)));
 
       await s.setDefaultDockedPanels(allDockPanels);
-      final canonicalPanels = allDockPanels
-          .where((panel) => !isLegacyMaterialDock(panel))
-          .toSet();
+      // Legacy material windows fold into the pen window and the bucket
+      // window into the fill window.
+      final canonicalPanels = allDockPanels.map(canonicalCanvasDock).toSet();
       expect(s.defaultDockedPanels, canonicalPanels);
       final toolDockOrder = <CanvasDockPanel>[
         CanvasDockPanel.quickTool,
