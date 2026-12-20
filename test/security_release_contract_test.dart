@@ -107,6 +107,7 @@ void main() {
       '.github/workflows/build-apk.yml',
       '.github/workflows/final-release-gate.yml',
       '.github/workflows/windows-build-check.yml',
+      '.github/workflows/build-msix.yml',
     ]) {
       final workflow = read(path);
       expect(workflow, contains('--obfuscate'), reason: path);

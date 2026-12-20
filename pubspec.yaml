@@ -253,5 +253,6 @@ msix_config:
   publisher: CN=8CBBC482-6ED8-4222-9FCC-75BDAA995425
   msix_version: 1.0.1.0
   logo_path: assets/icon/app_icon.png
+  languages: en-us, ja-jp, ko-kr, zh-cn, zh-tw, fr-fr, es-es
   capabilities: internetClient
   store: true
