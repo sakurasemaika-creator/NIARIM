@@ -1,0 +1,125 @@
+name: Build MSIX (Microsoft Store)
+
+# Builds the Microsoft Store submission package (.msix) for NIARIM.
+# The Windows release build uses the same dart-defines as
+# windows-build-check.yml (production backend + desktop OAuth), then
+# packages that exact build with `dart run msix:create
+# --build-windows false` so the defines are not lost to a rebuild.
+# Identity values live in pubspec.yaml msix_config (Partner Center
+# product "NIARIM", reserved 2026-12-20); store: true means no
+# certificate is attached and Microsoft signs the package.
+# Manual dispatch only: store packages are built deliberately, not on
+# every push.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-msix-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-msix:
+    name: Flutter Windows MSIX package
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: "3.47.2"
+          channel: stable
+          cache: true
+      - name: Show Flutter and Windows toolchain
+        run: |
+          flutter --version
+          flutter doctor -v
+      - name: Get packages
+        run: flutter pub get
+      - name: Build Windows release
+        # Same defines as windows-build-check.yml. The desktop OAuth
+        # client secret comes only from the Actions secret through the
+        # environment and is never echoed; GitHub masks secret values
+        # in logs and the script only expands variables. Unlike the
+        # launch-check build, a store package must not ship with
+        # placeholder OAuth IDs, so missing secrets fail the build.
+        shell: pwsh
+        env:
+          NIARIM_API_BASE_URL: https://ibjfhyoqvfanle62ltokgz6sry0fjqfh.lambda-url.ap-northeast-1.on.aws/
+          NIARIM_GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          NIARIM_GOOGLE_DESKTOP_CLIENT_SECRET: ${{ secrets.NIARIM_GOOGLE_DESKTOP_CLIENT_SECRET }}
+        run: |
+          $desktopClientId = '673224289740-tgn6cknu98ek7omejfvorb6r5ahk007e.apps.googleusercontent.com'
+          $desktopClientSecret = $env:NIARIM_GOOGLE_DESKTOP_CLIENT_SECRET
+          $webClientId = $env:NIARIM_GOOGLE_WEB_CLIENT_ID
+          if ([string]::IsNullOrEmpty($desktopClientSecret)) {
+            throw 'NIARIM_GOOGLE_DESKTOP_CLIENT_SECRET is not set: refusing to package a store build with placeholder OAuth.'
+          }
+          if ([string]::IsNullOrEmpty($webClientId)) {
+            throw 'GOOGLE_CLIENT_ID is not set: refusing to package a store build with placeholder OAuth.'
+          }
+          Write-Host "::add-mask::$desktopClientSecret"
+          Write-Host "::add-mask::$webClientId"
+          flutter build windows --release --obfuscate --split-debug-info="$env:RUNNER_TEMP\niarim-symbols-windows" `
+            --dart-define="NIARIM_API_BASE_URL=$env:NIARIM_API_BASE_URL" `
+            --dart-define="NIARIM_GOOGLE_CLIENT_ID=$webClientId" `
+            --dart-define="NIARIM_GOOGLE_DESKTOP_CLIENT_ID=$desktopClientId" `
+            --dart-define="NIARIM_GOOGLE_DESKTOP_CLIENT_SECRET=$desktopClientSecret"
+          if ($LASTEXITCODE -ne 0) {
+            throw "flutter build windows failed (exit code $LASTEXITCODE)"
+          }
+      - name: Create MSIX package
+        shell: pwsh
+        run: |
+          dart run msix:create --build-windows false
+          if ($LASTEXITCODE -ne 0) {
+            throw "dart run msix:create failed (exit code $LASTEXITCODE)"
+          }
+          $msix = Get-ChildItem -Path build -Recurse -Filter *.msix |
+            Select-Object -First 1
+          if (-not $msix) { throw "No .msix produced under build\" }
+          Write-Host "MSIX: $($msix.FullName) ($([math]::Round($msix.Length/1MB,2)) MB)"
+          New-Item -ItemType Directory -Force -Path msix-output | Out-Null
+          Copy-Item -Path $msix.FullName -Destination msix-output -Force
+      - name: Verify MSIX identity in AppxManifest
+        shell: pwsh
+        run: |
+          $msix = Get-ChildItem -Path msix-output -Filter *.msix |
+            Select-Object -First 1
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [System.IO.Compression.ZipFile]::OpenRead($msix.FullName)
+          try {
+            $entry = $zip.Entries |
+              Where-Object { $_.FullName -eq 'AppxManifest.xml' } |
+              Select-Object -First 1
+            if (-not $entry) { throw 'AppxManifest.xml not found in MSIX' }
+            $reader = New-Object System.IO.StreamReader($entry.Open())
+            $manifest = $reader.ReadToEnd()
+            $reader.Close()
+          } finally {
+            $zip.Dispose()
+          }
+          Write-Host $manifest
+          foreach ($expected in 'Name="MIRANIMA.NIARIM"',
+                                'Publisher="CN=8CBBC482-6ED8-4222-9FCC-75BDAA995425"',
+                                'Version="1.0.1.0"',
+                                'PublisherDisplayName>MIRANIMA<',
+                                'DisplayName>NIARIM<') {
+            if ($manifest -notlike "*$expected*") {
+              throw "AppxManifest.xml does not contain: $expected"
+            }
+            Write-Host "OK $expected"
+          }
+          $manifest | Out-File -FilePath msix-output\AppxManifest.xml -Encoding utf8
+      - name: Upload MSIX package
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: niarim-msix
+          path: msix-output
+          if-no-files-found: error
+          retention-days: 30

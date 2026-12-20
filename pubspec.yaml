@@ -135,6 +135,8 @@ dev_dependencies:
   # GoogleSignIn platform implementation.
   integration_test:
     sdk: flutter
+  # Microsoft Store提出用MSIXパッケージ生成（dart run msix:create）。
+  msix: ^3.18.0
 
 # アプリアイコン生成設定（flutter_launcher_icons）。
 # コーラルピンク（既定テーマのアクセントカラー、0xFFFF5C7A）の正方形
@@ -238,3 +240,18 @@ flutter:
       fonts:
         - asset: assets/fonts/NiarimToolGlyphs.otf
           weight: 900
+
+# Microsoft Store提出用MSIX設定（2026-12-20 Partner Centerで製品名
+# 「NIARIM」を予約して取得した識別子。1文字でも違うとアップロードで
+# 弾かれるため、Partner Centerの製品ID表示そのまま）。
+# store: true のため証明書は付けない（署名はMicrosoft側が行う）。
+# msix_versionは4部形式で4番目は0。Androidの1.0.1に合わせて1.0.1.0。
+msix_config:
+  display_name: NIARIM
+  publisher_display_name: MIRANIMA
+  identity_name: MIRANIMA.NIARIM
+  publisher: CN=8CBBC482-6ED8-4222-9FCC-75BDAA995425
+  msix_version: 1.0.1.0
+  logo_path: assets/icon/app_icon.png
+  capabilities: internetClient
+  store: true
