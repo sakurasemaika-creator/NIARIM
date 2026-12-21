@@ -206,8 +206,9 @@ void main() {
           lessThan(3),
           reason: '$width bookmark and menu must share a horizontal row',
         );
-        // Small tiles draw smaller circles, and the action band still
-        // reserves the same touch height as Project and Works cards.
+        // Small tiles draw smaller circles, and the action band reserves
+        // the same touch height as Project and Works cards (40px in PC
+        // density, 48px on the phone).
         final compact = tester
             .widget<CommunityWorkCard>(visibleCard)
             .compactActions;
@@ -220,7 +221,7 @@ void main() {
           tester
               .getSize(find.byKey(ValueKey('community-card-actions-$workId')))
               .height,
-          CollectionActionFrame.targetExtent,
+          collectionActionBandHeight(tester.element(visibleCard)),
         );
         expect(tester.takeException(), isNull);
         await capture('new-arrivals');

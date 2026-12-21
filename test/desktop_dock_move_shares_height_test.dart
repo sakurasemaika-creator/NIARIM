@@ -110,40 +110,43 @@ void main() {
       CanvasDockPanel.brushParams,
     ].where(settings.rightDockOrder.contains).toList();
     expect(right, hasLength(4));
-    const smallest =
+    // None folds: at 720px the four windows shrink to share the column
+    // instead (owner, 2026-11-27). Each keeps at least its hard floor;
+    // the colour window keeps the height its hue ring and history need
+    // (208px body, 2026-12-21 audit), so the old "growing windows share
+    // alike / setting windows no taller" equality no longer holds at
+    // this height — the colour window alone is taller than a list
+    // window can be here. Setting windows still never exceed their
+    // content height.
+    const chrome =
         DesktopDockColumnFit.titleHeight +
-        DesktopDockColumnFit.resizeGripHeight +
-        DesktopDockColumnFit.minimumBodyHeight;
+        DesktopDockColumnFit.resizeGripHeight;
     for (final panel in right) {
       expect(folded(panel), isFalse, reason: '${panel.name} is not folded');
-      expect(window(panel).height, greaterThanOrEqualTo(smallest - 1));
+      expect(
+        window(panel).height,
+        greaterThanOrEqualTo(
+          chrome + DesktopDockColumnFit.hardFloorBodyHeightFor(panel) - 1,
+        ),
+        reason: '${panel.name} keeps its hard floor',
+      );
     }
-    // They share the column: one after another, none hogging it. The
-    // list windows (layer, pen) grow with the column's surplus height and
-    // share it alike; the setting windows (colour, thickness) keep their
-    // content height and stay no taller than the growing ones (owner,
-    // 2026-12-18).
     final heights = {for (final p in right) p: window(p).height};
-    final growing = [
-      for (final p in right)
-        if (dockPanelGrowsWithSurplus(p)) heights[p]!,
-    ];
-    expect(growing, hasLength(2));
     expect(
-      growing.reduce((a, b) => a > b ? a : b) -
-          growing.reduce((a, b) => a < b ? a : b),
-      lessThanOrEqualTo(12),
-      reason: 'growing windows share alike: $heights',
+      heights[CanvasDockPanel.colorPicker],
+      greaterThanOrEqualTo(chrome + 208 - 1),
+      reason: 'colour wheel and history stay visible: $heights',
     );
-    for (final p in right) {
-      if (!dockPanelGrowsWithSurplus(p)) {
-        expect(
-          heights[p],
-          lessThanOrEqualTo(growing.first + 12),
-          reason: '${p.name} does not hog the column: $heights',
-        );
-      }
-    }
+    expect(
+      heights[CanvasDockPanel.colorPicker],
+      lessThanOrEqualTo(chrome + 244 + 1),
+      reason: 'colour window does not hog the column: $heights',
+    );
+    expect(
+      heights[CanvasDockPanel.brushParams],
+      lessThanOrEqualTo(chrome + 64 + 1),
+      reason: 'thickness window keeps its content height: $heights',
+    );
     // One after another from the top, in whatever order they landed.
     final byTop = [...right]
       ..sort((a, b) => window(a).top.compareTo(window(b).top));

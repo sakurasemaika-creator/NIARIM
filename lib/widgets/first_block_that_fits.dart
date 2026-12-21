@@ -88,7 +88,7 @@ class RenderFirstBlockThatFits extends RenderBox
     RenderBox last = first;
     while (child != null) {
       last = child;
-      if (child.getDryLayout(natural).height <= height + 0.5) {
+      if (child.getDryLayout(natural).height <= height + 0.01) {
         final excess = math.max(0.0, widestWordOf(child) - width - 0.5);
         if (excess == 0) return (index, child);
         if (excess < bestExcess) {

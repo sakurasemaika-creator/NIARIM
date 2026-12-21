@@ -12,6 +12,8 @@ import 'helpers/home_matrix_harness.dart';
 
 /// ホームのカードの丸い操作（星・︙・フォルダの︙）は、描く丸は今までどおり
 /// 40×40のまま、押せる所（と読み上げの枠）がAndroidの決まりの48×48ある。
+/// PC密度のタイル下部の帯だけは丸36×36・帯40px（2026-12-21）で、押せる所は
+/// 高さ40px（帯そのもの）・幅44〜48px、読み上げの枠も同じ。
 /// 隣り合う星と︙（詳細の行）は押せる所が重ならず、隙間の真ん中で分かれる
 /// （どちらも相手の押す所を取らない）。押せる所の端（辺の真ん中・角の少し
 /// 内側）を押すと、その操作に届く。プロジェクト・作品一覧・受け取ったもの・
@@ -68,10 +70,12 @@ void main() {
     return null;
   }
 
-  /// 決まり：丸の40×40を、押せる所の48×48が囲む。隣の丸が隙間4pxで
-  /// 並ぶ所（詳細の行の星と︙）は隙間の真ん中で分け、残りを外側へ伸ばす。
-  Rect expectedTarget(Rect circle, List<Rect> all) {
+  /// 決まり：丸を、押せる所（幅48px・高さ[targetHeight]）が囲む。隣の丸が
+  /// 隙間4pxで並ぶ所（詳細の行の星と︙）は隙間の真ん中で分け、残りを
+  /// 外側へ伸ばす。
+  Rect expectedTarget(Rect circle, List<Rect> all, double targetHeight) {
     final spare = kMinInteractiveDimension - circle.width;
+    final spareY = targetHeight - circle.height;
     var left = spare / 2;
     var right = spare / 2;
     for (final other in all) {
@@ -91,9 +95,9 @@ void main() {
     }
     return Rect.fromLTRB(
       circle.left - left,
-      circle.top - spare / 2,
+      circle.top - spareY / 2,
       circle.right + right,
-      circle.bottom + spare / 2,
+      circle.bottom + spareY / 2,
     );
   }
 
@@ -161,13 +165,19 @@ void main() {
                   .findAncestorWidgetOfExactType<CollectionTileActions>();
               final drawnExtent = tile?.compact == true
                   ? 32.0
+                  : pc && tile != null
+                  ? 36.0
                   : CollectionActionFrame.extent;
               if ((circle.width - drawnExtent).abs() > 0.01 ||
                   (circle.height - drawnExtent).abs() > 0.01) {
                 problems.add('$cell: the circle is ${circle.size}');
               }
-              final target = expectedTarget(circle, circles.values.toList());
-              // 読み上げの枠（押す操作のある枠）は48×48以上。
+              final target = expectedTarget(
+                circle,
+                circles.values.toList(),
+                pc && tile != null ? 40.0 : 48.0,
+              );
+              // 読み上げの枠（押す操作のある枠）は押せる所と同じ大きさ以上。
               final button = find.descendant(
                 of: find.byWidget(frame.widget),
                 matching: find.byWidgetPredicate(
@@ -180,7 +190,8 @@ void main() {
               if (!data.hasAction(ui.SemanticsAction.tap)) {
                 problems.add('$cell: the action node has no tap');
               }
-              if (rect.width < 48 - 0.01 || rect.height < 48 - 0.01) {
+              if (rect.width < target.width - 0.01 ||
+                  rect.height < target.height - 0.01) {
                 problems.add(
                   '$cell: the action node is ${rect.size} (circle $circle)',
                 );
@@ -263,7 +274,10 @@ void main() {
           problems.add('tapping 3px left of the star left Home');
         } else {
           final menuCircle = tester.getRect(menu);
-          await tester.tapAt(Offset(menuCircle.center.dx, menuCircle.top - 3));
+          // PC密度の帯では丸の上2pxまでが押せる所（スマホは4px）。
+          await tester.tapAt(
+            Offset(menuCircle.center.dx, menuCircle.top - (pc ? 1 : 3)),
+          );
           await m.frames(8);
           if (find.byType(PopupMenuItem<String>).evaluate().isEmpty) {
             problems.add('tapping 3px above the menu did not open it');

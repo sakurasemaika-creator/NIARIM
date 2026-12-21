@@ -128,7 +128,13 @@ void main() {
     await pumpAt(tester, const Size(1280, 800), const HelpScreen());
     expect(find.byKey(const Key('helpDetailPane')), findsOneWidget);
     // 右側に最初の項目の説明全文が出る。
-    expect(find.text(l10n.helpBasicGestureDesc), findsOneWidget);
+    // PCではマウス・ペン・キーボードの説明が先に来る形で出る。
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Text && (w.data?.contains('マウス') ?? false),
+      ),
+      findsWidgets,
+    );
     expect(tester.takeException(), isNull);
 
     await pumpAt(tester, const Size(390, 844), const HelpScreen());

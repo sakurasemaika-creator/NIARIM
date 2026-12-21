@@ -307,7 +307,10 @@ CollectionTileGridDelegate collectionTileGridDelegate(
       actionBandHeight +
       collectionTileNameHeight(context, lines: nameLines) +
       (locationRow ? collectionTileLocationHeight(context) : 0) +
-      8;
+      // 名前の帯の上下の余白8pxと、カードの縁（2px）の分。縁を数えないと
+      // 絵の欄が下限より2px低くなった（PC密度でカードが小さくなり、
+      // 比率の高さでごまかせなくなった）。
+      10;
   return CollectionTileGridDelegate(
     maxExtent: maxExtent,
     minHeight: minimumHeight,

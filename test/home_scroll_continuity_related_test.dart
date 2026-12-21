@@ -166,7 +166,9 @@ void main() {
       await tester.drag(list, const Offset(0, -900));
       await tester.pumpAndSettle();
       final before = offset(tester, list);
-      expect(before, greaterThan(pc ? 100 : 200));
+      // PCはカードが密に並び、一覧全体の送れる量自体が小さい
+      // （Windows版UI監査2026-12-21の密度上げで約98px）。
+      expect(before, greaterThan(pc ? 50 : 200));
       await plazaTab(0);
       await plazaTab(4);
       expect(offset(tester, scrollableIn(bookmarks)), closeTo(before, .1));

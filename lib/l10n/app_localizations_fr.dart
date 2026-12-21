@@ -8384,7 +8384,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get communitySearchPendingHint =>
-      'Vous n\'avez pas encore lancé cette recherche. Appuyez sur Rechercher pour mettre à jour les résultats';
+      'Vous n’avez pas encore lancé cette recherche. Appuyez sur Rechercher pour mettre à jour les résultats';
 
   @override
   String communitySearchNoResults(String query) {

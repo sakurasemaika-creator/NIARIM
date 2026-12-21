@@ -443,7 +443,7 @@ void main() {
         reason: 'toggle ${width}px',
       );
     }
-    await tester.tap(find.byTooltip(l10n.commonClose));
+    await tester.tap(find.byKey(const Key('homeSearchCloseButton')));
     await _frames(tester, 8);
     // 他のタブの検索（入力欄だけ）も同じ。
     await _showTab(tester, 1);

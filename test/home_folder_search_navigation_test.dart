@@ -121,7 +121,7 @@ void main() {
         final editable = tester.widget<EditableText>(find.byType(EditableText));
         expect(editable.focusNode.hasPrimaryFocus, isTrue);
         expect(editable.controller.text, pc ? 'x' : isEmpty);
-        await tester.tap(find.byTooltip(l10n.commonClose));
+        await tester.tap(find.byKey(const Key('homeSearchCloseButton')));
         await tester.pumpAndSettle();
         expect(find.text(childName), findsOneWidget);
         expect(find.text(projectName), findsOneWidget);

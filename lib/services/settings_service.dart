@@ -596,7 +596,9 @@ class SettingsService extends ChangeNotifier {
         // 設定系の窓は内容の高さぴったりで始める（余白で埋めない）。
         CanvasDockPanel.eraser => 64.0,
         CanvasDockPanel.blur || CanvasDockPanel.shape => 104.0,
-        CanvasDockPanel.selection => 300.0,
+        // 選択の窓は「変形適用」までスクロールなしで見える高さで始める
+        // （300pxではドック幅240pxで適用ボタンが折り返しの下に隠れた）。
+        CanvasDockPanel.selection => 340.0,
         CanvasDockPanel.transform => 200.0,
         CanvasDockPanel.fill => 360.0,
         CanvasDockPanel.text => 400.0,

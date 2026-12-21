@@ -114,10 +114,11 @@ void main() {
           // （2026-12-09）。
           expect(leftColumn, findsOneWidget, reason: item.name);
           final leftRect = tester.getRect(leftColumn);
-          expect(leftRect.width, inInclusiveRange(160, 190), reason: item.name);
+          // 2026-12-21に左160/170px・右300/360pxへ詰めた。
+          expect(leftRect.width, inInclusiveRange(160, 180), reason: item.name);
           expect(
             secondaryRect.width,
-            inInclusiveRange(320, 390),
+            inInclusiveRange(300, 370),
             reason: item.name,
           );
           // 左カラムのボタンはブックマーク→リポスト→YouTubeでみるの

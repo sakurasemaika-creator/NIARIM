@@ -485,11 +485,12 @@ void main() {
     await tester.pumpAndSettle();
     // 一覧（CustomScrollView）は画面の幅いっぱい。
     expect(tester.getSize(find.byType(CustomScrollView)).width, 1600);
-    // アカウントカードの「投稿する」は従来の幅（880px以下）に収まる。
+    // アカウントカードの「投稿する」は本文カラムの幅（1600px幅では
+    // 960px以下。2026-12-21に段階的に広げた）に収まる。
     final post = tester.getRect(
       find.byKey(const Key('communityMyWorksPostButton')),
     );
-    expect(post.width, lessThanOrEqualTo(880));
+    expect(post.width, lessThanOrEqualTo(960));
     expect(tester.takeException(), isNull);
   });
 }

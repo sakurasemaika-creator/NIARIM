@@ -202,24 +202,25 @@ void main() {
 
     // アイコン群は動画の右ではなく左に並び、左矢印の下には入らない
     // （所有者の指定、2026-12-09）。1280×800では動画は450px幅で
-    // 左52pxから始まり、右側の情報は残り778pxを使う。
+    // 左64pxから始まる（2026-12-21に操作列を64pxへ）。
     final railRect = tester.getRect(
       find.byKey(const Key('communityShortsRailItems')),
     );
     expect(railRect.right, lessThanOrEqualTo(playerRect.left));
     expect(railRect.top, greaterThanOrEqualTo(closeRect.bottom));
-    expect(playerRect.left, 52);
+    expect(playerRect.left, 64);
     expect(playerRect.width, 450);
     // PC・横向きではタイトルと作者名だけの状態はなく、最初から作品詳細
     // 情報（概要欄）が右側に出ている（所有者の指定、2026-12-09）。
-    // 欄は動画の右側の広い範囲に出て、右側共通の上余白24pxから始まる。
+    // 欄は動画の右側に出て（幅は520px上限。2026-12-21）、右側共通の
+    // 上余白24pxから始まる。
     final about = find.byKey(const Key('communityShortsPanel-about'));
     final comments = find.byKey(const Key('communityShortsPanel-comments'));
     expect(about, findsOneWidget);
     expect(comments, findsNothing);
     final panelRect = tester.getRect(about);
     expect(panelRect.left, greaterThanOrEqualTo(playerRect.right));
-    expect(panelRect.width, greaterThan(700));
+    expect(panelRect.width, closeTo(520, 0.5));
     expect(panelRect.top, 24);
 
     // 同じ印をもう一度押しても閉じず、別の印で切り替わるだけ。

@@ -434,6 +434,18 @@ class _CanvasScreenState extends State<CanvasScreen> {
           !settings.hasDesktopDockHeight(panel)) {
         return _navigatorDefaultBodyHeight(columnWidth);
       }
+      // 太さ・消しゴムの窓はスライダー2行ぴったりの既定64pxだが、
+      // 大きな文字（x2）では行が伸びて収まらない（ko/zh/zh-Hantで
+      // 12pxはみ出した）。つまみで決めた高さが無い間は、文字の
+      // 大きさに合わせて既定を伸ばす。
+      if ((panel == CanvasDockPanel.brushParams ||
+              panel == CanvasDockPanel.eraser) &&
+          !settings.hasDesktopDockHeight(panel)) {
+        final textScale = MediaQuery.textScalerOf(context).scale(1);
+        if (textScale > 1) {
+          return (64 + 16 * (textScale - 1)).clamp(64.0, 112.0).toDouble();
+        }
+      }
       return settings.desktopDockHeight(panel);
     },
     autoCollapseEnabled: settings.desktopDockAutoCollapseEnabled,
@@ -3754,7 +3766,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
     ),
     CanvasDockPanel.tone => _penSubToolPanel(),
     CanvasDockPanel.stamp => _penSubToolPanel(),
-    CanvasDockPanel.brushParams => _brushSizeSlider(docked: true),
+    // 太さ・不透明度の2行は大きな文字で既定の高さを超える。窓を
+    // 縮めたときもはみ出さずスクロールで届くようにする。
+    CanvasDockPanel.brushParams => SingleChildScrollView(
+      child: _brushSizeSlider(docked: true),
+    ).clipListInk(),
     CanvasDockPanel.penSubTool => Offstage(
       offstage: _pendingBrushOutlineEyedropper != null,
       child: _penSubToolPanel(),
@@ -3766,7 +3782,9 @@ class _CanvasScreenState extends State<CanvasScreen> {
     CanvasDockPanel.bucket => SingleChildScrollView(
       child: _fillPanel(),
     ).clipListInk(),
-    CanvasDockPanel.eraser => _eraserPanel(),
+    CanvasDockPanel.eraser => SingleChildScrollView(
+      child: _eraserPanel(),
+    ).clipListInk(),
     CanvasDockPanel.fill => SingleChildScrollView(
       child: _fillPanel(),
     ).clipListInk(),
@@ -4045,7 +4063,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                               ),
                               PopupMenuButton<String>(
                                 key: ValueKey('dockMenu-${p.name}'),
-                                icon: const Icon(Icons.more_vert, size: 16),
+                                icon: Icon(Icons.more_vert, size: 16, color: menuSurfaceScheme(context).onSurface),
                                 padding: EdgeInsets.zero,
                                 constraints: const BoxConstraints.tightFor(
                                   width: 24,
@@ -6747,7 +6765,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
           key: const Key('desktopWindowVisibilityMenu'),
           tooltip: l10n.pcWorkspaceLayoutScreenTitle,
           style: barStyle,
-          icon: const Icon(Icons.view_sidebar_outlined, size: 16),
+          icon: Icon(Icons.view_sidebar_outlined, size: 16, color: menuSurfaceScheme(context).onSurface),
           onSelected: (panel) =>
               _setDesktopPanelVisible(panel, !_desktopPanelVisible(panel)),
           itemBuilder: (_) => [
@@ -7253,7 +7271,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
             value: DrawingTool.finger,
             child: Row(
               children: [
-                const Icon(Icons.pan_tool_alt, size: 16),
+                Icon(Icons.pan_tool_alt, size: 16, color: menuSurfaceScheme(context).onSurface),
                 const SizedBox(width: 8),
                 Text(l10n.toolbarFingerSubtoolWarp),
               ],
@@ -7263,7 +7281,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
             value: DrawingTool.blur,
             child: Row(
               children: [
-                const Icon(Icons.blur_on, size: 16),
+                Icon(Icons.blur_on, size: 16, color: menuSurfaceScheme(context).onSurface),
                 const SizedBox(width: 8),
                 Text(l10n.toolbarItemBlur),
               ],
@@ -7273,7 +7291,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
             value: DrawingTool.mosaic,
             child: Row(
               children: [
-                const Icon(Icons.grid_4x4, size: 16),
+                Icon(Icons.grid_4x4, size: 16, color: menuSurfaceScheme(context).onSurface),
                 const SizedBox(width: 8),
                 Text(l10n.toolbarItemMosaic),
               ],
@@ -7341,7 +7359,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
             value: ShapeKind.off,
             child: Row(
               children: [
-                const Icon(Icons.not_interested, size: 16),
+                Icon(Icons.not_interested, size: 16, color: menuSurfaceScheme(context).onSurface),
                 const SizedBox(width: 8),
                 Text(l10n.canvasShapeOff),
               ],
@@ -7351,7 +7369,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
             value: ShapeKind.line,
             child: Row(
               children: [
-                const Icon(Icons.show_chart, size: 16),
+                Icon(Icons.show_chart, size: 16, color: menuSurfaceScheme(context).onSurface),
                 const SizedBox(width: 8),
                 Text(l10n.canvasShapeLine),
               ],
@@ -7361,7 +7379,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
             value: ShapeKind.rect,
             child: Row(
               children: [
-                const Icon(Icons.crop_square, size: 16),
+                Icon(Icons.crop_square, size: 16, color: menuSurfaceScheme(context).onSurface),
                 const SizedBox(width: 8),
                 Text(l10n.canvasShapeRect),
               ],
@@ -7371,7 +7389,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
             value: ShapeKind.circle,
             child: Row(
               children: [
-                const Icon(Icons.circle_outlined, size: 16),
+                Icon(Icons.circle_outlined, size: 16, color: menuSurfaceScheme(context).onSurface),
                 const SizedBox(width: 8),
                 Text(l10n.canvasShapeCircle),
               ],

@@ -227,7 +227,7 @@ void main() {
       if (close == 'Escape') {
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       } else {
-        await tester.tap(find.byTooltip(l10nOf(tester).commonClose));
+        await tester.tap(find.byKey(const Key('homeSearchCloseButton')));
       }
       await settle(tester);
       expect(find.byType(TextField), findsNothing);
@@ -301,7 +301,7 @@ void main() {
     await settle(tester);
     expect(find.byKey(const Key('homeBackToSplashButton')), findsOneWidget);
     expect(find.byKey(const Key('homeMenuButton')), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.close));
+    await tester.tap(find.byKey(const Key('homeSearchCloseButton')));
     await settle(tester);
     expect(find.byType(TextField), findsNothing);
     expect(find.byType(SplashScreen), findsNothing);

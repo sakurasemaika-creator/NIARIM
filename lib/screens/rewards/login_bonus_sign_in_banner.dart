@@ -78,9 +78,11 @@ class LoginBonusSignInBanner extends StatelessWidget {
             // ボタンを印だけにして文の幅を確保する（320〜430pxの多くの
             // 言語で切れていた。ボタンの名前はツールチップ・読み上げで
             // 伝わる）。文は切らず、必要な行数だけ折り返す。
-            final promptStyle = DefaultTextStyle.of(
-              context,
-            ).style.merge(TextStyle(color: sheet.onSurface));
+            // 閉じるボタンが付いて文の幅が狭くなった分、文は少し小さくして
+            // 帯が1行のまま（スマホで4行に伸びて一覧を押し下げない）。
+            final promptStyle = DefaultTextStyle.of(context).style.merge(
+              TextStyle(color: sheet.onSurface, fontSize: 14, height: 1.3),
+            );
             final promptWidth = _textWidth(
               context,
               l10n.loginBonusSignInPrompt,
@@ -117,7 +119,7 @@ class LoginBonusSignInBanner extends StatelessWidget {
                   // 韓国語の語の途中で行を変えない（「받 / 을」と切れた）。
                   child: messageText(
                     l10n.loginBonusSignInPrompt,
-                    style: TextStyle(color: sheet.onSurface),
+                    style: promptStyle,
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -142,6 +144,11 @@ class LoginBonusSignInBanner extends StatelessWidget {
                   ),
                 IconButton(
                   key: const Key('loginBonusSignInBannerClose'),
+                  // 36pxの枠どおりに置く（既定の当たり判定の拡張で48pxに
+                  // なると、文の幅がその分狭くなって帯が伸びた）。
+                  style: const ButtonStyle(
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
                   icon: const Icon(Icons.close, size: 18),
                   tooltip: AppLocalizations.of(context)!.commonClose,
                   color: sheet.onSurfaceVariant,

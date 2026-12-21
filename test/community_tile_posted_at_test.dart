@@ -57,8 +57,9 @@ void main() {
     for (final width in [320.0, 390.0, 1280.0]) {
       tester.view.physicalSize = Size(width, 1200);
       // 新着・検索・ブックマーク・作者の投稿一覧はこのグリッド、フォロー中は
-      // followingFeed。タイルの大きさ（大・中・小）と詳細（横長）の
-      // どの組み合わせでも投稿日時が出る。
+      // followingFeed。タイル（大・中）と詳細（横長）では投稿日時が出る。
+      // 小表示のタイルは高さを幅に比例させるため投稿日時を省く
+      // （2026-12-21。読み上げの名前には入る）。
       for (final size in CollectionViewSize.values) {
         for (final detail in [false, true]) {
           await tester.pumpWidget(
@@ -78,6 +79,15 @@ void main() {
           final scope = '$width size=$size detail=$detail';
           expect(tester.takeException(), isNull, reason: scope);
           final posted = find.byKey(const ValueKey('community-posted-at-a'));
+          if (size == CollectionViewSize.small && !detail) {
+            expect(posted, findsNothing, reason: scope);
+            expect(
+              find.text('2026/12/11 9:38に投稿'),
+              findsNothing,
+              reason: scope,
+            );
+            continue;
+          }
           expect(posted, findsOneWidget, reason: scope);
           expect(
             find.text('2026/12/11 9:38に投稿'),

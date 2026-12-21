@@ -620,13 +620,15 @@ void main() {
         expect(tester.widget<CanvasArea>(area).currentFrame, 2);
         await expectPixel(canvasPixel, paper);
         for (var attempt = 0; attempt < 2; attempt++) {
-          await tester.tap(find.byTooltip(l10n.commonRedo).hitTestable().first);
+          await tester.tap(find.byKey(const ValueKey('pcCanvasRedo')).hitTestable());
           await tester.pump();
           expect(tester.widget<CanvasArea>(area).currentFrame, 0);
           expect(filledFrames(), [true, true, true]);
           await expectPixel(canvasPixel, fill);
 
-          await tester.tap(find.byTooltip(l10n.commonUndo).hitTestable().first);
+          await tester.tap(
+            find.byKey(const ValueKey('pcCanvasUndo')).hitTestable(),
+          );
           await tester.pump();
           expect(tester.widget<CanvasArea>(area).currentFrame, 2);
           expect(await canvasPixel(), isNot(fill));

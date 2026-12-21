@@ -104,9 +104,13 @@ void main() {
             lessThan(width / 2),
             reason: 'the up arrow is at the bottom left',
           );
+          // 末尾の余白は浮かぶボタンの並び（高さ56px固定）の上端から
+          // 測る。PCではボタン自体が小さく（並びの中で下にそろう）ので、
+          // ボタンの上端からはその分だけ余分に空く。
+          final rowSlack = 56 - tester.getSize(arrow).height;
           expect(
             tester.getSize(tail).height,
-            closeTo(bottom - buttonTop + 16, 0.5),
+            closeTo(bottom - buttonTop + 16 + rowSlack, 0.5),
             reason: 'use the actual button clearance',
           );
           expect(tester.getTopLeft(tail).dy, lessThan(buttonTop));

@@ -2220,16 +2220,22 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull, reason: '作品詳細画面への遷移で例外');
 
-    final repostButtonFinder = find.widgetWithText(OutlinedButton, 'おすすめ');
+    // 左カラムが細い幅ではラベルがアイコンだけになることがあるので、
+    // 常にフル名の吹き出しでボタンを探す。
+    Finder repostButton(String label) => find.descendant(
+      of: find.byTooltip(label),
+      matching: find.byType(OutlinedButton),
+    );
+    final repostButtonFinder = repostButton('おすすめ');
     expect(repostButtonFinder, findsOneWidget, reason: 'リポストボタンが見つからない');
     await tester.tap(repostButtonFinder);
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull, reason: 'リポスト操作で例外');
     expect(communityService.isRepostedBySelf(work.id), isTrue);
-    expect(find.widgetWithText(OutlinedButton, 'おすすめ済'), findsOneWidget);
+    expect(repostButton('おすすめ済'), findsOneWidget);
 
     // もう一度タップして取り消せることも確認する。
-    await tester.tap(find.widgetWithText(OutlinedButton, 'おすすめ済'));
+    await tester.tap(repostButton('おすすめ済'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull, reason: 'リポスト取り消しで例外');
     expect(communityService.isRepostedBySelf(work.id), isFalse);

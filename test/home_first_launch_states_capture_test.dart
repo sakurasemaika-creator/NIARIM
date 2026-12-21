@@ -35,7 +35,7 @@ import 'helpers/load_app_fonts.dart';
 /// 画像と一覧（manifest-<言語>.json）は build/home-first-launch へ出す。
 /// 各状態で確かめること：
 /// - 案内の中身（ページ・ボタン）が画面の帯の内側に収まり、例外（はみ出し
-///   等）が出ない。スマホでは画面いっぱい、PCでは幅560px以下の枠。「次へ」
+///   等）が出ない。スマホでは画面いっぱい、PCでは幅840px以下の横長の枠（スマホ幅では560px以下）。「次へ」
 ///   「はじめる」は画面と案内の中にあり、押せる（押せる大きさ48px以上）。
 ///   1ページ目からは「次へ」（PCはEnter）で最後のページへめくれる。文が案内の外へ
 ///   出ない。中身がスクロールするときは、上の端・下の端のどちらからでも、
@@ -988,7 +988,12 @@ class _Cell {
       if (!_inside(box, _safeRect)) {
         _problem(step, 'guide $box leaves the screen or covers its bars');
       }
-      if (box.width > 560.5) _problem(step, 'guide wider than 560: $box');
+      // PC幅では図と手順を左右に並べる横長の枠（840pxまで）、
+      // スマホ幅では560pxまで。
+      final maxGuideWidth = _size.width >= 1024 ? 840.5 : 560.5;
+      if (box.width > maxGuideWidth) {
+        _problem(step, 'guide wider than $maxGuideWidth: $box');
+      }
     }
 
     final context = tester.element(_surface);

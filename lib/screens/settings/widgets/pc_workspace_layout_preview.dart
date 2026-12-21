@@ -525,9 +525,12 @@ class _PcWorkspaceLayoutPreviewState extends State<PcWorkspaceLayoutPreview> {
                     : scheme.outlineVariant,
               ),
             ),
+            // 窓のクローム（見出し・つまみ・折り畳み高さ）はキャンバスの
+            // ドック窓とそろえる。ずれると高さ配分の計算と実物が合わず、
+            // 折り畳んだ窓が列の下へはみ出して押せなくなる。
             child: collapsed
                 ? SizedBox(
-                    height: 48,
+                    height: DesktopDockColumnFit.collapsedHeight,
                     child: Draggable<CanvasDockPanel>(
                       key: ValueKey('pcPreviewCollapsedDrag-${panel.name}'),
                       data: panel,
@@ -538,7 +541,7 @@ class _PcWorkspaceLayoutPreviewState extends State<PcWorkspaceLayoutPreview> {
                         elevation: 4,
                         child: SizedBox(
                           width: PcDensity.foldedDockWidth,
-                          height: 48,
+                          height: DesktopDockColumnFit.collapsedHeight,
                           child: Icon(switch (panel) {
                             CanvasDockPanel.brush => Icons.brush_outlined,
                             CanvasDockPanel.colorPicker =>
@@ -553,7 +556,7 @@ class _PcWorkspaceLayoutPreviewState extends State<PcWorkspaceLayoutPreview> {
                       ),
                       childWhenDragging: const SizedBox(
                         width: PcDensity.foldedDockWidth,
-                        height: 48,
+                        height: DesktopDockColumnFit.collapsedHeight,
                       ),
                       child: MouseRegion(
                         cursor: SystemMouseCursors.grab,
@@ -599,7 +602,7 @@ class _PcWorkspaceLayoutPreviewState extends State<PcWorkspaceLayoutPreview> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       SizedBox(
-                        height: 34,
+                        height: DesktopDockColumnFit.titleHeight,
                         child: Row(
                           children: [
                             Draggable<CanvasDockPanel>(
@@ -617,10 +620,10 @@ class _PcWorkspaceLayoutPreviewState extends State<PcWorkspaceLayoutPreview> {
                                 cursor: SystemMouseCursors.grab,
                                 child: SizedBox(
                                   key: ValueKey('pcPreviewDrag-${panel.name}'),
-                                  width: 36,
+                                  width: 24,
                                   child: Icon(
                                     Icons.drag_indicator,
-                                    size: 20,
+                                    size: 16,
                                     color: scheme.onSurfaceVariant,
                                   ),
                                 ),
@@ -643,8 +646,8 @@ class _PcWorkspaceLayoutPreviewState extends State<PcWorkspaceLayoutPreview> {
                                 context,
                               )!.filterPanelCollapse,
                               constraints: const BoxConstraints.tightFor(
-                                width: 36,
-                                height: 32,
+                                width: 24,
+                                height: 22,
                               ),
                               padding: EdgeInsets.zero,
                               onPressed: () => _collapseDock(panel, settings),
@@ -652,7 +655,7 @@ class _PcWorkspaceLayoutPreviewState extends State<PcWorkspaceLayoutPreview> {
                                 foldsLeft
                                     ? Icons.chevron_left
                                     : Icons.chevron_right,
-                                size: 22,
+                                size: 18,
                                 color: scheme.onSurface,
                               ),
                             ),
@@ -660,8 +663,13 @@ class _PcWorkspaceLayoutPreviewState extends State<PcWorkspaceLayoutPreview> {
                               key: ValueKey('pcPreviewMenu-${panel.name}'),
                               icon: Icon(
                                 Icons.more_vert,
-                                size: 18,
+                                size: 16,
                                 color: scheme.onSurface,
+                              ),
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints.tightFor(
+                                width: 24,
+                                height: 22,
                               ),
                               onSelected: (action) {
                                 if (action == 'hide') {
@@ -725,12 +733,15 @@ class _PcWorkspaceLayoutPreviewState extends State<PcWorkspaceLayoutPreview> {
                             }
                           },
                           child: SizedBox(
-                            height: 22,
+                            height: DesktopDockColumnFit.resizeGripHeight,
                             child: Center(
-                              child: Icon(
-                                Icons.drag_handle,
-                                size: 24,
-                                color: scheme.onSurfaceVariant,
+                              child: Container(
+                                width: 36,
+                                height: 3,
+                                decoration: BoxDecoration(
+                                  color: scheme.outlineVariant,
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
                               ),
                             ),
                           ),

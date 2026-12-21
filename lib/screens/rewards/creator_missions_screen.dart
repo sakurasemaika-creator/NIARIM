@@ -27,6 +27,7 @@ import 'cross_platform_mission_panel.dart';
 import 'plaza_missions_panel.dart';
 import 'rewards_sign_in_button.dart';
 import '../../widgets/fit_or_hide_title.dart';
+import '../../widgets/menu_surface.dart';
 
 /// Display-only policy. The server must independently verify every request.
 bool missionClaimActionAllowed({
@@ -1116,9 +1117,12 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text(
+                    // 韓国語の語を途中で折らない（素のTextでは
+                    // 「오 / 팔」のように割れた）。
+                    child: wordsText(
+                      context,
                       t.get(key),
-                      style: Theme.of(
+                      style: menuSurfaceThemeData(
                         context,
                       ).textTheme.bodyMedium?.copyWith(height: 1.45),
                     ),

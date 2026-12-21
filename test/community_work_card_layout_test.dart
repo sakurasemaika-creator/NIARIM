@@ -142,14 +142,16 @@ void main() {
                 await tester.ensureVisible(bookmark);
                 await tester.pump();
                 expect(bookmark.hitTestable(), findsOneWidget, reason: scope);
+                // 丸はスマホ40px、PC密度（1024px以上）36px。
+                final circleExtent = width >= 1024 ? 36.0 : 40.0;
                 expect(
                   tester.getSize(bookmark).width,
-                  greaterThanOrEqualTo(40),
+                  greaterThanOrEqualTo(circleExtent),
                   reason: scope,
                 );
                 expect(
                   tester.getSize(bookmark).height,
-                  greaterThanOrEqualTo(40),
+                  greaterThanOrEqualTo(circleExtent),
                   reason: scope,
                 );
                 expect(

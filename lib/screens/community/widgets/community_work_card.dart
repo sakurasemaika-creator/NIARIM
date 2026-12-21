@@ -96,12 +96,22 @@ class CommunityUnavailableSlotText extends StatelessWidget {
       ],
     );
     final leading = this.leading;
+    // 小表示の低いカードや大きな文字では、渡された一番小さい字でも
+    // 入らないことがある（2026-12-21小表示化で仏語がはみ出した）。
+    // 語を切らず全部出すため、最後の字からさらに小さい字を予備に足す。
+    // 入る字がある通常のカードでは選ばれない。
+    final lastSize = styles.last.fontSize ?? 12;
+    final allStyles = [
+      ...styles,
+      for (final factor in const [0.85, 0.7, 0.55, 0.42])
+        styles.last.copyWith(fontSize: lastSize * factor),
+    ];
     return FirstBlockThatFits(
       children: [
         if (leading == null)
-          for (final style in styles) words(style)
+          for (final style in allStyles) words(style)
         else ...[
-          for (final style in styles)
+          for (final style in allStyles)
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -110,7 +120,7 @@ class CommunityUnavailableSlotText extends StatelessWidget {
                 Expanded(child: words(style)),
               ],
             ),
-          for (final style in styles)
+          for (final style in allStyles)
             Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -393,7 +403,7 @@ class CommunityWorkCard extends StatelessWidget {
                                 compact: compactActions,
                               ) +
                               (isUnavailable
-                                  ? CollectionActionFrame.targetExtent
+                                  ? collectionActionBandHeight(context)
                                   : 0),
                           child: Padding(
                             padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),

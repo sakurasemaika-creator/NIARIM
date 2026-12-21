@@ -413,7 +413,8 @@ void main() {
         (rotateRight, Icons.rotate_right, l10n.canvasViewRotateRight),
         (zoomOut, Icons.remove, l10n.canvasViewZoomOut),
         (zoomIn, Icons.add, l10n.canvasViewZoomIn),
-        (fitView, Icons.fit_screen_outlined, l10n.pcViewFit),
+        // PCのツールチップにはショートカットも付く（全体表示はCtrl+0）。
+        (fitView, Icons.fit_screen_outlined, '${l10n.pcViewFit} (Ctrl+0)'),
       ]) {
         expect(
           find.descendant(of: find.byKey(key), matching: find.byIcon(icon)),

@@ -106,68 +106,81 @@ class _StrokeSamplePreviewState extends State<StrokeSamplePreview> {
     var paper = scheme.surfaceContainerLow;
     final ink = Color.alphaBlend(widget.color, paper);
     if (_contrast(ink, paper) < 2.5) paper = scheme.inverseSurface;
+    // 枠線はレイアウトに影響させない：Containerのborderで付けると
+    // 枠の分だけ高さが増え（18→20px）、幅固定では見本が2px狭くなった。
+    // 見本の上に重ねて描く。
     return Semantics(
       image: true,
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: scheme.outlineVariant),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: SizedBox(
-          key: ValueKey(
-            widget.brush?.id ?? widget.tone?.id ?? widget.stamp?.id,
-          ),
-          height: widget.height,
-          child: ColoredBox(
-            color: paper,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                if (constraints.maxWidth.isFinite && constraints.maxWidth > 0) {
-                  // 60px刻みに丸めて、ドック幅の微調整のたびに
-                  // 描き直さないようにする。
-                  final wanted =
-                      ((48 * constraints.maxWidth / widget.height) / 60)
-                          .round()
-                          .clamp(4, 16) *
-                      60;
-                  if (wanted != _rasterWidth && !_widthCheckScheduled) {
-                    _widthCheckScheduled = true;
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      _widthCheckScheduled = false;
-                      if (!mounted || wanted == _rasterWidth) return;
-                      _rasterWidth = wanted;
-                      _refresh();
-                    });
-                  }
-                }
-                return _sample == null
-                    ? const SizedBox.expand()
-                    : RawImage(
-                        image: _sample,
-                        width: constraints.maxWidth.isFinite
-                            ? constraints.maxWidth
-                            : null,
-                        height: widget.height,
-                        // ラスタ自体を表示枠の縦横比で描くので、
-                        // fillでも線は歪まず枠いっぱいに伸びる。
-                        fit: BoxFit.fill,
-                        // The 240px raster is normally shrunk into a narrow
-                        // dock. Smooth resampling must preserve the diffuse
-                        // edge of airbrush and blur presets instead of turning
-                        // their soft halo into jagged opaque-looking pixels.
-                        // Pixel-art brushes, stamps and dot-grid tones must
-                        // remain crisp; soften only continuous-color samples.
-                        filterQuality:
-                            (widget.brush?.pixelMode ?? false) ||
-                                (widget.stamp?.pixelMode ?? false) ||
-                                (widget.tone?.name.startsWith('ピクセル') ?? false)
-                            ? FilterQuality.none
-                            : FilterQuality.high,
-                      );
-              },
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(4),
+        child: Stack(
+          children: [
+            SizedBox(
+              key: ValueKey(
+                widget.brush?.id ?? widget.tone?.id ?? widget.stamp?.id,
+              ),
+              height: widget.height,
+              child: ColoredBox(
+                color: paper,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    if (constraints.maxWidth.isFinite && constraints.maxWidth > 0) {
+                      // 60px刻みに丸めて、ドック幅の微調整のたびに
+                      // 描き直さないようにする。
+                      final wanted =
+                          ((48 * constraints.maxWidth / widget.height) / 60)
+                              .round()
+                              .clamp(4, 16) *
+                          60;
+                      if (wanted != _rasterWidth && !_widthCheckScheduled) {
+                        _widthCheckScheduled = true;
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          _widthCheckScheduled = false;
+                          if (!mounted || wanted == _rasterWidth) return;
+                          _rasterWidth = wanted;
+                          _refresh();
+                        });
+                      }
+                    }
+                    return _sample == null
+                        ? const SizedBox.expand()
+                        : RawImage(
+                            image: _sample,
+                            width: constraints.maxWidth.isFinite
+                                ? constraints.maxWidth
+                                : null,
+                            height: widget.height,
+                            // ラスタ自体を表示枠の縦横比で描くので、
+                            // fillでも線は歪まず枠いっぱいに伸びる。
+                            fit: BoxFit.fill,
+                            // The 240px raster is normally shrunk into a narrow
+                            // dock. Smooth resampling must preserve the diffuse
+                            // edge of airbrush and blur presets instead of turning
+                            // their soft halo into jagged opaque-looking pixels.
+                            // Pixel-art brushes, stamps and dot-grid tones must
+                            // remain crisp; soften only continuous-color samples.
+                            filterQuality:
+                                (widget.brush?.pixelMode ?? false) ||
+                                    (widget.stamp?.pixelMode ?? false) ||
+                                    (widget.tone?.name.startsWith('ピクセル') ?? false)
+                                ? FilterQuality.none
+                                : FilterQuality.high,
+                          );
+                  },
+                ),
+              ),
             ),
-          ),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: scheme.outlineVariant),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

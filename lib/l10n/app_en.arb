@@ -3200,7 +3200,7 @@
   "communityEmptyState": "No works to show",
   "communityFilterNoResults": "No works match your filters",
   "communityClearFilters": "Clear filters",
-  "communitySearchPendingHint": "You haven't searched for this yet. Press Search to update the results",
+  "communitySearchPendingHint": "You haven’t searched for this yet. Press Search to update the results",
   "communitySearchNoResults": "No works matched “{query}”",
   "@communitySearchNoResults": {
     "placeholders": {

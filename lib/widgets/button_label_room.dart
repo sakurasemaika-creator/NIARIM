@@ -152,16 +152,25 @@ class _RenderButtonLabelRoom extends RenderShiftedBox {
   }
 
   /// 高さ[height]のラベルの上下に取る余白（字の描かれる所から[room]）。
-  /// 最小の高さに余白ごと収まらないときに取る。折り返したラベルだけで
-  /// なく、1行でも最小の高さが低い（PC密度の32px等）ときは、字の上下が
-  /// 枠に接して見切れるので同じく取る（スマホの48pxでは収まるので
-  /// 従来どおり余白なし）。
+  /// 折り返したラベルと、最小の高さが低いPC密度（32px等）の1行で取る。
+  /// スマホの48/44pxに収まる1行では取らない（下の判定）。
   double _roomFor(double height) {
     final child = this.child;
     if (child == null) return 0;
-    final room = _room + _inkOverhangOf(child);
+    final overhang = _inkOverhangOf(child);
+    final room = _room + overhang;
     if (height + 2 * room <= _minHeight + 0.01) return 0;
-    return room;
+    // 折り返したラベルは余白を取って伸ばす。1行のラベルは、最小の高さに
+    // 字の描かれる所が収まる間は伸ばさない（文字2倍の1行でもスマホの
+    // 48/44pxに収まるのに伸ばすと、ダイアログの操作の行が確保した高さを
+    // 越えてはみ出した）。最小の高さが低いPC密度（32/30px）だけは、
+    // 字の上下が枠に接しないよう1行でも取る。字そのものが最小の高さを
+    // 大きく越える（文字3倍等）ときも取る。
+    final oneLine = child.getMinIntrinsicHeight(double.infinity);
+    if (height > oneLine + 0.5) return room;
+    if (_minHeight <= 32) return room;
+    if (height + 2 * overhang > _minHeight + 4) return room;
+    return 0;
   }
 
   Size _sizeFor(Size child, BoxConstraints constraints) => constraints

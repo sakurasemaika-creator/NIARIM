@@ -110,6 +110,8 @@ void main() {
   testWidgets('the filter list search takes focus and Esc closes it', (
     tester,
   ) async {
+    // フィルター見本の生成中スピナーはfake asyncでは止まらないので、
+    // pumpAndSettleではなく回数指定のpumpで進める。
     // DISC294：フィルターの一覧の検索欄だけ、開いてもフォーカスが入らず、
     // 打った字が画面のショートカットへ届いた。閉じても言葉が残って一覧を
     // 隠し続けた。
@@ -150,14 +152,16 @@ void main() {
       ),
     );
     screenFocus.requestFocus();
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
     final l10n = AppLocalizations.of(tester.element(find.byType(FilterPanel)))!;
     final filters = tester
         .element(find.byType(FilterPanel))
         .read<FilterService>();
     final visibleBefore = filters.visibleFilters.length;
     await tester.tap(find.byTooltip(l10n.creativePanelSearchTooltip));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
     final input = find.byKey(const ValueKey('filter-search-input'));
     expect(input, findsOneWidget);
     expect(TypingAwareShortcuts.isTyping, isTrue);
@@ -169,7 +173,8 @@ void main() {
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     expect(selectAllCalls, 0);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
     expect(input, findsNothing);
     expect(filters.visibleFilters.length, visibleBefore);
   });

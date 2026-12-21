@@ -51,6 +51,20 @@ class DesktopDockColumnFit {
     _ => minimumBodyHeight,
   };
 
+  /// 自動でたたむ境目の下限（硬い下限）。好みの下限
+  /// （[minimumBodyHeightFor]）まで縮めても数px足りないだけで窓を
+  /// たたむと、720pxの画面で4窓並べただけで太さの窓が消えた。
+  /// 一覧系の窓は中身がスクロールするので80pxまで縮めて並べ続け、
+  /// 色相環のように切れると使い物にならない窓だけ好みの下限を守る。
+  /// 入りきらないときだけたたむ（所有者の判断、2026-11-27）。
+  static double hardFloorBodyHeightFor(CanvasDockPanel panel) =>
+      switch (panel) {
+        CanvasDockPanel.colorPicker => 208,
+        CanvasDockPanel.ruler => 96,
+        CanvasDockPanel.brushParams || CanvasDockPanel.eraser => 56,
+        _ => minimumBodyHeight,
+      };
+
   /// Keep the drawing area proportionate to a desktop viewport instead of
   /// allowing two resizable dock columns to squeeze it down to a phone-sized
   /// strip. Compact DeX windows retain a 160px floor; large desktop windows
@@ -96,7 +110,7 @@ class DesktopDockColumnFit {
       return expandedPanels.length * (titleHeight + resizeGripHeight) +
           expandedPanels.fold<double>(
             0,
-            (sum, p) => sum + minimumBodyHeightFor(p),
+            (sum, p) => sum + hardFloorBodyHeightFor(p),
           ) +
           folded * collapsedHeight +
           gaps +
@@ -289,33 +303,33 @@ class DesktopDockColumnFit {
       };
     }
 
-    // 収まらないときの縮め順：まず余りで伸びる一覧系の窓を下限まで縮め、
-    // 次に設定系の窓を下限まで縮める。以前は全窓を比例縮小していたため、
-    // 定規構成（定規＋色＋ペン＋太さ）では色相環まで半分に切れた。
+    // 収まらないときの縮め順：まず余りで伸びる一覧系の窓を好みの下限
+    // まで縮め、次に設定系の窓を好みの下限まで縮める。それでも足り
+    // なければ一覧系、設定系の順に硬い下限まで縮める（たたむのは
+    // 硬い下限でも入らないときだけ）。以前は全窓を比例縮小していた
+    // ため、定規構成（定規＋色＋ペン＋太さ）では色相環まで半分に
+    // 切れた。
     final assigned = Map<CanvasDockPanel, double>.of(preferred);
     var excess = desiredTotal - budget;
     bool growable(CanvasDockPanel p) => growsWithSurplus?.call(p) ?? true;
-    for (final group in [
-      expanded.where(growable).toList(),
-      expanded.where((p) => !growable(p)).toList(),
+    final growableGroup = expanded.where(growable).toList();
+    final settingGroup = expanded.where((p) => !growable(p)).toList();
+    for (final (group, floorOf) in [
+      (growableGroup, minimumBodyHeightFor),
+      (settingGroup, minimumBodyHeightFor),
+      (growableGroup, hardFloorBodyHeightFor),
+      (settingGroup, hardFloorBodyHeightFor),
     ]) {
       if (excess <= 0) break;
       final capacity = group.fold<double>(
         0,
         (sum, p) =>
-            sum +
-            (assigned[p]! - minimumBodyHeightFor(p)).clamp(
-              0.0,
-              double.infinity,
-            ),
+            sum + (assigned[p]! - floorOf(p)).clamp(0.0, double.infinity),
       );
       if (capacity <= 0) continue;
       final shrink = excess < capacity ? excess : capacity;
       for (final p in group) {
-        final room = (assigned[p]! - minimumBodyHeightFor(p)).clamp(
-          0.0,
-          double.infinity,
-        );
+        final room = (assigned[p]! - floorOf(p)).clamp(0.0, double.infinity);
         assigned[p] = assigned[p]! - shrink * room / capacity;
       }
       excess -= shrink;

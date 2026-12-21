@@ -24,7 +24,7 @@ CommunityWork _work(String id, String title) => CommunityWork(
 );
 
 void main() {
-  testWidgets('フォロー中は横幅いっぱいのカードで、おすすめは重なった帯に出る', (tester) async {
+  testWidgets('フォロー中は横長カード（PC幅は2カラム）で、おすすめは重なった帯に出る', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final theme = ThemeService();
     await theme.init();
@@ -67,7 +67,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: '$width');
 
-      // 横幅いっぱいの横長カードが2件（タイルではない）。
+      // 横長カードが2件（タイルではない）。狭い幅は横幅いっぱい、
+      // PC幅（1000px以上）は2カラムで半分ずつ（2026-12-21）。
       expect(
         find.byType(CommunityRankingWorkCard),
         findsNWidgets(2),
@@ -76,7 +77,19 @@ void main() {
       final cardA = tester.getRect(
         find.byKey(const ValueKey('community-ranking-card-a')),
       );
-      expect(cardA.width, greaterThan(width - 40), reason: '$width');
+      final cardB = tester.getRect(
+        find.byKey(const ValueKey('community-ranking-card-b')),
+      );
+      if (width >= 1000) {
+        expect(cardA.width, greaterThan(width / 2 - 40), reason: '$width');
+        expect(cardA.width, lessThan(width / 2), reason: '$width');
+        expect(cardB.left, greaterThanOrEqualTo(cardA.right), reason: '$width');
+        // おすすめ帯の分だけAのカード本体は下がる。
+        expect(cardA.top - cardB.top, closeTo(30, 0.5), reason: '$width');
+      } else {
+        expect(cardA.width, greaterThan(width - 40), reason: '$width');
+        expect(cardB.top, greaterThanOrEqualTo(cardA.bottom), reason: '$width');
+      }
 
       // おすすめの帯は1件だけ、文言は「○○さんがおすすめしました」。
       expect(

@@ -694,49 +694,88 @@ class _LayerPanelState extends State<LayerPanel> {
                 ? null
                 : (v) => updateLayer((l) => l.copyWith(opacity: v.round())),
           ),
-          Row(
-            children: [
-              Icon(
+          // ブレンドモードの行：狭いドック＋大きな文字では「ブレンド
+          // モード」の語とドロップダウンが1行に入らずはみ出した
+          // （幅220px・文字x2で16px）。入らないときは語を上に、
+          // ドロップダウンを全幅で下に置く。
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final labelStyle = TextStyle(
+                fontSize: 12,
+                color: scheme.onSurfaceVariant,
+              );
+              final label = Text(
+                l10n.autofillPartBlendModeLabel,
+                style: labelStyle,
+              );
+              final dropdown = DropdownButton<model.LayerBlendMode>(
+                key: const ValueKey('pcInspectorBlendMode'),
+                value: layer?.blendMode ?? model.LayerBlendMode.normal,
+                isExpanded: true,
+                isDense: true,
+                underline: const SizedBox.shrink(),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: scheme.onSurface,
+                  fontFamilyFallback: bodyFontFallbackFor(
+                    Localizations.localeOf(context),
+                  ),
+                ),
+                items: [
+                  for (final mode in model.LayerBlendMode.values)
+                    DropdownMenuItem(
+                      value: mode,
+                      child: Text(blendModeLabel(l10n, mode)),
+                    ),
+                ],
+                onChanged: layer == null
+                    ? null
+                    : (mode) {
+                        if (mode == null) return;
+                        updateLayer((l) => l.copyWith(blendMode: mode));
+                      },
+              );
+              final painter = TextPainter(
+                text: TextSpan(
+                  text: l10n.autofillPartBlendModeLabel,
+                  style: labelStyle,
+                ),
+                textDirection: Directionality.of(context),
+                textScaler: MediaQuery.textScalerOf(context),
+              )..layout();
+              final labelWidth = painter.width;
+              painter.dispose();
+              final icon = Icon(
                 Icons.layers_outlined,
                 size: 16,
                 color: scheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                l10n.autofillPartBlendModeLabel,
-                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: DropdownButton<model.LayerBlendMode>(
-                  key: const ValueKey('pcInspectorBlendMode'),
-                  value: layer?.blendMode ?? model.LayerBlendMode.normal,
-                  isExpanded: true,
-                  isDense: true,
-                  underline: const SizedBox.shrink(),
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: scheme.onSurface,
-                    fontFamilyFallback: bodyFontFallbackFor(
-                      Localizations.localeOf(context),
-                    ),
-                  ),
-                  items: [
-                    for (final mode in model.LayerBlendMode.values)
-                      DropdownMenuItem(
-                        value: mode,
-                        child: Text(blendModeLabel(l10n, mode)),
-                      ),
+              );
+              // アイコン16＋間隔6＋語＋間隔8＋ドロップダウン最低96px。
+              if (16 + 6 + labelWidth + 8 + 96 <= constraints.maxWidth) {
+                return Row(
+                  children: [
+                    icon,
+                    const SizedBox(width: 6),
+                    label,
+                    const SizedBox(width: 8),
+                    Expanded(child: dropdown),
                   ],
-                  onChanged: layer == null
-                      ? null
-                      : (mode) {
-                          if (mode == null) return;
-                          updateLayer((l) => l.copyWith(blendMode: mode));
-                        },
-                ),
-              ),
-            ],
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      icon,
+                      const SizedBox(width: 6),
+                      Expanded(child: label),
+                    ],
+                  ),
+                  dropdown,
+                ],
+              );
+            },
           ),
         ],
       ),

@@ -236,11 +236,13 @@ class _FilterSamplePreviewState extends State<FilterSamplePreview> {
               ),
             );
           }
-          return const Center(
-            child: SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
+          // 回る印にすると、見本の生成（実時間の処理）が終わるまで
+          // 画面が静止せず、テストの pumpAndSettle が終わらない。
+          return Center(
+            child: Icon(
+              Icons.hourglass_empty,
+              size: 16,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           );
         },

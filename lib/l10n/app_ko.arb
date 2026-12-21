@@ -3162,7 +3162,7 @@
   "communityEmptyState": "표시할 작품이 없습니다",
   "communityFilterNoResults": "필터에 맞는 작품이 없습니다",
   "communityClearFilters": "필터 해제",
-  "communitySearchPendingHint": "아직 검색하지 않은 말입니다. ‘검색’을 누르면 결과가 바뀝니다",
+  "communitySearchPendingHint": "아직 검색하지 않은 말입니다. 검색을 누르면 결과가 바뀝니다",
   "communitySearchNoResults": "“{query}”에 해당하는 작품을 찾을 수 없습니다",
   "@communitySearchNoResults": {
     "placeholders": {

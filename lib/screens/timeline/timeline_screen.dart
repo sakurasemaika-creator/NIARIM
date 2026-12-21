@@ -723,6 +723,15 @@ class _TimelineScreenState extends State<TimelineScreen> {
         : centered;
   }
 
+  /// トラック右側の余白。左寄せの再生位置（PC）でも末尾のフレームが
+  /// 赤枠までスクロールできるよう、右は「ビューポート幅−左余白−セル幅」
+  /// を確保する。左右とも40pxのままだと、フレーム数が少ない作品では
+  /// スクロール自体ができず、現在フレームが赤枠からずれた。
+  double _trackTrailingPadding(double viewportWidth) => math.max(
+    _trackSidePadding(viewportWidth),
+    viewportWidth - _trackSidePadding(viewportWidth) - _cellW,
+  );
+
   // ピンチズーム用：現在タイムライン上に乗っているポインター位置。
   final Map<int, Offset> _timelinePinchPointers = {};
   double? _timelinePinchStartDistance;
@@ -7459,9 +7468,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
                   Expanded(
                     child: LayoutBuilder(
                       builder: (context, constraints) {
-                        // 左右に((ビューポート幅-セル幅)/2)の余白を入れることで、
-                        // 先頭・末尾のフレームも赤枠（画面中央）まできっちり
-                        // スクロールできるようにする。
+                        // 左余白が赤枠の位置（スマホは中央、PCはラベルから
+                        // 40px）。右余白は末尾のフレームも赤枠まで
+                        // スクロールできる分を確保する。
                         final sidePadding = _trackSidePadding(
                           constraints.maxWidth,
                         );
@@ -7476,8 +7485,11 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                 physics: _isFrameCursorActive
                                     ? const NeverScrollableScrollPhysics()
                                     : const ClampingScrollPhysics(),
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: sidePadding,
+                                padding: EdgeInsets.only(
+                                  left: sidePadding,
+                                  right: _trackTrailingPadding(
+                                    constraints.maxWidth,
+                                  ),
                                 ),
                                 itemCount: total,
                                 itemBuilder: (context, index) {
@@ -8520,8 +8532,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
   Widget _buildTrackGrid(
     ScrollController controller,
     int total,
-    double padding,
-  ) {
+    double padding, {
+    double? trailingPadding,
+  }) {
     return NotificationListener<ScrollEndNotification>(
       onNotification: _handleTrackScrollEnd,
       child: NotificationListener<ScrollMetricsNotification>(
@@ -8533,7 +8546,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
           controller: controller,
           scrollDirection: Axis.horizontal,
           physics: const ClampingScrollPhysics(),
-          padding: EdgeInsets.symmetric(horizontal: padding),
+          padding: EdgeInsets.only(
+            left: padding,
+            right: trailingPadding ?? padding,
+          ),
           itemExtent: _cellW,
           itemCount: total,
           itemBuilder: (context, _) => DecoratedBox(
@@ -8622,7 +8638,14 @@ class _TimelineScreenState extends State<TimelineScreen> {
                       ? Clip.none
                       : Clip.hardEdge,
                   children: [
-                    _buildTrackGrid(scrollCtrl, total, sidePadding),
+                    _buildTrackGrid(
+                      scrollCtrl,
+                      total,
+                      sidePadding,
+                      trailingPadding: _trackTrailingPadding(
+                        constraints.maxWidth,
+                      ),
+                    ),
                     // クリップ描画
                     for (final clip in clips)
                       _buildClipWidget(clip, scrollCtrl, sidePadding),
@@ -9606,8 +9629,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
                     },
                     child: SingleChildScrollView(
                       controller: _commonLayerScrollCtrl,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: _trackSidePadding(constraints.maxWidth),
+                      padding: EdgeInsets.only(
+                        left: _trackSidePadding(constraints.maxWidth),
+                        right: _trackTrailingPadding(constraints.maxWidth),
                       ),
                       scrollDirection: Axis.horizontal,
                       physics: const ClampingScrollPhysics(),
@@ -10057,7 +10081,14 @@ class _TimelineScreenState extends State<TimelineScreen> {
                 final padding = _trackSidePadding(constraints.maxWidth);
                 return Stack(
                   children: [
-                    _buildTrackGrid(_cameraScrollCtrl, total, padding),
+                    _buildTrackGrid(
+                      _cameraScrollCtrl,
+                      total,
+                      padding,
+                      trailingPadding: _trackTrailingPadding(
+                        constraints.maxWidth,
+                      ),
+                    ),
                     // キーフレームマーカー
                     ...cameraKfs.map((kf) => _buildCameraKfMarker(kf, padding)),
                     // ＋ボタン（大きな文字で行が高くなっても行の真ん中）
@@ -10804,7 +10835,14 @@ class _TimelineScreenState extends State<TimelineScreen> {
                           final controller = _effectRowScrollCtrl(row);
                           return Stack(
                             children: [
-                              _buildTrackGrid(controller, total, padding),
+                              _buildTrackGrid(
+                                controller,
+                                total,
+                                padding,
+                                trailingPadding: _trackTrailingPadding(
+                                  constraints.maxWidth,
+                                ),
+                              ),
                               AnimatedBuilder(
                                 animation: controller,
                                 builder: (ctx, child) {

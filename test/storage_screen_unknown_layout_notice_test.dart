@@ -155,12 +155,21 @@ void main() {
             cacheRowHeight,
             reason: 'キャッシュの行（集計し直している間）',
           );
-          expect(landed - calculating, overflow, reason: '最初の結果が届いた');
-          expect(recalculating, landed, reason: '操作の後で集計し直している間');
-          expect(rescanned, landed, reason: '集計し直した結果が届いた');
+          // 位置は浮動小数の誤差（1e-13級）でずれることがある。
+          expect(
+            landed - calculating,
+            closeTo(overflow, 0.01),
+            reason: '最初の結果が届いた',
+          );
+          expect(
+            recalculating,
+            closeTo(landed, 0.01),
+            reason: '操作の後で集計し直している間',
+          );
+          expect(rescanned, closeTo(landed, 0.01), reason: '集計し直した結果が届いた');
           // 一覧の送り位置も変わらない（欄が縮んで送り位置が詰められると、
           // 一覧の中の位置が同じでも画面の上で行が動く）。
-          expect(scrolled(), scrolledWhileRecalculating);
+          expect(scrolled(), closeTo(scrolledWhileRecalculating, 0.01));
           expect(tester.takeException(), isNull);
         });
       }

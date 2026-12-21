@@ -148,6 +148,7 @@ class CollectionActionRow extends StatelessWidget {
     this.direction = Axis.horizontal,
     this.buttonExtent = CollectionActionFrame.extent,
     this.targetWidth = CollectionActionFrame.targetExtent,
+    this.targetHeight = CollectionActionFrame.targetExtent,
     this.gapWidth = gap,
   });
 
@@ -165,6 +166,11 @@ class CollectionActionRow extends StatelessWidget {
   final double buttonExtent;
   final double targetWidth;
 
+  /// 横並びのときの押せる所の高さ。タイル下部の帯（[CollectionTileActions]）
+  /// は帯の高さそのもの（PC密度40px・スマホ48px）で、帯の外へはみ出して
+  /// 押せないのに読み上げの枠だけ大きい、という食い違いを作らない。
+  final double targetHeight;
+
   /// The drawn space between two circles in this row. A narrow tile
   /// ([CollectionTileActions]) narrows it before shrinking the circles.
   final double gapWidth;
@@ -177,10 +183,7 @@ class CollectionActionRow extends StatelessWidget {
         (vertical ? CollectionActionFrame.targetExtent : targetWidth) -
         buttonExtent;
     final inner = gapWidth / 2;
-    final across =
-        ((vertical ? targetWidth : CollectionActionFrame.targetExtent) -
-            buttonExtent) /
-        2;
+    final across = ((vertical ? targetWidth : targetHeight) - buttonExtent) / 2;
     final count = children.length;
     final outer = count == 1 ? spare / 2 : spare - inner;
     final rtl = !vertical && Directionality.of(context) == TextDirection.rtl;
@@ -384,6 +387,7 @@ class CollectionTileActions extends StatelessWidget {
           final actions = CollectionActionRow(
             buttonExtent: extent,
             targetWidth: width,
+            targetHeight: collectionActionBandHeight(context),
             gapWidth: gapWidth,
             children: children,
           );

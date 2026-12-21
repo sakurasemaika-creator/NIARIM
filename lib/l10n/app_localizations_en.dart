@@ -8245,7 +8245,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communitySearchPendingHint =>
-      'You haven\'t searched for this yet. Press Search to update the results';
+      'You haven’t searched for this yet. Press Search to update the results';
 
   @override
   String communitySearchNoResults(String query) {

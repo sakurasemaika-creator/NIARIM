@@ -155,13 +155,21 @@ void main() {
     setUp(() => debugIsWindowsDesktopOverride = true);
     tearDown(() => debugIsWindowsDesktopOverride = null);
 
+    // PC幅のレール画面（/home）では、バナーは画面全体の上ではなく
+    // レール右の本文側の固定枠（PcRailBannerSlot）に入る
+    // （2026-12-21。レールごと押し下げて跳ねさせない）。
     Widget frame(PremiumService premium) {
       return ChangeNotifierProvider<PremiumService>.value(
         value: premium,
         child: _app(
-          const AdMockPageFrame(
+          const AdPersistentRootFrame(
             route: '/home',
-            child: SizedBox.expand(child: Text('page')),
+            child: Column(
+              children: [
+                PcRailBannerSlot(route: '/home'),
+                Expanded(child: SizedBox.expand(child: Text('page'))),
+              ],
+            ),
           ),
         ),
       );

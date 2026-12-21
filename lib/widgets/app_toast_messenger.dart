@@ -670,34 +670,33 @@ class _Toast extends SnackBar {
     super.dismissDirection,
     required super.clipBehavior,
     required this.keptForAssistiveUse,
+    required this.pcEligible,
+    required this.sourceBehavior,
+    required this.sourcePadding,
   }) : super(persist: false);
 
   factory _Toast.from(SnackBar source, AppToastMessengerState messenger) {
     // PC幅では画面幅いっぱいの帯にせず、右下の最大480pxの通知にする
     // （色はテーマ由来のまま。2026-12-21 Windows監査m4）。呼び出し側が
-    // 幅・余白を指定した知らせはそのまま尊重する。
-    final screenWidth = MediaQuery.sizeOf(messenger.context).width;
-    final pcToast =
-        screenWidth >= 1024 && source.width == null && source.margin == null;
-    final toastWidth = pcToast ? (screenWidth - 32).clamp(0.0, 480.0) : null;
+    // 幅・余白を指定した知らせはそのまま尊重する。余白は出す瞬間の画面幅で
+    // 決めず、描くときに決める（[_ResponsiveToast]。出した後に窓を狭く
+    // すると、左の余白が画面幅を越えて文が幅0に潰れた）。
     return _Toast._(
       messenger,
       keptForAssistiveUse: source.persist && source.action != null,
+      pcEligible: source.width == null && source.margin == null,
+      sourceBehavior: source.behavior,
+      sourcePadding: source.padding,
       key: source.key,
       content: _ToastProbe(messenger: messenger, child: source.content),
       backgroundColor: source.backgroundColor,
       elevation: source.elevation,
-      margin: pcToast
-          ? EdgeInsets.fromLTRB(screenWidth - toastWidth! - 16, 0, 16, 16)
-          : source.margin,
-      padding: pcToast
-          ? (source.padding ??
-                const EdgeInsets.symmetric(horizontal: 14, vertical: 10))
-          : source.padding,
+      margin: source.margin,
+      padding: source.padding,
       width: source.width,
       shape: source.shape,
       hitTestBehavior: source.hitTestBehavior,
-      behavior: pcToast ? SnackBarBehavior.floating : source.behavior,
+      behavior: source.behavior,
       action: source.action,
       actionOverflowThreshold: source.actionOverflowThreshold,
       showCloseIcon: source.showCloseIcon,
@@ -718,13 +717,114 @@ class _Toast extends SnackBar {
   /// `persist: true`）だけ。`persist: false`を付けた知らせは時間で消える。
   final bool keptForAssistiveUse;
 
+  /// PC幅で右下の通知にしてよいか（呼び出し側が幅・余白を指定していない）。
+  final bool pcEligible;
+  final SnackBarBehavior? sourceBehavior;
+  final EdgeInsetsGeometry? sourcePadding;
+
   // 基底クラスが、出す前に自分のアニメーションを渡してくる。ツリーに入る
-  // のは、ここで返る素のSnackBar。
+  // のは、ここで返る素のSnackBar（PC幅の形にできるものは
+  // [_ResponsiveToast]で、描くときの画面幅で余白を決める）。
   @override
   SnackBar withAnimation(Animation<double> newAnimation, {Key? fallbackKey}) {
-    return super.withAnimation(
-      _messenger._enqueue(this, newAnimation),
-      fallbackKey: fallbackKey,
+    final animation = _messenger._enqueue(this, newAnimation);
+    if (!pcEligible) {
+      return super.withAnimation(animation, fallbackKey: fallbackKey);
+    }
+    return _ResponsiveToast(
+      key: key ?? fallbackKey,
+      content: content,
+      backgroundColor: backgroundColor,
+      elevation: elevation,
+      padding: padding,
+      shape: shape,
+      hitTestBehavior: hitTestBehavior,
+      action: action,
+      actionOverflowThreshold: actionOverflowThreshold,
+      showCloseIcon: showCloseIcon,
+      closeIconColor: closeIconColor,
+      duration: duration,
+      animation: animation,
+      onVisible: onVisible,
+      dismissDirection: dismissDirection,
+      clipBehavior: clipBehavior,
+      sourceBehavior: sourceBehavior,
+      sourcePadding: sourcePadding,
+    );
+  }
+}
+
+/// PC幅では右下の最大480px、スマホ幅では呼び出し側のままの知らせ。
+/// 画面幅は描くときに読むので、出ている間に窓の大きさが変わっても
+/// 文が潰れたり帯のまま残ったりしない。
+class _ResponsiveToast extends SnackBar {
+  const _ResponsiveToast({
+    super.key,
+    required super.content,
+    super.backgroundColor,
+    super.elevation,
+    super.padding,
+    super.shape,
+    super.hitTestBehavior,
+    super.action,
+    super.actionOverflowThreshold,
+    super.showCloseIcon,
+    super.closeIconColor,
+    required super.duration,
+    required super.animation,
+    super.onVisible,
+    super.dismissDirection,
+    required super.clipBehavior,
+    required this.sourceBehavior,
+    required this.sourcePadding,
+  }) : super(persist: false, behavior: sourceBehavior);
+
+  final SnackBarBehavior? sourceBehavior;
+  final EdgeInsetsGeometry? sourcePadding;
+
+  // Scaffoldは置き場所（浮かぶボタンの上か下か）をbehaviorで決める。
+  // 描くときの画面幅に合わせる（出す瞬間の幅で固定しない）。
+  @override
+  SnackBarBehavior? get behavior {
+    final view = WidgetsBinding.instance.platformDispatcher.views.first;
+    final width = view.physicalSize.width / view.devicePixelRatio;
+    return width >= 1024 ? SnackBarBehavior.floating : sourceBehavior;
+  }
+
+  @override
+  State<_ResponsiveToast> createState() => _ResponsiveToastState();
+}
+
+class _ResponsiveToastState extends State<_ResponsiveToast> {
+  @override
+  Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final pc = screenWidth >= 1024;
+    final toastWidth = (screenWidth - 32).clamp(0.0, 480.0);
+    return SnackBar(
+      content: widget.content,
+      backgroundColor: widget.backgroundColor,
+      elevation: widget.elevation,
+      margin: pc
+          ? EdgeInsets.fromLTRB(screenWidth - toastWidth - 16, 0, 16, 16)
+          : null,
+      padding: pc
+          ? (widget.sourcePadding ??
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 10))
+          : widget.sourcePadding,
+      shape: widget.shape,
+      hitTestBehavior: widget.hitTestBehavior,
+      behavior: pc ? SnackBarBehavior.floating : widget.sourceBehavior,
+      action: widget.action,
+      actionOverflowThreshold: widget.actionOverflowThreshold,
+      showCloseIcon: widget.showCloseIcon,
+      closeIconColor: widget.closeIconColor,
+      duration: widget.duration,
+      persist: false,
+      animation: widget.animation,
+      onVisible: widget.onVisible,
+      dismissDirection: widget.dismissDirection,
+      clipBehavior: widget.clipBehavior,
     );
   }
 }

@@ -1,5 +1,7 @@
 // 作品広場の作品のカード・ランキングの一覧の丸い操作（ブックマーク・︙）は、
 // 描く丸は40×40のまま、押せる所が読み上げの枠と同じ48×48ある（DISC240）。
+// PC密度のタイル下部の帯だけは丸36×36・帯40pxに詰めた（2026-12-21）ので、
+// 押せる所は高さ40px（帯そのもの）・幅44〜48pxで、読み上げの枠も同じ。
 //
 // 丸は`CollectionActionFrame`（押せる所と読み上げの枠は丸の外へ4pxずつ）だが、
 // 作品のカードは丸を普通の`Row`に並べ、カードの右の余白が2pxしかなく、
@@ -96,36 +98,41 @@ void main() {
     return null;
   }
 
-  /// 決まり：丸の40×40を押せる所の48×48が囲む。隣の丸と隙間8px以下で並ぶ
-  /// （横・縦）ところは隙間の真ん中で分け、残りを外側へ伸ばす。
+  /// 決まり：丸を押せる所が囲む。幅は48px（隣の丸と隙間8pxで並ぶ所は
+  /// 隙間の真ん中で分け、残りを外側へ伸ばすので真ん中の丸は44px）。
+  /// 高さはスマホ48px、PC密度の帯の丸（36px）は帯の高さ40px。
   Rect expectedTarget(Rect circle, Iterable<Rect> all) {
-    const spare = kMinInteractiveDimension - CollectionActionFrame.extent;
-    var left = spare / 2, right = spare / 2;
-    var top = spare / 2, bottom = spare / 2;
+    final spareX = kMinInteractiveDimension - circle.width;
+    final targetHeight = circle.height < CollectionActionFrame.extent
+        ? 40.0
+        : 48.0;
+    final spareY = targetHeight - circle.height;
+    var left = spareX / 2, right = spareX / 2;
+    var top = spareY / 2, bottom = spareY / 2;
     for (final other in all) {
       if (other == circle) continue;
       if ((other.center.dy - circle.center.dy).abs() <= 1) {
         final gapRight = other.left - circle.right;
-        if (gapRight >= 0 && gapRight <= spare) {
+        if (gapRight >= 0 && gapRight <= spareX) {
           right = gapRight / 2;
-          left = spare - right;
+          left = spareX - right;
         }
         final gapLeft = circle.left - other.right;
-        if (gapLeft >= 0 && gapLeft <= spare) {
+        if (gapLeft >= 0 && gapLeft <= spareX) {
           left = gapLeft / 2;
-          right = spare - left;
+          right = spareX - left;
         }
       }
       if ((other.center.dx - circle.center.dx).abs() <= 1) {
         final gapBelow = other.top - circle.bottom;
-        if (gapBelow >= 0 && gapBelow <= spare) {
+        if (gapBelow >= 0 && gapBelow <= spareY) {
           bottom = gapBelow / 2;
-          top = spare - bottom;
+          top = spareY - bottom;
         }
         final gapAbove = circle.top - other.bottom;
-        if (gapAbove >= 0 && gapAbove <= spare) {
+        if (gapAbove >= 0 && gapAbove <= spareY) {
           top = gapAbove / 2;
-          bottom = spare - top;
+          bottom = spareY - top;
         }
       }
     }
@@ -251,11 +258,14 @@ void main() {
             for (final frame in frames) {
               checked++;
               final circle = circles[frame]!;
-              if ((circle.width - CollectionActionFrame.extent).abs() > 0.01 ||
-                  (circle.height - CollectionActionFrame.extent).abs() > 0.01) {
+              // PC密度の帯の丸は36px（ランキング大きな絵の行は40pxのまま）。
+              final drawnExtent = pc && kind != 'ranking-large'
+                  ? 36.0
+                  : CollectionActionFrame.extent;
+              if ((circle.width - drawnExtent).abs() > 0.01 ||
+                  (circle.height - drawnExtent).abs() > 0.01) {
                 problems.add('$cell: the circle is ${circle.size}');
               }
-              final target = expectedTarget(circle, circles.values);
               final button = find.descendant(
                 of: find.byWidget(frame.widget),
                 matching: find.byWidgetPredicate(
@@ -267,7 +277,9 @@ void main() {
               if (!node.getSemanticsData().hasAction(ui.SemanticsAction.tap)) {
                 problems.add('$cell: the action at $circle has no tap');
               }
-              if (rect.width < 48 - 0.01 || rect.height < 48 - 0.01) {
+              final target = expectedTarget(circle, circles.values);
+              if (rect.width < target.width - 0.01 ||
+                  rect.height < target.height - 0.01) {
                 problems.add(
                   '$cell: the action node is ${rect.size} (circle $circle)',
                 );

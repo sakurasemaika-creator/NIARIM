@@ -7939,8 +7939,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get communityClearFilters => '필터 해제';
 
   @override
-  String get communitySearchPendingHint =>
-      '아직 검색하지 않은 말입니다. ‘검색’을 누르면 결과가 바뀝니다';
+  String get communitySearchPendingHint => '아직 검색하지 않은 말입니다. 검색을 누르면 결과가 바뀝니다';
 
   @override
   String communitySearchNoResults(String query) {

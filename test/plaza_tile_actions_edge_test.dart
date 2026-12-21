@@ -145,14 +145,15 @@ void main() {
                 problems.add('$cell: circles $i too close: $rects');
               }
             }
-            // 押せる所は高さ48で、丸の外側の端まで届く（端の1px内側を
-            // 押して、その丸に届く）。
+            // 押せる所は丸の外側の端まで届く（端の1px内側を押して、その丸に
+            // 届く）。上下はスマホ4px・PC密度の帯（丸36px・帯40px）2pxまで。
+            final verticalReach = label == 'pc_1280' ? 1.0 : 3.0;
             for (final rect in rects) {
               for (final point in [
                 Offset(rect.left - 1, rect.center.dy),
                 Offset(rect.right + 1, rect.center.dy),
-                Offset(rect.center.dx, rect.top - 3),
-                Offset(rect.center.dx, rect.bottom + 3),
+                Offset(rect.center.dx, rect.top - verticalReach),
+                Offset(rect.center.dx, rect.bottom + verticalReach),
               ]) {
                 if (!cardRect.contains(point)) continue;
                 // 画面の外（スクロールで半分隠れた行）は押せないので除く。

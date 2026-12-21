@@ -24,6 +24,7 @@ import '../../../widgets/tool_glyph.dart';
 import '../../../l10n/creative_preset_labels.dart';
 import 'tone_fill_grid.dart';
 import 'pen_sub_tool_panel.dart' show LassoFillToneSheet;
+import '../../../widgets/menu_surface.dart';
 
 class ToolbarWidget extends StatelessWidget {
   final DrawingTool currentTool;
@@ -951,7 +952,7 @@ class ToolbarWidget extends StatelessWidget {
             value: DrawingTool.selectRect,
             child: Row(
               children: [
-                const Icon(Icons.highlight_alt, size: 16),
+                Icon(Icons.highlight_alt, size: 16, color: menuSurfaceScheme(context).onSurface),
                 const SizedBox(width: 8),
                 Text(l10n.toolbarSelectRect),
               ],
@@ -961,7 +962,7 @@ class ToolbarWidget extends StatelessWidget {
             value: DrawingTool.selectLasso,
             child: Row(
               children: [
-                const Icon(Icons.gesture, size: 16),
+                Icon(Icons.gesture, size: 16, color: menuSurfaceScheme(context).onSurface),
                 const SizedBox(width: 8),
                 Text(l10n.toolbarSelectLasso),
               ],
@@ -971,7 +972,7 @@ class ToolbarWidget extends StatelessWidget {
             value: DrawingTool.selectMagicWand,
             child: Row(
               children: [
-                const Icon(Icons.auto_awesome, size: 16),
+                Icon(Icons.auto_awesome, size: 16, color: menuSurfaceScheme(context).onSurface),
                 const SizedBox(width: 8),
                 Text(l10n.toolbarSelectMagicWand),
               ],

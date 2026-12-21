@@ -3162,7 +3162,7 @@
   "communityEmptyState": "Aucune œuvre à afficher",
   "communityFilterNoResults": "Aucune œuvre ne correspond aux filtres",
   "communityClearFilters": "Effacer les filtres",
-  "communitySearchPendingHint": "Vous n'avez pas encore lancé cette recherche. Appuyez sur Rechercher pour mettre à jour les résultats",
+  "communitySearchPendingHint": "Vous n’avez pas encore lancé cette recherche. Appuyez sur Rechercher pour mettre à jour les résultats",
   "communitySearchNoResults": "Aucune œuvre ne correspond à « {query} »",
   "@communitySearchNoResults": {
     "placeholders": {

@@ -82,10 +82,17 @@ void main() {
         findsNWidgets(fabs.length),
         reason: 'unexpected floating buttons',
       );
-      // 輪を描く所：ボタンの円の上端のすぐ外側。
+      // 輪を描く所：ボタンの円の上端のすぐ外側。PC密度では円（40px）が
+      // 押せる所（48px）より小さく中央に置かれるので、円の上端から測る。
       Offset ringPoint(Finder fab) {
         final rect = tester.getRect(fab);
-        return Offset(rect.center.dx, rect.top - 1.5);
+        final diameter =
+            Theme.of(
+              tester.element(fab),
+            ).floatingActionButtonTheme.sizeConstraints?.minHeight ??
+            rect.height;
+        final visual = diameter < rect.height ? diameter : rect.height;
+        return Offset(rect.center.dx, rect.center.dy - visual / 2 - 1.5);
       }
 
       final unfocused = await home.shot();
