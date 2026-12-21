@@ -1887,15 +1887,25 @@ class _FilterPanelState extends State<FilterPanel> {
         // 7.5文字ぶんより狭くなる列の数は使わない（大きな文字の2列で、
         // 仏語の「Encrage」が「Encra / ge」と語の途中で折れた）。
         final scaler = MediaQuery.textScalerOf(context);
-        final minNameWidth = scaler.scale(12) * 7.5;
+        final docked = DockedPanelScope.of(context);
+        // PCドックでは2列を基本にし、カードを詰める（以前は名前幅の判定で
+        // 1列になり、1枚約110px高で3枚しか見えなかった。2026-12-21監査）。
+        final minNameWidth = scaler.scale(12) * (docked ? 5 : 7.5);
         double nameWidth(int n) =>
-            (constraints.maxWidth - 6 * (n - 1)) / n - 10 - 32 - 6;
+            (constraints.maxWidth - 6 * (n - 1)) / n -
+            10 -
+            (docked ? 24 : 32) -
+            6;
         var columns = constraints.maxWidth >= 390 ? 3 : 2;
-        while (columns > 1 && nameWidth(columns) < minNameWidth) {
+        while (columns > (docked ? 2 : 1) &&
+            nameWidth(columns) < minNameWidth) {
           columns--;
         }
-        final nameRowHeight = math.max(40.0, scaler.scale(12) * 1.25 * 2 + 4);
-        final previewHeight = 81 + scaler.scale(18) - 18;
+        if (docked && constraints.maxWidth < 200) columns = 1;
+        final nameRowHeight = docked
+            ? math.max(32.0, scaler.scale(12) * 1.25 * 2 + 2)
+            : math.max(40.0, scaler.scale(12) * 1.25 * 2 + 4);
+        final previewHeight = docked ? 44.0 : 81 + scaler.scale(18) - 18;
         // カードを押したときの色を一覧の中に限る（パネルの面へ描くと、
         // スクロールで半分隠れたカードの色が一覧の上下へはみ出す）。
         return GridView.builder(
@@ -1906,7 +1916,7 @@ class _FilterPanelState extends State<FilterPanel> {
             crossAxisCount: columns,
             mainAxisSpacing: 6,
             crossAxisSpacing: 6,
-            mainAxisExtent: previewHeight + 13 + nameRowHeight,
+            mainAxisExtent: previewHeight + (docked ? 10 : 13) + nameRowHeight,
           ),
           itemCount: filters.length,
           itemBuilder: (context, index) {
@@ -1957,7 +1967,7 @@ class _FilterPanelState extends State<FilterPanel> {
                           height: nameRowHeight,
                           child: Row(
                             children: [
-                              const SizedBox(width: 32),
+                              SizedBox(width: docked ? 24 : 32),
                               Expanded(
                                 child: Text(
                                   filterDisplayName(l10n, filter),
@@ -1974,7 +1984,7 @@ class _FilterPanelState extends State<FilterPanel> {
                               ),
                               // 右の書き出しのボタンは自作のフィルターだけ。
                               // 組み込みでは名前の欄に使う。
-                              SizedBox(width: builtIn ? 6 : 32),
+                              SizedBox(width: builtIn ? 6 : (docked ? 24 : 32)),
                             ],
                           ),
                         ),

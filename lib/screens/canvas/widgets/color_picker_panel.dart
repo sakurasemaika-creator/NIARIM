@@ -438,6 +438,8 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                       if (!widget.opaqueOnly)
                         LabeledSlider(
                           padding: EdgeInsets.zero,
+                          compact: docked,
+                          compactSliderWidth: null,
                           stepperExtent: docked ? 26 : 48,
                           label: l10n.colorPickerOpacityLabel,
                           value: _alpha * 100,
@@ -1176,6 +1178,8 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
     // 数値部分をタップすると直接入力できる。
     return LabeledSlider(
       padding: EdgeInsets.zero,
+      compact: DockedPanelScope.of(context),
+      compactSliderWidth: null,
       stepperExtent: DockedPanelScope.of(context) ? 26 : 48,
       label: label,
       value: value,

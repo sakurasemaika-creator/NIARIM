@@ -9,6 +9,7 @@ import '../../utils/runtime_platform.dart';
 import '../../config/font_fallback.dart';
 import '../../widgets/responsive.dart';
 import '../../widgets/fit_or_hide_title.dart';
+import '../../widgets/fallback_back_button.dart';
 
 /// プライバシーポリシー画面。
 ///
@@ -23,7 +24,11 @@ class PrivacyPolicyScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: FitOrHideTitle(l10n.privacyPolicyScreenTitle)),
+      appBar: AppBar(
+        leading: const FallbackBackButton(fallbackPath: '/settings'),
+        titleSpacing: desktopCenteredTitleSpacing(context),
+        title: FitOrHideTitle(l10n.privacyPolicyScreenTitle),
+      ),
       body: desktopCentered(
         context,
         maxWidth: 680,

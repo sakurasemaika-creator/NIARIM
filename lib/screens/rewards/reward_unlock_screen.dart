@@ -33,6 +33,7 @@ import '../../widgets/button_row_or_stack.dart';
 import '../../widgets/coin_history_sheet.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/responsive.dart';
+import '../../widgets/pc_density.dart';
 import '../../widgets/fit_or_hide_title.dart';
 import '../../utils/line_break.dart';
 import '../../widgets/grouped_sheet.dart';
@@ -1551,6 +1552,9 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
         theme.textTheme.bodyMedium!.copyWith(
           color: theme.colorScheme.onSurfaceVariant,
         );
+    if (isPcDensityContext(context)) {
+      priceStyle = priceStyle.copyWith(fontSize: 12, height: 1.35);
+    }
     if (!enabled) priceStyle = priceStyle.copyWith(color: theme.disabledColor);
     return MergeSemantics(
       child: ListTile(
@@ -1558,7 +1562,7 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
         enabled: enabled,
         onTap: enabled ? () => _toggle(target) : null,
         // 題と価格の2行の行（CheckboxListTileの2行の行と同じ高さ）。
-        minTileHeight: 72,
+        minTileHeight: isPcDensityContext(context) ? 52 : 72,
         // 面の中の行。チェックボックス（押せる所40px、印18px）の印が面の
         // 字の始まり（16px）の近くに来るよう、左は4pxだけ空ける。
         contentPadding: const EdgeInsetsDirectional.only(start: 4, end: 8),
@@ -1919,11 +1923,13 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
                     focusNode: _durationFocus,
                     onTap: () => _chooseDuration(t),
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 56),
+                      constraints: BoxConstraints(
+                        minHeight: isPcDensityContext(context) ? 40 : 56,
+                      ),
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: GroupedSheet.rowInset,
-                          vertical: 12,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: GroupedSheet.rowInsetOf(context),
+                          vertical: isPcDensityContext(context) ? 6 : 12,
                         ),
                         // 狭い幅・大きな文字では印を外して名前の幅を取る
                         // （SheetRowと同じ決まり）。

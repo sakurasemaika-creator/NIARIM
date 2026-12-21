@@ -111,11 +111,13 @@ import '../../services/settings_service.dart';
 import '../../services/theme_service.dart';
 import '../../services/tone_service.dart';
 import '../../services/watermark_service.dart';
-import '../canvas/widgets/canvas_icon_button.dart';
-import '../canvas/widgets/bone_rig_sheet.dart' show showBoneRigSheet;
+import '../canvas/widgets/bone_rig_sheet.dart'
+    show BoneRigPanel, showBoneRigSheet;
 import '../canvas/widgets/layer_keyframe_sheet.dart'
     show
         KeyframeEasingChoices,
+        LayerGroupKeyframePanel,
+        LayerKeyframePanel,
         showLayerGroupKeyframeSheet,
         showLayerKeyframeSheet;
 import '../canvas/widgets/color_picker_panel.dart';
@@ -694,6 +696,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
   bool _pcSideWidthsAdjusted = false;
   bool _pcShowBin = true;
   bool _pcShowInspector = true;
+  // PCの詳細ペインに出すアニメーション／ボーン（ボトムシートにしない）。
+  // 'picker' | 'layer:<id>' | 'group:<id>' | 'bone'
+  String? _pcAnimationMode;
   double get _frameW => _frameWBase * _frameWidthScale;
 
   /// The frame row's height: the square cell plus its 4px padding
@@ -706,8 +711,17 @@ class _TimelineScreenState extends State<TimelineScreen> {
   /// pasted.
   static const double _frameCursorWidth = 4.0;
   double get _cellW => _frameW + _frameMargin * 2;
-  double _trackSidePadding(double viewportWidth) =>
-      math.max(0.0, (viewportWidth - _cellW) / 2);
+  // PCでは現在フレームの位置を画面中央ではなく左寄り（ラベルから
+  // 40px）に置く。中央寄せのままだとセル列がラベルから遠く離れ、
+  // 左側が大きな空白になった（2026-12-21監査）。全トラックが同じ
+  // 余白を使うので時間軸はそろったまま。
+  static const double _pcPlayheadOffset = 40;
+  double _trackSidePadding(double viewportWidth) {
+    final centered = math.max(0.0, (viewportWidth - _cellW) / 2);
+    return _isPcTimelineWorkspace
+        ? math.min(centered, _pcPlayheadOffset)
+        : centered;
+  }
 
   // ピンチズーム用：現在タイムライン上に乗っているポインター位置。
   final Map<int, Offset> _timelinePinchPointers = {};
@@ -2944,10 +2958,29 @@ class _TimelineScreenState extends State<TimelineScreen> {
               // トラックの下半分が空白になる。上部ペインを広めに取り、
               // プレビューと詳細に高さを回す（ドラッグで変えたらそちら）。
               final portrait = constraints.maxHeight > constraints.maxWidth;
-              final upper =
-                  (_pcUpperHeight ??
-                          constraints.maxHeight * (portrait ? 0.62 : 0.55))
-                      .clamp(minUpperForClamp, maxUpper);
+              // トラックの中身が少ないときは下半分を空白にせず、上部
+              // ペイン（プレビュー）へ余りを回す（2026-12-21監査）。
+              final tracksContentEstimate =
+                  (_isSplitMode ||
+                          _isSceneCursorActive ||
+                          _isFrameCursorActive ||
+                          _timelineSelection != null
+                      ? 56.0
+                      : 0.0) +
+                  math.max(
+                    _sceneTabsHeightEstimate(),
+                    PcDockColumn.headerHeight,
+                  ) +
+                  _timelineTrackHeaderHeightEstimate() +
+                  _timelineTrackRowsHeightEstimate();
+              final defaultUpper = math.max(
+                constraints.maxHeight * (portrait ? 0.62 : 0.55),
+                available - tracksContentEstimate,
+              );
+              final upper = (_pcUpperHeight ?? defaultUpper).clamp(
+                minUpperForClamp,
+                maxUpper,
+              );
               final panes = _pcPaneOrder
                   .where(
                     (pane) => switch (pane) {
@@ -3188,12 +3221,26 @@ class _TimelineScreenState extends State<TimelineScreen> {
         tabs: [
           PcPaneTab(
             id: 'inspector',
-            title: _showStackOrder
+            title: _pcAnimationMode == 'bone'
+                ? l10n.boneSheetTitle
+                : _pcAnimationMode != null
+                ? l10n.layerPanelKeyframeLabel
+                : _showStackOrder
                 ? l10n.timelineStackOrderTitle
                 : l10n.pcPaneInspector,
-            icon: _showStackOrder ? Icons.layers_outlined : Icons.tune,
+            icon: _pcAnimationMode == 'bone'
+                ? Icons.pets_outlined
+                : _pcAnimationMode != null
+                ? Icons.animation_outlined
+                : _showStackOrder
+                ? Icons.layers_outlined
+                : Icons.tune,
             child: _buildPcInspector(l10n),
-            onClose: _isEditPanelOpen ? _closeEditPanels : null,
+            onClose: _pcAnimationMode != null
+                ? () => setState(() => _pcAnimationMode = null)
+                : _isEditPanelOpen
+                ? _closeEditPanels
+                : null,
           ),
         ],
       ),
@@ -3421,9 +3468,182 @@ class _TimelineScreenState extends State<TimelineScreen> {
     );
   }
 
+  /// PC詳細ペイン内のアニメーション対象選択・キーフレーム・ボーン。
+  /// スマホ式ボトムシートでキャンバス／トラックを覆わない
+  /// （2026-12-21監査）。
+  Widget _buildPcAnimationPanel(AppLocalizations l10n) {
+    final sceneId = _selectedSceneId;
+    if (sceneId == null) return const SizedBox.shrink();
+    final ps = context.watch<ProjectService>();
+    final tm = ps.tileManagerOf(widget.projectId);
+    final mode = _pcAnimationMode!;
+    void close() => setState(() => _pcAnimationMode = null);
+    if (mode == 'bone') {
+      return BoneRigPanel(
+        key: const ValueKey('pcBonePanel'),
+        projects: ps,
+        projectId: widget.projectId,
+        sceneId: sceneId,
+        currentFrame: _currentFrame,
+        canvasWidth: tm.canvasWidth,
+        canvasHeight: tm.canvasHeight,
+        layers: [
+          for (final l in ps.displayLayersOf(
+            widget.projectId,
+            sceneId,
+            _currentFrame,
+          ))
+            (id: l.id, name: l.name),
+        ],
+        onClose: close,
+      );
+    }
+    if (mode.startsWith('layer:')) {
+      final layerId = mode.substring(6);
+      final layer = ps
+          .displayLayersOf(widget.projectId, sceneId, _currentFrame)
+          .where((l) => l.id == layerId)
+          .firstOrNull;
+      if (layer == null) return const SizedBox.shrink();
+      void update(Layer Function(Layer) updater) {
+        final read = context.read<ProjectService>();
+        Layer? stored;
+        if (layer.type == LayerType.common) {
+          final home = read.homeOf(widget.projectId, layer.id);
+          stored = read
+              .storedLayersOf(
+                widget.projectId,
+                home?.sceneId ?? sceneId,
+                home?.frameIndex ?? _currentFrame,
+              )
+              .where((l) => l.id == layer.id)
+              .firstOrNull;
+        } else {
+          stored = read
+              .displayLayersOf(widget.projectId, sceneId, _currentFrame)
+              .where((l) => l.id == layer.id)
+              .firstOrNull;
+        }
+        if (stored == null) return;
+        read.updateLayer(
+          projectId: widget.projectId,
+          sceneId: sceneId,
+          frameIndex: _currentFrame,
+          layer: updater(stored),
+        );
+      }
+
+      return LayerKeyframePanel(
+        key: ValueKey('pcKeyframePanel-$layerId'),
+        layer: layer,
+        projects: ps,
+        projectId: widget.projectId,
+        sceneId: sceneId,
+        currentFrame: _currentFrame,
+        totalFrames: ps.frameCount(widget.projectId, sceneId),
+        canvasWidth: tm.canvasWidth,
+        canvasHeight: tm.canvasHeight,
+        onChanged: (kfs) => update((l) => l.copyWith(keyframes: kfs)),
+        onParentChanged: layer.type == LayerType.common
+            ? null
+            : (parentId) => update((l) => l.copyWith(parentLayerId: parentId)),
+        onClose: () => setState(() => _pcAnimationMode = 'picker'),
+      );
+    }
+    if (mode.startsWith('group:')) {
+      final groupId = mode.substring(6);
+      final group = ps
+          .layerGroupsOf(widget.projectId, sceneId)
+          .where((g) => g.id == groupId)
+          .firstOrNull;
+      if (group == null) return const SizedBox.shrink();
+      return LayerGroupKeyframePanel(
+        key: ValueKey('pcGroupKeyframePanel-$groupId'),
+        projects: ps,
+        projectId: widget.projectId,
+        sceneId: sceneId,
+        groupId: group.id,
+        groupName: group.name,
+        initialKeyframes: group.keyframes,
+        currentFrame: _currentFrame,
+        totalFrames: ps.frameCount(widget.projectId, sceneId),
+        canvasWidth: tm.canvasWidth,
+        canvasHeight: tm.canvasHeight,
+        onChanged: (kfs) {
+          final read = context.read<ProjectService>();
+          final fresh = read
+              .layerGroupsOf(widget.projectId, sceneId)
+              .where((g) => g.id == groupId)
+              .firstOrNull;
+          if (fresh != null) {
+            read.updateLayerGroup(
+              widget.projectId,
+              sceneId,
+              fresh.copyWith(keyframes: kfs),
+            );
+          }
+        },
+        onClose: () => setState(() => _pcAnimationMode = 'picker'),
+      );
+    }
+    const animatable = {
+      LayerType.normal,
+      LayerType.common,
+      LayerType.autoFill,
+      LayerType.text,
+      LayerType.nullObject,
+    };
+    final layers = [
+      for (final layer in ps.displayLayersOf(
+        widget.projectId,
+        sceneId,
+        _currentFrame,
+      ))
+        if (animatable.contains(layer.type)) layer,
+    ];
+    final groups = ps.layerGroupsOf(widget.projectId, sceneId);
+    return ListView(
+      key: const ValueKey('pcAnimationPicker'),
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      children: [
+        for (final layer in layers)
+          ListTile(
+            key: ValueKey('timelineAnimationLayer-${layer.id}'),
+            dense: true,
+            leading: const Icon(Icons.animation_outlined, size: 16),
+            title: wordsText(context, editingLayerLabel(l10n, layer)),
+            trailing: layer.keyframes.isEmpty
+                ? null
+                : Icon(
+                    Icons.diamond,
+                    size: 14,
+                    color: AccentTextTheme.of(context),
+                  ),
+            onTap: () => setState(() => _pcAnimationMode = 'layer:${layer.id}'),
+          ),
+        for (final group in groups)
+          ListTile(
+            key: ValueKey('timelineAnimationGroup-${group.id}'),
+            dense: true,
+            leading: const Icon(Icons.workspaces_outline, size: 16),
+            title: wordsText(context, group.name),
+            trailing: group.keyframes.isEmpty
+                ? null
+                : Icon(
+                    Icons.diamond,
+                    size: 14,
+                    color: AccentTextTheme.of(context),
+                  ),
+            onTap: () => setState(() => _pcAnimationMode = 'group:${group.id}'),
+          ),
+      ],
+    );
+  }
+
   /// 詳細：素材を編集中ならその編集パネル（重なり順もここ）、
   /// そうでなければ作品の書き出しの設定と、長さ・大きさの変更。
   Widget _buildPcInspector(AppLocalizations l10n) {
+    if (_pcAnimationMode != null) return _buildPcAnimationPanel(l10n);
     if (_isEditPanelOpen) return _buildEditPanel();
     final colors = PcWorkspaceColors.of(context);
     final ps = context.watch<ProjectService>();
@@ -4077,6 +4297,13 @@ class _TimelineScreenState extends State<TimelineScreen> {
   void _showLayerAnimationPicker() {
     final sceneId = _selectedSceneId;
     if (sceneId == null) return;
+    if (_isPcTimelineWorkspace) {
+      setState(() {
+        _pcShowInspector = true;
+        _pcAnimationMode = 'picker';
+      });
+      return;
+    }
     final l10n = AppLocalizations.of(context)!;
     final ps = context.read<ProjectService>();
     const animatable = {
@@ -4228,6 +4455,13 @@ class _TimelineScreenState extends State<TimelineScreen> {
   void _showBoneRig() {
     final sceneId = _selectedSceneId;
     if (sceneId == null) return;
+    if (_isPcTimelineWorkspace) {
+      setState(() {
+        _pcShowInspector = true;
+        _pcAnimationMode = 'bone';
+      });
+      return;
+    }
     final ps = context.read<ProjectService>();
     final tm = ps.tileManagerOf(widget.projectId);
     showBoneRigSheet(
@@ -5353,13 +5587,15 @@ class _TimelineScreenState extends State<TimelineScreen> {
   /// 直接移動できる。作品詳細などと同じ共通の部品（[PlaybackSeekBar]）。
   Widget _buildSeekBar() {
     final maxFrame = (_totalFrames - 1).clamp(0, 1 << 30);
+    final pc = _isPcTimelineWorkspace;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: EdgeInsets.symmetric(horizontal: pc ? 12 : 16),
       // つまみの位置も再生位置に追従させる必要があるため、ここだけを
       // 購読する（再生タイマーはsetStateを呼ばない）。
       child: ValueListenableBuilder<int>(
         valueListenable: _currentFrameNotifier,
         builder: (context, frame, _) => PlaybackSeekBar(
+          dense: pc,
           value: frame.clamp(0, maxFrame).toDouble(),
           max: maxFrame.toDouble(),
           divisions: maxFrame > 0 ? maxFrame : null,
@@ -5393,15 +5629,17 @@ class _TimelineScreenState extends State<TimelineScreen> {
     // 48px（MaterialTapTargetSize.padded）で、constraintsで44pxに
     // 狭めても実際は48pxになる。フレーム数側だけ44pxだと左右が
     // 4px食い違い、再生ボタンが真ん中から2px左へずれていた。
-    const sideWidth = 48.0;
+    final pc = _isPcTimelineWorkspace;
+    final sideWidth = pc ? 36.0 : 48.0;
+    final transportHeight = pc ? 32.0 : kPlaybackTransportHeight;
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
+      padding: EdgeInsets.fromLTRB(pc ? 12 : 4, 0, pc ? 12 : 4, 4),
       child: Row(
         children: [
           SizedBox(
             width: sideWidth,
-            height: kPlaybackTransportHeight,
+            height: transportHeight,
             child: Center(
               child: ValueListenableBuilder<int>(
                 valueListenable: _currentFrameNotifier,
@@ -5422,6 +5660,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
           ),
           Expanded(
             child: PlaybackTransportBar(
+              dense: pc,
               playing: _isPlaying,
               playPauseKey: const Key('timelinePlayPauseButton'),
               currentTime: ValueListenableBuilder<int>(
@@ -5464,11 +5703,11 @@ class _TimelineScreenState extends State<TimelineScreen> {
               tooltip: _loopEnabled
                   ? l10n.timelineLoopOnTooltip
                   : l10n.timelineLoopOffTooltip,
-              iconSize: 20,
+              iconSize: pc ? 18 : 20,
               // 左端のフレーム数と同じ幅にして、再生ボタンを真ん中に置く。
-              constraints: const BoxConstraints.tightFor(
+              constraints: BoxConstraints.tightFor(
                 width: sideWidth,
-                height: kPlaybackTransportHeight,
+                height: transportHeight,
               ),
               visualDensity: VisualDensity.standard,
             ),
@@ -7382,23 +7621,32 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                               // 今のフレームの赤枠（3px）の内側に
                                               // 出す（角に置いていたので、今の
                                               // フレームでは番号が枠に隠れた）。
-                                              left: 4,
+                                              left: 3,
                                               bottom: 3,
-                                              // Outlined, to read over any
-                                              // project background colour.
-                                              child: Text(
-                                                '${index + 1}',
-                                                style: TextStyle(
-                                                  fontSize: 11,
+                                              // 番号の下に小さな帯を敷き、
+                                              // 絵の上でも読めるようにする。
+                                              child: Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 3,
+                                                    ),
+                                                decoration: BoxDecoration(
                                                   color: ThemeService
                                                       .activeColorScheme
-                                                      .onSurface,
-                                                  shadows:
-                                                      CanvasIconButton.outlineShadows(
-                                                        ThemeService
-                                                            .activeColorScheme
-                                                            .surface,
-                                                      ),
+                                                      .surface
+                                                      .withValues(alpha: 0.78),
+                                                  borderRadius:
+                                                      BorderRadius.circular(3),
+                                                ),
+                                                child: Text(
+                                                  '${index + 1}',
+                                                  style: TextStyle(
+                                                    fontSize: 11,
+                                                    height: 1.2,
+                                                    color: ThemeService
+                                                        .activeColorScheme
+                                                        .onSurface,
+                                                  ),
                                                 ),
                                               ),
                                             ),
@@ -7530,8 +7778,12 @@ class _TimelineScreenState extends State<TimelineScreen> {
                               // （枠とカーソルが重なって置き場所が分かりにくかった）。
                               IgnorePointer(
                                 child: Padding(
-                                  padding: EdgeInsets.only(top: markerHeight),
-                                  child: Center(
+                                  padding: EdgeInsets.only(
+                                    top: markerHeight + 5,
+                                    left: sidePadding,
+                                  ),
+                                  child: Align(
+                                    alignment: Alignment.topLeft,
                                     child: Container(
                                       key: const Key(
                                         'timelineCurrentFrameOutline',

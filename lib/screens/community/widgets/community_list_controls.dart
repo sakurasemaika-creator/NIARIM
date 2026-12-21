@@ -109,16 +109,16 @@ class CommunityWorkViewSegment extends StatelessWidget {
         : CommunityWorkView.values.firstWhere((v) => v.tileSize == size);
     return SegmentedButton<CommunityWorkView>(
       showSelectedIcon: false,
+      // 高さはPC密度テーマのセグメント基準（28px）にそろえる
+      // （ホームの表示切替と同じ。個別に密度を上書きしない）。
       style: const ButtonStyle(
-        visualDensity: VisualDensity.compact,
-        tapTargetSize: MaterialTapTargetSize.padded,
         padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8)),
       ),
       segments: [
         if (allowDetail)
           ButtonSegment(
             value: CommunityWorkView.detail,
-            icon: const Icon(Icons.view_agenda_outlined, size: 18),
+            icon: const Icon(Icons.view_agenda_outlined, size: 16),
             label: Text(l10n.homeViewModeDetail),
           ),
         for (final view in CommunityWorkView.values.skip(1))

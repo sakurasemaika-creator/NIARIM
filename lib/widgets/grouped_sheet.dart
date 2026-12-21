@@ -199,6 +199,7 @@ class SheetRow extends StatelessWidget {
     this.onTap,
     this.showChevron,
     this.enabled = true,
+    this.selected = false,
   });
 
   final IconData? icon;
@@ -216,6 +217,10 @@ class SheetRow extends StatelessWidget {
   /// 偽なら押せない行として薄く描く（Materialの使えない部品と同じ38%）。
   /// 矢印は残し、押せるようになれば先へ進む行だと分かるようにする。
   final bool enabled;
+
+  /// 選んでいる行（設定のマスター・ディテールの現在地等）。背景を
+  /// テーマの選択色にし、右端の印だけに頼らない。
+  final bool selected;
 
   static const double _iconBox = 24;
   static const double _iconGap = 16;
@@ -319,74 +324,86 @@ class SheetRow extends StatelessWidget {
         }
         final row = InkWell(
           onTap: tap,
-          child: ConstrainedBox(
-            // PCでは1行34px・補足つき44px（スマホ56/68px）。補足が
-            // 2行に折れる行は文字の高さで伸びる。
-            constraints: BoxConstraints(
-              minHeight: pc
-                  ? (subtitle == null ? 34 : 44)
-                  : (subtitle == null ? 56 : 68),
-            ),
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: GroupedSheet.rowInsetOf(context),
-                vertical: pc ? 5 : 12,
+          // マウス前提の画面では右クリックでも同じ先へ進める（ヘルプの
+          // 「行やカードを右クリックすると同じメニュー」と食い違わない
+          // よう、メニューの無い行は開く動作そのものを割り当てる）。
+          onSecondaryTap: pc ? tap : null,
+          hoverColor: pc ? scheme.onSurface.withValues(alpha: 0.04) : null,
+          child: Ink(
+            decoration: selected
+                ? BoxDecoration(
+                    color: scheme.primaryContainer.withValues(alpha: 0.55),
+                  )
+                : null,
+            child: ConstrainedBox(
+              // PCでは1行34px・補足つき44px（スマホ56/68px）。補足が
+              // 2行に折れる行は文字の高さで伸びる。
+              constraints: BoxConstraints(
+                minHeight: pc
+                    ? (subtitle == null ? 34 : 44)
+                    : (subtitle == null ? 56 : 68),
               ),
-              child: Row(
-                children: [
-                  if (showLeading) ...[
-                    SizedBox.square(
-                      dimension: pc ? _pcIconBox : _iconBox,
-                      child: Center(
-                        child: IconTheme.merge(
-                          data: IconThemeData(
-                            size: pc ? 16 : 22,
-                            color: scheme.onSurfaceVariant,
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: GroupedSheet.rowInsetOf(context),
+                  vertical: pc ? 5 : 12,
+                ),
+                child: Row(
+                  children: [
+                    if (showLeading) ...[
+                      SizedBox.square(
+                        dimension: pc ? _pcIconBox : _iconBox,
+                        child: Center(
+                          child: IconTheme.merge(
+                            data: IconThemeData(
+                              size: pc ? 16 : 22,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                            child: leading ?? Icon(icon),
                           ),
-                          child: leading ?? Icon(icon),
                         ),
                       ),
-                    ),
-                    SizedBox(width: pc ? _pcIconGap : _iconGap),
-                  ],
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        messageText(
-                          title,
-                          keepLineStarts: true,
-                          keepLastPhrase: true,
-                          japaneseWords: showsJapanese(context),
-                          style: titleStyle,
-                        ),
-                        if (subtitle != null) ...[
-                          const SizedBox(height: 2),
+                      SizedBox(width: pc ? _pcIconGap : _iconGap),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
                           messageText(
-                            subtitle!,
+                            title,
                             keepLineStarts: true,
                             keepLastPhrase: true,
                             japaneseWords: showsJapanese(context),
-                            style: subtitleStyleOf(context),
+                            style: titleStyle,
                           ),
+                          if (subtitle != null) ...[
+                            const SizedBox(height: 2),
+                            messageText(
+                              subtitle!,
+                              keepLineStarts: true,
+                              keepLastPhrase: true,
+                              japaneseWords: showsJapanese(context),
+                              style: subtitleStyleOf(context),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-                  if (trailing != null) ...[
-                    SizedBox(width: pc ? 8 : 12),
-                    trailing!,
+                    if (trailing != null) ...[
+                      SizedBox(width: pc ? 8 : 12),
+                      trailing!,
+                    ],
+                    if (chevron) ...[
+                      SizedBox(width: pc ? 4 : 8),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: pc ? 16 : 20,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ],
                   ],
-                  if (chevron) ...[
-                    SizedBox(width: pc ? 4 : 8),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      size: pc ? 16 : 20,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ],
-                ],
+                ),
               ),
             ),
           ),
@@ -394,7 +411,9 @@ class SheetRow extends StatelessWidget {
         if (enabled) return row;
         return Semantics(
           enabled: false,
-          child: Opacity(opacity: 0.38, child: row),
+          // 38%では灰色が薄すぎて読めなかった（PC監査の軽微）。押せない
+          // ことは分かる範囲で少し濃くする。
+          child: Opacity(opacity: 0.55, child: row),
         );
       },
     );

@@ -135,7 +135,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  // The six size presets (全プリセットの棚卸し D033): choosing each one sets
+  // The eight size presets: choosing each one sets
   // the export size the project is created with.
   testWidgets('each size preset sets its export size', (tester) async {
     await open(tester);
@@ -149,6 +149,8 @@ void main() {
       (1080, 1920),
       (1080, 1350),
       (1440, 1080),
+      (320, 240),
+      (256, 192),
     ]) {
       final chip = find.ancestor(
         of: find.textContaining('$width×$height'),

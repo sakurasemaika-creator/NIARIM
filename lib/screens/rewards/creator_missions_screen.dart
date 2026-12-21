@@ -18,6 +18,7 @@ import '../../widgets/sheet_list_segment.dart';
 import '../../widgets/action_beside_or_below.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/responsive.dart';
+import '../../widgets/grouped_sheet.dart';
 import '../community/community_error_text.dart';
 import 'opal_earned_dialog.dart';
 import 'login_bonus_panel.dart';
@@ -1067,18 +1068,66 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
   /// `Center`の`Text`だった頃は、長い文が画面の左端〔x=0〕から始まった）。
   /// 韓国語の語は途中で折らない。大きな文字でも縦にはみ出さない。
   /// 文の上に飾りの印は置かない（文と操作のボタンで足りる）。
-  Widget _notice(String text, {Widget? action}) => Center(
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+  Widget _notice(String text, {Widget? action, Widget? preview}) =>
+      desktopCentered(
+        context,
+        Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                messageText(
+                  text,
+                  textAlign: TextAlign.center,
+                  keepLastPhrase: true,
+                ),
+                if (preview != null) ...[const SizedBox(height: 16), preview],
+                if (action != null) ...[
+                  const SizedBox(height: 16),
+                  Center(child: action),
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
+
+  /// 未ログイン時に出すミッション内容の予告（既存の説明文だけを使う）。
+  Widget _missionPreview(BuildContext context, CreatorMissionLabels t) =>
+      GroupedSheet(
         children: [
-          messageText(text, textAlign: TextAlign.center, keepLastPhrase: true),
-          if (action != null) ...[const SizedBox(height: 16), action],
+          for (final key in const [
+            'subtitle',
+            'budget',
+            'detailsCreatorBookmarkRule',
+            'detailsCreatorWorksRule',
+            'detailsCreatorTimeRule',
+          ])
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 2),
+                    child: Icon(Icons.flag_outlined, size: 16),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      t.get(key),
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodyMedium?.copyWith(height: 1.45),
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
-      ),
-    ),
-  );
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -1102,7 +1151,11 @@ class _CreatorMissionsScreenState extends State<CreatorMissionsScreen> {
           ? null
           : AppBar(title: FitOrHideTitle(t.get('title'))),
       body: owner == null
-          ? _notice(t.get('login'), action: const RewardsSignInButton())
+          ? _notice(
+              t.get('login'),
+              action: const RewardsSignInButton(),
+              preview: _missionPreview(context, t),
+            )
           : api == null
           ? _notice(t.get('offline'))
           : FutureBuilder<Map<String, dynamic>>(

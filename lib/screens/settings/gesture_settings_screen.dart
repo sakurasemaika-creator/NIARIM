@@ -13,6 +13,7 @@ import 'widgets/settings_choice_sheet.dart';
 import '../../widgets/grouped_sheet.dart';
 import 'widgets/settings_value_tile.dart';
 import '../../widgets/fit_or_hide_title.dart';
+import '../../widgets/fallback_back_button.dart';
 
 class GestureSettingsScreen extends StatelessWidget {
   const GestureSettingsScreen({super.key});
@@ -25,6 +26,8 @@ class GestureSettingsScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const FallbackBackButton(fallbackPath: '/settings'),
+        titleSpacing: desktopCenteredTitleSpacing(context),
         title: FitOrHideTitle(l10n.gestureSettingsTitle),
         actions: const [HelpButton(topic: 'ジェスチャー設定')],
       ),

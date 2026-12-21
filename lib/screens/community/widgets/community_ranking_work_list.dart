@@ -15,7 +15,9 @@ import 'community_work_counts.dart';
 import '../../../models/community_work.dart';
 import '../../../services/community_service.dart';
 import '../../../widgets/collection_action_controls.dart';
-import '../../../widgets/collection_tile_layout.dart' show kLineHeightSample;
+import '../../../widgets/collection_tile_layout.dart'
+    show collectionTileRadius, collectionTileShadow, kLineHeightSample;
+import '../../../widgets/pc_density.dart' show isPcDensityContext;
 import '../../../widgets/keep_together_text.dart';
 import '../../../widgets/layout_room.dart';
 import '../../canvas/widgets/canvas_icon_button.dart';
@@ -31,6 +33,51 @@ import 'community_work_card.dart'
 
 /// Only the ranking tab uses these two presentation modes.
 enum CommunityRankingLayout { horizontal, largeThumbnail }
+
+/// 横長カードの並び。PC幅では2カラムにして行の間延びをなくす
+/// （全幅1行では題名・統計・操作が離れて白地が7割を占めた）。
+/// 狭い幅では今までどおり1カラム。
+Widget communityCardRows(List<Widget> cards, {double gap = 10}) {
+  return LayoutBuilder(
+    builder: (context, constraints) {
+      if (constraints.maxWidth < 1000 || cards.length < 2) {
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < cards.length; i++) ...[
+              if (i > 0) SizedBox(height: gap),
+              cards[i],
+            ],
+          ],
+        );
+      }
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < cards.length; i += 2) ...[
+            if (i > 0) SizedBox(height: gap),
+            // IntrinsicHeightは使えない（カード内のLayoutBuilderが
+            // intrinsic寸法を持たない）。カードは中身で高さが決まるので
+            // 上そろえで並べる。
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: cards[i]),
+                SizedBox(width: gap),
+                Expanded(
+                  child: i + 1 < cards.length
+                      ? cards[i + 1]
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
+          ],
+        ],
+      );
+    },
+  );
+}
 
 class CommunityRankingWorkList extends StatelessWidget {
   const CommunityRankingWorkList({
@@ -74,12 +121,11 @@ class CommunityRankingWorkList extends StatelessWidget {
     // list shows it (a hidden work's place has none).
     final periodRoom = works.any((work) => periodScores.containsKey(work.id));
     return Padding(
-      padding: EdgeInsets.fromLTRB(12, 10, 12, bottomPadding),
-      child: Column(
+      padding: EdgeInsets.fromLTRB(8, 8, 8, bottomPadding),
+      child: KeyedSubtree(
         key: const Key('communityRankingWorkList'),
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = 0; i < works.length; i++) ...[
+        child: communityCardRows([
+          for (var i = 0; i < works.length; i++)
             CommunityRankingWorkCard(
               key: ValueKey('community-ranking-work-${works[i].id}'),
               work: works[i],
@@ -115,9 +161,7 @@ class CommunityRankingWorkList extends StatelessWidget {
                 works[i],
               ),
             ),
-            if (i + 1 != works.length) const SizedBox(height: 10),
-          ],
-        ],
+        ]),
       ),
     );
   }
@@ -594,7 +638,9 @@ class CommunityRankingWorkCard extends StatelessWidget {
       periodReposts: periodReposts,
     );
     final author = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 44),
+      constraints: BoxConstraints(
+        minHeight: isPcDensityContext(context) ? 30 : 44,
+      ),
       child: Text(
         sample,
         maxLines: 1,
@@ -678,7 +724,7 @@ class CommunityRankingWorkCard extends StatelessWidget {
                     softWrap: false,
                     style: Theme.of(context).textTheme.labelSmall,
                   ),
-                const SizedBox(height: CollectionActionFrame.targetExtent),
+                SizedBox(height: collectionActionBandHeight(context)),
               ],
             ),
     );
@@ -694,7 +740,9 @@ class CommunityRankingWorkCard extends StatelessWidget {
         key: ValueKey('community-author-${work.id}'),
         onTap: opens ? onAuthorTap : null,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
+          constraints: BoxConstraints(
+            minHeight: isPcDensityContext(context) ? 30 : 44,
+          ),
           child: Align(
             alignment: Alignment.centerLeft,
             child: Text(
@@ -944,26 +992,30 @@ class CommunityRankingWorkCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return LayoutBuilder(
       builder: (context, box) => SecondaryClickMenu(
-        child: Card(
-          key: ValueKey('community-ranking-card-${work.id}'),
-          margin: EdgeInsets.zero,
-          elevation: 1,
-          color:
-              Theme.of(context).cardTheme.color ?? scheme.surfaceContainerLow,
-          surfaceTintColor: Colors.transparent,
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+        // 影と角丸はタイルのカードと共通（薄い影・半径14）。
+        child: collectionTileShadow(
+          context,
+          Card(
+            key: ValueKey('community-ranking-card-${work.id}'),
+            margin: EdgeInsets.zero,
+            elevation: 0,
+            color:
+                Theme.of(context).cardTheme.color ?? scheme.surfaceContainerLow,
+            surfaceTintColor: Colors.transparent,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(collectionTileRadius),
+            ),
+            // 丸い操作の押せる所は、丸の外の帯（並びの箱の外）も押せる。
+            // A blocked stand-in answers a tap with its choices (the caller
+            // passes them as [onTap]); a muted or missing work does nothing.
+            child: InkWell(
+              onTap: isMuted || isUnavailable ? null : onTap,
+              child: layout == CommunityRankingLayout.horizontal
+                  ? _horizontal(context, box.maxWidth)
+                  : _largeThumbnail(context, box.maxWidth),
+            ).withCollectionActionReach(),
           ),
-          // 丸い操作の押せる所は、丸の外の帯（並びの箱の外）も押せる。
-          // A blocked stand-in answers a tap with its choices (the caller
-          // passes them as [onTap]); a muted or missing work does nothing.
-          child: InkWell(
-            onTap: isMuted || isUnavailable ? null : onTap,
-            child: layout == CommunityRankingLayout.horizontal
-                ? _horizontal(context, box.maxWidth)
-                : _largeThumbnail(context, box.maxWidth),
-          ).withCollectionActionReach(),
         ),
       ),
     );

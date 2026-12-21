@@ -151,15 +151,50 @@ bool canShowPanTool(
 /// この関数を使う画面はここで一括対応される。
 /// [desktopCentered] が使う本文の最大幅（1440px以上で880px、それより
 /// 狭い画面で720px）。下部バーなど、本文と幅を揃える部品も同じ計算を使う。
-double desktopCenteredMaxWidth(BuildContext context) =>
-    MediaQuery.sizeOf(context).width >= 1440 ? 880 : 720;
+double desktopCenteredMaxWidth(BuildContext context) {
+  final width = MediaQuery.sizeOf(context).width;
+  // 広い窓で720pxカラムのまま左右に大きな空白が残らないよう段階的に
+  // 広げる（2026-12-21 Windows監査の軽微）。狭い画面は従来どおり。
+  if (width >= 1600) return 960;
+  if (width >= 1440) return 880;
+  if (width >= 1280) return 840;
+  return 720;
+}
+
+/// 本文カラム（[desktopCentered]）の左端にAppBarの題名をそろえるための
+/// titleSpacing。戻るボタンがある画面は、その幅（48px）を差し引く。
+/// スマホ幅では従来の16px。
+/// 設定のマスター・ディテールの右ペインに埋め込まれている印。埋め込み
+/// では戻るボタンも題名の寄せも出さない（ペインの幅で並ぶため）。
+class EmbeddedDetailScope extends InheritedWidget {
+  const EmbeddedDetailScope({super.key, required super.child});
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<EmbeddedDetailScope>() != null;
+
+  @override
+  bool updateShouldNotify(EmbeddedDetailScope oldWidget) => false;
+}
+
+double desktopCenteredTitleSpacing(
+  BuildContext context, {
+  bool hasLeading = true,
+  double? maxWidth,
+}) {
+  if (EmbeddedDetailScope.of(context)) return 16;
+  final width = MediaQuery.sizeOf(context).width;
+  final column = maxWidth ?? desktopCenteredMaxWidth(context);
+  if (width <= column) return 16;
+  final inset = (width - column) / 2 + 16 - (hasLeading ? 48 : 0);
+  return inset < 16 ? 16 : inset;
+}
 
 Widget desktopCentered(BuildContext context, Widget child, {double? maxWidth}) {
   final width = MediaQuery.sizeOf(context).width;
   final effectiveMaxWidth = maxWidth ?? desktopCenteredMaxWidth(context);
   // PC幅の画面（設定の子画面・書き出し・投稿など、レールを持たない
   // 画面も含む）はPC密度で描く。スマホ幅は従来のまま。
-  final content = width >= kMinDualDockWidth
+  final content = isPcDensityWidth(context)
       ? PcDensityScope(child: child)
       : child;
   if (width <= effectiveMaxWidth) {
@@ -193,6 +228,8 @@ Widget desktopCenteredFloatingAction(
   );
   return Padding(
     padding: EdgeInsetsDirectional.only(end: inset),
-    child: child,
+    // 本文のdesktopCenteredと違いFABはScaffold直下でPC密度の外に
+    // あったため、スマホ寸法のまま出ていた。本文と同じ密度にそろえる。
+    child: isPcDensityWidth(context) ? PcDensityScope(child: child) : child,
   );
 }

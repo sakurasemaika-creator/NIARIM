@@ -58,6 +58,7 @@ import '../../widgets/menu_card.dart';
 import '../../utils/file_failure_reason.dart';
 import '../../widgets/icon_notice.dart';
 import '../../widgets/secondary_click_menu.dart';
+import '../../widgets/fallback_back_button.dart';
 
 /// [taken]と重ならない複製の名前を付け、[taken]に加える（まとめて複製する
 /// ときに、同じ名前の複製を並べない）。
@@ -331,6 +332,8 @@ class _AutofillPresetScreenState extends State<AutofillPresetScreen> {
     );
     return Scaffold(
       appBar: AppBar(
+        leading: const FallbackBackButton(fallbackPath: '/settings'),
+        titleSpacing: desktopCenteredTitleSpacing(context),
         title: _isSearching
             ? TextField(
                 autofocus: true,

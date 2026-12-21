@@ -7,6 +7,7 @@ import '../config/font_fallback.dart';
 import '../utils/line_break.dart';
 import 'button_label_room.dart';
 import 'keep_together_text.dart';
+import 'pc_density.dart';
 
 /// Centers an empty state in the space after its header. When the contents
 /// need more room than is left, the list scrolls past the header by just the
@@ -127,13 +128,16 @@ class EmptyStatePlaceholder extends StatelessWidget {
         context,
         TextStyle(
           color: scheme.onSurface,
-          fontSize: 16,
+          fontSize: isPcDensityContext(context) ? 17 : 16,
           fontWeight: FontWeight.w600,
         ),
       );
 
-  TextStyle _hintStyle(ColorScheme scheme) =>
-      TextStyle(color: scheme.onSurfaceVariant, fontSize: 14);
+  TextStyle _hintStyle(BuildContext context, ColorScheme scheme) => TextStyle(
+    color: scheme.onSurfaceVariant,
+    fontSize: isPcDensityContext(context) ? 13 : 14,
+    height: 1.45,
+  );
 
   /// 印の段（88＝大きい印・56＝小さい印・0＝印を出さない）ごとの、上下の
   /// 余白と印の下の間。
@@ -204,7 +208,7 @@ class EmptyStatePlaceholder extends StatelessWidget {
 
     final texts =
         heightOf(title, _titleStyle(context, scheme)) +
-        (hint == null ? 0 : 8 + heightOf(hint!, _hintStyle(scheme))) +
+        (hint == null ? 0 : 8 + heightOf(hint!, _hintStyle(context, scheme))) +
         // 操作のボタン（高さ48の押せる所）の分。大きな文字（1.5倍より上）
         // では、ボタンの名前が2行に折れることがある（仏語の「Effacer la
         // recherche」）ので2行分と見る。
@@ -257,7 +261,7 @@ class EmptyStatePlaceholder extends StatelessWidget {
           SizedBox(height: tight ? 4 : (actionFirst ? 16 : 8)),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: _maxTextWidth),
-            child: _centredText(context, hint!, _hintStyle(scheme)),
+            child: _centredText(context, hint!, _hintStyle(context, scheme)),
           ),
         ],
         if (!actionFirst && action != null) ...[

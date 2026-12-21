@@ -114,6 +114,8 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
     (1080, 1920, 'vertical'),
     (1080, 1350, 'portrait'),
     (1440, 1080, 'analog'),
+    (320, 240, 'qvga'),
+    (256, 192, 'light'),
   ];
 
   @override
@@ -201,6 +203,10 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
             return l10n.newProjectPresetPortrait;
           case 'analog':
             return l10n.newProjectPresetAnalog;
+          case 'qvga':
+            return l10n.newProjectPresetQvga;
+          case 'light':
+            return l10n.newProjectPresetLight;
         }
       }
     }
@@ -936,19 +942,34 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
                       liveRegion: true,
                     ),
                   ),
-                FilledButton.icon(
-                  onPressed: _creating ? null : _createProject,
-                  icon: _creating
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.add),
-                  label: Text(
-                    _creating ? l10n.newProjectCreating : l10n.commonCreate,
-                  ),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
+                // PCでは書き出し画面と同じく全幅の帯にせず、右寄せの
+                // 通常ボタンにする（高さもPCの40pxに揃える）。
+                Align(
+                  alignment: isPcLayout(context)
+                      ? AlignmentDirectional.centerEnd
+                      : AlignmentDirectional.center,
+                  heightFactor: 1,
+                  child: SizedBox(
+                    width: isPcLayout(context) ? 320 : double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: _creating ? null : _createProject,
+                      icon: _creating
+                          ? const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.add),
+                      label: Text(
+                        _creating
+                            ? l10n.newProjectCreating
+                            : l10n.commonCreate,
+                      ),
+                      style: FilledButton.styleFrom(
+                        minimumSize: Size.fromHeight(
+                          isPcLayout(context) ? 40 : 48,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ],

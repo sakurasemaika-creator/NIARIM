@@ -410,9 +410,9 @@ class _CanvasScreenState extends State<CanvasScreen> {
     final aspect = tm.canvasHeight <= 0
         ? 1.0
         : tm.canvasWidth / tm.canvasHeight;
-    final pictureWidth = (columnWidth - 16).clamp(80.0, 480.0);
-    // 本文の余白8×2。
-    return (pictureWidth / aspect + 16).clamp(80.0, 700.0);
+    final pictureWidth = (columnWidth - 8).clamp(80.0, 480.0);
+    // 本文の余白4×2。
+    return (pictureWidth / aspect + 8).clamp(80.0, 700.0);
   }
 
   DesktopDockLayout _fitDesktopDock(
@@ -3065,9 +3065,13 @@ class _CanvasScreenState extends State<CanvasScreen> {
                     ),
                     // Keep the drawing viewport stable when a tool hides the
                     // brush row or temporarily folds the lower rails.
+                    // PCでツール用ドック列が開いている間は下段の太さ行を
+                    // 入れない（太さはドック窓側で調整する）。以前は
+                    // 消しゴム／ぼかし等で不可視の行が高さだけ確保され、
+                    // ツール切替でキャンバスの絵が上下に跳ねた
+                    // （2026-12-21監査）。
                     if (!immersiveAdjusting &&
                         (!isDesktop ||
-                            _toolWindowHasBrushSlider ||
                             !(leftHanded
                                 ? rightDockHasPanels
                                 : leftDockHasPanels) ||
@@ -3122,7 +3126,28 @@ class _CanvasScreenState extends State<CanvasScreen> {
                     if (_frameMultiSelectMode &&
                         !immersiveAdjusting &&
                         !focusControlsActive)
-                      _buildFrameMultiSelectBar(),
+                      // PCではキャンバス下部への浮かぶバーにして、開閉で
+                      // キャンバスの高さ・絵の位置を変えない。
+                      if (isDesktop)
+                        SizedBox(
+                          height: 0,
+                          child: OverflowBox(
+                            alignment: Alignment.bottomCenter,
+                            minHeight: 0,
+                            maxHeight: 64,
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                              child: Material(
+                                elevation: 4,
+                                borderRadius: BorderRadius.circular(8),
+                                clipBehavior: Clip.antiAlias,
+                                child: _buildFrameMultiSelectBar(),
+                              ),
+                            ),
+                          ),
+                        )
+                      else
+                        _buildFrameMultiSelectBar(),
                     // フレーム一覧の段。開閉の矢印はツールバーと同じく段の
                     // 右端。
                     if (!immersiveAdjusting)
@@ -3869,7 +3894,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
               ),
               child: collapsed
                   ? SizedBox(
-                      height: 48,
+                      height: 40,
                       child: Draggable<CanvasDockPanel>(
                         key: ValueKey('dockCollapsedDrag-${p.name}'),
                         data: p,
@@ -3880,13 +3905,13 @@ class _CanvasScreenState extends State<CanvasScreen> {
                           elevation: 4,
                           child: SizedBox(
                             width: PcDockColumn.foldedWidth,
-                            height: 48,
+                            height: 40,
                             child: _dockPanelIcon(p, size: 24),
                           ),
                         ),
                         childWhenDragging: const SizedBox(
                           width: PcDockColumn.foldedWidth,
-                          height: 48,
+                          height: 40,
                         ),
                         child: MouseRegion(
                           cursor: SystemMouseCursors.grab,
@@ -3915,7 +3940,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         SizedBox(
-                          height: 34,
+                          height: PcDensity.paneHeaderHeight,
                           child: Row(
                             children: [
                               Draggable<CanvasDockPanel>(
@@ -3935,10 +3960,10 @@ class _CanvasScreenState extends State<CanvasScreen> {
                                   cursor: SystemMouseCursors.grab,
                                   child: SizedBox(
                                     key: ValueKey('dockDrag-${p.name}'),
-                                    width: 36,
+                                    width: 24,
                                     child: Icon(
                                       Icons.drag_indicator,
-                                      size: 20,
+                                      size: 16,
                                       color: scheme.onSurfaceVariant,
                                     ),
                                   ),
@@ -3977,7 +4002,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                                                     key: const ValueKey(
                                                       'pc-color-picker-current-chip',
                                                     ),
-                                                    height: 20,
+                                                    height: 16,
                                                     child: Stack(
                                                       fit: StackFit.expand,
                                                       children: [
@@ -4005,8 +4030,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
                                 key: ValueKey('dockCollapse-${p.name}'),
                                 tooltip: l.filterPanelCollapse,
                                 constraints: const BoxConstraints.tightFor(
-                                  width: 36,
-                                  height: 32,
+                                  width: 24,
+                                  height: 22,
                                 ),
                                 padding: EdgeInsets.zero,
                                 onPressed: () =>
@@ -4015,12 +4040,17 @@ class _CanvasScreenState extends State<CanvasScreen> {
                                   foldsLeft
                                       ? Icons.chevron_left
                                       : Icons.chevron_right,
-                                  size: 22,
+                                  size: 18,
                                 ),
                               ),
                               PopupMenuButton<String>(
                                 key: ValueKey('dockMenu-${p.name}'),
-                                icon: const Icon(Icons.more_vert, size: 18),
+                                icon: const Icon(Icons.more_vert, size: 16),
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints.tightFor(
+                                  width: 24,
+                                  height: 22,
+                                ),
                                 // 窓の見出しは用紙の上。
                                 iconColor: paperMenuButtonInk(context),
                                 onSelected: (action) {
@@ -4088,12 +4118,15 @@ class _CanvasScreenState extends State<CanvasScreen> {
                               }
                             },
                             child: SizedBox(
-                              height: 22,
+                              height: 10,
                               child: Center(
-                                child: Icon(
-                                  Icons.drag_handle,
-                                  size: 24,
-                                  color: scheme.onSurfaceVariant,
+                                child: Container(
+                                  width: 36,
+                                  height: 3,
+                                  decoration: BoxDecoration(
+                                    color: scheme.outlineVariant,
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
                                 ),
                               ),
                             ),
@@ -4126,7 +4159,15 @@ class _CanvasScreenState extends State<CanvasScreen> {
 
   /// ツールバー（と選択ツールの窓の種類の切り替え）からツールを選ぶ。
   void _chooseTool(DrawingTool tool) {
-    setState(() => _currentTool = tool);
+    setState(() {
+      _currentTool = tool;
+      // 描画ツールを選んだらフレーム複数選択モードは終える（残ったまま
+      // だとバーがキャンバスを押し上げ、ペン一覧もドックから消えた。
+      // 2026-12-21監査）。
+      _frameMultiSelectMode = false;
+      _selectedFrameIndices = {};
+      _filterBulkFrames = null;
+    });
     _recordCanvasAutomation(
       'canvas.tool',
       tool.name,
@@ -4166,8 +4207,24 @@ class _CanvasScreenState extends State<CanvasScreen> {
     onPenLongPress: () =>
         _toggleDesktopOrMobileDockPanel(CanvasDockPanel.penSubTool),
     onFingerLongPress: () => _showFingerSubMenu(context),
+    onFingerMenuAt: (pos) => _showFingerSubMenu(context, pos),
     onTextTap: () => setState(() => _currentTool = DrawingTool.text),
-    onShapeTap: () => _showShapeMenu(context),
+    // PCでは通常クリックで図形ツールへ持ち替え、左ドックの図形窓＋
+    // カラーピッカーを出す（スマホ式ボトムシートにしない）。
+    // 右クリック／長押しでは種類を選ぶ小さなメニューを出す。
+    onShapeTap: () {
+      if (isWideScreen(context, listen: false)) {
+        setState(() {
+          if (_shapeKind == ShapeKind.off) _shapeKind = ShapeKind.line;
+          _currentTool = DrawingTool.shape;
+          _frameMultiSelectMode = false;
+          _selectedFrameIndices = {};
+        });
+      } else {
+        _showShapeMenu(context);
+      }
+    },
+    onShapeMenuAt: (pos) => _showShapeMenu(context, pos),
     onQuickToolTap: _applyNextQuickTool,
     onQuickToolLongPress: () =>
         _toggleDesktopOrMobileDockPanel(CanvasDockPanel.quickTool),
@@ -5721,7 +5778,9 @@ class _CanvasScreenState extends State<CanvasScreen> {
     // 入らないときは2列で折り返す。
     final scaler = MediaQuery.textScalerOf(context);
     const gap = 4.0;
-    const invertWidth = 48.0;
+    // PCドックでは他の窓と同じPC密度（スマホ寸法48pxのままだった）。
+    final docked = DockedPanelScope.of(context);
+    final invertWidth = docked ? 36.0 : 48.0;
     Widget chip({
       IconData? icon,
       Widget Function(Color color)? iconWidget,
@@ -5734,7 +5793,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
       final enabled = onTap != null;
       final fg = emphasized
           ? scheme.onPrimary
-          : scheme.onSurface.withValues(alpha: enabled ? 1.0 : 0.38);
+          : scheme.onSurface.withValues(alpha: enabled ? 1.0 : 0.55);
       return Tooltip(
         key: key,
         message: tooltip ?? label ?? '',
@@ -5753,14 +5812,18 @@ class _CanvasScreenState extends State<CanvasScreen> {
                   : Border.all(color: scheme.outlineVariant),
             ),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
+              constraints: BoxConstraints(minHeight: docked ? 36 : 48),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
+                padding: EdgeInsets.symmetric(
+                  horizontal: 4,
+                  vertical: docked ? 3 : 5,
+                ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    iconWidget?.call(fg) ?? Icon(icon, size: 18, color: fg),
+                    iconWidget?.call(fg) ??
+                        Icon(icon, size: docked ? 16 : 18, color: fg),
                     if (label != null) ...[
                       const SizedBox(height: 2),
                       // 語の途中・小さいかなで折らない（「メッシ / ュ変形」）。
@@ -5822,7 +5885,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
     final invert = chip(
       key: selectionInvertKey,
       // しずく（色の反転）ではなく、点線の外側が塗られた形。
-      iconWidget: (color) => SelectionInvertIcon(size: 18, color: color),
+      iconWidget: (color) =>
+          SelectionInvertIcon(size: docked ? 16 : 18, color: color),
       tooltip: l10n.canvasInvertSelectionTooltip,
       onTap: _hasActiveSelection
           ? () => setState(() => _invertSelectionToken++)
@@ -6493,6 +6557,12 @@ class _CanvasScreenState extends State<CanvasScreen> {
     required bool canRedo,
   }) {
     final barStyle = pcBarButtonStyle(context);
+    final shortcuts = context.watch<ShortcutService>();
+    String tip(String base, ShortcutCommand command) {
+      final combo = shortcuts.comboLabelForCommand(command);
+      return combo == null ? base : '$base ($combo)';
+    }
+
     return PcCommandBar(
       key: const ValueKey('pcCanvasTopBar'),
       // 描画・編集の道具を左ツールバーへ移したので右側は短くなった。
@@ -6503,14 +6573,14 @@ class _CanvasScreenState extends State<CanvasScreen> {
         PcToolButton(
           key: const ValueKey('pcCanvasUndo'),
           icon: Icons.undo,
-          tooltip: l10n.commonUndo,
+          tooltip: tip(l10n.commonUndo, ShortcutCommand.undo),
           longPressTooltip: false,
           onPressed: canUndo ? () => _applyArtworkHistory(redo: false) : null,
         ),
         PcToolButton(
           key: const ValueKey('pcCanvasRedo'),
           icon: Icons.redo,
-          tooltip: l10n.commonRedo,
+          tooltip: tip(l10n.commonRedo, ShortcutCommand.redo),
           onPressed: canRedo ? () => _applyArtworkHistory(redo: true) : null,
         ),
         Padding(
@@ -6576,7 +6646,10 @@ class _CanvasScreenState extends State<CanvasScreen> {
           child: PcToolButton(
             key: const ValueKey('pcCanvasViewFlipHorizontal'),
             icon: Icons.flip,
-            tooltip: l10n.canvasViewFlipHorizontal,
+            tooltip: tip(
+              l10n.canvasViewFlipHorizontal,
+              ShortcutCommand.canvasFlipHorizontal,
+            ),
             selected: _viewFlipHorizontal,
             onPressed: () => _toggleViewFlip(horizontal: true),
           ),
@@ -6585,31 +6658,38 @@ class _CanvasScreenState extends State<CanvasScreen> {
         PcToolButton(
           key: const ValueKey('pcCanvasRotateLeft'),
           icon: Icons.rotate_left,
-          tooltip: l10n.canvasViewRotateLeft,
+          tooltip: tip(
+            l10n.canvasViewRotateLeft,
+            ShortcutCommand.canvasRotateLeft,
+          ),
           onPressed: () => _requestCanvasView(CanvasViewAction.rotateLeft),
         ),
         // 回転を戻すボタンは左右の回転の間（所有者の依頼、2026-12-16）。
         // 印は矢印にしない：restart_altは左回転と同じ向きの矢印に見えて
         // 誤認したため、まっすぐ立ったフレーム＋水平線の印にする
         // （所有者の依頼、2026-12-17）。左右の回転とも少し間隔を空ける。
-        const SizedBox(width: 6),
         PcToolButton(
           key: const ValueKey('pcCanvasResetRotation'),
           iconBuilder: (color) => RotationResetIcon(size: 16, color: color),
-          tooltip: l10n.canvasViewResetRotation,
+          tooltip: tip(
+            l10n.canvasViewResetRotation,
+            ShortcutCommand.canvasResetRotation,
+          ),
           onPressed: () => _requestCanvasView(CanvasViewAction.resetRotation),
         ),
-        const SizedBox(width: 6),
         PcToolButton(
           key: const ValueKey('pcCanvasRotateRight'),
           icon: Icons.rotate_right,
-          tooltip: l10n.canvasViewRotateRight,
+          tooltip: tip(
+            l10n.canvasViewRotateRight,
+            ShortcutCommand.canvasRotateRight,
+          ),
           onPressed: () => _requestCanvasView(CanvasViewAction.rotateRight),
         ),
         PcToolButton(
           key: const ValueKey('pcCanvasZoomOut'),
           icon: Icons.remove,
-          tooltip: l10n.canvasViewZoomOut,
+          tooltip: tip(l10n.canvasViewZoomOut, ShortcutCommand.canvasZoomOut),
           onPressed: () => _requestCanvasView(CanvasViewAction.zoomOut),
         ),
         ValueListenableBuilder<CanvasViewInfo?>(
@@ -6626,7 +6706,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                 value: label,
                 child: SizedBox(
                   key: const ValueKey('pcCanvasZoomReadout'),
-                  width: 40,
+                  width: 36,
                   child: Center(
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
@@ -6651,17 +6731,18 @@ class _CanvasScreenState extends State<CanvasScreen> {
         PcToolButton(
           key: const ValueKey('pcCanvasZoomIn'),
           icon: Icons.add,
-          tooltip: l10n.canvasViewZoomIn,
+          tooltip: tip(l10n.canvasViewZoomIn, ShortcutCommand.canvasZoomIn),
           onPressed: () => _requestCanvasView(CanvasViewAction.zoomIn),
         ),
         PcToolButton(
           key: const ValueKey('pcCanvasFitView'),
           icon: Icons.fit_screen_outlined,
-          tooltip: l10n.pcViewFit,
+          tooltip: tip(l10n.pcViewFit, ShortcutCommand.canvasFit),
           onPressed: () => _requestCanvasView(CanvasViewAction.fit),
         ),
         // 等倍表示のボタンは置かない（所有者の依頼、2026-12-16。
         // 等倍そのものはショートカットで使える）。
+        const PcCommandDivider(),
         PopupMenuButton<CanvasDockPanel>(
           key: const Key('desktopWindowVisibilityMenu'),
           tooltip: l10n.pcWorkspaceLayoutScreenTitle,
@@ -7156,8 +7237,54 @@ class _CanvasScreenState extends State<CanvasScreen> {
   }
 
   /// 指ツール長押し時のサブツールメニュー（歪み／ガウスぼかし／モザイク）
-  void _showFingerSubMenu(BuildContext context) {
+  void _showFingerSubMenu(BuildContext context, [Offset? at]) {
     final l10n = AppLocalizations.of(context)!;
+    if (at != null && isWideScreen(context, listen: false)) {
+      final overlay =
+          Overlay.of(context).context.findRenderObject() as RenderBox;
+      showMenu<DrawingTool>(
+        context: context,
+        position: RelativeRect.fromRect(
+          Rect.fromLTWH(at.dx, at.dy, 1, 1),
+          Offset.zero & overlay.size,
+        ),
+        items: [
+          PopupMenuItem(
+            value: DrawingTool.finger,
+            child: Row(
+              children: [
+                const Icon(Icons.pan_tool_alt, size: 16),
+                const SizedBox(width: 8),
+                Text(l10n.toolbarFingerSubtoolWarp),
+              ],
+            ),
+          ),
+          PopupMenuItem(
+            value: DrawingTool.blur,
+            child: Row(
+              children: [
+                const Icon(Icons.blur_on, size: 16),
+                const SizedBox(width: 8),
+                Text(l10n.toolbarItemBlur),
+              ],
+            ),
+          ),
+          PopupMenuItem(
+            value: DrawingTool.mosaic,
+            child: Row(
+              children: [
+                const Icon(Icons.grid_4x4, size: 16),
+                const SizedBox(width: 8),
+                Text(l10n.toolbarItemMosaic),
+              ],
+            ),
+          ),
+        ],
+      ).then((tool) {
+        if (tool != null && mounted) _chooseTool(tool);
+      });
+      return;
+    }
     showModalBottomSheet(
       context: context,
       builder: (ctx) => SafeArea(
@@ -7198,8 +7325,71 @@ class _CanvasScreenState extends State<CanvasScreen> {
   }
 
   /// 図形ツールタップ時のポップアップ（OFF/線/四角形/円）
-  void _showShapeMenu(BuildContext context) {
+  void _showShapeMenu(BuildContext context, [Offset? at]) {
     final l10n = AppLocalizations.of(context)!;
+    if (at != null && isWideScreen(context, listen: false)) {
+      final overlay =
+          Overlay.of(context).context.findRenderObject() as RenderBox;
+      showMenu<ShapeKind>(
+        context: context,
+        position: RelativeRect.fromRect(
+          Rect.fromLTWH(at.dx, at.dy, 1, 1),
+          Offset.zero & overlay.size,
+        ),
+        items: [
+          PopupMenuItem(
+            value: ShapeKind.off,
+            child: Row(
+              children: [
+                const Icon(Icons.not_interested, size: 16),
+                const SizedBox(width: 8),
+                Text(l10n.canvasShapeOff),
+              ],
+            ),
+          ),
+          PopupMenuItem(
+            value: ShapeKind.line,
+            child: Row(
+              children: [
+                const Icon(Icons.show_chart, size: 16),
+                const SizedBox(width: 8),
+                Text(l10n.canvasShapeLine),
+              ],
+            ),
+          ),
+          PopupMenuItem(
+            value: ShapeKind.rect,
+            child: Row(
+              children: [
+                const Icon(Icons.crop_square, size: 16),
+                const SizedBox(width: 8),
+                Text(l10n.canvasShapeRect),
+              ],
+            ),
+          ),
+          PopupMenuItem(
+            value: ShapeKind.circle,
+            child: Row(
+              children: [
+                const Icon(Icons.circle_outlined, size: 16),
+                const SizedBox(width: 8),
+                Text(l10n.canvasShapeCircle),
+              ],
+            ),
+          ),
+        ],
+      ).then((kind) {
+        if (kind != null && mounted) {
+          setState(() {
+            _shapeKind = kind;
+            _currentTool = kind == ShapeKind.off
+                ? DrawingTool.pen
+                : DrawingTool.shape;
+          });
+        }
+      });
+      return;
+    }
     showModalBottomSheet(
       context: context,
       builder: (ctx) => ScrollableSheetBody(

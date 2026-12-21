@@ -442,6 +442,7 @@ class _CommunityBookmarkedTabState extends State<CommunityBookmarkedTab> {
                   CommunityWorkGrid(
                     viewSize: widget.viewSize,
                     detail: widget.detail,
+                    bottomPadding: 4,
                     works: works,
                     bookmarkedIds: service.bookmarkedIds,
                     // 縦画面の側では、押した作品から縦画面モード。

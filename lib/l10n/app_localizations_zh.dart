@@ -2633,6 +2633,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get helpBasicGestureTitle => '基本操作（点击、长按、上滑）';
 
   @override
+  String get helpBasicMouseTitle => '基本操作（鼠标、笔、键盘）';
+
+  @override
   String get helpBasicGestureDesc =>
       '单击工具栏图标即可切换到该工具。长按同一图标或向上滑动，可打开详细设置。笔工具可切换画笔、网点、图章、套索填充，填充桶可切换纯色填充与网点填充，选择工具可切换矩形、套索、自动选择，手指工具可切换模糊与马赛克，快捷工具可编辑已登记的内容，这些都在长按或上滑之后。双击图标时，界面下方会显示该工具的简短说明。\n在画布上，双指捏合可缩放，双指拖动可平移，双指点击撤销，三指点击重做。双击画面左右边缘可移动到前后一帧。\n连接鼠标或数位板时，可用滚轮缩放、按住中键或右键拖动平移，将光标悬停时会显示与画笔粗细相同大小的圆。在横向排列的条带或滑杆上可用滚轮横向滚动和调整数值，右键单击行或卡片会打开与三点按钮相同的菜单。鼠标后退按钮和Esc键（编辑画面以外）可返回上一画面。';
 
@@ -3410,6 +3413,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get newProjectPresetAnalog => '4:3（模拟电视比例）';
+
+  @override
+  String get newProjectPresetQvga => 'QVGA（4:3、小尺寸）';
+
+  @override
+  String get newProjectPresetLight => '轻量（4:3、最小尺寸）';
 
   @override
   String get newProjectCustomSize => '自定义';
@@ -7797,6 +7806,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get communityClearFilters => '清除筛选';
+
+  @override
+  String get communitySearchPendingHint => '尚未搜索输入的内容。点击“搜索”后结果会更新';
 
   @override
   String communitySearchNoResults(String query) {
@@ -12311,6 +12323,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String themePreviewCardViewAllClick(int count) {
+    return '点击查看全部$count个界面';
+  }
+
+  @override
   String get themePreviewCloseTooltip => '关闭预览';
 
   @override
@@ -15757,6 +15774,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get helpBasicGestureTitle => '基本操作（點擊、長按、上滑）';
 
   @override
+  String get helpBasicMouseTitle => '基本操作（滑鼠、筆、鍵盤）';
+
+  @override
   String get helpBasicGestureDesc =>
       '單擊工具列圖示即可切換到該工具。長按同一圖示或向上滑動，可開啟詳細設定。筆工具可切換筆刷、網點、印章、套索填色，油漆桶可切換純色填色與網點填色，選取工具可切換矩形、套索、自動選取，手指工具可切換模糊與馬賽克，快速切換工具可編輯已登記的內容，這些都在長按或上滑之後。雙擊圖示時，畫面下方會顯示該工具的簡短說明。\n在畫布上，雙指捏合可縮放，雙指拖曳可平移，雙指點擊復原，三指點擊重做。雙擊畫面左右邊緣可移動到前後一格。\n連接滑鼠或繪圖板時，可用滾輪縮放、按住中鍵或右鍵拖曳平移，將游標停留時會顯示與筆刷粗細相同大小的圓。在橫向排列的條帶或滑桿上可用滾輪橫向捲動和調整數值，右鍵單擊列或卡片會開啟與三點按鈕相同的選單。滑鼠上一頁按鈕和Esc鍵（編輯畫面以外）可返回上一畫面。';
 
@@ -16533,6 +16553,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get newProjectPresetAnalog => '4:3（類比廣播比例）';
+
+  @override
+  String get newProjectPresetQvga => 'QVGA（4:3、小尺寸）';
+
+  @override
+  String get newProjectPresetLight => '輕量（4:3、最小尺寸）';
 
   @override
   String get newProjectCustomSize => '自訂';
@@ -20921,6 +20947,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get communityClearFilters => '清除篩選';
+
+  @override
+  String get communitySearchPendingHint => '尚未搜尋輸入的內容。點擊「搜尋」後結果會更新';
 
   @override
   String communitySearchNoResults(String query) {
@@ -25434,6 +25463,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String themePreviewCardViewAll(int count) {
     return '點按查看全部$count個畫面';
+  }
+
+  @override
+  String themePreviewCardViewAllClick(int count) {
+    return '點擊查看全部$count個畫面';
   }
 
   @override

@@ -23,6 +23,7 @@ import 'widgets/export_complete_dialog.dart';
 import '../../widgets/labeled_slider.dart';
 import '../../widgets/progress_dialog.dart';
 import '../../widgets/responsive.dart';
+import '../../widgets/pc_density.dart';
 import '../../widgets/help_button.dart';
 import '../../widgets/fallback_back_button.dart';
 import '../../config/accent_text_theme.dart';
@@ -222,32 +223,54 @@ class _ExportScreenState extends State<ExportScreen> {
       appBar: AppBar(
         // 履歴が無いとき（直接開いたとき）はホームへ戻れるようにする。
         leading: const FallbackBackButton(fallbackPath: '/home'),
+        titleSpacing: desktopCenteredTitleSpacing(
+          context,
+          maxWidth: MediaQuery.sizeOf(context).width >= 1024 ? 1040 : null,
+        ),
         title: FitOrHideTitle(l10n.exportScreenTitle),
         actions: const [HelpButton(topic: '動画書き出し（MP4）')],
       ),
       body: _buildSettings(l10n, premium),
       bottomNavigationBar: BottomActionBar(
         // 本文と同じ幅に揃える（幅900px以上は1040px）。
-        maxWidth: MediaQuery.sizeOf(context).width >= 900 ? 1040 : null,
+        maxWidth: MediaQuery.sizeOf(context).width >= 1024 ? 1040 : null,
         // 下端の余白は24px（以前は8pxで、1280×1000では「書き出し開始」
         // ボタンが画面の下端に接して見えた）。
         bottomPadding: 24,
-        child: FilledButton.icon(
-          onPressed:
-              _isExporting ||
-                  _startingExport ||
-                  premium.isCheckingBenefits ||
-                  !hasFrames
-              ? null
-              : _startExport,
-          icon: const Icon(Icons.file_download),
-          label: Text(
-            premium.benefitsVerificationUnavailable
-                ? l10n.exportCurrentConditions
-                : l10n.exportStartButton,
-            textAlign: TextAlign.center,
-          ),
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+        child: Builder(
+          builder: (context) {
+            // 本文が1040pxに広がる幅（1024px以上）では全幅の帯にせず、
+            // 右寄せの通常ボタンにする（高さはPC密度の40px）。
+            final wide = MediaQuery.sizeOf(context).width >= 1024;
+            final button = FilledButton.icon(
+              onPressed:
+                  _isExporting ||
+                      _startingExport ||
+                      premium.isCheckingBenefits ||
+                      !hasFrames
+                  ? null
+                  : _startExport,
+              icon: const Icon(Icons.file_download),
+              label: Text(
+                premium.benefitsVerificationUnavailable
+                    ? l10n.exportCurrentConditions
+                    : l10n.exportStartButton,
+                textAlign: TextAlign.center,
+              ),
+              style: FilledButton.styleFrom(
+                minimumSize: Size.fromHeight(
+                  isPcDensityContext(context) ? 40 : 48,
+                ),
+              ),
+            );
+            return wide
+                ? Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    heightFactor: 1,
+                    child: SizedBox(width: 320, child: button),
+                  )
+                : button;
+          },
         ),
       ),
     );
@@ -434,19 +457,27 @@ class _ExportScreenState extends State<ExportScreen> {
           children: [
             for (final (format, title, description) in formats)
               RadioListTile<ExportFormat>(
+                // PCでは題13px・説明11px＋上下余白で、説明の下端が次行の
+                // 題に重なって見えない高さを確保する。
+                dense: isPcDensityContext(context),
+                visualDensity: isPcDensityContext(context)
+                    ? const VisualDensity(vertical: 1)
+                    : null,
                 enabled: !_isExporting,
                 value: format,
                 selected: _format == format,
                 // 選んだ行も面の色のまま（塗りで選んだと示さない）。
                 selectedTileColor: Colors.transparent,
-                contentPadding: const EdgeInsetsDirectional.only(
+                contentPadding: EdgeInsetsDirectional.only(
                   start: 8,
                   end: 16,
+                  top: isPcDensityContext(context) ? 5 : 0,
+                  bottom: isPcDensityContext(context) ? 5 : 0,
                 ),
                 title: Text(
                   title,
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: isPcDensityContext(context) ? 13 : 15,
                     height: kHeadingLineHeight,
                     color: _format == format
                         ? accentText
@@ -459,8 +490,8 @@ class _ExportScreenState extends State<ExportScreen> {
                   context,
                   description,
                   style: TextStyle(
-                    fontSize: 13,
-                    height: 1.45,
+                    fontSize: isPcDensityContext(context) ? 11 : 13,
+                    height: isPcDensityContext(context) ? 1.35 : 1.45,
                     color: sheetColors.onSurfaceVariant,
                     fontFamily: bodyFontFamilyFor(locale),
                     fontFamilyFallback: bodyFontFallbackFor(locale),
@@ -484,6 +515,12 @@ class _ExportScreenState extends State<ExportScreen> {
           ChoiceChip(
             key: key,
             label: Text(label),
+            labelPadding: isPcDensityContext(context)
+                ? const EdgeInsets.symmetric(horizontal: 2)
+                : null,
+            padding: isPcDensityContext(context)
+                ? const EdgeInsets.symmetric(horizontal: 6, vertical: 3)
+                : null,
             selected: value == option,
             onSelected: _isExporting
                 ? null
@@ -558,7 +595,8 @@ class _ExportScreenState extends State<ExportScreen> {
           ),
         ],
       ),
-      const SizedBox(height: 24),
+    ];
+    final sizeSection = <Widget>[
       GroupedSheet(
         title: l10n.exportSizeQualitySection,
         children: [
@@ -638,7 +676,7 @@ class _ExportScreenState extends State<ExportScreen> {
                     outputFrames <= 0
                 ? null
                 : () => _exportFrameSequence(project),
-            icon: const Icon(Icons.burst_mode_outlined),
+            icon: const Icon(Icons.photo_library_outlined),
             label: wordsText(context, l10n.exportSequenceButton),
           ),
         ),
@@ -660,6 +698,8 @@ class _ExportScreenState extends State<ExportScreen> {
                 style: TextStyle(
                   color: colors.onSurface,
                   fontWeight: FontWeight.w700,
+                  fontFamily: headingFontFamilyFor(locale),
+                  fontFamilyFallback: headingFontFallbackFor(locale),
                 ),
               ),
             wordsText(
@@ -782,7 +822,7 @@ class _ExportScreenState extends State<ExportScreen> {
     ];
     // 幅900px以上のPCでは本文を1040pxまで広げて2カラムで一覧表示する
     // （下部バーも同じ1040pxに揃える）。それより狭い画面は従来どおり。
-    final wideExport = MediaQuery.sizeOf(context).width >= 900;
+    final wideExport = MediaQuery.sizeOf(context).width >= 1024;
     return desktopCentered(
       context,
       LayoutBuilder(
@@ -802,7 +842,7 @@ class _ExportScreenState extends State<ExportScreen> {
           final sideBySide =
               columnWidth >= minColumnWidth &&
               ((constraints.maxWidth >= 560 && constraints.maxHeight < 380) ||
-                  constraints.maxWidth >= 900);
+                  constraints.maxWidth >= 1024);
           return SingleChildScrollView(
             padding: padding,
             child: sideBySide
@@ -815,6 +855,8 @@ class _ExportScreenState extends State<ExportScreen> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             ...presetSection,
+                            const SizedBox(height: 24),
+                            ...sizeSection,
                             const SizedBox(height: 24),
                             ...outputDetails,
                           ],
@@ -841,6 +883,8 @@ class _ExportScreenState extends State<ExportScreen> {
                       ...formatSection,
                       const SizedBox(height: 24),
                       ...rangeSection,
+                      const SizedBox(height: 24),
+                      ...sizeSection,
                       const SizedBox(height: 24),
                       ...outputDetails,
                     ],

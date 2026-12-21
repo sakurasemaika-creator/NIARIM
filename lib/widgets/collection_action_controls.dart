@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 
 import '../config/accent_text_theme.dart';
 import '../screens/canvas/widgets/canvas_icon_button.dart';
+import 'pc_density.dart';
 
 /// Identical tap areas and toolbar-style outline across project, folder,
 /// received-share and local-file collection actions.
@@ -303,10 +304,15 @@ class _RenderReachHost extends RenderProxyBox {
 
 /// A tile's bottom action band. It keeps the controls side by side, with
 /// full-height touch targets and non-overlapping horizontal reach.
+/// カード下部の操作帯の高さ。PC密度では丸を36px・帯を40pxに詰める
+/// （48px帯・40px丸がタイル幅の半分を占めた。ホーム・広場で共通）。
+double collectionActionBandHeight(BuildContext context) =>
+    isPcDensityContext(context) ? 40 : CollectionActionFrame.targetExtent;
+
 class CollectionTileActions extends StatelessWidget {
   /// Keeps the title and cover at their usual positions during multi-selection.
-  static const selectionSpace = SizedBox(
-    height: CollectionActionFrame.targetExtent,
+  static Widget get selectionSpace => Builder(
+    builder: (context) => SizedBox(height: collectionActionBandHeight(context)),
   );
 
   const CollectionTileActions({
@@ -324,7 +330,7 @@ class CollectionTileActions extends StatelessWidget {
   Widget build(BuildContext context) {
     if (children.isEmpty && leading == null) return const SizedBox.shrink();
     return SizedBox(
-      height: CollectionActionFrame.targetExtent,
+      height: collectionActionBandHeight(context),
       child: LayoutBuilder(
         builder: (context, constraints) {
           if (children.isEmpty) return leading!;
@@ -343,7 +349,11 @@ class CollectionTileActions extends StatelessWidget {
             available / count,
           );
           if (width <= CollectionActionRow.gap) return const SizedBox.shrink();
-          final preferredExtent = compact ? 32.0 : CollectionActionFrame.extent;
+          final preferredExtent = compact
+              ? 32.0
+              : isPcDensityContext(context)
+              ? 36.0
+              : CollectionActionFrame.extent;
           // 丸はカードの端に触れさせない。端の余白を先に取り（隅の操作と
           // 同じ4px。丸の外側の輪1pxもカードの切り取りで欠けない）、
           // 狭いカードでは丸どうしの隙間を先に詰め、それでも入らなければ

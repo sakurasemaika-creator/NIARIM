@@ -8,6 +8,7 @@ import '../../services/premium_service.dart';
 import '../../widgets/menu_surface.dart';
 import '../../widgets/responsive.dart';
 import '../../widgets/pc_layout.dart';
+import '../../widgets/pc_density.dart';
 import '../../widgets/fallback_back_button.dart';
 import '../../widgets/help_button.dart';
 import '../../config/font_fallback.dart';
@@ -259,18 +260,16 @@ class _PremiumScreenState extends State<PremiumScreen> {
           ),
           // 文の左端にそろえる（ボタンの内側の余白のぶん12px右に
           // ずれていた）。押せる所の高さは48pxのまま。
+          const SizedBox(height: 8),
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: TextButton(
-              style: TextButton.styleFrom(
-                padding: EdgeInsets.zero,
-                minimumSize: const Size(48, 40),
-                alignment: AlignmentDirectional.centerStart,
-              ),
+            child: OutlinedButton.icon(
               onPressed: premium.refreshStoreProducts,
-              child: Text(l10n.communityRetry),
+              icon: const Icon(Icons.refresh),
+              label: Text(l10n.communityRetry),
             ),
           ),
+          const SizedBox(height: 12),
         ],
         // オパールで交換したプレミアムがある人へ、買う前に知らせる：
         // Google Playの間はオパールのプレミアムが進まず、後で戻る。
@@ -349,7 +348,9 @@ class _PremiumScreenState extends State<PremiumScreen> {
         ),
         const SizedBox(height: 16),
         Center(
-          child: TextButton(
+          child: OutlinedButton.icon(
+            icon: const Icon(Icons.restore),
+            label: Text(l10n.premiumRestorePurchases),
             onPressed:
                 premium.storeAvailable &&
                     !premium.purchasePending &&
@@ -381,7 +382,6 @@ class _PremiumScreenState extends State<PremiumScreen> {
                     }
                   }
                 : null,
-            child: Text(l10n.premiumRestorePurchases),
           ),
         ),
       ],
@@ -619,9 +619,9 @@ class _PremiumScreenState extends State<PremiumScreen> {
           children: [
             for (final (icon, label) in highlights)
               Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
+                padding: EdgeInsets.symmetric(
+                  horizontal: isPcDensityContext(context) ? 10 : 16,
+                  vertical: isPcDensityContext(context) ? 7 : 12,
                 ),
                 child: Row(
                   spacing: 16,
@@ -1223,7 +1223,13 @@ class _PremiumScreenState extends State<PremiumScreen> {
                     ],
                   ),
                   action: price == null
-                      ? const SizedBox.shrink()
+                      ? Text(
+                          '—',
+                          style: TextStyle(
+                            fontSize: 18,
+                            color: sheet.onSurfaceVariant,
+                          ),
+                        )
                       : Column(
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.end,

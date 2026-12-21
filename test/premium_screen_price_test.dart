@@ -152,8 +152,8 @@ void main() {
     }
     expect(
       tester
-          .widget<TextButton>(
-            find.widgetWithText(TextButton, words.premiumRestorePurchases),
+          .widget<OutlinedButton>(
+            find.widgetWithText(OutlinedButton, words.premiumRestorePurchases),
           )
           .onPressed,
       isNull,
@@ -199,7 +199,7 @@ void main() {
     (tester) async {
       final words = await show(tester, _UnavailableCheckout());
       final restore = find.widgetWithText(
-        TextButton,
+        OutlinedButton,
         words.premiumRestorePurchases,
       );
       await tester.ensureVisible(restore);
@@ -231,7 +231,7 @@ void main() {
     expect(find.text(words.premiumMonthlyPrice), findsNothing);
     expect(find.text(words.premiumYearlyPrice), findsNothing);
     expect(find.text(words.premiumStoreUnavailable), findsOneWidget);
-    final retry = find.widgetWithText(TextButton, words.communityRetry);
+    final retry = find.widgetWithText(OutlinedButton, words.communityRetry);
     await tester.ensureVisible(retry);
     await tester.tap(retry);
     expect(store.retries, 1);

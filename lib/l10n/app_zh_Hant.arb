@@ -851,6 +851,7 @@
   "firstUseTipOperationGuideBody": "單擊工具列圖示即可切換到該工具。長按同一圖示或向上滑動，可開啟該工具的詳細設定（筆刷種類、填色方式、選取方式等）。雙擊圖示會顯示該工具的簡短說明。關閉之後，也可以在說明中重新閱讀。",
   "focusModeMenuPullDownFirstUseTip": "視窗位於螢幕底部時，將標題繼續向下拖曳可縮小視窗，放開手指即可收合。",
   "helpBasicGestureTitle": "基本操作（點擊、長按、上滑）",
+  "helpBasicMouseTitle": "基本操作（滑鼠、筆、鍵盤）",
   "helpBasicGestureDesc": "單擊工具列圖示即可切換到該工具。長按同一圖示或向上滑動，可開啟詳細設定。筆工具可切換筆刷、網點、印章、套索填色，油漆桶可切換純色填色與網點填色，選取工具可切換矩形、套索、自動選取，手指工具可切換模糊與馬賽克，快速切換工具可編輯已登記的內容，這些都在長按或上滑之後。雙擊圖示時，畫面下方會顯示該工具的簡短說明。\n在畫布上，雙指捏合可縮放，雙指拖曳可平移，雙指點擊復原，三指點擊重做。雙擊畫面左右邊緣可移動到前後一格。\n連接滑鼠或繪圖板時，可用滾輪縮放、按住中鍵或右鍵拖曳平移，將游標停留時會顯示與筆刷粗細相同大小的圓。在橫向排列的條帶或滑桿上可用滾輪橫向捲動和調整數值，右鍵單擊列或卡片會開啟與三點按鈕相同的選單。滑鼠上一頁按鈕和Esc鍵（編輯畫面以外）可返回上一畫面。",
   "toolbarStampColorLockedSnackbar": "印章保留了自身的顏色資訊，因此無法變更顏色",
   "toolbarLayerTooltip": "圖層",
@@ -1102,6 +1103,8 @@
   "newProjectPresetVertical": "9:16 直式（適合YouTube Shorts/Reels/限時動態）",
   "newProjectPresetPortrait": "4:5 直式（適合Instagram動態消息發佈）",
   "newProjectPresetAnalog": "4:3（類比廣播比例）",
+  "newProjectPresetQvga": "QVGA（4:3、小尺寸）",
+  "newProjectPresetLight": "輕量（4:3、最小尺寸）",
   "newProjectCustomSize": "自訂",
   "newProjectMaxEdgeHint": "長邊最大可設定為1920px",
   "newProjectWidthLabel": "寬度(px)",
@@ -3158,6 +3161,7 @@
   "communityEmptyState": "目前沒有作品",
   "communityFilterNoResults": "沒有符合篩選條件的作品",
   "communityClearFilters": "清除篩選",
+  "communitySearchPendingHint": "尚未搜尋輸入的內容。點擊「搜尋」後結果會更新",
   "communitySearchNoResults": "找不到符合「{query}」的作品",
   "@communitySearchNoResults": {
     "placeholders": {
@@ -4567,6 +4571,7 @@
   "themePreviewCardTitle": "畫面預覽",
   "themePreviewCardSubtitle": "專案列表範例",
   "themePreviewCardViewAll": "點按查看全部{count}個畫面",
+  "themePreviewCardViewAllClick": "點擊查看全部{count}個畫面",
   "themePreviewCloseTooltip": "關閉預覽",
   "themePreviewSampleCaption": "配色範例",
   "themePreviewPreviousScreen": "上一個畫面",

@@ -696,6 +696,17 @@ class _LayerPanelState extends State<LayerPanel> {
           ),
           Row(
             children: [
+              Icon(
+                Icons.layers_outlined,
+                size: 16,
+                color: scheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                l10n.autofillPartBlendModeLabel,
+                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+              ),
+              const SizedBox(width: 8),
               Expanded(
                 child: DropdownButton<model.LayerBlendMode>(
                   key: const ValueKey('pcInspectorBlendMode'),
@@ -1427,7 +1438,7 @@ class _LayerPanelState extends State<LayerPanel> {
                                         (isClipped ? 10 : 0),
                                     end: widget.dockedMode ? 4 : 6,
                                   ),
-                                  horizontalTitleGap: widget.dockedMode ? 4 : 6,
+                                  horizontalTitleGap: widget.dockedMode ? 8 : 6,
                                   minLeadingWidth: 0,
                                   minVerticalPadding: 0,
                                   // PCドックの行は文字12px・プレビュー24pxの
@@ -1878,7 +1889,7 @@ class _LayerPanelState extends State<LayerPanel> {
     // slot, the type-mark slot on the phone, the thumbnail, the title
     // gap, and the reset/invert buttons at the right).
     final fixedWidth = widget.dockedMode
-        ? 2 * 2 + 4 * 2 + 20 + 40 + 4 + _rowControlExtent * 2
+        ? 2 * 2 + 4 * 2 + 20 + 40 + 8 + _rowControlExtent * 2
         : 4 * 2 +
               6 * 2 +
               _controlExtent +
@@ -1976,7 +1987,7 @@ class _LayerPanelState extends State<LayerPanel> {
         contentPadding: EdgeInsets.symmetric(
           horizontal: widget.dockedMode ? 4 : 6,
         ),
-        horizontalTitleGap: widget.dockedMode ? 4 : 6,
+        horizontalTitleGap: widget.dockedMode ? 8 : 6,
         minLeadingWidth: 0,
         minVerticalPadding: 0,
         minTileHeight: widget.dockedMode ? 48 : null,
@@ -2001,10 +2012,17 @@ class _LayerPanelState extends State<LayerPanel> {
               const SizedBox(width: 12),
               const SizedBox(width: 4),
             ],
-            SizedBox(
+            Container(
               key: const ValueKey('selectionLayerPreview'),
               width: widget.dockedMode ? 40 : 24,
               height: widget.dockedMode ? 44 : 24,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(4),
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
+              ),
               child: CustomPaint(
                 painter: _SelectionMaskThumbnailPainter(
                   mask: widget.selectionMask,
@@ -4993,10 +5011,18 @@ class _LayerThumbnailState extends State<_LayerThumbnail> {
   @override
   Widget build(BuildContext context) {
     final image = _image;
+    // 角丸で切り取り枠を付け、名前の文字がプレビューの白地へ食い込んで
+    // 見えないようにする（2026-12-21監査：選択行の名前が白プレビューに
+    // 隠れて読めなかった）。
     return Container(
       width: widget.width,
       height: widget.height,
-      color: Color(widget.backgroundColor),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: Color(widget.backgroundColor),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
       child: image == null ? null : RawImage(image: image, fit: BoxFit.contain),
     );
   }

@@ -8,6 +8,7 @@ import '../../utils/runtime_platform.dart';
 import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/responsive.dart';
 import '../../widgets/grouped_sheet.dart';
+import '../../widgets/fallback_back_button.dart';
 
 class CommunityNotificationSettingsScreen extends StatelessWidget {
   const CommunityNotificationSettingsScreen({
@@ -31,6 +32,8 @@ class CommunityNotificationSettingsScreen extends StatelessWidget {
       // プッシュ通知」を使い、英語では戻るボタンの横の412pxに2px入らず、
       // 西・仏語ではもっと広い画面まで隠れていた）。
       appBar: AppBar(
+        leading: const FallbackBackButton(fallbackPath: '/settings'),
+        titleSpacing: desktopCenteredTitleSpacing(context),
         title: FitOrHideTitle(l10n.communityNotificationSettingsTitle),
       ),
       body: desktopCentered(

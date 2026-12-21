@@ -22,10 +22,12 @@ import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/help_button.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/responsive.dart';
+import '../../widgets/pc_density.dart';
 import '../../widgets/project_trash_dialog.dart';
 import '../../config/font_fallback.dart';
 import '../../widgets/grouped_sheet.dart';
 import 'widgets/erase_all_dialog.dart';
+import '../../widgets/fallback_back_button.dart';
 
 /// 容量削減画面（ホーム画面ハンバーガーメニューから遷移）。
 /// 端末容量に対するNIARIMの使用量・NIARIM内部のデータ内訳を2つの棒
@@ -482,6 +484,8 @@ class _StorageScreenState extends State<StorageScreen> {
     );
     return Scaffold(
       appBar: AppBar(
+        leading: const FallbackBackButton(fallbackPath: '/settings'),
+        titleSpacing: desktopCenteredTitleSpacing(context),
         // 画面名は入らなければ出さない（省略記号で切らない、ほかの画面と同じ）。
         title: FitOrHideTitle(l10n.storageScreenTitle),
         actions: const [HelpButton(topic: '容量削減')],
@@ -491,7 +495,7 @@ class _StorageScreenState extends State<StorageScreen> {
         RefreshIndicator(
           onRefresh: _reload,
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.all(isPcDensityContext(context) ? 12 : 16),
             // 欄は出入りしても、一覧の同じ位置の子のままにする（中身が空に
             // なるだけ）。位置がずれると後ろの子がすべて作り直され、
             // キーボードで選んでいた操作の行がフォーカスを失う。
@@ -529,7 +533,7 @@ class _StorageScreenState extends State<StorageScreen> {
       style: localizedHeadingStyle(
         context,
         TextStyle(
-          fontSize: 14,
+          fontSize: isPcDensityContext(context) ? 12 : 14,
           height: 1.35,
           letterSpacing: 0.5,
           color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -544,8 +548,9 @@ class _StorageScreenState extends State<StorageScreen> {
       skipTraversal: true,
       includeSemantics: false,
       child: Padding(
-        padding: const EdgeInsetsDirectional.symmetric(
-          horizontal: GroupedSheet.rowInset,
+        // 見出しは下の面・行の左端にそろえる（以前は16px内側にずれていた）。
+        padding: EdgeInsetsDirectional.symmetric(
+          horizontal: isPcDensityContext(context) ? 2 : 0,
         ),
         child: Row(
           children: [
@@ -724,7 +729,7 @@ class _StorageScreenState extends State<StorageScreen> {
                 ),
             ],
           ),
-          const SizedBox(height: 24),
+          SizedBox(height: isPcDensityContext(context) ? 14 : 24),
         ],
       ],
     );
@@ -813,7 +818,7 @@ class _StorageScreenState extends State<StorageScreen> {
               ),
           ],
         ),
-        const SizedBox(height: 24),
+        SizedBox(height: isPcDensityContext(context) ? 14 : 24),
       ],
     );
   }
@@ -1098,7 +1103,7 @@ class _StorageScreenState extends State<StorageScreen> {
             ),
           ],
         ),
-        const SizedBox(height: 24),
+        SizedBox(height: isPcDensityContext(context) ? 14 : 24),
         GroupedSheet(
           children: [
             _actionTile(

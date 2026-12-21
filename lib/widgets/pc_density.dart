@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../utils/runtime_platform.dart';
+import 'button_label_room.dart';
 
 /// PC版の密度トークン（所有者の依頼、2026-12-17）。
 ///
@@ -47,9 +48,11 @@ abstract final class PcDensity {
   /// 全部たたんだドック列の細い帯（従来52px）。
   static const double foldedDockWidth = 34;
 
-  /// 文字つきボタンの高さ（スマホ48/44px）。
-  static const double buttonHeight = 28;
-  static const double textButtonHeight = 26;
+  /// 文字つきボタンの高さ（スマホ48/44px）。見出し書体12pxの行高
+  /// （12×1.4=16.8px）に字の上下のはみ出しと余白を足しても切れない
+  /// 高さにする（28pxでは上下が見切れた。2026-12-21 Windows監査M1）。
+  static const double buttonHeight = 32;
+  static const double textButtonHeight = 30;
 
   /// 一覧の行の上下余白（スマホ12px）。
   static const double listRowVerticalPadding = 1;
@@ -97,9 +100,17 @@ class _PcDensityMarker extends InheritedWidget {
 /// 詰めるための判定。PC密度の範囲内か、PCレイアウトの幅（1024px以上、
 /// pc_layout.dartのkPcLayoutMinWidthと同じ境目）のとき真。ダイアログ・
 /// シートのように範囲の外へ出る部品でも幅で拾える。
+/// PCレイアウト／PC密度で描く幅か。Windows版は狭い窓（840px以上）でも
+/// スマホレイアウトへ急に落ちないよう、境目を840pxにする（1023↔1024pxで
+/// 骨格が変わる指摘への対応。スマホ／タブレットは従来どおり1024px）。
+bool isPcDensityWidth(BuildContext context) {
+  final width = MediaQuery.sizeOf(context).width;
+  return width >= 1024 || (isWindowsDesktop && width >= 840);
+}
+
 bool isPcDensityContext(BuildContext context) =>
     context.dependOnInheritedWidgetOfExactType<_PcDensityMarker>() != null ||
-    MediaQuery.sizeOf(context).width >= 1024;
+    isPcDensityWidth(context);
 
 /// アプリ全体のボタン説明の出し方をそろえる（所有者の依頼、2026-12-18）。
 ///
@@ -130,9 +141,7 @@ class PcHoverTooltipScope extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pc =
-        isWindowsDesktop ||
-        MediaQuery.sizeOf(context).width >= 1024 ||
-        (pcMode ?? false);
+        isWindowsDesktop || isPcDensityWidth(context) || (pcMode ?? false);
     if (!pc) return child;
     final theme = Theme.of(context);
     return Theme(
@@ -196,12 +205,26 @@ ThemeData pcDensityTheme(ThemeData theme) {
     return (style ?? const ButtonStyle()).copyWith(
       minimumSize: WidgetStatePropertyAll(Size(0, height)),
       padding: WidgetStatePropertyAll(
-        EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 2),
+        EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 4),
       ),
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      visualDensity: VisualDensity.compact,
+      // compactにするとminimumSizeから8px引かれ、32px指定が24pxになって
+      // 字が上下に見切れた（アイコンボタンと同じ理由で標準にする）。
+      visualDensity: VisualDensity.standard,
       textStyle: sizedProperty(style?.textStyle),
       iconSize: const WidgetStatePropertyAll(PcDensity.iconSize),
+      // 元テーマのforegroundBuilderはスマホの最小高（48px等）を前提に
+      // していて、PCの高さでは1行ラベルの字の上下が枠に接した。PCの
+      // 高さを渡し直し、余白は字のはみ出し分＋2pxだけ取る。
+      foregroundBuilder: buttonLabelRoomBuilder(minHeight: height, room: 2),
+      // 無効表示の灰色が薄すぎて背景と見分けにくかったので、PCでは
+      // 少し濃くする（色そのものはテーマのonSurface由来）。
+      foregroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
+        if (!states.contains(WidgetState.disabled)) {
+          return style?.foregroundColor?.resolve(states);
+        }
+        return theme.colorScheme.onSurface.withValues(alpha: 0.55);
+      }),
     );
   }
 
@@ -293,9 +316,13 @@ ThemeData pcDensityTheme(ThemeData theme) {
       suffixIconConstraints: const BoxConstraints(minWidth: 30, minHeight: 30),
     ),
     chipTheme: chip.copyWith(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-      labelPadding: const EdgeInsets.symmetric(horizontal: 1),
-      labelStyle: chip.labelStyle?.copyWith(fontSize: PcDensity.fontBody),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+      labelStyle: chip.labelStyle?.copyWith(
+        fontSize: PcDensity.fontBody,
+        height: 1.4,
+      ),
+      iconTheme: chip.iconTheme?.copyWith(size: 14),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: (segmented.style ?? const ButtonStyle()).copyWith(
@@ -306,9 +333,13 @@ ThemeData pcDensityTheme(ThemeData theme) {
           EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         ),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        visualDensity: VisualDensity.compact,
+        visualDensity: VisualDensity.standard,
         iconSize: const WidgetStatePropertyAll(PcDensity.iconSize),
         textStyle: sizedProperty(segmented.style?.textStyle),
+        foregroundBuilder: buttonLabelRoomBuilder(
+          minHeight: PcDensity.buttonHeight,
+          room: 2,
+        ),
       ),
     ),
     popupMenuTheme: popup.copyWith(
@@ -371,14 +402,20 @@ ThemeData pcDensityTheme(ThemeData theme) {
     tooltipTheme: theme.tooltipTheme.copyWith(
       triggerMode: TooltipTriggerMode.manual,
       waitDuration: Duration.zero,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       textStyle: theme.tooltipTheme.textStyle?.copyWith(
-        fontSize: PcDensity.fontSmall,
+        fontSize: PcDensity.fontBody,
       ),
     ),
     scrollbarTheme: theme.scrollbarTheme.copyWith(
-      thickness: const WidgetStatePropertyAll(6),
+      // 太く濃い灰色で区切り線と重なって見えたので細く薄くする。
+      thickness: const WidgetStatePropertyAll(5),
+      radius: const Radius.circular(3),
+      thumbColor: WidgetStatePropertyAll(
+        theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.45),
+      ),
+      trackColor: const WidgetStatePropertyAll(Colors.transparent),
       crossAxisMargin: 2,
       mainAxisMargin: 2,
     ),
@@ -415,7 +452,7 @@ ThemeData pcDensityTheme(ThemeData theme) {
           EdgeInsets.symmetric(horizontal: 10, vertical: 2),
         ),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        visualDensity: VisualDensity.compact,
+        visualDensity: VisualDensity.standard,
         textStyle: sizedProperty(theme.menuButtonTheme.style?.textStyle),
         iconSize: const WidgetStatePropertyAll(PcDensity.iconSize),
       ),
@@ -426,6 +463,17 @@ ThemeData pcDensityTheme(ThemeData theme) {
       dataRowMaxHeight: 40,
       columnSpacing: 16,
       horizontalMargin: 12,
+    ),
+    floatingActionButtonTheme: theme.floatingActionButtonTheme.copyWith(
+      sizeConstraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+      extendedSizeConstraints: const BoxConstraints(minHeight: 40),
+      extendedPadding: const EdgeInsets.symmetric(horizontal: 14),
+      iconSize: PcDensity.iconSizeLarge,
+      // 土台は元テーマのFABラベル書体（見出し書体）。labelLargeから
+      // 作ると書体が本文へ戻るうえ、inheritの有無が元テーマと食い違い、
+      // 幅の境目をまたいでテーマが補間されるときに落ちた。
+      extendedTextStyle: theme.floatingActionButtonTheme.extendedTextStyle
+          ?.copyWith(fontSize: 12, height: 1.2),
     ),
     badgeTheme: theme.badgeTheme.copyWith(
       padding: const EdgeInsets.symmetric(horizontal: 4),

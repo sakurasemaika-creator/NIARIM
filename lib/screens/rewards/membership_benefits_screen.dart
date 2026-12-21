@@ -18,6 +18,7 @@ import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/grouped_sheet.dart';
 import 'account_deletion_confirm_dialog.dart';
 import 'rewards_sign_in_button.dart';
+import '../../widgets/fallback_back_button.dart';
 
 /// Current entitlements are read from the authenticated server; plan details
 /// are shown only when Google Play verification is still valid.
@@ -115,7 +116,11 @@ class _MembershipBenefitsScreenState extends State<MembershipBenefitsScreen> {
         : t['membershipFree'];
     final coinExpiry = premium.activeCoinPremiumExpiry;
     return Scaffold(
-      appBar: AppBar(title: FitOrHideTitle(t['membership'])),
+      appBar: AppBar(
+        leading: const FallbackBackButton(fallbackPath: '/home'),
+        titleSpacing: desktopCenteredTitleSpacing(context),
+        title: FitOrHideTitle(t['membership']),
+      ),
       body: desktopCentered(
         context,
         ListView(

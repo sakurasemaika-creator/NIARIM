@@ -50,6 +50,28 @@ bool isBannerEligibleRoute(String path, {bool hasLocalContent = true}) {
 /// it runs, even where the route has none. Release builds hide the banner
 /// while a popup covers the screen, except a processing popup (an export's
 /// progress): free users keep the banner while they wait.
+/// 左ナビレール（PcRailShell）を持つ画面のルート。Windows版では
+/// ハウスバナーを画面全体の上ではなく、レールの右の本文側の固定枠に
+/// 入れる（レールごと押し下げて画面遷移のたびに跳ねさせないため）。
+/// レールを持つ画面を増やしたらここにも足すこと。
+bool isPcRailRoute(String? path) {
+  if (path == null) return false;
+  if (path.startsWith('/project/')) return true;
+  return switch (path) {
+    '/home' ||
+    '/community' ||
+    '/help' ||
+    '/tips' ||
+    '/premium' ||
+    '/new-project' ||
+    '/settings' ||
+    '/rewards' ||
+    '/earn-coins' ||
+    '/creator-missions' => true,
+    _ => false,
+  };
+}
+
 bool topBannerAllowed({
   required String path,
   required bool hasLocalContent,

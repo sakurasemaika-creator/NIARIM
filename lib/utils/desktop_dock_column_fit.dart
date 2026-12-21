@@ -24,11 +24,32 @@ class DesktopDockLayout {
 class DesktopDockColumnFit {
   const DesktopDockColumnFit._();
 
-  static const double titleHeight = 34;
-  static const double resizeGripHeight = 22;
-  static const double collapsedHeight = 48;
+  // 見出し・つまみはタイムライン側ペイン（PcDensity.paneHeaderHeight /
+  // splitterExtent）とそろえる。以前は見出し34px・つまみ22pxで、窓を
+  // 4段積むとクロームだけで224pxを占め、色相環が半分に切れた
+  // （2026-12-21監査）。
+  static const double titleHeight = PcDensity.paneHeaderHeight;
+  static const double resizeGripHeight = 10;
+  static const double collapsedHeight = 40;
   static const double gap = 0;
   static const double minimumBodyHeight = 80;
+
+  /// 窓ごとの本文の下限。これ未満では中身の主役（色相環・定規の目盛り等）
+  /// が切れて使い物にならない。列に収まらないときは、まず一覧系の窓を
+  /// この下限まで縮め、設定系の窓は最後まで守る。
+  static double minimumBodyHeightFor(CanvasDockPanel panel) => switch (panel) {
+    CanvasDockPanel.colorPicker => 208,
+    CanvasDockPanel.ruler => 144,
+    CanvasDockPanel.penSubTool => 96,
+    CanvasDockPanel.brushParams || CanvasDockPanel.eraser => 56,
+    CanvasDockPanel.blur || CanvasDockPanel.shape => 96,
+    CanvasDockPanel.selection => 240,
+    CanvasDockPanel.transform => 160,
+    CanvasDockPanel.fill => 240,
+    CanvasDockPanel.text => 280,
+    CanvasDockPanel.layer || CanvasDockPanel.filter => 160,
+    _ => minimumBodyHeight,
+  };
 
   /// Keep the drawing area proportionate to a desktop viewport instead of
   /// allowing two resizable dock columns to squeeze it down to a phone-sized
@@ -69,10 +90,14 @@ class DesktopDockColumnFit {
         isManuallyCollapsed(panel) || auto.contains(panel);
 
     double minimumRequiredHeight() {
-      final expanded = visible.where((p) => !collapsed(p)).length;
-      final folded = visible.length - expanded;
+      final expandedPanels = visible.where((p) => !collapsed(p)).toList();
+      final folded = visible.length - expandedPanels.length;
       final gaps = visible.length > 1 ? (visible.length - 1) * gap : 0.0;
-      return expanded * (titleHeight + resizeGripHeight + minimumBodyHeight) +
+      return expandedPanels.length * (titleHeight + resizeGripHeight) +
+          expandedPanels.fold<double>(
+            0,
+            (sum, p) => sum + minimumBodyHeightFor(p),
+          ) +
           folded * collapsedHeight +
           gaps +
           extraFixedHeight;
@@ -229,19 +254,10 @@ class DesktopDockColumnFit {
         (visible.length > 1 ? (visible.length - 1) * gap : 0) +
         extraFixedHeight;
     final budget = availableHeight - chrome;
-    final minHeight = minimumBodyHeight
-        .clamp(
-          0.0,
-          (availableHeight - titleHeight - resizeGripHeight).clamp(
-            1.0,
-            minimumBodyHeight,
-          ),
-        )
-        .toDouble();
-    if (budget < expanded.length * minHeight) {
-      // If there are more windows than can physically fit, their outer column
-      // stays clipped to the canvas and becomes scrollable.
-      return {for (final p in expanded) p: minHeight};
+    if (budget <= 0) {
+      // 窓のクロームだけで列が埋まる極端な場合（全窓表示等）は、下限の
+      // まま列スクロールに任せる（0や負の高さにしない）。
+      return {for (final p in expanded) p: minimumBodyHeightFor(p)};
     }
 
     final desiredTotal = preferred.values.fold<double>(0, (s, v) => s + v);
@@ -273,24 +289,46 @@ class DesktopDockColumnFit {
       };
     }
 
-    final assigned = <CanvasDockPanel, double>{};
-    final pending = expanded.toSet();
-    var left = budget;
-    while (pending.isNotEmpty) {
-      final weight = pending.fold<double>(0, (s, p) => s + preferred[p]!);
-      final undersized = pending
-          .where((p) => preferred[p]! / weight * left < minHeight)
-          .toList();
-      if (undersized.isEmpty) {
-        for (final p in pending) {
-          assigned[p] = preferred[p]! / weight * left;
-        }
-        break;
+    // 収まらないときの縮め順：まず余りで伸びる一覧系の窓を下限まで縮め、
+    // 次に設定系の窓を下限まで縮める。以前は全窓を比例縮小していたため、
+    // 定規構成（定規＋色＋ペン＋太さ）では色相環まで半分に切れた。
+    final assigned = Map<CanvasDockPanel, double>.of(preferred);
+    var excess = desiredTotal - budget;
+    bool growable(CanvasDockPanel p) => growsWithSurplus?.call(p) ?? true;
+    for (final group in [
+      expanded.where(growable).toList(),
+      expanded.where((p) => !growable(p)).toList(),
+    ]) {
+      if (excess <= 0) break;
+      final capacity = group.fold<double>(
+        0,
+        (sum, p) =>
+            sum +
+            (assigned[p]! - minimumBodyHeightFor(p)).clamp(
+              0.0,
+              double.infinity,
+            ),
+      );
+      if (capacity <= 0) continue;
+      final shrink = excess < capacity ? excess : capacity;
+      for (final p in group) {
+        final room = (assigned[p]! - minimumBodyHeightFor(p)).clamp(
+          0.0,
+          double.infinity,
+        );
+        assigned[p] = assigned[p]! - shrink * room / capacity;
       }
-      for (final p in undersized) {
-        assigned[p] = minHeight;
-        left -= minHeight;
-        pending.remove(p);
+      excess -= shrink;
+    }
+    if (excess > 0) {
+      // 下限まで縮めても入らない列は、最後に全体を比例縮小する
+      // （列自体のスクロールに頼る前に、まず全部を見せる）。
+      final total = assigned.values.fold<double>(0, (s, v) => s + v);
+      if (total > 0) {
+        final scale = budget / total;
+        for (final p in expanded) {
+          assigned[p] = assigned[p]! * scale;
+        }
       }
     }
     return assigned;

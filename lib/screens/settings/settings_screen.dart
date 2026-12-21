@@ -250,7 +250,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         subtitle: l10n.settingsBasicSubtitle,
         keywords: 'fps 言語 描画領域初期値',
         onTap: _showBasicSettings,
-        detail: null,
+        detail: () => const _BasicSettingsScreen(),
       ),
       (
         // 容量・重さに影響する設定（Undo回数・ゴミ箱自動削除等）は全て
@@ -320,15 +320,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
         onTap: () => context.push('/autofill-presets'),
         detail: () => const AutofillPresetScreen(),
       ),
-      (
-        icon: Icons.widgets_outlined,
-        title: l10n.widgetSettingsTitle,
-        group: _SettingsGroup.appearance,
-        subtitle: l10n.widgetSettingsSubtitle,
-        keywords: 'ウィジェット ホーム画面 widget home screen 作品 色',
-        onTap: () => context.push('/settings/widget'),
-        detail: () => const WidgetSettingsScreen(),
-      ),
+      // ホーム画面ウィジェットはAndroidの機能。Windows版では通知設定と
+      // 同じく項目ごと出さない（2026-12-21 Windows監査M2）。
+      if (!isWindowsDesktop)
+        (
+          icon: Icons.widgets_outlined,
+          title: l10n.widgetSettingsTitle,
+          group: _SettingsGroup.appearance,
+          subtitle: l10n.widgetSettingsSubtitle,
+          keywords: 'ウィジェット ホーム画面 widget home screen 作品 色',
+          onTap: () => context.push('/settings/widget'),
+          detail: () => const WidgetSettingsScreen(),
+        ),
       (
         icon: Icons.palette,
         title: l10n.settingsThemeTitle,
@@ -435,6 +438,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         <
           ({
             Key? key,
+            IconData icon,
             String title,
             String keywords,
             void Function() onTap,
@@ -443,6 +447,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         >[
           (
             key: null,
+            icon: Icons.gavel_outlined,
             title: l10n.settingsTermsLicense,
             keywords: '利用規約 規約 ライセンス terms license',
             onTap: () => context.push('/settings/license'),
@@ -450,6 +455,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           (
             key: null,
+            icon: Icons.privacy_tip_outlined,
             title: l10n.privacyPolicyScreenTitle,
             keywords: 'プライバシー 個人情報 privacy policy',
             onTap: () => context.push('/settings/privacy-policy'),
@@ -457,6 +463,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           (
             key: const ValueKey('settingsCommerceDisclosureRow'),
+            icon: Icons.storefront_outlined,
             title: l10n.settingsCommerceDisclosure,
             keywords: '特定商取引法 特商法 商取引 事業者 表示 commerce disclosure',
             onTap: _openCommerceDisclosure,
@@ -494,11 +501,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
     // PCの右側（ディテール）。子画面はそのまま埋め込む（戻る矢印は
     // 内側のNavigatorが1枚だけなので出ない）。埋め込めない項目は
     // 名前と説明と開くボタンを出す。
-    final detailPane = selectedDetail != null
-        ? Navigator(
-            key: ValueKey('settingsDetail-$_selectedIsLegal-$selectedIndex'),
-            onGenerateRoute: (_) =>
-                MaterialPageRoute<void>(builder: (_) => selectedDetail()),
+    final searchEmpty =
+        _query.isNotEmpty && filtered.isEmpty && filteredLegal.isEmpty;
+    final detailPane = searchEmpty
+        ? Center(
+            child: Text(
+              l10n.settingsNoResults,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          )
+        : selectedDetail != null
+        ? EmbeddedDetailScope(
+            child: Navigator(
+              key: ValueKey('settingsDetail-$_selectedIsLegal-$selectedIndex'),
+              onGenerateRoute: (_) =>
+                  MaterialPageRoute<void>(builder: (_) => selectedDetail()),
+            ),
           )
         : Center(
             child: ConstrainedBox(
@@ -576,6 +596,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           icon: e.icon,
                           title: e.title,
                           subtitle: e.subtitle,
+                          selected: pc && e.title == selectedTitle,
                           trailing: pc && e.title == selectedTitle
                               ? Icon(
                                   Icons.check,
@@ -604,7 +625,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     for (final e in legalEntries)
                       SheetRow(
                         key: e.key,
+                        icon: e.icon,
                         title: e.title,
+                        selected: pc && e.title == selectedTitle,
                         trailing: pc && e.title == selectedTitle
                             ? Icon(
                                 Icons.check,
@@ -633,7 +656,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     for (final e in filteredLegal)
                       SheetRow(
                         key: e.key,
+                        icon: e.icon,
                         title: e.title,
+                        selected: pc && e.title == selectedTitle,
                         trailing: pc && e.title == selectedTitle
                             ? Icon(
                                 Icons.check,
@@ -739,19 +764,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// 言語コードから、その言語自身の表記による表示名を返す（言語名は
   /// 現在のUI言語に関わらず、その言語自身の文字で表示する。「日本語」
   /// 「English」「简体中文」「한국어」「繁體中文」「Français」「Español」）。
-  String _languageLabel(AppLocalizations l10n, String code) => switch (code) {
-    'ja' => l10n.settingsLanguageJapanese,
-    'en' => l10n.settingsLanguageEnglish,
-    'zh' => l10n.settingsLanguageChinese,
-    'ko' => l10n.settingsLanguageKorean,
-    'zh_Hant' => l10n.settingsLanguageTraditionalChinese,
-    'fr' => l10n.settingsLanguageFrench,
-    'es' => l10n.settingsLanguageSpanish,
-    _ => code,
-  };
+  static String _languageLabel(AppLocalizations l10n, String code) =>
+      switch (code) {
+        'ja' => l10n.settingsLanguageJapanese,
+        'en' => l10n.settingsLanguageEnglish,
+        'zh' => l10n.settingsLanguageChinese,
+        'ko' => l10n.settingsLanguageKorean,
+        'zh_Hant' => l10n.settingsLanguageTraditionalChinese,
+        'fr' => l10n.settingsLanguageFrench,
+        'es' => l10n.settingsLanguageSpanish,
+        _ => code,
+      };
 
   /// 言語の名前を、その言語の本文の書体で描く書式。
-  TextStyle _languageNameStyle(String code) {
+  static TextStyle _languageNameStyle(String code) {
     final locale = localeFromLanguageCode(code);
     return TextStyle(
       fontFamily: bodyFontFamilyFor(locale),
@@ -760,7 +786,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   /// 一覧のダイアログの選択肢：名前と、選んでいるものだけ右端の印。
-  Widget _checkedOption(
+  static Widget _checkedOption(
     BuildContext dialogContext, {
     required bool selected,
     required Widget child,
@@ -788,178 +814,199 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _showBasicSettings() {
-    final settings = context.read<SettingsService>();
-    var enabled = settings.defaultDrawingAreaEnabled;
-    var scale = settings.defaultDrawingAreaScale;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setS) {
-          final l10n = AppLocalizations.of(ctx)!;
-          // シートは中身の高さだけ取る（以前は画面の6割で開き、下半分が
-          // 空いていた）。入らない高さ・文字の大きさではシートの中で
-          // スクロールする。題・項目名・説明・スイッチ・スライダーの左端を
-          // 16pxにそろえる（行は押せる範囲を端まで取り、自分の中で16px空ける）。
-          return ScrollableSheetBody(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 20, bottom: 12),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+      // つかんで閉じられることが分かるようドラッグハンドルを出す。
+      showDragHandle: true,
+      builder: (ctx) => ScrollableSheetBody(
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: _BasicSettingsBody(onClose: () => Navigator.pop(ctx)),
+        ),
+      ),
+    );
+  }
+}
+
+/// 基本設定（FPS・言語・描画領域初期値）。スマホでは下シート、PCの
+/// マスター・ディテールでは右ペインへ直接埋め込む（以前は右ペインに
+/// 同名ボタンだけが出て二段構えだった。2026-12-21 Windows監査M3）。
+class _BasicSettingsScreen extends StatelessWidget {
+  const _BasicSettingsScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Scaffold(
+      appBar: AppBar(title: FitOrHideTitle(l10n.settingsBasicTitle)),
+      body: desktopCentered(
+        context,
+        SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: const _BasicSettingsBody(),
+        ),
+      ),
+    );
+  }
+}
+
+class _BasicSettingsBody extends StatefulWidget {
+  const _BasicSettingsBody({this.onClose});
+
+  /// シートで開いたときの閉じるボタン（埋め込みでは出さない）。
+  final VoidCallback? onClose;
+
+  @override
+  State<_BasicSettingsBody> createState() => _BasicSettingsBodyState();
+}
+
+class _BasicSettingsBodyState extends State<_BasicSettingsBody> {
+  bool? _enabled;
+  double? _scale;
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<SettingsService>();
+    final l10n = AppLocalizations.of(context)!;
+    final enabled = _enabled ?? settings.defaultDrawingAreaEnabled;
+    final scale = _scale ?? settings.defaultDrawingAreaScale;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // 埋め込み時はAppBarの題名と重なるため、シートのときだけ出す。
+        if (widget.onClose != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 8, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.settingsBasicSheetTitle,
+                    style: settingsSheetTitleStyle(context),
+                  ),
+                ),
+                if (widget.onClose != null)
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    tooltip: l10n.commonClose,
+                    onPressed: widget.onClose,
+                  ),
+              ],
+            ),
+          ),
+        SettingsValueTile(
+          title: l10n.settingsDefaultFps,
+          subtitle: l10n.settingsDefaultFpsSubtitle,
+          value: l10n.pcStatusFps(settings.defaultFps),
+          onTap: () async {
+            final selected = await showDialog<int>(
+              context: context,
+              builder: (dctx) => SimpleDialog(
+                title: Text(l10n.settingsDefaultFps),
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: Text(
-                      l10n.settingsBasicSheetTitle,
-                      style: settingsSheetTitleStyle(context),
-                    ),
-                  ),
-                  SettingsValueTile(
-                    title: l10n.settingsDefaultFps,
-                    subtitle: l10n.settingsDefaultFpsSubtitle,
-                    value: l10n.pcStatusFps(settings.defaultFps),
-                    onTap: () async {
-                      // 新規プロジェクト作成画面のFPS選択肢と統一（8/12/24のみ）。
-                      final selected = await showDialog<int>(
-                        context: ctx,
-                        builder: (dctx) => SimpleDialog(
-                          title: Text(l10n.settingsDefaultFps),
-                          // 選んでいる値は太字ではなく印で示す（白光明朝は
-                          // 太字にしても太くならず、どれを選んでいるか
-                          // 見分けられなかった。言語の一覧と同じ形）。
-                          children: [
-                            for (final fps in const [8, 12, 24])
-                              SimpleDialogOption(
-                                onPressed: () => Navigator.pop(dctx, fps),
-                                child: _checkedOption(
-                                  dctx,
-                                  selected: settings.defaultFps == fps,
-                                  child: Text(l10n.pcStatusFps(fps)),
-                                ),
-                              ),
-                          ],
-                        ),
-                      );
-                      if (selected != null) {
-                        await settings.setDefaultFps(selected);
-                        if (ctx.mounted) setS(() {});
-                      }
-                    },
-                  ),
-                  SettingsValueTile(
-                    title: l10n.settingsLanguage,
-                    value: _languageLabel(l10n, settings.language),
-                    onTap: () async {
-                      // 対応言語：日本語・English・简体中文・한국어・繁體中文・
-                      // Français・Español。
-                      final languages = <String>[
-                        'ja',
-                        'en',
-                        'zh',
-                        'ko',
-                        'zh_Hant',
-                        'fr',
-                        'es',
-                      ];
-                      final selected = await showDialog<String>(
-                        context: ctx,
-                        builder: (dctx) => SimpleDialog(
-                          title: Text(l10n.settingsLanguage),
-                          children: [
-                            for (final code in languages)
-                              SimpleDialogOption(
-                                onPressed: () => Navigator.pop(dctx, code),
-                                // 言語の名前はその言語の本文の書体で描く（UIの
-                                // 書体で描くと「简体中文」の「简」だけが別の書体・
-                                // 太さになった）。選んでいる言語は太字ではなく
-                                // 印で示す（白光明朝は太字にしても太くならず、
-                                // 中国語・韓国語の名前だけが太く見えた）。
-                                child: _checkedOption(
-                                  dctx,
-                                  selected: settings.language == code,
-                                  child: Text(
-                                    _languageLabel(l10n, code),
-                                    style: _languageNameStyle(code),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      );
-                      if (selected != null) {
-                        await settings.setLanguage(selected);
-                        if (ctx.mounted) setS(() {});
-                      }
-                    },
-                  ),
-                  const Divider(height: 25, indent: 16, endIndent: 16),
-                  // 描画領域初期値
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Text(
-                      l10n.settingsDrawingAreaTitle,
-                      style: localizedHeadingStyle(
-                        context,
-                        const TextStyle(fontWeight: FontWeight.bold),
+                  for (final fps in const [8, 12, 24])
+                    SimpleDialogOption(
+                      onPressed: () => Navigator.pop(dctx, fps),
+                      child: _SettingsScreenState._checkedOption(
+                        dctx,
+                        selected: settings.defaultFps == fps,
+                        child: Text(l10n.pcStatusFps(fps)),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: messageText(
-                      l10n.settingsDrawingAreaHint,
-                      style: TextStyle(
-                        fontSize: 13,
-                        height: 1.4,
-                        color: Theme.of(ctx).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                  SwitchListTile(
-                    title: Text(l10n.settingsDrawingAreaWiden),
-                    value: enabled,
-                    onChanged: (v) {
-                      setS(() => enabled = v);
-                      settings.setDefaultDrawingArea(enabled: v, scale: scale);
-                    },
-                  ),
-                  if (enabled) ...[
-                    LabeledSlider(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 4,
-                      ),
-                      label: l10n.settingsDrawingAreaScale,
-                      min: 1.0,
-                      max: 10.0,
-                      value: scale,
-                      divisions: 18,
-                      step: 0.5,
-                      isInt: false,
-                      sliderLabel: l10n.settingsScaleValue(
-                        scale.toStringAsFixed(1),
-                      ),
-                      valueText: l10n.settingsScaleValue(
-                        scale.toStringAsFixed(1),
-                      ),
-                      onChanged: (v) {
-                        setS(() => scale = v);
-                        settings.setDefaultDrawingArea(
-                          enabled: enabled,
-                          scale: v,
-                        );
-                      },
-                    ),
-                  ],
                 ],
               ),
+            );
+            if (selected != null) await settings.setDefaultFps(selected);
+          },
+        ),
+        SettingsValueTile(
+          title: l10n.settingsLanguage,
+          value: _SettingsScreenState._languageLabel(l10n, settings.language),
+          onTap: () async {
+            const languages = <String>[
+              'ja',
+              'en',
+              'zh',
+              'ko',
+              'zh_Hant',
+              'fr',
+              'es',
+            ];
+            final selected = await showDialog<String>(
+              context: context,
+              builder: (dctx) => SimpleDialog(
+                title: Text(l10n.settingsLanguage),
+                children: [
+                  for (final code in languages)
+                    SimpleDialogOption(
+                      onPressed: () => Navigator.pop(dctx, code),
+                      child: _SettingsScreenState._checkedOption(
+                        dctx,
+                        selected: settings.language == code,
+                        child: Text(
+                          _SettingsScreenState._languageLabel(l10n, code),
+                          style: _SettingsScreenState._languageNameStyle(code),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            );
+            if (selected != null) await settings.setLanguage(selected);
+          },
+        ),
+        const Divider(height: 25, indent: 16, endIndent: 16),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Text(
+            l10n.settingsDrawingAreaTitle,
+            style: localizedHeadingStyle(
+              context,
+              const TextStyle(fontWeight: FontWeight.bold),
             ),
-          );
-        },
-      ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: messageText(
+            l10n.settingsDrawingAreaHint,
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.4,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        SwitchListTile(
+          title: Text(l10n.settingsDrawingAreaWiden),
+          value: enabled,
+          onChanged: (v) {
+            setState(() => _enabled = v);
+            settings.setDefaultDrawingArea(enabled: v, scale: scale);
+          },
+        ),
+        if (enabled)
+          LabeledSlider(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            label: l10n.settingsDrawingAreaScale,
+            min: 1.0,
+            max: 10.0,
+            value: scale,
+            divisions: 18,
+            step: 0.5,
+            isInt: false,
+            sliderLabel: l10n.settingsScaleValue(scale.toStringAsFixed(1)),
+            valueText: l10n.settingsScaleValue(scale.toStringAsFixed(1)),
+            onChanged: (v) {
+              setState(() => _scale = v);
+              settings.setDefaultDrawingArea(enabled: enabled, scale: v);
+            },
+          ),
+      ],
     );
   }
 }

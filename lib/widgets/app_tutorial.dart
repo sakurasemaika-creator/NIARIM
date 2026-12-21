@@ -296,7 +296,11 @@ class _AppTutorialState extends State<AppTutorial> {
       dialog = Dialog(
         clipBehavior: Clip.antiAlias,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560, maxHeight: 760),
+          // PC幅では縦長の枠にせず、図と手順を左右に並べられる横長の
+          // 枠にする（上下の大きな空白をなくす）。
+          constraints: screen.width >= 1024
+              ? const BoxConstraints(maxWidth: 840, maxHeight: 540)
+              : const BoxConstraints(maxWidth: 560, maxHeight: 760),
           child: body,
         ),
       );
@@ -400,8 +404,9 @@ class _TutorialPageView extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         // 横長の画面（スマホの横向き）は図と手順を左右に並べる。
-        if (constraints.maxWidth >= 560 &&
-            constraints.maxWidth > constraints.maxHeight * 1.4) {
+        if (constraints.maxWidth >= 700 ||
+            (constraints.maxWidth >= 560 &&
+                constraints.maxWidth > constraints.maxHeight * 1.4)) {
           return Padding(
             padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
             child: Row(

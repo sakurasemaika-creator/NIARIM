@@ -2822,6 +2822,9 @@ class AppLocalizationsEs extends AppLocalizations {
       'Controles básicos (toque, pulsación larga, deslizamiento)';
 
   @override
+  String get helpBasicMouseTitle => 'Controles básicos (ratón, lápiz, teclado)';
+
+  @override
   String get helpBasicGestureDesc =>
       'Un toque simple en un icono de la barra de herramientas cambia a esa herramienta. Mantén pulsado ese icono, o deslízalo hacia arriba, para abrir sus ajustes detallados. Tras esa pulsación larga o ese deslizamiento encontrarás: pincel, trama, sello o relleno con lazo para la pluma; relleno plano o con trama para el bote de pintura; rectángulo, lazo o selección automática para la herramienta de selección; desenfoque o mosaico para la herramienta de dedo; y la edición de lo registrado en la herramienta rápida. Al tocar dos veces un icono aparece una breve descripción en la parte inferior de la pantalla.\nEn el lienzo, pellizca con dos dedos para ampliar o reducir, arrastra con dos dedos para desplazar, toca con dos dedos para deshacer y con tres para rehacer. Toca dos veces el borde izquierdo o derecho de la pantalla para ir al fotograma anterior o siguiente.\nSi tienes conectado un ratón o una tableta gráfica, la rueda amplía o reduce y el arrastre con el botón central o derecho desplaza, y al pasar el cursor se muestra un círculo del tamaño del pincel. La rueda desplaza las tiras horizontales y ajusta los controles deslizantes, y al hacer clic derecho en una fila o tarjeta se abre el mismo menú que con su botón de tres puntos. El botón de retroceso del ratón y la tecla Esc (fuera de las pantallas de edición) vuelven a la pantalla anterior.';
 
@@ -3656,6 +3659,12 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get newProjectPresetAnalog =>
       '4:3 (relación de aspecto de emisión analógica clásica)';
+
+  @override
+  String get newProjectPresetQvga => 'QVGA (4:3, tamaño pequeño)';
+
+  @override
+  String get newProjectPresetLight => 'Ligero (4:3, tamaño mínimo)';
 
   @override
   String get newProjectCustomSize => 'Personalizado';
@@ -8367,6 +8376,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get communityClearFilters => 'Quitar los filtros';
+
+  @override
+  String get communitySearchPendingHint =>
+      'Aún no has buscado esto. Pulsa Buscar para actualizar los resultados';
 
   @override
   String communitySearchNoResults(String query) {
@@ -13532,6 +13545,17 @@ class AppLocalizationsEs extends AppLocalizations {
       locale: localeName,
       other: 'Toca para ver las $count pantallas',
       one: 'Toca para ver $count pantalla',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String themePreviewCardViewAllClick(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Haz clic para ver las $count pantallas',
+      one: 'Haz clic para ver $count pantalla',
     );
     return '$_temp0';
   }

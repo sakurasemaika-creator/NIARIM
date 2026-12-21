@@ -42,6 +42,7 @@ import 'widgets/ad_banner_mock_widget.dart';
 import 'widgets/hidden_route_project_gate.dart';
 import 'widgets/menu_surface.dart';
 import 'services/home_widget_service.dart';
+import 'utils/runtime_platform.dart';
 import 'screens/settings/widget_settings_screen.dart';
 import 'screens/settings/widget_artwork_picker_screen.dart';
 
@@ -63,6 +64,18 @@ NoTransitionPage<void> _workspacePage(GoRouterState state, Widget child) =>
 final appRouter = GoRouter(
   initialLocation: '/',
   observers: [adModalVisibilityObserver],
+  // Windows版に無い機能（ホーム画面ウィジェット・プッシュ通知設定）は、
+  // 直接遷移されても空白画面を出さず設定トップへ戻す。
+  redirect: (context, state) {
+    if (!isWindowsDesktop) return null;
+    final path = state.uri.path;
+    if (path == communityNotificationSettingsRoute ||
+        path == '/settings/widget' ||
+        path.startsWith('/settings/widget/')) {
+      return '/settings';
+    }
+    return null;
+  },
   routes: [
     GoRoute(
       path: '/',

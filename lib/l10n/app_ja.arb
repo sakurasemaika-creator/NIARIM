@@ -1154,6 +1154,10 @@
   },
   "focusModeMenuPullDownFirstUseTip": "窓が画面の下端にあるときは、タイトルをさらに下へ引くと窓が縮み、指を離すとたたまれます。",
   "helpBasicGestureTitle": "基本の操作（タップ・長押し・スワイプ）",
+  "helpBasicMouseTitle": "基本の操作（マウス・ペン・キーボード）",
+  "@helpBasicMouseTitle": {
+    "description": "ヘルプ：基本の操作の題（Windows版・マウス前提）"
+  },
   "@helpBasicGestureTitle": {
     "description": "Help entry title for basic tap / long-press / swipe controls"
   },
@@ -1623,6 +1627,8 @@
   "newProjectPresetVertical": "9:16 縦型 (YouTubeショート/リール・ストーリーズ向け)",
   "newProjectPresetPortrait": "4:5 縦長 (Instagramフィード投稿向け)",
   "newProjectPresetAnalog": "4:3 (アナログ放送比率)",
+  "newProjectPresetQvga": "QVGA (4:3・小さいサイズ)",
+  "newProjectPresetLight": "軽量 (4:3・一番小さいサイズ)",
   "newProjectCustomSize": "カスタム",
   "newProjectMaxEdgeHint": "長辺は最大1920pxまで指定できます",
   "newProjectWidthLabel": "幅(px)",
@@ -4289,6 +4295,7 @@
   "@communityClearFilters": {
     "description": "作品広場：空の表示のボタン。表示フィルターと動画の種類の絞り込みをすべて外す"
   },
+  "communitySearchPendingHint": "入力した言葉はまだ検索していません。「検索」を押すと結果が変わります",
   "communitySearchNoResults": "「{query}」に一致する作品が見つかりませんでした",
   "@communitySearchNoResults": {
     "placeholders": {
@@ -7829,6 +7836,15 @@
     "description": "テーマ・外観：カードの小さな見本が何の画面か"
   },
   "themePreviewCardViewAll": "タップして全{count}画面を見る",
+  "themePreviewCardViewAllClick": "クリックして全{count}画面を見る",
+  "@themePreviewCardViewAllClick": {
+    "description": "テーマ・外観：見本の一覧を開く案内（PC・マウス前提。countは見本の画面の数）",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "@themePreviewCardViewAll": {
     "description": "テーマ・外観：見本の一覧を開く案内（countは見本の画面の数）",
     "placeholders": {

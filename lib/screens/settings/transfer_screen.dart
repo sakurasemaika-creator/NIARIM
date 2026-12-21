@@ -52,6 +52,7 @@ import '../../widgets/help_button.dart';
 import '../../widgets/projects_load_failure_notice.dart';
 import '../home/widgets/project_list_widget.dart' show buildFontShareBundle;
 import 'shortcut_settings_screen.dart' show shortcutDisplayLabel;
+import '../../widgets/fallback_back_button.dart';
 
 class TransferScreen extends StatefulWidget {
   const TransferScreen({super.key});
@@ -252,6 +253,8 @@ class _TransferScreenState extends State<TransferScreen> {
       // topicはヘルプ画面側の項目タイトル（日本語固定の内部検索キー）と
       // 一致させる必要があるため翻訳しない。
       appBar: AppBar(
+        leading: const FallbackBackButton(fallbackPath: '/settings'),
+        titleSpacing: desktopCenteredTitleSpacing(context),
         // 画面名は入らなければ出さない（省略記号で切らない、ほかの画面と同じ）。
         title: FitOrHideTitle(l10n.transferScreenTitle),
         actions: const [HelpButton(topic: '引き継ぎ（.niatra）')],

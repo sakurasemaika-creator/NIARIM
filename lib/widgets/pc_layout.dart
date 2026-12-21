@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../l10n/app_localizations.dart';
+import '../l10n/reward_navigation_labels.dart';
 import '../config/accent_text_theme.dart';
 import '../config/font_fallback.dart';
+import 'ad_banner_mock_widget.dart' show PcRailBannerSlot;
 import 'list_ink_clip.dart';
 import 'pc_density.dart';
 import 'responsive.dart';
@@ -16,20 +18,27 @@ import 'responsive.dart';
 /// こちらは窓の幅だけで決める（タブレット横向きでも一覧は広く使える）。
 const double kPcLayoutMinWidth = kMinDualDockWidth;
 
-bool isPcLayout(BuildContext context) =>
-    MediaQuery.sizeOf(context).width >= kPcLayoutMinWidth;
+bool isPcLayout(BuildContext context) => isPcDensityWidth(context);
 
-/// 左レールの幅（PC密度で96px→76px→72px。64pxではロゴと韓国語の
-/// 行き先名が切れた）。文字を大きくしている端末では、
-/// その分だけ広げる（文字1.3倍で「NIARIM」と「Nuevo proyecto」等の
-/// 行き先の名前が「…」で切れないよう、字は縮めずレールを広げる）。
+/// 左レールの幅。72pxでは「プロジェクト」が2行・「新規プロジェクト」が
+/// 3行に割れて行高が不揃いだった（Windows版UI監査2026-12-21）ため
+/// 92pxにする。文字を大きくしている端末では、その分だけ広げる。
+/// キャンバス左のツールレール（PcDensity.toolRailWidth）とは別物。
 double pcNavRailWidth(BuildContext context) {
   final scale = MediaQuery.textScalerOf(context).scale(1);
-  return 72 * scale.clamp(1.0, 2.0);
+  return 92 * scale.clamp(1.0, 2.0);
 }
 
 /// 左レールの行き先（主要画面）。
-enum PcDestination { home, community, newProject, premium, settings, help }
+enum PcDestination {
+  home,
+  community,
+  newProject,
+  premium,
+  rewards,
+  settings,
+  help,
+}
 
 /// PC幅のときだけ左に常設するナビゲーションレールで[child]を包む。
 /// スマホ幅では[child]をそのまま返すので、既存の画面は変わらない。
@@ -60,7 +69,18 @@ class PcRailShell extends StatelessWidget {
         children: [
           PcNavRail(current: current, onNavigate: onNavigate),
           const VerticalDivider(width: 1),
-          Expanded(child: child),
+          Expanded(
+            child: Column(
+              children: [
+                // 上部バナー（Windows版ハウス／Android版AdMob）は
+                // レールの右の本文側の固定枠に入れる。画面全体の上に
+                // 置くと、バナーの有無でレールの開始位置が約110px
+                // 跳ねて画面遷移のたびにずれた。
+                const _PcRailHouseBanner(),
+                Expanded(child: child),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -107,6 +127,12 @@ class PcNavRail extends StatelessWidget {
         Icons.workspace_premium_outlined,
         l10n.premiumScreenTitle,
         '/premium',
+      ),
+      (
+        PcDestination.rewards,
+        Icons.toll_outlined,
+        RewardNavigationLabels.of(context)['hub'],
+        '/rewards',
       ),
       (
         PcDestination.settings,
@@ -223,18 +249,26 @@ class _PcRailItem extends StatelessWidget {
               children: [
                 Icon(icon, size: 18, color: foreground),
                 const SizedBox(height: 2),
-                Text(
-                  label,
-                  maxLines: 3,
-                  textAlign: TextAlign.center,
-                  overflow: TextOverflow.ellipsis,
-                  style: localizedHeadingStyle(
-                    context,
-                    TextStyle(
-                      fontSize: 11,
-                      height: 1.25,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                      color: foreground,
+                // 行き先名は1行に保つ。入らない言語・文字倍率では
+                // 語の途中で折らず、字をわずかに縮めて収める
+                // （折り返すと項目ごとに行高が変わって揃わない）。
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    softWrap: false,
+                    textAlign: TextAlign.center,
+                    style: localizedHeadingStyle(
+                      context,
+                      TextStyle(
+                        fontSize: 11,
+                        height: 1.25,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w600,
+                        color: foreground,
+                      ),
                     ),
                   ),
                 ),
@@ -310,6 +344,28 @@ class PcTwoColumn extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
+/// レール右の本文側に入る上部バナーの固定枠（実体は
+/// [PcRailBannerSlot]）。出す画面・可否はルート側フレームの判定どおり。
+/// バナーの無い画面（設定・プレミアム等）でもレールは全高のままなので、
+/// 画面遷移でレールの位置は跳ねない。
+class _PcRailHouseBanner extends StatelessWidget {
+  const _PcRailHouseBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    // 覆われている画面（詳細を重ねた下のホーム等）では枠を出さない。
+    // 出すとバナーが2つ並び、AdMobでは実広告が二重になる。
+    final modal = ModalRoute.of(context);
+    if (modal != null && !modal.isCurrent) return const SizedBox.shrink();
+    // ルートはGoRouterの現在地だけを見る（MaterialAppの既定ルート名
+    // 「/」等を拾うと判定を外す）。無ければルート側フレームの判定へ。
+    final route = GoRouter.maybeOf(
+      context,
+    )?.routerDelegate.currentConfiguration.uri.path;
+    return PcRailBannerSlot(route: route);
   }
 }
 

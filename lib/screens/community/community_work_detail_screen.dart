@@ -739,16 +739,17 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
   /// アイコンとトグルを同じ行に寄せてタイトル・説明文を全幅にした
   /// 分、細くして中央の動画へ回す（2026-12-09）。
   double get _leftColumnWidth =>
-      MediaQuery.sizeOf(context).width >= 1440 ? 180 : 170;
+      MediaQuery.sizeOf(context).width >= 1440 ? 170 : 160;
 
   /// 右カラム（コメント）の幅。コメント欄は細くせず、動画再生窓は
   /// 本文最大幅の拡大と左カラムを細くすることで大きくする
   /// （2026-12-09）。
   double get _rightColumnWidth =>
-      MediaQuery.sizeOf(context).width >= 1440 ? 380 : 330;
+      MediaQuery.sizeOf(context).width >= 1440 ? 360 : 300;
 
-  /// 再生欄の幅。3カラムでは中央カラムの幅（左右32pxの余白、左右
-  /// カラムとカラム間24px×2を除く）、単一カラムでは本文幅（左右
+  /// 再生欄の幅。3カラムでは中央カラムの幅（左右16pxの余白、左右
+  /// カラムとカラム間16px×2を除く。1280px幅で動画668pxに固定され
+  /// 左右が空いたため詰めた）、単一カラムでは本文幅（左右
   /// 16pxの余白を除く）。
   double _contentWidth() {
     final screen = MediaQuery.sizeOf(context);
@@ -758,9 +759,9 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
           screen.width - padding.horizontal,
           _detailMaxWidth(screen.width),
         ) -
-        (_threeColumn ? 64 : 32);
+        (_threeColumn ? 32 : 32);
     return _threeColumn
-        ? bodyWidth - 48 - _leftColumnWidth - _rightColumnWidth
+        ? bodyWidth - 32 - _leftColumnWidth - _rightColumnWidth
         : bodyWidth;
   }
 
@@ -1628,9 +1629,9 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(width: _leftColumnWidth, child: leftColumn),
-              const SizedBox(width: 24),
+              const SizedBox(width: 16),
               Expanded(child: primaryColumn),
-              const SizedBox(width: 24),
+              const SizedBox(width: 16),
               SizedBox(width: _rightColumnWidth, child: secondaryColumn),
             ],
           )
@@ -1651,7 +1652,7 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
         context,
         SingleChildScrollView(
           padding: _threeColumn
-              ? const EdgeInsets.fromLTRB(32, 16, 32, 24)
+              ? const EdgeInsets.fromLTRB(16, 16, 16, 24)
               : const EdgeInsets.all(16),
           child: content,
         ),

@@ -311,7 +311,11 @@ class _NiarimAppState extends State<NiarimApp> with WidgetsBindingObserver {
                   route: route,
                   allowBanner: topBannerAllowed(
                     path: route,
-                    hasLocalContent: hasLocalContent,
+                    // Windows版のハウスバナーは自社宣伝なので、空の
+                    // 一覧でも初回フレームから枠を出して、作品が
+                    // 増えたときにレイアウトが跳ねないようにする
+                    // （AdMobの空画面禁止はスマホ版だけの決まり）。
+                    hasLocalContent: isWindowsDesktop || hasLocalContent,
                     pageTaskRunning:
                         adModalVisibilityObserver.pageTaskRunning.value,
                     // A popup route leaves only an alert/confirmation visible;

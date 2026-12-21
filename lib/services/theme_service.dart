@@ -1188,6 +1188,9 @@ class ThemeService extends ChangeNotifier {
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radius),
+          // 影の代わりに細い枠で下のカードとの境界を示す
+          // （右クリックメニューがタイルに重なって境界が弱かった）。
+          side: BorderSide(color: scheme.outlineVariant),
         ),
         color: popupColor,
         surfaceTintColor: popupColor,

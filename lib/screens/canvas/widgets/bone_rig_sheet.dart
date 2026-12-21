@@ -38,6 +38,41 @@ void showBoneRigSheet(
   );
 }
 
+/// PCの詳細ペインへ埋め込むボーン設定（ボトムシートにしない）。
+class BoneRigPanel extends StatelessWidget {
+  const BoneRigPanel({
+    super.key,
+    required this.projects,
+    required this.projectId,
+    required this.sceneId,
+    required this.currentFrame,
+    required this.canvasWidth,
+    required this.canvasHeight,
+    required this.layers,
+    this.onClose,
+  });
+  final ProjectService projects;
+  final String projectId;
+  final String sceneId;
+  final int currentFrame;
+  final int canvasWidth;
+  final int canvasHeight;
+  final List<({String id, String name})> layers;
+  final VoidCallback? onClose;
+  @override
+  Widget build(BuildContext context) => _BoneSheet(
+    projects: projects,
+    projectId: projectId,
+    sceneId: sceneId,
+    currentFrame: currentFrame,
+    canvasWidth: canvasWidth,
+    canvasHeight: canvasHeight,
+    layers: layers,
+    embedded: true,
+    onClose: onClose,
+  );
+}
+
 class _BoneSheet extends StatefulWidget {
   final ProjectService projects;
   final String projectId;
@@ -46,6 +81,8 @@ class _BoneSheet extends StatefulWidget {
   final int canvasWidth;
   final int canvasHeight;
   final List<({String id, String name})> layers;
+  final bool embedded;
+  final VoidCallback? onClose;
   const _BoneSheet({
     required this.projects,
     required this.projectId,
@@ -54,6 +91,8 @@ class _BoneSheet extends StatefulWidget {
     required this.canvasWidth,
     required this.canvasHeight,
     required this.layers,
+    this.embedded = false,
+    this.onClose,
   });
   @override
   State<_BoneSheet> createState() => _BoneSheetState();
@@ -156,180 +195,190 @@ class _BoneSheetState extends State<_BoneSheet> {
     final l10n = AppLocalizations.of(context)!;
     final selected = _selected;
     final offsets = _offsetsAtFrame();
+    Widget content(ScrollController? scrollCtrl) => Column(
+      children: [
+        if (!widget.embedded) const DragHandleBar(),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.boneSheetTitle,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              ChoiceChip(
+                label: Text(l10n.boneIkLabel),
+                selected: _ikMode,
+                onSelected: (v) => setState(() => _ikMode = v),
+              ),
+              if (widget.embedded && widget.onClose != null)
+                IconButton(
+                  tooltip: l10n.commonClose,
+                  icon: const Icon(Icons.close, size: 16),
+                  constraints: const BoxConstraints.tightFor(
+                    width: 24,
+                    height: 24,
+                  ),
+                  padding: EdgeInsets.zero,
+                  onPressed: widget.onClose,
+                ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              l10n.boneHint,
+              style: TextStyle(
+                fontSize: 12,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+        Expanded(flex: 5, child: _buildCanvas(context)),
+        Expanded(
+          flex: 4,
+          child: ListView(
+            controller: scrollCtrl,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            children: [
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  FilledButton.icon(
+                    icon: const Icon(Icons.add),
+                    label: Text(l10n.boneAddJoint),
+                    onPressed: _addJoint,
+                  ),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.delete_outline),
+                    label: Text(l10n.boneDeleteJoint),
+                    onPressed: selected == null ? null : _deleteJoint,
+                  ),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.diamond_outlined),
+                    label: Text(l10n.bonePoseKey),
+                    onPressed: _rig.bones.isEmpty
+                        ? null
+                        : () {
+                            _setPoseOffsets(const {});
+                            _persist();
+                          },
+                  ),
+                ],
+              ),
+              if (selected != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  selected.name,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                Row(
+                  children: [
+                    Expanded(child: Text(l10n.boneAssignLayer)),
+                    DropdownButton<String?>(
+                      value: widget.layers.any((l) => l.id == selected.layerId)
+                          ? selected.layerId
+                          : null,
+                      items: [
+                        DropdownMenuItem(
+                          value: null,
+                          child: Text(l10n.boneNoLayer),
+                        ),
+                        for (final layer in widget.layers)
+                          DropdownMenuItem(
+                            value: layer.id,
+                            child: Text(layer.name),
+                          ),
+                      ],
+                      onChanged: (v) {
+                        _rig = _rig.copyWith(
+                          bones: [
+                            for (final b in _rig.bones)
+                              b.id == selected.id ? b.copyWith(layerId: v) : b,
+                          ],
+                        );
+                        _persist();
+                      },
+                    ),
+                  ],
+                ),
+                LabeledSlider(
+                  label: l10n.boneAngleLabel,
+                  value: (offsets[selected.id] ?? 0).clamp(-180, 180),
+                  min: -180,
+                  max: 180,
+                  onChanged: (v) {
+                    _setPoseOffsets({selected.id: v});
+                    setState(() {});
+                  },
+                  onChangeEnd: (_) => _persist(),
+                  valueText: '${(offsets[selected.id] ?? 0).round()}°',
+                ),
+                LabeledSlider(
+                  label: l10n.boneLengthLabel,
+                  value: selected.length.clamp(
+                    10,
+                    math.max(20.0, widget.canvasWidth.toDouble()),
+                  ),
+                  min: 10,
+                  max: math.max(20.0, widget.canvasWidth.toDouble()),
+                  onChanged: (v) {
+                    _rig = _rig.copyWith(
+                      bones: [
+                        for (final b in _rig.bones)
+                          b.id == selected.id ? b.copyWith(length: v) : b,
+                      ],
+                    );
+                    setState(() {});
+                  },
+                  onChangeEnd: (_) => _persist(),
+                  valueText: selected.length.round().toString(),
+                ),
+              ],
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.boneMeshLabel),
+                value: _rig.meshEnabled,
+                onChanged: (v) {
+                  _rig = _rig.copyWith(meshEnabled: v);
+                  _persist();
+                },
+              ),
+              if (_rig.meshEnabled)
+                LabeledSlider(
+                  label: l10n.boneStiffnessLabel,
+                  value: _rig.stiffness,
+                  min: 0,
+                  max: 1,
+                  onChanged: (v) {
+                    _rig = _rig.copyWith(stiffness: v);
+                    setState(() {});
+                  },
+                  onChangeEnd: (_) => _persist(),
+                  valueText: _rig.stiffness.toStringAsFixed(2),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+    if (widget.embedded) return content(null);
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.85,
       minChildSize: 0.5,
       maxChildSize: 0.96,
-      builder: (ctx, scrollCtrl) => Column(
-        children: [
-          const DragHandleBar(),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.boneSheetTitle,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                ChoiceChip(
-                  label: Text(l10n.boneIkLabel),
-                  selected: _ikMode,
-                  onSelected: (v) => setState(() => _ikMode = v),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                l10n.boneHint,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ),
-          Expanded(flex: 5, child: _buildCanvas(context)),
-          Expanded(
-            flex: 4,
-            child: ListView(
-              controller: scrollCtrl,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: [
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    FilledButton.icon(
-                      icon: const Icon(Icons.add),
-                      label: Text(l10n.boneAddJoint),
-                      onPressed: _addJoint,
-                    ),
-                    OutlinedButton.icon(
-                      icon: const Icon(Icons.delete_outline),
-                      label: Text(l10n.boneDeleteJoint),
-                      onPressed: selected == null ? null : _deleteJoint,
-                    ),
-                    OutlinedButton.icon(
-                      icon: const Icon(Icons.diamond_outlined),
-                      label: Text(l10n.bonePoseKey),
-                      onPressed: _rig.bones.isEmpty
-                          ? null
-                          : () {
-                              _setPoseOffsets(const {});
-                              _persist();
-                            },
-                    ),
-                  ],
-                ),
-                if (selected != null) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    selected.name,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  Row(
-                    children: [
-                      Expanded(child: Text(l10n.boneAssignLayer)),
-                      DropdownButton<String?>(
-                        value:
-                            widget.layers.any((l) => l.id == selected.layerId)
-                            ? selected.layerId
-                            : null,
-                        items: [
-                          DropdownMenuItem(
-                            value: null,
-                            child: Text(l10n.boneNoLayer),
-                          ),
-                          for (final layer in widget.layers)
-                            DropdownMenuItem(
-                              value: layer.id,
-                              child: Text(layer.name),
-                            ),
-                        ],
-                        onChanged: (v) {
-                          _rig = _rig.copyWith(
-                            bones: [
-                              for (final b in _rig.bones)
-                                b.id == selected.id
-                                    ? b.copyWith(layerId: v)
-                                    : b,
-                            ],
-                          );
-                          _persist();
-                        },
-                      ),
-                    ],
-                  ),
-                  LabeledSlider(
-                    label: l10n.boneAngleLabel,
-                    value: (offsets[selected.id] ?? 0).clamp(-180, 180),
-                    min: -180,
-                    max: 180,
-                    onChanged: (v) {
-                      _setPoseOffsets({selected.id: v});
-                      setState(() {});
-                    },
-                    onChangeEnd: (_) => _persist(),
-                    valueText: '${(offsets[selected.id] ?? 0).round()}°',
-                  ),
-                  LabeledSlider(
-                    label: l10n.boneLengthLabel,
-                    value: selected.length.clamp(
-                      10,
-                      math.max(20.0, widget.canvasWidth.toDouble()),
-                    ),
-                    min: 10,
-                    max: math.max(20.0, widget.canvasWidth.toDouble()),
-                    onChanged: (v) {
-                      _rig = _rig.copyWith(
-                        bones: [
-                          for (final b in _rig.bones)
-                            b.id == selected.id ? b.copyWith(length: v) : b,
-                        ],
-                      );
-                      setState(() {});
-                    },
-                    onChangeEnd: (_) => _persist(),
-                    valueText: selected.length.round().toString(),
-                  ),
-                ],
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(l10n.boneMeshLabel),
-                  value: _rig.meshEnabled,
-                  onChanged: (v) {
-                    _rig = _rig.copyWith(meshEnabled: v);
-                    _persist();
-                  },
-                ),
-                if (_rig.meshEnabled)
-                  LabeledSlider(
-                    label: l10n.boneStiffnessLabel,
-                    value: _rig.stiffness,
-                    min: 0,
-                    max: 1,
-                    onChanged: (v) {
-                      _rig = _rig.copyWith(stiffness: v);
-                      setState(() {});
-                    },
-                    onChangeEnd: (_) => _persist(),
-                    valueText: _rig.stiffness.toStringAsFixed(2),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
+      builder: (ctx, scrollCtrl) => content(scrollCtrl),
     );
   }
 

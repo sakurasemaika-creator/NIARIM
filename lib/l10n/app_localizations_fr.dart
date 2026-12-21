@@ -1921,7 +1921,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get helpOpalRewardsDesc =>
-      'Gagnez des opales en accomplissant des missions et en regardant des publicités, puis échangez-les contre des avantages. Ouvrez « Opales et bonus ». Pour voir votre solde et gagner des opales, connectez-vous avec votre compte Google. Les abonnés Premium peuvent aussi cumuler des opales.\nDans l’onglet « Missions », récupérez les missions accomplies avec « Réclamer » ou « Tout réclamer ». Les « Bonus de connexion cumulés » donnent des opales chaque jour et des bonus selon le total de vos jours de connexion. Les « Missions de la semaine et du mois » s’accomplissent selon le nombre de jours où vous vous connectez dans la semaine ou le mois, et les « Missions de temps sur la Place des œuvres » comptent le temps passé avec la Place des œuvres ouverte, à l’heure du Japon (aucune lecture ni action requise). Il existe aussi des missions pour la publication d’œuvres, les favoris, les recommandations, les abonnés et le classement des favoris.\nDans l’onglet « Voir des pubs pour des opales », regardez des publicités récompensées pour gagner des opales. Le nombre de publicités pouvant être lues dépend notamment de leur disponibilité. Dans l’onglet « Échanger des avantages », choisissez des avantages et une durée pour voir le total d’opales nécessaires, puis échangez-les avec « Échanger les opales ». Vous pouvez aussi choisir le « Pack complet d’avantages (comme l’abonnement Premium) ». Avant l’échange, « Vérifier les doublons et l’expiration » permet de vérifier les avantages qui se recoupent et les dates d’expiration. « Historique des opales », dans la zone du solde, montre les opales reçues et dépensées.\nDans la zone du solde des onglets « Voir des pubs pour des opales » et « Échanger des avantages », « Actualiser le solde » recharge votre solde. « Saisir un code promo » permet de saisir un code promo pour recevoir des opales (majuscules, minuscules, espaces et tirets sont ignorés). La « Boîte à cadeaux » permet de recevoir les cadeaux de l’équipe NIARIM.\nLa « Mission de liaison mobile × Windows » donne des opales une seule fois lorsque vous vous connectez avec le même compte sur l’application mobile et l’application Windows. L’application Windows n’a pas d\'onglet de publicités récompensées, mais les missions et l\'échange d’avantages fonctionnent de la même façon.';
+      'Gagnez des opales en accomplissant des missions et en regardant des publicités, puis échangez-les contre des avantages. Ouvrez « Opales et bonus ». Pour voir votre solde et gagner des opales, connectez-vous avec votre compte Google. Les abonnés Premium peuvent aussi cumuler des opales.\nDans l’onglet « Missions », récupérez les missions accomplies avec « Réclamer » ou « Tout réclamer ». Les « Bonus de connexion cumulés » donnent des opales chaque jour et des bonus selon le total de vos jours de connexion. Les « Missions de la semaine et du mois » s’accomplissent selon le nombre de jours où vous vous connectez dans la semaine ou le mois, et les « Missions de temps sur la Place des œuvres » comptent le temps passé avec la Place des œuvres ouverte, à l’heure du Japon (aucune lecture ni action requise). Il existe aussi des missions pour la publication d’œuvres, les favoris, les recommandations, les abonnés et le classement des favoris.\nDans l’onglet « Voir des pubs pour des opales », regardez des publicités récompensées pour gagner des opales. Le nombre de publicités pouvant être lues dépend notamment de leur disponibilité. Dans l’onglet « Échanger des avantages », choisissez des avantages et une durée pour voir le total d’opales nécessaires, puis échangez-les avec « Échanger les opales ». Vous pouvez aussi choisir le « Pack complet d’avantages (comme l’abonnement Premium) ». Avant l’échange, « Vérifier les doublons et l’expiration » permet de vérifier les avantages qui se recoupent et les dates d’expiration. « Historique des opales », dans la zone du solde, montre les opales reçues et dépensées.\nDans la zone du solde des onglets « Voir des pubs pour des opales » et « Échanger des avantages », « Actualiser le solde » recharge votre solde. « Saisir un code promo » permet de saisir un code promo pour recevoir des opales (majuscules, minuscules, espaces et tirets sont ignorés). La « Boîte à cadeaux » permet de recevoir les cadeaux de l’équipe NIARIM.\nLa « Mission de liaison mobile × Windows » donne des opales une seule fois lorsque vous vous connectez avec le même compte sur l’application mobile et l’application Windows. L’application Windows n’a pas d’onglet de publicités récompensées, mais les missions et l’échange d’avantages fonctionnent de la même façon.';
 
   @override
   String get helpPerformanceSettingsTitle => 'Réglages de performance';
@@ -2816,6 +2816,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Commandes de base (appui, appui long, balayage)';
 
   @override
+  String get helpBasicMouseTitle =>
+      'Commandes de base (souris, stylet, clavier)';
+
+  @override
   String get helpBasicGestureDesc =>
       'Une simple pression sur une icône de la barre d’outils bascule vers cet outil. Appuyez longuement sur cette icône, ou faites-la glisser vers le haut, pour ouvrir ses réglages détaillés. Derrière cet appui long ou ce balayage se trouvent : pinceau, trame, tampon ou remplissage au lasso pour la plume ; remplissage uni ou tramé pour le pot ; rectangle, lasso ou sélection automatique pour l’outil de sélection ; flou ou mosaïque pour l’outil doigt ; et la modification des outils enregistrés pour l’outil rapide. Un double appui sur une icône affiche une brève description en bas de l’écran.\nSur le canevas, pincez à deux doigts pour zoomer, faites glisser à deux doigts pour vous déplacer, touchez à deux doigts pour annuler et à trois doigts pour rétablir. Appuyez deux fois sur le bord gauche ou droit de l’écran pour passer à l’image précédente ou suivante.\nAvec une souris ou une tablette graphique, la molette zoome et le glissement avec le bouton central ou droit déplace la vue, et le survol affiche un cercle de la taille du pinceau. La molette fait défiler les bandes horizontales et règle les curseurs, et un clic droit sur une ligne ou une carte ouvre le même menu que son bouton à trois points. Le bouton retour de la souris et la touche Échap (hors des écrans d’édition) reviennent à l’écran précédent.';
 
@@ -3651,6 +3655,12 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get newProjectPresetAnalog =>
       '4:3 (format de diffusion analogique classique)';
+
+  @override
+  String get newProjectPresetQvga => 'QVGA (4:3 – petit format)';
+
+  @override
+  String get newProjectPresetLight => 'Léger (4:3 – plus petit format)';
 
   @override
   String get newProjectCustomSize => 'Personnalisé';
@@ -8371,6 +8381,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get communityClearFilters => 'Effacer les filtres';
+
+  @override
+  String get communitySearchPendingHint =>
+      'Vous n\'avez pas encore lancé cette recherche. Appuyez sur Rechercher pour mettre à jour les résultats';
 
   @override
   String communitySearchNoResults(String query) {
@@ -13595,6 +13609,17 @@ class AppLocalizationsFr extends AppLocalizations {
       locale: localeName,
       other: 'Touchez pour voir les $count écrans',
       one: 'Touchez pour voir $count écran',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String themePreviewCardViewAllClick(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cliquez pour voir les $count écrans',
+      one: 'Cliquez pour voir $count écran',
     );
     return '$_temp0';
   }

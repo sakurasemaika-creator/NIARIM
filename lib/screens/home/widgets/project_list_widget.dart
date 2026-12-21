@@ -580,7 +580,7 @@ class ProjectListWidget extends StatelessWidget {
       targetExtent,
       locationRow: searchQuery.trim().isNotEmpty,
       actionBandHeight: onPickProject == null
-          ? CollectionActionFrame.targetExtent
+          ? collectionActionBandHeight(context)
           : 0,
       spacing: isWideList ? 24 : 8,
     );

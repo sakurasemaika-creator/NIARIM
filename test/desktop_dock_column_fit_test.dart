@@ -46,7 +46,7 @@ void main() {
         CanvasDockPanel.layer,
       ];
       final roomy = DesktopDockColumnFit.layout(
-        availableHeight: 440,
+        availableHeight: 560,
         visible: panels,
         isManuallyCollapsed: (_) => false,
         preferredHeight: (_) => 600,
@@ -57,7 +57,7 @@ void main() {
       expect(roomy.bodyHeights.values.every((h) => h >= 80), isTrue);
 
       final cramped = DesktopDockColumnFit.layout(
-        availableHeight: 370,
+        availableHeight: 400,
         visible: panels,
         isManuallyCollapsed: (_) => false,
         preferredHeight: (_) => 600,
@@ -80,7 +80,7 @@ void main() {
         CanvasDockPanel.tone,
       ];
       final fitted = DesktopDockColumnFit.layout(
-        availableHeight: 350,
+        availableHeight: 300,
         visible: panels,
         isManuallyCollapsed: (_) => false,
         preferredHeight: (_) => 260,
@@ -131,7 +131,7 @@ void main() {
     final off = fit(false);
     expect(off.automaticallyCollapsed, isEmpty);
     expect(off.bodyHeights.length, panels.length - 1);
-    expect(off.bodyHeights.values.every((h) => h == 80), isTrue);
+    expect(off.bodyHeights.values.every((h) => h > 0), isTrue);
   });
 
   test(
@@ -257,13 +257,18 @@ void main() {
         (panels.length - 1) * DesktopDockColumnFit.gap;
     expect(used, lessThanOrEqualTo(560.001));
     expect(heights.values.every((v) => v >= 80), isTrue);
+    // 設定系の色の窓は下限（色相環＋履歴が見える高さ）を守る。
     expect(
-      heights[CanvasDockPanel.brush],
-      closeTo(heights[CanvasDockPanel.layer]!, 0.001),
+      heights[CanvasDockPanel.colorPicker],
+      greaterThanOrEqualTo(
+        DesktopDockColumnFit.minimumBodyHeightFor(
+          CanvasDockPanel.colorPicker,
+        ),
+      ),
     );
   });
 
-  test('collapsed windows reserve just 48 px and give others height', () {
+  test('collapsed windows reserve just 40 px and give others height', () {
     const panels = [
       CanvasDockPanel.brush,
       CanvasDockPanel.colorPicker,
@@ -286,7 +291,35 @@ void main() {
     expect(used, lessThanOrEqualTo(560.001));
   });
 
-  test('overfull dock keeps minimum bodies and uses column scrolling', () {
+  test('ruler column shrinks the list window before the colour wheel', () {
+    const panels = [
+      CanvasDockPanel.ruler,
+      CanvasDockPanel.colorPicker,
+      CanvasDockPanel.penSubTool,
+      CanvasDockPanel.brushParams,
+    ];
+    final heights = DesktopDockColumnFit.bodyHeights(
+      availableHeight: 642,
+      visible: panels,
+      isCollapsed: (_) => false,
+      preferredHeight: (p) => switch (p) {
+        CanvasDockPanel.ruler => 176,
+        CanvasDockPanel.colorPicker => 244,
+        CanvasDockPanel.penSubTool => 260,
+        _ => 64,
+      },
+      growsWithSurplus: (p) => p == CanvasDockPanel.penSubTool,
+    );
+    expect(
+      heights[CanvasDockPanel.colorPicker],
+      greaterThanOrEqualTo(208),
+      reason: 'hue ring and recent colours stay visible',
+    );
+    expect(heights[CanvasDockPanel.ruler], greaterThanOrEqualTo(144));
+    expect(heights[CanvasDockPanel.penSubTool], greaterThanOrEqualTo(96));
+  });
+
+  test('overfull dock shrinks proportionally to fit', () {
     final panels = CanvasDockPanel.values.take(9).toList();
     final heights = DesktopDockColumnFit.bodyHeights(
       availableHeight: 450,
@@ -295,12 +328,13 @@ void main() {
       preferredHeight: (_) => 700,
     );
     expect(heights.length, 9);
-    expect(heights.values.every((h) => h == 80), isTrue);
-    expect(
-      heights.values.fold<double>(0, (s, h) => s + h) + 9 * 56 + 8 * 8,
-      greaterThan(450),
-      reason: 'full windows stay inside the clipped scrollable dock viewport',
-    );
+    // 下限まで縮めても入らない列は全体を比例縮小して全部を見せる。
+    final used =
+        heights.values.fold<double>(0, (s, h) => s + h) +
+        9 *
+            (DesktopDockColumnFit.titleHeight +
+                DesktopDockColumnFit.resizeGripHeight);
+    expect(used, closeTo(450, 0.001));
   });
 
   test('a window too narrow for two 200px docks folds the less recently used '
@@ -366,8 +400,8 @@ void main() {
       growsWithSurplus: (p) => p != CanvasDockPanel.colorPicker,
     );
     expect(heights[CanvasDockPanel.colorPicker], 200);
-    // 900 - 窓の見出し・つまみ 2×(34+22) - カラー 200 = 588。
-    expect(heights[CanvasDockPanel.penSubTool], closeTo(588, 0.001));
+    // 900 - 窓の見出し・つまみ 2×(22+10) - カラー 200 = 636。
+    expect(heights[CanvasDockPanel.penSubTool], closeTo(636, 0.001));
 
     // 伸びる窓が無ければ、好みの高さのまま（列の下は空く）。
     final fixedOnly = DesktopDockColumnFit.bodyHeights(

@@ -20,6 +20,7 @@ import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/typing_dialog_inset.dart';
 import '../../widgets/grouped_sheet.dart';
+import '../../widgets/fallback_back_button.dart';
 
 /// ホーム画面ウィジェットの設定画面。
 ///
@@ -51,7 +52,11 @@ class WidgetSettingsScreen extends StatelessWidget {
     final widgets = context.watch<HomeWidgetService>();
 
     return Scaffold(
-      appBar: AppBar(title: FitOrHideTitle(l10n.widgetSettingsTitle)),
+      appBar: AppBar(
+        leading: const FallbackBackButton(fallbackPath: '/settings'),
+        titleSpacing: desktopCenteredTitleSpacing(context),
+        title: FitOrHideTitle(l10n.widgetSettingsTitle),
+      ),
       body: desktopCentered(
         context,
         ListView(

@@ -33,6 +33,10 @@ Future<bool> confirmDelete(
       ),
       actions: [
         TextButton(
+          // 取消側が差し色で目立たないよう中立色にする（削除が主役）。
+          style: TextButton.styleFrom(
+            foregroundColor: Theme.of(ctx).colorScheme.onSurfaceVariant,
+          ),
           onPressed: () => Navigator.pop(ctx, false),
           child: Text(l10n.commonCancel),
         ),

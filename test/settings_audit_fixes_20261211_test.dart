@@ -169,7 +169,7 @@ void main() {
     expect(find.byIcon(Icons.image_outlined), findsOneWidget);
   });
 
-  testWidgets('PC幅の設定の右側は初期表示でもアイコンと説明が出る', (tester) async {
+  testWidgets('PC幅の設定の右側は初期表示で基本設定が直接出る', (tester) async {
     await loadAppFonts(tester);
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1;
@@ -178,18 +178,11 @@ void main() {
     await tester.pumpWidget(_app(providers, const SettingsScreen()));
     await _frames(tester, 16);
     expect(tester.takeException(), isNull);
-    // 説明は左の一覧の行と右側の両方に出る。
-    expect(find.text('FPS・言語・描画領域'), findsNWidgets(2));
-    final button = find.byKey(const Key('settingsDetailOpenButton'));
-    expect(button, findsOneWidget);
-    // 右側のアイコンはボタンの上にある（左の一覧のアイコンとは別）。
-    final buttonTop = tester.getTopLeft(button).dy;
-    final iconsAbove = find
-        .byIcon(Icons.settings)
-        .evaluate()
-        .where((e) => tester.getTopLeft(find.byWidget(e.widget)).dy < buttonTop)
-        .length;
-    expect(iconsAbove, greaterThanOrEqualTo(2));
+    // 基本設定が右ペインへ直接埋め込まれ、同名ボタンだけの二段構えに
+    // ならない（2026-12-21 Windows監査M3）。
+    expect(find.byKey(const Key('settingsDetailOpenButton')), findsNothing);
+    expect(find.text('デフォルトFPS'), findsOneWidget);
+    expect(find.text('言語'), findsOneWidget);
   });
 
   testWidgets('空の一覧の操作ボタンはPC幅でも文の幅まで', (tester) async {

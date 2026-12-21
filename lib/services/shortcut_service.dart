@@ -26,6 +26,21 @@ class ShortcutService extends ChangeNotifier {
 
   List<ShortcutBinding> get bindings => List.unmodifiable(_bindings);
 
+  /// ツールチップへ併記するキー表示（割り当てが無ければnull）。
+  String? comboLabelForCommand(ShortcutCommand command) {
+    for (final b in _bindings) {
+      if (b.command == command) return b.comboLabel;
+    }
+    return null;
+  }
+
+  String? comboLabelForTool(String toolKey) {
+    for (final b in _bindings) {
+      if (b.toolKey == toolKey && b.brushId == null) return b.comboLabel;
+    }
+    return null;
+  }
+
   Future<void> init() async {
     if (_bindings.isNotEmpty) return;
     final prefs = await SharedPreferences.getInstance();

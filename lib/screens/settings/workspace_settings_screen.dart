@@ -42,6 +42,7 @@ import '../../widgets/typing_dialog_inset.dart';
 import '../../utils/file_failure_reason.dart';
 import '../../utils/runtime_platform.dart';
 import '../../widgets/icon_notice.dart';
+import '../../widgets/fallback_back_button.dart';
 
 class WorkspaceSettingsScreen extends StatelessWidget {
   const WorkspaceSettingsScreen({super.key, this.showPcModeSwitch});
@@ -60,6 +61,8 @@ class WorkspaceSettingsScreen extends StatelessWidget {
     final premium = context.watch<PremiumService>();
     return Scaffold(
       appBar: AppBar(
+        leading: const FallbackBackButton(fallbackPath: '/settings'),
+        titleSpacing: desktopCenteredTitleSpacing(context),
         title: FitOrHideTitle(l10n.workspaceScreenTitle),
         actions: const [HelpButton(topic: 'ワークスペース設定')],
       ),

@@ -2777,6 +2777,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get helpBasicGestureTitle => 'Basic controls (tap, long-press, swipe)';
 
   @override
+  String get helpBasicMouseTitle => 'Basic controls (mouse, pen, keyboard)';
+
+  @override
   String get helpBasicGestureDesc =>
       'A single tap on a toolbar icon switches to that tool. Long-press the same icon, or swipe up on it, to open its detailed settings. Behind that long-press or swipe you will find: brush / screentone / stamp / lasso fill for the pen, solid vs. screentone for the bucket, rectangle / lasso / magic wand for the selection tool, blur vs. mosaic for the finger tool, and the registered tool list for the quick-swap tool. Double-tapping an icon shows a short description at the bottom of the screen.\nOn the canvas, pinch with two fingers to zoom, drag with two fingers to pan, tap with two fingers to undo and with three fingers to redo. Double-tap the left or right edge of the screen to move to the previous or next frame.\nWith a mouse or pen tablet connected, the wheel zooms and dragging with the middle or right button pans, and hovering shows a circle the size of the brush. The wheel scrolls horizontal strips sideways and adjusts sliders, and right-clicking a row or card opens the same menu as its three-dot button. The mouse back button and the Esc key (outside the editing screens) return to the previous screen.';
 
@@ -3601,6 +3604,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get newProjectPresetAnalog => '4:3 (classic broadcast ratio)';
+
+  @override
+  String get newProjectPresetQvga => 'QVGA (4:3 – small size)';
+
+  @override
+  String get newProjectPresetLight => 'Light (4:3 – smallest size)';
 
   @override
   String get newProjectCustomSize => 'Custom';
@@ -8233,6 +8242,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communityClearFilters => 'Clear filters';
+
+  @override
+  String get communitySearchPendingHint =>
+      'You haven\'t searched for this yet. Press Search to update the results';
 
   @override
   String communitySearchNoResults(String query) {
@@ -13354,6 +13367,17 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: 'Tap to view all $count screens',
       one: 'Tap to view $count screen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String themePreviewCardViewAllClick(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Click to view all $count screens',
+      one: 'Click to view $count screen',
     );
     return '$_temp0';
   }

@@ -31,6 +31,7 @@ import '../../widgets/menu_card.dart';
 import 'widgets/settings_choice_sheet.dart';
 import '../../widgets/grouped_sheet.dart';
 import '../../widgets/text_font_picker.dart';
+import '../../widgets/fallback_back_button.dart';
 
 /// ウォーターマーク登録・管理画面（プレミアム限定）。
 /// 「設定項目：画像選択 / 文字入力 / …」のうち、画像・文字それぞれの
@@ -49,7 +50,11 @@ class WatermarkSettingsScreen extends StatelessWidget {
       PremiumFeature.watermark,
     )) {
       return Scaffold(
-        appBar: AppBar(title: FitOrHideTitle(l10n.settingsWatermarkTitle)),
+        appBar: AppBar(
+          leading: const FallbackBackButton(fallbackPath: '/settings'),
+          titleSpacing: desktopCenteredTitleSpacing(context),
+          title: FitOrHideTitle(l10n.settingsWatermarkTitle),
+        ),
         body: desktopCentered(
           context,
           Center(

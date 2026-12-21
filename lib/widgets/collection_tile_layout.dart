@@ -95,16 +95,16 @@ const double kCollectionTileMediumExtent = 170;
 const double kCollectionTileLargeExtent = 240;
 
 /// 画面の幅ごとの、カードの基準の幅（大・中・小）。スマホは大1列・中2列・
-/// 小3列。タブレット（画面の幅600〜999px）は800pxで3・4・7列、PC（1000px
-/// 以上）は一覧の幅1280pxで4・6・9列（ホームの窓1280pxでは左レール分を
-/// 引いて4・6・8列）、1920pxで6・9・13列。広い画面ほど大と小の差を
-/// 大きくする（PCで大のカードが小の2倍強の幅になる）。
+/// 小3列。タブレット（画面の幅600〜999px）は800pxで3・4・7列。PC（1000px
+/// 以上）は密度を上げ、窓1280px（左レール分を引いた一覧）で大5・中7・
+/// 小10列にする（以前の大4列は2行で画面が埋まった。Windows版UI監査
+/// 2026-12-21）。
 ({double large, double medium, double small}) _tileExtentsFor(
   double listWidth,
 ) {
   // 一覧の左右の余白（8pxずつ）を足した、画面の幅にあたる値で分ける。
   final screenWidth = listWidth + 16;
-  if (screenWidth >= 1000) return (large: 322, medium: 212, small: 142);
+  if (screenWidth >= 1000) return (large: 240, medium: 180, small: 118);
   if (screenWidth >= 600) return (large: 300, medium: 200, small: 120);
   return (
     large: kCollectionTileLargeExtent,
@@ -297,9 +297,13 @@ CollectionTileGridDelegate collectionTileGridDelegate(
   double actionBandHeight = 0,
   int nameLines = kCollectionTileNameLines,
   double spacing = 8,
+
+  /// 絵の欄の高さの下限。小表示では比例して下げる（大と同じ高さの
+  /// 細長いカードにならないよう、呼び出し側が小さくする）。
+  double pictureMinHeight = kCollectionTilePictureMinHeight,
 }) {
   final minimumHeight =
-      kCollectionTilePictureMinHeight +
+      pictureMinHeight +
       actionBandHeight +
       collectionTileNameHeight(context, lines: nameLines) +
       (locationRow ? collectionTileLocationHeight(context) : 0) +

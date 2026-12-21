@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:provider/provider.dart';
 
+import '../services/ad_placement_policy.dart';
 import '../services/premium_service.dart';
 import '../services/admob_provider.dart';
 import '../services/advertising_service.dart';
@@ -89,16 +90,102 @@ class AdPersistentRootFrame extends StatelessWidget {
       allowBanner: allowBanner,
       route: route,
       coinPlacementKey: coinPlacementKey,
-      child: _PersistentAdRootMarker(child: child),
+      child: _PersistentAdRootMarker(
+        allowBanner: allowBanner,
+        route: route,
+        coinPlacementKey: coinPlacementKey,
+        child: child,
+      ),
     );
   }
 }
 
+/// ルート側フレームの判定を、左レール画面の本文側バナー枠
+/// （[PcRailBannerSlot]）へ渡す。バナーの可否（空画面・ポップアップ等）は
+/// ルート側の1か所で決め、枠の置き場所だけ画面側が選ぶ。
 class _PersistentAdRootMarker extends InheritedWidget {
-  const _PersistentAdRootMarker({required super.child});
+  const _PersistentAdRootMarker({
+    required this.allowBanner,
+    required this.route,
+    required this.coinPlacementKey,
+    required super.child,
+  });
+
+  final bool allowBanner;
+  final String? route;
+  final String? coinPlacementKey;
 
   @override
-  bool updateShouldNotify(_PersistentAdRootMarker oldWidget) => false;
+  bool updateShouldNotify(_PersistentAdRootMarker oldWidget) =>
+      allowBanner != oldWidget.allowBanner ||
+      route != oldWidget.route ||
+      coinPlacementKey != oldWidget.coinPlacementKey;
+}
+
+/// PC幅で左レールを持つ画面の、レール右の本文側に置く上部バナー枠。
+///
+/// 画面全体の上にバナーを置くと、バナーの有無でレールの開始位置が
+/// 跳ねる（Windows版UI監査2026-12-21）。Windows版のハウスバナーも、
+/// Android版PCモード（タブレット・DeX等）のAdMobバナーも、同じく
+/// 本文側の固定枠へ入れてレールを全高に保つ。可否の判定はルート側
+/// フレーム（空画面ではAdMobを出さない等）をそのまま使う。ルート側
+/// フレームの無い単体テスト等では、Windows版だけ従来どおり
+/// ルートの対象判定で出す（Android版は枠を作らない）。
+class PcRailBannerSlot extends StatelessWidget {
+  const PcRailBannerSlot({super.key, required this.route});
+
+  final String? route;
+
+  @override
+  Widget build(BuildContext context) {
+    final marker = context
+        .dependOnInheritedWidgetOfExactType<_PersistentAdRootMarker>();
+    final route = this.route ?? marker?.route;
+    if (route == null || !isPcRailRoute(route)) {
+      return const SizedBox.shrink();
+    }
+    if (marker == null) {
+      if (!isWindowsDesktop || !isBannerEligibleRoute(route)) {
+        return const SizedBox.shrink();
+      }
+    } else if (!marker.allowBanner) {
+      return const SizedBox.shrink();
+    }
+    final premium = context.watch<PremiumService?>();
+    final coinKey = marker?.coinPlacementKey ?? coinAdBenefitForRoute(route);
+    final adFree =
+        premium != null &&
+        (premium.isPremium ||
+            premium.isServerCoinBenefitActive('allAds') ||
+            (coinKey != null && premium.isServerCoinBenefitActive(coinKey)));
+    final houseAd = isWindowsDesktop;
+    final ads = context.watch<AdvertisingService?>();
+    final media = MediaQuery.of(context);
+    if (media.viewInsets.bottom > 0) return const SizedBox.shrink();
+    if (!houseAd &&
+        (adFree ||
+            (ads != null && !ads.shouldShowAds && !kNiarimAdSnapshotPreview) ||
+            (ads != null &&
+                !kNiarimAdSnapshotPreview &&
+                AdMobProvider.bannerAdUnitId.isEmpty))) {
+      return const SizedBox.shrink();
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = bannerSizeForViewport(
+          availableWidth: constraints.maxWidth,
+          availableHeight: media.size.height - media.padding.vertical,
+          tabletLayout: media.size.shortestSide >= 600,
+        );
+        if (size == null) return const SizedBox.shrink();
+        return _AdBannerMockSlot(
+          live: ads != null && !kNiarimAdSnapshotPreview,
+          size: size,
+          hidePremiumPromotion: adFree,
+        );
+      },
+    );
+  }
 }
 
 /// 横長広告を配置できる通常画面に専用領域を確保するフレーム。
@@ -175,7 +262,14 @@ class _AdMockPageFrameState extends State<AdMockPageFrame> {
         // PCソフト版（Windows）はAdMobの代わりに同じ枠へ自社宣伝を出す。
         // プレミアム加入者にも枠は出し、プレミアム宣伝だけを除く。
         final houseAd = isWindowsDesktop;
+        // 左レールを持つ画面（PC幅）は、バナーをレール右の本文側の
+        // 固定枠（PcRailShell）へ入れる。ここで出すとレールごと
+        // 押し下げて、バナーの無い画面との遷移で跳ねる。Windows版の
+        // ハウスバナーもAndroid版PCモードのAdMobも同じ扱い。
+        final inRailContent =
+            constraints.maxWidth >= 1024 && isPcRailRoute(route);
         final showSlot =
+            !inRailContent &&
             widget.allowBanner &&
             (houseAd || !adFree) &&
             (houseAd || !_wasAdFree) &&
@@ -234,11 +328,18 @@ class _AdBannerMockSlot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final houseAd = isWindowsDesktop;
     return Material(
-      color: scheme.surface,
+      // ハウスバナーの左右の空白帯はテーマの背景と同色にして、
+      // バナー左右端の境界を消す（作業画面を圧迫して見えた）。
+      color: houseAd
+          ? Theme.of(context).scaffoldBackgroundColor
+          : scheme.surface,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
+          border: houseAd
+              ? null
+              : Border(bottom: BorderSide(color: scheme.outlineVariant)),
         ),
         child: SafeArea(
           bottom: false,

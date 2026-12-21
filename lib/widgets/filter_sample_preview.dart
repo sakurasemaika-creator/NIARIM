@@ -113,10 +113,23 @@ FilterDef _illustrative(FilterDef filter) {
 }
 
 final Map<String, Future<ui.Image>> _samples = {};
-Future<void> _queue = Future.value();
+final List<void Function()> _queue = [];
+int _running = 0;
+
+/// 同時に作る見本の数。1件ずつだと開いた直後は先頭以外が白紙に見えた
+/// （2026-12-21監査）。3件まで並行に作る。
+const int _maxConcurrentSamples = 3;
+
+void _pumpSampleQueue() {
+  while (_running < _maxConcurrentSamples && _queue.isNotEmpty) {
+    _running++;
+    final job = _queue.removeAt(0);
+    job();
+  }
+}
 
 /// [filterSamplePixels] as an image, made once per filter and settings. The
-/// samples are made one at a time in the background, so opening the filter
+/// samples are made a few at a time in the background, so opening the filter
 /// list does not start an isolate for every filter at once.
 Future<ui.Image> filterSampleImage(FilterDef filter) {
   final settings = filter.toJson()
@@ -128,7 +141,7 @@ Future<ui.Image> filterSampleImage(FilterDef filter) {
   return _samples.putIfAbsent(key, () {
     if (_samples.length > 96) _samples.remove(_samples.keys.first);
     final done = Completer<ui.Image>();
-    _queue = _queue.then((_) async {
+    _queue.add(() async {
       try {
         final pixels = await compute(filterSamplePixels, filter);
         ui.decodeImageFromPixels(
@@ -142,8 +155,12 @@ Future<ui.Image> filterSampleImage(FilterDef filter) {
       } catch (error, stack) {
         _samples.remove(key);
         if (!done.isCompleted) done.completeError(error, stack);
+      } finally {
+        _running--;
+        _pumpSampleQueue();
       }
     });
+    _pumpSampleQueue();
     return done.future;
   });
 }
@@ -192,6 +209,7 @@ class _FilterSamplePreviewState extends State<FilterSamplePreview> {
       width: widget.width,
       height: widget.height,
       decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(4),
         border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
@@ -200,11 +218,30 @@ class _FilterSamplePreviewState extends State<FilterSamplePreview> {
         future: _image,
         builder: (context, snapshot) {
           final image = snapshot.data;
-          if (image == null) return const SizedBox.expand();
-          return RawImage(
-            image: image,
-            fit: BoxFit.cover,
-            filterQuality: FilterQuality.medium,
+          if (image != null) {
+            return RawImage(
+              image: image,
+              fit: BoxFit.cover,
+              filterQuality: FilterQuality.medium,
+            );
+          }
+          // できるまでは読み込み中と分かる印を出す（白紙のままでは
+          // 壊れているのか読み込み中なのか分からなかった）。
+          if (snapshot.hasError) {
+            return Center(
+              child: Icon(
+                Icons.broken_image_outlined,
+                size: 16,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            );
+          }
+          return const Center(
+            child: SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
           );
         },
       ),

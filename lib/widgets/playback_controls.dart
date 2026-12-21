@@ -37,6 +37,7 @@ class PlaybackSeekBar extends StatelessWidget {
     required this.onChanged,
     this.divisions,
     this.onChangeEnd,
+    this.dense = false,
   });
 
   final double value;
@@ -45,9 +46,12 @@ class PlaybackSeekBar extends StatelessWidget {
   final ValueChanged<double>? onChanged;
   final ValueChanged<double>? onChangeEnd;
 
+  /// PC密度（高さ24px）。スマホは従来の36px。
+  final bool dense;
+
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: kPlaybackSeekBarHeight,
+    height: dense ? 24 : kPlaybackSeekBarHeight,
     child: SliderTheme(
       data: SliderTheme.of(context).copyWith(
         // Zero padding also removes Slider's own horizontal track inset, so
@@ -96,6 +100,7 @@ class PlaybackTransportBar extends StatelessWidget {
     this.playPauseKey,
     this.forwardKey,
     this.endKey,
+    this.dense = false,
   });
 
   final bool playing;
@@ -120,6 +125,9 @@ class PlaybackTransportBar extends StatelessWidget {
   final Key? forwardKey;
   final Key? endKey;
 
+  /// PC密度（ボタン32px・再生の丸28px）。スマホは従来の48/40px。
+  final bool dense;
+
   /// 時間の文字の書式（経過時間・全体の長さ）。
   static TextStyle timeStyle(BuildContext context) => TextStyle(
     fontSize: 12,
@@ -131,6 +139,7 @@ class PlaybackTransportBar extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     // No LayoutBuilder: the bar also sits in dialogs, which measure their
     // content's intrinsic size.
+    final extent = dense ? 32.0 : kPlaybackTransportHeight;
     Widget button(
       Key? key,
       IconData icon,
@@ -138,29 +147,29 @@ class PlaybackTransportBar extends StatelessWidget {
       VoidCallback? onPressed,
     ) => IconButton(
       key: key,
-      icon: Icon(icon),
+      icon: Icon(icon, size: dense ? 18 : null),
       tooltip: tooltip,
       padding: EdgeInsets.zero,
-      constraints: const BoxConstraints.tightFor(
-        width: kPlaybackTransportHeight,
-        height: kPlaybackTransportHeight,
-      ),
+      constraints: BoxConstraints.tightFor(width: extent, height: extent),
       onPressed: onPressed,
     );
     final play = SizedBox.square(
-      dimension: kPlaybackTransportHeight,
+      dimension: extent,
       child: Center(
         child: IconButton.filled(
           key: playPauseKey,
-          icon: Icon(playing ? Icons.pause : Icons.play_arrow),
+          icon: Icon(
+            playing ? Icons.pause : Icons.play_arrow,
+            size: dense ? 18 : null,
+          ),
           tooltip: playing ? pauseTooltip : playTooltip,
           padding: EdgeInsets.zero,
           style: IconButton.styleFrom(
             backgroundColor: scheme.primary,
             foregroundColor: scheme.onPrimary,
             // The filled circle is 40px; the press area stays 48px.
-            fixedSize: const Size(40, 40),
-            minimumSize: const Size(40, 40),
+            fixedSize: Size(dense ? 28 : 40, dense ? 28 : 40),
+            minimumSize: Size(dense ? 28 : 40, dense ? 28 : 40),
             tapTargetSize: MaterialTapTargetSize.padded,
           ),
           onPressed: onPlayPause,
@@ -201,6 +210,32 @@ class PlaybackTransportBar extends StatelessWidget {
     // the timeline's narrower bar. The time text scales down instead.
     // On a very narrow screen the buttons still narrow rather than
     // overflowing.
+    if (dense) {
+      // PCでは時刻をボタン群のすぐ左右に固定幅で置き、シークバーと
+      // 端をそろえる（以前は時刻が中途半端な位置に浮いた）。
+      return SizedBox(
+        height: extent,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: 48,
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: currentTime,
+              ),
+            ),
+            const SizedBox(width: 4),
+            ...buttons,
+            const SizedBox(width: 4),
+            SizedBox(
+              width: 48,
+              child: Align(alignment: Alignment.centerLeft, child: totalTime),
+            ),
+          ],
+        ),
+      );
+    }
     return SizedBox(
       height: kPlaybackTransportHeight,
       child: Row(

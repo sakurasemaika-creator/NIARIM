@@ -315,6 +315,15 @@ class _CommunityScreenState extends State<CommunityScreen>
   bool _sortAscending = false;
   String _searchQuery = '';
   String _draftQuery = '';
+
+  /// 入力した言葉がまだ検索されていない（結果は前の検索のまま）か。
+  /// ヘッダー欄と検索タブ欄の両方から更新し、表示だけ組み立て直す。
+  final _searchPending = ValueNotifier<bool>(false);
+
+  void _syncSearchPending() {
+    _searchPending.value = _draftQuery.trim() != _searchQuery;
+  }
+
   final _searchController = TextEditingController();
   bool _tagSearchMode = false;
   _PostDateFilter _postDateFilter = _PostDateFilter.all;
@@ -858,6 +867,7 @@ class _CommunityScreenState extends State<CommunityScreen>
       _draftQuery = query;
       _resetPage(3);
     });
+    _syncSearchPending();
     final service = context.read<CommunityService>();
     if (service.isBackendConnected) {
       await service.refreshSearch(
@@ -1310,6 +1320,7 @@ class _CommunityScreenState extends State<CommunityScreen>
     WidgetsBinding.instance.removeObserver(this);
     _tabController.dispose();
     _searchController.dispose();
+    _searchPending.dispose();
     for (final controller in _tabScrollControllers) {
       controller.dispose();
     }
@@ -1856,7 +1867,7 @@ class _CommunityScreenState extends State<CommunityScreen>
               Material(
                 key: const Key('communitySearchTrigger'),
                 color: searchFill,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(24),
                 // 角の丸みの外へ入力欄の塗りを出さない（左の角が四角く
                 // 切れて見えた）。
                 clipBehavior: Clip.antiAlias,
@@ -1884,7 +1895,10 @@ class _CommunityScreenState extends State<CommunityScreen>
                               12,
                             ),
                           ),
-                          onChanged: (value) => _draftQuery = value,
+                          onChanged: (value) {
+                            _draftQuery = value;
+                            _syncSearchPending();
+                          },
                           onSubmitted: (_) => _runSearch(),
                           textInputAction: TextInputAction.search,
                         ),
@@ -1899,12 +1913,41 @@ class _CommunityScreenState extends State<CommunityScreen>
                             _draftQuery = '';
                             _searchQuery = '';
                           });
+                          _syncSearchPending();
                           _refreshSearchAfterSettingChange();
                         },
                       ),
                     ],
                   ),
                 ),
+              ),
+              ValueListenableBuilder<bool>(
+                valueListenable: _searchPending,
+                builder: (context, pending, _) => pending
+                    ? Padding(
+                        key: const Key('communitySearchPendingHint'),
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.info_outline,
+                              size: 16,
+                              color: AccentTextTheme.of(context),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                l10n.communitySearchPendingHint,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AccentTextTheme.of(context),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : const SizedBox.shrink(),
               ),
               CheckboxListTile(
                 key: const Key('communitySearchExactMatch'),
@@ -2148,8 +2191,10 @@ class _CommunityScreenState extends State<CommunityScreen>
     // 入れ、切り替え専用の帯1段を一覧へ返す。ただし切り替え（300px）と
     // PC左レール（97px）を引いた残りで5タブ全部に名前が収まらない幅
     // （1024px級）では、タブ名を消すより切り替えを下の帯へ戻す。
-    const orientationSwitchWidth = 300.0;
-    const pcRailWidth = 97.0;
+    // 切り替えは232pxまで詰め、1024px幅でもタブ行の右に収める
+    // （300pxでは全幅の帯へ落ちて行が1段増えた）。
+    const orientationSwitchWidth = 232.0;
+    final pcRailWidth = pcNavRailWidth(context) + 1;
     final tabWidthWithSwitch =
         (width - (pc ? pcRailWidth : 0) - orientationSwitchWidth) /
         labels.length;
@@ -2217,6 +2262,29 @@ class _CommunityScreenState extends State<CommunityScreen>
                                   ? l10n.communityTagSearchHint
                                   : l10n.communitySearchHint,
                               prefixIcon: const Icon(Icons.search, size: 20),
+                              // 未実行の入力がある間は、押して検索できる
+                              // 印を出す（結果と入力が食い違う状態を
+                              // 見分けられるように）。
+                              suffixIcon: ValueListenableBuilder<bool>(
+                                valueListenable: _searchPending,
+                                builder: (context, pending, _) => pending
+                                    ? IconButton(
+                                        key: const Key(
+                                          'communityHeaderSearchRun',
+                                        ),
+                                        icon: Icon(
+                                          Icons.search,
+                                          size: 20,
+                                          color: AccentTextTheme.of(context),
+                                        ),
+                                        tooltip: l10n.commonSearch,
+                                        onPressed: () {
+                                          _tabController.animateTo(3);
+                                          _runSearch();
+                                        },
+                                      )
+                                    : const SizedBox.shrink(),
+                              ),
                               isDense: true,
                               filled: true,
                               fillColor: searchFill,
@@ -2230,7 +2298,10 @@ class _CommunityScreenState extends State<CommunityScreen>
                                 horizontal: 12,
                               ),
                             ),
-                            onChanged: (value) => _draftQuery = value,
+                            onChanged: (value) {
+                              _draftQuery = value;
+                              _syncSearchPending();
+                            },
                             onSubmitted: (_) {
                               _tabController.animateTo(3);
                               _runSearch();
@@ -2383,11 +2454,25 @@ class _CommunityScreenState extends State<CommunityScreen>
                       theme.scaffoldBackgroundColor,
                       Colors.black,
                     ),
-                    child: CommunityOrientationSwitch(
-                      value: communityService.plazaOrientation,
-                      onChanged: _setSide,
-                      compact: shortLandscape,
-                    ),
+                    // PCで帯へ落ちたときは全幅に広げず、タブ行にいた
+                    // ときと同じ右端へ寄せる。
+                    child: pc
+                        ? Align(
+                            alignment: Alignment.centerRight,
+                            child: SizedBox(
+                              width: orientationSwitchWidth + 24,
+                              child: CommunityOrientationSwitch(
+                                value: communityService.plazaOrientation,
+                                onChanged: _setSide,
+                                compact: shortLandscape,
+                              ),
+                            ),
+                          )
+                        : CommunityOrientationSwitch(
+                            value: communityService.plazaOrientation,
+                            onChanged: _setSide,
+                            compact: shortLandscape,
+                          ),
                   ),
               ],
             ),
@@ -2625,17 +2710,23 @@ class _CommunityScreenState extends State<CommunityScreen>
                                               ),
                                               showSelectedIcon: false,
                                               expandedInsets: EdgeInsets.zero,
-                                              style: const ButtonStyle(
-                                                visualDensity:
-                                                    VisualDensity.standard,
-                                                tapTargetSize:
-                                                    MaterialTapTargetSize
-                                                        .padded,
-                                                padding: WidgetStatePropertyAll(
-                                                  EdgeInsets.symmetric(
-                                                    horizontal: 4,
-                                                  ),
-                                                ),
+                                              // PCでは高さをPC密度テーマの
+                                              // セグメント基準にそろえる。
+                                              style: ButtonStyle(
+                                                visualDensity: pc
+                                                    ? VisualDensity.compact
+                                                    : VisualDensity.standard,
+                                                tapTargetSize: pc
+                                                    ? MaterialTapTargetSize
+                                                          .shrinkWrap
+                                                    : MaterialTapTargetSize
+                                                          .padded,
+                                                padding:
+                                                    const WidgetStatePropertyAll(
+                                                      EdgeInsets.symmetric(
+                                                        horizontal: 4,
+                                                      ),
+                                                    ),
                                               ),
                                               segments: [
                                                 for (final period in const [
@@ -2690,17 +2781,23 @@ class _CommunityScreenState extends State<CommunityScreen>
                                               ),
                                               showSelectedIcon: false,
                                               expandedInsets: EdgeInsets.zero,
-                                              style: const ButtonStyle(
-                                                visualDensity:
-                                                    VisualDensity.standard,
-                                                tapTargetSize:
-                                                    MaterialTapTargetSize
-                                                        .padded,
-                                                padding: WidgetStatePropertyAll(
-                                                  EdgeInsets.symmetric(
-                                                    horizontal: 4,
-                                                  ),
-                                                ),
+                                              // PCでは高さをPC密度テーマの
+                                              // セグメント基準にそろえる。
+                                              style: ButtonStyle(
+                                                visualDensity: pc
+                                                    ? VisualDensity.compact
+                                                    : VisualDensity.standard,
+                                                tapTargetSize: pc
+                                                    ? MaterialTapTargetSize
+                                                          .shrinkWrap
+                                                    : MaterialTapTargetSize
+                                                          .padded,
+                                                padding:
+                                                    const WidgetStatePropertyAll(
+                                                      EdgeInsets.symmetric(
+                                                        horizontal: 4,
+                                                      ),
+                                                    ),
                                               ),
                                               segments: [
                                                 ButtonSegment(
@@ -2991,6 +3088,39 @@ class _CommunityScreenState extends State<CommunityScreen>
                             Column(
                               children: [
                                 searchRowFor(2),
+                                // 見本データではフォローしていなくても作品が
+                                // 並ぶので、その旨を一覧の上にも出す
+                                // （ヘッダーの小さい注記だけでは誤解した）。
+                                if (!communityService.isBackendConnected)
+                                  Padding(
+                                    key: const Key(
+                                      'communityFollowingSampleNotice',
+                                    ),
+                                    padding: const EdgeInsets.fromLTRB(
+                                      16,
+                                      4,
+                                      16,
+                                      8,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.info_outline,
+                                          size: 16,
+                                          color: AccentTextTheme.of(context),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          l10n.communitySampleBadge,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.bold,
+                                            color: AccentTextTheme.of(context),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 // フォロー中はタイルではなく、ランキングと同じ
                                 // 横幅いっぱいのカードで出す（おすすめ表示を
                                 // カードにくっつけて出すため）。

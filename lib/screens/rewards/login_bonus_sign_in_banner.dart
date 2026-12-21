@@ -8,9 +8,10 @@ import '../../widgets/menu_surface.dart';
 import 'rewards_sign_in_button.dart';
 
 /// 未ログインのときだけホーム・作品広場の上に細く出す、ログインボーナスへの
-/// 案内。閲覧・作成そのものはログイン不要のため、画面をふさがず、閉じる
-/// 操作も要らない（ログインすれば消える）。押すとその場でGoogleアカウント
-/// にログインし、ログイン後に当日の訪問が記録されてボーナスの知らせが出る。
+/// 案内。閲覧・作成そのものはログイン不要のため画面をふさがない。毎画面に
+/// 繰り返すので、その起動の間だけ閉じられる（次回起動でまた出る）。
+/// 押すとその場でGoogleアカウントにログインし、ログイン後に当日の訪問が
+/// 記録されてボーナスの知らせが出る。
 ///
 /// ただし、低い画面や、大きな文字で狭い画面では案内だけで一覧をふさいで
 /// しまうので出さない。低い画面では本文の高さより案内が高くなってはみ出し、
@@ -26,11 +27,19 @@ class LoginBonusSignInBanner extends StatelessWidget {
   /// A notifier so flipping it rebuilds the banner in place.
   static final ValueNotifier<bool> debugForceSignedIn = ValueNotifier(false);
 
+  /// この起動で閉じたか（ホームと広場で共通。次回起動で戻る）。
+  static final ValueNotifier<bool> dismissed = ValueNotifier(false);
+
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<bool>(
-      valueListenable: debugForceSignedIn,
-      builder: (context, forced, _) => _build(context, forced),
+      valueListenable: dismissed,
+      builder: (context, isDismissed, _) => isDismissed
+          ? const SizedBox.shrink()
+          : ValueListenableBuilder<bool>(
+              valueListenable: debugForceSignedIn,
+              builder: (context, forced, _) => _build(context, forced),
+            ),
     );
   }
 
@@ -95,7 +104,7 @@ class LoginBonusSignInBanner extends StatelessWidget {
                 ) +
                 // 印24＋間8＋左右の余白24＋枠2。
                 58;
-            final lineWidth = constraints.maxWidth - buttonWidth - 8;
+            final lineWidth = constraints.maxWidth - buttonWidth - 8 - 36;
             // 下の幅の上限（画面幅の62%）でボタンを潰すと名前が折れる
             // ので、上限に収まることも文字入りの条件にする。
             final labelled =
@@ -131,6 +140,18 @@ class LoginBonusSignInBanner extends StatelessWidget {
                     iconOnly: true,
                     foregroundColor: sheet.onSurface,
                   ),
+                IconButton(
+                  key: const Key('loginBonusSignInBannerClose'),
+                  icon: const Icon(Icons.close, size: 18),
+                  tooltip: AppLocalizations.of(context)!.commonClose,
+                  color: sheet.onSurfaceVariant,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 36,
+                    height: 36,
+                  ),
+                  padding: EdgeInsets.zero,
+                  onPressed: () => dismissed.value = true,
+                ),
               ],
             );
           },

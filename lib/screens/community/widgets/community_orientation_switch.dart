@@ -81,7 +81,9 @@ class CommunityOrientationSwitch extends StatelessWidget {
                 visualDensity: compact
                     ? VisualDensity.compact
                     : VisualDensity.standard,
-                tapTargetSize: MaterialTapTargetSize.padded,
+                tapTargetSize: compact
+                    ? MaterialTapTargetSize.shrinkWrap
+                    : MaterialTapTargetSize.padded,
               ),
               segments: [
                 for (final side in CommunityOrientation.values)

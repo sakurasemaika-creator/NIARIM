@@ -10,6 +10,7 @@ import '../../widgets/help_button.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/grouped_sheet.dart';
 import '../../widgets/fit_or_hide_title.dart';
+import '../../widgets/fallback_back_button.dart';
 
 /// バケツ塗り詳細設定（許容誤差・拡張px・線の下まで潜る・途切れた線を
 /// つないで塗る）。
@@ -27,6 +28,8 @@ class BucketFillSettingsScreen extends StatelessWidget {
       // topicはヘルプ画面側の項目タイトル（日本語固定）と一致させるための
       // 内部検索キーであり、UI表示文字列ではないため翻訳しない。
       appBar: AppBar(
+        leading: const FallbackBackButton(fallbackPath: '/settings'),
+        titleSpacing: desktopCenteredTitleSpacing(context),
         title: FitOrHideTitle(l10n.bucketSettingsTitle),
         actions: const [HelpButton(topic: 'バケツ塗り詳細設定')],
       ),

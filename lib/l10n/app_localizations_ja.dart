@@ -2661,6 +2661,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get helpBasicGestureTitle => '基本の操作（タップ・長押し・スワイプ）';
 
   @override
+  String get helpBasicMouseTitle => '基本の操作（マウス・ペン・キーボード）';
+
+  @override
   String get helpBasicGestureDesc =>
       'ツールバーのアイコンはシングルタップでそのツールに切り替わります。同じアイコンを長押し、または上にスワイプすると詳細設定が開きます。ペンならブラシ・トーン・スタンプ・投げ縄塗りの切り替え、バケツならベタ塗りとトーン塗りの切り替え、選択ツールなら矩形・投げ縄・自動選択の切り替え、指ツールならぼかしとモザイクの切り替え、早替えツールなら登録内容の編集が、それぞれ長押し・上スワイプの先にあります。アイコンのダブルタップでは、そのツールの短い説明が画面下に出ます。\nキャンバスでは、2本指でつまむと拡大縮小、2本指でなぞると移動、2本指のタップで元に戻す、3本指のタップでやり直しです。画面の左右の端をダブルタップすると、前後のフレームへ移動します。\nマウスやペンタブレットを繋いでいる場合は、ホイールで拡大縮小、中ボタンや右ボタンのドラッグで移動でき、カーソルを重ねるとブラシの太さの円が出ます。横に並ぶ帯やスライダーの上ではホイールで横送りや値の調整ができ、行やカードを右クリックすると︙と同じメニューが開きます。マウスの戻るボタンやEscキー（編集画面以外）で前の画面へ戻れます。';
 
@@ -3443,6 +3446,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get newProjectPresetAnalog => '4:3 (アナログ放送比率)';
+
+  @override
+  String get newProjectPresetQvga => 'QVGA (4:3・小さいサイズ)';
+
+  @override
+  String get newProjectPresetLight => '軽量 (4:3・一番小さいサイズ)';
 
   @override
   String get newProjectCustomSize => 'カスタム';
@@ -7886,6 +7895,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get communityClearFilters => '絞り込みを解除';
+
+  @override
+  String get communitySearchPendingHint => '入力した言葉はまだ検索していません。「検索」を押すと結果が変わります';
 
   @override
   String communitySearchNoResults(String query) {
@@ -12463,6 +12475,11 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String themePreviewCardViewAll(int count) {
     return 'タップして全$count画面を見る';
+  }
+
+  @override
+  String themePreviewCardViewAllClick(int count) {
+    return 'クリックして全$count画面を見る';
   }
 
   @override

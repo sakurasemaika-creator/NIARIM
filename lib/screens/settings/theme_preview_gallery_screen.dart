@@ -2428,6 +2428,8 @@ class _ThemeSampleScreen extends StatelessWidget {
               (l.newProjectPresetVertical, 1080, 1920),
               (l.newProjectPresetPortrait, 1080, 1350),
               (l.newProjectPresetAnalog, 1440, 1080),
+              (l.newProjectPresetQvga, 320, 240),
+              (l.newProjectPresetLight, 256, 192),
             ].asMap().entries)
               // 本物の新規作成の画面と同じ作り（CanvasSizeChoiceLabel）：
               // 全幅の行に比率の枠・名前と用途・右端の画素数。選んだ印は

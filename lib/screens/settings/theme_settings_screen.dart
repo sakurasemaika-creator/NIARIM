@@ -39,6 +39,9 @@ import '../../widgets/first_that_fits.dart';
 import '../../widgets/typing_dialog_inset.dart';
 import '../../utils/file_failure_reason.dart';
 import '../../widgets/secondary_click_menu.dart';
+import '../../widgets/fallback_back_button.dart';
+import '../../widgets/pc_density.dart';
+import '../../utils/runtime_platform.dart';
 
 class ThemeSettingsScreen extends StatelessWidget {
   const ThemeSettingsScreen({super.key});
@@ -52,6 +55,8 @@ class ThemeSettingsScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const FallbackBackButton(fallbackPath: '/settings'),
+        titleSpacing: desktopCenteredTitleSpacing(context),
         title: FitOrHideTitle(l10n.themeSettingsTitle),
         actions: [
           const HelpButton(topic: 'テーマ設定'),
@@ -92,9 +97,9 @@ class ThemeSettingsScreen extends StatelessWidget {
                       padding: const EdgeInsets.all(12),
                       child: Row(
                         children: [
-                          const ThemePreviewThumbnail(
-                            key: Key('themeInlinePreview'),
-                            height: 184,
+                          ThemePreviewThumbnail(
+                            key: const Key('themeInlinePreview'),
+                            height: isPcDensityContext(context) ? 252 : 184,
                           ),
                           const SizedBox(width: 14),
                           Expanded(
@@ -133,11 +138,18 @@ class ThemeSettingsScreen extends StatelessWidget {
                                   children: [
                                     Flexible(
                                       child: Text(
-                                        AppLocalizations.of(
-                                          context,
-                                        )!.themePreviewCardViewAll(
-                                          themePreviewEntries.length,
-                                        ),
+                                        isWindowsDesktop ||
+                                                isPcDensityContext(context)
+                                            ? AppLocalizations.of(
+                                                context,
+                                              )!.themePreviewCardViewAllClick(
+                                                themePreviewEntries.length,
+                                              )
+                                            : AppLocalizations.of(
+                                                context,
+                                              )!.themePreviewCardViewAll(
+                                                themePreviewEntries.length,
+                                              ),
                                         style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w700,
@@ -1003,21 +1015,29 @@ class _ColorCustomizeTile extends StatelessWidget implements SheetDividerStart {
     // でも隠さない）。名前は下の面の行（新しいテーマとして保存…）と同じ
     // 位置から書き始め、区切りの線もそこから引く。
     final scheme = Theme.of(context).colorScheme;
+    final pc = isPcDensityContext(context);
     return InkWell(
       onTap: onTap,
+      onSecondaryTap: pc ? onTap : null,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 56),
+        constraints: BoxConstraints(
+          minHeight: pc ? (description == null ? 40 : 50) : 56,
+        ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: EdgeInsets.symmetric(
+            horizontal: pc ? 10 : 16,
+            vertical: pc ? 5 : 12,
+          ),
           child: Row(
             children: [
               Container(
-                width: 28,
-                height: 28,
+                width: pc ? 24 : 28,
+                height: pc ? 24 : 28,
                 decoration: BoxDecoration(
                   color: color,
                   shape: BoxShape.circle,
-                  border: Border.all(color: scheme.outlineVariant),
+                  // 白系の色でも丸が見えるよう枠を少し濃く太くする。
+                  border: Border.all(color: scheme.outline, width: 1.2),
                 ),
               ),
               const SizedBox(width: 12),
@@ -1031,7 +1051,7 @@ class _ColorCustomizeTile extends StatelessWidget implements SheetDividerStart {
                       keepLineStarts: true,
                       style: localizedHeadingStyle(
                         context,
-                        const TextStyle(fontSize: 15, height: 1.3),
+                        TextStyle(fontSize: pc ? 13 : 15, height: 1.3),
                       ),
                     ),
                     if (description != null) ...[

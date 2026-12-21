@@ -766,7 +766,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         body: desktopCentered(
           context,
           SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 64),
             child: PcTwoColumn(
               left: leftSection,
               right: rightSection,

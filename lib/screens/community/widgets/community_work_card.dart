@@ -24,7 +24,11 @@ import 'community_thumbnail_placeholder.dart';
 import 'community_toggle_colors.dart';
 import 'community_work_counts.dart';
 import 'community_ranking_work_list.dart'
-    show CommunityRankBadge, CommunityRankingLayout, CommunityRankingWorkCard;
+    show
+        CommunityRankBadge,
+        CommunityRankingLayout,
+        CommunityRankingWorkCard,
+        communityCardRows;
 
 String formatDurationLabel(int seconds) {
   final m = seconds ~/ 60;
@@ -167,10 +171,15 @@ class CommunityWorkCard extends StatelessWidget {
     this.onMuteToggle,
   });
 
-  // 作者名・投稿日時・数の3行分。投稿日時の1行分だけ以前より高い
-  // （グリッドの高さと、隠れたカードの場所の高さもこれでそろう）。
-  static double _metadataHeight(BuildContext context) =>
-      MediaQuery.textScalerOf(context).scale(11).clamp(11.0, 22.0) * 2.35 + 29;
+  // 作者名・投稿日時・数の3行分（グリッドの高さと、隠れたカードの
+  // 場所の高さもこれでそろう）。小表示では投稿日時を省いて2行分にし、
+  // カードの高さも幅に比例して下げる（大と同じ224pxの細長いカードに
+  // しない）。
+  static double _metadataHeight(BuildContext context, {bool compact = false}) =>
+      compact
+      ? MediaQuery.textScalerOf(context).scale(11).clamp(11.0, 22.0) * 1.6 + 14
+      : MediaQuery.textScalerOf(context).scale(11).clamp(11.0, 22.0) * 2.35 +
+            29;
 
   @override
   Widget build(BuildContext context) {
@@ -236,7 +245,10 @@ class CommunityWorkCard extends StatelessWidget {
       ),
     );
     const contentPadding = EdgeInsets.symmetric(horizontal: 8);
-    final titleHeight = collectionTileNameHeight(context);
+    final titleHeight = collectionTileNameHeight(
+      context,
+      lines: compactActions ? 1 : kCollectionTileNameLines,
+    );
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 200;
@@ -376,7 +388,10 @@ class CommunityWorkCard extends StatelessWidget {
                           height:
                               5 +
                               titleHeight +
-                              _metadataHeight(context) +
+                              _metadataHeight(
+                                context,
+                                compact: compactActions,
+                              ) +
                               (isUnavailable
                                   ? CollectionActionFrame.targetExtent
                                   : 0),
@@ -444,7 +459,9 @@ class CommunityWorkCard extends StatelessWidget {
                                       maxWidth: box.maxWidth,
                                     ),
                                     semanticsLabel: work.title,
-                                    maxLines: kCollectionTileNameLines,
+                                    maxLines: compactActions
+                                        ? 1
+                                        : kCollectionTileNameLines,
                                     overflow: TextOverflow.ellipsis,
                                     style: titleStyle,
                                   );
@@ -465,7 +482,10 @@ class CommunityWorkCard extends StatelessWidget {
                               onTap: blockedRevealed ? null : onAuthorTap,
                               behavior: HitTestBehavior.opaque,
                               child: SizedBox(
-                                height: _metadataHeight(context),
+                                height: _metadataHeight(
+                                  context,
+                                  compact: compactActions,
+                                ),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   mainAxisAlignment: MainAxisAlignment.center,
@@ -487,14 +507,15 @@ class CommunityWorkCard extends StatelessWidget {
                                         ),
                                       ),
                                     ),
-                                    Flexible(
-                                      child: ExcludeSemantics(
-                                        child: CommunityWorkPostedAt(
-                                          work: work,
-                                          color: detailColor,
+                                    if (!compactActions)
+                                      Flexible(
+                                        child: ExcludeSemantics(
+                                          child: CommunityWorkPostedAt(
+                                            work: work,
+                                            color: detailColor,
+                                          ),
                                         ),
                                       ),
-                                    ),
                                     Flexible(
                                       child: FittedBox(
                                         fit: BoxFit.scaleDown,
@@ -903,62 +924,66 @@ class CommunityWorkGrid extends StatelessWidget {
       final repostRoom =
           !followingFeed &&
           works.any((work) => repostedByNames?.containsKey(work.id) ?? false);
-      return ListView.separated(
-        primary: false,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
+      // 詳細・フォロー中の横長カードもPC幅では2カラム（ランキングと同じ）。
+      return Padding(
         padding: padding,
-        itemCount: works.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 8),
-        itemBuilder: (context, index) {
-          final work = works[index];
-          final veil = CommunityCardVeil.of(service, work);
-          final recommendedBy = followingFeed
-              ? (repostedByNames?[work.id])
-              : null;
-          final card = CommunityRankingWorkCard(
-            key: ValueKey('community-detail-${work.id}'),
-            work: work,
-            rank: rankNumbers?[work.id],
-            layout: CommunityRankingLayout.horizontal,
-            periodBookmarkCount: periodScores[work.id],
-            periodReposts: periodReposts,
-            reservePeriodBookmarks: periodRoom,
-            reserveRepostLine: repostRoom,
-            isBookmarked: bookmarkedIds.contains(work.id),
-            isReposted: service.isRepostedBySelf(work.id),
-            isMuted: veil.muted,
-            isUnavailable: veil.unavailable,
-            isBlocked: veil.blocked,
-            blockedRevealed: veil.blockedRevealed,
-            repostedByAuthorName: followingFeed
-                ? null
-                : (repostedByNames?[work.id]),
-            onTap: communityWorkTapAction(
-              context,
-              service,
-              work,
-              () => onTapWork(work),
+        child: communityCardRows([
+          for (var index = 0; index < works.length; index++)
+            Builder(
+              builder: (context) {
+                final work = works[index];
+                final veil = CommunityCardVeil.of(service, work);
+                final recommendedBy = followingFeed
+                    ? (repostedByNames?[work.id])
+                    : null;
+                final card = CommunityRankingWorkCard(
+                  key: ValueKey('community-detail-${work.id}'),
+                  work: work,
+                  rank: rankNumbers?[work.id],
+                  layout: CommunityRankingLayout.horizontal,
+                  periodBookmarkCount: periodScores[work.id],
+                  periodReposts: periodReposts,
+                  reservePeriodBookmarks: periodRoom,
+                  reserveRepostLine: repostRoom,
+                  isBookmarked: bookmarkedIds.contains(work.id),
+                  isReposted: service.isRepostedBySelf(work.id),
+                  isMuted: veil.muted,
+                  isUnavailable: veil.unavailable,
+                  isBlocked: veil.blocked,
+                  blockedRevealed: veil.blockedRevealed,
+                  repostedByAuthorName: followingFeed
+                      ? null
+                      : (repostedByNames?[work.id]),
+                  onTap: communityWorkTapAction(
+                    context,
+                    service,
+                    work,
+                    () => onTapWork(work),
+                  ),
+                  onBookmarkToggle: () => onToggleBookmark(work),
+                  onRepostToggle: () =>
+                      reportCommunityRecommendToggle(context, service, work.id),
+                  onAuthorTap: onTapAuthor == null
+                      ? null
+                      : () => onTapAuthor!(work),
+                  onVisibilityToggle: communityWorkVisibilityAction(
+                    context,
+                    service,
+                    work,
+                  ),
+                );
+                if (recommendedBy == null) return card;
+                return _RecommendedWorkCard(
+                  key: ValueKey('community-recommended-${work.id}'),
+                  recommendedBy: recommendedBy,
+                  child: card,
+                );
+              },
             ),
-            onBookmarkToggle: () => onToggleBookmark(work),
-            onRepostToggle: () =>
-                reportCommunityRecommendToggle(context, service, work.id),
-            onAuthorTap: onTapAuthor == null ? null : () => onTapAuthor!(work),
-            onVisibilityToggle: communityWorkVisibilityAction(
-              context,
-              service,
-              work,
-            ),
-          );
-          if (recommendedBy == null) return card;
-          return _RecommendedWorkCard(
-            key: ValueKey('community-recommended-${work.id}'),
-            recommendedBy: recommendedBy,
-            child: card,
-          );
-        },
+        ], gap: 8),
       );
     }
+    final small = viewSize == CollectionViewSize.small;
     return GridView.builder(
       primary: false,
       shrinkWrap: true,
@@ -968,8 +993,10 @@ class CommunityWorkGrid extends StatelessWidget {
         context,
         viewSize.tileExtent,
         actionBandHeight:
-            CollectionActionFrame.targetExtent +
-            CommunityWorkCard._metadataHeight(context),
+            collectionActionBandHeight(context) +
+            CommunityWorkCard._metadataHeight(context, compact: small),
+        nameLines: small ? 1 : kCollectionTileNameLines,
+        pictureMinHeight: small ? 56 : kCollectionTilePictureMinHeight,
       ),
       itemCount: works.length,
       itemBuilder: (context, index) {
@@ -1032,7 +1059,7 @@ class _RecommendedWorkCard extends StatelessWidget {
             decoration: BoxDecoration(
               color: scheme.primaryContainer,
               border: Border.all(color: scheme.primary, width: 1.2),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(collectionTileRadius),
             ),
           ),
         ),

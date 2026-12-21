@@ -181,7 +181,7 @@ class _CanvasPreviewNavigatorState extends State<CanvasPreviewNavigator> {
     // 縮小した絵はペインの大きさに収めて中央へ置く。
     if (DockedPanelScope.of(context)) {
       return Padding(
-        padding: const EdgeInsets.all(8),
+        padding: const EdgeInsets.all(4),
         child: Center(child: preview),
       );
     }
@@ -210,7 +210,7 @@ class _CanvasPreviewNavigatorState extends State<CanvasPreviewNavigator> {
             ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.all(4),
                 child: Center(child: preview),
               ),
             ),

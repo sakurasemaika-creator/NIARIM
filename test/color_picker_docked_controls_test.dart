@@ -53,12 +53,12 @@ void main() {
     await tester.pumpAndSettle();
 
     // PC密度（2026-12-17）：サークルは120px（176→144→120px）。窓を
-    // 広げても伸びない。窓の既定の高さは156px（保存済みの高さは
+    // 広げても伸びない。窓の既定の高さは244px（環の下に履歴とパレット1行が見える）（保存済みの高さは
     // 変えない）。タブ切り替えは文字なしアイコンだけで、サークルの
     // 左上（右上のスポイトと対になる位置）にある。
     expect(
       SettingsService.defaultDesktopDockHeight(CanvasDockPanel.colorPicker),
-      156,
+      244,
     );
     expect(
       tester.getSize(find.byKey(const ValueKey('color-picker-hue-ring'))),

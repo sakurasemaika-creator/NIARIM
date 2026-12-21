@@ -108,8 +108,12 @@ class _StrokeSamplePreviewState extends State<StrokeSamplePreview> {
     if (_contrast(ink, paper) < 2.5) paper = scheme.inverseSurface;
     return Semantics(
       image: true,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(4),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(color: scheme.outlineVariant),
+        ),
+        clipBehavior: Clip.antiAlias,
         child: SizedBox(
           key: ValueKey(
             widget.brush?.id ?? widget.tone?.id ?? widget.stamp?.id,

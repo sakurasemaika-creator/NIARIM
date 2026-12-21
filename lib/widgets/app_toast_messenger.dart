@@ -673,6 +673,13 @@ class _Toast extends SnackBar {
   }) : super(persist: false);
 
   factory _Toast.from(SnackBar source, AppToastMessengerState messenger) {
+    // PC幅では画面幅いっぱいの帯にせず、右下の最大480pxの通知にする
+    // （色はテーマ由来のまま。2026-12-21 Windows監査m4）。呼び出し側が
+    // 幅・余白を指定した知らせはそのまま尊重する。
+    final screenWidth = MediaQuery.sizeOf(messenger.context).width;
+    final pcToast =
+        screenWidth >= 1024 && source.width == null && source.margin == null;
+    final toastWidth = pcToast ? (screenWidth - 32).clamp(0.0, 480.0) : null;
     return _Toast._(
       messenger,
       keptForAssistiveUse: source.persist && source.action != null,
@@ -680,12 +687,17 @@ class _Toast extends SnackBar {
       content: _ToastProbe(messenger: messenger, child: source.content),
       backgroundColor: source.backgroundColor,
       elevation: source.elevation,
-      margin: source.margin,
-      padding: source.padding,
+      margin: pcToast
+          ? EdgeInsets.fromLTRB(screenWidth - toastWidth! - 16, 0, 16, 16)
+          : source.margin,
+      padding: pcToast
+          ? (source.padding ??
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 10))
+          : source.padding,
       width: source.width,
       shape: source.shape,
       hitTestBehavior: source.hitTestBehavior,
-      behavior: source.behavior,
+      behavior: pcToast ? SnackBarBehavior.floating : source.behavior,
       action: source.action,
       actionOverflowThreshold: source.actionOverflowThreshold,
       showCloseIcon: source.showCloseIcon,

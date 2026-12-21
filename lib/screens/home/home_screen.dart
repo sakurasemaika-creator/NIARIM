@@ -1403,6 +1403,11 @@ class _HomeScreenState extends State<HomeScreen>
           key: _scaffoldKey,
           appBar: AppBar(
             toolbarHeight: shortLandscape ? 50 : null,
+            // PCでは右端を下段（検索欄・追加ボタン、右余白12px）と
+            // そろえる（☰だけ画面端に浮いて見えた）。
+            actionsPadding: pc
+                ? const EdgeInsets.only(right: 12)
+                : EdgeInsets.zero,
             automaticallyImplyLeading: false,
             // 小画面のProjectsタブだけ12px、検索欄を持つ他タブは16pxの左余白を保つ。
             // 幅400px未満では題の左の余白を詰める（左上の矢印・表示サイズ・
@@ -1732,20 +1737,39 @@ class _HomeScreenState extends State<HomeScreen>
                               padding: const EdgeInsetsDirectional.only(
                                 end: 12,
                               ),
-                              child: FilledButton.icon(
-                                key: const Key('homeAddButton'),
-                                onPressed: () => switch (_currentTabIndex) {
-                                  0 => _showAddChoiceSheet(context),
-                                  2 => showCreateFolderNameDialog(
-                                    context,
-                                    (name) => context
-                                        .read<ProjectService>()
-                                        .createSharedFolder(name),
-                                  ),
-                                  _ => _createWorkFolderFromHeader(context),
-                                },
-                                icon: const Icon(Icons.add),
-                                label: Text(l10n.commonAdd),
+                              // PC密度テーマの最小高28pxがstyleの
+                              // minimumSizeより優先されるため、枠で高さを
+                              // 確保する（スマホ版はテーマ既定の48px）。
+                              child: SizedBox(
+                                height: pc ? 36 : null,
+                                child: FilledButton.icon(
+                                  key: const Key('homeAddButton'),
+                                  // 検索欄（48px）と並ぶ段なので、PC密度の
+                                  // 28pxより少し高く36pxにする（20px級に
+                                  // 潰れて小さく見えた）。
+                                  // スマホ版はテーマ既定の48pxのまま。
+                                  style: pc
+                                      ? FilledButton.styleFrom(
+                                          minimumSize: const Size(0, 36),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 14,
+                                            vertical: 6,
+                                          ),
+                                        )
+                                      : null,
+                                  onPressed: () => switch (_currentTabIndex) {
+                                    0 => _showAddChoiceSheet(context),
+                                    2 => showCreateFolderNameDialog(
+                                      context,
+                                      (name) => context
+                                          .read<ProjectService>()
+                                          .createSharedFolder(name),
+                                    ),
+                                    _ => _createWorkFolderFromHeader(context),
+                                  },
+                                  icon: const Icon(Icons.add),
+                                  label: Text(l10n.commonAdd),
+                                ),
                               ),
                             ),
                         ],
@@ -8812,7 +8836,7 @@ SliverGridDelegate _worksGridDelegate(
     context,
     mode.isDetail ? kCollectionTileLargeExtent : mode.tileExtent,
     nameLines: nameLines,
-    actionBandHeight: CollectionActionFrame.targetExtent,
+    actionBandHeight: collectionActionBandHeight(context),
   );
 }
 

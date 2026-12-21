@@ -4821,6 +4821,12 @@ abstract class AppLocalizations {
   /// **'基本の操作（タップ・長押し・スワイプ）'**
   String get helpBasicGestureTitle;
 
+  /// ヘルプ：基本の操作の題（Windows版・マウス前提）
+  ///
+  /// In ja, this message translates to:
+  /// **'基本の操作（マウス・ペン・キーボード）'**
+  String get helpBasicMouseTitle;
+
   /// Help entry body describing tap, long-press, swipe and canvas gestures
   ///
   /// In ja, this message translates to:
@@ -6242,6 +6248,18 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'4:3 (アナログ放送比率)'**
   String get newProjectPresetAnalog;
+
+  /// No description provided for @newProjectPresetQvga.
+  ///
+  /// In ja, this message translates to:
+  /// **'QVGA (4:3・小さいサイズ)'**
+  String get newProjectPresetQvga;
+
+  /// No description provided for @newProjectPresetLight.
+  ///
+  /// In ja, this message translates to:
+  /// **'軽量 (4:3・一番小さいサイズ)'**
+  String get newProjectPresetLight;
 
   /// No description provided for @newProjectCustomSize.
   ///
@@ -14223,6 +14241,12 @@ abstract class AppLocalizations {
   /// **'絞り込みを解除'**
   String get communityClearFilters;
 
+  /// No description provided for @communitySearchPendingHint.
+  ///
+  /// In ja, this message translates to:
+  /// **'入力した言葉はまだ検索していません。「検索」を押すと結果が変わります'**
+  String get communitySearchPendingHint;
+
   /// No description provided for @communitySearchNoResults.
   ///
   /// In ja, this message translates to:
@@ -21669,6 +21693,12 @@ abstract class AppLocalizations {
   /// In ja, this message translates to:
   /// **'タップして全{count}画面を見る'**
   String themePreviewCardViewAll(int count);
+
+  /// テーマ・外観：見本の一覧を開く案内（PC・マウス前提。countは見本の画面の数）
+  ///
+  /// In ja, this message translates to:
+  /// **'クリックして全{count}画面を見る'**
+  String themePreviewCardViewAllClick(int count);
 
   /// テーマの見本一覧：見本を閉じるボタンの吹き出し
   ///

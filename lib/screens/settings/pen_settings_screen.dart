@@ -14,6 +14,7 @@ import '../../widgets/grouped_sheet.dart';
 import '../../widgets/labeled_slider.dart';
 import 'widgets/settings_value_tile.dart';
 import '../../widgets/fit_or_hide_title.dart';
+import '../../widgets/fallback_back_button.dart';
 
 /// ペン入力設定。
 /// 筆圧の「無効／サイズ／不透明度／両方」反映モードはブラシ個別設定のため、
@@ -44,6 +45,8 @@ class PenSettingsScreen extends StatelessWidget {
       // topicはヘルプ画面側の項目タイトル（日本語固定）と一致させるための
       // 内部検索キーであり、UI表示文字列ではないため翻訳しない。
       appBar: AppBar(
+        leading: const FallbackBackButton(fallbackPath: '/settings'),
+        titleSpacing: desktopCenteredTitleSpacing(context),
         title: FitOrHideTitle(l10n.penSettingsTitle),
         actions: const [HelpButton(topic: 'ペン設定')],
       ),

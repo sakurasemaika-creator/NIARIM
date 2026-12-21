@@ -588,15 +588,19 @@ class SettingsService extends ChangeNotifier {
   /// （保存済みレイアウトは変えない。既定値だけを変える）。
   static double defaultDesktopDockHeight(CanvasDockPanel panel) =>
       switch (panel) {
-        CanvasDockPanel.colorPicker => 156.0,
-        CanvasDockPanel.brushParams => 80.0,
+        // 色の窓は環120pxの下に履歴とパレット1行まで見える高さで始める
+        // （156pxでは「最近使った色」が半分に切れ、履歴・パレットが
+        // 見えなかった。2026-12-21監査）。
+        CanvasDockPanel.colorPicker => 244.0,
+        CanvasDockPanel.brushParams => 64.0,
         // 設定系の窓は内容の高さぴったりで始める（余白で埋めない）。
-        CanvasDockPanel.eraser => 100.0,
-        CanvasDockPanel.blur || CanvasDockPanel.shape => 150.0,
-        CanvasDockPanel.selection => 380.0,
-        CanvasDockPanel.transform => 220.0,
-        CanvasDockPanel.fill => 400.0,
-        CanvasDockPanel.text => 440.0,
+        CanvasDockPanel.eraser => 64.0,
+        CanvasDockPanel.blur || CanvasDockPanel.shape => 104.0,
+        CanvasDockPanel.selection => 300.0,
+        CanvasDockPanel.transform => 200.0,
+        CanvasDockPanel.fill => 360.0,
+        CanvasDockPanel.text => 400.0,
+        CanvasDockPanel.ruler => 176.0,
         _ => 260.0,
       };
 

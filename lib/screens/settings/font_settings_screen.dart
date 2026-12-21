@@ -25,6 +25,7 @@ import '../../widgets/sheet_list_segment.dart';
 import '../../widgets/menu_surface.dart';
 import '../../config/font_fallback.dart';
 import '../../config/accent_text_theme.dart';
+import '../../widgets/fallback_back_button.dart';
 
 /// フォント管理画面（設定 → フォント管理）。
 /// 3つのタブで構成する。
@@ -43,6 +44,8 @@ class FontSettingsScreen extends StatelessWidget {
       length: 3,
       child: Scaffold(
         appBar: AppBar(
+          leading: const FallbackBackButton(fallbackPath: '/settings'),
+          titleSpacing: desktopCenteredTitleSpacing(context),
           // 入らない幅では画面名を出さない（省略記号で切らない）。
           title: FitOrHideTitle(l10n.settingsFontTitle),
           // ヘルプ項目「フォント管理」はテキストツールの説明へ統合済み。

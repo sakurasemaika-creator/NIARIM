@@ -22,6 +22,8 @@ import '../../widgets/scrollable_sheet_body.dart';
 import 'widgets/settings_choice_sheet.dart';
 import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/grouped_sheet.dart';
+import '../../widgets/pc_density.dart';
+import '../../widgets/fallback_back_button.dart';
 
 /// キーボード・左手デバイス用ショートカットの設定画面。
 /// ツール選択（早替えツールと同じ粒度：ツール＋ブラシ＋太さ）と、
@@ -189,6 +191,8 @@ class ShortcutSettingsScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const FallbackBackButton(fallbackPath: '/settings'),
+        titleSpacing: desktopCenteredTitleSpacing(context),
         title: FitOrHideTitle(l10n.shortcutSettingsTitle),
         actions: const [HelpButton(topic: 'ショートカット設定')],
       ),
@@ -315,16 +319,15 @@ class ShortcutSettingsScreen extends StatelessWidget {
                                         // 欄の幅より狭くしない（測った幅と描いた
                                         // 幅が違っても、チップを折り返さない）。
                                         leading: beside
-                                            ? ConstrainedBox(
-                                                constraints: BoxConstraints(
-                                                  minWidth: column,
-                                                ),
+                                            // 欄の幅を固定する（Alignの
+                                            // widthFactor:1だとチップの幅まで
+                                            // 縮み、操作名の左端が揃わなかった）。
+                                            ? SizedBox(
+                                                width: column,
                                                 child: Align(
                                                   alignment:
                                                       AlignmentDirectional
                                                           .centerStart,
-                                                  widthFactor: 1,
-                                                  heightFactor: 1,
                                                   child: chip,
                                                 ),
                                               )
@@ -1082,7 +1085,9 @@ class _KeyChip extends StatelessWidget {
     // キーの見た目）。面の上にもう1色の灰色の箱を重ねない。
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      padding: _padding,
+      padding: isPcDensityContext(context)
+          ? const EdgeInsets.symmetric(horizontal: 7, vertical: 3)
+          : _padding,
       decoration: BoxDecoration(
         color: Theme.of(context).scaffoldBackgroundColor,
         borderRadius: BorderRadius.circular(6),

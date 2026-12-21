@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -33,6 +34,11 @@ class ToolbarWidget extends StatelessWidget {
   final VoidCallback onPenLongPress;
   final VoidCallback onTextTap;
   final VoidCallback onShapeTap;
+
+  /// 右クリック／長押しで図形の種類を選ぶメニューを開く（位置つき）。
+  /// 省略時は[onShapeTap]と同じ。
+  final ValueChanged<Offset>? onShapeMenuAt;
+  final ValueChanged<Offset>? onFingerMenuAt;
   final VoidCallback onQuickToolTap;
   final VoidCallback onQuickToolLongPress;
   final VoidCallback onSaveTap;
@@ -86,6 +92,8 @@ class ToolbarWidget extends StatelessWidget {
     required this.onFingerLongPress,
     required this.onTextTap,
     required this.onShapeTap,
+    this.onShapeMenuAt,
+    this.onFingerMenuAt,
     required this.onQuickToolTap,
     required this.onQuickToolLongPress,
     required this.onSaveTap,
@@ -137,22 +145,30 @@ class ToolbarWidget extends StatelessWidget {
   /// 開けることが見て分かるようにする（長押しだけではマウスで気づけない）。
   Widget _subToolFlyout({
     required String keyName,
-    required VoidCallback onOpen,
+    required void Function(Offset globalPosition) onOpen,
     required Widget child,
   }) {
-    return GestureDetector(
+    // GestureDetectorのonSecondaryTapUpは子のInkResponseや長押し・
+    // 二回タップ説明のジェスチャーと競合して届かないことがあった
+    // （2026-12-21監査で右クリックしても開かなかった）。副ボタンの
+    // 押下をListenerで直接拾い、ジェスチャーアリーナを通さない。
+    return Listener(
       key: ValueKey(keyName),
       behavior: HitTestBehavior.deferToChild,
-      onSecondaryTapUp: (_) => onOpen(),
+      onPointerDown: (event) {
+        if (event.buttons & kSecondaryMouseButton != 0) {
+          onOpen(event.position);
+        }
+      },
       child: Stack(
         fit: StackFit.expand,
         children: [
           child,
           if (vertical)
             const Positioned(
-              right: 1,
-              bottom: 1,
-              child: IgnorePointer(child: Icon(Icons.arrow_right, size: 10)),
+              right: 0,
+              bottom: 0,
+              child: IgnorePointer(child: Icon(Icons.arrow_right, size: 12)),
             ),
         ],
       ),
@@ -170,7 +186,7 @@ class ToolbarWidget extends StatelessWidget {
         message: l10n.toolbarPenFirstUseTip,
         child: _subToolFlyout(
           keyName: 'toolbarPenFlyout',
-          onOpen: onPenLongPress,
+          onOpen: (_) => onPenLongPress(),
           child: GestureDetector(
             onLongPress: () {
               showIconActionDescription(context, l10n.toolbarPenTooltip);
@@ -194,7 +210,7 @@ class ToolbarWidget extends StatelessWidget {
             showIconActionDescription(context, l10n.toolbarItemEraser),
         child: CanvasIconButton(
           iconBuilder: (color) =>
-              ToolGlyph(ToolGlyphs.eraser, size: 18, color: color),
+              ToolGlyph(ToolGlyphs.eraser, size: 20, color: color),
           onPressed: () => onToolSelected(DrawingTool.eraser),
           tooltip: l10n.toolbarItemEraser,
           selected: currentTool == DrawingTool.eraser,
@@ -205,7 +221,7 @@ class ToolbarWidget extends StatelessWidget {
         message: l10n.toolbarBucketFirstUseTip,
         child: _subToolFlyout(
           keyName: 'toolbarBucketFlyout',
-          onOpen: () => _showBucketToneMenu(context),
+          onOpen: (_) => _showBucketToneMenu(context),
           child: GestureDetector(
             onLongPress: () {
               showIconActionDescription(context, l10n.toolbarBucketTooltip);
@@ -247,7 +263,13 @@ class ToolbarWidget extends StatelessWidget {
       ),
       ToolbarItemId.finger => _subToolFlyout(
         keyName: 'toolbarFingerFlyout',
-        onOpen: onFingerLongPress,
+        onOpen: (pos) {
+          if (onFingerMenuAt != null) {
+            onFingerMenuAt!(pos);
+          } else {
+            onFingerLongPress();
+          }
+        },
         child: GestureDetector(
           onLongPress: () {
             showIconActionDescription(context, l10n.toolbarItemFinger);
@@ -296,7 +318,13 @@ class ToolbarWidget extends StatelessWidget {
       ),
       ToolbarItemId.shape => _subToolFlyout(
         keyName: 'toolbarShapeFlyout',
-        onOpen: onShapeTap,
+        onOpen: (pos) {
+          if (onShapeMenuAt != null) {
+            onShapeMenuAt!(pos);
+          } else {
+            onShapeTap();
+          }
+        },
         child: _toolButton(
           context,
           currentTool == DrawingTool.shape
@@ -434,7 +462,7 @@ class ToolbarWidget extends StatelessWidget {
         message: l10n.toolbarQuickToolFirstUseTip,
         child: _subToolFlyout(
           keyName: 'toolbarQuickToolFlyout',
-          onOpen: onQuickToolLongPress,
+          onOpen: (_) => onQuickToolLongPress(),
           child: GestureDetector(
             onVerticalDragEnd: (details) {
               if ((details.primaryVelocity ?? 0) < -200) {
@@ -666,7 +694,7 @@ class ToolbarWidget extends StatelessWidget {
     };
     return _subToolFlyout(
       keyName: 'toolbarSelectFlyout',
-      onOpen: () => _showSelectMenu(context, l10n),
+      onOpen: (pos) => _showSelectMenu(context, l10n, pos),
       child: GestureDetector(
         onLongPress: () {
           showIconActionDescription(context, l10n.toolbarSelectTooltip);
@@ -896,7 +924,11 @@ class ToolbarWidget extends StatelessWidget {
     );
   }
 
-  void _showSelectMenu(BuildContext context, AppLocalizations l10n) {
+  void _showSelectMenu(
+    BuildContext context,
+    AppLocalizations l10n, [
+    Offset? at,
+  ]) {
     // 選択ツールを使っていない間は、ボタンを押すと選ぶ種類（最後に使った
     // 種類）を選んだ行にする（以前はどの行も選んだ形にならなかった）。
     final shown =
@@ -905,6 +937,52 @@ class ToolbarWidget extends StatelessWidget {
             currentTool == DrawingTool.selectMagicWand
         ? currentTool
         : lastSelectTool;
+    if (pcRail && at != null) {
+      final overlay =
+          Overlay.of(context).context.findRenderObject() as RenderBox;
+      showMenu<DrawingTool>(
+        context: context,
+        position: RelativeRect.fromRect(
+          Rect.fromLTWH(at.dx, at.dy, 1, 1),
+          Offset.zero & overlay.size,
+        ),
+        items: [
+          PopupMenuItem(
+            value: DrawingTool.selectRect,
+            child: Row(
+              children: [
+                const Icon(Icons.highlight_alt, size: 16),
+                const SizedBox(width: 8),
+                Text(l10n.toolbarSelectRect),
+              ],
+            ),
+          ),
+          PopupMenuItem(
+            value: DrawingTool.selectLasso,
+            child: Row(
+              children: [
+                const Icon(Icons.gesture, size: 16),
+                const SizedBox(width: 8),
+                Text(l10n.toolbarSelectLasso),
+              ],
+            ),
+          ),
+          PopupMenuItem(
+            value: DrawingTool.selectMagicWand,
+            child: Row(
+              children: [
+                const Icon(Icons.auto_awesome, size: 16),
+                const SizedBox(width: 8),
+                Text(l10n.toolbarSelectMagicWand),
+              ],
+            ),
+          ),
+        ],
+      ).then((tool) {
+        if (tool != null) onToolSelected(tool);
+      });
+      return;
+    }
     showModalBottomSheet(
       context: context,
       builder: (ctx) => SafeArea(

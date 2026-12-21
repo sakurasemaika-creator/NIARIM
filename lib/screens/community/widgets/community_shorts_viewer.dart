@@ -540,7 +540,7 @@ class _ShortsVerifiedPageState extends State<_ShortsVerifiedPage> {
 /// 横幅いっぱいにする（所有者の決定、2026-12-08「右側のバーを無くして
 /// ボタンを下側の余った空間に入れたら」）。埋め込みのプレーヤーには
 /// 要素を重ねられないので、操作は動画の外（下）に置く。
-const double _kShortsRailWidth = 52;
+const double _kShortsRailWidth = 64;
 
 /// 縦向きの下部の操作行の高さ（押せる所48px）。
 const double _kShortsActionsHeight = 48;
@@ -815,13 +815,20 @@ class _ShortsPageState extends State<_ShortsPage> {
                       ),
                     ),
                     videoBox(videoWidth),
-                    Expanded(
-                      child: SizedBox(
-                        height: box.maxHeight,
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 24),
-                          child: _panel(open!),
+                    // 情報列は520pxを上限にする（1280px幅で約700pxまで
+                    // 広がり、ボタンや文が間延びした）。余りは右の余白へ。
+                    SizedBox(
+                      width: math.min(
+                        520.0,
+                        math.max(
+                          0.0,
+                          box.maxWidth - _kShortsRailWidth - videoWidth,
                         ),
+                      ),
+                      height: box.maxHeight,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 24),
+                        child: _panel(open!),
                       ),
                     ),
                   ],

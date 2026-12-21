@@ -207,6 +207,99 @@ void showLayerGroupKeyframeSheet(
   );
 }
 
+/// PCの詳細ペインへ埋め込むキーフレーム一覧（ボトムシートにしない）。
+class LayerKeyframePanel extends StatelessWidget {
+  const LayerKeyframePanel({
+    super.key,
+    required this.layer,
+    required this.projects,
+    required this.projectId,
+    required this.sceneId,
+    required this.currentFrame,
+    required this.totalFrames,
+    required this.canvasWidth,
+    required this.canvasHeight,
+    required this.onChanged,
+    this.onParentChanged,
+    this.onClose,
+  });
+  final model.Layer layer;
+  final ProjectService projects;
+  final String projectId;
+  final String sceneId;
+  final int currentFrame;
+  final int totalFrames;
+  final int canvasWidth;
+  final int canvasHeight;
+  final ValueChanged<List<LayerKeyframe>> onChanged;
+  final ValueChanged<String?>? onParentChanged;
+  final VoidCallback? onClose;
+  @override
+  Widget build(BuildContext context) => _LayerKeyframeListSheet(
+    projects: projects,
+    projectId: projectId,
+    sceneId: sceneId,
+    layerId: layer.id,
+    parentLayerId: layer.parentLayerId,
+    onParentChanged: onParentChanged,
+    layerName: editingLayerLabel(AppLocalizations.of(context)!, layer),
+    initialKeyframes: layer.keyframes,
+    currentFrame: currentFrame,
+    totalFrames: totalFrames,
+    canvasWidth: canvasWidth,
+    canvasHeight: canvasHeight,
+    onChanged: onChanged,
+    embedded: true,
+    onClose: onClose,
+  );
+}
+
+class LayerGroupKeyframePanel extends StatelessWidget {
+  const LayerGroupKeyframePanel({
+    super.key,
+    required this.groupName,
+    required this.initialKeyframes,
+    required this.projects,
+    required this.projectId,
+    required this.sceneId,
+    required this.groupId,
+    required this.currentFrame,
+    required this.totalFrames,
+    required this.canvasWidth,
+    required this.canvasHeight,
+    required this.onChanged,
+    this.onClose,
+  });
+  final String groupName;
+  final List<LayerKeyframe> initialKeyframes;
+  final ProjectService projects;
+  final String projectId;
+  final String sceneId;
+  final String groupId;
+  final int currentFrame;
+  final int totalFrames;
+  final int canvasWidth;
+  final int canvasHeight;
+  final ValueChanged<List<LayerKeyframe>> onChanged;
+  final VoidCallback? onClose;
+  @override
+  Widget build(BuildContext context) => _LayerKeyframeListSheet(
+    projects: projects,
+    projectId: projectId,
+    sceneId: sceneId,
+    groupId: groupId,
+    layerName: groupName,
+    initialKeyframes: initialKeyframes,
+    currentFrame: currentFrame,
+    totalFrames: totalFrames,
+    canvasWidth: canvasWidth,
+    canvasHeight: canvasHeight,
+    onChanged: onChanged,
+    embedded: true,
+    onClose: onClose,
+  );
+}
+
 class _LayerKeyframeListSheet extends StatefulWidget {
   final ProjectService projects;
   final String projectId;
@@ -222,6 +315,8 @@ class _LayerKeyframeListSheet extends StatefulWidget {
   final int canvasWidth;
   final int canvasHeight;
   final ValueChanged<List<LayerKeyframe>> onChanged;
+  final bool embedded;
+  final VoidCallback? onClose;
   const _LayerKeyframeListSheet({
     required this.projects,
     required this.projectId,
@@ -237,6 +332,8 @@ class _LayerKeyframeListSheet extends StatefulWidget {
     required this.canvasWidth,
     required this.canvasHeight,
     required this.onChanged,
+    this.embedded = false,
+    this.onClose,
   });
 
   @override
@@ -507,232 +604,243 @@ class _LayerKeyframeListSheetState extends State<_LayerKeyframeListSheet> {
     final l10n = AppLocalizations.of(context)!;
     final sorted = [..._keyframes]
       ..sort((a, b) => a.frameIndex.compareTo(b.frameIndex));
-    return DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.55,
-      minChildSize: 0.35,
-      maxChildSize: 0.9,
-      builder: (ctx, scrollCtrl) => Column(
-        children: [
-          const DragHandleBar(),
+    Widget content(ScrollController? scrollCtrl) => Column(
+      children: [
+        if (!widget.embedded) const DragHandleBar(),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.layerKeyframeSheetTitle(widget.layerName),
+                  style: localizedHeadingStyle(
+                    context,
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+              if (widget.embedded && widget.onClose != null)
+                IconButton(
+                  tooltip: l10n.commonClose,
+                  icon: const Icon(Icons.close, size: 16),
+                  constraints: const BoxConstraints.tightFor(
+                    width: 24,
+                    height: 24,
+                  ),
+                  padding: EdgeInsets.zero,
+                  onPressed: widget.onClose,
+                ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Text(
+            l10n.layerKeyframeSheetDesc,
+            style: TextStyle(
+              fontSize: 12,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              icon: const Icon(Icons.add),
+              label: Text(
+                l10n.layerKeyframeAddAtCurrentFrame(widget.currentFrame + 1),
+              ),
+              onPressed: _addAtCurrentFrame,
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              OutlinedButton.icon(
+                icon: const Icon(Icons.show_chart, size: 18),
+                label: Text(l10n.keyframeGraphEditor),
+                onPressed: _keyframes.isEmpty
+                    ? null
+                    : () => showKeyframeGraphEditor(
+                        context,
+                        keyframes: _keyframes,
+                        totalFrames: widget.totalFrames,
+                        canvasWidth: widget.canvasWidth,
+                        canvasHeight: widget.canvasHeight,
+                        onChanged: (keys) {
+                          _keyframes = keys;
+                          _persist();
+                        },
+                      ),
+              ),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.copy, size: 18),
+                label: Text(l10n.keyframeCopyKeys),
+                onPressed: _keyframes.isEmpty
+                    ? null
+                    : () => setState(() => _clipboard = [..._keyframes]),
+              ),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.paste, size: 18),
+                label: Text(l10n.keyframePasteKeys),
+                onPressed: _clipboard.isEmpty
+                    ? null
+                    : () {
+                        _keyframes = KeyframeOps.paste(
+                          _keyframes,
+                          _clipboard,
+                          widget.currentFrame,
+                        );
+                        _persist();
+                      },
+              ),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.swap_horiz, size: 18),
+                label: Text(l10n.keyframeReverseKeys),
+                onPressed: _keyframes.length < 2
+                    ? null
+                    : () {
+                        _keyframes = KeyframeOps.reversed(_keyframes);
+                        _persist();
+                      },
+              ),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.repeat, size: 18),
+                label: Text(l10n.keyframeLoopKeys),
+                onPressed: _keyframes.length < 2 ? null : _showLoopDialog,
+              ),
+            ],
+          ),
+        ),
+        if (widget.onParentChanged != null)
           Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                Expanded(child: Text(l10n.layerParentLabel)),
+                DropdownButton<String?>(
+                  value:
+                      widget.projects
+                          .displayLayersOf(
+                            widget.projectId,
+                            widget.sceneId,
+                            widget.currentFrame,
+                          )
+                          .any((l) => l.id == _parentLayerId)
+                      ? _parentLayerId
+                      : null,
+                  items: [
+                    DropdownMenuItem(
+                      value: null,
+                      child: Text(l10n.layerParentNone),
+                    ),
+                    for (final layer in widget.projects.displayLayersOf(
+                      widget.projectId,
+                      widget.sceneId,
+                      widget.currentFrame,
+                    ))
+                      if (layer.id != widget.layerId)
+                        DropdownMenuItem(
+                          value: layer.id,
+                          child: Text(layer.name),
+                        ),
+                  ],
+                  onChanged: (v) {
+                    setState(() => _parentLayerId = v);
+                    widget.onParentChanged!(v);
+                  },
+                ),
+              ],
+            ),
+          ),
+        const Divider(height: 16),
+        Expanded(
+          child: sorted.isEmpty
+              ? Center(
+                  child: Text(
+                    l10n.layerKeyframeEmpty,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                )
+              : ListView.builder(
+                  controller: scrollCtrl,
+                  itemCount: sorted.length,
+                  itemBuilder: (ctx, i) {
+                    final kf = sorted[i];
+                    return ListTile(
+                      dense: widget.embedded,
+                      leading: const Icon(Icons.diamond_outlined, size: 18),
+                      title: Text('F${kf.frameIndex + 1}'),
+                      subtitle: Text(
+                        'X:${kf.x.round()} Y:${kf.y.round()} '
+                        '${l10n.layerKeyframeScaleShort}:${kf.scale.toStringAsFixed(2)} '
+                        '${l10n.layerKeyframeRotationShort}:${kf.rotation.round()}° '
+                        '${layerKeyframeEasingLabel(l10n, kf.easing)}'
+                        '${layerKeyframePropertyGroupNames(l10n, kf).isEmpty ? '' : ' · ${layerKeyframePropertyGroupNames(l10n, kf).join(' · ')}'}',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                      onTap: () => _editKeyframe(kf, isNew: false),
+                      trailing: IconButton(
+                        tooltip: l10n.commonDelete,
+                        icon: const Icon(Icons.delete, size: 20),
+                        onPressed: () => _deleteFromList(kf),
+                      ),
+                    );
+                  },
+                ),
+        ),
+        // 削除の知らせと取り消し（シートの中の帯。SnackBar はシートに
+        // 隠れて「元に戻す」が押せないためここに置く）。
+        if (_deletedKeyframe != null)
+          Container(
+            width: double.infinity,
+            color: Theme.of(context).colorScheme.inverseSurface,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: Row(
               children: [
                 Expanded(
                   child: Text(
-                    l10n.layerKeyframeSheetTitle(widget.layerName),
-                    style: localizedHeadingStyle(
-                      context,
-                      const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    l10n.layerKeyframeDeletedNotice(
+                      _deletedKeyframe!.frameIndex + 1,
+                    ),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onInverseSurface,
                     ),
                   ),
                 ),
+                if (_deletedUndo != null)
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: Theme.of(
+                        context,
+                      ).colorScheme.inversePrimary,
+                    ),
+                    onPressed: _undoDelete,
+                    child: Text(l10n.commonUndo),
+                  ),
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(
-              l10n.layerKeyframeSheetDesc,
-              style: TextStyle(
-                fontSize: 12,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                icon: const Icon(Icons.add),
-                label: Text(
-                  l10n.layerKeyframeAddAtCurrentFrame(widget.currentFrame + 1),
-                ),
-                onPressed: _addAtCurrentFrame,
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.show_chart, size: 18),
-                  label: Text(l10n.keyframeGraphEditor),
-                  onPressed: _keyframes.isEmpty
-                      ? null
-                      : () => showKeyframeGraphEditor(
-                          context,
-                          keyframes: _keyframes,
-                          totalFrames: widget.totalFrames,
-                          canvasWidth: widget.canvasWidth,
-                          canvasHeight: widget.canvasHeight,
-                          onChanged: (keys) {
-                            _keyframes = keys;
-                            _persist();
-                          },
-                        ),
-                ),
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.copy, size: 18),
-                  label: Text(l10n.keyframeCopyKeys),
-                  onPressed: _keyframes.isEmpty
-                      ? null
-                      : () => setState(() => _clipboard = [..._keyframes]),
-                ),
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.paste, size: 18),
-                  label: Text(l10n.keyframePasteKeys),
-                  onPressed: _clipboard.isEmpty
-                      ? null
-                      : () {
-                          _keyframes = KeyframeOps.paste(
-                            _keyframes,
-                            _clipboard,
-                            widget.currentFrame,
-                          );
-                          _persist();
-                        },
-                ),
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.swap_horiz, size: 18),
-                  label: Text(l10n.keyframeReverseKeys),
-                  onPressed: _keyframes.length < 2
-                      ? null
-                      : () {
-                          _keyframes = KeyframeOps.reversed(_keyframes);
-                          _persist();
-                        },
-                ),
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.repeat, size: 18),
-                  label: Text(l10n.keyframeLoopKeys),
-                  onPressed: _keyframes.length < 2 ? null : _showLoopDialog,
-                ),
-              ],
-            ),
-          ),
-          if (widget.onParentChanged != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  Expanded(child: Text(l10n.layerParentLabel)),
-                  DropdownButton<String?>(
-                    value:
-                        widget.projects
-                            .displayLayersOf(
-                              widget.projectId,
-                              widget.sceneId,
-                              widget.currentFrame,
-                            )
-                            .any((l) => l.id == _parentLayerId)
-                        ? _parentLayerId
-                        : null,
-                    items: [
-                      DropdownMenuItem(
-                        value: null,
-                        child: Text(l10n.layerParentNone),
-                      ),
-                      for (final layer in widget.projects.displayLayersOf(
-                        widget.projectId,
-                        widget.sceneId,
-                        widget.currentFrame,
-                      ))
-                        if (layer.id != widget.layerId)
-                          DropdownMenuItem(
-                            value: layer.id,
-                            child: Text(layer.name),
-                          ),
-                    ],
-                    onChanged: (v) {
-                      setState(() => _parentLayerId = v);
-                      widget.onParentChanged!(v);
-                    },
-                  ),
-                ],
-              ),
-            ),
-          const Divider(height: 16),
-          Expanded(
-            child: sorted.isEmpty
-                ? Center(
-                    child: Text(
-                      l10n.layerKeyframeEmpty,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  )
-                : ListView.builder(
-                    controller: scrollCtrl,
-                    itemCount: sorted.length,
-                    itemBuilder: (ctx, i) {
-                      final kf = sorted[i];
-                      return ListTile(
-                        leading: const Icon(Icons.diamond_outlined, size: 18),
-                        title: Text('F${kf.frameIndex + 1}'),
-                        subtitle: Text(
-                          'X:${kf.x.round()} Y:${kf.y.round()} '
-                          '${l10n.layerKeyframeScaleShort}:${kf.scale.toStringAsFixed(2)} '
-                          '${l10n.layerKeyframeRotationShort}:${kf.rotation.round()}° '
-                          '${layerKeyframeEasingLabel(l10n, kf.easing)}'
-                          '${layerKeyframePropertyGroupNames(l10n, kf).isEmpty ? '' : ' · ${layerKeyframePropertyGroupNames(l10n, kf).join(' · ')}'}',
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                        onTap: () => _editKeyframe(kf, isNew: false),
-                        trailing: IconButton(
-                          tooltip: l10n.commonDelete,
-                          icon: const Icon(Icons.delete, size: 20),
-                          onPressed: () => _deleteFromList(kf),
-                        ),
-                      );
-                    },
-                  ),
-          ),
-          // 削除の知らせと取り消し（シートの中の帯。SnackBar はシートに
-          // 隠れて「元に戻す」が押せないためここに置く）。
-          if (_deletedKeyframe != null)
-            Container(
-              width: double.infinity,
-              color: Theme.of(context).colorScheme.inverseSurface,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.layerKeyframeDeletedNotice(
-                        _deletedKeyframe!.frameIndex + 1,
-                      ),
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onInverseSurface,
-                      ),
-                    ),
-                  ),
-                  if (_deletedUndo != null)
-                    TextButton(
-                      style: TextButton.styleFrom(
-                        foregroundColor: Theme.of(
-                          context,
-                        ).colorScheme.inversePrimary,
-                      ),
-                      onPressed: _undoDelete,
-                      child: Text(l10n.commonUndo),
-                    ),
-                ],
-              ),
-            ),
-        ],
-      ),
+      ],
+    );
+    if (widget.embedded) return content(null);
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.55,
+      minChildSize: 0.35,
+      maxChildSize: 0.9,
+      builder: (ctx, scrollCtrl) => content(scrollCtrl),
     );
   }
 }

@@ -1233,7 +1233,7 @@ class _CommunityMyWorksScreenState extends State<CommunityMyWorksScreen> {
                             // 操作の帯に加え、投稿日時の1行分の高さも
                             // 確保する（絵の欄がその分潰れない）。
                             actionBandHeight:
-                                CollectionActionFrame.targetExtent +
+                                collectionActionBandHeight(context) +
                                 MediaQuery.textScalerOf(context).scale(11) *
                                     1.45,
                           ),

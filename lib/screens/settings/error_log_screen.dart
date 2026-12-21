@@ -11,6 +11,7 @@ import '../../widgets/grouped_sheet.dart';
 import '../../widgets/icon_notice.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../utils/saved_list_reader.dart';
+import '../../widgets/fallback_back_button.dart';
 
 /// 設定の「エラーの記録」。アプリを閉じるまでに起きたエラー
 /// （[AppErrorReporter.recentErrors]）を新しい順に見せ、不具合を知らせる
@@ -87,7 +88,11 @@ class _ErrorLogScreenState extends State<ErrorLogScreen> {
             ],
           );
     return Scaffold(
-      appBar: AppBar(title: FitOrHideTitle(l10n.settingsErrorLogTitle)),
+      appBar: AppBar(
+        leading: const FallbackBackButton(fallbackPath: '/settings'),
+        titleSpacing: desktopCenteredTitleSpacing(context),
+        title: FitOrHideTitle(l10n.settingsErrorLogTitle),
+      ),
       body: desktopCentered(
         context,
         errors.isEmpty && unreadableNotice == null

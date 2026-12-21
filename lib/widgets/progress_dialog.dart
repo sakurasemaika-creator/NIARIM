@@ -10,6 +10,7 @@ import 'ad_banner_mock_widget.dart';
 import 'ad_processing_scope.dart';
 import '../config/accent_text_theme.dart';
 import '../utils/progress_display.dart';
+import 'pc_density.dart';
 
 /// 処理中ダイアログ（フィルター適用／動画書き出し／GIF生成／
 /// 透過WebM生成／大量処理実行時に表示、プログレスバー下部に中型広告）。
@@ -159,8 +160,16 @@ class _ProgressDialogState extends State<ProgressDialog> {
     return AlertDialog(
       // 320dp幅の端末でも左右6dpずつの内容余白を残して、AdMob標準の
       // 300×250dpを縮小せず収める。
-      insetPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 24),
-      contentPadding: const EdgeInsets.fromLTRB(6, 20, 6, 0),
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: isPcDensityContext(context) ? 24 : 4,
+        vertical: 24,
+      ),
+      contentPadding: EdgeInsets.fromLTRB(
+        isPcDensityContext(context) ? 20 : 6,
+        20,
+        isPcDensityContext(context) ? 20 : 6,
+        0,
+      ),
       // 無料会員は広告＋Tipsカードが縦に並び内容が長くなるため、画面が
       // 小さい端末でもオーバーフローしないようスクロール可能にする。
       content: SingleChildScrollView(
@@ -171,7 +180,10 @@ class _ProgressDialogState extends State<ProgressDialog> {
               widget.title,
               style: localizedHeadingStyle(
                 context,
-                const TextStyle(fontWeight: FontWeight.bold),
+                TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: isPcDensityContext(context) ? 16 : null,
+                ),
               ),
             ),
             const SizedBox(height: 16),
@@ -223,7 +235,7 @@ class _ProgressDialogState extends State<ProgressDialog> {
                         duration: const Duration(milliseconds: 300),
                         child: Container(
                           key: Key('progress-tip-card-$tipIndex'),
-                          width: 204,
+                          width: isPcDensityContext(context) ? 260 : 204,
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
                             color: Theme.of(
@@ -275,7 +287,7 @@ class _ProgressDialogState extends State<ProgressDialog> {
                                     context,
                                   ).colorScheme.onSurfaceVariant,
                                 ),
-                                maxLines: 3,
+                                maxLines: isPcDensityContext(context) ? 6 : 3,
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ],

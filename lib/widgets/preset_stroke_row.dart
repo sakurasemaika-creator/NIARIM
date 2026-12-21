@@ -173,11 +173,17 @@ class PresetStrokeRow extends StatelessWidget {
     Widget secondRow(Widget preview, List<Widget> actions) {
       return LayoutBuilder(
         builder: (context, constraints) {
-          final half = (constraints.maxWidth - 8) / 2;
+          // 見本は操作ボタン群（4つ×24px＋間隔）より広く取る。
+          // 半分幅では見本が小さく、右側に操作が密集して見えた。
+          final actionsWidth = actions.isEmpty ? 0.0 : 106.0;
+          final previewWidth = (constraints.maxWidth - 8 - actionsWidth).clamp(
+            48.0,
+            constraints.maxWidth,
+          );
           return Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              SizedBox(width: half, child: preview),
+              SizedBox(width: previewWidth, child: preview),
               const SizedBox(width: 8),
               Expanded(
                 child: actions.isEmpty

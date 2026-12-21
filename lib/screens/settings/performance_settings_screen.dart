@@ -24,6 +24,7 @@ import '../../widgets/help_button.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../config/accent_text_theme.dart';
 import '../../config/font_fallback.dart';
+import '../../widgets/fallback_back_button.dart';
 
 class PerformanceSettingsScreen extends StatefulWidget {
   const PerformanceSettingsScreen({super.key});
@@ -92,6 +93,8 @@ class _PerformanceSettingsScreenState extends State<PerformanceSettingsScreen> {
       // HelpButtonのtopicはヘルプ画面側のトピックキーと一致させる必要があるため、
       // 翻訳対象外の内部識別子として日本語のまま維持する。
       appBar: AppBar(
+        leading: const FallbackBackButton(fallbackPath: '/settings'),
+        titleSpacing: desktopCenteredTitleSpacing(context),
         // 入らない幅では画面名を出さない（省略記号で切らない）。
         title: FitOrHideTitle(l10n.perfSettingsScreenTitle),
         actions: const [HelpButton(topic: 'パフォーマンス設定')],

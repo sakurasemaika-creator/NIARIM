@@ -8,12 +8,14 @@ import '../../widgets/menu_surface.dart';
 import '../../widgets/app_tutorial.dart';
 import '../../utils/name_collation.dart';
 import '../../widgets/responsive.dart';
+import '../../widgets/pc_density.dart';
 import '../../widgets/pc_layout.dart';
 import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/grouped_sheet.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/sheet_list_segment.dart';
 import '../../widgets/tool_glyph.dart';
+import '../../utils/runtime_platform.dart';
 
 /// ツールの項目は、キャンバスのツールバーのボタンと同じ印で出す（分類の
 /// 印〔鉛筆〕だけでは17項目が同じに見え、どのボタンの説明か分からなかった）。
@@ -114,6 +116,16 @@ class _HelpScreenState extends State<HelpScreen>
   // topicKeyは各画面のHelpButton(topic: '...')呼び出しと一致させる必要が
   // あるため、表示言語に関わらず固定の日本語文字列のまま維持する
   // （翻訳対象は title/description/category のみ）。
+  /// 3段落の基本操作の説明を、マウスの段落（最後）から並べ替える。
+  static String _mouseFirst(String description) {
+    final paragraphs = description.split('\n');
+    if (paragraphs.length < 3) return description;
+    return [
+      paragraphs.last,
+      ...paragraphs.take(paragraphs.length - 1),
+    ].join('\n');
+  }
+
   List<_HelpEntry> _buildEntries(AppLocalizations l10n) => [
     // ── 基本操作 ────────────────────────────────────────────
     // 個々のツールの説明より前に、ツールバーの操作体系そのもの
@@ -122,8 +134,15 @@ class _HelpScreenState extends State<HelpScreen>
     // 固定し、初回チュートリアルからも同じ内容へ辿り着けるようにする。
     _HelpEntry(
       topicKey: '基本操作',
-      title: l10n.helpBasicGestureTitle,
-      description: l10n.helpBasicGestureDesc,
+      // Windows版・PC表示（Android PCモード含む）はマウス・ペン前提を
+      // 先に置く（本文は同じ3段落をマウスの段落から並べ替える。
+      // タッチ操作は後段に残す）。
+      title: isWindowsDesktop || isPcDensityContext(context)
+          ? l10n.helpBasicMouseTitle
+          : l10n.helpBasicGestureTitle,
+      description: isWindowsDesktop || isPcDensityContext(context)
+          ? _mouseFirst(l10n.helpBasicGestureDesc)
+          : l10n.helpBasicGestureDesc,
       category: l10n.helpCategoryTool,
     ),
     // ── 描画ツール ──────────────────────────────────────────
@@ -962,6 +981,13 @@ class _HelpScreenState extends State<HelpScreen>
                                   child: ListTile(
                                     key: ValueKey(entry.topicKey),
                                     selected: entry.topicKey == selectedKey,
+                                    selectedTileColor: Theme.of(context)
+                                        .colorScheme
+                                        .primaryContainer
+                                        .withValues(alpha: 0.55),
+                                    selectedColor: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurface,
                                     title: messageText(
                                       entry.title,
                                       keepLineStarts: true,

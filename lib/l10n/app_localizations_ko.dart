@@ -2673,6 +2673,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get helpBasicGestureTitle => '기본 조작(탭·길게 누르기·쓸어올리기)';
 
   @override
+  String get helpBasicMouseTitle => '기본 조작(마우스·펜·키보드)';
+
+  @override
   String get helpBasicGestureDesc =>
       '도구 모음의 아이콘은 한 번 탭하면 해당 도구로 전환됩니다. 같은 아이콘을 길게 누르거나 위로 쓸어올리면 세부 설정이 열립니다. 펜은 브러시·스크린톤·스탬프·올가미 채우기 전환, 페인트통은 단색과 스크린톤 채우기 전환, 선택 도구는 사각형·올가미·자동 선택 전환, 손가락 도구는 흐림과 모자이크 전환, 빠른 전환 도구는 등록 내용 편집이 각각 길게 누르기·위로 쓸어올리기 뒤에 있습니다. 아이콘을 두 번 탭하면 그 도구의 간단한 설명이 화면 아래에 표시됩니다.\n캔버스에서는 두 손가락으로 오므리면 확대·축소, 두 손가락으로 끌면 이동, 두 손가락 탭으로 실행 취소, 세 손가락 탭으로 다시 실행입니다. 화면 좌우 끝을 두 번 탭하면 앞뒤 프레임으로 이동합니다.\n마우스나 펜 태블릿을 연결한 경우에는 휠로 확대·축소, 가운데 버튼이나 오른쪽 버튼 드래그로 이동할 수 있고, 커서를 올리면 브러시 굵기만큼의 원이 표시됩니다. 가로로 늘어선 띠나 슬라이더 위에서는 휠로 가로 스크롤과 값 조절을 할 수 있으며, 행이나 카드를 오른쪽 클릭하면 세 점 버튼과 같은 메뉴가 열립니다. 마우스 뒤로 가기 버튼과 Esc 키(편집 화면 제외)로 이전 화면으로 돌아갈 수 있습니다.';
 
@@ -3461,6 +3464,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get newProjectPresetAnalog => '4:3 (아날로그 방송 비율)';
+
+  @override
+  String get newProjectPresetQvga => 'QVGA (4:3·작은 크기)';
+
+  @override
+  String get newProjectPresetLight => '경량 (4:3·가장 작은 크기)';
 
   @override
   String get newProjectCustomSize => '사용자 지정';
@@ -7928,6 +7937,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get communityClearFilters => '필터 해제';
+
+  @override
+  String get communitySearchPendingHint =>
+      '아직 검색하지 않은 말입니다. ‘검색’을 누르면 결과가 바뀝니다';
 
   @override
   String communitySearchNoResults(String query) {
@@ -12532,6 +12545,11 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String themePreviewCardViewAll(int count) {
     return '탭하여 화면 $count개 모두 보기';
+  }
+
+  @override
+  String themePreviewCardViewAllClick(int count) {
+    return '클릭하여 화면 $count개 모두 보기';
   }
 
   @override

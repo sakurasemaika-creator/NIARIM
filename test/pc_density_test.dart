@@ -22,7 +22,7 @@ void main() {
     expect(PcStatusBar.height, 18);
     expect(PcDensity.appBarHeight, 34);
     expect(PcDensity.listTileHeight, 28);
-    expect(PcDensity.buttonHeight, 28);
+    expect(PcDensity.buttonHeight, 32);
   });
 
   testWidgets('PcDensityScopeは文字・ボタン・行をPC基準にする', (tester) async {
@@ -51,10 +51,9 @@ void main() {
     expect(Theme.of(context).textTheme.bodyMedium?.fontSize, 12);
     expect(Theme.of(context).textTheme.titleMedium?.fontSize, 13);
     expect(Theme.of(context).iconTheme.size, 16);
-    expect(
-      tester.getSize(find.byType(FilledButton)).height,
-      lessThanOrEqualTo(28),
-    );
+    // 見出し書体の字が上下に見切れない高さ（32px）がそのまま出る
+    // （visualDensity compactで8px引かれないこと）。
+    expect(tester.getSize(find.byType(FilledButton)).height, 32);
     expect(tester.getSize(find.byType(ListTile)).height, lessThanOrEqualTo(28));
     expect(
       tester.getSize(find.byType(IconButton)).height,
@@ -63,7 +62,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('PCレールの幅は72px', (tester) async {
+  testWidgets('PCレールの幅は92px', (tester) async {
     late double width;
     await tester.pumpWidget(
       MaterialApp(
@@ -75,7 +74,7 @@ void main() {
         ),
       ),
     );
-    expect(width, 72);
+    expect(width, 92);
   });
 
   // 素のテーマ（popupMenuTheme.labelTextStyleがnull）でも、PC密度
