@@ -47,7 +47,17 @@ Future<T?> showRewardedAdLoading<T>(
     dialogOpen = false;
     final target = dialogContext;
     if (target != null && target.mounted) {
-      Navigator.of(target).pop();
+      // PopScope(canPop: false) only guards the viewer's back button;
+      // Navigator.pop() is refused by it too, which left this screen up
+      // forever (the spinner never settled and the ad flow hung behind
+      // it). Remove the route directly: taking the loading screen away
+      // is the app's own decision, not a viewer dismissal.
+      final route = ModalRoute.of(target);
+      if (route != null) {
+        Navigator.of(target).removeRoute(route);
+      } else {
+        Navigator.of(target).pop();
+      }
     }
   }
 

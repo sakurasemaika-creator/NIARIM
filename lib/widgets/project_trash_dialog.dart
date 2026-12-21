@@ -274,67 +274,100 @@ class _ProjectTrashDialogState extends State<ProjectTrashDialog> {
         ),
       ),
     ];
+    // 題と本文は、韓国語の語・数と単位を1行に入れば途中で折らない
+    // （本文が「휴지통 / 으로」、題が「삭제하시겠습니 / 까?」と切れた）。
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < names.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            // 複製の名前の印（「(コピー 2)」）は途中で折り返さない。
+            child: copyNameText(
+              names[i],
+              key: ValueKey('trash-dialog-target-$i'),
+              name: names[i],
+            ),
+          ),
+        // 数と単位（「プロジェクト2件」「2 items」）は行の途中で切らない
+        // （「…プロジェクト2 / 件も一緒に移動します。」と切れていた）。
+        messageText(widget.pendingMessage?.call() ?? widget.message),
+        if (_failed)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Semantics(
+              key: _errorAnchor,
+              liveRegion: true,
+              child: Text(
+                _failureText(l10n, _failure),
+                key: const Key('trash-dialog-error'),
+                style: TextStyle(color: scheme.onSurface),
+              ),
+            ),
+          ),
+      ],
+    );
+    if (shortScreen) {
+      // 低い画面（高さ220px・文字2倍）では、題・本文と一緒に操作の行まで
+      // スクロールさせると、確認ボタンが画面外へ出て押せなかった。
+      // 題と本文だけをスクロールさせ、操作の行は下に固定して常に見せる。
+      return PopScope(
+        canPop: !_working,
+        child: Dialog(
+          insetPadding: compactInsets,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height - 16,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        DefaultTextStyle(
+                          style:
+                              Theme.of(context).textTheme.headlineSmall ??
+                              const TextStyle(),
+                          child: messageText(widget.title),
+                        ),
+                        const SizedBox(height: 16),
+                        content,
+                      ],
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                  child: OverflowBar(
+                    alignment: MainAxisAlignment.end,
+                    overflowAlignment: OverflowBarAlignment.end,
+                    spacing: 8,
+                    overflowSpacing: 8,
+                    children: actions,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return PopScope(
       canPop: !_working,
       child: AlertDialog(
         scrollable: true,
         // 狭い画面では左右の空きを縮め、題・ボタンの語を途中で折らない。
         insetPadding: compactInsets,
-        actionsPadding: shortScreen
-            ? const EdgeInsets.fromLTRB(12, 0, 12, 8)
-            : null,
-        // 題と本文は、韓国語の語・数と単位を1行に入れば途中で折らない
-        // （本文が「휴지통 / 으로」、題が「삭제하시겠습니 / 까?」と切れた）。
         title: messageText(widget.title),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (var i = 0; i < names.length; i++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                // 複製の名前の印（「(コピー 2)」）は途中で折り返さない。
-                child: copyNameText(
-                  names[i],
-                  key: ValueKey('trash-dialog-target-$i'),
-                  name: names[i],
-                ),
-              ),
-            // 数と単位（「プロジェクト2件」「2 items」）は行の途中で切らない
-            // （「…プロジェクト2 / 件も一緒に移動します。」と切れていた）。
-            messageText(widget.pendingMessage?.call() ?? widget.message),
-            if (_failed)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Semantics(
-                  key: _errorAnchor,
-                  liveRegion: true,
-                  child: Text(
-                    _failureText(l10n, _failure),
-                    key: const Key('trash-dialog-error'),
-                    style: TextStyle(color: scheme.onSurface),
-                  ),
-                ),
-              ),
-            // 低い画面（高さ220px・文字2倍）では、操作の行を下に固定すると
-            // ダイアログの高さに収まらずはみ出した。名前を打つダイアログと
-            // 同じく、中身と一緒にスクロールさせる。
-            if (shortScreen) ...[
-              const SizedBox(height: 24),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: OverflowBar(
-                  alignment: MainAxisAlignment.end,
-                  overflowAlignment: OverflowBarAlignment.end,
-                  spacing: 8,
-                  overflowSpacing: 8,
-                  children: actions,
-                ),
-              ),
-            ],
-          ],
-        ),
-        actions: shortScreen ? null : actions,
+        content: content,
+        actions: actions,
       ),
     );
   }

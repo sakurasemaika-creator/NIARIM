@@ -311,14 +311,18 @@ void main() {
                   );
                 }
               }
+              // すぐ外は、実際に押せる所（読み上げの枠rect）で見る。PC帯の
+              // 幅は決まりが44〜48pxで、カードが広ければ44pxより広く
+              // 押せる（この幅では46px）ので、44px固定のtargetの外1pxは
+              // まだ押せる所の中だった。
               for (final point in [
-                Offset(target.left - 1, target.center.dy),
-                Offset(target.right + 1, target.center.dy),
-                Offset(target.center.dx, target.top - 1),
-                Offset(target.center.dx, target.bottom + 1),
+                Offset(rect.left - 1, rect.center.dy),
+                Offset(rect.right + 1, rect.center.dy),
+                Offset(rect.center.dx, rect.top - 1),
+                Offset(rect.center.dx, rect.bottom + 1),
               ]) {
                 if (identical(frameAt(tester, point, frames), frame)) {
-                  problems.add('$cell: $point outside $target still hits it');
+                  problems.add('$cell: $point outside $rect still hits it');
                 }
               }
             }
