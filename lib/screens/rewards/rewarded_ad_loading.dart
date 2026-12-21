@@ -40,48 +40,43 @@ Future<T?> showRewardedAdLoading<T>(
   BuildContext context,
   Future<T> Function(RewardedAdLoadingHandle handle) task,
 ) async {
-  BuildContext? dialogContext;
-  var dialogOpen = false;
+  final navigator = Navigator.of(context, rootNavigator: true);
+  late final DialogRoute<void> route;
+  var dialogOpen = true;
   void closeDialog() {
     if (!dialogOpen) return;
     dialogOpen = false;
-    final target = dialogContext;
-    if (target != null && target.mounted) {
-      // PopScope(canPop: false) only guards the viewer's back button;
-      // Navigator.pop() is refused by it too, which left this screen up
-      // forever (the spinner never settled and the ad flow hung behind
-      // it). Remove the route directly: taking the loading screen away
-      // is the app's own decision, not a viewer dismissal.
-      final route = ModalRoute.of(target);
-      if (route != null) {
-        Navigator.of(target).removeRoute(route);
-      } else {
-        Navigator.of(target).pop();
-      }
-    }
+    // PopScope(canPop: false) only guards the viewer's back button;
+    // Navigator.pop() is refused by it too, which left this screen up
+    // forever (the spinner never settled and the ad flow hung behind
+    // it). Remove the route directly: taking the loading screen away
+    // is the app's own decision, not a viewer dismissal. The route is
+    // held from the moment it is pushed, not picked up from the
+    // builder's context: a fast task can finish before the first frame
+    // builds the screen, and a close that found no context yet used
+    // to be dropped, leaving the spinner up for good.
+    navigator.removeRoute(route);
   }
 
   late final RewardedAdLoadingHandle handle;
   handle = RewardedAdLoadingHandle._(closeDialog);
-  dialogOpen = true;
-  unawaited(
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      useRootNavigator: true,
-      builder: (dialogCtx) {
-        dialogContext = dialogCtx;
-        return _RewardedAdLoadingScreen(
-          onCancel: () {
-            handle._cancel();
-            closeDialog();
-          },
-        );
+  route = DialogRoute<void>(
+    context: context,
+    barrierDismissible: false,
+    barrierColor:
+        DialogTheme.of(context).barrierColor ??
+        Theme.of(context).dialogTheme.barrierColor ??
+        Colors.black54,
+    themes: InheritedTheme.capture(from: context, to: navigator.context),
+    traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
+    builder: (_) => _RewardedAdLoadingScreen(
+      onCancel: () {
+        handle._cancel();
+        closeDialog();
       },
-    ).whenComplete(() => dialogOpen = false),
+    ),
   );
-  // The dialog route must exist before a fast task can dismiss it.
-  await Future<void>.delayed(Duration.zero);
+  unawaited(navigator.push(route).whenComplete(() => dialogOpen = false));
   try {
     final result = await Future.any<T?>([
       task(handle),

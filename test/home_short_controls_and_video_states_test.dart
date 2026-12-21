@@ -13,6 +13,7 @@ import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/router.dart';
 import 'package:niarim/screens/home/widgets/exported_work_card.dart';
 import 'package:niarim/screens/home/widgets/exported_work_preview_layout.dart';
+import 'package:niarim/widgets/project_trash_dialog.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_player/video_player.dart';
@@ -187,7 +188,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(delete);
       await tester.pumpAndSettle();
-      final confirmation = find.byType(AlertDialog);
+      // At 220px the trash confirmation is a plain Dialog with the
+      // action row pinned below the scrolling text, not an AlertDialog.
+      final confirmation = find.byType(ProjectTrashDialog);
       final message = l10n.homeMoveToTrashConfirm(1);
       expect(
         find.descendant(

@@ -81,4 +81,24 @@ void main() {
     await tester.pump();
     expect(outcome, 'shown');
   });
+
+  testWidgets('a task that finishes before the first frame leaves no '
+      'loading screen behind', (tester) async {
+    Object? outcome = 'pending';
+    var started = false;
+    await tester.pumpWidget(
+      _app((context) async {
+        outcome = await showRewardedAdLoading<String>(context, (loading) async {
+          started = true;
+          return 'fast';
+        });
+      }),
+    );
+    await tester.tap(find.byKey(const Key('start')));
+    // The task starts at once, not after a frame or a timer.
+    expect(started, isTrue);
+    await tester.pumpAndSettle();
+    expect(outcome, 'fast');
+    expect(find.byKey(const Key('rewardedAdLoadingTitle')), findsNothing);
+  });
 }

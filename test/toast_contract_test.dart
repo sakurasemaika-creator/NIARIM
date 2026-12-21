@@ -1624,10 +1624,6 @@ void main() {
           2,
           '広告を見た後、サーバーの確認を間を空けて問い合わせる（ダイアログの中と、画面・ダイアログを離れた後）',
         ),
-        'lib/screens/rewards/rewarded_ad_loading.dart': (
-          1,
-          '広告の読み込み画面のルートが出来てから処理を始める（すぐ終わる処理でも画面を外せるように）',
-        ),
         'lib/screens/settings/storage_screen.dart': (
           2,
           '集計・空き容量の問い合わせを待つ時間の上限',
