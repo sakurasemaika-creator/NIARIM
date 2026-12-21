@@ -4292,6 +4292,8 @@
   "rewardUnlockWatchRewardedAd": "Watch a rewarded ad to earn Opals",
   "rewardUnlockRewardPending": "Pending verification. Opals appear after Google’s signed confirmation.",
   "rewardUnlockRewardUnavailable": "Could not show the ad. Please try again later.",
+  "rewardedAdLoadingTitle": "Loading the ad",
+  "rewardedAdLoadingBody": "The ad may not play if your connection is poor or an ad-blocking app is in use.",
   "rewardUnlockRewardClosedEarly": "The ad was closed before the end, so no Opals were earned.",
   "rewardUnlockRewardRefresh": "Refresh balance",
   "rewardUnlockCoinHistory": "Opal history",

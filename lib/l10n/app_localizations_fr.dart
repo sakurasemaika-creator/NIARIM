@@ -11863,6 +11863,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible d’afficher la publicité. Réessayez plus tard.';
 
   @override
+  String get rewardedAdLoadingTitle => 'Chargement de la publicité';
+
+  @override
+  String get rewardedAdLoadingBody =>
+      'La publicité peut ne pas se lancer si votre connexion est mauvaise ou si un bloqueur de publicité est actif.';
+
+  @override
   String get rewardUnlockRewardClosedEarly =>
       'La publicité a été fermée avant la fin : aucune opale n’a été gagnée.';
 

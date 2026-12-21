@@ -19776,6 +19776,18 @@ abstract class AppLocalizations {
   /// **'広告を表示できませんでした。しばらくしてから再試行してください。'**
   String get rewardUnlockRewardUnavailable;
 
+  /// No description provided for @rewardedAdLoadingTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'広告を読み込んでいます'**
+  String get rewardedAdLoadingTitle;
+
+  /// No description provided for @rewardedAdLoadingBody.
+  ///
+  /// In ja, this message translates to:
+  /// **'通信環境の悪い場合や、広告ブロックアプリ等を使用している場合、広告の再生ができないことがあります。'**
+  String get rewardedAdLoadingBody;
+
   /// No description provided for @rewardUnlockRewardClosedEarly.
   ///
   /// In ja, this message translates to:

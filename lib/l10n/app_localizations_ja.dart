@@ -11085,6 +11085,13 @@ class AppLocalizationsJa extends AppLocalizations {
       '広告を表示できませんでした。しばらくしてから再試行してください。';
 
   @override
+  String get rewardedAdLoadingTitle => '広告を読み込んでいます';
+
+  @override
+  String get rewardedAdLoadingBody =>
+      '通信環境の悪い場合や、広告ブロックアプリ等を使用している場合、広告の再生ができないことがあります。';
+
+  @override
   String get rewardUnlockRewardClosedEarly => '広告を途中で閉じたため、オパールは貯まりませんでした。';
 
   @override

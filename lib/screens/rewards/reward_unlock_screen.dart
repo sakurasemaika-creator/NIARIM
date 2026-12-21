@@ -41,6 +41,7 @@ import '../../widgets/icon_notice.dart';
 import '../../utils/app_locale.dart';
 import '../community/community_error_text.dart';
 import 'opal_earned_dialog.dart';
+import 'rewarded_ad_loading.dart';
 import 'opal_gifts.dart';
 import 'rewards_sign_in_button.dart';
 import '../../widgets/drag_handle_bar.dart';
@@ -504,28 +505,39 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
     }
     setState(() => _rewardBusy = true);
     try {
-      final invitation = await api.beginRewardedAdSession(
-        rewardCoins: rewardCoins,
-        offerVersion: offerVersion,
-      );
-      if (!mounted ||
-          context.read<GoogleAuthService>().account?.id != accountId) {
+      final auth = context.read<GoogleAuthService>();
+      // The whole wait (server session, then the ad load) sits behind a
+      // full-screen loading screen the viewer can cancel out of.
+      final loaded = await showRewardedAdLoading(context, (loading) async {
+        final invitation = await api.beginRewardedAdSession(
+          rewardCoins: rewardCoins,
+          offerVersion: offerVersion,
+        );
+        if (loading.isCancelled || !mounted || auth.account?.id != accountId) {
+          return null;
+        }
+        final adUnit = invitation['adUnitId'];
+        final customData = invitation['customData'];
+        if (adUnit is! String ||
+            customData is! String ||
+            invitation['rewardCoins'] != rewardCoins ||
+            invitation['offerVersion'] != offerVersion) {
+          throw StateError('Missing server-issued rewarded ad session');
+        }
+        final result = await ads.showRewardedCoinAd(
+          adUnitId: adUnit,
+          customData: customData,
+          shouldShow: () => mounted && auth.account?.id == accountId,
+          cancelSignal: loading.cancelSignal,
+          onAdShown: loading.dismiss,
+        );
+        return (result: result, customData: customData);
+      });
+      if (loaded == null || loaded.result == RewardedAdResult.cancelled) {
         return;
       }
-      final adUnit = invitation['adUnitId'];
-      final customData = invitation['customData'];
-      if (adUnit is! String ||
-          customData is! String ||
-          invitation['rewardCoins'] != rewardCoins ||
-          invitation['offerVersion'] != offerVersion) {
-        throw StateError('Missing server-issued rewarded ad session');
-      }
-      final auth = context.read<GoogleAuthService>();
-      final result = await ads.showRewardedCoinAd(
-        adUnitId: adUnit,
-        customData: customData,
-        shouldShow: () => mounted && auth.account?.id == accountId,
-      );
+      final result = loaded.result;
+      final customData = loaded.customData;
       final completed = result == RewardedAdResult.rewarded;
       if (completed) {
         // Follow the settlement even if this screen was left or the
@@ -550,6 +562,7 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
             RewardedAdResult.rewarded => t['rewardPending'],
             RewardedAdResult.closedEarly => t['rewardClosedEarly'],
             RewardedAdResult.notShown => t['rewardUnavailable'],
+            RewardedAdResult.cancelled => t['rewardUnavailable'],
           }),
         ),
       );
@@ -688,9 +701,8 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
         opalWalletRevision.value++;
         await _loadWallet(accountId);
         if (!mounted) return;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: messageText(done)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: messageText(done)));
       }
     } catch (error) {
       if (mounted) {
@@ -838,9 +850,8 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
         opalWalletRevision.value++;
         await _loadWallet(accountId);
         if (!mounted) return;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: messageText(done)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: messageText(done)));
       }
     } catch (error) {
       if (mounted) {
@@ -982,9 +993,8 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
         opalWalletRevision.value++;
         await _loadWallet(accountId);
         if (!mounted) return;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: messageText(done)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: messageText(done)));
       }
     } catch (error) {
       if (mounted) {
@@ -1937,16 +1947,15 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
                           builder: (context, row) => Row(
                             children: [
                               if (row.maxWidth /
-                                      MediaQuery.textScalerOf(
-                                        context,
-                                      ).scale(1) >=
+                                      MediaQuery.textScalerOf(context)
+                                          .scale(1) >=
                                   232) ...[
                                 Icon(
                                   Icons.schedule,
                                   size: 22,
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                 ),
                                 const SizedBox(width: 16),
                               ],
@@ -1967,9 +1976,9 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
                                     key: const Key('rewardDurationButton'),
                                     child: Text(
                                       coinUnlockDurationLabel(l10n, _duration),
-                                      style: Theme.of(
-                                        context,
-                                      ).textTheme.titleSmall,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleSmall,
                                     ),
                                   ),
                                 ),
@@ -1978,9 +1987,9 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
                               Icon(
                                 Icons.chevron_right_rounded,
                                 size: 20,
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                             ],
                           ),
@@ -2071,9 +2080,9 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
                                     ? l10n.coinAmount(quote.requiredCoins)
                                     : l10n.coinAmount(referenceTotal),
                                 key: const Key('rewardTotalCoins'),
-                                style: Theme.of(
-                                  context,
-                                ).textTheme.headlineSmall,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineSmall,
                               ),
                             ),
                           ),

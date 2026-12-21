@@ -75,6 +75,8 @@ class _RewardAds extends AdvertisingService {
     required String adUnitId,
     required String customData,
     bool Function()? shouldShow,
+    Future<void>? cancelSignal,
+    void Function()? onAdShown,
   }) async => (shouldShow?.call() ?? true) ? result : RewardedAdResult.notShown;
 }
 

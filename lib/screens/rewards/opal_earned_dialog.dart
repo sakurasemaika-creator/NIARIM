@@ -17,6 +17,7 @@ import '../../widgets/action_beside_or_below.dart';
 import '../../widgets/icon_notice.dart';
 import '../../widgets/keep_together_text.dart';
 import '../../widgets/typing_dialog_inset.dart';
+import 'rewarded_ad_loading.dart';
 
 /// The double-reward ad the server offers after the daily login bonus (and
 /// after each double reward, up to the day's limit). The amount and the
@@ -434,32 +435,43 @@ class _OpalEarnedDialogState extends State<OpalEarnedDialog> {
       _notice = null;
     });
     try {
-      final invitation = await api.beginLoginAdDoubleSession(
-        ticket: offer.ticket,
-        rewardCoins: offer.rewardCoins,
-        offerVersion: offer.offerVersion,
-      );
-      if (!_sameOwner()) {
-        _leaveIfOwnerChanged();
+      // The whole wait (server session, then the ad load) sits behind a
+      // full-screen loading screen the viewer can cancel out of.
+      final loaded = await showRewardedAdLoading(context, (loading) async {
+        final invitation = await api.beginLoginAdDoubleSession(
+          ticket: offer.ticket,
+          rewardCoins: offer.rewardCoins,
+          offerVersion: offer.offerVersion,
+        );
+        if (loading.isCancelled || !_sameOwner()) return null;
+        final adUnit = invitation['adUnitId'];
+        final customData = invitation['customData'];
+        if (adUnit is! String ||
+            customData is! String ||
+            invitation['rewardCoins'] != offer.rewardCoins) {
+          throw StateError('Missing server-issued double-reward ad session');
+        }
+        final result = await ads.showRewardedCoinAd(
+          adUnitId: adUnit,
+          customData: customData,
+          shouldShow: _sameOwner,
+          cancelSignal: loading.cancelSignal,
+          onAdShown: loading.dismiss,
+        );
+        return (result: result, customData: customData);
+      });
+      if (loaded == null || loaded.result == RewardedAdResult.cancelled) {
         return;
       }
-      final adUnit = invitation['adUnitId'];
-      final customData = invitation['customData'];
-      if (adUnit is! String ||
-          customData is! String ||
-          invitation['rewardCoins'] != offer.rewardCoins) {
-        throw StateError('Missing server-issued double-reward ad session');
-      }
-      final result = await ads.showRewardedCoinAd(
-        adUnitId: adUnit,
-        customData: customData,
-        shouldShow: _sameOwner,
-      );
+      final result = loaded.result;
+      final customData = loaded.customData;
       if (!_sameOwner()) {
         _leaveIfOwnerChanged();
         return;
       }
       switch (result) {
+        case RewardedAdResult.cancelled:
+          return;
         case RewardedAdResult.closedEarly:
           _say(l10n.rewardUnlockRewardClosedEarly, caution: true);
         case RewardedAdResult.notShown:

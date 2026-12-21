@@ -143,21 +143,39 @@ class AdvertisingService extends ChangeNotifier {
     // that was closed, left, or switched account while loading must not
     // have a full-screen ad appear over whatever is on screen now.
     bool Function()? shouldShow,
+    // Completes when the viewer cancels on the loading screen. The load
+    // then ends at once as [RewardedAdResult.cancelled] and an ad that
+    // finishes loading afterwards is disposed without showing. A cancel
+    // after the ad is already showing has no effect.
+    Future<void>? cancelSignal,
+    // Called just before the ad takes the screen, so the caller can take
+    // its loading screen away.
+    void Function()? onAdShown,
   }) async {
     if (_rewardedInFlight ||
         !canOfferRewardedAds ||
         !RegExp(r'^ca-app-pub-[0-9]{16}/[0-9]{10}$').hasMatch(adUnitId) ||
-        !RegExp(
-          r'^v[12][.]N[0-9a-f]{32}[.][0-9a-f-]{36}$',
-        ).hasMatch(customData)) {
+        !RegExp(r'^v[12][.]N[0-9a-f]{32}[.][0-9a-f-]{36}$')
+            .hasMatch(customData)) {
       return RewardedAdResult.notShown;
     }
     _rewardedInFlight = true;
     final completed = Completer<RewardedAdResult>();
     var earned = false;
+    var shown = false;
     final loadDeadline = Timer(const Duration(seconds: 20), () {
       if (!completed.isCompleted) completed.complete(RewardedAdResult.notShown);
     });
+    if (cancelSignal != null) {
+      unawaited(
+        cancelSignal.then((_) {
+          if (!shown && !completed.isCompleted) {
+            loadDeadline.cancel();
+            completed.complete(RewardedAdResult.cancelled);
+          }
+        }),
+      );
+    }
     final load = RewardedAd.load(
       adUnitId: adUnitId,
       request: const AdRequest(),
@@ -193,6 +211,13 @@ class AdvertisingService extends ChangeNotifier {
                 }
               },
             );
+            if (completed.isCompleted) {
+              // Cancelled while preparing: never show the ad.
+              ad.dispose();
+              return;
+            }
+            shown = true;
+            onAdShown?.call();
             await ad.show(
               onUserEarnedReward: (ad, reward) {
                 earned = true; // SSV, NOT this callback, credits the wallet.
@@ -283,4 +308,7 @@ enum RewardedAdResult {
 
   /// Could not be loaded or shown.
   notShown,
+
+  /// The viewer cancelled on the loading screen before the ad showed.
+  cancelled,
 }

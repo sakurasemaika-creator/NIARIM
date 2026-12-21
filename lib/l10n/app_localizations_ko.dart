@@ -11145,6 +11145,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rewardUnlockRewardUnavailable => '광고를 표시할 수 없습니다. 나중에 다시 시도하세요.';
 
   @override
+  String get rewardedAdLoadingTitle => '광고를 불러오는 중입니다';
+
+  @override
+  String get rewardedAdLoadingBody =>
+      '통신 환경이 좋지 않거나 광고 차단 앱을 사용하는 경우 광고가 재생되지 않을 수 있습니다.';
+
+  @override
   String get rewardUnlockRewardClosedEarly => '광고를 끝까지 보지 않아 오팔이 적립되지 않았습니다.';
 
   @override

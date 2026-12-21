@@ -4247,6 +4247,8 @@
   "rewardUnlockWatchRewardedAd": "观看激励广告获得欧泊",
   "rewardUnlockRewardPending": "正在等待验证。Google 确认后欧泊将到账。",
   "rewardUnlockRewardUnavailable": "无法播放广告，请稍后重试。",
+  "rewardedAdLoadingTitle": "正在加载广告",
+  "rewardedAdLoadingBody": "网络环境不佳或使用广告拦截应用时，广告可能无法播放。",
   "rewardUnlockRewardClosedEarly": "广告未看完就关闭了，因此未获得欧泊。",
   "rewardUnlockRewardRefresh": "刷新余额",
   "rewardUnlockCoinHistory": "欧泊记录",

@@ -4247,6 +4247,8 @@
   "rewardUnlockWatchRewardedAd": "Voir une publicité pour gagner des opales",
   "rewardUnlockRewardPending": "Vérification en attente. Les opales seront ajoutées après confirmation.",
   "rewardUnlockRewardUnavailable": "Impossible d’afficher la publicité. Réessayez plus tard.",
+  "rewardedAdLoadingTitle": "Chargement de la publicité",
+  "rewardedAdLoadingBody": "La publicité peut ne pas se lancer si votre connexion est mauvaise ou si un bloqueur de publicité est actif.",
   "rewardUnlockRewardClosedEarly": "La publicité a été fermée avant la fin : aucune opale n’a été gagnée.",
   "rewardUnlockRewardRefresh": "Actualiser le solde",
   "rewardUnlockCoinHistory": "Historique des opales",

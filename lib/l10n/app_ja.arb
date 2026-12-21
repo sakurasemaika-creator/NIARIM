@@ -6042,6 +6042,8 @@
   "rewardUnlockWatchRewardedAd": "リワード広告を見てオパールを貯める",
   "rewardUnlockRewardPending": "広告の確認待ちです。Googleの検証後にオパールが反映されます。",
   "rewardUnlockRewardUnavailable": "広告を表示できませんでした。しばらくしてから再試行してください。",
+  "rewardedAdLoadingTitle": "広告を読み込んでいます",
+  "rewardedAdLoadingBody": "通信環境の悪い場合や、広告ブロックアプリ等を使用している場合、広告の再生ができないことがあります。",
   "rewardUnlockRewardClosedEarly": "広告を途中で閉じたため、オパールは貯まりませんでした。",
   "rewardUnlockRewardRefresh": "残高を更新",
   "rewardUnlockCoinHistory": "取引履歴",

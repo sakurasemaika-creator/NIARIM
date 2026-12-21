@@ -10938,6 +10938,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rewardUnlockRewardUnavailable => '无法播放广告，请稍后重试。';
 
   @override
+  String get rewardedAdLoadingTitle => '正在加载广告';
+
+  @override
+  String get rewardedAdLoadingBody => '网络环境不佳或使用广告拦截应用时，广告可能无法播放。';
+
+  @override
   String get rewardUnlockRewardClosedEarly => '广告未看完就关闭了，因此未获得欧泊。';
 
   @override
@@ -24079,6 +24085,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get rewardUnlockRewardUnavailable => '無法播放廣告，請稍後再試。';
+
+  @override
+  String get rewardedAdLoadingTitle => '正在載入廣告';
+
+  @override
+  String get rewardedAdLoadingBody => '網路環境不佳或使用廣告攔截應用程式時，廣告可能無法播放。';
 
   @override
   String get rewardUnlockRewardClosedEarly => '廣告未看完就關閉了，因此未獲得歐泊。';

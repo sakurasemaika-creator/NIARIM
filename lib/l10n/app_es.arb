@@ -4247,6 +4247,8 @@
   "rewardUnlockWatchRewardedAd": "Ver un anuncio para ganar ópalos",
   "rewardUnlockRewardPending": "Verificación pendiente. Los ópalos se añadirán después de la confirmación.",
   "rewardUnlockRewardUnavailable": "No se pudo mostrar el anuncio. Inténtalo más tarde.",
+  "rewardedAdLoadingTitle": "Cargando el anuncio",
+  "rewardedAdLoadingBody": "El anuncio puede no reproducirse si la conexión es deficiente o si usas una aplicación de bloqueo de anuncios.",
   "rewardUnlockRewardClosedEarly": "El anuncio se cerró antes de terminar, así que no se ganaron ópalos.",
   "rewardUnlockRewardRefresh": "Actualizar saldo",
   "rewardUnlockCoinHistory": "Historial de ópalos",

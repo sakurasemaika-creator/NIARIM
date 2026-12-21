@@ -11654,6 +11654,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not show the ad. Please try again later.';
 
   @override
+  String get rewardedAdLoadingTitle => 'Loading the ad';
+
+  @override
+  String get rewardedAdLoadingBody =>
+      'The ad may not play if your connection is poor or an ad-blocking app is in use.';
+
+  @override
   String get rewardUnlockRewardClosedEarly =>
       'The ad was closed before the end, so no Opals were earned.';
 

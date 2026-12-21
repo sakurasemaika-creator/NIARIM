@@ -181,6 +181,8 @@ class LoginAdDoubleAds extends AdvertisingService {
     required String adUnitId,
     required String customData,
     bool Function()? shouldShow,
+    Future<void>? cancelSignal,
+    void Function()? onAdShown,
   }) async {
     if (!(shouldShow?.call() ?? true)) return RewardedAdResult.notShown;
     shown++;

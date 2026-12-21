@@ -11831,6 +11831,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo mostrar el anuncio. Inténtalo más tarde.';
 
   @override
+  String get rewardedAdLoadingTitle => 'Cargando el anuncio';
+
+  @override
+  String get rewardedAdLoadingBody =>
+      'El anuncio puede no reproducirse si la conexión es deficiente o si usas una aplicación de bloqueo de anuncios.';
+
+  @override
   String get rewardUnlockRewardClosedEarly =>
       'El anuncio se cerró antes de terminar, así que no se ganaron ópalos.';
 
