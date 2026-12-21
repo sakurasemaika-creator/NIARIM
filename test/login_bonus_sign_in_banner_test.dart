@@ -96,6 +96,12 @@ void main() {
       final button = find.byKey(const Key('rewardsSignInButton'));
       final banner = find.byKey(const Key('loginBonusSignInBanner'));
       expect(tester.getSize(banner).height, lessThanOrEqualTo(48));
+      // 閉じる印は18pxのまま、押せる所は48×48（36pxではスマホの
+      // 48px基準に足りず、ホームの全画面確かめで大量に引っかかった）。
+      expect(
+        tester.getSize(find.byKey(const Key('loginBonusSignInBannerClose'))),
+        const Size(48, 48),
+      );
       if (width < 430) {
         expect(tester.getSize(button), const Size(48, 48));
         expect(find.text(l10n.communitySignInPromptConnect), findsNothing);

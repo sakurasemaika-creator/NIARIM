@@ -564,6 +564,19 @@ class _PcWorkspaceLayoutPreviewState extends State<PcWorkspaceLayoutPreview> {
                           key: ValueKey('pcPreviewExpand-${panel.name}'),
                           tooltip:
                               '${widget.labelOf(panel)} · ${AppLocalizations.of(context)!.filterPanelExpand}',
+                          // 折り畳んだ窓（高さ40px・枠1pxずつ）の中で、印と
+                          // 矢印（18＋13px）が入るよう、ボタンの既定の余白と
+                          // 最小の押せる所（48px）を持ち込まない。既定のままだと
+                          // 中身に24pxしか残らず、7pxはみ出した。
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints.tightFor(
+                            width: PcDensity.foldedDockWidth - 2,
+                            height: DesktopDockColumnFit.collapsedHeight - 2,
+                          ),
+                          style: const ButtonStyle(
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            visualDensity: VisualDensity.standard,
+                          ),
                           icon: Column(
                             mainAxisSize: MainAxisSize.min,
                             mainAxisAlignment: MainAxisAlignment.center,

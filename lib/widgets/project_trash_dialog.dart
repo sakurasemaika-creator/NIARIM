@@ -225,6 +225,55 @@ class _ProjectTrashDialogState extends State<ProjectTrashDialog> {
                   const EdgeInsets.symmetric(horizontal: 40))
               .copyWith(top: 8, bottom: 8)
         : insets;
+    final actions = <Widget>[
+      TextButton(
+        key: const Key('trash-dialog-cancel'),
+        style: TextButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          visualDensity: VisualDensity.standard,
+        ),
+        onPressed: _working ? null : () => Navigator.of(context).pop(false),
+        child: Text(l10n.commonCancel),
+      ),
+      FilledButton(
+        key: const Key('trash-dialog-confirm'),
+        style: widget.destructive
+            ? warningFilledButtonStyle(
+                context,
+                FilledButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                  visualDensity: VisualDensity.standard,
+                ),
+              )
+            : FilledButton.styleFrom(
+                minimumSize: const Size(48, 48),
+                visualDensity: VisualDensity.standard,
+                backgroundColor: scheme.primary,
+                foregroundColor: scheme.onPrimary,
+              ),
+        onPressed: _working ? null : _apply,
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (_working)
+              SizedBox.square(
+                dimension: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: widget.destructive
+                      ? SignalColors.of(context).onWarning
+                      : scheme.onSurface,
+                ),
+              ),
+            trashConfirmLabelText(
+              _working ? l10n.homeTrashWorking : widget.confirmLabel,
+            ),
+          ],
+        ),
+      ),
+    ];
     return PopScope(
       canPop: !_working,
       child: AlertDialog(
@@ -267,57 +316,25 @@ class _ProjectTrashDialogState extends State<ProjectTrashDialog> {
                   ),
                 ),
               ),
+            // 低い画面（高さ220px・文字2倍）では、操作の行を下に固定すると
+            // ダイアログの高さに収まらずはみ出した。名前を打つダイアログと
+            // 同じく、中身と一緒にスクロールさせる。
+            if (shortScreen) ...[
+              const SizedBox(height: 24),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: OverflowBar(
+                  alignment: MainAxisAlignment.end,
+                  overflowAlignment: OverflowBarAlignment.end,
+                  spacing: 8,
+                  overflowSpacing: 8,
+                  children: actions,
+                ),
+              ),
+            ],
           ],
         ),
-        actions: [
-          TextButton(
-            key: const Key('trash-dialog-cancel'),
-            style: TextButton.styleFrom(
-              minimumSize: const Size(48, 48),
-              visualDensity: VisualDensity.standard,
-            ),
-            onPressed: _working ? null : () => Navigator.of(context).pop(false),
-            child: Text(l10n.commonCancel),
-          ),
-          FilledButton(
-            key: const Key('trash-dialog-confirm'),
-            style: widget.destructive
-                ? warningFilledButtonStyle(
-                    context,
-                    FilledButton.styleFrom(
-                      minimumSize: const Size(48, 48),
-                      visualDensity: VisualDensity.standard,
-                    ),
-                  )
-                : FilledButton.styleFrom(
-                    minimumSize: const Size(48, 48),
-                    visualDensity: VisualDensity.standard,
-                    backgroundColor: scheme.primary,
-                    foregroundColor: scheme.onPrimary,
-                  ),
-            onPressed: _working ? null : _apply,
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                if (_working)
-                  SizedBox.square(
-                    dimension: 16,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: widget.destructive
-                          ? SignalColors.of(context).onWarning
-                          : scheme.onSurface,
-                    ),
-                  ),
-                trashConfirmLabelText(
-                  _working ? l10n.homeTrashWorking : widget.confirmLabel,
-                ),
-              ],
-            ),
-          ),
-        ],
+        actions: shortScreen ? null : actions,
       ),
     );
   }

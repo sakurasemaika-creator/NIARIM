@@ -3970,9 +3970,15 @@ class _ContentFilterDialogState extends State<_ContentFilterDialog> {
       ),
     );
     return AlertDialog(
+      // 低い横向き画面（640×360・文字2倍）では、上下24pxの空きのままだと
+      // ダイアログの高さが足りず、保存ボタンが48pxをわずかに割った。
+      // 低い画面では上下の空きを詰めて、操作の段の高さを確保する。
       insetPadding: typingDialogInsetPadding(
         context,
-        usual: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        usual: EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: MediaQuery.sizeOf(context).height < 480 ? 12 : 24,
+        ),
       ),
       title: Text(
         widget.muteOnly
@@ -4296,6 +4302,9 @@ class _ContentFilterDialogState extends State<_ContentFilterDialog> {
         ),
         FilledButton(
           key: const Key('communityContentFilterSaveButton'),
+          // キャンセルと同じく48pxを明示する（テーマ任せだとPC密度の
+          // 最小高32pxに寄り、大きな文字でも48pxをわずかに割った）。
+          style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
           onPressed: () => Navigator.pop(
             context,
             _ContentFilterInput(

@@ -627,8 +627,19 @@ void main() {
               await tester.ensureVisible(button);
               await tester.pumpAndSettle();
               final rect = tester.getRect(button);
-              expect(rect.width, greaterThanOrEqualTo(48));
-              expect(rect.height, greaterThanOrEqualTo(48));
+              // 48px指定でも配置の丸めで47.999…pxになることがある
+              // （1e-13pxの不足で落ちた）。0.01pxの誤差は許す。
+              final where = '$language/$pc/$width/$height';
+              expect(
+                rect.width,
+                greaterThanOrEqualTo(48 - 0.01),
+                reason: where,
+              );
+              expect(
+                rect.height,
+                greaterThanOrEqualTo(48 - 0.01),
+                reason: where,
+              );
               expect(rect.left, greaterThanOrEqualTo(0));
               expect(rect.right, lessThanOrEqualTo(width));
               expect(rect.top, greaterThanOrEqualTo(0));

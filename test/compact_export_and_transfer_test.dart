@@ -173,12 +173,14 @@ void main() {
     final format = tester.getRect(find.text(l10n.exportFormatSection));
     expect(format.left, greaterThan(preset.right));
     expect((format.top - preset.top).abs(), lessThan(60));
-    // 下部バーの開始ボタンも本文と同じ1040px幅に収まる。
+    // 下部バーの開始ボタンは、本文と同じ1040px幅の中で右寄せの320px
+    // （2026-12-21監査で全幅の帯から通常ボタンへ。右端は本文の右端から
+    // バーの余白10px内側）。
     final start = tester.getRect(
       find.widgetWithText(FilledButton, l10n.exportStartButton),
     );
-    expect(start.width, lessThanOrEqualTo(1040));
-    expect(start.left, closeTo((1280 - 1040) / 2 + 10, 2));
+    expect(start.width, closeTo(320, 2));
+    expect(start.right, closeTo((1280 + 1040) / 2 - 10, 2));
     expect(tester.takeException(), isNull);
   });
 }

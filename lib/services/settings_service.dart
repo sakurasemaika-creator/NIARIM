@@ -597,8 +597,10 @@ class SettingsService extends ChangeNotifier {
         CanvasDockPanel.eraser => 64.0,
         CanvasDockPanel.blur || CanvasDockPanel.shape => 104.0,
         // 選択の窓は「変形適用」までスクロールなしで見える高さで始める
-        // （300pxではドック幅240pxで適用ボタンが折り返しの下に隠れた）。
-        CanvasDockPanel.selection => 340.0,
+        // （300pxではドック幅240pxで適用ボタンが折り返しの下に隠れた。
+        // 340pxでも手法のチップが折り返すと適用ボタンが下端の外に出た
+        // ので、折り返し1段分を足した高さにする）。
+        CanvasDockPanel.selection => 440.0,
         CanvasDockPanel.transform => 200.0,
         CanvasDockPanel.fill => 360.0,
         CanvasDockPanel.text => 400.0,

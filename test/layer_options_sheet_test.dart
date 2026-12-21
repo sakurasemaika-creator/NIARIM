@@ -177,30 +177,44 @@ void main() {
 
     await tester.tap(find.byKey(ValueKey('canvasLayerMenu_$layerId')).first);
     await tester.pumpAndSettle();
+    // メニューの中だけを見る。パネル上部には同じ名前（「ブレンド
+    // モード」の見出し等）が常に出ているので、画面全体で探すと
+    // メニューに無くても見つかってしまう（2026-12-21監査で上部に
+    // 見出しが付いた）。
+    Finder inMenu(Finder matching) =>
+        find.descendant(of: find.byType(BottomSheet), matching: matching);
     // 名前変更は他に入口が無いので残る。
-    expect(find.byKey(const ValueKey('layerOptionsRename')), findsOneWidget);
+    expect(
+      inMenu(find.byKey(const ValueKey('layerOptionsRename'))),
+      findsOneWidget,
+    );
     // 上部にあるもの（不透明度・合成モード・ロック・不透明度ロック・
     // クリッピング）はメニューに出さない（2026-12-18）。
-    expect(find.text(l10n.layerPanelOpacityLabel), findsNothing);
-    expect(find.text(l10n.autofillPartBlendModeLabel), findsNothing);
+    expect(inMenu(find.text(l10n.layerPanelOpacityLabel)), findsNothing);
+    expect(inMenu(find.text(l10n.autofillPartBlendModeLabel)), findsNothing);
     expect(
-      find.widgetWithText(SwitchListTile, l10n.layerPanelLockLabel),
+      inMenu(find.widgetWithText(SwitchListTile, l10n.layerPanelLockLabel)),
       findsNothing,
     );
     expect(
-      find.widgetWithText(SwitchListTile, l10n.layerPanelOpacityLockLabel),
+      inMenu(
+        find.widgetWithText(SwitchListTile, l10n.layerPanelOpacityLockLabel),
+      ),
       findsNothing,
     );
     expect(
-      find.widgetWithText(SwitchListTile, l10n.layerPanelClippingBadge),
+      inMenu(find.widgetWithText(SwitchListTile, l10n.layerPanelClippingBadge)),
       findsNothing,
     );
     // 描画内容をクリアは上部の直接ボタンに出したのでメニューには無い。
-    expect(find.byKey(const ValueKey('layerOptionsClear')), findsNothing);
+    expect(
+      inMenu(find.byKey(const ValueKey('layerOptionsClear'))),
+      findsNothing,
+    );
     expect(find.byKey(ValueKey('canvasLayerClear_$layerId')), findsOneWidget);
     // アニメーションとボーンはタイムラインモードへ移した。
-    expect(find.text(l10n.layerPanelKeyframeLabel), findsNothing);
-    expect(find.text(l10n.boneSheetTitle), findsNothing);
+    expect(inMenu(find.text(l10n.layerPanelKeyframeLabel)), findsNothing);
+    expect(inMenu(find.text(l10n.boneSheetTitle)), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

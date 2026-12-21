@@ -161,15 +161,17 @@ class _RenderButtonLabelRoom extends RenderShiftedBox {
     final room = _room + overhang;
     if (height + 2 * room <= _minHeight + 0.01) return 0;
     // 折り返したラベルは余白を取って伸ばす。1行のラベルは、最小の高さに
-    // 字の描かれる所が収まる間は伸ばさない（文字2倍の1行でもスマホの
-    // 48/44pxに収まるのに伸ばすと、ダイアログの操作の行が確保した高さを
-    // 越えてはみ出した）。最小の高さが低いPC密度（32/30px）だけは、
-    // 字の上下が枠に接しないよう1行でも取る。字そのものが最小の高さを
-    // 大きく越える（文字3倍等）ときも取る。
+    // 収まる間は伸ばさない（文字2倍の1行はスマホの48/44pxにほぼ収まる
+    // のに、字のはみ出し分まで数えて伸ばすと、ダイアログの操作の行が
+    // 確保した高さを越えてはみ出した。文字2倍の文字ボタンは中身43px＋
+    // はみ出し2.6px×2で44pxを4.2pxだけ越え、64pxまで伸びていた）。
+    // 最小の高さが低いPC密度（32/30px）だけは、字の上下が枠に接しない
+    // よう1行でも取る。中身そのものが最小の高さを大きく越える
+    // （文字3倍等）ときも取る。
     final oneLine = child.getMinIntrinsicHeight(double.infinity);
     if (height > oneLine + 0.5) return room;
     if (_minHeight <= 32) return room;
-    if (height + 2 * overhang > _minHeight + 4) return room;
+    if (height > _minHeight + 8) return room;
     return 0;
   }
 

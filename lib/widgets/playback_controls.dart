@@ -212,26 +212,32 @@ class PlaybackTransportBar extends StatelessWidget {
     // overflowing.
     if (dense) {
       // PCでは時刻をボタン群のすぐ左右に固定幅で置き、シークバーと
-      // 端をそろえる（以前は時刻が中途半端な位置に浮いた）。
+      // 端をそろえる（以前は時刻が中途半端な位置に浮いた）。ただし
+      // 狭いプレビュー（幅300pxのモニターでは再生の列に204pxしか
+      // 残らない）では固定幅のままでは60pxはみ出すので、時刻の欄だけ
+      // 縮めて字を収める（ボタンは32pxのまま）。
+      Widget denseTime(Widget? child, Alignment alignment) => Flexible(
+        fit: FlexFit.loose,
+        child: SizedBox(
+          width: 48,
+          child: Align(
+            alignment: alignment,
+            child: child == null
+                ? null
+                : FittedBox(fit: BoxFit.scaleDown, child: child),
+          ),
+        ),
+      );
       return SizedBox(
         height: extent,
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            SizedBox(
-              width: 48,
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: currentTime,
-              ),
-            ),
+            denseTime(currentTime, Alignment.centerRight),
             const SizedBox(width: 4),
             ...buttons,
             const SizedBox(width: 4),
-            SizedBox(
-              width: 48,
-              child: Align(alignment: Alignment.centerLeft, child: totalTime),
-            ),
+            denseTime(totalTime, Alignment.centerLeft),
           ],
         ),
       );

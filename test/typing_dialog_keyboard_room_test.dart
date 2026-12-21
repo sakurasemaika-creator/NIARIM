@@ -112,6 +112,10 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
+            // 開くためのボタンの列は、キーボードで画面が縮んでも
+            // はみ出さないよう縮めない（縮めると列が28pxはみ出し、
+            // ダイアログのはみ出しとして数えられた）。
+            resizeToAvoidBottomInset: false,
             body: Builder(
               builder: (context) => Center(
                 child: Column(

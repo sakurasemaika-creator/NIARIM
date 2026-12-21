@@ -2219,9 +2219,18 @@ void main() {
       expect(tester.widget<SteppedSlider>(seek).value, currentFrame() - 1);
     }
 
-    for (final clip in clips) {
+    // PCでは再生位置が左寄り（ラベルから40px）なので、ドラッグで
+    // 進んだ後は最初のフレームが左へ流れて押せない。シークで先頭へ
+    // 戻してから押す（2026-12-21監査で中央寄せから左寄せへ変更）。
+    Future<void> backToFirstFrame() async {
+      tester.widget<SteppedSlider>(seek).onChanged!(0);
+      await tester.pumpAndSettle();
       await tester.tap(initialFrame);
       await tester.pumpAndSettle();
+    }
+
+    for (final clip in clips) {
+      await backToFirstFrame();
       final origin = tester.getCenter(
         find.byKey(ValueKey('timelineClip-$clip')),
       );
@@ -2249,8 +2258,7 @@ void main() {
       }
     }
 
-    await tester.tap(initialFrame);
-    await tester.pumpAndSettle();
+    await backToFirstFrame();
     final row = trackLists.at(1);
     final swipe = await tester.startGesture(tester.getCenter(row));
     await swipe.moveBy(const Offset(-60, 0));
@@ -2314,11 +2322,17 @@ void main() {
         );
       },
     );
+    // PCでは再生位置が左寄りなので、6フレーム目へ進むと2フレーム目の
+    // セルとクリップの左端は画面の左外へ流れる。位置は測れるよう、
+    // 画面外のものも探す（2026-12-21監査で中央寄せから左寄せへ変更）。
     final clips = [
-      find.byKey(const ValueKey('timelineClip-alignment')),
-      find.byKey(ValueKey('timelineClip-$imageId')),
+      find.byKey(const ValueKey('timelineClip-alignment'), skipOffstage: false),
+      find.byKey(ValueKey('timelineClip-$imageId'), skipOffstage: false),
     ];
-    final start = find.byKey(const ValueKey('timelineFrameCell2'));
+    final start = find.byKey(
+      const ValueKey('timelineFrameCell2'),
+      skipOffstage: false,
+    );
     final target = find.byKey(const ValueKey('timelineFrameCell6'));
     await tester.pumpAndSettle();
     final initialX = tester.getTopLeft(start).dx;

@@ -298,8 +298,13 @@ void main() {
     expect(find.byType(TimelineScreen), findsOneWidget);
     Future<void> trackShot(String name) async {
       await _settle(tester, 6);
+      // PCでは再生位置が左寄りなので、進んだ後は最初のセルが左外へ
+      // 流れる。リストの矩形を取るだけなので画面外でも探す。
       final list = find.ancestor(
-        of: find.byKey(const ValueKey('timelineFrameCell0')),
+        of: find.byKey(
+          const ValueKey('timelineFrameCell0'),
+          skipOffstage: false,
+        ),
         matching: find.byType(ListView),
       );
       final r = tester.getRect(list.first);

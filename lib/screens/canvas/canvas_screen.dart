@@ -4063,7 +4063,7 @@ class _CanvasScreenState extends State<CanvasScreen> {
                               ),
                               PopupMenuButton<String>(
                                 key: ValueKey('dockMenu-${p.name}'),
-                                icon: Icon(Icons.more_vert, size: 16, color: menuSurfaceScheme(context).onSurface),
+                                icon: Icon(Icons.more_vert, size: 16, color: paperMenuButtonInk(context)),
                                 padding: EdgeInsets.zero,
                                 constraints: const BoxConstraints.tightFor(
                                   width: 24,

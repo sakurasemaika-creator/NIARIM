@@ -153,14 +153,15 @@ void main() {
         tester.getTopLeft(icon).dx,
         lessThan(tester.getTopLeft(find.text('Test brush')).dx),
       );
-      // 見本は名前の行の下にあり、半分幅。操作4つは見本の右側で
+      // 見本は名前の行の下にあり、操作群106pxを残して広く取る
+      // （2026-12-21監査で半分幅から変更）。操作4つは見本の右側で
       // 同じ2行目に並ぶ（PCは変えない）。
       expect(
         previewRect.top,
         greaterThanOrEqualTo(tester.getRect(find.text('Test brush')).bottom),
       );
       final rowRect = tester.getRect(find.byType(PresetStrokeRow));
-      expect(previewRect.width, closeTo((rowRect.width - 6 - 8) / 2, 1));
+      expect(previewRect.width, closeTo(rowRect.width - 6 - 8 - 106, 1));
       for (final key in [
         'row-favorite',
         'row-delete',

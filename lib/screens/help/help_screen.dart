@@ -985,9 +985,10 @@ class _HelpScreenState extends State<HelpScreen>
                                         .colorScheme
                                         .primaryContainer
                                         .withValues(alpha: 0.55),
-                                    selectedColor: Theme.of(
+                                    // 行はシート（メニューの背景）の上。
+                                    selectedColor: menuSurfaceScheme(
                                       context,
-                                    ).colorScheme.onSurface,
+                                    ).onSurface,
                                     title: messageText(
                                       entry.title,
                                       keepLineStarts: true,

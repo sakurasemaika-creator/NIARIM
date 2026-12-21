@@ -101,8 +101,11 @@ void main() {
   /// 決まり：丸を押せる所が囲む。幅は48px（隣の丸と隙間8pxで並ぶ所は
   /// 隙間の真ん中で分け、残りを外側へ伸ばすので真ん中の丸は44px）。
   /// 高さはスマホ48px、PC密度の帯の丸（36px）は帯の高さ40px。
-  Rect expectedTarget(Rect circle, Iterable<Rect> all) {
-    final spareX = kMinInteractiveDimension - circle.width;
+  /// PC密度の帯はカード幅の中で3つの丸が並び、押せる所の幅は44px
+  /// （冒頭の決まりどおり44〜48pxで、この幅のカードでは44pxが上限。
+  /// 外側の丸にも48pxを期待すると、隣の丸の押せる所へはみ出す）。
+  Rect expectedTarget(Rect circle, Iterable<Rect> all, {bool pcBand = false}) {
+    final spareX = (pcBand ? 44.0 : kMinInteractiveDimension) - circle.width;
     final targetHeight = circle.height < CollectionActionFrame.extent
         ? 40.0
         : 48.0;
@@ -277,7 +280,11 @@ void main() {
               if (!node.getSemanticsData().hasAction(ui.SemanticsAction.tap)) {
                 problems.add('$cell: the action at $circle has no tap');
               }
-              final target = expectedTarget(circle, circles.values);
+              final target = expectedTarget(
+                circle,
+                circles.values,
+                pcBand: pc && kind != 'ranking-large',
+              );
               if (rect.width < target.width - 0.01 ||
                   rect.height < target.height - 0.01) {
                 problems.add(
@@ -319,7 +326,11 @@ void main() {
             // 丸の側は隣の押せる所なので、丸から離れる3つの向き）。
             final bookmark = find.byKey(const ValueKey('community-bookmark-a'));
             final circle = tester.getRect(bookmark);
-            final target = expectedTarget(circle, circles.values);
+            final target = expectedTarget(
+              circle,
+              circles.values,
+              pcBand: pc && kind != 'ranking-large',
+            );
             final outward = <Offset>[
               Offset(target.left + 2, target.center.dy),
               Offset(target.right - 2, target.center.dy),

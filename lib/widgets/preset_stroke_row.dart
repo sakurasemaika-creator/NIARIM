@@ -167,9 +167,9 @@ class PresetStrokeRow extends StatelessWidget {
                 Theme.of(context).colorScheme.primary)
           : Theme.of(context).colorScheme.onSurfaceVariant,
     );
-    // PCの2行目：半分幅の線の見本＋右側に操作（お気に入り・ごみ箱・
-    // 3点メニュー・並べ替え）。操作が無い行（クイック変更）も見本は
-    // 半分幅のままで、右側は空ける（行ごとに形を変えない）。
+    // PCの2行目：操作群の幅を残して広く取った線の見本＋右側に操作
+    // （お気に入り・ごみ箱・3点メニュー・並べ替え）。操作が無い行
+    // （クイック変更）は見本が右端まで広がる。
     Widget secondRow(Widget preview, List<Widget> actions) {
       return LayoutBuilder(
         builder: (context, constraints) {
@@ -275,7 +275,7 @@ class PresetStrokeRow extends StatelessWidget {
 
     if (docked) {
       // PCドック：1行目は種類の印＋名前だけ（名前が幅いっぱい使える）、
-      // 2行目は半分幅の見本＋右側に操作。
+      // 2行目は広く取った見本＋右側に操作。
       final compactStyle = style.copyWith(
         fontSize: 12,
         color: selected

@@ -66,7 +66,7 @@ class LoginBonusSignInBanner extends StatelessWidget {
       color: sheet.surface,
       // 文とボタンを1行に並べて48pxに圧縮する（以前は文の下にボタンが
       // 回り、ホーム・広場の一覧を約50px押し下げていた）。
-      padding: const EdgeInsets.fromLTRB(16, 0, 12, 0),
+      padding: const EdgeInsets.fromLTRB(16, 0, 6, 0),
       // 左右の安全な領域（切り欠き・3ボタンの帯）の下に文やボタンが出ない
       // よう、中身だけ内側へ置く（色は端まで塗る）。
       child: SafeArea(
@@ -79,9 +79,10 @@ class LoginBonusSignInBanner extends StatelessWidget {
             // 言語で切れていた。ボタンの名前はツールチップ・読み上げで
             // 伝わる）。文は切らず、必要な行数だけ折り返す。
             // 閉じるボタンが付いて文の幅が狭くなった分、文は少し小さくして
-            // 帯が1行のまま（スマホで4行に伸びて一覧を押し下げない）。
+            // 帯が伸びないようにする（14pxでは390px幅の西・仏語で文が
+            // 4行になり、帯が72pxに伸びて一覧を押し下げた。13pxなら3行）。
             final promptStyle = DefaultTextStyle.of(context).style.merge(
-              TextStyle(color: sheet.onSurface, fontSize: 14, height: 1.3),
+              TextStyle(color: sheet.onSurface, fontSize: 13, height: 1.3),
             );
             final promptWidth = _textWidth(
               context,
@@ -106,7 +107,7 @@ class LoginBonusSignInBanner extends StatelessWidget {
                 ) +
                 // 印24＋間8＋左右の余白24＋枠2。
                 58;
-            final lineWidth = constraints.maxWidth - buttonWidth - 8 - 36;
+            final lineWidth = constraints.maxWidth - buttonWidth - 8 - 48;
             // 下の幅の上限（画面幅の62%）でボタンを潰すと名前が折れる
             // ので、上限に収まることも文字入りの条件にする。
             final labelled =
@@ -144,17 +145,16 @@ class LoginBonusSignInBanner extends StatelessWidget {
                   ),
                 IconButton(
                   key: const Key('loginBonusSignInBannerClose'),
-                  // 36pxの枠どおりに置く（既定の当たり判定の拡張で48pxに
-                  // なると、文の幅がその分狭くなって帯が伸びた）。
-                  style: const ButtonStyle(
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
+                  // 印は18pxのまま、押せる所は48×48にする（36pxでは
+                  // スマホの48px基準に足りなかった）。帯の高さは隣の
+                  // ログインボタンで既に48pxあり、幅の増分は右の余白を
+                  // 詰めて半分に抑える（文の幅の判定も48pxで数える）。
                   icon: const Icon(Icons.close, size: 18),
                   tooltip: AppLocalizations.of(context)!.commonClose,
                   color: sheet.onSurfaceVariant,
                   constraints: const BoxConstraints.tightFor(
-                    width: 36,
-                    height: 36,
+                    width: 48,
+                    height: 48,
                   ),
                   padding: EdgeInsets.zero,
                   onPressed: () => dismissed.value = true,

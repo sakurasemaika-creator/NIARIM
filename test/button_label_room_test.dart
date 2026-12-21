@@ -24,8 +24,9 @@
 // 字（「Supprimer」のp）が面の縁で切れたので、その字が全部描かれることも
 // 見張る。塗りのボタン（FilledButton、.iconも）はclipBehaviorの既定が
 // Clip.noneで、テーマの仕組みを付けても切らない。上下の余白0の塗りのボタン
-// （キャンバスのフレームを選んでフィルターをかけるボタン）の字が面の外まで
-// 描かれることも見張る。
+// （キャンバスのフレームを選んでフィルターをかけるボタン）は、今は余白の
+// 仕組みで字が面の中に収まる。面の外へ出る分があれば切れずに描かれる
+// ことも見張る。
 //
 // ゴミ箱へ移す確認の「ゴミ箱へ移動」（DISC136）は、ボタンの文字の部品
 // （trashConfirmLabelText）が自分でも上下に6px空けていた。テーマの余白と
@@ -546,6 +547,7 @@ void main() {
         : const Size(1200, 1600);
     final root = GlobalKey();
     var measured = 0.0;
+    var contained = 0;
     final problems = <String>[];
 
     Future<void> settle([int rounds = 6]) async {
@@ -689,8 +691,9 @@ void main() {
         ),
       ];
       final (data, width) = await shoot();
-      // 行の地の色（面の上の、何も無い所）。
-      final back = pixel(data, width, Offset(p.center.dx, f.top - 10));
+      // 行の地の色（面のすぐ上の、何も無い所。面が高くなった今は10px上だと
+      // 行の外のキャンバスの色を拾い、行の地色そのものを字と数えた）。
+      final back = pixel(data, width, Offset(p.center.dx, f.top - 2));
       final inButton = ink(data, width, outside(p, f), back);
 
       // 同じ段落を、同じ地の色の上に切るもののない所に描いたときの、面の
@@ -725,6 +728,9 @@ void main() {
         back,
       );
       measured += free;
+      // 字の描かれる所が面の中に収まっている（上下に余白がある）ときは、
+      // 面の外の字は無くて当たり前で、切れていないことの証拠になる。
+      if (f.top <= p.top - 2 && f.bottom >= p.bottom + 2) contained++;
       if (inButton < free * 0.99) {
         problems.add(
           '$where: 面の外の字の量が${(100 * inButton / free).toStringAsFixed(1)}%'
@@ -741,8 +747,10 @@ void main() {
           .setMockMethodCallHandler(pathChannel, null);
       dir.deleteSync(recursive: true);
     }
-    // 字が面の外へ出ていなければ、何も見ていない。
-    expect(measured, greaterThan(0));
+    // 字が面の外へ出ていなければ、何も見ていない。ただし今は余白で字が
+    // 面の中に収まるので、外の字が0でも、収まっていることを数えた分で
+    // 見ていることになる（余白が無くなれば外の字が出て、切れ方を見る）。
+    expect(measured > 0 || contained > 0, isTrue);
     expect(problems, isEmpty, reason: problems.join('\n'));
   });
 

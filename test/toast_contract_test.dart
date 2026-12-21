@@ -1419,6 +1419,9 @@ void main() {
       var seen = 0;
       var timed = 0;
       for (final MapEntry(key: path, value: source) in sources.entries) {
+        // 中央の出し先は受け取った長さを上限で切ってそのまま渡すだけ
+        // （呼び出し側の数字はここで見張る）。
+        if (path == central) continue;
         for (final match in RegExp(
           r'\bSnackBar(?:\.new)?\(',
         ).allMatches(source)) {
