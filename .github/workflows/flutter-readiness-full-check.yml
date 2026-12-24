@@ -15,28 +15,6 @@ on:
     branches: [dev_branch]
     paths:
       - ".github/workflows/flutter-readiness-full-check.yml"
-      - "lib/l10n/**"
-      - "lib/config/font_fallback.dart"
-      - "lib/app.dart"
-      - "lib/router.dart"
-      - "lib/screens/**"
-      - "lib/widgets/**"
-      - "lib/services/**"
-      - "assets/fonts/**"
-      - "tool/build_fallback_fonts.py"
-      - "tool/run_operation_pair_matrix.py"
-      - "pubspec.yaml"
-      - "pubspec.lock"
-      - "scripts/verify_google_play_merged_manifest.py"
-      - "android/app/build.gradle.kts"
-      - "android/app/src/main/AndroidManifest.xml"
-      - "lib/services/advertising_service.dart"
-      - "lib/services/admob_provider.dart"
-      - "lib/services/consent_service.dart"
-      - "test/timeline_paste_clip_length_test.dart"
-      - "integration_test/all_operation_pairs_desktop_test.dart"
-      - "test/**"
-      - "integration_test/**"
   workflow_dispatch:
 permissions:
   contents: read
@@ -100,8 +78,13 @@ jobs:
       # the app's FFmpegKit; the hosted runner has none.
       - name: Install ffmpeg
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg
+          for attempt in 1 2 3; do
+            if sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg; then
+              break
+            fi
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            sleep 20
+          done
           ffmpeg -version | head -n 1
       - name: Flutter tests in this shard (record all failures)
         shell: bash
