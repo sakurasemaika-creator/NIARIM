@@ -637,15 +637,37 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   // settings screen's edit-metadata row sits above the switches the test
   // taps first), so scroll back up to reveal the target before waiting.
   if (finder.evaluate().isEmpty) {
-    try {
-      await tester.scrollUntilVisible(
-        finder.first,
-        -300,
-        scrollable: find.byType(Scrollable).last,
-        maxScrolls: 20,
-      );
-    } catch (_) {
-      // Fall through to the wait, which reports the timeout as before.
+    // The main vertical list (largest viewport), not a chip row: jump to
+    // the top first, then step down until the lazy list builds the target.
+    final states =
+        <ScrollableState>[
+          for (final e in find.byType(Scrollable).evaluate())
+            if (e is StatefulElement &&
+                e.state is ScrollableState &&
+                (e.state as ScrollableState).position.axis == Axis.vertical &&
+                (e.state as ScrollableState).position.hasContentDimensions)
+              e.state as ScrollableState,
+        ]..sort(
+          (a, b) => b.position.viewportDimension.compareTo(
+            a.position.viewportDimension,
+          ),
+        );
+    for (final state in states) {
+      final position = state.position;
+      position.jumpTo(0);
+      await tester.pump();
+      for (var i = 0; i < 40 && finder.evaluate().isEmpty; i++) {
+        if (!position.hasContentDimensions ||
+            position.pixels >= position.maxScrollExtent - 1) {
+          break;
+        }
+        final next = position.pixels + position.viewportDimension * 0.75;
+        position.jumpTo(
+          next > position.maxScrollExtent ? position.maxScrollExtent : next,
+        );
+        await tester.pump();
+      }
+      if (finder.evaluate().isNotEmpty) break;
     }
   }
   await _waitFor(tester, finder);
