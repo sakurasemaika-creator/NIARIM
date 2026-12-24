@@ -143,6 +143,10 @@ class NiatraSerializer {
     'desktop_dock_role_based',
     // The frame range last chosen for auto-fill, by this device's project.
     'autofill_frame_ranges_v1',
+    // 作品広場の累計視聴時間と、評価を依頼した月。この端末で数えた
+    // 記録なので引き継がない（ReviewPromptService）。
+    'reviewPrompt.plazaViewingMillis.v1',
+    'reviewPrompt.plazaLastRequestMonth.v1',
   };
 
   /// [deviceRecordKeys]と同じ記録で、キーの頭が決まっているもの（自動保存・

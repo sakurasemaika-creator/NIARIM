@@ -18,6 +18,8 @@ on:
       - 'pubspec.yaml'
       - 'pubspec.lock'
       - 'test/review_prompt_test.dart'
+      - 'lib/engine/niatra_serializer.dart'
+      - 'test/niatra_transfer_saved_keys_test.dart'
   workflow_dispatch:
 
 concurrency:
@@ -39,7 +41,7 @@ jobs:
           cache: false
       - run: flutter pub get --enforce-lockfile
       - run: flutter gen-l10n
-      - run: flutter test test/review_prompt_test.dart --reporter expanded
+      - run: flutter test test/review_prompt_test.dart test/niatra_transfer_saved_keys_test.dart --reporter expanded
       - run: >-
           flutter analyze
           lib/services/review_prompt_service.dart
