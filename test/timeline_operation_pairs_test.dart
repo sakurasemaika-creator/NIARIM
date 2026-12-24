@@ -1544,15 +1544,9 @@ void main() {
                 start,
                 a.drag,
                 const Duration(milliseconds: 700),
-                kind: a.kind,
               );
             case 'dragFrom':
-              await c.tester.dragFrom(
-                start,
-                a.drag,
-                kind: a.kind,
-                warnIfMissed: false,
-              );
+              await c.tester.dragFrom(start, a.drag);
             default:
               final drag = await c.tester.startGesture(start, kind: a.kind);
               // Hold briefly so the recogniser wins the arena before
