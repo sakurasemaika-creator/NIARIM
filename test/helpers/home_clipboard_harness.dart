@@ -20,6 +20,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'first_use_tooltips.dart';
 import 'load_app_fonts.dart';
+import 'fake_path_provider.dart';
 
 /// ホームの切り取り・コピー・貼り付けを、本物のアプリ（起動処理と
 /// NiarimApp）で動かすテストの道具。保存先は一時フォルダ。
@@ -59,6 +60,7 @@ class HomeClipboardHarness {
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(channel, (_) async => dir.path);
+    installFakePathProvider(() => dir.path);
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size;
     if (textScale != 1) {

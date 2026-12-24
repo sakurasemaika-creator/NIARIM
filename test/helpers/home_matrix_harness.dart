@@ -52,6 +52,7 @@ import 'package:shared_preferences_platform_interface/types.dart';
 import 'first_use_tooltips.dart';
 import 'load_app_fonts.dart';
 import 'paragraph_lines.dart';
+import 'fake_path_provider.dart';
 
 part 'home_matrix_checks.dart';
 
@@ -413,6 +414,14 @@ class HomeMatrix {
       }
       return _directory.path;
     });
+    installFakePathProvider(
+      () => _directory.path,
+      onDocuments: () async {
+        final gate = holdDocuments;
+        if (gate != null) await gate.future;
+        if (failDocuments) throw PlatformException(code: 'unavailable');
+      },
+    );
     // 書き出した動画の表紙を作るとき、FFmpegKitが最初に知らせの流れを
     // 購読する。テストの環境にはその実装が無く、購読の失敗が例外として
     // 次のセルに出る（端末には実装がある）。購読だけを受けておく（表紙は

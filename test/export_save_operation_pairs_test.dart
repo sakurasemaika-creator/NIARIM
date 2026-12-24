@@ -62,6 +62,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/first_use_tooltips.dart';
 import 'helpers/system_video_tools.dart';
+import 'helpers/fake_path_provider.dart';
+import 'helpers/fake_share_channel.dart';
 
 const int _w = 96;
 const int _h = 54;
@@ -284,6 +286,7 @@ void main() {
   setUp(() {
     root = Directory.systemTemp.createTempSync('niarim_es_pairs_');
     messenger.setMockMethodCallHandler(_pathChannel, (_) async => root.path);
+    installFakePathProvider(() => root.path);
     messenger.setMockMethodCallHandler(_hwEncoderChannel, (call) async {
       final args = Map<Object?, Object?>.from(call.arguments as Map);
       current?.mp4Frames.add(
@@ -343,6 +346,10 @@ void main() {
       current?.shared.add(
         List<String>.from((args['paths'] as List?) ?? const []),
       );
+      return 'dev.fluttercommunity.plus/share/success';
+    });
+    installFakeSharePlatform((paths) async {
+      current?.shared.add(paths);
       return 'dev.fluttercommunity.plus/share/success';
     });
     MakingVideoTools.instance = SystemVideoTools();

@@ -21,6 +21,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/first_use_tooltips.dart';
 import 'helpers/pump_real_async.dart';
+import 'helpers/fake_path_provider.dart';
 
 Future<({ProjectService ps, String projectId, String sceneId})>
 openTimelineWithAudio(
@@ -39,6 +40,7 @@ openTimelineWithAudio(
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   messenger.setMockMethodCallHandler(channel, (_) async => directory.path);
+  installFakePathProvider(() => directory.path);
   addTearDown(() {
     messenger.setMockMethodCallHandler(channel, null);
     if (directory.existsSync()) directory.deleteSync(recursive: true);

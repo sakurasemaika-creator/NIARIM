@@ -5,6 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/utils/app_error_reporter.dart';
+import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
+
+import 'fake_path_provider.dart';
 
 /// 共有のネイティブ側の代わり。呼ばれた回数と渡された内容を覚え、
 /// 「共有の仕組みが無い」「失敗」「閉じた」「まだ開いている」を再現する
@@ -60,6 +63,15 @@ class FakeShareChannel {
           ? '${directory.path}/not_a_folder/inside'
           : directory.path,
     );
+    installFakePathProvider(
+      () => _writesBroken
+          ? '${directory.path}/not_a_folder/inside'
+          : directory.path,
+    );
+    // Linuxではshare_plusの実装がDart側でUnimplementedErrorを投げるため、
+    // MethodChannelのモックだけでは共有を再現できない。プラットフォーム
+    // 実装そのものを差し替える。
+    SharePlatform.instance = _FakeSharePlatform(this);
     messenger.setMockMethodCallHandler(_share, (call) async {
       if (call.method != 'share') throw StateError('Unexpected share method');
       calls++;
@@ -111,3 +123,60 @@ void expectNoInternalText(
 /// 「…に失敗しました: {error}」の、例外の文より前の部分。
 String failureLead(String Function(String error) message) =>
     message('\u0001').split('\u0001').first.trim();
+
+/// [FakeShareChannel]へ共有を渡すプラットフォーム実装。
+class _FakeSharePlatform extends SharePlatform {
+  _FakeSharePlatform(this.owner);
+
+  final FakeShareChannel owner;
+
+  @override
+  Future<ShareResult> share(ShareParams params) async {
+    owner.calls++;
+    owner.requests.add({
+      'paths': [for (final f in params.files ?? const []) f.path],
+      'text': params.text,
+      'subject': params.subject,
+      'title': params.title,
+    });
+    if (owner.pending != null) {
+      final raw = await owner.pending!.future;
+      return ShareResult(
+        raw,
+        raw.isEmpty ? ShareResultStatus.dismissed : ShareResultStatus.success,
+      );
+    }
+    if (owner.failure != null) throw owner.failure!;
+    return ShareResult(
+      owner.result,
+      owner.result.isEmpty
+          ? ShareResultStatus.dismissed
+          : ShareResultStatus.success,
+    );
+  }
+}
+
+/// 共有されたファイルのパスを受け取り、共有結果の生文字列を返す
+/// 偽のshare_plusプラットフォーム実装を入れる。
+void installFakeSharePlatform(
+  Future<String> Function(List<String> paths) onShare,
+) {
+  SharePlatform.instance = _CallbackSharePlatform(onShare);
+}
+
+class _CallbackSharePlatform extends SharePlatform {
+  _CallbackSharePlatform(this.onShare);
+
+  final Future<String> Function(List<String> paths) onShare;
+
+  @override
+  Future<ShareResult> share(ShareParams params) async {
+    final raw = await onShare([
+      for (final f in params.files ?? const []) f.path,
+    ]);
+    return ShareResult(
+      raw,
+      raw.isEmpty ? ShareResultStatus.dismissed : ShareResultStatus.success,
+    );
+  }
+}

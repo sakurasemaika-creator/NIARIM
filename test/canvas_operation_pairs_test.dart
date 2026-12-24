@@ -75,6 +75,7 @@ import 'helpers/canvas_paper.dart';
 import 'helpers/filter_focus_window.dart';
 import 'helpers/first_use_tooltips.dart';
 import 'helpers/pick_filter_card.dart';
+import 'helpers/fake_path_provider.dart';
 
 const int _w = 320;
 const int _h = 180;
@@ -427,6 +428,7 @@ void main() {
     tempDir = Directory.systemTemp.createTempSync('niarim_pairs_');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(pathChannel, (call) async => tempDir.path);
+    installFakePathProvider(() => tempDir.path);
     appRouter.go('/home');
     SharedPreferences.setMockInitialValues({
       firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,

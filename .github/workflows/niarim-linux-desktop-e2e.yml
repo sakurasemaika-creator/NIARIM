@@ -35,7 +35,51 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case: [plaza, routes, pairs-desktop, pairs-narrow, sequences-desktop, sequences-narrow]
+        # pairs/sequencesはsuiteごとに分けて並行実行する（1件にまとめると
+        # 90分を超えてタイムアウトし、失敗が見えなくなっていた）。
+        case:
+          - plaza
+          - routes
+          - pairs-desktop-canvas
+          - pairs-desktop-timeline
+          - pairs-desktop-paste
+          - pairs-desktop-home
+          - pairs-desktop-community
+          - pairs-desktop-home-tabs
+          - pairs-desktop-project
+          - pairs-desktop-rewards
+          - pairs-desktop-settings
+          - pairs-desktop-export
+          - pairs-narrow-canvas
+          - pairs-narrow-timeline
+          - pairs-narrow-paste
+          - pairs-narrow-home
+          - pairs-narrow-community
+          - pairs-narrow-home-tabs
+          - pairs-narrow-project
+          - pairs-narrow-rewards
+          - pairs-narrow-settings
+          - pairs-narrow-export
+          - sequences-desktop-canvas
+          - sequences-desktop-timeline
+          - sequences-desktop-paste
+          - sequences-desktop-home
+          - sequences-desktop-community
+          - sequences-desktop-home-tabs
+          - sequences-desktop-project
+          - sequences-desktop-rewards
+          - sequences-desktop-settings
+          - sequences-desktop-export
+          - sequences-narrow-canvas
+          - sequences-narrow-timeline
+          - sequences-narrow-paste
+          - sequences-narrow-home
+          - sequences-narrow-community
+          - sequences-narrow-home-tabs
+          - sequences-narrow-project
+          - sequences-narrow-rewards
+          - sequences-narrow-settings
+          - sequences-narrow-export
     runs-on: ubuntu-latest
     timeout-minutes: 90
     services:
@@ -169,35 +213,41 @@ jobs:
                   --dart-define=NIARIM_ROUTE_AUDIT_PIXEL_RATIO_PERMILLE=1000 \
                   2>&1 | tee "$RUN_DIR/flutter-linux-routes.log"
                 ;;
-              pairs-desktop)
-                PAIRS_WIDTH=1280 PAIRS_HEIGHT=900 PAIRS_LANG=ja PAIRS_SCALE=1 \
-                  xvfb-run -a -s "-screen 0 1280x900x24" \
+              pairs-desktop-*|pairs-narrow-*|sequences-desktop-*|sequences-narrow-*)
+                case "$CASE" in
+                  *-narrow-*)
+                    export PAIRS_WIDTH=320 PAIRS_HEIGHT=740 PAIRS_LANG=zh_Hant PAIRS_SCALE=1.25
+                    SCREEN="320x740x24"
+                    ;;
+                  *)
+                    export PAIRS_WIDTH=1280 PAIRS_HEIGHT=900 PAIRS_LANG=ja PAIRS_SCALE=1
+                    SCREEN="1280x900x24"
+                    ;;
+                esac
+                case "$CASE" in
+                  sequences-desktop-*) export PAIRS_SEQ=4 PAIRS_SEQ_LEN=10 PAIRS_SEED=28001 PAIRS_HOME_TABS_CHAIN=1 ;;
+                  sequences-narrow-*) export PAIRS_SEQ=4 PAIRS_SEQ_LEN=10 PAIRS_SEED=28002 PAIRS_HOME_TABS_CHAIN=1 ;;
+                esac
+                SUITE="${CASE##*-}"
+                # home-tabsだけハイフンを含む
+                case "$CASE" in *-home-tabs) SUITE="home-tabs" ;; esac
+                case "$SUITE" in
+                  canvas) GROUP="Canvas operations" ;;
+                  timeline) GROUP="Timeline operations" ;;
+                  paste) GROUP="Timeline clip paste boundaries" ;;
+                  home) GROUP="Home operations" ;;
+                  community) GROUP="Community operations" ;;
+                  home-tabs) GROUP="Home collection, sharing and trash operations" ;;
+                  project) GROUP="Project detail operations" ;;
+                  rewards) GROUP="Rewards and membership operations" ;;
+                  settings) GROUP="Settings operations" ;;
+                  export) GROUP="Export and save operations" ;;
+                esac
+                xvfb-run -a -s "-screen 0 $SCREEN" \
                   flutter test integration_test/all_operation_pairs_desktop_test.dart -d linux \
                     --reporter expanded \
-                    2>&1 | tee "$RUN_DIR/flutter-linux-operation-pairs-desktop.log"
-                ;;
-              pairs-narrow)
-                PAIRS_WIDTH=320 PAIRS_HEIGHT=740 PAIRS_LANG=zh_Hant PAIRS_SCALE=1.25 \
-                  xvfb-run -a -s "-screen 0 320x740x24" \
-                  flutter test integration_test/all_operation_pairs_desktop_test.dart -d linux \
-                    --reporter expanded \
-                    2>&1 | tee "$RUN_DIR/flutter-linux-operation-pairs-narrow.log"
-                ;;
-              sequences-desktop)
-                PAIRS_WIDTH=1280 PAIRS_HEIGHT=900 PAIRS_LANG=ja PAIRS_SCALE=1 \
-                PAIRS_SEQ=4 PAIRS_SEQ_LEN=10 PAIRS_SEED=28001 PAIRS_HOME_TABS_CHAIN=1 \
-                  xvfb-run -a -s "-screen 0 1280x900x24" \
-                  flutter test integration_test/all_operation_pairs_desktop_test.dart -d linux \
-                    --reporter expanded \
-                    2>&1 | tee "$RUN_DIR/flutter-linux-operation-sequences-desktop.log"
-                ;;
-              sequences-narrow)
-                PAIRS_WIDTH=320 PAIRS_HEIGHT=740 PAIRS_LANG=zh_Hant PAIRS_SCALE=1.25 \
-                PAIRS_SEQ=4 PAIRS_SEQ_LEN=10 PAIRS_SEED=28002 PAIRS_HOME_TABS_CHAIN=1 \
-                  xvfb-run -a -s "-screen 0 320x740x24" \
-                  flutter test integration_test/all_operation_pairs_desktop_test.dart -d linux \
-                    --reporter expanded \
-                    2>&1 | tee "$RUN_DIR/flutter-linux-operation-sequences-narrow.log"
+                    --name "^$GROUP" \
+                    2>&1 | tee "$RUN_DIR/flutter-linux-$CASE.log"
                 ;;
             esac
           '
@@ -213,10 +263,7 @@ jobs:
             /tmp/niarim-plaza-e2e/run/server.log
             /tmp/niarim-plaza-e2e/run/flutter-linux-e2e.log
             /tmp/niarim-plaza-e2e/run/flutter-linux-routes.log
-            /tmp/niarim-plaza-e2e/run/flutter-linux-operation-pairs-desktop.log
-            /tmp/niarim-plaza-e2e/run/flutter-linux-operation-pairs-narrow.log
-            /tmp/niarim-plaza-e2e/run/flutter-linux-operation-sequences-desktop.log
-            /tmp/niarim-plaza-e2e/run/flutter-linux-operation-sequences-narrow.log
+            /tmp/niarim-plaza-e2e/run/flutter-linux-*.log
             build/all-route-screenshots/
             build/linux/x64/debug/bundle/
           if-no-files-found: warn

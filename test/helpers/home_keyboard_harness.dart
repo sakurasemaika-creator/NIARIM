@@ -18,6 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'first_use_tooltips.dart';
 import 'load_app_fonts.dart';
+import 'fake_path_provider.dart';
 
 /// ホームをキーボード（Tab）で回すテストの道具。本物のアプリ（起動処理と
 /// NiarimApp）を、画面を撮れるように[RepaintBoundary]で包んで開く。
@@ -51,6 +52,7 @@ class HomeKeyboardHarness {
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(channel, (_) async => dir.path);
+    installFakePathProvider(() => dir.path);
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size;
     tester.platformDispatcher.textScaleFactorTestValue = textScale;

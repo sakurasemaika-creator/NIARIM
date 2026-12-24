@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'fake_path_provider.dart';
 
 /// Gives service and canvas tests a real, isolated location for initial saves.
 /// Call before registering tests; tests that exercise storage failures supply
@@ -13,6 +14,7 @@ void useTemporaryProjectStorage() {
     directory = Directory.systemTemp.createTempSync('niarim-project-test-');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (_) async => directory.path);
+    installFakePathProvider(() => directory.path);
   });
   tearDown(() async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

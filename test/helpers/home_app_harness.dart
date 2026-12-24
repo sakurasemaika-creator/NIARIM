@@ -15,6 +15,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'first_use_tooltips.dart';
+import 'fake_path_provider.dart';
 
 /// 本物のアプリ（[NiarimApp]）でホームを開く。
 ///
@@ -43,6 +44,7 @@ class HomeAppHarness {
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(_pathChannel, (_) async => dir.path);
+    installFakePathProvider(() => dir.path);
     addTearDown(() {
       messenger.setMockMethodCallHandler(_pathChannel, null);
       if (dir.existsSync()) dir.deleteSync(recursive: true);

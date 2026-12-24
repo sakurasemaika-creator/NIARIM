@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/engine/export_engine.dart';
 import 'package:niarim/services/export_storage.dart';
+import 'fake_path_provider.dart';
 
 /// 投稿画面のテスト用に、作品一覧（アプリ管理下のexports）へ書き出し済み
 /// 動画を1件置く。投稿動画はNIARIMで書き出した動画だけ選べるため、
@@ -20,6 +21,7 @@ Future<File> seedCommunityPostExportedVideo(
   const channel = MethodChannel('plugins.flutter.io/path_provider');
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(channel, (_) async => directory.path);
+  installFakePathProvider(() => directory.path);
   addTearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null);

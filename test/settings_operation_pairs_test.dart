@@ -54,6 +54,8 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/first_use_tooltips.dart';
+import 'helpers/fake_path_provider.dart';
+import 'helpers/fake_share_channel.dart';
 
 /// The pairs run when nothing is chosen: those that found a bug and a few
 /// that show the ordinary flow still works. The whole matrix: PAIRS_ALL=1.
@@ -226,10 +228,23 @@ void main() {
   setUp(() {
     root = Directory.systemTemp.createTempSync('niarim_set_pairs_');
     messenger.setMockMethodCallHandler(_pathChannel, (_) async => root.path);
+    installFakePathProvider(() => root.path);
     messenger.setMockMethodCallHandler(_shareChannel, (call) async {
       final args = Map<Object?, Object?>.from(call.arguments as Map);
       final paths = List<String>.from((args['paths'] as List?) ?? const []);
       // Keep what was shared (the share sheet's files are temporary).
+      final kept = [
+        for (final p in paths)
+          if (File(p).existsSync())
+            (File(p).copySync(
+              '${root.path}/shared_${current?.shared.length ?? 0}_'
+              '${p.split('/').last}',
+            )).path,
+      ];
+      current?.shared.add(kept);
+      return 'dev.fluttercommunity.plus/share/success';
+    });
+    installFakeSharePlatform((paths) async {
       final kept = [
         for (final p in paths)
           if (File(p).existsSync())
