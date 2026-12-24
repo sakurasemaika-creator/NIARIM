@@ -203,13 +203,20 @@ void main() {
   testWidgets('approved detail embeds the official YouTube player surface', (
     tester,
   ) async {
-    final client = MockClient(
-      (request) async => http.Response(
-        jsonEncode({'status': 'available'}),
-        200,
-        headers: {'content-type': 'application/json'},
-      ),
-    );
+    var checks = 0;
+    final client = MockClient((request) async {
+      if (request.url.path == '/works/$_id/playback-status') {
+        checks++;
+        return http.Response(
+          jsonEncode({'status': 'available'}),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      // 概要欄など、詳細が開いたあとに読むものへの答え。再生可否の形の
+      // 答えを返すと、そちらの読み取りが前提とずれる。
+      return http.Response('{}', 200);
+    });
     final community = CommunityService(
       api: CommunityApi(
         NiarimApiClient(
@@ -229,7 +236,23 @@ void main() {
         home: const CommunityWorkDetailScreen(workId: _id),
       ),
     );
+    // 詳細は開いたあと再生可否を確認し、通ってからプレーヤーを出す。
+    // その返事や保存済み設定の読み戻しはpumpAndSettleが返ったあとに
+    // 届くことがある（Community secondary pull refresh #258で
+    // プレーヤー0件）ため、出る状態を待ってから確かめる。出なければ
+    // 下のexpectでそのまま失敗する。
+    for (
+      var i = 0;
+      i < 100 && find.byType(CommunityYoutubePlayer).evaluate().isEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
     await tester.pumpAndSettle();
+    expect(checks, greaterThanOrEqualTo(1));
     expect(find.byType(CommunityYoutubePlayer), findsOneWidget);
     expect(find.byKey(const Key('mockYouTube-$_id-false')), findsOneWidget);
     expect(find.text(_secretTitle), findsOneWidget);

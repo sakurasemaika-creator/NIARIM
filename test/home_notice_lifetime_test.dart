@@ -104,10 +104,7 @@ void main() {
   // ホームは複数の一覧を同時に持つため、実際に押せるカードだけに絞る。
   // 先頭finderは「無いこと」の確認で例外になるため、存在確認はcardsを使う。
   Finder cards(String name) => find
-      .descendant(
-        of: find.byType(ProjectListWidget),
-        matching: find.text(name),
-      )
+      .descendant(of: find.byType(ProjectListWidget), matching: find.text(name))
       .hitTestable();
   Finder card(String name) => cards(name).first;
 

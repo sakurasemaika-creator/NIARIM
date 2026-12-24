@@ -84,7 +84,9 @@ void main() {
               final dx = x - 64, dy = y - 64;
               final c = math.cos(-0.35), s = math.sin(-0.35);
               final lx = dx * c - dy * s, ly = dx * s + dy * c;
-              return (((lx * lx) / (53.4084 * 53.4084) + (ly * ly) / (30.7099 * 30.7099)) - 1)
+              return (((lx * lx) / (53.4084 * 53.4084) +
+                              (ly * ly) / (30.7099 * 30.7099)) -
+                          1)
                       .abs() *
                   20;
             },
