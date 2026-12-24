@@ -1,0 +1,62 @@
+name: CI dedupe (keep latest run per workflow)
+
+# 2026-12-25 プロデューサーさん指示: 役割がかぶっているCIは毎回止めて、
+# 最新のものだけ残す。pushのたびと15分ごとに、同じワークフローの
+# 未完了実行（queued / in_progress / pending / waiting / requested）を
+# 洗い出し、最新の1本以外をキャンセルする。
+# 全テスト系（readiness / complete / final）は役割が近いが、completeの
+# push実行はanalyzeのみなので、ワークフロー単位で最新を残す
+# （analyze開始で全テストを止めないため）。
+# contentsスコープのトークンでは外部からキャンセルできない（403）ため、
+# Actions内の GITHUB_TOKEN（actions: write）で実行する。
+
+on:
+  push:
+    branches: [dev_branch]
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: ci-dedupe-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dedupe:
+    if: github.ref == 'refs/heads/dev_branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Cancel older duplicate runs, keep latest per workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SELF_RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          # 同じpushで起動する兄弟ワークフローが登録されるのを待つ
+          sleep 60
+          gh api "repos/${REPO}/actions/runs?per_page=100&branch=dev_branch" \
+            --jq '[.workflow_runs[] | select(.status != "completed")]' > active.json
+          echo "active runs:"
+          jq -r '.[] | "\(.id) \(.name) #\(.run_number) \(.head_sha[0:7]) \(.status) \(.created_at)"' active.json
+          # ワークフローごとに最新（created_at最大）だけ残し、それ以外を止める
+          jq -r --arg self "$SELF_RUN_ID" '
+            map(select((.id|tostring) != $self))
+            | sort_by(.workflow_id)
+            | group_by(.workflow_id)
+            | map(sort_by(.created_at) | .[:-1][]?)
+            | .[] | "\(.id) \(.name) #\(.run_number)"' active.json > cancel.txt
+          if [ ! -s cancel.txt ]; then
+            echo "no duplicate runs to cancel"
+            exit 0
+          fi
+          while read -r run_id rest; do
+            echo "cancelling ${run_id} ${rest}"
+            gh api -X POST "repos/${REPO}/actions/runs/${run_id}/cancel" || \
+              echo "cancel failed for ${run_id} (may have just completed)"
+          done < cancel.txt
