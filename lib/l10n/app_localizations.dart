@@ -1295,29 +1295,11 @@ abstract class AppLocalizations {
   /// **'魚眼パース'**
   String get rulerTypeFisheye;
 
-  /// No description provided for @rulerTypeMirror.
+  /// No description provided for @rulerTypeCurve.
   ///
   /// In ja, this message translates to:
-  /// **'線対称定規'**
-  String get rulerTypeMirror;
-
-  /// No description provided for @rulerTypeRadialMirror.
-  ///
-  /// In ja, this message translates to:
-  /// **'放射対称定規'**
-  String get rulerTypeRadialMirror;
-
-  /// No description provided for @rulerTypeRotational.
-  ///
-  /// In ja, this message translates to:
-  /// **'回転対称定規'**
-  String get rulerTypeRotational;
-
-  /// No description provided for @rulerTypeParallel.
-  ///
-  /// In ja, this message translates to:
-  /// **'平行定規'**
-  String get rulerTypeParallel;
+  /// **'曲線定規'**
+  String get rulerTypeCurve;
 
   /// No description provided for @rulerTypeConcentric.
   ///
@@ -1325,11 +1307,29 @@ abstract class AppLocalizations {
   /// **'同心円定規'**
   String get rulerTypeConcentric;
 
-  /// No description provided for @rulerTypeCurve.
+  /// No description provided for @rulerTypeParallel.
   ///
   /// In ja, this message translates to:
-  /// **'曲線定規'**
-  String get rulerTypeCurve;
+  /// **'平行定規'**
+  String get rulerTypeParallel;
+
+  /// No description provided for @rulerTypeRotational.
+  ///
+  /// In ja, this message translates to:
+  /// **'回転対称定規'**
+  String get rulerTypeRotational;
+
+  /// No description provided for @rulerTypeRadialMirror.
+  ///
+  /// In ja, this message translates to:
+  /// **'放射対称定規'**
+  String get rulerTypeRadialMirror;
+
+  /// No description provided for @rulerTypeMirror.
+  ///
+  /// In ja, this message translates to:
+  /// **'線対称定規'**
+  String get rulerTypeMirror;
 
   /// No description provided for @rulerSnap.
   ///

@@ -678,18 +678,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rulerTypeFisheye => 'Fisheye Perspective';
-  @override
-  String get rulerTypeMirror => 'Mirror ruler';
-  @override
-  String get rulerTypeRadialMirror => 'Radial mirror ruler';
-  @override
-  String get rulerTypeRotational => 'Rotational symmetry ruler';
-  @override
-  String get rulerTypeParallel => 'Parallel ruler';
-  @override
-  String get rulerTypeConcentric => 'Concentric ruler';
+
   @override
   String get rulerTypeCurve => 'Curve ruler';
+
+  @override
+  String get rulerTypeConcentric => 'Concentric ruler';
+
+  @override
+  String get rulerTypeParallel => 'Parallel ruler';
+
+  @override
+  String get rulerTypeRotational => 'Rotational symmetry ruler';
+
+  @override
+  String get rulerTypeRadialMirror => 'Radial mirror ruler';
+
+  @override
+  String get rulerTypeMirror => 'Mirror ruler';
 
   @override
   String get rulerSnap => 'Snap to ruler';
@@ -1697,7 +1703,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpRulerDesc =>
-      'A guide for drawing precise lines that are hard to achieve freehand, including straight, circle, ellipse, and perspective rulers (using vanishing points for perspective drawing). The pen tip automatically snaps to the placed ruler, making even compositions with challenging depth easier to draw than without a ruler. Rulers can be moved, rotated, and resized using their handles. The fisheye perspective ruler is a curvilinear (five-point) perspective: horizontal and vertical lines bend into arcs within the lens circle and depth lines meet at the center. Each stroke follows the line that matches the direction you start drawing in; drag the handles to move the center, change the radius (the dot on the right of the circle) and tilt it (the dot at the top).';
+      'A guide for drawing precise lines that are hard to achieve freehand, including straight, circle, ellipse, and perspective rulers (using vanishing points for perspective drawing). The pen tip automatically snaps to the placed ruler, making even compositions with challenging depth easier to draw than without a ruler. Rulers can be moved, rotated, and resized using their handles. The fisheye perspective ruler is a curvilinear (five-point) perspective: horizontal and vertical lines bend into arcs within the lens circle and depth lines meet at the center. Each stroke follows the line that matches the direction you start drawing in; drag the handles to move the center, change the radius (the dot on the right of the circle) and tilt it (the dot at the top). Mirror, radial mirror and rotational symmetry rulers duplicate your strokes; parallel, concentric and curve rulers guide them.';
 
   @override
   String get helpFadeTitle => 'Fade';
