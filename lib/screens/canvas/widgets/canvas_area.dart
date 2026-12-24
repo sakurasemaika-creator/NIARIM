@@ -6334,7 +6334,15 @@ class CanvasAreaState extends State<CanvasArea> {
         };
       case RulerType.curve:
         final pts = RulerEngine.curveControlPoints(r);
-        return {for (var i = 0; i < pts.length; i++) 'cp$i': pts[i]};
+        final centroid =
+            pts.fold(Offset.zero, (sum, pt) => sum + pt) /
+            pts.length.toDouble();
+        return {
+          for (var i = 0; i < pts.length; i++) 'cp$i': pts[i],
+          // 曲線全体を重心まわりに回す（既存定規と同じ回転矢印）。
+          'rotateCurve':
+              centroid + Offset.fromDirection(r.rotation - math.pi / 2, 220),
+        };
       case RulerType.goldenSpiral ||
           RulerType.phiGrid ||
           RulerType.goldenTriangles ||
@@ -6529,6 +6537,22 @@ class CanvasAreaState extends State<CanvasArea> {
       case 'rotateUp':
         return r.copyWith(
           rotation: (canvasPos - r.position).direction + math.pi / 2,
+        );
+      case 'rotateCurve':
+        final pts = RulerEngine.curveControlPoints(r);
+        final centroid =
+            pts.fold(Offset.zero, (sum, pt) => sum + pt) /
+            pts.length.toDouble();
+        final newRotation = (canvasPos - centroid).direction + math.pi / 2;
+        final delta = newRotation - r.rotation;
+        return r.copyWith(
+          rotation: newRotation,
+          settings: r.settings.copyWith(
+            curvePoints: [
+              for (final pt in pts)
+                centroid + _rotatePoint(pt - centroid, delta),
+            ],
+          ),
         );
       default:
         if (handleId.startsWith('cp') && r.type == RulerType.curve) {
@@ -9669,9 +9693,18 @@ class _CanvasPainter extends CustomPainter {
           }
         }
         canvas.drawPath(path, paint);
-        for (final pt in RulerEngine.curveControlPoints(r)) {
+        final pts = RulerEngine.curveControlPoints(r);
+        for (final pt in pts) {
           moveHandle(ts(pt));
         }
+        final centroid =
+            pts.fold(Offset.zero, (sum, pt) => sum + pt) /
+            pts.length.toDouble();
+        rotateHandle(
+          ts(centroid) +
+              Offset.fromDirection(r.rotation - math.pi / 2, 220 * sx),
+          ts(centroid),
+        );
       case RulerType.circle:
         break;
       case RulerType.goldenSpiral ||
