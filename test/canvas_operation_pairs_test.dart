@@ -2773,11 +2773,16 @@ void main() {
         );
         // 色見本はトグル。ドックでは最初から開いていることがあるので、
         // 欄が見えていないときだけ押す（開いているのに押すと閉じる）。
-        // Linux e2e #355 の
-        // textPlace>eyedropper>filterCancel>colour>… では色見本を
-        // 4回押しても欄が出なかった。スポイトの配置では色の窓が
-        // 最初から開いているはずで、フィルターを閉じればその配置に
-        // 戻る。欄が出ない状態は複数あり、押し方も違う：
+        // Linux e2e #355/#356 の
+        // textPlace>eyedropper>filterCancel>colour>… では、フィルターを
+        // 閉じてスポイトの配置（色の窓だけ表示）に戻っても欄が出な
+        // かった。ドックの色の窓はカラーサークル／スライダーのタブ制
+        // で、HEX欄はスライダータブ側にしか無い（color_picker_panel
+        // .dart。既定はサークル側で、タブはアプリを閉じるまで覚える
+        // ので、前にスライダー側へ替えた実行では最初から欄が出て
+        // 通っていた）。窓があるのに欄が無いのはこの形で、実ユーザー
+        // は窓左上のタブ切替（color-picker-tab-toggle）を押す。
+        // 欄が出ないほかの状態も押し方が違う：
         //  - フィルターの窓が閉じ切れていない（左ドックがフィルター
         //    用の配置のまま。先にフィルターを閉じる）
         //  - 色の窓がドックで畳まれている（本文が作られず欄が無い。
@@ -2786,17 +2791,24 @@ void main() {
         //  - 色見本の押下がアリーナで取りこぼされる（バケツと同じ形。
         //    同じタップを繰り返さず、マウスの主ボタンと交互に押す）
         // 状態を確かめてから、その状態に合った持ち替え方をする。
+        final tabToggle = find.descendant(
+          of: panel,
+          matching: find.byKey(const ValueKey('color-picker-tab-toggle')),
+        );
         String state() =>
             'tool ${c.area.currentTool}, '
             'panel ${panel.evaluate().length}'
             '/${find.byType(ColorPickerPanel, skipOffstage: false).evaluate().length} offstage-incl, '
             'field ${field.evaluate().length}, '
+            'tabToggle ${tabToggle.evaluate().length}'
+            '/${tabToggle.hitTestable().evaluate().length} hittable, '
             'expand ${find.byKey(const ValueKey('dockExpand-colorPicker')).evaluate().length}, '
             'filter ${find.byType(FilterPanel).evaluate().length}, '
             'snackbars ${find.byType(SnackBar).evaluate().length}, '
             'sheets ${find.byType(BottomSheet).evaluate().length}';
         var swatchTries = 0;
         var expandTries = 0;
+        var toggleTries = 0;
         for (
           var attempt = 0;
           attempt < 8 && field.evaluate().isEmpty;
@@ -2825,8 +2837,33 @@ void main() {
             await settle(c, 3);
             continue;
           }
-          // 窓はあるのに欄が無いときは、色見本を押すと窓自体が
-          // 閉じてしまう。見える所まで送って待つ。
+          // 窓はあるのに欄が無いときはカラーサークルのタブ側にいる。
+          // 色見本を押すと窓自体が閉じてしまうので、窓のタブ切替を
+          // 押してスライダー側（HEX欄のある側）へ替える。
+          if (tabToggle.evaluate().isNotEmpty) {
+            await c.tester.ensureVisible(tabToggle.first);
+            await c.tester.pump();
+            await waitHittable(c, tabToggle.first);
+            if (tabToggle.hitTestable().evaluate().isNotEmpty) {
+              final rect = c.tester.getRect(tabToggle.first);
+              c.log.add(
+                'colour: switching the colour window to the sliders '
+                'tab, toggle $rect, hit ${hitPathAt(c, rect.center)}',
+              );
+              await pressFinder(
+                c,
+                tabToggle.hitTestable().first,
+                toggleTries++,
+              );
+              await settle(c, 4);
+              continue;
+            }
+            c.log.add('colour: the tab toggle is not hittable');
+            await settle(c, 3);
+            continue;
+          }
+          // 窓はあるのに欄もタブ切替も無いときは、色見本を押すと窓
+          // 自体が閉じてしまう。見える所まで送って待つ。
           if (panel.evaluate().isNotEmpty) {
             c.log.add('colour: panel present but no field; revealing it');
             await c.tester.ensureVisible(panel.first);
@@ -2865,7 +2902,9 @@ void main() {
           await waitHittable(c, field.first);
           c.log.add(
             'colour: entering 2060FF (attempt ${attempt + 1}), '
-            'colour ${c.brushes.currentColor}, ${state()}',
+            'colour ${c.brushes.currentColor}, '
+            'field hittable ${field.hitTestable().evaluate().length}, '
+            '${state()}',
           );
           await c.tester.enterText(field.first, '2060FF');
           await c.tester.testTextInput.receiveAction(TextInputAction.done);
@@ -2928,7 +2967,7 @@ void main() {
     _Op(
       'brushSwitch',
       (c) async {
-        await tapToolbar(c, find.byIcon(Icons.brush), long: true);
+        await reachToolbar(c);
         final current = c.brushes.currentBrush?.id;
         final other =
             c.brushes.brushes
@@ -2936,39 +2975,205 @@ void main() {
                 .firstOrNull ??
             c.brushes.brushes.firstWhere((b) => b.id != current);
         c.notes['brushSwitch.to'] = other.id;
-        // The panel opens on the last-used Brush/Tone/Stamp tab. Switch
-        // to Brush before locating a preset; otherwise the row may exist in
-        // an offstage TabBarView child and taps cannot select it.
-        final brushTab = find
-            .byTooltip(c.l10n.penSubToolTabBrush)
-            .hitTestable();
-        if (brushTab.evaluate().isEmpty) {
-          c.problem('the Brush tab is not visible in the pen subtool panel');
-        } else {
-          await c.tester.tap(brushTab.first);
-          await settle(c, 3);
-        }
+        // ペンボタンの長押し（と右クリック）はブラシ窓のトグルで、
+        // 開く操作ではない。PCのペンの配置では色・ブラシ・太さの窓が
+        // 最初から開いている（settings_service.dart の既定構成）ので、
+        // 無条件に長押しすると開いていた窓を閉じてしまう。Linux e2e
+        // #356 の duplicateFrame>brushSwitch>… はこの形で、タブも行も
+        // 無かった（消しゴムの後の2回目は窓が閉じていたので長押しで
+        // 開いて通った）。実ユーザーの持ち替え方を、状態を確かめながら
+        // 使う：行が押せればその行、窓が畳まれていればその印、トーン／
+        // スタンプのタブならブラシのタブ、一覧の外なら一覧を送る、
+        // 窓自体が無ければペンへ持ち替える→長押し→右クリック→マウス
+        // で押し続ける、の順に開く。トグルは窓が無いときだけ押す。
+        final panel = find.byType(PenSubToolPanel);
+        final brushTab = find.byTooltip(c.l10n.penSubToolTabBrush);
         final row = find.descendant(
           of: find.byType(BrushPanel),
           matching: find.byKey(ValueKey(other.id)),
         );
-        if (row.evaluate().isEmpty) {
-          c.problem('the brush panel did not list ${other.name}');
-        } else {
-          await c.tester.ensureVisible(row.first);
-          await c.tester.pump();
-          final visibleRow = row.hitTestable();
-          if (visibleRow.evaluate().isEmpty) {
-            c.problem('the brush preset ${other.name} is not tappable');
-          } else {
-            // Tap the preset's title area, not the row centre: trailing
-            // favourite/menu controls can occupy the centre on compact widths.
-            final rowRect = c.tester.getRect(visibleRow.first);
-            await c.tester.tapAt(Offset(rowRect.left + 16, rowRect.top + 16));
+        final expand = find.byKey(const ValueKey('dockExpand-penSubTool'));
+        String state() =>
+            'tool ${c.area.currentTool}, '
+            'brush ${c.brushes.currentBrush?.id}, '
+            'panel ${panel.evaluate().length}'
+            '/${find.byType(PenSubToolPanel, skipOffstage: false).evaluate().length} offstage-incl, '
+            'brushPanel ${find.byType(BrushPanel).evaluate().length}, '
+            'tab ${brushTab.evaluate().length}'
+            '/${brushTab.hitTestable().evaluate().length} hittable, '
+            'row ${row.evaluate().length}'
+            '/${row.hitTestable().evaluate().length} hittable, '
+            'expand ${expand.evaluate().length}, '
+            'snackbars ${find.byType(SnackBar).evaluate().length}, '
+            'sheets ${find.byType(BottomSheet).evaluate().length}';
+        var route = 0;
+        var rowTries = 0;
+        var tabTries = 0;
+        var expandTries = 0;
+        var listScrolls = 0;
+        for (
+          var attempt = 0;
+          attempt < 12 && c.brushes.currentBrush?.id != other.id;
+          attempt++
+        ) {
+          c.log.add(
+            'brushSwitch to ${other.id} (${other.name}): '
+            'attempt ${attempt + 1}, ${state()}',
+          );
+          // 行が押せれば選ぶ。行の真ん中ではなく題のあたりを押す
+          // （狭い幅ではお気に入り・メニューが真ん中を占める）。
+          if (row.hitTestable().evaluate().isNotEmpty) {
+            final rowRect = c.tester.getRect(row.hitTestable().first);
+            final at = Offset(rowRect.left + 16, rowRect.top + 16);
+            c.log.add(
+              'brushSwitch: pressing the row $rowRect at $at, '
+              'hit ${hitPathAt(c, at)}',
+            );
+            if ((rowTries++).isEven) {
+              await c.tester.tapAt(at);
+            } else {
+              final gesture = await c.tester.startGesture(
+                at,
+                kind: PointerDeviceKind.mouse,
+                buttons: kPrimaryMouseButton,
+              );
+              await c.tester.pump(const Duration(milliseconds: 30));
+              await gesture.up();
+            }
             await settle(c, 3);
+            continue;
           }
+          // 行はあるのに押せない（ドックのスクロールの外・通知の下）。
+          // 見える所まで送って待つ。
+          if (row.evaluate().isNotEmpty) {
+            await c.tester.ensureVisible(row.first);
+            await c.tester.pump();
+            await waitHittable(c, row.first);
+            if (row.hitTestable().evaluate().isEmpty) {
+              final rowRect = c.tester.getRect(row.first);
+              c.log.add(
+                'brushSwitch: the row $rowRect is still not hittable, '
+                'hit ${hitPathAt(c, rowRect.center)}',
+              );
+              await settle(c, 3);
+            }
+            continue;
+          }
+          // 畳まれた窓は、その印を押して開く。
+          if (expand.evaluate().isNotEmpty) {
+            await c.tester.ensureVisible(expand.first);
+            await c.tester.pump();
+            await waitHittable(c, expand.first);
+            if (expand.hitTestable().evaluate().isNotEmpty) {
+              c.log.add('brushSwitch: expanding the folded brush window');
+              await pressFinder(c, expand.hitTestable().first, expandTries++);
+              await settle(c, 4);
+              continue;
+            }
+            c.log.add('brushSwitch: the folded brush window is not hittable');
+            await settle(c, 3);
+            continue;
+          }
+          if (panel.evaluate().isNotEmpty) {
+            if (find.byType(BrushPanel).evaluate().isEmpty) {
+              // トーン／スタンプのタブ側にいる。ブラシのタブへ替える
+              // （タブは名前が入らない幅ではアイコンだけだが、吹き出し
+              // の名前は常にある）。
+              if (brushTab.evaluate().isNotEmpty) {
+                await c.tester.ensureVisible(brushTab.first);
+                await c.tester.pump();
+                await waitHittable(c, brushTab.first);
+              }
+              if (brushTab.hitTestable().evaluate().isNotEmpty) {
+                c.log.add('brushSwitch: pressing the Brush tab');
+                await pressFinder(c, brushTab.hitTestable().first, tabTries++);
+                await settle(c, 3);
+                continue;
+              }
+              c.log.add('brushSwitch: the Brush tab is not hittable');
+              await settle(c, 3);
+              continue;
+            }
+            // ブラシ一覧は遅延構築で、行が一覧の外にあると作られない。
+            // 一覧を送って行を出す（下へ、駄目なら上へ）。
+            final listScroll = find.descendant(
+              of: find.byType(BrushPanel),
+              matching: find.byWidgetPredicate(
+                (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+              ),
+            );
+            if (listScroll.evaluate().isEmpty) {
+              c.log.add('brushSwitch: no brush list to scroll');
+              await settle(c, 3);
+              continue;
+            }
+            final delta = (listScrolls++).isEven ? 120.0 : -120.0;
+            c.log.add(
+              'brushSwitch: scrolling the brush list by $delta '
+              'to reveal ${other.name}',
+            );
+            try {
+              await c.tester.scrollUntilVisible(
+                row,
+                delta,
+                scrollable: listScroll.first,
+                maxScrolls: 20,
+              );
+              await c.tester.pump();
+            } catch (e) {
+              c.log.add('brushSwitch: the list scroll did not reveal it: $e');
+            }
+            await settle(c, 2);
+            continue;
+          }
+          // 窓自体が無いときだけ開く操作をする。ペンへ持ち替えると
+          // ペンの配置で窓が最初から出ることがあり、保存配置で閉じて
+          // いれば長押し／右クリックのトグルで開く。
+          await reachToolbar(c);
+          final target = inToolbar(find.byIcon(Icons.brush)).first;
+          await c.tester.ensureVisible(target);
+          await c.tester.pump();
+          await waitHittable(c, target);
+          final rect = c.tester.getRect(target);
+          final how = switch (route % 4) {
+            0 => 'tap',
+            1 => 'long press',
+            2 => 'right click',
+            _ => 'mouse hold',
+          };
+          c.log.add(
+            'brushSwitch: $how on the pen button $rect '
+            'hittable ${target.hitTestable().evaluate().length}, '
+            'hit ${hitPathAt(c, rect.center)}',
+          );
+          switch (route++ % 4) {
+            case 0:
+              await c.tester.tap(target);
+            case 1:
+              await c.tester.longPress(target);
+            case 2:
+              final gesture = await c.tester.startGesture(
+                rect.center,
+                kind: PointerDeviceKind.mouse,
+                buttons: kSecondaryMouseButton,
+              );
+              await c.tester.pump(const Duration(milliseconds: 50));
+              await gesture.up();
+            default:
+              final gesture = await c.tester.startGesture(
+                rect.center,
+                kind: PointerDeviceKind.mouse,
+                buttons: kPrimaryMouseButton,
+              );
+              await c.tester.pump(const Duration(milliseconds: 700));
+              await gesture.up();
+          }
+          await settle(c, 4);
         }
-        if (find.byType(PenSubToolPanel).evaluate().isNotEmpty) {
+        if (c.brushes.currentBrush?.id != other.id) {
+          c.problem('the brush did not switch to ${other.id} (${state()})');
+        }
+        if (panel.evaluate().isNotEmpty) {
           await closePanel(c, PenSubToolPanel);
         }
       },
