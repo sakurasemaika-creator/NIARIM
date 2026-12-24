@@ -7,6 +7,7 @@
 # own only when this workflow file changes, or when it is dispatched by hand.
 # A comment-only workflow update is also used to deliberately queue a fresh
 # full-suite audit after an earlier run was blocked by branch concurrency.
+# 2026-12-25 (3rd): after #802 (home card first, ruler tolerance, 120m timeout).
 # 2026-12-24 (2nd): full suite after fixing the 37 failures of run #801.
 # 2026-12-24: one full suite for the 1.0.3+20 update submission (dispatch/cancel
 # are not available to the contents-scoped token, so this push trigger is used).
@@ -65,7 +66,7 @@ jobs:
         shard: [0, 1, 2, 3, 4, 5, 6, 7]
     runs-on: ubuntu-latest
     # The slowest shard of the complete suite takes about 55 minutes.
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

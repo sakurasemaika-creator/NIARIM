@@ -107,7 +107,8 @@ void main() {
         of: find.byType(ProjectListWidget),
         matching: find.text(name),
       )
-      .hitTestable();
+      .hitTestable()
+      .first;
 
   String? snackText(WidgetTester tester) {
     final texts = find.descendant(
