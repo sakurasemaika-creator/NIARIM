@@ -102,13 +102,14 @@ void main() {
       AppLocalizations.of(tester.element(find.byType(HomeScreen)))!;
 
   // ホームは複数の一覧を同時に持つため、実際に押せるカードだけに絞る。
-  Finder card(String name) => find
+  // 先頭finderは「無いこと」の確認で例外になるため、存在確認はcardsを使う。
+  Finder cards(String name) => find
       .descendant(
         of: find.byType(ProjectListWidget),
         matching: find.text(name),
       )
-      .hitTestable()
-      .first;
+      .hitTestable();
+  Finder card(String name) => cards(name).first;
 
   String? snackText(WidgetTester tester) {
     final texts = find.descendant(
@@ -188,13 +189,13 @@ void main() {
       final service = await openHome(tester, names: ['apple']);
       await trashFromMenu(tester, 'apple');
       expect(service.projects, isEmpty);
-      expect(card('apple'), findsNothing);
+      expect(cards('apple'), findsNothing);
       await tester.tap(find.text(l10nOf(tester).homeUndoAction));
       await waitFor(tester, () => service.projects.isNotEmpty);
       expect(service.projects.single.name, 'apple');
       expect(service.trash, isEmpty);
       await settleIo(tester);
-      expect(card('apple'), findsOneWidget);
+      expect(cards('apple'), findsWidgets);
       expect(tester.takeException(), isNull);
       await close(tester);
     });
