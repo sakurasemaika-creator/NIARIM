@@ -633,6 +633,21 @@ Future<void> _settle(WidgetTester tester, {int seconds = 1}) async {
 }
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
+  // Items in a lazy ListView are disposed once scrolled past (the work
+  // settings screen's edit-metadata row sits above the switches the test
+  // taps first), so scroll back up to reveal the target before waiting.
+  if (finder.evaluate().isEmpty) {
+    try {
+      await tester.scrollUntilVisible(
+        finder.first,
+        -300,
+        scrollable: find.byType(Scrollable).last,
+        maxScrolls: 20,
+      );
+    } catch (_) {
+      // Fall through to the wait, which reports the timeout as before.
+    }
+  }
   await _waitFor(tester, finder);
   await tester.ensureVisible(finder.first);
   await tester.pump();
