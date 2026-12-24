@@ -198,18 +198,6 @@ class RulerPanel extends StatelessWidget {
                   ),
                   _rulerTile(
                     context,
-                    RulerType.parallel,
-                    Icons.drag_handle,
-                    l10n.rulerTypeParallel,
-                  ),
-                  _rulerTile(
-                    context,
-                    RulerType.concentricEllipse,
-                    Icons.donut_large_outlined,
-                    l10n.rulerTypeConcentric,
-                  ),
-                  _rulerTile(
-                    context,
                     RulerType.curve,
                     Icons.gesture,
                     l10n.rulerTypeCurve,
@@ -462,10 +450,6 @@ class RulerPanel extends StatelessWidget {
       ),
       RulerType.radialMirror ||
       RulerType.rotationalSymmetry => make(const RulerSettings(divisions: 6)),
-      RulerType.parallel => make(const RulerSettings()),
-      RulerType.concentricEllipse => make(
-        RulerSettings(radiusX: 200 * sx, radiusY: 200 * sx),
-      ),
       RulerType.curve => make(
         RulerSettings(
           curvePoints: [

@@ -61,34 +61,6 @@ void main() {
     expect(engine.replicationTransforms(), hasLength(1));
   });
 
-  test('平行定規：描き始めを通る平行線に沿う', () {
-    final engine = engineFor(
-      Ruler(
-        type: RulerType.parallel,
-        position: Offset.zero,
-        rotation: 0,
-        settings: const RulerSettings(),
-      ),
-    );
-    engine.beginStroke();
-    expect(engine.snapToRuler(const Offset(10, 50)), const Offset(10, 50));
-    expect(engine.snapToRuler(const Offset(90, 80)), const Offset(90, 50));
-  });
-
-  test('同心円定規：描き始めの半径を保つ', () {
-    final engine = engineFor(
-      Ruler(
-        type: RulerType.concentricEllipse,
-        position: Offset.zero,
-        settings: const RulerSettings(radiusX: 100, radiusY: 100),
-      ),
-    );
-    engine.beginStroke();
-    engine.snapToRuler(const Offset(50, 0));
-    final snapped = engine.snapToRuler(const Offset(0, 200));
-    expect(snapped.distance, closeTo(50, 0.001));
-  });
-
   test('曲線定規：制御点を通る曲線へ寄る', () {
     final engine = engineFor(
       Ruler(

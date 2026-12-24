@@ -70,12 +70,6 @@ enum RulerType {
   /// 回転対称：中心まわりに分割数だけ回転複製する（向きも一緒に回る）。
   rotationalSymmetry,
 
-  /// 平行：描き始めの点を通り、定規の角度と平行な直線に沿う。
-  parallel,
-
-  /// 同心円：中心からの距離（楕円の縦横比）を保って描く。
-  concentricEllipse,
-
   /// 曲線：制御点を通る滑らかな曲線に沿う。
   curve,
   goldenSpiral,

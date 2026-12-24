@@ -699,12 +699,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get rulerTypeCurve => 'Regla curva';
 
   @override
-  String get rulerTypeConcentric => 'Regla concéntrica';
-
-  @override
-  String get rulerTypeParallel => 'Regla paralela';
-
-  @override
   String get rulerTypeRotational => 'Regla de simetría rotacional';
 
   @override
@@ -1737,7 +1731,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpRulerDesc =>
-      'Una guía para dibujar líneas precisas difíciles de lograr a mano alzada, incluidas reglas rectas, circulares, elípticas y de perspectiva (que usan puntos de fuga para el dibujo en perspectiva). La punta del lápiz se ajusta automáticamente a la regla colocada, facilitando incluso composiciones con profundidad difícil de dibujar sin regla. Las reglas se pueden mover, rotar y redimensionar usando sus controladores. La regla de perspectiva de ojo de pez es una perspectiva curvilínea de cinco puntos: las líneas horizontales y verticales se curvan en arcos dentro del círculo de la lente y las líneas de profundidad se juntan en el centro. Cada trazo sigue la línea que coincide con la dirección en la que empiezas a dibujar; arrastra los controladores para mover el centro, cambiar el radio (el punto a la derecha del círculo) e inclinarla (el punto de arriba). Las reglas espejo, espejo radial y de simetría rotacional duplican tus trazos; las reglas paralela, concéntrica y curva los guían.';
+      'Una guía para dibujar líneas precisas difíciles de lograr a mano alzada, incluidas reglas rectas, circulares, elípticas y de perspectiva (que usan puntos de fuga para el dibujo en perspectiva). La punta del lápiz se ajusta automáticamente a la regla colocada, facilitando incluso composiciones con profundidad difícil de dibujar sin regla. Las reglas se pueden mover, rotar y redimensionar usando sus controladores. La regla de perspectiva de ojo de pez es una perspectiva curvilínea de cinco puntos: las líneas horizontales y verticales se curvan en arcos dentro del círculo de la lente y las líneas de profundidad se juntan en el centro. Cada trazo sigue la línea que coincide con la dirección en la que empiezas a dibujar; arrastra los controladores para mover el centro, cambiar el radio (el punto a la derecha del círculo) e inclinarla (el punto de arriba). Las reglas espejo, espejo radial y de simetría rotacional duplican tus trazos; la regla curva los guía.';
 
   @override
   String get helpFadeTitle => 'Desvanecido';

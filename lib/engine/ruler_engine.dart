@@ -73,8 +73,6 @@ class RulerEngine {
       RulerType.mirror ||
       RulerType.radialMirror ||
       RulerType.rotationalSymmetry => point,
-      RulerType.parallel => _snapToParallel(point, ruler),
-      RulerType.concentricEllipse => _snapToConcentric(point, ruler),
       RulerType.curve => _snapToCurve(point, ruler),
       RulerType.goldenSpiral ||
       RulerType.phiGrid ||
@@ -317,41 +315,6 @@ class RulerEngine {
     }
     final rel = point - anchor;
     return anchor + guide * (rel.dx * guide.dx + rel.dy * guide.dy);
-  }
-
-  /// 平行定規：描き始めの点を通り、定規の角度と平行な直線へ投影する。
-  Offset _snapToParallel(Offset point, Ruler ruler) {
-    final anchor = _strokeAnchor ??= point;
-    final dir = Offset(cos(ruler.rotation), sin(ruler.rotation));
-    final rel = point - anchor;
-    return anchor + dir * (rel.dx * dir.dx + rel.dy * dir.dy);
-  }
-
-  /// 同心円定規：描き始めの点を通る同心楕円（縦横比は定規の設定）の上へ
-  /// 投影する。半径は描き始めで決まるので、大きさの違う円を何本でも引ける。
-  Offset _snapToConcentric(Offset point, Ruler ruler) {
-    final anchor = _strokeAnchor ??= point;
-    final rx = ruler.settings.radiusX ?? 200;
-    final ry = ruler.settings.radiusY ?? rx;
-    if (rx <= 0 || ry <= 0) return point;
-    final c = cos(-ruler.rotation), s = sin(-ruler.rotation);
-    Offset local(Offset p) {
-      final d = p - ruler.position;
-      return Offset(d.dx * c - d.dy * s, d.dx * s + d.dy * c);
-    }
-
-    final a = local(anchor);
-    final scale = sqrt((a.dx / rx) * (a.dx / rx) + (a.dy / ry) * (a.dy / ry));
-    if (scale <= 1e-9) return point;
-    final p = local(point);
-    final angle = atan2(p.dy / (ry * scale), p.dx / (rx * scale));
-    final onEllipse = Offset(rx * scale * cos(angle), ry * scale * sin(angle));
-    final bc = cos(ruler.rotation), bs = sin(ruler.rotation);
-    return ruler.position +
-        Offset(
-          onEllipse.dx * bc - onEllipse.dy * bs,
-          onEllipse.dx * bs + onEllipse.dy * bc,
-        );
   }
 
   /// 曲線定規の制御点（未設定なら中心まわりの既定の弧）。

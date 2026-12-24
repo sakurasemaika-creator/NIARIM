@@ -1301,18 +1301,6 @@ abstract class AppLocalizations {
   /// **'曲線定規'**
   String get rulerTypeCurve;
 
-  /// No description provided for @rulerTypeConcentric.
-  ///
-  /// In ja, this message translates to:
-  /// **'同心円定規'**
-  String get rulerTypeConcentric;
-
-  /// No description provided for @rulerTypeParallel.
-  ///
-  /// In ja, this message translates to:
-  /// **'平行定規'**
-  String get rulerTypeParallel;
-
   /// No description provided for @rulerTypeRotational.
   ///
   /// In ja, this message translates to:
@@ -3078,7 +3066,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpRulerDesc.
   ///
   /// In ja, this message translates to:
-  /// **'直線・円・楕円・パース定規（消失点を使った透視図法用の定規）など、フリーハンドでは描きにくい正確な線を補助するための機能です。配置した定規に沿ってペン先が自動でスナップするため、定規なしでは難しい奥行きのある構図も描きやすくなります。定規はハンドルを操作して移動・回転・サイズ変更ができます。魚眼パースは、レンズの縁の円の中で横・縦の線が弧を描き、奥行きの線が中心へ集まる5点の曲線透視です。描き始めた向きに合う線に沿って描け、ハンドルで中心の移動・半径（円の右の丸）・傾き（円の上の丸）を変えられます。 線対称・放射対称・回転対称定規は描いた線を複製し、平行・同心円・曲線定規は線を沿わせます。'**
+  /// **'直線・円・楕円・パース定規（消失点を使った透視図法用の定規）など、フリーハンドでは描きにくい正確な線を補助するための機能です。配置した定規に沿ってペン先が自動でスナップするため、定規なしでは難しい奥行きのある構図も描きやすくなります。定規はハンドルを操作して移動・回転・サイズ変更ができます。魚眼パースは、レンズの縁の円の中で横・縦の線が弧を描き、奥行きの線が中心へ集まる5点の曲線透視です。描き始めた向きに合う線に沿って描け、ハンドルで中心の移動・半径（円の右の丸）・傾き（円の上の丸）を変えられます。 線対称・放射対称・回転対称定規は描いた線を複製し、曲線定規は線を沿わせます。'**
   String get helpRulerDesc;
 
   /// No description provided for @helpFadeTitle.

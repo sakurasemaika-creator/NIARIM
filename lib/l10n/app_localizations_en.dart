@@ -683,12 +683,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rulerTypeCurve => 'Curve ruler';
 
   @override
-  String get rulerTypeConcentric => 'Concentric ruler';
-
-  @override
-  String get rulerTypeParallel => 'Parallel ruler';
-
-  @override
   String get rulerTypeRotational => 'Rotational symmetry ruler';
 
   @override
@@ -1703,7 +1697,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpRulerDesc =>
-      'A guide for drawing precise lines that are hard to achieve freehand, including straight, circle, ellipse, and perspective rulers (using vanishing points for perspective drawing). The pen tip automatically snaps to the placed ruler, making even compositions with challenging depth easier to draw than without a ruler. Rulers can be moved, rotated, and resized using their handles. The fisheye perspective ruler is a curvilinear (five-point) perspective: horizontal and vertical lines bend into arcs within the lens circle and depth lines meet at the center. Each stroke follows the line that matches the direction you start drawing in; drag the handles to move the center, change the radius (the dot on the right of the circle) and tilt it (the dot at the top). Mirror, radial mirror and rotational symmetry rulers duplicate your strokes; parallel, concentric and curve rulers guide them.';
+      'A guide for drawing precise lines that are hard to achieve freehand, including straight, circle, ellipse, and perspective rulers (using vanishing points for perspective drawing). The pen tip automatically snaps to the placed ruler, making even compositions with challenging depth easier to draw than without a ruler. Rulers can be moved, rotated, and resized using their handles. The fisheye perspective ruler is a curvilinear (five-point) perspective: horizontal and vertical lines bend into arcs within the lens circle and depth lines meet at the center. Each stroke follows the line that matches the direction you start drawing in; drag the handles to move the center, change the radius (the dot on the right of the circle) and tilt it (the dot at the top). Mirror, radial mirror and rotational symmetry rulers duplicate your strokes; the curve ruler guides them.';
 
   @override
   String get helpFadeTitle => 'Fade';
