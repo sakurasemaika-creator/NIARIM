@@ -451,6 +451,12 @@ void main() {
   /// Long-presses the cell of the current frame (starts selecting frames).
   Future<bool> longPressCurrentCell(_TCtx c) async {
     final f = cell(currentFrame(c));
+    if (f.hitTestable().evaluate().isEmpty && f.evaluate().isNotEmpty) {
+      // The current cell is centred horizontally by the timeline; only
+      // the vertical scroll can have left it off screen.
+      await Scrollable.ensureVisible(c.tester.element(f.first), alignment: 0.5);
+      await c.tester.pump();
+    }
     if (f.hitTestable().evaluate().isEmpty) {
       c.log.add('(the current frame cell is not on screen)');
       return false;
@@ -494,17 +500,111 @@ void main() {
 
   Finder textClip(String id) => find.byKey(ValueKey('timelineClip-$id'));
 
-  Future<bool> openTextEditor(_TCtx c, String layerId) async {
-    final bar = textClip(layerId);
-    if (bar.evaluate().isEmpty) {
-      c.log.add('(the clip $layerId is not on the timeline)');
+  /// Steps the playhead to [target] one frame at a time, checking the
+  /// frame shown after every step: the arrow keys first, and the step
+  /// buttons when a key does not move it (the focus is elsewhere). The
+  /// timeline keeps the current frame centred in the track area, so
+  /// stepping to a frame is also how a user brings its cell — and the
+  /// clips over it — on screen at a narrow width with a wide track-label
+  /// column (320px, Spanish, 1.25x text: the label column takes over
+  /// half the width and a cell two frames ahead is off the right edge).
+  /// Dragging the strip instead would stop playback (the scroll sync
+  /// halts it) and snap the playhead to wherever the drag ended.
+  Future<bool> goToFrame(_TCtx c, int target) async {
+    var guard = 0;
+    while (currentFrame(c) != target && guard++ < 40) {
+      final before = currentFrame(c);
+      final forward = before < target;
+      await sendKey(
+        c,
+        forward ? LogicalKeyboardKey.arrowRight : LogicalKeyboardKey.arrowLeft,
+      );
+      if (currentFrame(c) == before) {
+        final step = find.byTooltip(
+          forward ? c.l10n.timelineStepForward : c.l10n.timelineStepBack,
+        );
+        if (step.evaluate().isEmpty) break;
+        await tapF(c, step, rounds: 1);
+        if (currentFrame(c) == before) break;
+      }
+    }
+    if (currentFrame(c) != target) {
+      c.log.add(
+        'goToFrame: frame ${target + 1} not reached '
+        '(at ${currentFrame(c) + 1}, playing ${c.shownPlaying})',
+      );
       return false;
     }
-    if (bar.hitTestable().evaluate().isEmpty) {
-      await c.tester.ensureVisible(bar);
-      await settle(c, 2);
+    return true;
+  }
+
+  /// Brings the clip [id] into tappable view and says whether it is.
+  ///
+  /// Not playing: step the playhead to the clip's middle frame (the
+  /// timeline centres it, so the bar's centre comes on screen however
+  /// wide the label column is), then scroll the tracks vertically until
+  /// the row is centred. `ensureVisible` alone cannot do the horizontal
+  /// part: the bar is positioned over the track grid, not inside the
+  /// horizontal scrollable.
+  ///
+  /// Playing ([whilePlaying]): scrolling the strip would stop playback,
+  /// so only the row is scrolled into view vertically and the playhead
+  /// itself is waited for to carry the bar on screen, checking that it
+  /// is still playing throughout.
+  Future<bool> revealClip(
+    _TCtx c,
+    String id, {
+    bool whilePlaying = false,
+  }) async {
+    if (textClip(id).hitTestable().evaluate().isNotEmpty) return true;
+    final range = c.materialsOf(currentScene(c))[id];
+    if (range == null) {
+      c.log.add('revealClip: $id is not a material of the scene shown');
+      return false;
     }
-    if (bar.hitTestable().evaluate().isEmpty) {
+    Future<void> centreRow() async {
+      if (textClip(id).evaluate().isEmpty) return;
+      await Scrollable.ensureVisible(
+        c.tester.element(textClip(id).first),
+        alignment: 0.5,
+      );
+      await c.tester.pump();
+    }
+
+    if (whilePlaying) {
+      await centreRow();
+      // A whole loop of both scenes at the fixture's 3fps is 3s; wait
+      // a little longer than that for the bar to come round.
+      for (var i = 0; i < 80; i++) {
+        if (textClip(id).hitTestable().evaluate().isNotEmpty) return true;
+        if (!c.shownPlaying) break;
+        await c.tester.pump(const Duration(milliseconds: 50));
+        if (i % 20 == 19) await centreRow();
+      }
+    } else {
+      final count = c.sceneOf(currentScene(c))?.frames.length ?? 0;
+      final target = (range.$1 + range.$2 ~/ 2).clamp(0, count - 1);
+      await goToFrame(c, target);
+      for (var i = 0; i < 12; i++) {
+        if (textClip(id).hitTestable().evaluate().isNotEmpty) return true;
+        await centreRow();
+        if (textClip(id).hitTestable().evaluate().isNotEmpty) return true;
+        // A notice may be covering the tracks: wait it out.
+        await c.tester.pump(const Duration(milliseconds: 500));
+      }
+    }
+    c.log.add(
+      'clip $id still not tappable (rect '
+      '${textClip(id).evaluate().isEmpty ? 'not built' : c.tester.getRect(textClip(id).first)}, '
+      'frame ${currentFrame(c) + 1}, playing ${c.shownPlaying}, '
+      'view ${c.tester.view.physicalSize / c.tester.view.devicePixelRatio})',
+    );
+    return false;
+  }
+
+  Future<bool> openTextEditor(_TCtx c, String layerId) async {
+    final bar = textClip(layerId);
+    if (!await revealClip(c, layerId, whilePlaying: c.shownPlaying)) {
       c.log.add('(the clip $layerId cannot be pressed)');
       return false;
     }
@@ -760,7 +860,28 @@ void main() {
         c.notes['selectFrame.target'] = target;
         final f = cell(target);
         if (f.hitTestable().evaluate().isEmpty) {
-          c.log.add('selectFrame: cell ${target + 1} not on screen');
+          // At a narrow width the cell two frames ahead can be off the
+          // right edge (the label column is wide): step the playhead to
+          // it, which centres it, as a user would before tapping it.
+          if (!await goToFrame(c, target)) {
+            c.log.add('selectFrame: cell ${target + 1} not on screen');
+            c.notes.remove('selectFrame.target');
+            return;
+          }
+          if (f.evaluate().isNotEmpty) {
+            await Scrollable.ensureVisible(
+              c.tester.element(f.first),
+              alignment: 0.5,
+            );
+            await c.tester.pump();
+          }
+        }
+        if (f.hitTestable().evaluate().isEmpty) {
+          c.log.add(
+            'selectFrame: cell ${target + 1} still not tappable at frame '
+            '${currentFrame(c) + 1} (rect '
+            '${f.evaluate().isEmpty ? 'not built' : c.tester.getRect(f.first)})',
+          );
           c.notes.remove('selectFrame.target');
           return;
         }
@@ -1739,13 +1860,21 @@ void main() {
           return;
         }
         final bar = textClip(c.textId);
-        if (bar.hitTestable().evaluate().isEmpty) {
+        if (!await revealClip(c, c.textId)) {
           c.log.add('copyClip: the text clip is not on screen');
           await endSelection(c);
           return;
         }
         await c.tester.tap(bar.hitTestable().first);
         await settle(c, 2);
+        if (find
+            .descendant(of: bar, matching: find.byIcon(Icons.check_circle))
+            .evaluate()
+            .isEmpty) {
+          c.log.add('copyClip: tapping the clip did not select it');
+          await endSelection(c);
+          return;
+        }
         await tapTooltip(c, c.l10n.commonCopy);
         c.notes['clipClip.text'] = c.layer(c.textId)?.textObject?.text;
         c.notes['clipClip.lengthFrames'] = c
@@ -2417,59 +2546,6 @@ void main() {
     }
   }
 
-  /// Brings a clip bar into tappable view: scroll it to the middle and
-  /// wait out any notice covering the tracks.
-  Future<void> revealClip(_TCtx c, String id) async {
-    for (var i = 0; i < 12; i++) {
-      if (textClip(id).hitTestable().evaluate().isNotEmpty) return;
-      if (textClip(id).evaluate().isNotEmpty) {
-        await Scrollable.ensureVisible(
-          c.tester.element(textClip(id).first),
-          alignment: 0.5,
-        );
-        await c.tester.pump();
-        if (textClip(id).hitTestable().evaluate().isEmpty) {
-          final view =
-              c.tester.view.physicalSize / c.tester.view.devicePixelRatio;
-          final rect = c.tester.getRect(textClip(id).first);
-          if (rect.center.dx < 0 || rect.center.dx > view.width) {
-            // The clip is positioned over the track grid, not inside the
-            // horizontal scrollable, so ensureVisible only scrolls the
-            // tracks vertically. At a narrow width the bar's centre can
-            // sit off-screen (only a sliver shows); scroll the timeline
-            // sideways by dragging the frame strip, as a user would.
-            final strip = cell(currentFrame(c));
-            if (strip.evaluate().isNotEmpty) {
-              await c.tester.drag(
-                strip.first,
-                Offset(view.width / 2 - rect.center.dx, 0),
-              );
-              await c.tester.pump();
-            }
-          } else {
-            // The selection bar can cover the row ensureVisible centred;
-            // drag the tracks up as a user would, starting from a point
-            // of the bar that is actually on screen.
-            await c.tester.dragFrom(
-              Offset(
-                rect.center.dx.clamp(8.0, view.width - 8),
-                rect.center.dy.clamp(8.0, view.height - 8),
-              ),
-              const Offset(0, -120),
-            );
-            await c.tester.pump();
-          }
-        }
-      }
-      await c.tester.pump(const Duration(milliseconds: 500));
-    }
-    c.log.add(
-      'clip $id still not tappable (rect '
-      '${textClip(id).evaluate().isEmpty ? 'not built' : c.tester.getRect(textClip(id).first)}, '
-      'view ${c.tester.view.physicalSize / c.tester.view.devicePixelRatio})',
-    );
-  }
-
   // ─── Follow-ups of pairs that failed (by default and PAIRS_EXTRA=1) ────
   if (guard || extraOnly) {
     testWidgets('extra: play > open a clip > play > pause: it stops', (
@@ -2478,21 +2554,54 @@ void main() {
       final c = await open(tester);
       await tapTooltip(c, c.l10n.commonPlay, rounds: 2);
       await tester.pump(const Duration(milliseconds: 400));
-      // Open the text's panel while it plays (the bar is on screen at F1).
-      await revealClip(c, c.textId);
+      if (!c.shownPlaying) {
+        c.problem('再生 did not start playing');
+      }
+      // Open the text's panel while it plays. At a narrow width the bar
+      // (frames 3–5) starts off the right edge, so wait for the
+      // playhead to carry it on screen instead of scrolling the strip,
+      // which would stop the playback this test is about.
+      final revealed = await revealClip(c, c.textId, whilePlaying: true);
       final bar = textClip(c.textId).hitTestable();
-      expect(bar, findsOneWidget);
-      await tester.tap(bar.first);
-      await settle(c, 3);
+      if (!revealed || bar.evaluate().isEmpty) {
+        c.problem('the text clip never became tappable while playing');
+      } else {
+        if (!c.shownPlaying) {
+          c.problem('playback stopped before the clip was opened');
+        }
+        c.log.add(
+          'opening the clip at frame ${currentFrame(c) + 1} while playing',
+        );
+        await tester.tap(bar.first);
+        await settle(c, 3);
+      }
+      if (find.byType(TimelineMaterialEditPanel).evaluate().isEmpty) {
+        c.problem('tapping the clip while playing did not open its panel');
+      }
       final shownPaused = !c.shownPlaying;
       c.log.add(
         'after opening the panel the button shows '
         '${shownPaused ? 'paused' : 'playing'}',
       );
-      // Play and pause again from the transport bar above the panel.
-      await tapTooltip(c, c.l10n.commonPlay, rounds: 2);
+      if (!shownPaused) {
+        c.problem('opening the panel did not stop the playback');
+      }
+      // Play and pause again from the transport bar above the panel,
+      // checking the button's state at each step. (If opening the panel
+      // failed to stop it, that is already recorded above; pause the
+      // playback that is still running instead of looking for 再生.)
+      if (!c.shownPlaying) {
+        await tapTooltip(c, c.l10n.commonPlay, rounds: 2);
+      }
       await tester.pump(const Duration(milliseconds: 700));
-      await tapTooltip(c, c.l10n.commonPause, rounds: 2);
+      if (!c.shownPlaying) {
+        c.problem('再生 above the panel did not start playing');
+      } else {
+        await tapTooltip(c, c.l10n.commonPause, rounds: 2);
+        if (c.shownPlaying) {
+          c.problem('一時停止 above the panel did not stop the playback');
+        }
+      }
       final f0 = c.shownFrame;
       await settle(c, 10);
       final f1 = c.shownFrame;
@@ -2505,8 +2614,14 @@ void main() {
       }
       await closeEditPanel(c);
       // Leave the timeline: nothing may keep running for the gone screen.
-      await tester.tap(find.byTooltip(c.l10n.timelineBackToCanvasTooltip));
-      await settle(c, 10);
+      await tapF(
+        c,
+        find.byTooltip(c.l10n.timelineBackToCanvasTooltip),
+        rounds: 10,
+      );
+      if (find.byType(CanvasScreen).evaluate().isEmpty) {
+        c.problem('キャンバスへ did not open the canvas');
+      }
       await tester.pump(const Duration(seconds: 2));
       final e = tester.takeException();
       if (e != null) c.problem('after leaving the timeline: $e');
@@ -2587,16 +2702,42 @@ void main() {
         'rows: fixture ${c.layer(c.textId)?.trackRow}, added '
         '${c.layer(added)?.trackRow}',
       );
-      await revealClip(c, c.textId);
+      if (c.layer(c.textId)?.trackRow != 0 || c.layer(added)?.trackRow != 1) {
+        c.problem(
+          'the texts are not on rows 1 and 2: fixture '
+          '${c.layer(c.textId)?.trackRow}, added ${c.layer(added)?.trackRow}',
+        );
+      }
       await tapF(c, find.byKey(const Key('timelineSelectionMenu')));
       await c.tester.tap(find.text(c.l10n.timelineSelectionClips).last);
       await settle(c, 3);
       await tester.pump(const Duration(milliseconds: 400));
-      await revealClip(c, c.textId);
-      final bar = textClip(c.textId).hitTestable();
-      await c.tester.tap(bar.first);
-      await settle(c, 2);
-      await chooseSelectionAction(c, c.l10n.commonDelete);
+      if (find.byKey(const Key('timelineContextToolbar')).evaluate().isEmpty) {
+        c.problem('choosing clip selection did not open its bar');
+      }
+      // Step the playhead to the row-1 clip's middle frame so its bar
+      // is on screen, then select it and check the check mark.
+      if (!await revealClip(c, c.textId)) {
+        c.problem('the row-1 text clip never became tappable');
+      } else {
+        await c.tester.tap(textClip(c.textId).hitTestable().first);
+        await settle(c, 2);
+        if (find
+            .descendant(
+              of: textClip(c.textId),
+              matching: find.byIcon(Icons.check_circle),
+            )
+            .evaluate()
+            .isEmpty) {
+          c.problem('tapping the row-1 clip did not select it');
+        }
+      }
+      if (find
+          .byKey(const Key('timelineContextToolbar'))
+          .evaluate()
+          .isNotEmpty) {
+        await chooseSelectionAction(c, c.l10n.commonDelete);
+      }
       final e = tester.takeException();
       if (e != null) {
         c.problem(
@@ -2607,6 +2748,12 @@ void main() {
       await settle(c, 4);
       final e2 = tester.takeException();
       if (e2 != null) c.problem('then: ${'$e2'.split('\n').first}');
+      if (c.layer(c.textId) != null) {
+        c.problem('deleting the selected row-1 text left it in the work');
+      }
+      if (c.layer(added) == null) {
+        c.problem('deleting the row-1 text also removed the row-2 text');
+      }
       await tester.pumpWidget(const SizedBox());
       await settle(c, 2);
       debugPrint('NOTES extra rows: ${c.log.join(' | ')}');
@@ -2621,9 +2768,16 @@ void main() {
       final scene = c.sceneOf(c.scene1)!;
       final heldCell = scene.frames.indexWhere((f) => f.held);
       expect(heldCell, 2);
-      // From frame 1, selectFrame chooses frame 3: the held cell.
+      // From frame 1, selectFrame chooses frame 3: the held cell. At a
+      // narrow width its cell starts off the right edge, so the
+      // operation steps the playhead to it (centring the cell) before
+      // tapping it.
       await drive(c, ops.firstWhere((o) => o.name == 'selectFrame'));
       await settle(c, 2);
+      c.log.add(
+        'at frame ${(c.shownFrame ?? -1) + 1}, cell ${heldCell + 1} '
+        'tappable ${cell(heldCell).hitTestable().evaluate().isNotEmpty}',
+      );
       if (c.shownFrame != heldCell) {
         c.problem('frame ${heldCell + 1} was not chosen: ${c.shownFrame}');
       }

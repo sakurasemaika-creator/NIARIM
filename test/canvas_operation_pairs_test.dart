@@ -1556,66 +1556,227 @@ void main() {
         );
         noteTarget(c, 'selFreeTransform');
         await dragCanvas(c, _selectDrag);
-        var chip = find.text(c.l10n.canvasSelectionFreeTransform);
-        if (chip.evaluate().isEmpty && c.desktop) {
-          // 片側ドックでは選択の窓が畳まれた列にあり、中身が
-          // 作られていない。帯の印で開いてから探し直す
-          // （107-profile-tablet-800-ko）。
-          await expandDockPanel(c, 'selection');
-          chip = find.text(c.l10n.canvasSelectionFreeTransform);
-          if (chip.evaluate().isEmpty) {
-            // ドックのスクロールの下に隠れているだけなら、
-            // ensureVisible で送って押せる。
-            chip = find.text(
-              c.l10n.canvasSelectionFreeTransform,
-              skipOffstage: false,
+        // 自由変形のチップは選択の操作バーの中だけを探す（変形の窓の
+        // 手法行にも同じ文言があり、変形に入った後そちらを押しても
+        // 分割数が1に戻るだけ）。適用はスマホでは操作バー、広い画面
+        // では埋め込みのメッシュパネルの中にある。
+        Finder chip({bool skipOffstage = true}) => find.descendant(
+          of: find.byKey(
+            const ValueKey('selection-tool-action-bar'),
+            skipOffstage: skipOffstage,
+          ),
+          matching: find.text(
+            c.l10n.canvasSelectionFreeTransform,
+            skipOffstage: skipOffstage,
+          ),
+        );
+        Finder applyButton({bool skipOffstage = true}) {
+          final bar = find.descendant(
+            of: find.byKey(
+              const ValueKey('mesh-transform-action-bar'),
+              skipOffstage: skipOffstage,
+            ),
+            matching: find.text(
+              c.l10n.meshTransformApplyButton,
+              skipOffstage: skipOffstage,
+            ),
+          );
+          return bar.evaluate().isNotEmpty
+              ? bar
+              : find.descendant(
+                  of: find.byType(
+                    MeshTransformPanel,
+                    skipOffstage: skipOffstage,
+                  ),
+                  matching: find.text(
+                    c.l10n.meshTransformApplyButton,
+                    skipOffstage: skipOffstage,
+                  ),
+                );
+        }
+
+        bool inMesh() => c.area.currentTool == DrawingTool.meshTransform;
+        String state() =>
+            'tool ${c.area.currentTool}, '
+            'chip ${chip().evaluate().length}'
+            '/${chip(skipOffstage: false).evaluate().length} offstage-incl '
+            'hittable ${chip().hitTestable().evaluate().length}, '
+            'panel ${find.byType(MeshTransformPanel).evaluate().length}'
+            '/${find.byType(MeshTransformPanel, skipOffstage: false).evaluate().length} offstage-incl, '
+            'bar ${find.byKey(const ValueKey('mesh-transform-action-bar')).evaluate().length}, '
+            'apply ${applyButton().evaluate().length}'
+            '/${applyButton(skipOffstage: false).evaluate().length} offstage-incl '
+            'hittable ${applyButton().hitTestable().evaluate().length}, '
+            'dockExpand selection '
+            '${find.byKey(const ValueKey('dockExpand-selection')).evaluate().length} '
+            'transform '
+            '${find.byKey(const ValueKey('dockExpand-transform')).evaluate().length}, '
+            'snackbars ${find.byType(SnackBar).evaluate().length}, '
+            'selectionShown ${_selectionShown(c)}';
+        void noteOutcome() {
+          c.notes['selFreeTransform.toolAfterApply'] = c.area.currentTool;
+          // 適用 keeps the selection and goes back to the selection tool
+          // (the owner's request, 2026-12-06; until then it ended the
+          // selection and went to the pen).
+          c.notes['selFreeTransform.selectionLeft'] = _selectionShown(c);
+        }
+
+        // チップを1回押しただけで変形に入ったと決めない。片側ドック
+        // （タブレット縦800等、exhaustive #349 の
+        // 107-profile-tablet-800-ko）では、選択の帯を開いてチップを
+        // 押すとツールは meshTransform になるのに、変形の窓はまだ
+        // 一度も触られていない窓として最近使った側の判定で負け
+        // （同点でもツール側が畳まれる）、細い帯に畳まれて中身が
+        // 作られない。そのため MeshTransformPanel も適用も無く、
+        // 帯の印（dockExpand-transform）を押して開くのが実ユーザー
+        // の導線になる。逆にチップの押下そのものがジェスチャー
+        // アリーナで取りこぼされる形（バケツ等で実証済み）もあり
+        // 得るので、currentTool が meshTransform になったか確かめ
+        // ながら、押し方（タップ／マウスの主ボタン）を替えて押し
+        // 直す。入る前に隅を引くと既存選択の移動・拡大縮小になって
+        // しまうので、ドラッグは入ったことを確かめてからにする。
+        var scrolledChip = false;
+        for (var attempt = 0; attempt < 6 && !inMesh(); attempt++) {
+          c.log.add(
+            'selFreeTransform: chip attempt ${attempt + 1}, ${state()}',
+          );
+          if (chip().evaluate().isEmpty) {
+            // ドック／窓のスクロールの下に隠れているだけなら、
+            // ensureVisible で送って出す。
+            if (!scrolledChip &&
+                chip(skipOffstage: false).evaluate().isNotEmpty) {
+              scrolledChip = true;
+              await c.tester.ensureVisible(chip(skipOffstage: false).last);
+              await c.tester.pump();
+              await settle(c, 2);
+              continue;
+            }
+            // 片側ドックで選択の窓が畳まれた列にあるときは、帯の印
+            // で開けばチップが出る。
+            if (c.desktop && await expandDockPanel(c, 'selection')) {
+              continue;
+            }
+            await settle(c, 2);
+            continue;
+          }
+          // The selection window starts showing its end (the apply
+          // row); at large text or in a long language the transform
+          // chips at the top of its scroll are above the fold, so
+          // scroll the chip into view as a user would before
+          // pressing it.
+          await c.tester.ensureVisible(chip().last);
+          await c.tester.pump();
+          await waitHittable(c, chip().last);
+          if (chip().evaluate().isEmpty) continue;
+          final hittable = chip().hitTestable();
+          final rect = c.tester.getRect(chip().last);
+          c.log.add(
+            'selFreeTransform: pressing 自由変形 '
+            '(attempt ${attempt + 1}) $rect '
+            'hittable ${hittable.evaluate().length}, '
+            'hit ${hitPathAt(c, rect.center)}, ${state()}',
+          );
+          if (hittable.evaluate().isEmpty) {
+            // 通知等が覆っているなら消えるまで待って押し直す
+            // （waitHittable で待ち切れなかった形）。
+            for (
+              var i = 0;
+              i < 24 && find.byType(SnackBar).evaluate().isNotEmpty;
+              i++
+            ) {
+              await c.tester.pump(const Duration(milliseconds: 250));
+            }
+            continue;
+          }
+          await pressFinder(c, hittable.last, attempt);
+          await settle(c, 6);
+          c.log.add(
+            'selFreeTransform: after pressing 自由変形 '
+            '(attempt ${attempt + 1}), ${state()}',
+          );
+          // 入ったのに適用が無いときは、変形の窓が畳まれた列／窓に
+          // ある。帯の印で開いてから適用を探す。
+          if (inMesh() && applyButton().evaluate().isEmpty && c.desktop) {
+            await expandDockPanel(c, 'transform');
+            c.log.add(
+              'selFreeTransform: after expanding the transform dock, '
+              '${state()}',
             );
           }
         }
-        if (chip.evaluate().isEmpty) {
-          c.problem('no 自由変形 in the selection window');
+        if (!inMesh()) {
+          c.problem(
+            'the 自由変形 chip did not enter the free transform '
+            '(${state()})',
+          );
+          noteOutcome();
           return;
         }
-        // The selection window starts showing its end (the apply row);
-        // at large text or in a long language the transform chips at
-        // the top of its scroll are above the fold, so scroll the chip
-        // into view as a user would before pressing it.
-        await c.tester.ensureVisible(chip.last);
-        await c.tester.pump();
-        await waitHittable(c, chip.last);
-        await c.tester.tap(chip.last);
-        await settle(c, 6);
         // Pull the lower right corner out a little.
         await dragCanvas(c, [
           _selectDrag[1],
           _selectDrag[1] + const Offset(6, 6),
         ]);
-        // On a phone the apply button sits in the action bar; on a
-        // wide screen the embedded mesh panel carries it instead.
-        var apply = find.descendant(
-          of: find.byKey(const ValueKey('mesh-transform-action-bar')),
-          matching: find.text(c.l10n.meshTransformApplyButton),
-        );
-        if (apply.evaluate().isEmpty) {
-          apply = find.descendant(
-            of: find.byType(MeshTransformPanel),
-            matching: find.text(c.l10n.meshTransformApplyButton),
+        c.log.add('selFreeTransform: after the corner drag, ${state()}');
+        // 適用も1回押しただけで済んだと決めない。窓が畳まれて
+        // いれば帯を開き、スクロールの下なら送って出し、押下が
+        // 取りこぼされたら押し方を替えて、変形を抜けたか確かめ
+        // ながら押し直す。
+        var scrolledApply = false;
+        for (var attempt = 0; attempt < 5 && inMesh(); attempt++) {
+          c.log.add(
+            'selFreeTransform: apply attempt ${attempt + 1}, ${state()}',
+          );
+          if (applyButton().evaluate().isEmpty) {
+            if (!scrolledApply &&
+                applyButton(skipOffstage: false).evaluate().isNotEmpty) {
+              scrolledApply = true;
+              await c.tester.ensureVisible(
+                applyButton(skipOffstage: false).first,
+              );
+              await c.tester.pump();
+              await settle(c, 2);
+              continue;
+            }
+            if (c.desktop && await expandDockPanel(c, 'transform')) {
+              continue;
+            }
+            await settle(c, 2);
+            continue;
+          }
+          await c.tester.ensureVisible(applyButton().first);
+          await c.tester.pump();
+          await waitHittable(c, applyButton().first);
+          if (applyButton().evaluate().isEmpty) continue;
+          final hittable = applyButton().hitTestable();
+          final rect = c.tester.getRect(applyButton().first);
+          c.log.add(
+            'selFreeTransform: pressing 適用 '
+            '(attempt ${attempt + 1}) $rect '
+            'hittable ${hittable.evaluate().length}, '
+            'hit ${hitPathAt(c, rect.center)}, ${state()}',
+          );
+          if (hittable.evaluate().isEmpty) {
+            for (
+              var i = 0;
+              i < 24 && find.byType(SnackBar).evaluate().isNotEmpty;
+              i++
+            ) {
+              await c.tester.pump(const Duration(milliseconds: 250));
+            }
+            continue;
+          }
+          await pressFinder(c, hittable.first, attempt);
+          await settle(c, 8);
+          c.log.add(
+            'selFreeTransform: after pressing 適用 '
+            '(attempt ${attempt + 1}), ${state()}',
           );
         }
-        if (apply.evaluate().isEmpty) {
-          c.problem('no 適用 for the free transform');
-          return;
+        if (inMesh()) {
+          c.problem('no 適用 for the free transform took effect (${state()})');
         }
-        await c.tester.ensureVisible(apply.first);
-        await c.tester.pump();
-        await waitHittable(c, apply.first);
-        await c.tester.tap(apply.first);
-        await settle(c, 8);
-        c.notes['selFreeTransform.toolAfterApply'] = c.area.currentTool;
-        // 適用 keeps the selection and goes back to the selection tool
-        // (the owner's request, 2026-12-06; until then it ended the
-        // selection and went to the pen).
-        c.notes['selFreeTransform.selectionLeft'] = _selectionShown(c);
+        noteOutcome();
       },
       check: (c, b, a) {
         final key = c.notes['selFreeTransform.key']! as String;
