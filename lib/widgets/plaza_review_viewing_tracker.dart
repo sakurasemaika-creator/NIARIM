@@ -45,12 +45,16 @@ class _PlazaReviewViewingTrackerState extends State<PlazaReviewViewingTracker>
   DateTime? _countingSince;
   bool _inForeground = true;
 
+  /// 自分の経路。閉じるとき（dispose）は context から辿れないため、
+  /// 表示中に覚えておく。
+  ModalRoute<dynamic>? _route;
+
   ReviewPromptService get _service =>
       widget.service ?? ReviewPromptService.instance;
 
   DateTime _now() => (widget.now ?? DateTime.now)();
 
-  bool get _isCurrentRoute => ModalRoute.of(context)?.isCurrent ?? true;
+  bool get _isCurrentRoute => _route?.isCurrent ?? true;
 
   @override
   void initState() {
@@ -58,6 +62,12 @@ class _PlazaReviewViewingTrackerState extends State<PlazaReviewViewingTracker>
     WidgetsBinding.instance.addObserver(this);
     _countingSince = _now();
     _timer = Timer.periodic(widget.tickInterval, (_) => _flush());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
   }
 
   @override
@@ -90,7 +100,7 @@ class _PlazaReviewViewingTrackerState extends State<PlazaReviewViewingTracker>
   void dispose() {
     _timer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
-    // 閉じる直前までの端数も累計に残す。context はまだ使える。
+    // 閉じる直前までの端数も累計に残す。
     _flush();
     super.dispose();
   }
