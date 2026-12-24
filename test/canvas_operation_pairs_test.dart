@@ -750,6 +750,137 @@ void main() {
 
   Future<void> choosePen(_Ctx c) => tapToolbar(c, find.byIcon(Icons.brush));
 
+  /// 押下そのものがジェスチャーアリーナで取りこぼされることがある
+  /// （バケツで実証済み。#343/#350）ので、同じ所を押し直すときは
+  /// タッチのタップとマウスの主ボタンを交互に使う。
+  Future<void> pressFinder(_Ctx c, Finder f, int tries) async {
+    if (tries.isEven) {
+      await c.tester.tap(f);
+    } else {
+      final gesture = await c.tester.startGesture(
+        c.tester.getCenter(f),
+        kind: PointerDeviceKind.mouse,
+        buttons: kPrimaryMouseButton,
+      );
+      await c.tester.pump(const Duration(milliseconds: 30));
+      await gesture.up();
+    }
+  }
+
+  /// 選択の種類（矩形／投げ縄／自動選択）へ持ち替える。
+  ///
+  /// Linux e2e #355 の
+  /// duplicateFrame>brushSwitch>selFreeTransform>layerFlipV>eraser>
+  /// brushSwitch>pinchZoom>bucket>lassoSelect>redo では、選択ボタンの
+  /// 長押しの後に種別の行が無く、find.text(...).last で例外になった。
+  /// 同じ実行で selectRectMove／selFreeTransform の長押しは3回とも
+  /// 通っているので、常に出ないのではなく長押しが取りこぼされた形
+  /// （バケツのタップと同じく、縦レールのスクロール認識・二回タップ
+  /// 説明とアリーナで競合する）。実ユーザーの持ち替え方を、状態を
+  /// 確かめながら順に使う：種別の行が既に出ていればその行（メニュー・
+  /// シート・選択の窓の手法行）、無ければ長押し→右クリックの種別
+  /// メニュー（副ボタンは Listener が直接拾いアリーナを通らない）→
+  /// 普通のタップ（最後に使った種類ならそのまま持ち替わる）→
+  /// マウスで押し続ける、の順に開き直す。どの状態で何をしたか残す。
+  Future<void> chooseSelectTool(
+    _Ctx c,
+    DrawingTool kind,
+    String kindLabel,
+  ) async {
+    String state() =>
+        'tool ${c.area.currentTool}, '
+        'kindRows ${find.text(kindLabel).evaluate().length}, '
+        'sheets ${find.byType(BottomSheet).evaluate().length}, '
+        'menus ${find.byType(PopupMenuItem<DrawingTool>).evaluate().length}, '
+        'snackbars ${find.byType(SnackBar).evaluate().length}';
+    var route = 0;
+    var rowTries = 0;
+    for (
+      var attempt = 0;
+      attempt < 8 && c.area.currentTool != kind;
+      attempt++
+    ) {
+      c.log.add(
+        'chooseSelectTool $kindLabel: attempt ${attempt + 1}, ${state()}',
+      );
+      // 種別の行が既に出ていれば、そこから選ぶ（開く途中のシートは
+      // 押せないので待つ）。窓の手法行なら見える所まで送ってから。
+      final row = find.text(kindLabel);
+      if (row.evaluate().isNotEmpty) {
+        final menuOpen =
+            find.byType(BottomSheet).evaluate().isNotEmpty ||
+            find.byType(PopupMenuItem<DrawingTool>).evaluate().isNotEmpty;
+        if (menuOpen) {
+          await waitHittable(c, row.last);
+        } else if (row.hitTestable().evaluate().isEmpty) {
+          await c.tester.ensureVisible(row.last);
+          await c.tester.pump();
+          await waitHittable(c, row.last);
+        }
+        if (row.hitTestable().evaluate().isNotEmpty) {
+          await pressFinder(c, row.hitTestable().last, rowTries++);
+          await settle(c, 3);
+          continue;
+        }
+        c.log.add('chooseSelectTool $kindLabel: the kind row is not hittable');
+        if (menuOpen) {
+          // 押せないメニュー／シートが残っているとツールバーへ
+          // 届かないので、Escで閉じてから開き直す。
+          await c.tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await settle(c, 3);
+          continue;
+        }
+      }
+      // 種別メニューを開く（普通のタップだけは、最後に使った種類と
+      // 同じならメニューなしで持ち替わる）。
+      await reachToolbar(c);
+      final target = inToolbar(
+        find.byTooltip(c.l10n.toolbarSelectTooltip),
+      ).first;
+      await c.tester.ensureVisible(target);
+      await c.tester.pump();
+      await waitHittable(c, target);
+      final rect = c.tester.getRect(target);
+      final how = switch (route % 4) {
+        0 => 'long press',
+        1 => 'right click',
+        2 => 'tap',
+        _ => 'mouse hold',
+      };
+      c.log.add(
+        'chooseSelectTool $kindLabel: $how on the select button $rect '
+        'hittable ${target.hitTestable().evaluate().length}, '
+        'hit ${hitPathAt(c, rect.center)}',
+      );
+      switch (route++ % 4) {
+        case 0:
+          await c.tester.longPress(target);
+        case 1:
+          final gesture = await c.tester.startGesture(
+            rect.center,
+            kind: PointerDeviceKind.mouse,
+            buttons: kSecondaryMouseButton,
+          );
+          await c.tester.pump(const Duration(milliseconds: 50));
+          await gesture.up();
+        case 2:
+          await c.tester.tap(target);
+        default:
+          final gesture = await c.tester.startGesture(
+            rect.center,
+            kind: PointerDeviceKind.mouse,
+            buttons: kPrimaryMouseButton,
+          );
+          await c.tester.pump(const Duration(milliseconds: 700));
+          await gesture.up();
+      }
+      await settle(c, 3);
+    }
+    if (c.area.currentTool != kind) {
+      c.problem('the $kindLabel tool did not switch (${state()})');
+    }
+  }
+
   Future<void> closePanel(_Ctx c, Type panel) async {
     // In the dock layout the panels are windows that stay open; closing
     // one is not part of the operation (and its × is the window's, not
@@ -792,15 +923,31 @@ void main() {
         _ => (null, null),
       };
       if (key != null && panel != null) {
-        if (find.byType(panel).evaluate().isNotEmpty) return;
-        final button = find.byKey(ValueKey(key));
-        if (button.evaluate().isNotEmpty) {
+        // トグルなので、開いていないことを確かめてから押す。押下が
+        // 取りこぼされると開かないまま次へ進んでしまう（バケツと
+        // 同じ形）ので、開くまで押し方を替えて押し直す。
+        for (
+          var attempt = 0;
+          attempt < 4 && find.byType(panel).evaluate().isEmpty;
+          attempt++
+        ) {
+          final button = find.byKey(ValueKey(key));
+          if (button.evaluate().isEmpty) break;
           await c.tester.ensureVisible(button.first);
           await c.tester.pump();
-          await c.tester.tap(button.first);
+          await waitHittable(c, button.first);
+          final rect = c.tester.getRect(button.first);
+          c.log.add(
+            'openEditMenuItem $item: attempt ${attempt + 1}, '
+            'button $rect hittable '
+            '${button.hitTestable().evaluate().length}, '
+            'snackbars ${find.byType(SnackBar).evaluate().length}, '
+            'hit ${hitPathAt(c, rect.center)}',
+          );
+          await pressFinder(c, button.first, attempt);
           await settle(c, 4);
-          return;
         }
+        return;
       }
     }
     await c.tester.tap(find.byIcon(Icons.settings).first);
@@ -839,15 +986,35 @@ void main() {
   /// on wide screens, the focus window's × on phones).
   Future<void> closeFilter(_Ctx c) async {
     if (c.desktop) {
-      if (find.byType(FilterPanel).evaluate().isEmpty) return;
-      final button = find.byKey(const ValueKey('pcToolbarFilter'));
-      if (button.evaluate().isNotEmpty) {
+      // トグルなので、開いていることを確かめてから押す。1回の押下が
+      // 取りこぼされるとフィルターの窓が残り、左ドックがフィルター
+      // 用の配置のままになる（色の窓が出ない。Linux e2e #355 の
+      // textPlace>eyedropper>filterCancel>colour の候補）ので、
+      // 閉じるまで押し方を替えて押し直す。
+      for (
+        var attempt = 0;
+        attempt < 4 && find.byType(FilterPanel).evaluate().isNotEmpty;
+        attempt++
+      ) {
+        final button = find.byKey(const ValueKey('pcToolbarFilter'));
+        if (button.evaluate().isEmpty) break;
         await c.tester.ensureVisible(button.first);
         await c.tester.pump();
-        await c.tester.tap(button.first);
+        await waitHittable(c, button.first);
+        final rect = c.tester.getRect(button.first);
+        c.log.add(
+          'closeFilter: attempt ${attempt + 1}, button $rect hittable '
+          '${button.hitTestable().evaluate().length}, '
+          'snackbars ${find.byType(SnackBar).evaluate().length}, '
+          'hit ${hitPathAt(c, rect.center)}',
+        );
+        await pressFinder(c, button.first, attempt);
         await settle(c, 4);
-        return;
       }
+      if (find.byType(FilterPanel).evaluate().isNotEmpty) {
+        c.log.add('(the filter panel is still open after closing presses)');
+      }
+      return;
     }
     await closeFilterPanel(c.tester);
     await settle(c, 4);
@@ -1220,13 +1387,11 @@ void main() {
     _Op(
       'selectRectMove',
       (c) async {
-        await tapToolbar(
+        await chooseSelectTool(
           c,
-          find.byTooltip(c.l10n.toolbarSelectTooltip),
-          long: true,
+          DrawingTool.selectRect,
+          c.l10n.toolbarSelectRect,
         );
-        await c.tester.tap(find.text(c.l10n.toolbarSelectRect).last);
-        await settle(c, 3);
         noteTarget(c, 'selectRectMove');
         await dragCanvas(c, _selectDrag);
         // On a narrow screen the selection's window (from the bottom) can lie
@@ -1289,13 +1454,11 @@ void main() {
     _Op(
       'selFreeTransform',
       (c) async {
-        await tapToolbar(
+        await chooseSelectTool(
           c,
-          find.byTooltip(c.l10n.toolbarSelectTooltip),
-          long: true,
+          DrawingTool.selectRect,
+          c.l10n.toolbarSelectRect,
         );
-        await c.tester.tap(find.text(c.l10n.toolbarSelectRect).last);
-        await settle(c, 3);
         noteTarget(c, 'selFreeTransform');
         await dragCanvas(c, _selectDrag);
         final chip = find.text(c.l10n.canvasSelectionFreeTransform);
@@ -1362,13 +1525,11 @@ void main() {
     _Op(
       'lassoSelect',
       (c) async {
-        await tapToolbar(
+        await chooseSelectTool(
           c,
-          find.byTooltip(c.l10n.toolbarSelectTooltip),
-          long: true,
+          DrawingTool.selectLasso,
+          c.l10n.toolbarSelectLasso,
         );
-        await c.tester.tap(find.text(c.l10n.toolbarSelectLasso).last);
-        await settle(c, 3);
         await dragCanvas(c, _lassoSelectLoop);
       },
       check: (c, b, a) {
@@ -1384,30 +1545,299 @@ void main() {
     _Op(
       'selectAll',
       (c) async {
-        final chip = find.text(c.l10n.canvasSelectAllButton);
-        for (
-          var attempt = 0;
-          attempt < 4 && chip.evaluate().isEmpty;
-          attempt++
-        ) {
-          await tapToolbar(c, find.byTooltip(c.l10n.toolbarSelectTooltip));
-          await settle(c, 3);
-          // 長押し化して種別メニューが開いていたら、そこから選ぶ。
-          final lasso = find.text(c.l10n.toolbarSelectLasso);
-          if (chip.evaluate().isEmpty && lasso.evaluate().isNotEmpty) {
-            await c.tester.tap(lasso.last);
-            await settle(c, 3);
+        // 狭幅では全選択は選択ツールの窓（selection-focus-menu）の中の
+        // 操作バーにしか無い。Linux e2e #355 の
+        // lassoSelect>…>lassoFill>viewFlipV>selectAll では、選択ボタン
+        // を4回押しても全選択が出なかった。同じ実行の後の並びでは
+        // selectAll が2回とも通っているので、常に出ないのではなく
+        // 前の操作が残した状態次第である。考えられる状態は：
+        //  - 選択ボタンのタップがジェスチャーアリーナで取りこぼされ、
+        //    ツールが切り替わっていない（バケツで実証済みの形。
+        //    #343/#350。同じ押し方を繰り返しても届かない）
+        //  - ツールは選択だが窓が最小化されている／フィルター等の
+        //    別の窓に譲って隠れている（どちらも Visibility で
+        //    maintainState のまま offstage になり、find.text では
+        //    見えない。tapToolbar は reachToolbar で窓を×で閉じて
+        //    から押し直すので、閉じる押下まで取りこぼされると
+        //    ツールバー自体が畳まれたままになる）
+        //  - 長押し化して種別シートが開いたままになっている
+        // 実ユーザーの持ち替え方を、状態を確かめながら順に使う：
+        // 種別シートが開いていればその行、窓が畳まれていれば展開の
+        // 矢印、別の窓が覆っていればその×、ツールが違えば普通の
+        // タップ→右クリックの種別メニュー（副ボタンは Listener が
+        // 直接拾いアリーナを通らない）→長押しの種別シート→通知が
+        // 消えてからマウスの主ボタン。どの状態で何をしたか残す。
+        // 全選択はコマ複数選択バーにも同じ文言があるので、操作バー
+        // の中だけを探す。
+        Finder chip({bool skipOffstage = true}) => find.descendant(
+          of: find.byKey(
+            const ValueKey('selection-tool-action-bar'),
+            skipOffstage: skipOffstage,
+          ),
+          matching: find.text(
+            c.l10n.canvasSelectAllButton,
+            skipOffstage: skipOffstage,
+          ),
+        );
+        bool isSelectionTool() =>
+            c.area.currentTool == DrawingTool.selectRect ||
+            c.area.currentTool == DrawingTool.selectLasso ||
+            c.area.currentTool == DrawingTool.selectMagicWand;
+        // 選択範囲の外接矩形（作品の画素）。全選択が届いたかは
+        // 作品全体を覆っているかで確かめる（前の投げ縄選択が残って
+        // いても「選択がある」だけでは届いたことにならない）。
+        Rect? selectionBounds() {
+          final dynamic painter = c.tester
+              .widgetList<CustomPaint>(
+                find.descendant(
+                  of: find.byType(CanvasArea),
+                  matching: find.byType(CustomPaint),
+                ),
+              )
+              .map((paint) => paint.painter)
+              .firstWhere(
+                (painter) => painter.runtimeType.toString() == '_CanvasPainter',
+              );
+          return (painter.selectionClip as Path?)?.getBounds();
+        }
+
+        bool allSelected() {
+          final bounds = selectionBounds();
+          return bounds != null &&
+              bounds.left <= 1 &&
+              bounds.top <= 1 &&
+              bounds.right >= _w - 1 &&
+              bounds.bottom >= _h - 1;
+        }
+
+        String state() =>
+            'tool ${c.area.currentTool}, '
+            'chip ${chip().evaluate().length}'
+            '/${chip(skipOffstage: false).evaluate().length} offstage-incl, '
+            'windows ${[
+              for (final key in const ['selection-focus-menu', 'filter-focus-menu', 'color-adjust-focus-menu', 'image-placement-focus-menu'])
+                if (find.byKey(ValueKey(key)).evaluate().isNotEmpty) key,
+            ]}, '
+            'snackbars ${find.byType(SnackBar).evaluate().length}, '
+            'sheets ${find.byType(BottomSheet).evaluate().length}, '
+            'bounds ${selectionBounds()}';
+
+        // 押下そのものが取りこぼされることがあるので、同じ所を
+        // 押し直すときはタップとマウスの主ボタンを交互に使う。
+        Future<void> press(Finder f, int tries) async {
+          if (tries.isEven) {
+            await c.tester.tap(f);
+          } else {
+            final gesture = await c.tester.startGesture(
+              c.tester.getCenter(f),
+              kind: PointerDeviceKind.mouse,
+              buttons: kPrimaryMouseButton,
+            );
+            await c.tester.pump(const Duration(milliseconds: 30));
+            await gesture.up();
           }
         }
-        if (chip.evaluate().isEmpty) {
-          c.problem('no 全選択 in the selection window');
+
+        var route = 0;
+        var reopened = false;
+        var kindTries = 0;
+        var closeOtherTries = 0;
+        var expandTries = 0;
+        for (
+          var attempt = 0;
+          attempt < 10 && chip().evaluate().isEmpty;
+          attempt++
+        ) {
+          c.log.add('selectAll: attempt ${attempt + 1}, ${state()}');
+          // 種別シート／メニューが開いていれば、そこから投げ縄選択を
+          // 選ぶ（開く途中のシートは押せないので待つ）。
+          final kind = find.text(c.l10n.toolbarSelectLasso);
+          if (kind.evaluate().isNotEmpty &&
+              (find.byType(BottomSheet).evaluate().isNotEmpty ||
+                  find
+                      .byType(PopupMenuItem<DrawingTool>)
+                      .evaluate()
+                      .isNotEmpty)) {
+            await waitHittable(c, kind.last);
+            if (kind.hitTestable().evaluate().isNotEmpty) {
+              await press(kind.hitTestable().last, kindTries++);
+              await settle(c, 3);
+              continue;
+            }
+            c.log.add('selectAll: the kind row is not hittable');
+          }
+          // 別の窓が選択の窓に譲らせて覆っているなら、その窓を×で
+          // 閉じて戻る（reachToolbar は選択の窓を先に閉じてしまう
+          // ので、ここでは選択以外の窓だけを閉じる）。
+          var closedOther = false;
+          for (final key in const [
+            'filter-focus-menu',
+            'color-adjust-focus-menu',
+            'image-placement-focus-menu',
+          ]) {
+            final menu = find.byKey(ValueKey(key));
+            if (menu.evaluate().isEmpty) continue;
+            final close = find.descendant(
+              of: menu,
+              matching: find.byKey(const ValueKey('focus-mode-menu-close')),
+            );
+            if (close.evaluate().isEmpty) continue;
+            c.log.add('selectAll: closing the $key window over it');
+            await press(close.first, closeOtherTries++);
+            await settle(c, 4);
+            closedOther = true;
+            break;
+          }
+          if (closedOther) continue;
+          // 窓が最小化されていれば展開の矢印で開く。開いているのに
+          // 全選択が見えないままなら、一度×で閉じて選び直す。
+          final window = find.byKey(const ValueKey('selection-focus-menu'));
+          if (window.evaluate().isNotEmpty) {
+            final toggle = find.descendant(
+              of: window,
+              matching: find.byKey(const ValueKey('focus-mode-menu-toggle')),
+            );
+            final minimized = find.descendant(
+              of: toggle,
+              matching: find.byIcon(Icons.expand_less),
+            );
+            if (minimized.evaluate().isNotEmpty && expandTries < 3) {
+              c.log.add('selectAll: expanding the minimized window');
+              await press(toggle.first, expandTries++);
+              await settle(c, 4);
+              continue;
+            }
+            if (!reopened) {
+              reopened = true;
+              final close = find.descendant(
+                of: window,
+                matching: find.byKey(const ValueKey('focus-mode-menu-close')),
+              );
+              if (close.evaluate().isNotEmpty) {
+                c.log.add(
+                  'selectAll: window open but no chip; closing to reopen',
+                );
+                await press(close.first, expandTries);
+                await settle(c, 4);
+                continue;
+              }
+            }
+          }
+          // PCのドックが畳まれて操作バーが offstage のときは、選択
+          // ボタンを押しても同じツールのままでは開かない。一度ペンに
+          // 持ち替えてから選び直すとドックが開く。
+          if (isSelectionTool() &&
+              chip(skipOffstage: false).evaluate().isNotEmpty) {
+            c.log.add('selectAll: chip offstage with no window; via pen');
+            await choosePen(c);
+            continue;
+          }
+          // ツールが選択でない（タップが届いていない）なら、押し方を
+          // 替えて持ち替える。
+          switch (route++) {
+            case 0:
+              await tapToolbar(c, find.byTooltip(c.l10n.toolbarSelectTooltip));
+            case 1:
+              // 右クリックで種別メニューを開き、上の行の処理で選ぶ。
+              await reachToolbar(c);
+              final target = inToolbar(
+                find.byTooltip(c.l10n.toolbarSelectTooltip),
+              ).first;
+              await c.tester.ensureVisible(target);
+              await c.tester.pump();
+              await waitHittable(c, target);
+              final rect = c.tester.getRect(target);
+              c.log.add(
+                'selectAll: right-clicking the select button $rect '
+                'hittable ${target.hitTestable().evaluate().length}, '
+                'hit ${hitPathAt(c, rect.center)}',
+              );
+              final gesture = await c.tester.startGesture(
+                rect.center,
+                kind: PointerDeviceKind.mouse,
+                buttons: kSecondaryMouseButton,
+              );
+              await c.tester.pump(const Duration(milliseconds: 50));
+              await gesture.up();
+              await settle(c, 3);
+            case 2:
+              await tapToolbar(
+                c,
+                find.byTooltip(c.l10n.toolbarSelectTooltip),
+                long: true,
+              );
+            default:
+              // 通知が消えるまで待ってから、マウスの主ボタンで押す。
+              for (
+                var i = 0;
+                i < 24 && find.byType(SnackBar).evaluate().isNotEmpty;
+                i++
+              ) {
+                await c.tester.pump(const Duration(milliseconds: 250));
+              }
+              await reachToolbar(c);
+              final target = inToolbar(
+                find.byTooltip(c.l10n.toolbarSelectTooltip),
+              ).first;
+              await c.tester.ensureVisible(target);
+              await c.tester.pump();
+              await waitHittable(c, target);
+              final gesture = await c.tester.startGesture(
+                c.tester.getCenter(target),
+                kind: PointerDeviceKind.mouse,
+                buttons: kPrimaryMouseButton,
+              );
+              await c.tester.pump(const Duration(milliseconds: 30));
+              await gesture.up();
+              await settle(c, 3);
+          }
+          await settle(c, 3);
+        }
+        if (chip().evaluate().isEmpty) {
+          c.problem('no 全選択 in the selection window (${state()})');
           return;
         }
-        await c.tester.ensureVisible(chip.last);
-        await c.tester.pump();
-        await waitHittable(c, chip.last);
-        await c.tester.tap(chip.last);
-        await settle(c, 4);
+        // 窓の中でスクロールが必要な位置（下の段）にあることがある
+        // ので、見える所まで送ってから押す。押下が取りこぼされたら
+        // 押し方を替えて押し直し、作品全体が選ばれたかで確かめる。
+        for (var attempt = 0; attempt < 4 && !allSelected(); attempt++) {
+          await c.tester.ensureVisible(chip().last);
+          await c.tester.pump();
+          await waitHittable(c, chip().last);
+          final hittable = chip().hitTestable();
+          final rect = c.tester.getRect(chip().last);
+          c.log.add(
+            'selectAll: pressing 全選択 (attempt ${attempt + 1}) $rect '
+            'hittable ${hittable.evaluate().length}, '
+            'hit ${hitPathAt(c, rect.center)}, ${state()}',
+          );
+          if (hittable.evaluate().isEmpty) {
+            // 通知が覆っているなら消えるまで待つ。
+            for (
+              var i = 0;
+              i < 24 && find.byType(SnackBar).evaluate().isNotEmpty;
+              i++
+            ) {
+              await c.tester.pump(const Duration(milliseconds: 250));
+            }
+            continue;
+          }
+          if (attempt.isEven) {
+            await c.tester.tap(hittable.last);
+          } else {
+            final gesture = await c.tester.startGesture(
+              c.tester.getCenter(hittable.last),
+              kind: PointerDeviceKind.mouse,
+              buttons: kPrimaryMouseButton,
+            );
+            await c.tester.pump(const Duration(milliseconds: 30));
+            await gesture.up();
+          }
+          await settle(c, 4);
+        }
+        if (!allSelected()) {
+          c.log.add('selectAll: not all selected after pressing, ${state()}');
+        }
       },
       check: (c, b, a) {
         if (a.differences(b).isNotEmpty) {
@@ -2336,27 +2766,93 @@ void main() {
       (c) async {
         await reachToolbar(c);
         final swatch = find.byKey(const ValueKey('canvasColorSwatch'));
+        final panel = find.byType(ColorPickerPanel);
         final field = find.descendant(
-          of: find.byType(ColorPickerPanel),
+          of: panel,
           matching: find.byType(TextField),
         );
         // 色見本はトグル。ドックでは最初から開いていることがあるので、
         // 欄が見えていないときだけ押す（開いているのに押すと閉じる）。
+        // Linux e2e #355 の
+        // textPlace>eyedropper>filterCancel>colour>… では色見本を
+        // 4回押しても欄が出なかった。スポイトの配置では色の窓が
+        // 最初から開いているはずで、フィルターを閉じればその配置に
+        // 戻る。欄が出ない状態は複数あり、押し方も違う：
+        //  - フィルターの窓が閉じ切れていない（左ドックがフィルター
+        //    用の配置のまま。先にフィルターを閉じる）
+        //  - 色の窓がドックで畳まれている（本文が作られず欄が無い。
+        //    色見本を押すと閉じてしまうので、畳まれた窓の印を押して
+        //    開く）
+        //  - 色見本の押下がアリーナで取りこぼされる（バケツと同じ形。
+        //    同じタップを繰り返さず、マウスの主ボタンと交互に押す）
+        // 状態を確かめてから、その状態に合った持ち替え方をする。
+        String state() =>
+            'tool ${c.area.currentTool}, '
+            'panel ${panel.evaluate().length}'
+            '/${find.byType(ColorPickerPanel, skipOffstage: false).evaluate().length} offstage-incl, '
+            'field ${field.evaluate().length}, '
+            'expand ${find.byKey(const ValueKey('dockExpand-colorPicker')).evaluate().length}, '
+            'filter ${find.byType(FilterPanel).evaluate().length}, '
+            'snackbars ${find.byType(SnackBar).evaluate().length}, '
+            'sheets ${find.byType(BottomSheet).evaluate().length}';
+        var swatchTries = 0;
+        var expandTries = 0;
         for (
           var attempt = 0;
-          attempt < 4 && field.evaluate().isEmpty;
+          attempt < 8 && field.evaluate().isEmpty;
           attempt++
         ) {
+          c.log.add('colour: attempt ${attempt + 1}, ${state()}');
+          // 畳まれた色の窓は、その印を押して開く。
+          final expand = find.byKey(const ValueKey('dockExpand-colorPicker'));
+          if (expand.evaluate().isNotEmpty) {
+            await c.tester.ensureVisible(expand.first);
+            await c.tester.pump();
+            await waitHittable(c, expand.first);
+            if (expand.hitTestable().evaluate().isNotEmpty) {
+              c.log.add('colour: expanding the folded colour window');
+              await pressFinder(c, expand.hitTestable().first, expandTries++);
+              await settle(c, 4);
+              continue;
+            }
+            c.log.add('colour: the folded colour window is not hittable');
+          }
+          // フィルターの窓が残っていれば先に閉じる（閉じると今の
+          // ツールの配置に戻り、色の窓が最初から出ることがある）。
+          if (c.desktop && find.byType(FilterPanel).evaluate().isNotEmpty) {
+            c.log.add('colour: the filter window is still open; closing it');
+            await closeFilter(c);
+            await settle(c, 3);
+            continue;
+          }
+          // 窓はあるのに欄が無いときは、色見本を押すと窓自体が
+          // 閉じてしまう。見える所まで送って待つ。
+          if (panel.evaluate().isNotEmpty) {
+            c.log.add('colour: panel present but no field; revealing it');
+            await c.tester.ensureVisible(panel.first);
+            await c.tester.pump();
+            await settle(c, 4);
+            continue;
+          }
+          if (swatch.evaluate().isEmpty) {
+            c.log.add('colour: no colour swatch in the toolbar');
+            await settle(c, 3);
+            continue;
+          }
           await c.tester.ensureVisible(swatch);
           await c.tester.pump();
           await waitHittable(c, swatch);
-          await c.tester.tap(swatch);
+          final rect = c.tester.getRect(swatch);
+          c.log.add(
+            'colour: pressing the swatch $rect hittable '
+            '${swatch.hitTestable().evaluate().length}, '
+            'hit ${hitPathAt(c, rect.center)}',
+          );
+          await pressFinder(c, swatch, swatchTries++);
           await settle(c, 3);
         }
         if (field.evaluate().isEmpty) {
-          c.problem(
-            'the colour picker did not open (tool ${c.area.currentTool})',
-          );
+          c.problem('the colour picker did not open (${state()})');
           return;
         }
         for (
@@ -2366,6 +2862,11 @@ void main() {
         ) {
           await c.tester.ensureVisible(field.first);
           await c.tester.pump();
+          await waitHittable(c, field.first);
+          c.log.add(
+            'colour: entering 2060FF (attempt ${attempt + 1}), '
+            'colour ${c.brushes.currentColor}, ${state()}',
+          );
           await c.tester.enterText(field.first, '2060FF');
           await c.tester.testTextInput.receiveAction(TextInputAction.done);
           await settle(c, 3);
@@ -3697,13 +4198,11 @@ void main() {
         final c = await open(tester, desktop: true);
         final start = c.snap();
         c.log.add('A: rectangle selection around the text');
-        await tapToolbar(
+        await chooseSelectTool(
           c,
-          find.byTooltip(c.l10n.toolbarSelectTooltip),
-          long: true,
+          DrawingTool.selectRect,
+          c.l10n.toolbarSelectRect,
         );
-        await c.tester.tap(find.text(c.l10n.toolbarSelectRect).last);
-        await settle(c, 3);
         // Around the left half of the text, the blob and the probe's start.
         await dragCanvas(c, const [Offset(60, 60), Offset(130, 170)]);
         final e = tester.takeException();
