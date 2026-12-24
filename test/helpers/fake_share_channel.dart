@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/utils/app_error_reporter.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
 
 import 'fake_path_provider.dart';
@@ -124,6 +125,34 @@ void expectNoInternalText(
 String failureLead(String Function(String error) message) =>
     message('\u0001').split('\u0001').first.trim();
 
+int _materializedCount = 0;
+
+/// 本物のMethodChannelShareがする「pathの無いXFile（fromData）を
+/// 一時フォルダへ書いてfileNameOverridesの名前で渡す」を再現する。
+/// これが無いとfromDataのpathは空文字で、受け取る側は実在しない
+/// ファイルを見る（引き継ぎ書き出しがshared nullになった）。
+Future<List<String>> _materializedPaths(ShareParams params) async {
+  final files = params.files ?? const <XFile>[];
+  final overrides = params.fileNameOverrides;
+  final paths = <String>[];
+  for (final (index, file) in files.indexed) {
+    if (file.path.isNotEmpty) {
+      paths.add(file.path);
+      continue;
+    }
+    final temp = await getTemporaryDirectory();
+    final dir = Directory('${temp.path}/fake_share_${_materializedCount++}');
+    await dir.create(recursive: true);
+    final name = (overrides != null && index < overrides.length)
+        ? overrides[index]
+        : (file.name.isNotEmpty ? file.name : 'shared.bin');
+    final path = '${dir.path}/$name';
+    await File(path).writeAsBytes(await file.readAsBytes());
+    paths.add(path);
+  }
+  return paths;
+}
+
 /// [FakeShareChannel]へ共有を渡すプラットフォーム実装。
 class _FakeSharePlatform extends SharePlatform {
   _FakeSharePlatform(this.owner);
@@ -132,9 +161,10 @@ class _FakeSharePlatform extends SharePlatform {
 
   @override
   Future<ShareResult> share(ShareParams params) async {
+    final paths = await _materializedPaths(params);
     owner.calls++;
     owner.requests.add({
-      'paths': [for (final f in params.files ?? const []) f.path],
+      'paths': paths,
       'text': params.text,
       'subject': params.subject,
       'title': params.title,
@@ -171,9 +201,7 @@ class _CallbackSharePlatform extends SharePlatform {
 
   @override
   Future<ShareResult> share(ShareParams params) async {
-    final raw = await onShare([
-      for (final f in params.files ?? const []) f.path,
-    ]);
+    final raw = await onShare(await _materializedPaths(params));
     return ShareResult(
       raw,
       raw.isEmpty ? ShareResultStatus.dismissed : ShareResultStatus.success,

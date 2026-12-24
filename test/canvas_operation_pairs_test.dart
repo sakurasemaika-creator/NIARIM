@@ -607,6 +607,20 @@ void main() {
     }
   }
 
+  /// 長押しメニューを開く。帯の吸着が終わる前の長押しはスクロールに
+  /// 取られるので、項目が出るまで繰り返す。
+  Future<void> openFrameMenu(_Ctx c, Finder cell, Key menuKey) async {
+    for (var attempt = 0; attempt < 4; attempt++) {
+      await revealFrameCell(c, cell, toEnd: false);
+      await settle(c, 3);
+      await waitHittable(c, cell.first);
+      await c.tester.longPress(cell.first);
+      await settle(c, 3);
+      if (find.byKey(menuKey).evaluate().isNotEmpty) return;
+    }
+    c.problem('frame menu $menuKey did not open');
+  }
+
   Future<void> tapToolbar(_Ctx c, Finder f, {bool long = false}) async {
     await reachToolbar(c);
     final target = inToolbar(f).first;
@@ -1252,8 +1266,21 @@ void main() {
     _Op(
       'selectAll',
       (c) async {
-        await tapToolbar(c, find.byTooltip(c.l10n.toolbarSelectTooltip));
         final chip = find.text(c.l10n.canvasSelectAllButton);
+        for (
+          var attempt = 0;
+          attempt < 4 && chip.evaluate().isEmpty;
+          attempt++
+        ) {
+          await tapToolbar(c, find.byTooltip(c.l10n.toolbarSelectTooltip));
+          await settle(c, 3);
+          // 長押し化して種別メニューが開いていたら、そこから選ぶ。
+          final lasso = find.text(c.l10n.toolbarSelectLasso);
+          if (chip.evaluate().isEmpty && lasso.evaluate().isNotEmpty) {
+            await c.tester.tap(lasso.last);
+            await settle(c, 3);
+          }
+        }
         if (chip.evaluate().isEmpty) {
           c.problem('no 全選択 in the selection window');
           return;
@@ -1325,7 +1352,21 @@ void main() {
     _Op(
       'bucket',
       (c) async {
-        await tapToolbar(c, _bucketButton(c));
+        for (
+          var attempt = 0;
+          attempt < 4 && c.area.currentTool != DrawingTool.bucket;
+          attempt++
+        ) {
+          await tapToolbar(c, _bucketButton(c));
+          await settle(c, 3);
+          // 長押し化して塗り方メニューが開いていたらベタ塗りを選ぶ。
+          final flat = find.text(c.l10n.toolbarBucketFlatFill);
+          if (c.area.currentTool != DrawingTool.bucket &&
+              flat.evaluate().isNotEmpty) {
+            await c.tester.tap(flat.first);
+            await settle(c, 3);
+          }
+        }
         noteTarget(c, 'bucket');
         await tapCanvas(c, _bucketPoint);
         await settle(c, 6);
@@ -1724,9 +1765,7 @@ void main() {
           0,
         );
         final cell = find.byKey(const ValueKey('frameStripCell0'));
-        await revealFrameCell(c, cell, toEnd: false);
-        await c.tester.longPress(cell.first);
-        await settle(c, 3);
+        await openFrameMenu(c, cell, const Key('frameStripMenuDuplicate'));
         await c.tester.tap(find.byKey(const Key('frameStripMenuDuplicate')));
         await settle(c, 4);
       },
@@ -1774,9 +1813,7 @@ void main() {
         c.notes['holdFrame.count'] = c.service.frameCount(c.id, c.sceneId);
         c.notes['holdFrame.hold'] = c.service.frameHold(c.id, c.sceneId, 0);
         final cell = find.byKey(const ValueKey('frameStripCell0'));
-        await revealFrameCell(c, cell, toEnd: false);
-        await c.tester.longPress(cell.first);
-        await settle(c, 3);
+        await openFrameMenu(c, cell, const Key('frameStripMenuHold'));
         await c.tester.tap(find.byKey(const Key('frameStripMenuHold')));
         await settle(c, 3);
         final dialog = find.byType(AlertDialog);

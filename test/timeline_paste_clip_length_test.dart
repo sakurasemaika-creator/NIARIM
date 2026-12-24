@@ -121,41 +121,37 @@ Future<void> copyClipsAndSeek(
   // Scroll the strip either way until [finder] is built: seeking back to
   // frame 0 after selecting clips further right needs the opposite drag
   // (full-suite #1940 shard 3: ensureVisible found no cell 0).
+  // 実時間のintegrationでは大きなドラッグがflingになり、吸着で
+  // 先頭/末尾へ飛んで途中のクリップが生成される位置に静止しない。
+  // 小刻みに動かし、吸着が終わるまで待ってから有無を見る。
+  Future<void> dragStrip(double dx) async {
+    await tester.dragFrom(stripCenter, Offset(dx, 0));
+    await pumpRealAsync(tester, const Duration(milliseconds: 350));
+  }
+
   Future<void> scrollUntilBuilt(Finder finder) async {
-    for (var i = 0; i < 8 && finder.evaluate().isEmpty; i++) {
-      await tester.dragFrom(stripCenter, const Offset(-400, 0));
-      await tester.pump();
+    for (var i = 0; i < 24 && finder.evaluate().isEmpty; i++) {
+      await dragStrip(-120);
     }
-    for (var i = 0; i < 16 && finder.evaluate().isEmpty; i++) {
-      await tester.dragFrom(stripCenter, const Offset(400, 0));
-      await tester.pump();
+    for (var i = 0; i < 48 && finder.evaluate().isEmpty; i++) {
+      await dragStrip(120);
     }
     expect(finder, findsWidgets);
   }
 
-  // A built clip or cell can still sit outside the viewport (the track
-  // label column is wider in some languages, so ensureVisible alone does
-  // not scroll the horizontal tracks). Drag the frame strip, which
-  // scrolls every track together, until the target centre is on screen.
   Future<void> scrollCentreIntoView(Finder finder) async {
     final width = tester.view.physicalSize.width / tester.view.devicePixelRatio;
-    for (var i = 0; i < 16; i++) {
+    for (var i = 0; i < 24; i++) {
       final centre = tester.getRect(finder).center;
-      // The track-label column overlays the left of the tracks, so a
-      // centre merely inside the viewport can still be under it. The
-      // column is wider in French/Spanish (long fixed labels), so measure
-      // its actual right edge instead of assuming a fixed width.
       final labelRight = find
           .byType(TrackLabel)
           .evaluate()
           .map((e) => tester.getRect(find.byWidget(e.widget)).right)
           .fold<double>(140, (a, b) => a > b ? a : b);
       if (centre.dx >= labelRight + 20 && centre.dx <= width - 20) return;
-      await tester.dragFrom(
-        stripCenter,
-        Offset(centre.dx > width - 20 ? -240 : 240, 0),
-      );
-      await tester.pump();
+      // 許容範囲より大きな固定量だと左右に振動する。誤差分だけ動かす。
+      final target = (labelRight + width) / 2;
+      await dragStrip(-(centre.dx - target).clamp(-120.0, 120.0));
     }
   }
 

@@ -1017,8 +1017,14 @@ void main() {
         // Ctrl+Z takes back exactly that paste. While the search field has
         // the focus, Ctrl+Z is the field's own undo (by design): finish the
         // typing first (Enter gives the focus back to the list).
-        if (c.tester.testTextInput.hasAnyClients &&
-            find.byKey(const Key('homeSearchInput')).evaluate().isNotEmpty) {
+        // hasAnyClients asserts on the real engine: the integration
+        // binding does not register the stub keyboard (real IME), so ask
+        // the search field's own focus node instead. receiveAction itself
+        // is usable unregistered.
+        final searchInput = find.byKey(const Key('homeSearchInput'));
+        if (searchInput.evaluate().isNotEmpty &&
+            (c.tester.widget<TextField>(searchInput).focusNode?.hasFocus ??
+                false)) {
           c.log.add('(the search field had the focus: Enter first)');
           await c.tester.testTextInput.receiveAction(TextInputAction.done);
           await settle(c, 2);

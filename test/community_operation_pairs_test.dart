@@ -667,11 +667,26 @@ void main() {
     await tapF(c, find.text(label).last);
   }
 
+  String searchFieldText(_CCtx c) {
+    final input = find.byKey(const Key('communitySearchInput'));
+    if (input.evaluate().isEmpty) return '';
+    return c.tester.widget<TextField>(input.first).controller?.text.trim() ??
+        '';
+  }
+
   Future<void> runSearch(_CCtx c, String q) async {
     if (c.tab != 3) await showTab(c, 3);
     final input = find.byKey(const Key('communitySearchInput'));
-    await c.tester.enterText(input, q);
-    await c.tester.pump();
+    // 狭幅ではアコーディオン展開後に欄が画面外へ出る。見せてから入れる。
+    await c.tester.ensureVisible(input);
+    await settle(c, 2);
+    for (var attempt = 0; attempt < 2 && searchFieldText(c) != q; attempt++) {
+      await c.tester.enterText(input, q);
+      await c.tester.pump();
+    }
+    if (searchFieldText(c) != q) {
+      c.problem('runSearch "$q": the field says "${searchFieldText(c)}"');
+    }
     await c.tester.testTextInput.receiveAction(TextInputAction.search);
     await settle(c, 4);
     c.query = q;
@@ -702,11 +717,18 @@ void main() {
             w != c.tester.widget(header),
       ),
     );
+    for (
+      var attempt = 0;
+      attempt < 2 && contents.evaluate().isEmpty;
+      attempt++
+    ) {
+      await tapF(c, header, rounds: 5);
+      for (var i = 0; i < 20 && contents.evaluate().isEmpty; i++) {
+        await settle(c, 1);
+      }
+    }
     if (contents.evaluate().isEmpty) {
-      await c.tester.tap(
-        find.descendant(of: tile, matching: find.byType(ListTile)).first,
-      );
-      await settle(c, 5);
+      c.problem('the accordion $key did not open');
     }
   }
 
@@ -1054,11 +1076,25 @@ void main() {
       // The second entry when there are two (the first is what is shown).
       final index = c.history.length > 1 ? 1 : 0;
       final entry = find.byKey(ValueKey('communitySearchHistory-$index'));
+      for (var i = 0; i < 20 && entry.evaluate().isEmpty; i++) {
+        await settle(c, 1);
+      }
       if (entry.evaluate().isEmpty) {
-        c.problem('no history entry $index (history ${c.history})');
+        c.problem(
+          'no history entry $index (history ${c.history}, '
+          'field "${searchFieldText(c)}")',
+        );
         return;
       }
       await tapF(c, entry);
+      if (searchFieldText(c) != c.history[index].query) {
+        c.log.add(
+          '(history tap did not restore: field "${searchFieldText(c)}", '
+          'rect ${c.tester.getRect(entry)}, '
+          'hitTestable ${entry.hitTestable().evaluate().isNotEmpty})',
+        );
+        await tapF(c, entry, rounds: 8);
+      }
       c.restore(c.history[index]);
     }),
     _Op('saveSearch', (c) async {
@@ -1122,11 +1158,22 @@ void main() {
       if (c.tab != 3) await showTab(c, 3);
       await openAccordion(c, const Key('communitySavedSearchAccordion'));
       final entry = find.byKey(const ValueKey('communitySavedSearch-0'));
+      for (var i = 0; i < 20 && entry.evaluate().isEmpty; i++) {
+        await settle(c, 1);
+      }
       if (entry.evaluate().isEmpty) {
         c.problem('no saved search shown (${c.saved.length} saved)');
         return;
       }
       await tapF(c, entry, rounds: 8);
+      if (searchFieldText(c) != c.saved.first.query) {
+        c.log.add(
+          '(saved search tap did not restore: field "${searchFieldText(c)}", '
+          'rect ${c.tester.getRect(entry)}, '
+          'hitTestable ${entry.hitTestable().evaluate().isNotEmpty})',
+        );
+        await tapF(c, entry, rounds: 8);
+      }
       c.restore(c.saved.first);
     }),
     _Op('authorFollow', (c) async {
