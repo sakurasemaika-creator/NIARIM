@@ -38,7 +38,7 @@ concurrency:
   # v4 isolates this queue from the stale v3 runs (the active v3 snapshot
   # is a known compile failure); the active v4 snapshot finishes,
   # while GitHub keeps only the latest pending push for this branch.
-  group: niarim-exhaustive-ui-matrix-v6-${{ github.ref }}
+  group: niarim-exhaustive-ui-matrix-v7-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:

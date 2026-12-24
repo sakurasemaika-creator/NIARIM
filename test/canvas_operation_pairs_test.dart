@@ -538,6 +538,19 @@ void main() {
     return result.path.any((e) => identical(e.target, canvas));
   }
 
+  /// The top of the hit-test path at [global], for the log when a press
+  /// does not land: whatever lies over the target names itself here
+  /// (a toast, a panel barrier, a sheet), even when the target still
+  /// counts as hit-testable further down the path.
+  String hitPathAt(_Ctx c, Offset global) {
+    final result = HitTestResult();
+    WidgetsBinding.instance.hitTestInView(result, global, c.tester.view.viewId);
+    return result.path
+        .take(8)
+        .map((e) => e.target.runtimeType.toString())
+        .join('>');
+  }
+
   Finder inToolbar(Finder f) =>
       find.descendant(of: find.byType(ToolbarWidget), matching: f);
 
@@ -635,9 +648,15 @@ void main() {
     }
   }
 
-  /// 長押しメニューを開く。帯の吸着が終わる前の長押しはスクロールに
-  /// 取られることがあるので、決まった長さの長押しで離さず、項目が
-  /// 出るまで（最大3秒）押し続け、それでも出なければ繰り返す。
+  /// コマのメニューを開く。セルは長押しと右クリック（副ボタン）の
+  /// どちらでも同じメニューを開く（frame_strip_widget.dart）。
+  /// 実エンジン（Linux e2e #343）では、1回目のメニューは長押しで
+  /// 開いたのに、複製・保持の後の2回目は3秒保持×4回でも開かず、
+  /// リセットのタップでもコマが移らなかった（cellはhittable、
+  /// 通知なし）。長押しは横スクロールのドラッグ認識・帯の吸着と
+  /// アリーナで競合するので、競合しない右クリックを優先し、
+  /// 長押しは交互の予備に回す。長押しのときは決まった長さで
+  /// 離さず、項目が出るまで（最大3秒）押し続ける。
   /// 2回目からは、まずセルをタップして半端に開いた状態・帯の位置を
   /// リセットしてから押し直す。
   Future<bool> openFrameMenu(_Ctx c, Finder cell, Key menuKey) async {
@@ -670,22 +689,44 @@ void main() {
       }
       final rect = c.tester.getRect(cell.first);
       final hittable = cell.hitTestable().evaluate().length;
-      final gesture = await c.tester.startGesture(rect.center);
+      final hitPath = hitPathAt(c, rect.center);
+      // 右クリック（副ボタン）優先、長押しは交互の予備。
+      final secondary = attempt.isEven;
       var waited = Duration.zero;
-      while (waited < const Duration(seconds: 3) &&
-          find.byKey(menuKey).evaluate().isEmpty) {
-        await c.tester.pump(const Duration(milliseconds: 100));
-        waited += const Duration(milliseconds: 100);
+      if (secondary) {
+        // onSecondaryTapUpは離したときに発火する。副ボタンは
+        // タップ・長押し・横ドラッグの認識と競合しない。
+        final gesture = await c.tester.startGesture(
+          rect.center,
+          kind: PointerDeviceKind.mouse,
+          buttons: kSecondaryMouseButton,
+        );
+        await c.tester.pump(const Duration(milliseconds: 50));
+        await gesture.up();
+        while (waited < const Duration(seconds: 1) &&
+            find.byKey(menuKey).evaluate().isEmpty) {
+          await c.tester.pump(const Duration(milliseconds: 100));
+          waited += const Duration(milliseconds: 100);
+        }
+      } else {
+        final gesture = await c.tester.startGesture(rect.center);
+        while (waited < const Duration(seconds: 3) &&
+            find.byKey(menuKey).evaluate().isEmpty) {
+          await c.tester.pump(const Duration(milliseconds: 100));
+          waited += const Duration(milliseconds: 100);
+        }
+        await gesture.up();
       }
-      await gesture.up();
       await settle(c, 3);
       final opened = find.byKey(menuKey).evaluate().isNotEmpty;
       c.log.add(
-        'openFrameMenu $menuKey attempt ${attempt + 1}: cell $rect '
+        'openFrameMenu $menuKey attempt ${attempt + 1}: '
+        '${secondary ? 'secondary click' : 'long press'}, cell $rect '
         'hittable $hittable, held ${waited.inMilliseconds}ms, '
         'menu ${opened ? 'open' : 'not open'}, '
         'frame ${c.area.currentFrame}, '
-        'snackbars ${find.byType(SnackBar).evaluate().length}',
+        'snackbars ${find.byType(SnackBar).evaluate().length}, '
+        'hit $hitPath',
       );
       if (opened) return true;
     }
@@ -1429,12 +1470,63 @@ void main() {
     _Op(
       'bucket',
       (c) async {
+        // 投げ縄塗りの後、バケツボタンのタップが実エンジンで届かない
+        // ことがあった（Linux e2e #343: 4回押してもlassoのまま）。
+        // 製品側はボタンのonPressed→_chooseTool(bucket)で必ず
+        // 切り替わるので、届いていないのは押下のほう。投げ縄塗りの
+        // 長押しで出た説明の通知（画面下・幅220pxの浮かぶ知らせ）が
+        // ツールバーの上に残っている間は、ボタンがhittableでも
+        // タップが通知側のアリーナに取られうる。まず普通に押し、
+        // 駄目なら通知が消えるのを待ってマウスの主ボタンで押し、
+        // それでも駄目なら長押しの塗り方シートのベタ塗り行
+        // （onToolSelected(bucket)）で持ち替える。どの段階で
+        // 切り替わったかと、押す前の重なり（hit path）を残す。
         for (
           var attempt = 0;
           attempt < 4 && c.area.currentTool != DrawingTool.bucket;
           attempt++
         ) {
-          await tapToolbar(c, _bucketButton(c));
+          await reachToolbar(c);
+          final target = inToolbar(_bucketButton(c)).first;
+          await c.tester.ensureVisible(target);
+          await c.tester.pump();
+          await waitHittable(c, target);
+          final rect = c.tester.getRect(target);
+          c.log.add(
+            'bucket: attempt ${attempt + 1}, tool ${c.area.currentTool}, '
+            'button $rect hittable '
+            '${target.hitTestable().evaluate().length}, '
+            'snackbars ${find.byType(SnackBar).evaluate().length}, '
+            'sheets ${find.byType(BottomSheet).evaluate().length}, '
+            'hit ${hitPathAt(c, rect.center)}',
+          );
+          switch (attempt) {
+            case 0:
+              await c.tester.tap(target);
+            case 2:
+              // 長押しで塗り方シートを開き、下のベタ塗り行で選ぶ。
+              await c.tester.longPress(target);
+            default:
+              // 通知が消えるまで待ってから、マウスの主ボタンで押す
+              // （タッチのタップ認識・通知のスワイプ認識と競合しない）。
+              for (
+                var i = 0;
+                i < 24 && find.byType(SnackBar).evaluate().isNotEmpty;
+                i++
+              ) {
+                await c.tester.pump(const Duration(milliseconds: 250));
+              }
+              await c.tester.ensureVisible(target);
+              await c.tester.pump();
+              await waitHittable(c, target);
+              final gesture = await c.tester.startGesture(
+                c.tester.getCenter(target),
+                kind: PointerDeviceKind.mouse,
+                buttons: kPrimaryMouseButton,
+              );
+              await c.tester.pump(const Duration(milliseconds: 30));
+              await gesture.up();
+          }
           await settle(c, 3);
           // 長押し化して塗り方メニューが開いていたらベタ塗りを選ぶ。
           // シートの中だけを探す（ドックの投げ縄塗りのベタ塗り行と
@@ -1454,6 +1546,12 @@ void main() {
               c.log.add('bucket: the sheet flat fill is not hittable');
             }
           }
+          c.log.add(
+            'bucket: attempt ${attempt + 1} left tool '
+            '${c.area.currentTool}, '
+            'snackbars ${find.byType(SnackBar).evaluate().length}, '
+            'sheets ${find.byType(BottomSheet).evaluate().length}',
+          );
         }
         if (c.area.currentTool != DrawingTool.bucket) {
           c.problem(

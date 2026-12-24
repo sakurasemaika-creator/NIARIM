@@ -30,6 +30,7 @@ import 'package:niarim/screens/home/widgets/project_list_widget.dart';
 import 'package:niarim/screens/project/project_detail_screen.dart';
 import 'package:niarim/screens/timeline/timeline_screen.dart';
 import 'package:niarim/services/project_service.dart';
+import 'package:niarim/utils/app_error_reporter.dart';
 import 'package:provider/provider.dart';
 
 import 'helpers/fake_share_channel.dart';
@@ -801,23 +802,109 @@ void main() {
       await settle(c, 6);
     }),
     _Op('share', (c) async {
-      final before = c.shareCalls;
-      await tapF(
-        c,
-        inDetail(find.byKey(const Key('projectDetailShareAction'))),
+      // Drive by the state on screen, not by one tap and a fixed wait: in
+      // the sequences (Linux e2e #343) 共有 after 複製/名前の変更 called the
+      // share sheet 0 times and left no dialog open, so either the tap on
+      // the action or on the dialog's 作成 never landed, or the file
+      // build failed and only said so in a notice. Each retry below is
+      // idempotent: the action is tapped again only while no dialog is
+      // open and no build is running (a second tap then joins the
+      // confirmation already under way instead of opening another), and
+      // 作成 is tapped again only while its dialog is still open long
+      // after the closing animation would have ended. A build/share
+      // failure records an error and shows a notice; that ends the
+      // operation as a problem with the evidence in the log instead of
+      // being retried away.
+      final action = inDetail(
+        find.byKey(const Key('projectDetailShareAction')),
       );
-      // What to put in the file (the default choices).
       final include = find.byKey(const Key('niashareIncludeDialog'));
-      await c.waitUntil(() => include.evaluate().isNotEmpty, rounds: 10);
-      if (include.evaluate().isNotEmpty) {
-        await c.tester.tap(
-          find.descendant(of: include, matching: find.byType(FilledButton)),
-        );
-        await settle(c, 2);
+      bool busy() => find
+          .descendant(
+            of: action,
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is Text &&
+                  (w.data ?? '').replaceAll('\u2060', '') ==
+                      c.l10n.homeTrashWorking,
+            ),
+          )
+          .evaluate()
+          .isNotEmpty;
+      String? latestError() => AppErrorReporter.recentErrors.firstOrNull;
+      String diag() =>
+          'dialog=${include.evaluate().isNotEmpty} busy=${busy()} '
+          'notice="${c.home.snackText()}" error="${latestError()}"';
+      // A share started by an earlier step may still be building; the
+      // action is disabled then and a tap on it does nothing.
+      if (busy()) {
+        c.log.add('share: waiting for the earlier share (${diag()})');
+        await c.waitUntil(() => !busy(), rounds: 120);
       }
-      await c.waitUntil(() => c.shareCalls > before, rounds: 60);
+      final before = c.shareCalls;
+      final errorBefore = latestError();
+      var failed = false;
+      for (
+        var attempt = 1;
+        attempt <= 3 && c.shareCalls == before && !failed;
+        attempt++
+      ) {
+        if (busy()) {
+          c.log.add('share: still busy before attempt $attempt (${diag()})');
+          break;
+        }
+        await tapF(c, action);
+        // What to put in the file (the default choices). The dialog
+        // follows loading the materials, so wait for the state itself.
+        await c.waitUntil(
+          () => include.evaluate().isNotEmpty || c.shareCalls > before,
+          rounds: 40,
+        );
+        if (include.evaluate().isEmpty && c.shareCalls == before) {
+          c.log.add('share: no include dialog on attempt $attempt (${diag()})');
+          continue;
+        }
+        for (var tap = 1; tap <= 3 && include.evaluate().isNotEmpty; tap++) {
+          await c.tester.tap(
+            find
+                .descendant(of: include, matching: find.byType(FilledButton))
+                .first,
+          );
+          // Still open after this wait means the tap did not land: the
+          // closing animation is long over, so tapping again cannot pop
+          // the route under a closing dialog.
+          await c.waitUntil(
+            () => include.evaluate().isEmpty || c.shareCalls > before,
+            rounds: 20,
+          );
+          if (include.evaluate().isNotEmpty) {
+            c.log.add(
+              'share: include dialog still open after tap $tap (${diag()})',
+            );
+          }
+        }
+        if (include.evaluate().isNotEmpty) break;
+        // Building the file, then the share sheet. A recorded error with
+        // nothing running is the build/share failure notice: stop there.
+        await c.waitUntil(
+          () =>
+              c.shareCalls > before ||
+              (!busy() &&
+                  include.evaluate().isEmpty &&
+                  latestError() != errorBefore),
+          rounds: 120,
+        );
+        failed =
+            c.shareCalls == before && !busy() && latestError() != errorBefore;
+        if (c.shareCalls == before) {
+          c.log.add('share: no share call after attempt $attempt (${diag()})');
+        }
+      }
       if (c.shareCalls != before + 1) {
-        c.problem('共有 called the share sheet ${c.shareCalls - before} times');
+        c.problem(
+          '共有 called the share sheet ${c.shareCalls - before} times '
+          '(${diag()})',
+        );
       }
       await settle(c, 4);
     }),
