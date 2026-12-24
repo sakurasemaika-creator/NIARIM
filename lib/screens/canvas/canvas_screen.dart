@@ -140,6 +140,12 @@ class _CanvasScreenState extends State<CanvasScreen> {
   // 描き始めたら、入力を終えてここへ戻す（戻さないとCtrl+Zが入力欄の
   // 文字の取り消しになる、またはどこにも届かない）。
   final FocusNode _screenFocus = FocusNode(debugLabel: 'Canvas');
+
+  // デスクトップの左右ドックのスクロール。Scrollbarと
+  // SingleChildScrollViewで同じコントローラーを共有する（渡さないと
+  // デスクトップではPrimaryScrollControllerに付かず落ちる）。
+  final _desktopLeftDockScrollCtrl = ScrollController();
+  final _desktopRightDockScrollCtrl = ScrollController();
   DrawingTool _tool = DrawingTool.pen;
 
   /// 最後に使った選択ツール（ツールバーの選択のボタンが選ぶもの）。
@@ -2275,6 +2281,8 @@ class _CanvasScreenState extends State<CanvasScreen> {
     _imagePlacement?.dispose();
     _imagePlacement = null;
     _screenFocus.dispose();
+    _desktopLeftDockScrollCtrl.dispose();
+    _desktopRightDockScrollCtrl.dispose();
     _navigatorViewport.dispose();
     _canvasViewInfo.dispose();
     _referenceImage.dispose();
@@ -4384,10 +4392,16 @@ class _CanvasScreenState extends State<CanvasScreen> {
       final heights = fitted.bodyHeights;
       return ClipRect(
         child: Scrollbar(
+          controller: right
+              ? _desktopRightDockScrollCtrl
+              : _desktopLeftDockScrollCtrl,
           child: SingleChildScrollView(
             key: ValueKey(
               right ? 'desktopRightDockScroll' : 'desktopLeftDockScroll',
             ),
+            controller: right
+                ? _desktopRightDockScrollCtrl
+                : _desktopLeftDockScrollCtrl,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,

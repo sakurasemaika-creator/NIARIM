@@ -15,7 +15,7 @@ import '../../../widgets/docked_panel_scope.dart';
 /// instead of shrinking each row, and a larger height shows more rows.
 enum DesktopDockContentMode { fit, scroll }
 
-class DesktopDockContentViewport extends StatelessWidget {
+class DesktopDockContentViewport extends StatefulWidget {
   const DesktopDockContentViewport({
     super.key,
     required this.child,
@@ -30,7 +30,29 @@ class DesktopDockContentViewport extends StatelessWidget {
   final double minimumContentHeight;
 
   @override
+  State<DesktopDockContentViewport> createState() =>
+      _DesktopDockContentViewportState();
+}
+
+class _DesktopDockContentViewportState
+    extends State<DesktopDockContentViewport> {
+  // ScrollbarとSingleChildScrollViewで同じコントローラーを共有する。
+  // 渡さないとデスクトップではPrimaryScrollControllerに付かず、
+  // 「ScrollController has no ScrollPosition attached」で落ちる。
+  final _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final child = widget.child;
+    final mode = widget.mode;
+    final designWidth = widget.designWidth;
+    final minimumContentHeight = widget.minimumContentHeight;
     final docked = DockedPanelScope.of(context);
     // Desktop dock content is laid out at its real column width. Scaling a
     // mobile-sized list left large blank margins and duplicated window chrome.
@@ -80,8 +102,10 @@ class DesktopDockContentViewport extends StatelessWidget {
         if (mode == DesktopDockContentMode.scroll) {
           return ClipRect(
             child: Scrollbar(
+              controller: _scrollController,
               child: SingleChildScrollView(
                 key: const ValueKey('desktopDockVerticalScroll'),
+                controller: _scrollController,
                 primary: false,
                 child: Align(alignment: Alignment.topLeft, child: scaledChild),
               ),

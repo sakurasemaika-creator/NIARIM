@@ -57,6 +57,13 @@ class AppScrollBehavior extends MaterialScrollBehavior {
       case TargetPlatform.linux:
       case TargetPlatform.macOS:
       case TargetPlatform.windows:
+        // コントローラーのないスクロールはデスクトップではPrimaryを
+        // 共有しないため、MaterialのScrollbarに渡すと
+        // 「ScrollController has no ScrollPosition attached」で落ちる。
+        // 表示だけのバーにする。
+        if (details.controller == null) {
+          return AlwaysShownScrollIndicator(child: child);
+        }
         return Scrollbar(
           controller: details.controller,
           thumbVisibility: true,
