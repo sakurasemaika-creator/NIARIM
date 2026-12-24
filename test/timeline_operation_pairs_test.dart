@@ -1428,15 +1428,150 @@ void main() {
           return;
         }
         c.notes['moveText.keys'] = c.layer(c.textId)?.keyframes.length;
-        final start = c.tester.getCenter(gizmo) + const Offset(0, 4);
-        final drag = await c.tester.startGesture(start);
-        await c.tester.pump();
-        await drag.moveBy(const Offset(10, 0));
-        await c.tester.pump();
-        await drag.moveBy(const Offset(20, 6));
-        await c.tester.pump();
-        await drag.up();
-        await settle(c, 3);
+        // Dragging anywhere on the gizmo moves the text, except on its
+        // handles: within 24px of a corner of the text's bounds it
+        // resizes, and within 24px of the dot above it it turns. At a
+        // narrow width the fixture text (12px type, bounds about
+        // 22x14 canvas px, preview fit under 2) puts those corners
+        // within 24px of the preview centre, so a drag starting at the
+        // centre can grab a resize handle and leave x/y at 0 (Linux
+        // e2e #361, moveText > redo at 320px). The preview can also be
+        // scrolled partly under the header by then (revealing the clip
+        // centres its row), and in the real engine the scale
+        // recogniser can lose the arena to the body scroll. So: start
+        // well away from the handles, check after every drag whether
+        // the position actually changed, and retry with a different
+        // starting point, pointer kind and drag shape, logging each
+        // attempt. `done` is set either way, so the check below still
+        // fails the pair if no attempt moved the text.
+        String keySig() => [
+          for (final k in c.layer(c.textId)?.keyframes ?? const [])
+            '${k.frameIndex}:${k.x},${k.y},s${k.scale},r${k.rotation}',
+        ].join(' ');
+        String posSig() => [
+          for (final k in c.layer(c.textId)?.keyframes ?? const [])
+            '${k.frameIndex}:${k.x},${k.y}',
+        ].join(' ');
+        Future<void> bringGizmoIntoView() async {
+          if (gizmo.evaluate().isEmpty) return;
+          await Scrollable.ensureVisible(
+            c.tester.element(gizmo.first),
+            alignment: 0.5,
+          );
+          await settle(c, 2);
+        }
+
+        // Starting points as fractions of the gizmo's size from its
+        // centre, all far from the text's corners and the turn dot.
+        final attempts =
+            <
+              ({
+                String label,
+                Offset at,
+                Offset drag,
+                PointerDeviceKind kind,
+                String style,
+              })
+            >[
+              (
+                label: 'lower-left touch, stepped',
+                at: const Offset(-0.32, 0.28),
+                drag: const Offset(48, 16),
+                kind: PointerDeviceKind.touch,
+                style: 'stepped',
+              ),
+              (
+                label: 'upper-right mouse, stepped',
+                at: const Offset(0.32, -0.28),
+                drag: const Offset(-56, 20),
+                kind: PointerDeviceKind.mouse,
+                style: 'stepped',
+              ),
+              (
+                label: 'below-centre touch, timed',
+                at: const Offset(0, 0.32),
+                drag: const Offset(64, 20),
+                kind: PointerDeviceKind.touch,
+                style: 'timed',
+              ),
+              (
+                label: 'lower-right mouse, dragFrom',
+                at: const Offset(0.32, 0.28),
+                drag: const Offset(-72, -24),
+                kind: PointerDeviceKind.mouse,
+                style: 'dragFrom',
+              ),
+            ];
+        var moved = false;
+        for (var i = 0; i < attempts.length && !moved; i++) {
+          final a = attempts[i];
+          if (i == 2) {
+            // The preview sits at the top of the body scroll: bring it
+            // back there so no part of it is under the header.
+            final body = find.descendant(
+              of: find.byKey(const Key('timelineBodyScroll')),
+              matching: find.byType(Scrollable),
+            );
+            if (body.evaluate().isNotEmpty) {
+              c.tester.state<ScrollableState>(body.first).position.jumpTo(0);
+              await settle(c, 2);
+            }
+          }
+          await bringGizmoIntoView();
+          if (gizmo.evaluate().isEmpty) {
+            c.log.add('moveText attempt ${i + 1}: the gizmo is gone');
+            break;
+          }
+          final rect = c.tester.getRect(gizmo.first);
+          final view =
+              c.tester.view.physicalSize / c.tester.view.devicePixelRatio;
+          final wanted =
+              rect.center + Offset(rect.width * a.at.dx, rect.height * a.at.dy);
+          final start = Offset(
+            math.min(math.max(wanted.dx, 8.0), view.width - 8),
+            math.min(math.max(wanted.dy, 8.0), view.height - 8),
+          );
+          final beforePos = posSig();
+          c.log.add(
+            'moveText attempt ${i + 1} (${a.label}): start $start, '
+            'gizmo $rect, view $view, '
+            'hitTestable ${gizmo.hitTestable().evaluate().isNotEmpty}, '
+            'keys [${keySig()}]',
+          );
+          switch (a.style) {
+            case 'timed':
+              await c.tester.timedDragFrom(
+                start,
+                a.drag,
+                const Duration(milliseconds: 700),
+                kind: a.kind,
+              );
+            case 'dragFrom':
+              await c.tester.dragFrom(
+                start,
+                a.drag,
+                kind: a.kind,
+                warnIfMissed: false,
+              );
+            default:
+              final drag = await c.tester.startGesture(start, kind: a.kind);
+              // Hold briefly so the recogniser wins the arena before
+              // the movement starts, then move in steps with real
+              // frames between them.
+              await c.tester.pump(const Duration(milliseconds: 200));
+              for (var step = 0; step < 4; step++) {
+                await drag.moveBy(a.drag / 4);
+                await c.tester.pump(const Duration(milliseconds: 60));
+              }
+              await drag.up();
+          }
+          await settle(c, 3);
+          moved = posSig() != beforePos;
+          c.log.add(
+            'moveText attempt ${i + 1}: moved $moved, keys [${keySig()}]',
+          );
+        }
+        c.notes['moveText.moved'] = moved;
         c.notes['moveText.done'] = true;
         await closeEditPanel(c);
       },
@@ -1444,7 +1579,10 @@ void main() {
         if (c.notes['moveText.done'] != true) return;
         final keys = c.layer(c.textId)?.keyframes ?? const [];
         if (keys.isEmpty || keys.every((k) => k.x == 0 && k.y == 0)) {
-          c.problem('dragging the text in the preview did not move it');
+          c.problem(
+            'dragging the text in the preview did not move it '
+            '(keys [${keys.map((k) => '${k.frameIndex}:${k.x},${k.y},s${k.scale},r${k.rotation}').join(' ')}])',
+          );
         }
       },
       lostBy: _structural,

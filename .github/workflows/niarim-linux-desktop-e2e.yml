@@ -26,7 +26,7 @@ concurrency:
   # v2 isolates this queue from stale v1 runs; finish an active Linux audit and
   # replace only the pending snapshot with the newest push.
   # v4: suite別matrixへ分割した実行を、旧6件まとめ実行の完了待ちにしない。
-  group: niarim-linux-desktop-e2e-v12-${{ github.ref }}
+  group: niarim-linux-desktop-e2e-v13-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
