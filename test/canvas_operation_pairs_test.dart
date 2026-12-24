@@ -565,6 +565,94 @@ void main() {
     return pcButton.evaluate().isNotEmpty ? pcButton : find.byIcon(icon).first;
   }
 
+  /// 片側ドック（タブレット縦800×1024等）では、左右どちらかの列が
+  /// 細い帯に畳まれ、その列の窓の中身は作られない。畳まれた窓は
+  /// 帯の印（dockExpand-<panel>）を押して開くのが実ユーザーの
+  /// 持ち替え方で、開いた列が最近使った側になり反対側が畳まれる。
+  /// 選択の窓が畳まれたままだと自由変形・全解除のボタンが無く、
+  /// 選択範囲だけが残って次の描画が切り取られる（exhaustive
+  /// #348 の107-profile-tablet-800-ko）。帯があれば開いてtrue。
+  Future<bool> expandDockPanel(_Ctx c, String panel) async {
+    final expand = find.byKey(ValueKey('dockExpand-$panel'));
+    if (expand.evaluate().isEmpty) return false;
+    await c.tester.ensureVisible(expand.first);
+    await c.tester.pump();
+    await waitHittable(c, expand.first);
+    if (expand.hitTestable().evaluate().isEmpty) {
+      c.log.add('(the folded $panel dock strip is not hittable)');
+      return false;
+    }
+    c.log.add('(expanded the folded $panel dock)');
+    await c.tester.tap(expand.hitTestable().first);
+    await settle(c, 4);
+    return true;
+  }
+
+  /// 広い画面で残っている選択範囲を、実ユーザーの導線で解除する：
+  /// 選択の窓の全解除、窓が畳まれていれば帯を開いてから全解除、
+  /// フィルター等の配置で選択の窓自体が無いときはレイヤーパレット
+  /// の選択範囲リセット。押下の取りこぼしに備え、選択が消えたか
+  /// 確かめながら押し方を替えて押し直す。
+  Future<void> clearDesktopSelection(_Ctx c) async {
+    for (var attempt = 0; attempt < 5 && _selectionShown(c); attempt++) {
+      // ドックのスクロールの下に隠れたボタンは offstage でも
+      // ensureVisible で送って押せるので、そちらも探す。
+      final deselect = find.descendant(
+        of: find.byKey(
+          const ValueKey('selection-tool-action-bar'),
+          skipOffstage: false,
+        ),
+        matching: find.text(
+          c.l10n.canvasDeselectAllButton,
+          skipOffstage: false,
+        ),
+      );
+      final reset = find.byKey(
+        const ValueKey('selectionLayerReset'),
+        skipOffstage: false,
+      );
+      final target = deselect.evaluate().isNotEmpty
+          ? deselect
+          : reset.evaluate().isNotEmpty
+          ? reset
+          : null;
+      if (target == null) {
+        if (await expandDockPanel(c, 'selection')) continue;
+        if (await expandDockPanel(c, 'layer')) continue;
+        c.log.add('(selection shown on desktop but no way to clear it)');
+        return;
+      }
+      await c.tester.ensureVisible(target.first);
+      await c.tester.pump();
+      await waitHittable(c, target.first);
+      if (target.hitTestable().evaluate().isEmpty) {
+        c.log.add('(the selection-clearing button is not hittable)');
+        if (await expandDockPanel(c, 'selection')) continue;
+        if (await expandDockPanel(c, 'layer')) continue;
+        return;
+      }
+      c.log.add(
+        '(clearing the selection with '
+        '${identical(target, deselect) ? 'the dock 全解除' : 'the layer reset'})',
+      );
+      if (attempt.isEven) {
+        await c.tester.tap(target.hitTestable().first);
+      } else {
+        final gesture = await c.tester.startGesture(
+          c.tester.getCenter(target.hitTestable().first),
+          kind: PointerDeviceKind.mouse,
+          buttons: kPrimaryMouseButton,
+        );
+        await c.tester.pump(const Duration(milliseconds: 30));
+        await gesture.up();
+      }
+      await settle(c, 4);
+    }
+    if (_selectionShown(c)) {
+      c.log.add('(selection still shown after clearing presses)');
+    }
+  }
+
   /// Leaves a focus window (its ×) before picking another tool, as a
   /// user must on a phone where it hides the tool bar; leaving by the
   /// × clears the selection there. On a wide screen there is no such
@@ -598,26 +686,28 @@ void main() {
       return;
     }
     if (!_selectionShown(c)) return;
-    final deselect = find.descendant(
-      of: find.byKey(const ValueKey('selection-tool-action-bar')),
-      matching: find.text(c.l10n.canvasDeselectAllButton),
-    );
-    if (deselect.evaluate().isEmpty) {
-      c.log.add('(selection shown on desktop but no 全解除 in the dock)');
-      return;
+    await clearDesktopSelection(c);
+  }
+
+  /// 新しい選択範囲を作る操作の前に、前の操作が残した選択範囲を
+  /// 解除する。選択範囲の中・ハンドルからのドラッグは製品仕様で
+  /// 新規選択ではなく既存選択の移動・拡大縮小になる
+  /// （canvas_area.dart の _beginSelectionTransformIfHit）ので、
+  /// 残したまま矩形／投げ縄を引くと中身が動いてしまう。以前は
+  /// tapToolbar が毎回選択の窓を×で閉じて解除していたが、
+  /// chooseSelectTool が「既にその種類なら何もしない／窓の手法行
+  /// で切り替える」ようになって残るようになった（75ef821。
+  /// selFreeTransform>selectRectMove、selectAll>lassoSelect が
+  /// exhaustive #348 で落ちた形）。スマホは窓の×（フィルター等の
+  /// 窓に隠れていれば先にそちらを閉じてから）、広い画面は
+  /// [clearDesktopSelection] で、消えたか確かめながら解除する。
+  Future<void> clearExistingSelection(_Ctx c) async {
+    if (!c.onCanvas || c.notes['selectionKept'] == true) return;
+    for (var attempt = 0; attempt < 5 && _selectionShown(c); attempt++) {
+      await reachToolbar(c);
     }
-    await c.tester.ensureVisible(deselect.first);
-    await c.tester.pump();
-    await waitHittable(c, deselect.first);
-    if (deselect.hitTestable().evaluate().isEmpty) {
-      c.log.add('(the dock 全解除 is not hittable)');
-      return;
-    }
-    c.log.add('(cleared the selection with the dock 全解除)');
-    await c.tester.tap(deselect.hitTestable().first);
-    await settle(c, 4);
     if (_selectionShown(c)) {
-      c.log.add('(selection still shown after the dock 全解除)');
+      c.log.add('(selection still shown before a new selection)');
     }
   }
 
@@ -906,6 +996,9 @@ void main() {
       attempt < 4 && find.byType(LayerPanel).evaluate().isEmpty;
       attempt++
     ) {
+      // 片側ドックでレイヤーの列が畳まれているときは、帯の印で開く
+      // （ツールバーのボタンは表示中の窓を閉じてしまう）。
+      if (c.desktop && await expandDockPanel(c, 'layer')) continue;
       await tapToolbar(c, find.byIcon(Icons.layers));
     }
     if (find.byType(LayerPanel).evaluate().isEmpty) {
@@ -1387,6 +1480,7 @@ void main() {
     _Op(
       'selectRectMove',
       (c) async {
+        await clearExistingSelection(c);
         await chooseSelectTool(
           c,
           DrawingTool.selectRect,
@@ -1454,6 +1548,7 @@ void main() {
     _Op(
       'selFreeTransform',
       (c) async {
+        await clearExistingSelection(c);
         await chooseSelectTool(
           c,
           DrawingTool.selectRect,
@@ -1461,7 +1556,22 @@ void main() {
         );
         noteTarget(c, 'selFreeTransform');
         await dragCanvas(c, _selectDrag);
-        final chip = find.text(c.l10n.canvasSelectionFreeTransform);
+        var chip = find.text(c.l10n.canvasSelectionFreeTransform);
+        if (chip.evaluate().isEmpty && c.desktop) {
+          // 片側ドックでは選択の窓が畳まれた列にあり、中身が
+          // 作られていない。帯の印で開いてから探し直す
+          // （107-profile-tablet-800-ko）。
+          await expandDockPanel(c, 'selection');
+          chip = find.text(c.l10n.canvasSelectionFreeTransform);
+          if (chip.evaluate().isEmpty) {
+            // ドックのスクロールの下に隠れているだけなら、
+            // ensureVisible で送って押せる。
+            chip = find.text(
+              c.l10n.canvasSelectionFreeTransform,
+              skipOffstage: false,
+            );
+          }
+        }
         if (chip.evaluate().isEmpty) {
           c.problem('no 自由変形 in the selection window');
           return;
@@ -1525,6 +1635,7 @@ void main() {
     _Op(
       'lassoSelect',
       (c) async {
+        await clearExistingSelection(c);
         await chooseSelectTool(
           c,
           DrawingTool.selectLasso,
@@ -1536,7 +1647,7 @@ void main() {
         if (a.differences(b).isNotEmpty) {
           c.problem('a lasso selection changed the work: ${a.differences(b)}');
         }
-        if (!_invertEnabled()) {
+        if (!_invertEnabled() && !_selectionShown(c)) {
           c.problem('no selection after drawing a lasso');
         }
       },
@@ -1643,6 +1754,7 @@ void main() {
         var kindTries = 0;
         var closeOtherTries = 0;
         var expandTries = 0;
+        var scrolledChip = false;
         for (
           var attempt = 0;
           attempt < 10 && chip().evaluate().isEmpty;
@@ -1722,6 +1834,21 @@ void main() {
                 continue;
               }
             }
+          }
+          // 片側ドックで選択の窓が畳まれた列にあるときは、帯の印で
+          // 開けば操作バーが出る（107-profile-tablet-800-ko）。
+          // ドックのスクロールの下に隠れているだけなら送って出す。
+          if (c.desktop &&
+              !scrolledChip &&
+              chip(skipOffstage: false).evaluate().isNotEmpty) {
+            scrolledChip = true;
+            await c.tester.ensureVisible(chip(skipOffstage: false).last);
+            await c.tester.pump();
+            await settle(c, 2);
+            continue;
+          }
+          if (c.desktop && await expandDockPanel(c, 'selection')) {
+            continue;
           }
           // PCのドックが畳まれて操作バーが offstage のときは、選択
           // ボタンを押しても同じツールのままでは開かない。一度ペンに
@@ -1843,7 +1970,7 @@ void main() {
         if (a.differences(b).isNotEmpty) {
           c.problem('select all changed the work: ${a.differences(b)}');
         }
-        if (!_invertEnabled()) {
+        if (!_invertEnabled() && !_selectionShown(c)) {
           c.problem('no selection after 全選択');
         }
       },
@@ -3652,6 +3779,7 @@ void main() {
       return;
     }
     if (_invertEnabled(skipOffstage: false) ||
+        (c.onCanvas && _selectionShown(c)) ||
         c.notes['selectionKept'] == true) {
       return; // the selection is tinted on the canvas
     }
