@@ -155,8 +155,9 @@ class AdvertisingService extends ChangeNotifier {
     if (_rewardedInFlight ||
         !canOfferRewardedAds ||
         !RegExp(r'^ca-app-pub-[0-9]{16}/[0-9]{10}$').hasMatch(adUnitId) ||
-        !RegExp(r'^v[12][.]N[0-9a-f]{32}[.][0-9a-f-]{36}$')
-            .hasMatch(customData)) {
+        !RegExp(
+          r'^v[12][.]N[0-9a-f]{32}[.][0-9a-f-]{36}$',
+        ).hasMatch(customData)) {
       return RewardedAdResult.notShown;
     }
     _rewardedInFlight = true;

@@ -261,9 +261,7 @@ void main() {
     expect(
       heights[CanvasDockPanel.colorPicker],
       greaterThanOrEqualTo(
-        DesktopDockColumnFit.minimumBodyHeightFor(
-          CanvasDockPanel.colorPicker,
-        ),
+        DesktopDockColumnFit.minimumBodyHeightFor(CanvasDockPanel.colorPicker),
       ),
     );
   });

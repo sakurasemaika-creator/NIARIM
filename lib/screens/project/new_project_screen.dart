@@ -960,9 +960,7 @@ class _NewProjectScreenState extends State<NewProjectScreen> {
                             )
                           : const Icon(Icons.add),
                       label: Text(
-                        _creating
-                            ? l10n.newProjectCreating
-                            : l10n.commonCreate,
+                        _creating ? l10n.newProjectCreating : l10n.commonCreate,
                       ),
                       style: FilledButton.styleFrom(
                         minimumSize: Size.fromHeight(

@@ -4063,7 +4063,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
                               ),
                               PopupMenuButton<String>(
                                 key: ValueKey('dockMenu-${p.name}'),
-                                icon: Icon(Icons.more_vert, size: 16, color: paperMenuButtonInk(context)),
+                                icon: Icon(
+                                  Icons.more_vert,
+                                  size: 16,
+                                  color: paperMenuButtonInk(context),
+                                ),
                                 padding: EdgeInsets.zero,
                                 constraints: const BoxConstraints.tightFor(
                                   width: 24,
@@ -6765,7 +6769,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
           key: const Key('desktopWindowVisibilityMenu'),
           tooltip: l10n.pcWorkspaceLayoutScreenTitle,
           style: barStyle,
-          icon: Icon(Icons.view_sidebar_outlined, size: 16, color: menuSurfaceScheme(context).onSurface),
+          icon: Icon(
+            Icons.view_sidebar_outlined,
+            size: 16,
+            color: menuSurfaceScheme(context).onSurface,
+          ),
           onSelected: (panel) =>
               _setDesktopPanelVisible(panel, !_desktopPanelVisible(panel)),
           itemBuilder: (_) => [
@@ -7271,7 +7279,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
             value: DrawingTool.finger,
             child: Row(
               children: [
-                Icon(Icons.pan_tool_alt, size: 16, color: menuSurfaceScheme(context).onSurface),
+                Icon(
+                  Icons.pan_tool_alt,
+                  size: 16,
+                  color: menuSurfaceScheme(context).onSurface,
+                ),
                 const SizedBox(width: 8),
                 Text(l10n.toolbarFingerSubtoolWarp),
               ],
@@ -7281,7 +7293,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
             value: DrawingTool.blur,
             child: Row(
               children: [
-                Icon(Icons.blur_on, size: 16, color: menuSurfaceScheme(context).onSurface),
+                Icon(
+                  Icons.blur_on,
+                  size: 16,
+                  color: menuSurfaceScheme(context).onSurface,
+                ),
                 const SizedBox(width: 8),
                 Text(l10n.toolbarItemBlur),
               ],
@@ -7291,7 +7307,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
             value: DrawingTool.mosaic,
             child: Row(
               children: [
-                Icon(Icons.grid_4x4, size: 16, color: menuSurfaceScheme(context).onSurface),
+                Icon(
+                  Icons.grid_4x4,
+                  size: 16,
+                  color: menuSurfaceScheme(context).onSurface,
+                ),
                 const SizedBox(width: 8),
                 Text(l10n.toolbarItemMosaic),
               ],
@@ -7359,7 +7379,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
             value: ShapeKind.off,
             child: Row(
               children: [
-                Icon(Icons.not_interested, size: 16, color: menuSurfaceScheme(context).onSurface),
+                Icon(
+                  Icons.not_interested,
+                  size: 16,
+                  color: menuSurfaceScheme(context).onSurface,
+                ),
                 const SizedBox(width: 8),
                 Text(l10n.canvasShapeOff),
               ],
@@ -7369,7 +7393,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
             value: ShapeKind.line,
             child: Row(
               children: [
-                Icon(Icons.show_chart, size: 16, color: menuSurfaceScheme(context).onSurface),
+                Icon(
+                  Icons.show_chart,
+                  size: 16,
+                  color: menuSurfaceScheme(context).onSurface,
+                ),
                 const SizedBox(width: 8),
                 Text(l10n.canvasShapeLine),
               ],
@@ -7379,7 +7407,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
             value: ShapeKind.rect,
             child: Row(
               children: [
-                Icon(Icons.crop_square, size: 16, color: menuSurfaceScheme(context).onSurface),
+                Icon(
+                  Icons.crop_square,
+                  size: 16,
+                  color: menuSurfaceScheme(context).onSurface,
+                ),
                 const SizedBox(width: 8),
                 Text(l10n.canvasShapeRect),
               ],
@@ -7389,7 +7421,11 @@ class _CanvasScreenState extends State<CanvasScreen> {
             value: ShapeKind.circle,
             child: Row(
               children: [
-                Icon(Icons.circle_outlined, size: 16, color: menuSurfaceScheme(context).onSurface),
+                Icon(
+                  Icons.circle_outlined,
+                  size: 16,
+                  color: menuSurfaceScheme(context).onSurface,
+                ),
                 const SizedBox(width: 8),
                 Text(l10n.canvasShapeCircle),
               ],

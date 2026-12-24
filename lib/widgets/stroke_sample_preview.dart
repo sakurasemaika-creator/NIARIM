@@ -124,7 +124,8 @@ class _StrokeSamplePreviewState extends State<StrokeSamplePreview> {
                 color: paper,
                 child: LayoutBuilder(
                   builder: (context, constraints) {
-                    if (constraints.maxWidth.isFinite && constraints.maxWidth > 0) {
+                    if (constraints.maxWidth.isFinite &&
+                        constraints.maxWidth > 0) {
                       // 60px刻みに丸めて、ドック幅の微調整のたびに
                       // 描き直さないようにする。
                       final wanted =
@@ -162,7 +163,8 @@ class _StrokeSamplePreviewState extends State<StrokeSamplePreview> {
                             filterQuality:
                                 (widget.brush?.pixelMode ?? false) ||
                                     (widget.stamp?.pixelMode ?? false) ||
-                                    (widget.tone?.name.startsWith('ピクセル') ?? false)
+                                    (widget.tone?.name.startsWith('ピクセル') ??
+                                        false)
                                 ? FilterQuality.none
                                 : FilterQuality.high,
                           );

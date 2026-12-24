@@ -701,8 +701,9 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
         opalWalletRevision.value++;
         await _loadWallet(accountId);
         if (!mounted) return;
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: messageText(done)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: messageText(done)));
       }
     } catch (error) {
       if (mounted) {
@@ -850,8 +851,9 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
         opalWalletRevision.value++;
         await _loadWallet(accountId);
         if (!mounted) return;
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: messageText(done)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: messageText(done)));
       }
     } catch (error) {
       if (mounted) {
@@ -993,8 +995,9 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
         opalWalletRevision.value++;
         await _loadWallet(accountId);
         if (!mounted) return;
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: messageText(done)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: messageText(done)));
       }
     } catch (error) {
       if (mounted) {
@@ -1947,15 +1950,16 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
                           builder: (context, row) => Row(
                             children: [
                               if (row.maxWidth /
-                                      MediaQuery.textScalerOf(context)
-                                          .scale(1) >=
+                                      MediaQuery.textScalerOf(
+                                        context,
+                                      ).scale(1) >=
                                   232) ...[
                                 Icon(
                                   Icons.schedule,
                                   size: 22,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
                                 ),
                                 const SizedBox(width: 16),
                               ],
@@ -1976,9 +1980,9 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
                                     key: const Key('rewardDurationButton'),
                                     child: Text(
                                       coinUnlockDurationLabel(l10n, _duration),
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleSmall,
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.titleSmall,
                                     ),
                                   ),
                                 ),
@@ -1987,9 +1991,9 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
                               Icon(
                                 Icons.chevron_right_rounded,
                                 size: 20,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
                               ),
                             ],
                           ),
@@ -2080,9 +2084,9 @@ class _RewardUnlockScreenState extends State<RewardUnlockScreen>
                                     ? l10n.coinAmount(quote.requiredCoins)
                                     : l10n.coinAmount(referenceTotal),
                                 key: const Key('rewardTotalCoins'),
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .headlineSmall,
+                                style: Theme.of(
+                                  context,
+                                ).textTheme.headlineSmall,
                               ),
                             ),
                           ),
