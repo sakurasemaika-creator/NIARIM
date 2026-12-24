@@ -19,6 +19,7 @@ import 'package:provider/provider.dart';
 import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/models/community_work.dart';
 import 'package:niarim/screens/community/community_work_detail_screen.dart';
+import 'package:niarim/screens/community/widgets/community_youtube_player.dart';
 import 'package:niarim/services/community_service.dart';
 import 'package:niarim/services/settings_service.dart';
 import 'package:niarim/services/google_auth_service.dart';
@@ -48,11 +49,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('${work.projectFrameCount}f'), findsOneWidget);
+    // 初期表示はサムネイル＋大きな再生ボタンだけ（2026-12-25）。
+    // YouTubeのプレーヤーはまだ読み込まず、押して初めて出る。
     // 再生・シークバー・全画面はYouTubeのプレーヤー自身の操作だけ
     // （NIARIMのシークバー・再生の列は重ねて出さない）。
     expect(find.byKey(const Key('communityDetailPlayer')), findsOneWidget);
+    expect(find.byKey(const Key('communityDetailPlayButton')), findsOneWidget);
+    expect(find.byType(CommunityYoutubePlayer), findsNothing);
     expect(find.byKey(const Key('communityDetailSeekBar')), findsNothing);
-    expect(find.byIcon(Icons.play_arrow), findsNothing);
     expect(find.byKey(const Key('communityDetailFrameCounter')), findsNothing);
     expect(find.byIcon(Icons.fullscreen), findsNothing);
     // The frame rate uses the language's unit (French: i/s), not a

@@ -1,0 +1,52 @@
+name: Detail Video Facade Verify
+
+# 作品詳細の再生欄（初期表示はサムネイル＋大きな再生ボタン、押して初めて
+# YouTubeプレーヤーを読み込む）の対象テストと解析だけを回す。
+# 全テストとは重複させない。
+on:
+  push:
+    branches: [dev_branch]
+    paths:
+      - '.github/workflows/detail-video-facade-verify.yml'
+      - 'lib/screens/community/community_work_detail_screen.dart'
+      - 'lib/screens/community/widgets/community_video_play_facade.dart'
+      - 'lib/screens/community/widgets/community_youtube_player.dart'
+      - 'lib/screens/community/widgets/community_local_video_player.dart'
+      - 'test/community_detail_metadata_test.dart'
+      - 'test/community_detail_swipe_to_mini_test.dart'
+      - 'test/community_video_age_restricted_watch_button_test.dart'
+  workflow_dispatch:
+
+concurrency:
+  group: detail-video-facade-verify-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: '3.47.2'
+          channel: stable
+          cache: false
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter gen-l10n
+      - run: >-
+          flutter test
+          test/community_detail_metadata_test.dart
+          test/community_detail_swipe_to_mini_test.dart
+          test/community_video_age_restricted_watch_button_test.dart
+          --reporter expanded
+      - run: >-
+          flutter analyze
+          lib/screens/community/community_work_detail_screen.dart
+          lib/screens/community/widgets/community_video_play_facade.dart
+          test/community_detail_metadata_test.dart
+          test/community_detail_swipe_to_mini_test.dart
+          test/community_video_age_restricted_watch_button_test.dart
+          --no-fatal-infos --no-fatal-warnings

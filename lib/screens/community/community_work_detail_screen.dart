@@ -21,6 +21,7 @@ import '../../services/api/community_api.dart';
 import '../../services/api/niarim_api_exception.dart';
 import 'widgets/community_local_video_player.dart';
 import 'widgets/community_playback_status_view.dart';
+import 'widgets/community_video_play_facade.dart';
 import 'widgets/community_youtube_player.dart';
 import 'widgets/community_work_description.dart';
 import 'widgets/community_youtube_comments_section.dart';
@@ -102,6 +103,14 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
   bool _localVideoFailed = false;
   CommunityWork? _ownerOnlyWork;
   String? _ownerOnlyAccountId;
+
+  /// 再生ボタンを押してプレーヤーを出した作品。開いた時点ではサムネイルと
+  /// 大きな再生ボタンだけを出し、YouTubeのプレーヤー（WindowsはWebView2）
+  /// は読み込まない（2026-12-25）。押すと初めてプレーヤーを出して再生する。
+  /// 別の作品へ移る・再生できなくなると初期表示へ戻す。
+  String? _playerStartedWorkId;
+
+  bool get _playerStarted => _playerStartedWorkId == widget.workId;
   final _playerHandle = CommunityPlayerHandle();
 
   /// 下へ送り始めた所（画面の座標と時刻）。離したときにミニへ送るか決める。
@@ -161,13 +170,29 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
     context.read<CommunityPreviewService>().show(
       work,
       startSeconds: at?.seconds,
-      playing: at?.playing ?? true,
+      // まだ再生ボタンを押していない作品を下へ送ったときは、止めたまま
+      // ミニへ送る（押していないのに再生を始めない）。
+      playing: at?.playing ?? _playerStarted,
     );
     final navigator = Navigator.of(context);
     if (navigator.canPop()) {
       navigator.pop();
     } else {
       GoRouter.maybeOf(context)?.go('/community');
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant CommunityWorkDetailScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.workId != widget.workId) {
+      _playerStartedWorkId = null;
+      _playbackStatus = CommunityPlaybackStatus.checking;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _checkPlaybackStatus();
+        _loadOwnerOnlyWorkIfNeeded();
+        _loadLocalVideo();
+      });
     }
   }
 
@@ -231,6 +256,9 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
     if (mounted) {
       setState(() {
         _playbackStatus = result.status;
+        if (result.status != CommunityPlaybackStatus.available) {
+          _playerStartedWorkId = null;
+        }
         // Owner-only details are not in the service cache, so refresh
         // their counts here. Cached works are updated by the service.
         // The previous counts stay until a fresh observation arrives.
@@ -1078,33 +1106,47 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
               : _swipeDownToMiniPlayer(
                   work,
                   readOnly: readOnlyBlocked,
-                  CommunityYoutubePlayer(
-                    key: ValueKey('communityDetailYoutube-${work.id}'),
-                    videoId: work.id,
-                    playing: false,
-                    detailPreviewHeight: previewHeight,
-                    handle: _playerHandle,
-                    validatePlayback: () async {
-                      final result = await context
-                          .read<CommunityService>()
-                          .playbackStatus(work.id);
-                      final status = result.status;
-                      if (mounted && widget.workId == work.id) {
-                        setState(() {
-                          if (status != CommunityPlaybackStatus.available) {
-                            _playbackStatus = status;
-                          }
-                          _ownerOnlyWork = _applyFreshPlayback(
-                            _ownerOnlyWork,
-                            result,
-                          );
-                        });
-                      }
-                      return mounted &&
-                          widget.workId == work.id &&
-                          status == CommunityPlaybackStatus.available;
-                    },
-                  ),
+                  // 初期表示はサムネイル＋大きな再生ボタンだけ。押した
+                  // ときに初めてプレーヤーを出して再生する。再生できるか
+                  // の確認は開いたときと、再生が始まったとき
+                  // （validatePlayback）の両方で今までどおり行う。
+                  !_playerStarted
+                      ? CommunityVideoPlayFacade(
+                          key: const Key('communityDetailPlayer'),
+                          thumbnailUrl: work.thumbnailUrl,
+                          height: previewHeight,
+                          onPlay: () =>
+                              setState(() => _playerStartedWorkId = work.id),
+                        )
+                      : CommunityYoutubePlayer(
+                          key: ValueKey('communityDetailYoutube-${work.id}'),
+                          videoId: work.id,
+                          playing: true,
+                          detailPreviewHeight: previewHeight,
+                          handle: _playerHandle,
+                          validatePlayback: () async {
+                            final result = await context
+                                .read<CommunityService>()
+                                .playbackStatus(work.id);
+                            final status = result.status;
+                            if (mounted && widget.workId == work.id) {
+                              setState(() {
+                                if (status !=
+                                    CommunityPlaybackStatus.available) {
+                                  _playbackStatus = status;
+                                  _playerStartedWorkId = null;
+                                }
+                                _ownerOnlyWork = _applyFreshPlayback(
+                                  _ownerOnlyWork,
+                                  result,
+                                );
+                              });
+                            }
+                            return mounted &&
+                                widget.workId == work.id &&
+                                status == CommunityPlaybackStatus.available;
+                          },
+                        ),
                 )
         else if (isOwner &&
             _playbackStatus != CommunityPlaybackStatus.checking &&
@@ -1113,20 +1155,29 @@ class _CommunityWorkDetailScreenState extends State<CommunityWorkDetailScreen> {
           // 本人の非公開・予約投稿・削除済み作品は、投稿時に残した
           // 端末内の控えを再生する。控えが無い古い投稿は今まで通り
           // 状態の表示になる。
-          SizedBox(
-            key: const Key('communityDetailLocalPlayer'),
-            height: previewHeight,
-            width: double.infinity,
-            child: CommunityLocalVideoPlayer(
-              key: ValueKey('communityDetailLocal-${work.id}'),
-              file: _localVideoFile!,
-              playing: false,
-              handle: _playerHandle,
-              onFailed: () {
-                if (mounted) setState(() => _localVideoFailed = true);
-              },
-            ),
-          )
+          // 端末内の控えも同じ初期表示（サムネイル＋再生ボタン）に
+          // そろえ、押すまで動画を読み込まない。
+          !_playerStarted
+              ? CommunityVideoPlayFacade(
+                  key: const Key('communityDetailLocalPlayer'),
+                  thumbnailUrl: work.thumbnailUrl,
+                  height: previewHeight,
+                  onPlay: () => setState(() => _playerStartedWorkId = work.id),
+                )
+              : SizedBox(
+                  key: const Key('communityDetailLocalPlayer'),
+                  height: previewHeight,
+                  width: double.infinity,
+                  child: CommunityLocalVideoPlayer(
+                    key: ValueKey('communityDetailLocal-${work.id}'),
+                    file: _localVideoFile!,
+                    playing: true,
+                    handle: _playerHandle,
+                    onFailed: () {
+                      if (mounted) setState(() => _localVideoFailed = true);
+                    },
+                  ),
+                )
         else
           SizedBox(
             height: previewHeight,

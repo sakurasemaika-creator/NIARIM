@@ -112,6 +112,25 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('再生ボタンを押す前に下へ送ると、止めたままミニへ行く', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final service = CommunityService();
+    final work = service.works.firstWhere((w) => !w.isShort);
+    final preview = await openDetail(tester, service, work);
+    // 初期表示はサムネイル＋再生ボタン。プレーヤーはまだ無い。
+    expect(find.byKey(const Key('communityDetailPlayButton')), findsOneWidget);
+    await tester.drag(
+      find.byKey(const Key('communityDetailSwipeToMini')),
+      const Offset(0, 160),
+    );
+    await tester.pumpAndSettle();
+    expect(preview.work?.id, work.id);
+    // 押していないのに再生を始めない。
+    expect(preview.startPlaying, isFalse);
+    expect(preview.startSeconds, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
   test('show() keeps the start position and play state it was given', () {
     final preview = CommunityPreviewService();
     final work = CommunityService().works.first;

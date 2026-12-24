@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/models/community_work.dart';
 import 'package:niarim/screens/community/community_work_detail_screen.dart';
+import 'package:niarim/screens/community/widgets/community_youtube_player.dart';
 import 'package:niarim/services/api/community_api.dart';
 import 'package:niarim/services/api/niarim_api_client.dart';
 import 'package:niarim/services/community_service.dart';
@@ -207,7 +208,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('年齢制限のない作品は埋め込みプレーヤーが出てボタンは出ない', (tester) async {
+  testWidgets('年齢制限のない作品はサムネイル＋再生ボタンが出て、押すとプレーヤーが出る', (tester) async {
     final playbackResponse = Completer<http.Response>();
     final community = await makeServiceWithPlayback(playbackResponse);
     community.applyServerWork(makeWork(id: 'w1'));
@@ -220,6 +221,16 @@ void main() {
       find.byKey(const Key('communityDetailWatchOnYoutube')),
       findsNothing,
     );
+    // 初期表示はサムネイル＋大きな再生ボタンだけ。プレーヤーは
+    // まだ読み込まない（2026-12-25）。
+    expect(find.byKey(const Key('communityDetailPlayer')), findsOneWidget);
+    expect(find.byKey(const Key('communityDetailPlayButton')), findsOneWidget);
+    expect(find.byType(CommunityYoutubePlayer), findsNothing);
+
+    await tester.tap(find.byKey(const Key('communityDetailPlayButton')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('communityDetailPlayButton')), findsNothing);
+    expect(find.byType(CommunityYoutubePlayer), findsOneWidget);
     expect(find.byKey(const Key('communityDetailPlayer')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
