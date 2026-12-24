@@ -647,6 +647,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get rulerTypeFisheye => '鱼眼透视';
+  @override
+  String get rulerTypeMirror => '线对称尺';
+  @override
+  String get rulerTypeRadialMirror => '放射对称尺';
+  @override
+  String get rulerTypeRotational => '旋转对称尺';
+  @override
+  String get rulerTypeParallel => '平行尺';
+  @override
+  String get rulerTypeConcentric => '同心圆尺';
+  @override
+  String get rulerTypeCurve => '曲线尺';
 
   @override
   String get rulerSnap => '吸附到标尺';
@@ -13793,6 +13805,18 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get rulerTypeFisheye => '魚眼透視';
+  @override
+  String get rulerTypeMirror => '線對稱尺';
+  @override
+  String get rulerTypeRadialMirror => '放射對稱尺';
+  @override
+  String get rulerTypeRotational => '旋轉對稱尺';
+  @override
+  String get rulerTypeParallel => '平行尺';
+  @override
+  String get rulerTypeConcentric => '同心圓尺';
+  @override
+  String get rulerTypeCurve => '曲線尺';
 
   @override
   String get rulerSnap => '吸附到尺規';

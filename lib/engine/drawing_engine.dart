@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import '../models/brush.dart';
+import '../models/ruler.dart';
 import '../models/brush_pressure_resolver.dart';
 import 'bristle_marks.dart';
 import 'brush_texture_cache.dart';
@@ -172,6 +173,11 @@ class DrawingEngine {
 
   // 定規など、手ブレ補正より後に必ず満たすべき最終座標制約。
   ui.Offset Function(ui.Offset)? pointConstraint;
+
+  /// 複製定規（線対称・放射対称・回転対称）の変換。元の線を含む一覧で、
+  /// スタンプごとに全ての複製先へ描く。Undoはストローク単位のタイル記録が
+  /// 複製先のタイルも拾うため、1ストロークでまとめて戻る。
+  List<RulerTransform> pointTransforms = const [RulerTransform.identity];
   List<ui.Offset> Function(ui.Offset, ui.Offset)? curveBetween;
   double _strokeDistance = 0;
 
@@ -228,7 +234,11 @@ class DrawingEngine {
       _brushTextureSelector.rewindDabs();
     }
     _foldRaster =
-        brush != null && brush.outlineEnabled && brush.foldEnabled && !isEraser
+        brush != null &&
+            brush.outlineEnabled &&
+            brush.foldEnabled &&
+            !isEraser &&
+            pointTransforms.length <= 1
         ? HairFoldRaster(tileManager, layerId)
         : null;
     _currentStroke.add(effective);
@@ -994,6 +1004,8 @@ class DrawingEngine {
   }) {
     _pixelStroke = null;
     _pixelRecording = null;
+    // 複製定規では画素格子の線を複製できないため、通常スタンプで複製する。
+    if (pointTransforms.length > 1) return false;
     final brush = currentBrush;
     final kind = brush == null ? null : _pixelKindOf(brush);
     if (brush == null || kind == null) return false;
@@ -1640,6 +1652,56 @@ class DrawingEngine {
   }
 
   void _stampBrush(
+    double x,
+    double y,
+    double pressure,
+    double tiltX,
+    double tiltY,
+    String layerId, {
+    double? strokeLengthOverride,
+    double pathAngle = 0.0,
+    bool hasPathDirection = false,
+    bool applyScatter = true,
+    ({PixelMask? fill, PixelMask? outline}) Function(double, double)?
+    pixelShape,
+  }) {
+    if (pointTransforms.length <= 1) {
+      _stampBrushOnce(
+        x,
+        y,
+        pressure,
+        tiltX,
+        tiltY,
+        layerId,
+        strokeLengthOverride: strokeLengthOverride,
+        pathAngle: pathAngle,
+        hasPathDirection: hasPathDirection,
+        applyScatter: applyScatter,
+        pixelShape: pixelShape,
+      );
+      return;
+    }
+    for (final transform in pointTransforms) {
+      final p = transform.apply(ui.Offset(x, y));
+      _stampBrushOnce(
+        p.dx,
+        p.dy,
+        pressure,
+        tiltX,
+        tiltY,
+        layerId,
+        strokeLengthOverride: strokeLengthOverride,
+        pathAngle: hasPathDirection
+            ? transform.applyAngle(pathAngle)
+            : pathAngle,
+        hasPathDirection: hasPathDirection,
+        applyScatter: applyScatter,
+        pixelShape: pixelShape,
+      );
+    }
+  }
+
+  void _stampBrushOnce(
     double x,
     double y,
     double pressure,

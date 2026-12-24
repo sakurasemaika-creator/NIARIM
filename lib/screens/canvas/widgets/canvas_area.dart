@@ -1312,6 +1312,7 @@ class CanvasAreaState extends State<CanvasArea> {
     // せずRulerEngineへ同期する。プロジェクト再表示・Widget再生成直後の最初の
     // ストロークだけ定規が効かない状態を防ぐ。
     _rulerEngine.setActiveRuler(widget.activeRuler);
+    _drawingEngine.pointTransforms = _rulerEngine.replicationTransforms();
     _scheduleComposite();
     _recomposeSurroundings(force: true);
   }
@@ -1406,6 +1407,7 @@ class CanvasAreaState extends State<CanvasArea> {
     }
     if (oldWidget.activeRuler != widget.activeRuler) {
       _rulerEngine.setActiveRuler(widget.activeRuler);
+      _drawingEngine.pointTransforms = _rulerEngine.replicationTransforms();
     }
     if (oldWidget.onionSkinSettings != widget.onionSkinSettings ||
         oldWidget.currentFrame != widget.currentFrame ||
@@ -6323,6 +6325,31 @@ class CanvasAreaState extends State<CanvasArea> {
         };
       case RulerType.circle:
         return {'move': r.position};
+      case RulerType.mirror ||
+          RulerType.radialMirror ||
+          RulerType.rotationalSymmetry ||
+          RulerType.parallel:
+        return {
+          'move': r.position,
+          'rotate': r.position + Offset.fromDirection(r.rotation, 220),
+        };
+      case RulerType.concentricEllipse:
+        final rx = r.settings.radiusX ?? 200;
+        final ry = r.settings.radiusY ?? rx;
+        return {
+          'move': r.position,
+          'resizeX': r.position + _rotatePoint(Offset(rx, 0), r.rotation),
+          'resizeY': r.position + _rotatePoint(Offset(0, ry), r.rotation),
+          'rotate':
+              r.position +
+              _rotatePoint(
+                Offset(rx + ellipseRulerRotateGap(_screenToCanvasPixels(1)), 0),
+                r.rotation,
+              ),
+        };
+      case RulerType.curve:
+        final pts = RulerEngine.curveControlPoints(r);
+        return {for (var i = 0; i < pts.length; i++) 'cp$i': pts[i]};
       case RulerType.goldenSpiral ||
           RulerType.phiGrid ||
           RulerType.goldenTriangles ||
@@ -6380,7 +6407,14 @@ class CanvasAreaState extends State<CanvasArea> {
                 tolerance: snapTolerance,
               ),
             );
-          case RulerType.radial || RulerType.circle:
+          case RulerType.radial ||
+              RulerType.circle ||
+              RulerType.mirror ||
+              RulerType.radialMirror ||
+              RulerType.rotationalSymmetry ||
+              RulerType.parallel ||
+              RulerType.concentricEllipse ||
+              RulerType.curve:
             return moved.copyWith(
               position: snapPointToCanvasEdges(
                 canvasPos,
@@ -6514,6 +6548,14 @@ class CanvasAreaState extends State<CanvasArea> {
           rotation: (canvasPos - r.position).direction + math.pi / 2,
         );
       default:
+        if (handleId.startsWith('cp') && r.type == RulerType.curve) {
+          final index = int.tryParse(handleId.substring(2));
+          final pts = List<Offset>.of(RulerEngine.curveControlPoints(r));
+          if (index != null && index >= 0 && index < pts.length) {
+            pts[index] = canvasPos;
+            return r.copyWith(settings: r.settings.copyWith(curvePoints: pts));
+          }
+        }
         return r;
     }
   }
@@ -9611,6 +9653,77 @@ class _CanvasPainter extends CustomPainter {
           along(r.rotation),
         );
         rotateHandle(c + _rotateOffset(Offset(0, -radius * sy), r.rotation), c);
+      case RulerType.mirror || RulerType.parallel:
+        final c = ts(r.position);
+        final len = size.longestSide;
+        final dir = Offset.fromDirection(r.rotation, len);
+        canvas.drawLine(c - dir, c + dir, paint);
+        moveHandle(c);
+        rotateHandle(c + Offset.fromDirection(r.rotation, 220 * sx), c);
+      case RulerType.radialMirror || RulerType.rotationalSymmetry:
+        final divs = (r.settings.divisions ?? 6).clamp(2, 16);
+        final c = ts(r.position);
+        final len = size.longestSide;
+        for (int i = 0; i < divs; i++) {
+          final a = r.rotation + i * math.pi * 2 / divs;
+          canvas.drawLine(
+            c - Offset.fromDirection(a, len),
+            c + Offset.fromDirection(a, len),
+            paint,
+          );
+        }
+        moveHandle(c);
+        rotateHandle(c + Offset.fromDirection(r.rotation, 220 * sx), c);
+      case RulerType.concentricEllipse:
+        final rx = (r.settings.radiusX ?? 200) * sx;
+        final ry = (r.settings.radiusY ?? (r.settings.radiusX ?? 200)) * sy;
+        final c = ts(r.position);
+        canvas.save();
+        canvas.translate(c.dx, c.dy);
+        canvas.rotate(r.rotation);
+        for (final scale in const [0.5, 1.0, 1.5]) {
+          canvas.drawOval(
+            Rect.fromCenter(
+              center: Offset.zero,
+              width: rx * 2 * scale,
+              height: ry * 2 * scale,
+            ),
+            paint,
+          );
+        }
+        canvas.restore();
+        moveHandle(c);
+        resizeHandle(
+          c + _rotateOffset(Offset(rx, 0), r.rotation),
+          along(r.rotation),
+        );
+        resizeHandle(
+          c + _rotateOffset(Offset(0, ry), r.rotation),
+          along(r.rotation + math.pi / 2),
+        );
+        rotateHandle(
+          c +
+              _rotateOffset(
+                Offset(rx + ellipseRulerRotateGap(px / sx) * sx, 0),
+                r.rotation,
+              ),
+          c,
+        );
+      case RulerType.curve:
+        final samples = RulerEngine.curveSamples(r);
+        final path = Path();
+        for (var i = 0; i < samples.length; i++) {
+          final q = ts(samples[i]);
+          if (i == 0) {
+            path.moveTo(q.dx, q.dy);
+          } else {
+            path.lineTo(q.dx, q.dy);
+          }
+        }
+        canvas.drawPath(path, paint);
+        for (final pt in RulerEngine.curveControlPoints(r)) {
+          moveHandle(ts(pt));
+        }
       case RulerType.circle:
         break;
       case RulerType.goldenSpiral ||
@@ -9777,7 +9890,13 @@ class _CanvasPainter extends CustomPainter {
           RulerType.onePointPerspective ||
           RulerType.twoPointPerspective ||
           RulerType.threePointPerspective ||
-          RulerType.fisheyePerspective:
+          RulerType.fisheyePerspective ||
+          RulerType.mirror ||
+          RulerType.radialMirror ||
+          RulerType.rotationalSymmetry ||
+          RulerType.parallel ||
+          RulerType.concentricEllipse ||
+          RulerType.curve:
         break;
     }
 

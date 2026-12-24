@@ -196,6 +196,43 @@ class RulerPanel extends StatelessWidget {
                     Icons.hub_outlined,
                     l10n.rulerTypeRadial,
                   ),
+                  _rulerTile(
+                    context,
+                    RulerType.parallel,
+                    Icons.drag_handle,
+                    l10n.rulerTypeParallel,
+                  ),
+                  _rulerTile(
+                    context,
+                    RulerType.concentricEllipse,
+                    Icons.donut_large_outlined,
+                    l10n.rulerTypeConcentric,
+                  ),
+                  _rulerTile(
+                    context,
+                    RulerType.curve,
+                    Icons.gesture,
+                    l10n.rulerTypeCurve,
+                  ),
+                  const Divider(height: 1),
+                  _rulerTile(
+                    context,
+                    RulerType.mirror,
+                    Icons.flip,
+                    l10n.rulerTypeMirror,
+                  ),
+                  _rulerTile(
+                    context,
+                    RulerType.radialMirror,
+                    Icons.brightness_7_outlined,
+                    l10n.rulerTypeRadialMirror,
+                  ),
+                  _rulerTile(
+                    context,
+                    RulerType.rotationalSymmetry,
+                    Icons.rotate_right,
+                    l10n.rulerTypeRotational,
+                  ),
                   const Divider(height: 1),
                   _rulerTile(
                     context,
@@ -279,7 +316,9 @@ class RulerPanel extends StatelessWidget {
                     Icons.architecture,
                     compositionGuideName(l10n, RulerType.dynamicSymmetry),
                   ),
-                  if (activeRuler?.type == RulerType.radial) ...[
+                  if (activeRuler?.type == RulerType.radial ||
+                      activeRuler?.type == RulerType.radialMirror ||
+                      activeRuler?.type == RulerType.rotationalSymmetry) ...[
                     const Divider(height: 1),
                     _divisionsRow(context),
                   ],
@@ -296,9 +335,11 @@ class RulerPanel extends StatelessWidget {
   Widget _divisionsRow(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final r = activeRuler!;
-    final divisions = r.settings.divisions ?? 12;
+    final maxDivisions = r.type == RulerType.radial ? 360 : 16;
+    final divisions =
+        r.settings.divisions ?? (r.type == RulerType.radial ? 12 : 6);
     void update(int newDivisions) {
-      final clamped = newDivisions.clamp(2, 360);
+      final clamped = newDivisions.clamp(2, maxDivisions);
       onRulerChanged(
         r.copyWith(settings: r.settings.copyWith(divisions: clamped)),
       );
@@ -333,7 +374,9 @@ class RulerPanel extends StatelessWidget {
           IconButton(
             icon: const Icon(Icons.add, size: 16),
             tooltip: l10n.commonIncrease,
-            onPressed: divisions < 360 ? () => update(divisions + 1) : null,
+            onPressed: divisions < maxDivisions
+                ? () => update(divisions + 1)
+                : null,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints.tightFor(width: 40, height: 40),
           ),
@@ -410,6 +453,29 @@ class RulerPanel extends StatelessWidget {
         RulerSettings(radiusX: 200 * sx, radiusY: 120 * sy),
       ),
       RulerType.radial => make(const RulerSettings(divisions: 12)),
+      RulerType.mirror => Ruler(
+        type: type,
+        position: center,
+        rotation: math.pi / 2,
+        snapEnabled: snapEnabled,
+        settings: const RulerSettings(),
+      ),
+      RulerType.radialMirror ||
+      RulerType.rotationalSymmetry => make(const RulerSettings(divisions: 6)),
+      RulerType.parallel => make(const RulerSettings()),
+      RulerType.concentricEllipse => make(
+        RulerSettings(radiusX: 200 * sx, radiusY: 200 * sx),
+      ),
+      RulerType.curve => make(
+        RulerSettings(
+          curvePoints: [
+            center + Offset(-320 * sx, 120 * sy),
+            center + Offset(-110 * sx, -140 * sy),
+            center + Offset(120 * sx, -140 * sy),
+            center + Offset(320 * sx, 120 * sy),
+          ],
+        ),
+      ),
       RulerType.onePointPerspective => make(
         RulerSettings(vanishingPoint1: center),
       ),

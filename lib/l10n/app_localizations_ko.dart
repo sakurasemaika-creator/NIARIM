@@ -657,6 +657,18 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get rulerTypeFisheye => '어안 투시';
+  @override
+  String get rulerTypeMirror => '선대칭 자';
+  @override
+  String get rulerTypeRadialMirror => '방사 대칭 자';
+  @override
+  String get rulerTypeRotational => '회전 대칭 자';
+  @override
+  String get rulerTypeParallel => '평행 자';
+  @override
+  String get rulerTypeConcentric => '동심원 자';
+  @override
+  String get rulerTypeCurve => '곡선 자';
 
   @override
   String get rulerSnap => '자에 스냅';

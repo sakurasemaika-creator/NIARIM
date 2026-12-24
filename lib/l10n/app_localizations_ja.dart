@@ -653,6 +653,18 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get rulerTypeFisheye => '魚眼パース';
+  @override
+  String get rulerTypeMirror => '線対称定規';
+  @override
+  String get rulerTypeRadialMirror => '放射対称定規';
+  @override
+  String get rulerTypeRotational => '回転対称定規';
+  @override
+  String get rulerTypeParallel => '平行定規';
+  @override
+  String get rulerTypeConcentric => '同心円定規';
+  @override
+  String get rulerTypeCurve => '曲線定規';
 
   @override
   String get rulerSnap => '定規に吸着';

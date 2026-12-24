@@ -694,6 +694,18 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get rulerTypeFisheye => 'Perspectiva de ojo de pez';
+  @override
+  String get rulerTypeMirror => 'Regla espejo';
+  @override
+  String get rulerTypeRadialMirror => 'Regla espejo radial';
+  @override
+  String get rulerTypeRotational => 'Regla de simetría rotacional';
+  @override
+  String get rulerTypeParallel => 'Regla paralela';
+  @override
+  String get rulerTypeConcentric => 'Regla concéntrica';
+  @override
+  String get rulerTypeCurve => 'Regla curva';
 
   @override
   String get rulerSnap => 'Ajustar a la regla';

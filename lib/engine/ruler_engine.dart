@@ -69,6 +69,13 @@ class RulerEngine {
         settings.vanishingPoint3 ?? const Offset(960, 100),
       ]),
       RulerType.fisheyePerspective => _snapToFisheye(point, ruler),
+      // 複製定規は線を沿わせず、そのまま描いて複製する。
+      RulerType.mirror ||
+      RulerType.radialMirror ||
+      RulerType.rotationalSymmetry => point,
+      RulerType.parallel => _snapToParallel(point, ruler),
+      RulerType.concentricEllipse => _snapToConcentric(point, ruler),
+      RulerType.curve => _snapToCurve(point, ruler),
       RulerType.goldenSpiral ||
       RulerType.phiGrid ||
       RulerType.goldenTriangles ||
@@ -310,5 +317,167 @@ class RulerEngine {
     }
     final rel = point - anchor;
     return anchor + guide * (rel.dx * guide.dx + rel.dy * guide.dy);
+  }
+
+  /// 平行定規：描き始めの点を通り、定規の角度と平行な直線へ投影する。
+  Offset _snapToParallel(Offset point, Ruler ruler) {
+    final anchor = _strokeAnchor ??= point;
+    final dir = Offset(cos(ruler.rotation), sin(ruler.rotation));
+    final rel = point - anchor;
+    return anchor + dir * (rel.dx * dir.dx + rel.dy * dir.dy);
+  }
+
+  /// 同心円定規：描き始めの点を通る同心楕円（縦横比は定規の設定）の上へ
+  /// 投影する。半径は描き始めで決まるので、大きさの違う円を何本でも引ける。
+  Offset _snapToConcentric(Offset point, Ruler ruler) {
+    final anchor = _strokeAnchor ??= point;
+    final rx = ruler.settings.radiusX ?? 200;
+    final ry = ruler.settings.radiusY ?? rx;
+    if (rx <= 0 || ry <= 0) return point;
+    final c = cos(-ruler.rotation), s = sin(-ruler.rotation);
+    Offset local(Offset p) {
+      final d = p - ruler.position;
+      return Offset(d.dx * c - d.dy * s, d.dx * s + d.dy * c);
+    }
+
+    final a = local(anchor);
+    final scale = sqrt((a.dx / rx) * (a.dx / rx) + (a.dy / ry) * (a.dy / ry));
+    if (scale <= 1e-9) return point;
+    final p = local(point);
+    final angle = atan2(p.dy / (ry * scale), p.dx / (rx * scale));
+    final onEllipse = Offset(rx * scale * cos(angle), ry * scale * sin(angle));
+    final bc = cos(ruler.rotation), bs = sin(ruler.rotation);
+    return ruler.position +
+        Offset(
+          onEllipse.dx * bc - onEllipse.dy * bs,
+          onEllipse.dx * bs + onEllipse.dy * bc,
+        );
+  }
+
+  /// 曲線定規の制御点（未設定なら中心まわりの既定の弧）。
+  static List<Offset> curveControlPoints(Ruler ruler) {
+    if (ruler.settings.curvePoints.length >= 2) {
+      return ruler.settings.curvePoints;
+    }
+    final c = ruler.position;
+    return [
+      c + const Offset(-320, 120),
+      c + const Offset(-110, -140),
+      c + const Offset(120, -140),
+      c + const Offset(320, 120),
+    ];
+  }
+
+  /// 制御点を通るCatmull-Rom曲線を細かく刻んだ点列。
+  static List<Offset> curveSamples(Ruler ruler, {int perSegment = 24}) {
+    final pts = curveControlPoints(ruler);
+    if (pts.length < 2) return pts;
+    Offset at(int i) => pts[i.clamp(0, pts.length - 1)];
+    final out = <Offset>[];
+    for (var i = 0; i < pts.length - 1; i++) {
+      final p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2);
+      for (var j = 0; j < perSegment; j++) {
+        final t = j / perSegment;
+        final t2 = t * t, t3 = t2 * t;
+        out.add(
+          Offset(
+            0.5 *
+                ((2 * p1.dx) +
+                    (-p0.dx + p2.dx) * t +
+                    (2 * p0.dx - 5 * p1.dx + 4 * p2.dx - p3.dx) * t2 +
+                    (-p0.dx + 3 * p1.dx - 3 * p2.dx + p3.dx) * t3),
+            0.5 *
+                ((2 * p1.dy) +
+                    (-p0.dy + p2.dy) * t +
+                    (2 * p0.dy - 5 * p1.dy + 4 * p2.dy - p3.dy) * t2 +
+                    (-p0.dy + 3 * p1.dy - 3 * p2.dy + p3.dy) * t3),
+          ),
+        );
+      }
+    }
+    out.add(pts.last);
+    return out;
+  }
+
+  Offset _snapToCurve(Offset point, Ruler ruler) {
+    final samples = curveSamples(ruler);
+    var best = point;
+    var bestDist = double.infinity;
+    for (var i = 0; i < samples.length - 1; i++) {
+      final a = samples[i], b = samples[i + 1];
+      final d = b - a;
+      final len2 = d.dx * d.dx + d.dy * d.dy;
+      final t = len2 <= 0
+          ? 0.0
+          : (((point - a).dx * d.dx + (point - a).dy * d.dy) / len2)
+                .clamp(0.0, 1.0)
+                .toDouble();
+      final q = a + d * t;
+      final dist = (point - q).distanceSquared;
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = q;
+      }
+    }
+    return best;
+  }
+}
+
+extension RulerReplication on RulerEngine {
+  /// 複製定規の変換一覧（元の線を含む）。複製しない定規・スナップOFFでは
+  /// 元の線だけを返す。分割数は描画負荷のため16まで。
+  List<RulerTransform> replicationTransforms() {
+    final ruler = activeRuler;
+    if (ruler == null || !ruler.snapEnabled || !ruler.type.isReplication) {
+      return const [RulerTransform.identity];
+    }
+    final c = ruler.position;
+    RulerTransform about(double a, double b, double cc, double d) =>
+        RulerTransform(
+          a,
+          b,
+          cc,
+          d,
+          c.dx - (a * c.dx + cc * c.dy),
+          c.dy - (b * c.dx + d * c.dy),
+        );
+    RulerTransform rotate(double angle) {
+      final co = cos(angle), si = sin(angle);
+      return about(co, si, -si, co);
+    }
+
+    // 軸方向 rotation の直線への鏡写し。
+    RulerTransform mirror() {
+      final co = cos(2 * ruler.rotation), si = sin(2 * ruler.rotation);
+      return about(co, si, si, -co);
+    }
+
+    switch (ruler.type) {
+      case RulerType.mirror:
+        return [RulerTransform.identity, mirror()];
+      case RulerType.rotationalSymmetry:
+        final n = (ruler.settings.divisions ?? 6).clamp(2, 16);
+        return [for (var k = 0; k < n; k++) rotate(2 * pi * k / n)];
+      case RulerType.radialMirror:
+        final n = (ruler.settings.divisions ?? 6).clamp(2, 16);
+        final m = mirror();
+        RulerTransform compose(RulerTransform r, RulerTransform q) =>
+            RulerTransform(
+              r.a * q.a + r.c * q.b,
+              r.b * q.a + r.d * q.b,
+              r.a * q.c + r.c * q.d,
+              r.b * q.c + r.d * q.d,
+              r.a * q.tx + r.c * q.ty + r.tx,
+              r.b * q.tx + r.d * q.ty + r.ty,
+            );
+        return [
+          for (var k = 0; k < n; k++) ...[
+            rotate(2 * pi * k / n),
+            compose(rotate(2 * pi * k / n), m),
+          ],
+        ];
+      default:
+        return const [RulerTransform.identity];
+    }
   }
 }
