@@ -44,7 +44,8 @@ void main() {
     );
     for (var x = 100.0; x <= 420; x += 20) {
       final p = snapped(x, x.toInt().isEven ? 170 : 90);
-      expect(p.dy, 128);
+      // 直線定規は描き始め（y=92）を通る平行線に沿う。
+      expect(p.dy, 92);
       engine.continueStroke(
         StrokePoint(x: p.dx, y: p.dy, pressure: 1, tiltX: 0, tiltY: 0),
         'layer',
@@ -53,11 +54,11 @@ void main() {
     engine.endStroke();
 
     // The first frame is centered on the ruler and stays hollow.
-    expect(pixel(engine, 80, 128)[3], 0);
-    expect(pixel(engine, 40, 128)[3], greaterThan(0));
+    expect(pixel(engine, 80, 92)[3], 0);
+    expect(pixel(engine, 40, 92)[3], greaterThan(0));
 
     // No parallel row is created away from the straight ruler.
-    expect(pixel(engine, 80, 48)[3], 0);
+    expect(pixel(engine, 80, 12)[3], 0);
     expect(pixel(engine, 80, 208)[3], 0);
 
     // Subsequent frame ink remains distributed along the ruler direction.
