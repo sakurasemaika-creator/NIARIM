@@ -678,14 +678,31 @@ void main() {
     if (c.tab != 3) await showTab(c, 3);
     final input = find.byKey(const Key('communitySearchInput'));
     // 狭幅ではアコーディオン展開後に欄が画面外へ出る。見せてから入れる。
-    await c.tester.ensureVisible(input);
-    await settle(c, 2);
-    for (var attempt = 0; attempt < 2 && searchFieldText(c) != q; attempt++) {
+    // enterTextだけでは前の検索語が残ることがある（実時間のintegration）。
+    // 利用者と同じく欄を押してフォーカスし、全選択して消してから入れる。
+    for (var attempt = 0; attempt < 3 && searchFieldText(c) != q; attempt++) {
+      await tapF(c, input, rounds: 2);
+      await c.tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await c.tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+      await c.tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await c.tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+      await settle(c, 1);
+      if (searchFieldText(c).isNotEmpty) continue;
       await c.tester.enterText(input, q);
-      await c.tester.pump();
+      await settle(c, 2);
     }
     if (searchFieldText(c) != q) {
-      c.problem('runSearch "$q": the field says "${searchFieldText(c)}"');
+      final field = input.evaluate().isEmpty
+          ? null
+          : c.tester.widget<TextField>(input.first);
+      c.problem(
+        'runSearch "$q": the field says "${searchFieldText(c)}" '
+        '(focused ${field?.focusNode?.hasFocus}, '
+        'hitTestable ${input.hitTestable().evaluate().isNotEmpty})',
+      );
+      // 検索できていないのに履歴・期待状態へ入れると、後の操作まで
+      // ずれて原因が見えなくなる。
+      return;
     }
     await c.tester.testTextInput.receiveAction(TextInputAction.search);
     await settle(c, 4);

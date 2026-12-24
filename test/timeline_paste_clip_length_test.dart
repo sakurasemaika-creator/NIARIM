@@ -115,26 +115,44 @@ Future<void> copyClipsAndSeek(
 
   // The frame strip and track area scroll together. Scroll until each clip
   // exists, then tap its center so two or more clips remain selected at once.
-  final stripCenter = tester.getCenter(
-    find.byKey(const ValueKey('timelineFrameCell0')),
+  // 実時間のintegrationではドラッグがflingになり、吸着で先頭/末尾へ
+  // 飛んで途中のクリップが生成される位置に静止しない。フレーム帯の
+  // ScrollControllerを直接jumpToして、決まった位置に止める（連動する
+  // トラックも同じ位置へ付いてくる）。
+  final frameCell = find.byWidgetPredicate(
+    (w) =>
+        w.key is ValueKey<String> &&
+        (w.key! as ValueKey<String>).value.startsWith('timelineFrameCell'),
   );
-  // Scroll the strip either way until [finder] is built: seeking back to
-  // frame 0 after selecting clips further right needs the opposite drag
-  // (full-suite #1940 shard 3: ensureVisible found no cell 0).
-  // 実時間のintegrationでは大きなドラッグがflingになり、吸着で
-  // 先頭/末尾へ飛んで途中のクリップが生成される位置に静止しない。
-  // 小刻みに動かし、吸着が終わるまで待ってから有無を見る。
-  Future<void> dragStrip(double dx) async {
-    await tester.dragFrom(stripCenter, Offset(dx, 0));
-    await pumpRealAsync(tester, const Duration(milliseconds: 350));
+  final stripController = tester
+      .widget<ListView>(
+        find
+            .ancestor(of: frameCell.first, matching: find.byType(ListView))
+            .first,
+      )
+      .controller!;
+
+  Future<void> jumpStrip(double offset) async {
+    if (!stripController.hasClients) return;
+    final position = stripController.position;
+    final target = offset.clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    if (target != position.pixels) stripController.jumpTo(target);
+    await tester.pump();
+    await pumpRealAsync(tester, const Duration(milliseconds: 100));
   }
 
   Future<void> scrollUntilBuilt(Finder finder) async {
-    for (var i = 0; i < 24 && finder.evaluate().isEmpty; i++) {
-      await dragStrip(-120);
-    }
-    for (var i = 0; i < 48 && finder.evaluate().isEmpty; i++) {
-      await dragStrip(120);
+    // Seeking back to frame 0 after selecting clips further right needs
+    // the search to start from the left end (full-suite #1940 shard 3:
+    // ensureVisible found no cell 0).
+    await jumpStrip(stripController.position.minScrollExtent);
+    while (finder.evaluate().isEmpty &&
+        stripController.position.pixels <
+            stripController.position.maxScrollExtent) {
+      await jumpStrip(stripController.position.pixels + 120);
     }
     expect(finder, findsWidgets);
   }
@@ -149,9 +167,12 @@ Future<void> copyClipsAndSeek(
           .map((e) => tester.getRect(find.byWidget(e.widget)).right)
           .fold<double>(140, (a, b) => a > b ? a : b);
       if (centre.dx >= labelRight + 20 && centre.dx <= width - 20) return;
-      // 許容範囲より大きな固定量だと左右に振動する。誤差分だけ動かす。
+      // 誤差分だけ動かす（固定量だと左右に振動する）。
       final target = (labelRight + width) / 2;
-      await dragStrip(-(centre.dx - target).clamp(-120.0, 120.0));
+      final before = stripController.position.pixels;
+      await jumpStrip(before + centre.dx - target);
+      // 端まで寄せても届かないときは、それ以上動かない。
+      if (stripController.position.pixels == before) return;
     }
   }
 

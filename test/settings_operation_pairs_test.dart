@@ -490,8 +490,19 @@ void main() {
     if (!await goTo(c, _Screen.transfer)) return null;
     final before = c.shared.length;
     final button = find.widgetWithText(FilledButton, c.l10n.transferExport);
-    await tapF(c, button, rounds: 4);
-    await waitUntil(c, () => c.shared.length > before, rounds: 60);
+    // PC幅では引き継ぎ画面は設定の右側に埋め込まれ、下のボタン段が画面の
+    // 下端に来る。直前の操作の知らせ（SnackBar）は外側のScaffoldの下端に
+    // 出るのでボタン段に重なり、押しても知らせに当たって書き出しが始まら
+    // ない（スマホ幅では引き継ぎ画面自身の段の上へ浮くので重ならない）。
+    // 知らせを消してから押し、届かなかったときはもう一度押す。
+    for (var attempt = 0; attempt < 2 && c.shared.length == before; attempt++) {
+      ScaffoldMessenger.of(
+        c.tester.element(find.byType(TransferScreen).first),
+      ).clearSnackBars();
+      await settle(c, 3);
+      await tapF(c, button, rounds: 4);
+      await waitUntil(c, () => c.shared.length > before, rounds: 60);
+    }
     await settle(c, 3);
     if (c.shared.length == before) {
       final enabled = button.evaluate().isEmpty

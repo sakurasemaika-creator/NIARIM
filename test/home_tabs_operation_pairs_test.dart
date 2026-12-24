@@ -45,6 +45,7 @@ import 'package:niarim/widgets/home_collection_selection_scope.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/fake_share_channel.dart';
 import 'helpers/home_clipboard_harness.dart';
 
 /// The pairs run when nothing is chosen: those that found a bug (fixed on
@@ -1755,6 +1756,10 @@ void main() {
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(share, (call) async {
+      c.shareCalls++;
+      return 'dev.fluttercommunity.plus/share/success';
+    });
+    installFakeSharePlatform((paths) async {
       c.shareCalls++;
       return 'dev.fluttercommunity.plus/share/success';
     });

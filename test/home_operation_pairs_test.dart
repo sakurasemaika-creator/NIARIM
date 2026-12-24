@@ -821,12 +821,18 @@ void main() {
       await settle(c, 3);
     }),
     _Op('closeSearch', (c) async {
-      if (find.byKey(const Key('homeSearchInput')).evaluate().isEmpty) {
-        await tapF(c, find.byKey(const Key('homeSearchButton')));
-        await c.tester.enterText(find.byKey(const Key('homeSearchInput')), 'e');
+      // PCの検索欄は常設で、閉じるボタンはクエリがある間だけ出る。
+      // 「入力欄がある＝検索中」ではないので、閉じるボタンの有無で見る。
+      final close = find.byKey(const Key('homeSearchCloseButton'));
+      if (close.evaluate().isEmpty) {
+        final input = find.byKey(const Key('homeSearchInput'));
+        if (input.evaluate().isEmpty) {
+          await tapF(c, find.byKey(const Key('homeSearchButton')));
+        }
+        await c.tester.enterText(input, 'e');
         await settle(c, 2);
       }
-      await tapF(c, find.byKey(const Key('homeSearchCloseButton')));
+      await tapF(c, close);
     }),
     _Op('favFilter', (c) async {
       final chip = find.widgetWithText(FilterChip, c.l10n.homeFavoritesOnly);
@@ -874,7 +880,12 @@ void main() {
       final w = c.list;
       final open =
           selecting() ||
-          find.byKey(const Key('homeSearchInput')).evaluate().isNotEmpty ||
+          // PCの検索欄は常設なので、入力欄の有無では検索中か分からない。
+          // 閉じるボタンはスマホでは検索中、PCではクエリがある間だけ出る。
+          find
+              .byKey(const Key('homeSearchCloseButton'))
+              .evaluate()
+              .isNotEmpty ||
           (w?.currentFolderId != null);
       if (!open) {
         c.log.add('back: nothing to close (it would leave home)');

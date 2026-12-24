@@ -553,12 +553,15 @@ void main() {
   }
 
   /// Leaves a focus window (its ×) before picking another tool, as a
-  /// user must on a phone where it hides the tool bar. On a wide screen
-  /// the rail stays visible beside the selection window, but leaving
-  /// by the rail alone keeps the selection mask, so the next tool's
-  /// paint is clipped to the old selection and the probe line outside
-  /// it draws nothing; leaving by the × clears the selection in both
-  /// layouts.
+  /// user must on a phone where it hides the tool bar; leaving by the
+  /// × clears the selection there. On a wide screen there is no such
+  /// window over the canvas and the rail stays visible beside the
+  /// selection dock, but leaving by the rail alone keeps the
+  /// selection mask, so the next tool's paint is clipped to the old
+  /// selection and the probe line outside it draws nothing: clear a
+  /// selection that is still shown with the dock's 全解除 first.
+  /// The PC check that keeps its selection on purpose notes
+  /// selectionKept, and is left alone.
   Future<void> reachToolbar(_Ctx c) async {
     for (final key in const [
       'selection-focus-menu',
@@ -576,7 +579,32 @@ void main() {
       c.log.add('(left the $key window with its ×)');
       await c.tester.tap(close.first);
       await settle(c, 4);
+      break;
+    }
+    if (!c.desktop || c.notes['selectionKept'] == true || !c.onCanvas) {
       return;
+    }
+    if (!_selectionShown(c)) return;
+    final deselect = find.descendant(
+      of: find.byKey(const ValueKey('selection-tool-action-bar')),
+      matching: find.text(c.l10n.canvasDeselectAllButton),
+    );
+    if (deselect.evaluate().isEmpty) {
+      c.log.add('(selection shown on desktop but no 全解除 in the dock)');
+      return;
+    }
+    await c.tester.ensureVisible(deselect.first);
+    await c.tester.pump();
+    await waitHittable(c, deselect.first);
+    if (deselect.hitTestable().evaluate().isEmpty) {
+      c.log.add('(the dock 全解除 is not hittable)');
+      return;
+    }
+    c.log.add('(cleared the selection with the dock 全解除)');
+    await c.tester.tap(deselect.hitTestable().first);
+    await settle(c, 4);
+    if (_selectionShown(c)) {
+      c.log.add('(selection still shown after the dock 全解除)');
     }
   }
 
@@ -608,15 +636,58 @@ void main() {
   }
 
   /// 長押しメニューを開く。帯の吸着が終わる前の長押しはスクロールに
-  /// 取られるので、項目が出るまで繰り返す。
+  /// 取られることがあるので、決まった長さの長押しで離さず、項目が
+  /// 出るまで（最大3秒）押し続け、それでも出なければ繰り返す。
+  /// 2回目からは、まずセルをタップして半端に開いた状態・帯の位置を
+  /// リセットしてから押し直す。
   Future<bool> openFrameMenu(_Ctx c, Finder cell, Key menuKey) async {
+    if (find.byKey(menuKey).evaluate().isNotEmpty) return true;
     for (var attempt = 0; attempt < 4; attempt++) {
       await revealFrameCell(c, cell, toEnd: false);
       await settle(c, 3);
+      if (cell.evaluate().isEmpty) {
+        c.log.add('openFrameMenu $menuKey attempt ${attempt + 1}: no cell');
+        continue;
+      }
       await waitHittable(c, cell.first);
-      await c.tester.longPress(cell.first);
+      if (attempt > 0 && cell.hitTestable().evaluate().isNotEmpty) {
+        c.log.add(
+          'openFrameMenu $menuKey attempt ${attempt + 1}: '
+          'tapping the cell to reset first',
+        );
+        await c.tester.tap(cell.hitTestable().first);
+        await settle(c, 3);
+        await revealFrameCell(c, cell, toEnd: false);
+        await settle(c, 3);
+        if (cell.evaluate().isEmpty) {
+          c.log.add(
+            'openFrameMenu $menuKey attempt ${attempt + 1}: '
+            'no cell after the reset tap',
+          );
+          continue;
+        }
+        await waitHittable(c, cell.first);
+      }
+      final rect = c.tester.getRect(cell.first);
+      final hittable = cell.hitTestable().evaluate().length;
+      final gesture = await c.tester.startGesture(rect.center);
+      var waited = Duration.zero;
+      while (waited < const Duration(seconds: 3) &&
+          find.byKey(menuKey).evaluate().isEmpty) {
+        await c.tester.pump(const Duration(milliseconds: 100));
+        waited += const Duration(milliseconds: 100);
+      }
+      await gesture.up();
       await settle(c, 3);
-      if (find.byKey(menuKey).evaluate().isNotEmpty) return true;
+      final opened = find.byKey(menuKey).evaluate().isNotEmpty;
+      c.log.add(
+        'openFrameMenu $menuKey attempt ${attempt + 1}: cell $rect '
+        'hittable $hittable, held ${waited.inMilliseconds}ms, '
+        'menu ${opened ? 'open' : 'not open'}, '
+        'frame ${c.area.currentFrame}, '
+        'snackbars ${find.byType(SnackBar).evaluate().length}',
+      );
+      if (opened) return true;
     }
     c.problem('frame menu $menuKey did not open');
     return false;
@@ -1366,21 +1437,49 @@ void main() {
           await tapToolbar(c, _bucketButton(c));
           await settle(c, 3);
           // 長押し化して塗り方メニューが開いていたらベタ塗りを選ぶ。
-          final flat = find.text(c.l10n.toolbarBucketFlatFill);
+          // シートの中だけを探す（ドックの投げ縄塗りのベタ塗り行と
+          // 取り違えない）。開く途中のシートは押せないので、押せる
+          // ようになるまで待つ。
+          final flat = find.descendant(
+            of: find.byType(BottomSheet),
+            matching: find.text(c.l10n.toolbarBucketFlatFill),
+          );
           if (c.area.currentTool != DrawingTool.bucket &&
               flat.evaluate().isNotEmpty) {
-            await c.tester.tap(flat.first);
-            await settle(c, 3);
+            await waitHittable(c, flat.first);
+            if (flat.hitTestable().evaluate().isNotEmpty) {
+              await c.tester.tap(flat.hitTestable().first);
+              await settle(c, 3);
+            } else {
+              c.log.add('bucket: the sheet flat fill is not hittable');
+            }
           }
         }
+        if (c.area.currentTool != DrawingTool.bucket) {
+          c.problem(
+            'bucket: the tool did not switch (now ${c.area.currentTool})',
+          );
+        }
         noteTarget(c, 'bucket');
-        await tapCanvas(c, _bucketPoint);
-        await settle(c, 6);
-        c.notes['bucket.alpha'] = c.snap().alphaAt(
-          c.notes['bucket.key']! as String,
-          160,
-          30,
-        );
+        // 塗れるまで待つ：押した所に色が入ったか確かめ、入って
+        // いなければ（通知に取られた等）押し直す。描けない
+        // レイヤーでは色は入らないので繰り返さない。
+        var alpha = 0;
+        for (
+          var attempt = 0;
+          attempt < 4 && c.area.currentTool == DrawingTool.bucket;
+          attempt++
+        ) {
+          await tapCanvas(c, _bucketPoint);
+          await settle(c, 6);
+          alpha = c.snap().alphaAt(c.notes['bucket.key']! as String, 160, 30);
+          if (alpha > 0 || c.notes['bucket.refused'] == true) break;
+          c.log.add(
+            'bucket: no paint yet (attempt ${attempt + 1}, '
+            'tool ${c.area.currentTool}); tapping again',
+          );
+        }
+        c.notes['bucket.alpha'] = alpha;
       },
       check: (c, b, a) => expectDrawn(c, 'bucket', b, a, point: _bucketPoint),
       lastingCheck: (c, b, a) => expectStillDrawn(c, 'bucket', a, _bucketPoint),
@@ -1398,8 +1497,15 @@ void main() {
         if (flat.evaluate().isEmpty) {
           c.problem('the lasso fill sheet did not open');
         } else {
-          await c.tester.tap(flat.first);
-          await settle(c, 4);
+          await c.tester.ensureVisible(flat.first);
+          await c.tester.pump();
+          await waitHittable(c, flat.first);
+          if (flat.hitTestable().evaluate().isEmpty) {
+            c.problem('the lasso fill flat fill is not hittable');
+          } else {
+            await c.tester.tap(flat.hitTestable().first);
+            await settle(c, 4);
+          }
         }
         noteTarget(c, 'lassoFill');
         await dragCanvas(c, _lassoFillLoop);
@@ -1588,6 +1694,7 @@ void main() {
         await openLayerPanel(c);
         final frame = c.notes['lockLayer.frame']! as int;
         final target = !(c.notes['lockLayer.was'] as bool? ?? false);
+        c.notes['lockLayer.target'] = target;
         bool reached() => c.layerOf(frame, id)?.isLocked == target;
         if (c.desktop) {
           // ドックでは⋮シートにロックのスイッチは無く、上部
@@ -1650,65 +1757,12 @@ void main() {
       },
       check: (c, b, a) {
         final layer = c.layerOf(
-          c.notes['hideLayer.frame']! as int,
-          c.notes['hideLayer.id']! as String,
-        );
-        if (c.notes['hideLayer.was'] == true && layer?.isVisible != false) {
-          c.problem('the layer was not hidden');
-        }
-      },
-      lastingCheck: (c, b, a) {
-        final layer = c.layerOf(
-          c.notes['hideLayer.frame']! as int,
-          c.notes['hideLayer.id']! as String,
-        );
-        if (c.notes['hideLayer.was'] == true && layer?.isVisible == true) {
-          c.problem('the hidden layer is shown again');
-        }
-      },
-      lostBy: {'hideLayer'},
-    ),
-    _Op(
-      'lockLayer',
-      (c) async {
-        final id = c.area.currentLayerId!;
-        c.notes['lockLayer.id'] = id;
-        c.notes['lockLayer.frame'] = c.area.currentFrame;
-        c.notes['lockLayer.was'] = c.currentLayer?.isLocked;
-        await openLayerPanel(c);
-        final menu = find.byKey(ValueKey('canvasLayerMenu_$id'));
-        if (menu.evaluate().isEmpty) {
-          c.problem('no ⋮ on the current layer row');
-          await closePanel(c, LayerPanel);
-          return;
-        }
-        await c.tester.ensureVisible(menu.first);
-        await c.tester.pump();
-        await c.tester.tap(menu.first);
-        await settle(c, 3);
-        final lock = find.widgetWithText(
-          SwitchListTile,
-          c.l10n.layerPanelLockLabel,
-        );
-        if (lock.evaluate().isEmpty) {
-          c.log.add('lockLayer: no lock switch for this layer');
-          await c.tester.tapAt(const Offset(195, 60));
-          await settle(c, 3);
-        } else {
-          await c.tester.ensureVisible(lock.first);
-          await c.tester.pump();
-          await c.tester.tap(lock.first);
-          await settle(c, 3);
-        }
-        await closePanel(c, LayerPanel);
-      },
-      check: (c, b, a) {
-        final layer = c.layerOf(
           c.notes['lockLayer.frame']! as int,
           c.notes['lockLayer.id']! as String,
         );
-        if (c.notes['lockLayer.was'] == false && layer?.isLocked != true) {
-          c.problem('the layer was not locked');
+        final target = c.notes['lockLayer.target'] as bool?;
+        if (target != null && layer?.isLocked != target) {
+          c.problem('the layer was not ${target ? 'locked' : 'unlocked'}');
         }
       },
       lastingCheck: (c, b, a) {
@@ -1716,8 +1770,9 @@ void main() {
           c.notes['lockLayer.frame']! as int,
           c.notes['lockLayer.id']! as String,
         );
-        if (c.notes['lockLayer.was'] == false && layer?.isLocked == false) {
-          c.problem('the locked layer is unlocked again');
+        final target = c.notes['lockLayer.target'] as bool?;
+        if (target != null && layer != null && layer.isLocked != target) {
+          c.problem('the layer did not stay ${target ? 'locked' : 'unlocked'}');
         }
       },
       lostBy: {'lockLayer'},
@@ -3207,6 +3262,7 @@ void main() {
   final onlyB = listFrom('PAIRS_B');
   final only = listFrom('PAIRS_ONLY');
   final byName = {for (final op in ops) op.name: op};
+  assert(byName.length == ops.length);
 
   final runAll = Platform.environment['PAIRS_ALL'] != null;
   final pcEnv = Platform.environment['PAIRS_PC'];
@@ -3304,7 +3360,6 @@ void main() {
       });
     }
   }
-  assert(byName.isNotEmpty);
 
   // ─── Longer chains ────────────────────────────────────────────────────
   // PAIRS_SEQ=<count>: <count> chains of PAIRS_SEQ_LEN (default 6)

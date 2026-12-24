@@ -32,6 +32,7 @@ import 'package:niarim/screens/timeline/timeline_screen.dart';
 import 'package:niarim/services/project_service.dart';
 import 'package:provider/provider.dart';
 
+import 'helpers/fake_share_channel.dart';
 import 'helpers/home_clipboard_harness.dart';
 
 /// The pairs run when nothing is chosen: the one that found a bug (fixed on
@@ -935,6 +936,10 @@ void main() {
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(share, (call) async {
+      c.shareCalls++;
+      return 'dev.fluttercommunity.plus/share/success';
+    });
+    installFakeSharePlatform((paths) async {
       c.shareCalls++;
       return 'dev.fluttercommunity.plus/share/success';
     });

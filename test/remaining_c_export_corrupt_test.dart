@@ -30,6 +30,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/fake_path_provider.dart';
 import 'helpers/first_use_tooltips.dart';
 import 'helpers/project_storage.dart';
 import 'helpers/pump_real_async.dart';
@@ -73,6 +74,9 @@ void main() {
     setUp(() async {
       root = await Directory.systemTemp.createTemp('niarim-remain-c-');
       documents = Directory('${root.path}/documents')..createSync();
+      // Linuxではpath_provider_linuxがDart実装でMethodChannelのモックが
+      // 効かないため、プラットフォーム実装そのものを差し替える。
+      installFakePathProvider(() => documents.path);
       ExportStorage.invalidate();
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(_pathChannel, (call) async {
