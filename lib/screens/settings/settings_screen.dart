@@ -14,6 +14,7 @@ import '../../services/settings_service.dart';
 import '../../services/community_notice.dart';
 import '../../services/first_use_tooltip_service.dart';
 import '../../services/premium_service.dart';
+import '../../services/review_prompt_service.dart';
 import '../../widgets/labeled_slider.dart';
 import '../../widgets/premium_lock_widget.dart';
 import '../../widgets/app_toast_messenger.dart';
@@ -48,7 +49,14 @@ import '../../widgets/fit_or_hide_title.dart';
 import '../../widgets/grouped_sheet.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key, this.pushNotificationsSupported});
+  const SettingsScreen({
+    super.key,
+    this.pushNotificationsSupported,
+    this.reviewPromptService,
+  });
+
+  /// テスト用の差し替え。省略時は [ReviewPromptService.instance]。
+  final ReviewPromptService? reviewPromptService;
 
   /// 通知設定の項目を出すか。省略時はWindows版で出さず、それ以外
   /// （Android）で出す。Windows版はプッシュ通知自体が無いため、項目も
@@ -183,6 +191,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ),
     );
+  }
+
+  /// 「アプリを評価する」常設導線。ストアの掲載ページを開く
+  /// （表示制限のあるポップアップはボタンからは呼ばない）。
+  Future<void> _openStoreListingForReview() async {
+    final l10n = AppLocalizations.of(context)!;
+    final opened =
+        await (widget.reviewPromptService ?? ReviewPromptService.instance)
+            .openStoreListing();
+    if (!opened && mounted) {
+      showOwnSnackBar(
+        context,
+        SnackBar(
+          key: const ValueKey('settingsRateAppLinkNotice'),
+          content: Text(l10n.settingsRateAppLinkFailed),
+        ),
+      );
+    }
   }
 
   Future<void> _openCommerceDisclosure() async {
@@ -420,6 +446,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
         subtitle: _supportEmail,
         keywords: 'サポート メール support contact help',
         onTap: _showSupport,
+        detail: null,
+      ),
+      (
+        // 評価の常設導線（所有者の決定、2026-12-24）。中立な文言で、
+        // 高評価の依頼や報酬とは結び付けない。
+        icon: Icons.star_outline,
+        title: l10n.settingsRateAppTitle,
+        group: _SettingsGroup.data,
+        subtitle: l10n.settingsRateAppSubtitle,
+        keywords: '評価 レビュー 星 ストア review rate rating store',
+        onTap: _openStoreListingForReview,
         detail: null,
       ),
       (

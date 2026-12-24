@@ -22174,6 +22174,24 @@ abstract class AppLocalizations {
   /// **'お問い合わせフォームを開けませんでした。'**
   String get settingsSupportLinkFailed;
 
+  /// No description provided for @settingsRateAppTitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'アプリを評価する'**
+  String get settingsRateAppTitle;
+
+  /// No description provided for @settingsRateAppSubtitle.
+  ///
+  /// In ja, this message translates to:
+  /// **'ストアで評価・レビューを書く'**
+  String get settingsRateAppSubtitle;
+
+  /// No description provided for @settingsRateAppLinkFailed.
+  ///
+  /// In ja, this message translates to:
+  /// **'ストアを開けませんでした。'**
+  String get settingsRateAppLinkFailed;
+
   /// No description provided for @canvasToolbarToggleTooltip.
   ///
   /// In ja, this message translates to:

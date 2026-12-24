@@ -12799,6 +12799,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsSupportLinkFailed => '문의 양식을 열 수 없습니다.';
 
   @override
+  String get settingsRateAppTitle => '앱 평가하기';
+
+  @override
+  String get settingsRateAppSubtitle => '스토어에서 평점 남기기';
+
+  @override
+  String get settingsRateAppLinkFailed => '스토어를 열 수 없었습니다.';
+
+  @override
   String get canvasToolbarToggleTooltip => '도구 모음 열기 또는 닫기';
 
   @override

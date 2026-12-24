@@ -1,0 +1,53 @@
+name: Review Prompt Verify
+
+# アプリの評価依頼（書き出し完了・作品広場の累計視聴30分ごと月1回まで・
+# 設定の常設導線）の対象テストと解析だけを回す。全テストとは重複させない。
+on:
+  push:
+    branches: [dev_branch]
+    paths:
+      - '.github/workflows/review-prompt-verify.yml'
+      - 'lib/services/review_prompt_service.dart'
+      - 'lib/widgets/plaza_review_viewing_tracker.dart'
+      - 'lib/screens/export/export_screen.dart'
+      - 'lib/screens/project/making_screen.dart'
+      - 'lib/screens/settings/settings_screen.dart'
+      - 'lib/screens/community/widgets/community_shorts_viewer.dart'
+      - 'lib/router.dart'
+      - 'lib/l10n/app_*.arb'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'test/review_prompt_test.dart'
+  workflow_dispatch:
+
+concurrency:
+  group: review-prompt-verify-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: '3.47.2'
+          channel: stable
+          cache: false
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter gen-l10n
+      - run: flutter test test/review_prompt_test.dart --reporter expanded
+      - run: >-
+          flutter analyze
+          lib/services/review_prompt_service.dart
+          lib/widgets/plaza_review_viewing_tracker.dart
+          lib/screens/export/export_screen.dart
+          lib/screens/project/making_screen.dart
+          lib/screens/settings/settings_screen.dart
+          lib/screens/community/widgets/community_shorts_viewer.dart
+          lib/router.dart
+          test/review_prompt_test.dart
+          --no-fatal-infos --no-fatal-warnings

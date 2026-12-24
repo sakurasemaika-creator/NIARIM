@@ -39,6 +39,7 @@ import 'screens/settings/privacy_policy_screen.dart';
 import 'screens/settings/error_log_screen.dart';
 import 'screens/settings/storage_screen.dart';
 import 'widgets/ad_banner_mock_widget.dart';
+import 'widgets/plaza_review_viewing_tracker.dart';
 import 'widgets/hidden_route_project_gate.dart';
 import 'widgets/menu_surface.dart';
 import 'services/home_widget_service.dart';
@@ -104,7 +105,11 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/community',
       builder: (context, state) => AdMockPageFrame(
-        child: CommunityScreen(initialTagFilter: state.extra as String?),
+        // 作品広場の視聴時間を数え、累計30分ごとに評価を依頼する
+        // （月1回まで。ReviewPromptService）。
+        child: PlazaReviewViewingTracker(
+          child: CommunityScreen(initialTagFilter: state.extra as String?),
+        ),
       ),
     ),
     GoRoute(
@@ -125,7 +130,9 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/community/work/:id',
       builder: (context, state) => AdMockPageFrame(
-        child: CommunityWorkDetailScreen(workId: state.pathParameters['id']!),
+        child: PlazaReviewViewingTracker(
+          child: CommunityWorkDetailScreen(workId: state.pathParameters['id']!),
+        ),
       ),
     ),
     GoRoute(

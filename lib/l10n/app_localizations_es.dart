@@ -13828,6 +13828,16 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo abrir el formulario de contacto.';
 
   @override
+  String get settingsRateAppTitle => 'Valorar la aplicación';
+
+  @override
+  String get settingsRateAppSubtitle =>
+      'Escribe una valoración o reseña en la tienda';
+
+  @override
+  String get settingsRateAppLinkFailed => 'No se pudo abrir la tienda.';
+
+  @override
   String get canvasToolbarToggleTooltip =>
       'Mostrar u ocultar la barra de herramientas';
 

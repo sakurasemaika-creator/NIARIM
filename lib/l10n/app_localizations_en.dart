@@ -13644,6 +13644,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsSupportLinkFailed => 'Could not open the contact form.';
 
   @override
+  String get settingsRateAppTitle => 'Rate the app';
+
+  @override
+  String get settingsRateAppSubtitle => 'Write a rating or review in the store';
+
+  @override
+  String get settingsRateAppLinkFailed => 'Could not open the store.';
+
+  @override
   String get canvasToolbarToggleTooltip => 'Show or hide the toolbar';
 
   @override

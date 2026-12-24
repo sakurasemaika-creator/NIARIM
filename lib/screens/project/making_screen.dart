@@ -18,6 +18,7 @@ import '../../services/export_storage.dart';
 import '../../services/making_service.dart';
 import '../../services/premium_service.dart';
 import '../../services/project_service.dart';
+import '../../services/review_prompt_service.dart';
 import '../../services/settings_service.dart';
 import '../../utils/app_error_reporter.dart';
 import '../../utils/clock_duration_label.dart';
@@ -39,7 +40,11 @@ class MakingScreen extends StatefulWidget {
     super.key,
     required this.projectId,
     this.playOnOpen = false,
+    this.reviewPromptService,
   });
+
+  /// テスト用の差し替え。省略時は [ReviewPromptService.instance]。
+  final ReviewPromptService? reviewPromptService;
 
   final String projectId;
 
@@ -352,6 +357,10 @@ class _MakingScreenState extends State<MakingScreen> {
       }
       partialOutput = null;
       ExportStorage.invalidate();
+      // メイキング動画の書き出し完了も、作品の書き出しと同じく
+      // 完了のたびに評価を依頼する（所有者の決定、2026-12-24）。
+      await (widget.reviewPromptService ?? ReviewPromptService.instance)
+          .requestAfterExport();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(MakingStrings.exportComplete(context))),

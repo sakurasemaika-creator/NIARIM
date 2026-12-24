@@ -12729,6 +12729,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsSupportLinkFailed => 'お問い合わせフォームを開けませんでした。';
 
   @override
+  String get settingsRateAppTitle => 'アプリを評価する';
+
+  @override
+  String get settingsRateAppSubtitle => 'ストアで評価・レビューを書く';
+
+  @override
+  String get settingsRateAppLinkFailed => 'ストアを開けませんでした。';
+
+  @override
   String get canvasToolbarToggleTooltip => 'ツールバーを開閉';
 
   @override

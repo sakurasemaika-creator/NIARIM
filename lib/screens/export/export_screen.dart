@@ -19,6 +19,7 @@ import '../../services/work_folder_service.dart';
 import '../../services/premium_service.dart';
 import '../../services/project_service.dart';
 import '../../services/settings_service.dart';
+import '../../services/review_prompt_service.dart';
 import 'widgets/export_complete_dialog.dart';
 import '../../widgets/labeled_slider.dart';
 import '../../widgets/progress_dialog.dart';
@@ -56,7 +57,11 @@ class ExportScreen extends StatefulWidget {
     super.key,
     required this.projectId,
     this.forPost = false,
+    this.reviewPromptService,
   });
+
+  /// テスト用の差し替え。省略時は [ReviewPromptService.instance]。
+  final ReviewPromptService? reviewPromptService;
 
   @override
   State<ExportScreen> createState() => _ExportScreenState();
@@ -1196,6 +1201,12 @@ class _ExportScreenState extends State<ExportScreen> {
       // cover in the background so the completion dialog appears immediately;
       // the saved-work list also retries when an app is relaunched mid-cache.
       unawaited(ExportedWorkCoverStore.ensureCached(File(outputPath)));
+      // 書き出し完了のたびに評価を依頼する（所有者の決定、2026-12-24）。
+      // 完了ダイアログの前に呼ぶ：次の作業（投稿など）へ移ってから
+      // 割り込まないため。表示されるかはGoogle側の表示制限に委ねる。
+      await (widget.reviewPromptService ?? ReviewPromptService.instance)
+          .requestAfterExport();
+      if (!mounted) return;
       await _showCompleteDialog(
         outputPath,
         totalFrames,
@@ -1291,6 +1302,10 @@ class _ExportScreenState extends State<ExportScreen> {
       // 知らせは次の画面まで残るので、この画面を閉じた後に押されても開ける
       // ように、移る先は先に取っておく（この画面のcontextで移ると、閉じた
       // 後は例外になり何も起きなかった）。
+      // 連番PNGの書き出し完了も同じく、完了のたびに評価を依頼する。
+      await (widget.reviewPromptService ?? ReviewPromptService.instance)
+          .requestAfterExport();
+      if (!mounted) return;
       final router = GoRouter.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

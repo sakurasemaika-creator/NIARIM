@@ -16,6 +16,7 @@ import '../../../router.dart';
 import '../../../services/community_preview_service.dart';
 import '../../../services/community_service.dart';
 import '../../../widgets/ad_banner_mock_widget.dart';
+import '../../../widgets/plaza_review_viewing_tracker.dart';
 import '../community_author_works_screen.dart';
 import 'community_playback_status_view.dart';
 import 'community_youtube_player.dart';
@@ -49,13 +50,15 @@ void openCommunityVerticalMode(
   context.read<CommunityPreviewService?>()?.close();
   Navigator.of(context).push(
     adMockMaterialPageRoute(
-      builder: (_) => CommunityShortsScreen(
-        works: works,
-        initialWorkId: start.id,
-        ownerView: ownerView,
-        bookmarkedIds: communityService.bookmarkedIds,
-        onToggleBookmark: (w) =>
-            reportCommunityBookmarkToggle(context, communityService, w.id),
+      builder: (_) => PlazaReviewViewingTracker(
+        child: CommunityShortsScreen(
+          works: works,
+          initialWorkId: start.id,
+          ownerView: ownerView,
+          bookmarkedIds: communityService.bookmarkedIds,
+          onToggleBookmark: (w) =>
+              reportCommunityBookmarkToggle(context, communityService, w.id),
+        ),
       ),
     ),
   );

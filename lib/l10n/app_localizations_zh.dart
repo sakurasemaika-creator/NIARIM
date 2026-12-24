@@ -12571,6 +12571,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsSupportLinkFailed => '无法打开联系表单。';
 
   @override
+  String get settingsRateAppTitle => '评价应用';
+
+  @override
+  String get settingsRateAppSubtitle => '在商店中评分或写评价';
+
+  @override
+  String get settingsRateAppLinkFailed => '无法打开商店。';
+
+  @override
   String get canvasToolbarToggleTooltip => '展开或收起工具栏';
 
   @override
@@ -25730,6 +25739,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settingsSupportLinkFailed => '無法開啟聯絡表單。';
+
+  @override
+  String get settingsRateAppTitle => '評價應用程式';
+
+  @override
+  String get settingsRateAppSubtitle => '在商店評分或寫評價';
+
+  @override
+  String get settingsRateAppLinkFailed => '無法開啟商店。';
 
   @override
   String get canvasToolbarToggleTooltip => '展開或收合工具列';

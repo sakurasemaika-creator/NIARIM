@@ -118,6 +118,11 @@ dependencies:
   qr_flutter: ^4.1.0
   home_widget: ^0.9.3
   flutter_secure_storage: ^10.3.4
+  # アプリの評価依頼（書き出し完了・作品広場の累計視聴30分ごと・設定の
+  # 常設導線）。AndroidはGoogle PlayのIn-App Review API、Windowsは
+  # 設定の導線からMicrosoft Storeのレビュー画面を開く（ポップアップは
+  # Androidのみ。lib/services/review_prompt_service.dart）。
+  in_app_review: ^2.0.12
 
 dev_dependencies:
   flutter_test:
