@@ -56,6 +56,22 @@ const _guardPairs = {
   'seek>fullscreen',
 };
 
+/// How many times the share sheet has been called in this process.
+///
+/// Process-wide, not per test: `SharePlus.instance` captures
+/// `SharePlatform.instance` the first time it is read and keeps that
+/// platform for the life of the process (share_plus 12.0.2,
+/// `static final SharePlus instance = SharePlus._(SharePlatform.instance)`),
+/// so the fake platform installed by the first test that shares is the one
+/// every later test's share reaches, however often `open` installs a new
+/// fake. Counting into that first test's context made every later sequence
+/// report 共有 called the share sheet 0 times with no dialog, no busy mark,
+/// no notice and no error, because the share had in fact succeeded into the
+/// earlier context (Linux e2e #350: sequence 1 shared, sequences 2 and 3
+/// never counted). The share operation compares against a snapshot, so a
+/// shared counter is exact.
+int _shareCalls = 0;
+
 class _DCtx {
   _DCtx(this.home);
 
@@ -69,7 +85,7 @@ class _DCtx {
   final List<String> log = [];
   final Map<String, Object?> notes = {};
   final Map<String, String> ids = {};
-  int shareCalls = 0;
+  int get shareCalls => _shareCalls;
 
   String get workId => ids['work']!;
 
@@ -802,11 +818,10 @@ void main() {
       await settle(c, 6);
     }),
     _Op('share', (c) async {
-      // Drive by the state on screen, not by one tap and a fixed wait: in
-      // the sequences (Linux e2e #343) 共有 after 複製/名前の変更 called the
-      // share sheet 0 times and left no dialog open, so either the tap on
-      // the action or on the dialog's 作成 never landed, or the file
-      // build failed and only said so in a notice. Each retry below is
+      // Drive by the state on screen, not by one tap and a fixed wait. (The
+      // sequences' 共有 called the share sheet 0 times with no dialog, busy
+      // mark, notice or error — Linux e2e #343/#350 — was the per-test
+      // counter, not a missed tap: see _shareCalls.) Each retry below is
       // idempotent: the action is tapped again only while no dialog is
       // open and no build is running (a second tap then joins the
       // confirmation already under way instead of opening another), and
@@ -1023,11 +1038,11 @@ void main() {
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(share, (call) async {
-      c.shareCalls++;
+      _shareCalls++;
       return 'dev.fluttercommunity.plus/share/success';
     });
     installFakeSharePlatform((paths) async {
-      c.shareCalls++;
+      _shareCalls++;
       return 'dev.fluttercommunity.plus/share/success';
     });
     addTearDown(() => messenger.setMockMethodCallHandler(share, null));

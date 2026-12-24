@@ -546,7 +546,7 @@ void main() {
     final result = HitTestResult();
     WidgetsBinding.instance.hitTestInView(result, global, c.tester.view.viewId);
     return result.path
-        .take(8)
+        .take(20)
         .map((e) => e.target.runtimeType.toString())
         .join('>');
   }
@@ -1471,19 +1471,27 @@ void main() {
       'bucket',
       (c) async {
         // 投げ縄塗りの後、バケツボタンのタップが実エンジンで届かない
-        // ことがあった（Linux e2e #343: 4回押してもlassoのまま）。
-        // 製品側はボタンのonPressed→_chooseTool(bucket)で必ず
-        // 切り替わるので、届いていないのは押下のほう。投げ縄塗りの
-        // 長押しで出た説明の通知（画面下・幅220pxの浮かぶ知らせ）が
-        // ツールバーの上に残っている間は、ボタンがhittableでも
-        // タップが通知側のアリーナに取られうる。まず普通に押し、
-        // 駄目なら通知が消えるのを待ってマウスの主ボタンで押し、
-        // それでも駄目なら長押しの塗り方シートのベタ塗り行
-        // （onToolSelected(bucket)）で持ち替える。どの段階で
-        // 切り替わったかと、押す前の重なり（hit path）を残す。
+        // ことがあった（Linux e2e #343/#350: 4回押してもlassoのまま）。
+        // #350の診断では、ボタン中心のhit path先頭は
+        // TextSpan>RenderParagraph>RenderPositionedBox>
+        // RenderConstrainedBox>RenderExcludeSemantics>
+        // RenderSemanticsAnnotations>RenderConstrainedBox>RenderPadding
+        // で、snackbarもシートも無かった。これは何かの説明カードや
+        // ツールチップが覆っているのではなく、ボタン自身のアイコン
+        // （Icon＝Semantics>ExcludeSemantics>SizedBox>Center>RichText、
+        // その外がCanvasIconButtonのPadding>SizedBox）である。初回説明は
+        // fixtureで全て表示済み、長押し説明の通知も消えている。つまり
+        // 中心は塞がれておらず、押下がジェスチャーアリーナ側で
+        // 取りこぼされている。実ユーザーと同じ持ち替え方を順に使う：
+        // まず普通に押し、駄目なら右クリックで塗り方メニューを開いて
+        // ベタ塗り行で選ぶ（_subToolFlyoutは副ボタンの押下をListenerで
+        // 直接拾うのでアリーナを通らない。コマメニューと同じ回避）、
+        // 塗りの窓が開いていれば手法行の「バケツ塗り」チップでも選び、
+        // それでも駄目なら長押しメニュー、マウスの主ボタンの順に試す。
+        // どの段階で切り替わったかと、押す前のhit pathを残す。
         for (
           var attempt = 0;
-          attempt < 4 && c.area.currentTool != DrawingTool.bucket;
+          attempt < 5 && c.area.currentTool != DrawingTool.bucket;
           attempt++
         ) {
           await reachToolbar(c);
@@ -1503,7 +1511,27 @@ void main() {
           switch (attempt) {
             case 0:
               await c.tester.tap(target);
+            case 1:
+              // 右クリック（副ボタン）で塗り方メニューを開き、下の
+              // ベタ塗り行で選ぶ。副ボタンの押下はListenerが直接拾う。
+              final gesture = await c.tester.startGesture(
+                rect.center,
+                kind: PointerDeviceKind.mouse,
+                buttons: kSecondaryMouseButton,
+              );
+              await c.tester.pump(const Duration(milliseconds: 50));
+              await gesture.up();
             case 2:
+              // 塗りの窓（ドック／浮かぶパネル）が開いていれば、手法行の
+              // 「バケツ塗り」チップで持ち替える。無ければ長押しで
+              // 塗り方シートを開き、下のベタ塗り行で選ぶ。
+              final chip = find.text(c.l10n.settingsBucketTitle);
+              if (chip.hitTestable().evaluate().isNotEmpty) {
+                await c.tester.tap(chip.hitTestable().first);
+              } else {
+                await c.tester.longPress(target);
+              }
+            case 3:
               // 長押しで塗り方シートを開き、下のベタ塗り行で選ぶ。
               await c.tester.longPress(target);
             default:

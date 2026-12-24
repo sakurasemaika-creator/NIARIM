@@ -593,9 +593,58 @@ void main() {
   }
 
   Future<void> closeVertical(_CCtx c) async {
+    final shorts = find.byType(CommunityShortsScreen);
+    if (shorts.evaluate().isEmpty) return;
     final close = find.byKey(const Key('communityShortsClose'));
     if (close.evaluate().isEmpty) {
-      c.problem('no close in the vertical mode');
+      // The close button lives on each work's page, so muting the author
+      // of the only work left (e.g. the one portrait result of a search)
+      // empties the viewer: no page, and no close to tap. A user leaves
+      // that empty viewer with the system back (Esc on desktop does the
+      // same in the product). Log what was on screen so an empty viewer
+      // is told apart from a page that lost its close, which stays a
+      // problem.
+      final pages = find.descendant(
+        of: shorts,
+        matching: find.byType(PageView),
+      );
+      final pageCount = pages.evaluate().isEmpty
+          ? null
+          : c.tester
+                .widget<PageView>(pages.first)
+                .childrenDelegate
+                .estimatedChildCount;
+      // The plaza under the viewer is offstage, so its tab cannot be read
+      // through c.tab here.
+      final bar = find.descendant(
+        of: find.byType(CommunityScreen, skipOffstage: false),
+        matching: find.byType(TabBar, skipOffstage: false),
+      );
+      final tab = bar.evaluate().isEmpty
+          ? null
+          : c.tester.widget<TabBar>(bar.first).controller?.index;
+      final detail =
+          'pages=$pageCount, '
+          'titles=${find.byKey(const Key('communityShortsTitle')).evaluate().length}, '
+          'positions=${find.byKey(const Key('communityShortsPosition')).evaluate().length}, '
+          'closeOffstage=${find.byKey(const Key('communityShortsClose'), skipOffstage: false).evaluate().length}, '
+          'tab=$tab, side=${c.service.plazaOrientation.name}, '
+          'query="${c.query}", mutedAuthors=${c.mutedAuthors}';
+      if (pageCount == 0) {
+        c.log.add(
+          '(no close in the vertical mode: the viewer is empty, '
+          '$detail; leave by the system back)',
+        );
+        await c.tester.binding.handlePopRoute();
+        await settle(c, 8);
+        if (find.byType(CommunityShortsScreen).evaluate().isNotEmpty ||
+            !c.onPlaza) {
+          c.problem('the system back did not leave the empty vertical mode');
+          await backToPlaza(c);
+        }
+        return;
+      }
+      c.problem('no close in the vertical mode ($detail)');
       await backToPlaza(c);
       return;
     }
@@ -950,14 +999,9 @@ void main() {
         );
         c.mutedAuthors[work.authorId] = true;
       }
-      if (find.byType(CommunityShortsScreen).evaluate().isNotEmpty) {
-        final close = find.byKey(const Key('communityShortsClose'));
-        if (close.evaluate().isNotEmpty) {
-          await tapF(c, close.last, rounds: 8);
-        } else {
-          await backToPlaza(c);
-        }
-      }
+      // Muting here can empty the viewer the same way as in muteAuthor:
+      // closeVertical logs that and leaves by the system back.
+      await closeVertical(c);
     }),
     _Op('bookmark', (c) async {
       final card = firstCard(c);
@@ -1054,6 +1098,7 @@ void main() {
           ),
         );
         c.mutedAuthors[work.authorId] = true;
+        c.log.add('muteAuthor: muted ${work.authorId} from ${work.id}');
       }
       await closeDetail(c);
     }),
