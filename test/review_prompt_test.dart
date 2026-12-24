@@ -395,7 +395,8 @@ Future<void> _pumpSettings(
   addTearDown(router.dispose);
   addTearDown(settings.dispose);
   addTearDown(themes.dispose);
-  tester.view.physicalSize = const Size(480, 1300);
+  // 設定の一覧全部が収まる高さ（下の方の行を押せるように）。
+  tester.view.physicalSize = const Size(480, 3000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
