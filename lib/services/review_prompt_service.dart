@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:in_app_review/in_app_review.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../utils/tolerant_preferences.dart';
+
 /// アプリの評価依頼（所有者の決定、2026-12-24）。
 ///
 /// 依頼の機会は3つだけ。
@@ -118,7 +120,7 @@ class ReviewPromptService {
       final prefs = await SharedPreferences.getInstance();
       final thresholdMillis = plazaViewingThreshold.inMilliseconds;
       var accumulated =
-          (prefs.getInt(_plazaMillisKey) ?? 0) + elapsed.inMilliseconds;
+          (prefs.readInt(_plazaMillisKey) ?? 0) + elapsed.inMilliseconds;
       if (accumulated < thresholdMillis) {
         await prefs.setInt(_plazaMillisKey, accumulated);
         return false;
@@ -127,7 +129,7 @@ class ReviewPromptService {
       // 一度に何時間ぶんが来ても依頼は1回だけ（月1回までの上限もある）。
       accumulated %= thresholdMillis;
       final month = _monthKey(_now());
-      if (prefs.getString(_plazaMonthKey) == month) {
+      if (prefs.readString(_plazaMonthKey) == month) {
         await prefs.setInt(_plazaMillisKey, accumulated);
         return false;
       }

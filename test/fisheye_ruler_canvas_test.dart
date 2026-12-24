@@ -61,6 +61,8 @@ void main() {
       ),
     );
     final l10n = AppLocalizations.of(tester.element(find.byType(RulerPanel)))!;
+    await tester.ensureVisible(find.text(l10n.rulerTypeFisheye));
+    await tester.pump();
     await tester.tap(find.text(l10n.rulerTypeFisheye));
     await tester.pump();
     expect(ruler!.type, RulerType.fisheyePerspective);

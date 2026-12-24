@@ -44,7 +44,8 @@ void main() {
               for (double y = 15; y <= 112; y += 8)
                 ui.Offset(90 + math.sin(y) * 8, y),
             ],
-            distance: (x, y) => (x - 64).abs(),
+            // 直線定規は描き始め（x=90+sin(15)*8）を通る平行線に沿う。
+            distance: (x, y) => (x - (90 + math.sin(15) * 8)).abs(),
           ),
           (
             name: 'circle',
@@ -61,7 +62,7 @@ void main() {
                 ),
             ],
             distance: (x, y) =>
-                ((ui.Offset(x, y) - const ui.Offset(64, 64)).distance - 36)
+                ((ui.Offset(x, y) - const ui.Offset(64, 64)).distance - 48)
                     .abs(),
           ),
           (
@@ -83,7 +84,7 @@ void main() {
               final dx = x - 64, dy = y - 64;
               final c = math.cos(-0.35), s = math.sin(-0.35);
               final lx = dx * c - dy * s, ly = dx * s + dy * c;
-              return (((lx * lx) / (40 * 40) + (ly * ly) / (23 * 23)) - 1)
+              return (((lx * lx) / (53.4084 * 53.4084) + (ly * ly) / (30.7099 * 30.7099)) - 1)
                       .abs() *
                   20;
             },

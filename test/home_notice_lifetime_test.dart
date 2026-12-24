@@ -101,10 +101,13 @@ void main() {
   AppLocalizations l10nOf(WidgetTester tester) =>
       AppLocalizations.of(tester.element(find.byType(HomeScreen)))!;
 
-  Finder card(String name) => find.descendant(
-    of: find.byType(ProjectListWidget),
-    matching: find.text(name),
-  );
+  // ホームは複数の一覧を同時に持つため、実際に押せるカードだけに絞る。
+  Finder card(String name) => find
+      .descendant(
+        of: find.byType(ProjectListWidget),
+        matching: find.text(name),
+      )
+      .hitTestable();
 
   String? snackText(WidgetTester tester) {
     final texts = find.descendant(

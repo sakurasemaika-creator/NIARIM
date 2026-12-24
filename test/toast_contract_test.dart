@@ -1670,6 +1670,10 @@ void main() {
         ),
         'lib/widgets/app_toast_messenger.dart': (1, '知らせの期限（この決まりそのもの）'),
         'lib/widgets/house_ad_banner.dart': (1, '自社宣伝の宣伝先を20秒ごとに切り替える'),
+        'lib/widgets/plaza_review_viewing_tracker.dart': (
+          1,
+          '広場の視聴時間を定期的に記録する',
+        ),
         'lib/widgets/first_use_tooltip.dart': (1, '長押しかどうかの判定'),
         'lib/widgets/progress_dialog.dart': (1, '待っている間のひとことを10秒ごとに替える'),
         'lib/screens/autofill/reference_image_panel.dart': (

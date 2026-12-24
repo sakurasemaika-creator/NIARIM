@@ -20,7 +20,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('実CanvasAreaの垂直直線定規でDownからUpまで全ストロークがx=48付近へ拘束される', (
+  testWidgets('実CanvasAreaの垂直直線定規でDownからUpまで全ストロークが描き始めを通る平行線x=70付近へ拘束される', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(480, 360);
@@ -92,8 +92,8 @@ void main() {
     final origin = tester.getTopLeft(find.byType(CanvasArea));
     Offset at(double x, double y) => origin + Offset(x * 3, y * 3);
 
-    // 意図的にガイドから22px右の位置をDown/Moveする。正しくスナップされれば
-    // 描画は最初の1pxから最後までx=48近傍だけに現れる。
+    // 意図的にガイドから22px右の位置をDown/Moveする。直線定規は描き始めを
+    // 通る平行線に沿う（オフセット描画）ので、描画はx=70近傍だけに現れる。
     final g = await tester.startGesture(
       at(70.0, 18.0),
       kind: PointerDeviceKind.touch,
@@ -114,7 +114,7 @@ void main() {
       for (var x = 0; x < 96; x++) {
         if (rgba[(y * 96 + x) * 4 + 3] == 0) continue;
         total++;
-        if ((x - 48).abs() <= 5) {
+        if ((x - 70).abs() <= 5) {
           onGuide++;
         } else {
           offGuide++;

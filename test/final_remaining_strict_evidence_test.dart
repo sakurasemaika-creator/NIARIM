@@ -417,7 +417,8 @@ Future<void> _rulerLine(Directory out) async {
   for (var y = 0; y < 256; y++) {
     for (var x = 0; x < 256; x++) {
       if (rgba[(y * 256 + x) * 4 + 3] > 0) {
-        expect((y - 128).abs(), lessThanOrEqualTo(4));
+        // 直線定規は描き始めを通る平行線に沿う（オフセット描画）。開始点y=90。
+        expect((y - 90).abs(), lessThanOrEqualTo(4));
       }
     }
   }

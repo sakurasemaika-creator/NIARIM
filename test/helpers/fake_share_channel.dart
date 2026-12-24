@@ -168,6 +168,10 @@ class _FakeSharePlatform extends SharePlatform {
       'text': params.text,
       'subject': params.subject,
       'title': params.title,
+      'originX': params.sharePositionOrigin?.left,
+      'originY': params.sharePositionOrigin?.top,
+      'originWidth': params.sharePositionOrigin?.width,
+      'originHeight': params.sharePositionOrigin?.height,
     });
     if (owner.pending != null) {
       final raw = await owner.pending!.future;
