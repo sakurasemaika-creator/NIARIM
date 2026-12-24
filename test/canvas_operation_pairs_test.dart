@@ -609,16 +609,17 @@ void main() {
 
   /// 長押しメニューを開く。帯の吸着が終わる前の長押しはスクロールに
   /// 取られるので、項目が出るまで繰り返す。
-  Future<void> openFrameMenu(_Ctx c, Finder cell, Key menuKey) async {
+  Future<bool> openFrameMenu(_Ctx c, Finder cell, Key menuKey) async {
     for (var attempt = 0; attempt < 4; attempt++) {
       await revealFrameCell(c, cell, toEnd: false);
       await settle(c, 3);
       await waitHittable(c, cell.first);
       await c.tester.longPress(cell.first);
       await settle(c, 3);
-      if (find.byKey(menuKey).evaluate().isNotEmpty) return;
+      if (find.byKey(menuKey).evaluate().isNotEmpty) return true;
     }
     c.problem('frame menu $menuKey did not open');
+    return false;
   }
 
   Future<void> tapToolbar(_Ctx c, Finder f, {bool long = false}) async {
@@ -657,8 +658,13 @@ void main() {
   Future<void> openLayerPanel(_Ctx c) async {
     // Already open (the dock layout starts with it open): the toolbar
     // button would close it instead.
-    if (find.byType(LayerPanel).evaluate().isNotEmpty) return;
-    await tapToolbar(c, find.byIcon(Icons.layers));
+    for (
+      var attempt = 0;
+      attempt < 4 && find.byType(LayerPanel).evaluate().isEmpty;
+      attempt++
+    ) {
+      await tapToolbar(c, find.byIcon(Icons.layers));
+    }
     if (find.byType(LayerPanel).evaluate().isEmpty) {
       c.problem('the layer panel did not open');
     }
@@ -1580,6 +1586,96 @@ void main() {
         c.notes['lockLayer.frame'] = c.area.currentFrame;
         c.notes['lockLayer.was'] = c.currentLayer?.isLocked;
         await openLayerPanel(c);
+        final frame = c.notes['lockLayer.frame']! as int;
+        final target = !(c.notes['lockLayer.was'] as bool? ?? false);
+        bool reached() => c.layerOf(frame, id)?.isLocked == target;
+        if (c.desktop) {
+          // ドックでは⋮シートにロックのスイッチは無く、上部
+          // インスペクタのボタンが入口。
+          final toggle = find.byKey(const ValueKey('pcInspectorLayerLock'));
+          for (var attempt = 0; attempt < 4 && !reached(); attempt++) {
+            if (toggle.evaluate().isEmpty) {
+              await settle(c, 3);
+              continue;
+            }
+            await c.tester.ensureVisible(toggle.first);
+            await c.tester.pump();
+            await waitHittable(c, toggle.first);
+            await c.tester.tap(toggle.first);
+            await settle(c, 3);
+          }
+        } else {
+          final menu = find.byKey(ValueKey('canvasLayerMenu_$id'));
+          final lock = find.widgetWithText(
+            SwitchListTile,
+            c.l10n.layerPanelLockLabel,
+          );
+          for (var attempt = 0; attempt < 4 && !reached(); attempt++) {
+            if (lock.evaluate().isEmpty) {
+              final sheetOpen = find
+                  .byKey(const ValueKey('layerOptionsRename'))
+                  .evaluate()
+                  .isNotEmpty;
+              if (!sheetOpen && menu.evaluate().isNotEmpty) {
+                await c.tester.ensureVisible(menu.first);
+                await c.tester.pump();
+                await waitHittable(c, menu.first);
+                await c.tester.tap(menu.first);
+              }
+              await settle(c, 3);
+              continue;
+            }
+            await c.tester.ensureVisible(lock.first);
+            await c.tester.pump();
+            await waitHittable(c, lock.first);
+            await c.tester.tap(lock.first);
+            await settle(c, 3);
+          }
+          if (!reached() &&
+              find
+                  .byKey(const ValueKey('layerOptionsRename'))
+                  .evaluate()
+                  .isNotEmpty) {
+            await c.tester.tapAt(const Offset(195, 60));
+            await settle(c, 3);
+          }
+        }
+        if (!reached()) {
+          c.log.add(
+            'lockLayer: still not ${target ? 'locked' : 'unlocked'} '
+            '(desktop ${c.desktop})',
+          );
+        }
+        await closePanel(c, LayerPanel);
+      },
+      check: (c, b, a) {
+        final layer = c.layerOf(
+          c.notes['hideLayer.frame']! as int,
+          c.notes['hideLayer.id']! as String,
+        );
+        if (c.notes['hideLayer.was'] == true && layer?.isVisible != false) {
+          c.problem('the layer was not hidden');
+        }
+      },
+      lastingCheck: (c, b, a) {
+        final layer = c.layerOf(
+          c.notes['hideLayer.frame']! as int,
+          c.notes['hideLayer.id']! as String,
+        );
+        if (c.notes['hideLayer.was'] == true && layer?.isVisible == true) {
+          c.problem('the hidden layer is shown again');
+        }
+      },
+      lostBy: {'hideLayer'},
+    ),
+    _Op(
+      'lockLayer',
+      (c) async {
+        final id = c.area.currentLayerId!;
+        c.notes['lockLayer.id'] = id;
+        c.notes['lockLayer.frame'] = c.area.currentFrame;
+        c.notes['lockLayer.was'] = c.currentLayer?.isLocked;
+        await openLayerPanel(c);
         final menu = find.byKey(ValueKey('canvasLayerMenu_$id'));
         if (menu.evaluate().isEmpty) {
           c.problem('no ⋮ on the current layer row');
@@ -1652,33 +1748,64 @@ void main() {
           await closePanel(c, LayerPanel);
           return;
         }
-        await c.tester.ensureVisible(row.first);
-        await c.tester.pump();
-        final handle = find.descendant(
-          of: row.first,
-          matching: find.byIcon(Icons.drag_handle),
-        );
-        final start = c.tester.getCenter(handle.first);
-        final rowHeight = c.tester.getSize(row.first).height;
         final order = c.notes['reorderLayer.order']! as List<String>;
-        // Up when it is the bottom row, down otherwise.
-        final down = order.last != id;
         if (order.length < 2) {
           c.log.add('reorderLayer: one layer on this frame');
           c.notes['reorderLayer.single'] = true;
           await closePanel(c, LayerPanel);
           return;
         }
-        final gesture = await c.tester.startGesture(start);
-        await c.tester.pump(const Duration(milliseconds: 50));
-        for (var i = 1; i <= 10; i++) {
-          await gesture.moveTo(
-            start + Offset(0, (down ? 1 : -1) * rowHeight * 1.2 * i / 10),
+        List<String> orderNow() => [
+          for (final l in c.service.layersOf(
+            c.id,
+            c.sceneId,
+            c.notes['reorderLayer.frame']! as int,
+          ))
+            l.id,
+        ];
+        for (
+          var attempt = 0;
+          attempt < 4 && listEquals(orderNow(), order);
+          attempt++
+        ) {
+          await c.tester.ensureVisible(row.first);
+          await c.tester.pump();
+          final handle = find.descendant(
+            of: row.first,
+            matching: find.byIcon(Icons.drag_handle),
           );
-          await c.tester.pump(const Duration(milliseconds: 16));
+          if (handle.evaluate().isEmpty) {
+            await settle(c, 3);
+            continue;
+          }
+          await waitHittable(c, handle.first);
+          final start = c.tester.getCenter(handle.first);
+          final rowHeight = c.tester.getSize(row.first).height;
+          // Up when it is the bottom row, down otherwise.
+          final down = orderNow().last != id;
+          final gesture = await c.tester.startGesture(
+            start,
+            kind: PointerDeviceKind.mouse,
+            buttons: kPrimaryMouseButton,
+          );
+          await c.tester.pump(const Duration(milliseconds: 100));
+          for (var i = 1; i <= 12; i++) {
+            await gesture.moveTo(
+              start + Offset(0, (down ? 1 : -1) * rowHeight * 1.6 * i / 12),
+            );
+            await c.tester.pump(const Duration(milliseconds: 32));
+          }
+          // 隙間が開いて挿入位置が確定するまで保持してから離す。
+          await c.tester.pump(const Duration(milliseconds: 300));
+          await gesture.up();
+          await settle(c, 4);
         }
-        await gesture.up();
-        await settle(c, 4);
+        if (listEquals(orderNow(), order)) {
+          c.log.add(
+            'reorderLayer: order still $order, '
+            'row rect ${c.tester.getRect(row.first)}',
+          );
+        }
         await closePanel(c, LayerPanel);
       },
       check: (c, b, a) {
@@ -1765,7 +1892,13 @@ void main() {
           0,
         );
         final cell = find.byKey(const ValueKey('frameStripCell0'));
-        await openFrameMenu(c, cell, const Key('frameStripMenuDuplicate'));
+        if (!await openFrameMenu(
+          c,
+          cell,
+          const Key('frameStripMenuDuplicate'),
+        )) {
+          return;
+        }
         await c.tester.tap(find.byKey(const Key('frameStripMenuDuplicate')));
         await settle(c, 4);
       },
@@ -1813,7 +1946,9 @@ void main() {
         c.notes['holdFrame.count'] = c.service.frameCount(c.id, c.sceneId);
         c.notes['holdFrame.hold'] = c.service.frameHold(c.id, c.sceneId, 0);
         final cell = find.byKey(const ValueKey('frameStripCell0'));
-        await openFrameMenu(c, cell, const Key('frameStripMenuHold'));
+        if (!await openFrameMenu(c, cell, const Key('frameStripMenuHold'))) {
+          return;
+        }
         await c.tester.tap(find.byKey(const Key('frameStripMenuHold')));
         await settle(c, 3);
         final dialog = find.byType(AlertDialog);
@@ -2020,24 +2155,40 @@ void main() {
       (c) async {
         await reachToolbar(c);
         final swatch = find.byKey(const ValueKey('canvasColorSwatch'));
-        await c.tester.ensureVisible(swatch);
-        await c.tester.pump();
-        await waitHittable(c, swatch);
-        await c.tester.tap(swatch);
-        await settle(c, 3);
         final field = find.descendant(
           of: find.byType(ColorPickerPanel),
           matching: find.byType(TextField),
         );
+        // 色見本はトグル。ドックでは最初から開いていることがあるので、
+        // 欄が見えていないときだけ押す（開いているのに押すと閉じる）。
+        for (
+          var attempt = 0;
+          attempt < 4 && field.evaluate().isEmpty;
+          attempt++
+        ) {
+          await c.tester.ensureVisible(swatch);
+          await c.tester.pump();
+          await waitHittable(c, swatch);
+          await c.tester.tap(swatch);
+          await settle(c, 3);
+        }
         if (field.evaluate().isEmpty) {
-          c.problem('the colour picker did not open');
+          c.problem(
+            'the colour picker did not open (tool ${c.area.currentTool})',
+          );
           return;
         }
-        await c.tester.ensureVisible(field.first);
-        await c.tester.pump();
-        await c.tester.enterText(field.first, '2060FF');
-        await c.tester.testTextInput.receiveAction(TextInputAction.done);
-        await settle(c, 3);
+        for (
+          var attempt = 0;
+          attempt < 3 && c.brushes.currentColor.toARGB32() != _picked;
+          attempt++
+        ) {
+          await c.tester.ensureVisible(field.first);
+          await c.tester.pump();
+          await c.tester.enterText(field.first, '2060FF');
+          await c.tester.testTextInput.receiveAction(TextInputAction.done);
+          await settle(c, 3);
+        }
         await closePanel(c, ColorPickerPanel);
       },
       check: (c, b, a) {
