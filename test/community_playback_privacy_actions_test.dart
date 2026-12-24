@@ -236,14 +236,15 @@ void main() {
         home: const CommunityWorkDetailScreen(workId: _id),
       ),
     );
-    // 詳細は開いたあと再生可否を確認し、通ってからプレーヤーを出す。
-    // その返事や保存済み設定の読み戻しはpumpAndSettleが返ったあとに
-    // 届くことがある（Community secondary pull refresh #258で
-    // プレーヤー0件）ため、出る状態を待ってから確かめる。出なければ
-    // 下のexpectでそのまま失敗する。
+    // 詳細は開いたあと再生可否を確認し、通ってから再生欄を出す。その
+    // 返事や保存済み設定の読み戻しはpumpAndSettleが返ったあとに届く
+    // ことがある（Community secondary pull refresh #258）ため、再生
+    // ボタンが出る状態を待ってから確かめる。出なければ下のexpectで
+    // そのまま失敗する。
     for (
       var i = 0;
-      i < 100 && find.byType(CommunityYoutubePlayer).evaluate().isEmpty;
+      i < 100 &&
+          find.byKey(const Key('communityDetailPlayButton')).evaluate().isEmpty;
       i++
     ) {
       await tester.runAsync(
@@ -253,8 +254,22 @@ void main() {
     }
     await tester.pumpAndSettle();
     expect(checks, greaterThanOrEqualTo(1));
+    // 初期表示はサムネイル＋大きな再生ボタンだけ（2026-12-25）。
+    // 承認済みでも、押すまではYouTubeプレーヤーを読み込まない。
+    expect(find.byKey(const Key('communityDetailPlayer')), findsOneWidget);
+    expect(find.byKey(const Key('communityDetailPlayButton')), findsOneWidget);
+    expect(find.byType(CommunityYoutubePlayer), findsNothing);
+    expect(find.byKey(const Key('mockYouTube-$_id-true')), findsNothing);
+    expect(find.text(_secretTitle), findsOneWidget);
+
+    // 再生ボタンを押して初めて公式YouTubeプレーヤーが出て、再生状態で
+    // 埋め込まれる。
+    await tester.tap(find.byKey(const Key('communityDetailPlayButton')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('communityDetailPlayButton')), findsNothing);
     expect(find.byType(CommunityYoutubePlayer), findsOneWidget);
-    expect(find.byKey(const Key('mockYouTube-$_id-false')), findsOneWidget);
+    expect(find.byKey(const Key('communityDetailPlayer')), findsOneWidget);
+    expect(find.byKey(const Key('mockYouTube-$_id-true')), findsOneWidget);
     expect(find.text(_secretTitle), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
