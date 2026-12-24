@@ -31,6 +31,9 @@ void main() {
 
     final enabled = engine.activeRuler!.copyWith(snapEnabled: true);
     engine.setActiveRuler(enabled);
-    expect(engine.snapToRuler(input), const Offset(12, 0));
+    engine.beginStroke();
+    expect(engine.snapToRuler(input), input);
+    // 描き始めを通る平行線（y=30）に沿う。
+    expect(engine.snapToRuler(const Offset(40, 55)), const Offset(40, 30));
   });
 }

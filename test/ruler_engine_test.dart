@@ -8,7 +8,7 @@ import 'package:niarim/models/ruler.dart';
 /// 回転反映）が実際に狙い通りの座標を返すことを機械的に検証する。実機での
 /// 目視確認ができない開発環境のため、幾何計算の正しさをテストで担保する。
 void main() {
-  test('直線定規：回転した直線上へ正しく投影される', () {
+  test('直線定規：離れた位置からでも描き始めを通る平行線に沿う', () {
     final engine = RulerEngine();
     engine.setActiveRuler(
       Ruler(
@@ -18,13 +18,16 @@ void main() {
         settings: const RulerSettings(),
       ),
     );
-    final snapped = engine.snapToRuler(const Offset(150, 200));
-    // 垂直線上（x=100固定）に投影されるはず
-    expect(snapped.dx, closeTo(100, 0.001));
+    engine.beginStroke();
+    // 定規（x=100の垂直線）から離れたx=150で描き始める。
+    expect(engine.snapToRuler(const Offset(150, 120)), const Offset(150, 120));
+    final snapped = engine.snapToRuler(const Offset(170, 200));
+    // 定規の線ではなく、描き始めを通る平行線（x=150固定）に沿う。
+    expect(snapped.dx, closeTo(150, 0.001));
     expect(snapped.dy, closeTo(200, 0.001));
   });
 
-  test('楕円定規：回転を考慮して楕円周上へスナップされる', () {
+  test('楕円定規：違う半径でも同じ中心・縦横比・回転の同心楕円に沿う', () {
     final engine = RulerEngine();
     engine.setActiveRuler(
       Ruler(
@@ -34,10 +37,14 @@ void main() {
         settings: const RulerSettings(radiusX: 100, radiusY: 50),
       ),
     );
-    // 90度回転しているため、ワールド座標のY軸方向がローカルのX軸（半径100）になる
-    final snapped = engine.snapToRuler(const Offset(0, 200));
-    expect(snapped.dx, closeTo(0, 1));
-    expect(snapped.dy, closeTo(100, 1));
+    engine.beginStroke();
+    // 90度回転しているため、ワールド座標のY軸方向がローカルのX軸（半径100）になる。
+    // ガイドの2倍の位置で描き始めると、2倍の同心楕円に沿う。
+    expect(engine.snapToRuler(const Offset(0, 200)), const Offset(0, 200));
+    final snapped = engine.snapToRuler(const Offset(300, 0));
+    // ローカルY軸（半径50）の2倍＝100の位置に来る。
+    expect(snapped.dx, closeTo(100, 1));
+    expect(snapped.dy, closeTo(0, 1));
   });
 
   test('集中線定規：回転角度がスポーク基準角に反映される', () {

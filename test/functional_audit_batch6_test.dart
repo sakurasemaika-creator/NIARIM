@@ -178,7 +178,10 @@ void main() {
         settings: RulerSettings(),
       ),
     );
-    expect(e.snapToRuler(const ui.Offset(30, 25)).dy, closeTo(10, 1e-9));
+    e.beginStroke();
+    // 定規（y=10）から離れたy=25で描き始めると、その平行線に沿う。
+    expect(e.snapToRuler(const ui.Offset(20, 25)), const ui.Offset(20, 25));
+    expect(e.snapToRuler(const ui.Offset(30, 40)).dy, closeTo(25, 1e-9));
 
     e.setActiveRuler(
       const Ruler(
@@ -187,9 +190,12 @@ void main() {
         settings: RulerSettings(radiusX: 20),
       ),
     );
-    final c = e.snapToRuler(const ui.Offset(80, 50));
-    expect(c.dx, closeTo(70, 1e-9));
-    expect(c.dy, closeTo(50, 1e-9));
+    e.beginStroke();
+    // ガイド半径20の1.5倍の位置で描き始めると、半径30の同心円に沿う。
+    expect(e.snapToRuler(const ui.Offset(80, 50)), const ui.Offset(80, 50));
+    final c = e.snapToRuler(const ui.Offset(50, 95));
+    expect(c.dx, closeTo(50, 1e-9));
+    expect(c.dy, closeTo(80, 1e-9));
 
     e.setActiveRuler(
       const Ruler(
@@ -198,9 +204,12 @@ void main() {
         settings: RulerSettings(radiusX: 30, radiusY: 10),
       ),
     );
-    final ell = e.snapToRuler(const ui.Offset(50, 90));
-    expect(ell.dx, closeTo(50, 1e-6));
-    expect(ell.dy, closeTo(60, 1e-6));
+    e.beginStroke();
+    // ガイド（半径30x10）の4倍の位置で描き始めると、4倍の同心楕円に沿う。
+    expect(e.snapToRuler(const ui.Offset(50, 90)), const ui.Offset(50, 90));
+    final ell = e.snapToRuler(const ui.Offset(200, 50));
+    expect(ell.dx, closeTo(170, 1e-6));
+    expect(ell.dy, closeTo(50, 1e-6));
 
     e.setActiveRuler(
       const Ruler(

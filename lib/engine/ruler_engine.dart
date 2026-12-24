@@ -20,11 +20,17 @@ class RulerEngine {
   FisheyeCurve? _strokeCurve;
   double _directionDistance = 8;
 
+  // 直線・楕円定規用：描き始めの位置で決まるオフセット。
+  // 直線は描き始めを通る平行線、楕円は描き始めの半径の同心楕円に沿う。
+  // [_strokeScale]は楕円の拡大率（1ならガイドそのもの）。
+  double? _strokeScale;
+
   void setActiveRuler(Ruler? ruler) {
     _activeRuler = ruler;
     _strokeAnchor = null;
     _strokeGuide = null;
     _strokeCurve = null;
+    _strokeScale = null;
   }
 
   /// 1回のドラッグ（ストローク）開始時に呼び出す。透視定規のスナップ基準を
@@ -36,6 +42,7 @@ class RulerEngine {
     _strokeAnchor = null;
     _strokeGuide = null;
     _strokeCurve = null;
+    _strokeScale = null;
     if (directionDistance != null) _directionDistance = directionDistance;
   }
 
@@ -116,37 +123,51 @@ class RulerEngine {
     return toWorld(curve.project(toLocal(point)));
   }
 
+  /// 直線定規：定規の角度に沿っていれば、定規の線から離れた位置からでも
+  /// 引ける。描き始めの点を通る平行線に沿わせる（平行定規を兼ねる）。
   Offset _snapToLine(Offset point) {
     final ruler = _activeRuler!;
-    final angle = ruler.rotation;
-    final c = cos(angle);
-    final s = sin(angle);
-    final dx = point.dx - ruler.position.dx;
-    final dy = point.dy - ruler.position.dy;
-    final projection = dx * c + dy * s;
-    return Offset(
-      ruler.position.dx + projection * c,
-      ruler.position.dy + projection * s,
-    );
+    final anchor = _strokeAnchor;
+    if (anchor == null) {
+      _strokeAnchor = point;
+      return point;
+    }
+    final c = cos(ruler.rotation);
+    final s = sin(ruler.rotation);
+    final rel = point - anchor;
+    final projection = rel.dx * c + rel.dy * s;
+    return anchor + Offset(projection * c, projection * s);
   }
 
   Offset _snapToCircle(Offset point) {
     final ruler = _activeRuler!;
-    final radius = ruler.settings.radiusX ?? 100;
+    final baseRadius = ruler.settings.radiusX ?? 100;
     final dx = point.dx - ruler.position.dx;
     final dy = point.dy - ruler.position.dy;
     final dist = sqrt(dx * dx + dy * dy);
     if (dist == 0) return point;
+    // 描き始めの距離を半径にする（同心円を兼ねる）。
+    var scale = _strokeScale;
+    if (scale == null) {
+      if (baseRadius <= 0) return point;
+      scale = _strokeScale = dist / baseRadius;
+      return point;
+    }
+    final radius = baseRadius * scale;
     return Offset(
       ruler.position.dx + dx / dist * radius,
       ruler.position.dy + dy / dist * radius,
     );
   }
 
+  /// 楕円定規：同じ中心・同じ縦横比・回転で、違う半径の楕円も引ける。
+  /// 描き始めの位置から拡大率を決め、その同心楕円に沿わせる
+  /// （同心円定規を兼ねる）。
   Offset _snapToEllipse(Offset point) {
     final ruler = _activeRuler!;
     final rx = ruler.settings.radiusX ?? 100;
     final ry = ruler.settings.radiusY ?? 60;
+    if (rx <= 0 || ry <= 0) return point;
     final dx = point.dx - ruler.position.dx;
     final dy = point.dy - ruler.position.dy;
     // rotationは楕円全体の回転角度（楕円定規の回転）。
@@ -156,9 +177,24 @@ class RulerEngine {
     final sr = sin(-ruler.rotation);
     final localDx = dx * cr - dy * sr;
     final localDy = dx * sr + dy * cr;
-    if (rx <= 0 || ry <= 0) return point;
+    var scale = _strokeScale;
+    if (scale == null) {
+      final k = sqrt(
+        (localDx / rx) * (localDx / rx) + (localDy / ry) * (localDy / ry),
+      );
+      if (k == 0) return point;
+      _strokeScale = k;
+      return point;
+    }
     final angle = atan2(localDy / ry, localDx / rx);
-    return _fromEllipseAngle(ruler.position, rx, ry, cr, -sr, angle);
+    return _fromEllipseAngle(
+      ruler.position,
+      rx * scale,
+      ry * scale,
+      cr,
+      -sr,
+      angle,
+    );
   }
 
   /// Intermediate points on the short arc between two snapped samples.
@@ -185,10 +221,11 @@ class RulerEngine {
     if (ruler.type != RulerType.circle && ruler.type != RulerType.ellipse) {
       return const [];
     }
-    final rx = ruler.settings.radiusX ?? 100;
+    final scale = _strokeScale ?? 1;
+    final rx = (ruler.settings.radiusX ?? 100) * scale;
     final ry = ruler.type == RulerType.circle
         ? rx
-        : ruler.settings.radiusY ?? 60;
+        : (ruler.settings.radiusY ?? 60) * scale;
     final c = ruler.type == RulerType.circle ? 1.0 : cos(ruler.rotation);
     final s = ruler.type == RulerType.circle ? 0.0 : sin(ruler.rotation);
     return _arcOnEllipse(from, to, ruler.position, rx, ry, c, s);
