@@ -1511,10 +1511,7 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
                       referenceImagePath: null,
                       parts: [
                         for (final part in _preset.parts)
-                          part.copyWith(
-                            referenceX: null,
-                            referenceY: null,
-                          ),
+                          part.copyWith(referenceX: null, referenceY: null),
                       ],
                     ),
                   ),
@@ -1568,7 +1565,7 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
                             x: part.referenceX!,
                             y: part.referenceY!,
                           ),
-                                    ),
+                        ),
                 ),
               ),
             );

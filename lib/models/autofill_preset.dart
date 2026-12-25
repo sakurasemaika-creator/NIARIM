@@ -89,11 +89,7 @@ class AutofillPreset {
     isFavorite: false,
     parts: [
       for (final part in parts)
-        part.copyWith(
-          isFavorite: false,
-          referenceX: null,
-          referenceY: null,
-        ),
+        part.copyWith(isFavorite: false, referenceX: null, referenceY: null),
     ],
   ).toJson();
 
@@ -117,11 +113,7 @@ class AutofillPreset {
     String body(Iterable<AutofillPart> parts) => jsonEncode([
       for (final part in parts)
         part
-            .copyWith(
-              isFavorite: false,
-              referenceX: null,
-              referenceY: null,
-                    )
+            .copyWith(isFavorite: false, referenceX: null, referenceY: null)
             .toJson(),
     ]);
     return body(parts.where((part) => ids.contains(part.id))) ==

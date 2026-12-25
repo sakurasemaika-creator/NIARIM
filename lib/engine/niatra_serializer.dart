@@ -1464,9 +1464,7 @@ class NiatraSerializer {
     }
     if (!changed) return saved;
     return NiaproData(
-      project: saved.project.copyWith(
-        enabledAutofillPresetIds: enabledHere,
-      ),
+      project: saved.project.copyWith(enabledAutofillPresetIds: enabledHere),
       scenes: scenes,
       tileData: saved.tileData,
       materialFiles: saved.materialFiles,
