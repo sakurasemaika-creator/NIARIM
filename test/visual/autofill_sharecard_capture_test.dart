@@ -11,6 +11,7 @@ import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/models/autofill_preset.dart';
 import 'package:niarim/screens/autofill/autofill_preset_screen.dart';
 import 'package:niarim/services/autofill_preset_service.dart';
+import 'package:niarim/services/theme_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -37,13 +38,16 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: providers,
-        child: MaterialApp(
+        child: Builder(
+          builder: (themeContext) => MaterialApp(
+          theme: themeContext.watch<ThemeService>().themeData,
           locale: const Locale('ja'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           builder: (context, child) =>
               RepaintBoundary(key: boundary, child: child),
           home: const AutofillPresetScreen(),
+          ),
         ),
       ),
     );
