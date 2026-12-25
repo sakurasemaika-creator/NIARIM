@@ -18,6 +18,8 @@ on:
       - 'lib/screens/timeline/widgets/autofill_run_dialog.dart'
       - 'lib/screens/timeline/timeline_screen.dart'
       - 'lib/screens/canvas/widgets/layer_panel.dart'
+      - 'lib/widgets/autofill_choice_tile.dart'
+      - 'lib/services/theme_service.dart'
       - '.github/workflows/autofill-run-dialog-capture.yml'
 
 permissions:
@@ -57,6 +59,7 @@ jobs:
           lib/screens/timeline/widgets/autofill_run_dialog.dart
           lib/screens/timeline/timeline_screen.dart
           lib/screens/canvas/widgets/layer_panel.dart
+          lib/widgets/autofill_choice_tile.dart
           test/autofill_decision_test.dart
           test/autofill_run_dialog_test.dart
           test/autofill_batch_runner_integration_test.dart

@@ -81,3 +81,44 @@ class AutofillChoiceTile<T> extends StatelessWidget {
     ),
   );
 }
+
+/// The 「途切れた線をつないで塗る」 check of the auto-fill dialogs, in the
+/// same row shape as [AutofillChoiceTile] (same leading box, gap, title and
+/// note sizes) so the check lines up with the radio choices above it.
+class AutofillJoinBrokenLinesTile extends StatelessWidget {
+  const AutofillJoinBrokenLinesTile({
+    super.key,
+    required this.title,
+    required this.note,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String title;
+  final String note;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Theme(
+    data: Theme.of(context).copyWith(visualDensity: VisualDensity.compact),
+    child: ListTileTheme.merge(
+      horizontalTitleGap: 8,
+      minLeadingWidth: 24,
+      child: CheckboxListTile(
+        dense: true,
+        visualDensity: VisualDensity.compact,
+        contentPadding: const EdgeInsetsDirectional.only(end: 4),
+        controlAffinity: ListTileControlAffinity.leading,
+        title: wordKeptText(context, title),
+        subtitle: wordKeptText(
+          context,
+          note,
+          style: const TextStyle(fontSize: 11),
+        ),
+        value: value,
+        onChanged: (v) => onChanged(v ?? true),
+      ),
+    ),
+  );
+}

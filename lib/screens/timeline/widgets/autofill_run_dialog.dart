@@ -195,21 +195,12 @@ class _AutofillRunDialogState extends State<AutofillRunDialog> {
                   ],
                 ),
               ),
-              CheckboxListTile(
+              AutofillJoinBrokenLinesTile(
                 key: const ValueKey('autofillJoinBrokenLines'),
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                title: Text(
-                  l10n.fillJoinOpenStrokesTitle,
-                  style: const TextStyle(fontSize: 13),
-                ),
-                subtitle: Text(
-                  l10n.fillJoinOpenStrokesHint,
-                  style: const TextStyle(fontSize: 11),
-                ),
+                title: l10n.fillJoinOpenStrokesTitle,
+                note: l10n.fillJoinOpenStrokesHint,
                 value: _joinBrokenLines,
-                onChanged: (v) => setState(() => _joinBrokenLines = v ?? true),
+                onChanged: (v) => setState(() => _joinBrokenLines = v),
               ),
               const Divider(),
               Padding(
