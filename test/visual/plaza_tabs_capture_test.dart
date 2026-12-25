@@ -381,6 +381,21 @@ void main() {
           findsOneWidget,
           reason: '${language.slug} detail shows the work detail screen',
         );
+        // 詳細の初期表示はサムネイル＋大きな再生ボタンだけで、プレーヤーは
+        // まだ読み込まない（2026-12-25）。ポスター絵は再生ボタンを押して
+        // プレーヤーが出てから現れるので、押してから確かめる。
+        expect(
+          find.byKey(const Key('communityDetailPlayButton')),
+          findsOneWidget,
+          reason: '${language.slug} detail shows the play button first',
+        );
+        expect(
+          find.byKey(const Key('plazaCapturePoster')),
+          findsNothing,
+          reason: '${language.slug} detail loads no player before play',
+        );
+        await tester.tap(find.byKey(const Key('communityDetailPlayButton')));
+        await tester.pumpAndSettle();
         expect(
           find.byKey(const Key('plazaCapturePoster')),
           findsOneWidget,
