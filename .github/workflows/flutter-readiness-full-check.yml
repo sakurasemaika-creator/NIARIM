@@ -7,6 +7,7 @@
 # own only when this workflow file changes, or when it is dispatched by hand.
 # A comment-only workflow update is also used to deliberately queue a fresh
 # full-suite audit after an earlier run was blocked by branch concurrency.
+# 2026-12-25 (6th): home notice test storage isolation fix.
 # 2026-12-25 (5th): home card existence finder fix.
 # 2026-12-25 (4th): 16 shards (shard 5 timed out at 120m) + ruler premise.
 # 2026-12-25 (3rd): after #802 (home card first, ruler tolerance, 120m timeout).
