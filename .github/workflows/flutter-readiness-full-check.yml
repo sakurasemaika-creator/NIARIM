@@ -7,6 +7,7 @@
 # own only when this workflow file changes, or when it is dispatched by hand.
 # A comment-only workflow update is also used to deliberately queue a fresh
 # full-suite audit after an earlier run was blocked by branch concurrency.
+# 2026-12-25 (8th): capture workflow Flutter pin + web reference drag premise fix.
 # 2026-12-25 (7th): plaza capture detail play-button premise fix.
 # 2026-12-25 (6th): verify on latest HEAD incl. home storage isolation.
 # 2026-12-25 (5th): home card existence finder fix.

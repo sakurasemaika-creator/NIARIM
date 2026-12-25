@@ -653,14 +653,20 @@ void main() {
 
   Future<void> dragIntoView(WidgetTester tester, Finder target) async {
     expect(target, findsWidgets);
-    final viewport = find.byType(SingleChildScrollView).first;
-    expect(viewport, findsOneWidget);
-    await tester.dragUntilVisible(
-      target.first,
-      viewport,
-      const Offset(0, -320),
-      maxIteration: 12,
-    );
+    // The new-project screen no longer wraps its form in a
+    // SingleChildScrollView; fall back to ensureVisible when there is
+    // no scroll viewport to drag.
+    final viewports = find.byType(Scrollable);
+    if (viewports.evaluate().isEmpty) {
+      await tester.ensureVisible(target.first);
+    } else {
+      await tester.dragUntilVisible(
+        target.first,
+        viewports.first,
+        const Offset(0, -320),
+        maxIteration: 12,
+      );
+    }
     await tester.pump(const Duration(milliseconds: 180));
   }
 
