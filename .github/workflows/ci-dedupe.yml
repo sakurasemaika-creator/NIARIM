@@ -40,8 +40,10 @@ jobs:
           set -euo pipefail
           # 同じpushで起動する兄弟ワークフローが登録されるのを待つ
           sleep 60
-          gh api "repos/${REPO}/actions/runs?per_page=100&branch=dev_branch" \
-            --jq '[.workflow_runs[] | select(.status != "completed")]' > active.json
+          # pushで100本超のワークフローが起動するため全ページ取得する
+          # （1ページだけだと古いreadiness等が漏れて止められない）
+          gh api --paginate "repos/${REPO}/actions/runs?per_page=100&branch=dev_branch" \
+            --jq '.workflow_runs[] | select(.status != "completed")' | jq -s '.' > active.json
           echo "active runs:"
           jq -r '.[] | "\(.id) \(.name) #\(.run_number) \(.head_sha[0:7]) \(.status) \(.created_at)"' active.json
           # ワークフローごとに最新（created_at最大）だけ残し、それ以外を止める
