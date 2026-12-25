@@ -41,10 +41,9 @@ void main() {
           locale: const Locale('ja'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: RepaintBoundary(
-            key: boundary,
-            child: const AutofillPresetScreen(),
-          ),
+          builder: (context, child) =>
+              RepaintBoundary(key: boundary, child: child),
+          home: const AutofillPresetScreen(),
         ),
       ),
     );
@@ -103,7 +102,7 @@ void main() {
     await capture('ja-autofill-detail-share-button');
 
     // 一覧へ戻り、読み込み導線（AppBarボタンと＋シート）を撮る。
-    await tester.pageBack();
+    await tester.tap(find.byIcon(Icons.arrow_back).first);
     await tester.pumpAndSettle();
     expect(find.byTooltip('共有カードを読み込む'), findsOneWidget);
     await tester.tap(find.byType(FloatingActionButton));
