@@ -46,14 +46,17 @@ void main() {
       ),
     );
     await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('まとめて塗り分け'), findsNothing);
     expect(find.text('従来の自動塗り'), findsNothing);
 
     final boundary =
         capture.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-    final image = await boundary.toImage(pixelRatio: 2);
-    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    final bytes = await tester.runAsync(() async {
+      final image = await boundary.toImage(pixelRatio: 2);
+      return image.toByteData(format: ui.ImageByteFormat.png);
+    });
     final out = Directory('build/autofill-run-dialog-capture')
       ..createSync(recursive: true);
     File(
