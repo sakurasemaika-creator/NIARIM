@@ -8,7 +8,7 @@ on:
       - completed
 
 permissions:
-  contents: write
+  contents: read
   actions: write
 
 concurrency:
@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   repair-and-resume:
-    name: '失敗原因を修復し、通過確認後に監査を再開'
+    name: '既知の失敗ケースと回帰を確認し、通過後に監査を再開'
     if: ${{ github.event.workflow_run.conclusion == 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -32,28 +32,13 @@ jobs:
           cache: true
       - run: flutter pub get
 
-      - name: 既知の安全な修復を適用
-        run: |
-          python3 .github/scripts/repair_timeline_overflow.py
-          dart format lib/screens/timeline/timeline_screen.dart
-
+      # タイムラインのはみ出し修正は timeline_screen.dart に反映済みで、
+      # 自動修復スクリプトはリポジトリに存在しない。再発はテストで検出する。
       - name: 既知のタイムライン失敗ケースを再確認
         run: |
           flutter test test/timeline_no_overflow_test.dart --reporter expanded
           flutter test test/app_web_reference_export_exact_test.dart --reporter expanded
           flutter test test/app_web_reference_capture_exact_test.dart --reporter expanded
-
-      - name: 修正がある場合だけdev_branchへ反映
-        shell: bash
-        run: |
-          git config user.name "NIARIM Audit Bot"
-          git config user.email "actions@users.noreply.github.com"
-          git add lib/screens/timeline/timeline_screen.dart
-          if ! git diff --cached --quiet; then
-            git commit -m "監査失敗から既知のタイムライン不具合を自動修復"
-            git pull --rebase origin dev_branch
-            git push origin HEAD:dev_branch
-          fi
 
       - name: 回帰テスト
         run: flutter test --reporter compact
@@ -61,7 +46,7 @@ jobs:
       - name: strict-v2視覚監査
         run: flutter test test/strict_visual_evidence_audit_test.dart --reporter expanded
 
-      - name: 修復確認後に連続監査を再開
+      - name: 確認後に連続監査を再開
         run: gh workflow run audit-continuous-queue.yml --ref dev_branch
         env:
           GH_TOKEN: ${{ github.token }}
