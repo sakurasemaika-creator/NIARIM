@@ -2547,48 +2547,6 @@
       }
     }
   },
-  "smartAutofillMethodTraditionalTitle": "傳統自動上色",
-  "smartAutofillMethodTraditionalHint": "填滿每個部件線稿圖層中圈出的區域",
-  "smartAutofillMethodTitle": "一次分開塗全部部件",
-  "smartAutofillMethodHint": "直接用平時畫的線稿區分頭髮、皮膚、衣服等上色，無需為每個部件單獨分開並閉合線條",
-  "smartAutofillDialogTitle": "一次分開塗全部部件",
-  "smartAutofillDialogNote": "選擇部件，在其內部短短描一筆。全部線稿合起來作為邊界；被髮束或摺痕線分開的區域仍算同一部件。只有沒有畫邊界線的地方才用「看不見的邊界」隔開（不會出現在成品中）。",
-  "smartAutofillPresetLabel": "自動上色設定",
-  "smartAutofillBackground": "背景",
-  "smartAutofillDivider": "看不見的邊界",
-  "smartAutofillEraser": "擦除",
-  "smartAutofillUndoStroke": "復原一筆",
-  "smartAutofillClearStrokes": "全部清除",
-  "smartAutofillReferenceLayers": "用作邊界的圖層",
-  "smartAutofillReferenceNote": "所有自動填色線稿圖層（包括隱藏的）都會合起來作為邊界。只有在沒有自動填色線稿時，才會使用顯示中的普通圖層。",
-  "smartAutofillReviewLegend": "斜線區域不太確定，請檢查",
-  "smartAutofillNeedSeed": "請至少在想塗的一個部件內部描一筆",
-  "smartAutofillRunButton": "按這些標記上色",
-  "smartAutofillProgressTitle": "正在一次分開塗全部部件",
-  "smartAutofillCompleteSnackbar": "一次分開塗全部部件已完成（{count}影格）",
-  "@smartAutofillCompleteSnackbar": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "smartAutofillReviewSnackbar": "有{count}影格需要檢查。補上標記後從其中一格重新執行即可修正",
-  "@smartAutofillReviewSnackbar": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "smartAutofillSkippedSnackbar": "沒有標記影格的場景中有{count}影格未能上色",
-  "@smartAutofillSkippedSnackbar": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "timelineEffectTypeFade": "淡入淡出",
   "timelineEffectTypeGaussianBlur": "高斯模糊",
   "timelineEffectTypeLensBlur": "鏡頭模糊",

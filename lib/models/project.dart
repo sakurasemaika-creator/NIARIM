@@ -1,4 +1,3 @@
-import 'smart_autofill.dart';
 
 // キャンバス背景表示設定
 // 書き出し結果には影響しない・キャンバス表示のみ
@@ -56,10 +55,6 @@ class Project {
   /// Making-history capture is opt-in per project. Older project files default OFF.
   final bool makingEnabled;
 
-  /// 「まとめて塗り分け」 instructions (reference layers, parts, seed strokes
-  /// on anchor frames), or null when never set up. Older files have none.
-  final SmartAutofillGuide? smartAutofillGuide;
-
   const Project({
     required this.id,
     required this.name,
@@ -87,7 +82,6 @@ class Project {
     this.drawingAreaScale = 1.0,
     this.enabledAutofillPresetIds,
     this.makingEnabled = false,
-    this.smartAutofillGuide,
   });
 
   // 描画領域サイズ（書き出しサイズ × 倍率）
@@ -124,7 +118,6 @@ class Project {
     double? drawingAreaScale,
     Object? enabledAutofillPresetIds = _projectSentinel,
     bool? makingEnabled,
-    Object? smartAutofillGuide = _projectSentinel,
   }) {
     return Project(
       id: id ?? this.id,
@@ -172,9 +165,6 @@ class Project {
           ? this.enabledAutofillPresetIds
           : enabledAutofillPresetIds as List<String>?,
       makingEnabled: makingEnabled ?? this.makingEnabled,
-      smartAutofillGuide: identical(smartAutofillGuide, _projectSentinel)
-          ? this.smartAutofillGuide
-          : smartAutofillGuide as SmartAutofillGuide?,
     );
   }
 

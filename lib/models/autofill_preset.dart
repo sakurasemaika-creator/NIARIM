@@ -93,8 +93,6 @@ class AutofillPreset {
           isFavorite: false,
           referenceX: null,
           referenceY: null,
-          referenceAreaRatio: null,
-          referenceParentId: null,
         ),
     ],
   ).toJson();
@@ -123,9 +121,7 @@ class AutofillPreset {
               isFavorite: false,
               referenceX: null,
               referenceY: null,
-              referenceAreaRatio: null,
-              referenceParentId: null,
-            )
+                    )
             .toJson(),
     ]);
     return body(parts.where((part) => ids.contains(part.id))) ==
@@ -215,21 +211,6 @@ class AutofillPart {
   final double? referenceX;
   final double? referenceY;
 
-  /// This part's share (0..1) of the painted reference object, measured
-  /// from the reference preview. Only a weak clue when position alone
-  /// cannot decide an unseeded area; it never overrides clear adjacency,
-  /// because a part (a shadow, say) changes size between scenes.
-  /// Device-local setup data, excluded from shared files.
-  final double? referenceAreaRatio;
-
-  /// The part that encloses this part on the reference line art (an eye
-  /// inside the face, a pupil inside the eye), measured from the
-  /// reference preview. Nesting is position evidence: an unseeded area
-  /// enclosed by that part belongs to this part rather than to more of
-  /// the enclosing part. Null when this part is not nested inside
-  /// another. Device-local setup data, excluded from shared files.
-  final String? referenceParentId;
-
   const AutofillPart({
     required this.id,
     required this.name,
@@ -254,8 +235,6 @@ class AutofillPart {
     this.isFavorite = false,
     this.referenceX,
     this.referenceY,
-    this.referenceAreaRatio,
-    this.referenceParentId,
   });
 
   /// The opacity above which a line-art pixel stops the fill: 128 at the
@@ -288,8 +267,6 @@ class AutofillPart {
     bool? isFavorite,
     Object? referenceX = _sentinel,
     Object? referenceY = _sentinel,
-    Object? referenceAreaRatio = _sentinel,
-    Object? referenceParentId = _sentinel,
   }) {
     return AutofillPart(
       id: id ?? this.id,
@@ -323,12 +300,6 @@ class AutofillPart {
       referenceY: identical(referenceY, _sentinel)
           ? this.referenceY
           : (referenceY as num?)?.toDouble().clamp(0.0, 1.0),
-      referenceAreaRatio: identical(referenceAreaRatio, _sentinel)
-          ? this.referenceAreaRatio
-          : (referenceAreaRatio as num?)?.toDouble().clamp(0.0, 1.0),
-      referenceParentId: identical(referenceParentId, _sentinel)
-          ? this.referenceParentId
-          : referenceParentId as String?,
     );
   }
 
@@ -361,8 +332,6 @@ class AutofillPart {
     'isFavorite': isFavorite,
     if (referenceX != null) 'referenceX': referenceX,
     if (referenceY != null) 'referenceY': referenceY,
-    if (referenceAreaRatio != null) 'referenceAreaRatio': referenceAreaRatio,
-    if (referenceParentId != null) 'referenceParentId': referenceParentId,
   };
 
   factory AutofillPart.fromJson(Map<String, dynamic> j) => AutofillPart(
@@ -397,11 +366,6 @@ class AutofillPart {
     isFavorite: j['isFavorite'] as bool? ?? false,
     referenceX: (j['referenceX'] as num?)?.toDouble().clamp(0.0, 1.0),
     referenceY: (j['referenceY'] as num?)?.toDouble().clamp(0.0, 1.0),
-    referenceAreaRatio: (j['referenceAreaRatio'] as num?)?.toDouble().clamp(
-      0.0,
-      1.0,
-    ),
-    referenceParentId: j['referenceParentId'] as String?,
   );
 }
 

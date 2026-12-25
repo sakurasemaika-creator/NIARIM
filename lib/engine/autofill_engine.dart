@@ -191,64 +191,6 @@ class AutofillEngine {
     return result;
   }
 
-  /// Paints [mask] (one alpha byte per pixel) with [part]'s colour,
-  /// gradient, tone and outline, the same rendering [repaint] gives a
-  /// flood-filled region. 「まとめて塗り分け」 decides the shape from the
-  /// combined line art and paints it through here, so a part looks the same
-  /// whichever way it was filled.
-  Uint8List paintMask({
-    required Uint8List mask,
-    required int width,
-    required int height,
-    required AutofillPart part,
-    Uint8List? toneTexture,
-    int toneWidth = 64,
-    int toneHeight = 64,
-  }) {
-    final result = Uint8List(width * height * 4);
-    final gradient = part.gradient;
-    final position = gradient == null
-        ? null
-        : _gradientPosition(gradient, width, height, (i) => mask[i] != 0);
-    final useTone = part.useTone && toneTexture != null;
-    final solidColor = 0xFF000000 | (part.color & 0xFFFFFF);
-    for (int y = 0; y < height; y++) {
-      for (int x = 0; x < width; x++) {
-        final pixel = y * width + x;
-        final alpha = mask[pixel];
-        if (alpha == 0) continue;
-        if (useTone) {
-          final toneIdx = ((y % toneHeight) * toneWidth + (x % toneWidth)) * 4;
-          if (toneTexture[toneIdx + 3] == 0) continue;
-        }
-        final argb = gradient != null
-            ? _sampleGradient(
-                gradient.colors,
-                gradient.stops,
-                position!(x, y),
-                gradient.feather,
-              )
-            : solidColor;
-        final i = pixel * 4;
-        result[i] = premultipliedChannel((argb >> 16) & 0xFF, alpha);
-        result[i + 1] = premultipliedChannel((argb >> 8) & 0xFF, alpha);
-        result[i + 2] = premultipliedChannel(argb & 0xFF, alpha);
-        result[i + 3] = alpha;
-      }
-    }
-    if (part.outlineEnabled) {
-      _addOutlineRing(
-        result,
-        [for (final value in mask) value != 0],
-        width,
-        height,
-        color: part.outlineColor,
-        widthPx: part.outlineWidth,
-      );
-    }
-    return result;
-  }
-
   /// 差分更新：現在の自動塗り用線画から最新形状を作り直しつつ、
   /// 新旧形状が重なる部分では既存のRGBAをそのまま保持する。
   ///

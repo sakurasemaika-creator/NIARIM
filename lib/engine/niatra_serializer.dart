@@ -13,7 +13,6 @@ import '../models/brush.dart';
 import '../models/color_palette.dart';
 import '../models/layer.dart';
 import '../models/project.dart';
-import '../models/smart_autofill.dart';
 import '../models/stamp.dart';
 import '../models/tone.dart';
 import '../services/autofill_preset_service.dart';
@@ -1463,39 +1462,10 @@ class NiatraSerializer {
     if (enabled != null && jsonEncode(enabled) != jsonEncode(enabledHere)) {
       changed = true;
     }
-    // 「まとめて塗り分け」の指示が指すパーツも、この端末のパーツへ付け替える。
-    final guide = saved.project.smartAutofillGuide;
-    SmartAutofillGuide? guideHere;
-    if (guide != null) {
-      String? strokePart(String? id) =>
-          id == null || id.isEmpty ? id : part(id);
-      guideHere = guide.copyWith(
-        partIds: <String>{for (final id in guide.partIds) part(id)}.toList(),
-        anchors: [
-          for (final anchor in guide.anchors)
-            SmartAutofillAnchor(
-              sceneId: anchor.sceneId,
-              frameIndex: anchor.frameIndex,
-              strokes: [
-                for (final stroke in anchor.strokes)
-                  SmartAutofillStroke(
-                    partId: strokePart(stroke.partId),
-                    points: stroke.points,
-                    radius: stroke.radius,
-                  ),
-              ],
-            ),
-        ],
-      );
-      if (jsonEncode(guide.toJson()) != jsonEncode(guideHere.toJson())) {
-        changed = true;
-      }
-    }
     if (!changed) return saved;
     return NiaproData(
       project: saved.project.copyWith(
         enabledAutofillPresetIds: enabledHere,
-        smartAutofillGuide: guideHere ?? guide,
       ),
       scenes: scenes,
       tileData: saved.tileData,

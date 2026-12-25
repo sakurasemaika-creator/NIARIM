@@ -1680,10 +1680,6 @@ void main() {
           1,
           '透明な所を押すよう伝える吹き出しを2.6秒で消す（画面下の知らせではない）',
         ),
-        'lib/screens/timeline/widgets/smart_autofill_dialog.dart': (
-          1,
-          '印付けの後のプレビュー作り直しをまとめる',
-        ),
       };
       final timers = timerUses(lib);
       expect(

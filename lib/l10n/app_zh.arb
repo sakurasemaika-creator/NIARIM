@@ -2547,48 +2547,6 @@
       }
     }
   },
-  "smartAutofillMethodTraditionalTitle": "传统自动上色",
-  "smartAutofillMethodTraditionalHint": "填充每个部件线稿图层中圈出的区域",
-  "smartAutofillMethodTitle": "一次分开涂全部部件",
-  "smartAutofillMethodHint": "直接用平时画的线稿区分头发、皮肤、衣服等上色，无需为每个部件单独分开并闭合线条",
-  "smartAutofillDialogTitle": "一次分开涂全部部件",
-  "smartAutofillDialogNote": "选择部件，在其内部短短描一笔。全部线稿合起来作为边界；被发束或褶皱线分开的区域仍算同一部件。只有没有画边界线的地方才用“看不见的边界”隔开（不会出现在成品中）。",
-  "smartAutofillPresetLabel": "自动上色设置",
-  "smartAutofillBackground": "背景",
-  "smartAutofillDivider": "看不见的边界",
-  "smartAutofillEraser": "擦除",
-  "smartAutofillUndoStroke": "撤销一笔",
-  "smartAutofillClearStrokes": "全部清除",
-  "smartAutofillReferenceLayers": "用作边界的图层",
-  "smartAutofillReferenceNote": "所有自动填色线稿图层（包括隐藏的）都会合起来作为边界。只有在没有自动填色线稿时，才会使用显示中的普通图层。",
-  "smartAutofillReviewLegend": "斜线区域不太确定，请检查",
-  "smartAutofillNeedSeed": "请至少在想涂的一个部件内部描一笔",
-  "smartAutofillRunButton": "按这些标记上色",
-  "smartAutofillProgressTitle": "正在一次分开涂全部部件",
-  "smartAutofillCompleteSnackbar": "一次分开涂全部部件已完成（{count}帧）",
-  "@smartAutofillCompleteSnackbar": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "smartAutofillReviewSnackbar": "有{count}帧需要检查。补上标记后从其中一帧重新运行即可修正",
-  "@smartAutofillReviewSnackbar": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "smartAutofillSkippedSnackbar": "没有标记帧的场景中有{count}帧未能上色",
-  "@smartAutofillSkippedSnackbar": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "timelineEffectTypeFade": "淡入淡出",
   "timelineEffectTypeGaussianBlur": "高斯模糊",
   "timelineEffectTypeLensBlur": "镜头模糊",

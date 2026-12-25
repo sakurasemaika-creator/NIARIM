@@ -117,20 +117,6 @@ void main() {
     expect(result()!.mode, AutofillMode.repaint);
   });
 
-  testWidgets('smart fill can be chosen and hides the classic modes', (
-    tester,
-  ) async {
-    final result = await open(tester);
-    expect(find.text(l10n.smartAutofillMethodTitle), findsOneWidget);
-    expect(find.text(l10n.layerPanelAutofillRepaintTitle), findsOneWidget);
-    await tester.tap(find.text(l10n.smartAutofillMethodTitle));
-    await tester.pumpAndSettle();
-    expect(find.text(l10n.layerPanelAutofillRepaintTitle), findsNothing);
-    await run(tester);
-    expect(result()!.method, AutofillRunMethod.smart);
-    expect(result()!.scope, AutofillRunScope.currentFrame);
-  });
-
   testWidgets('the range starts from the whole scene and returns the frames', (
     tester,
   ) async {

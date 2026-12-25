@@ -1475,7 +1475,6 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
               showViewControls: false,
               onTapImage: (_, _) => _openReferenceColorScreen(),
               onTapPart: (_) => _openReferenceColorScreen(),
-              onAreaRatios: _onReferenceAreaRatios,
             ),
           const SizedBox(height: 12),
           Wrap(
@@ -1515,8 +1514,6 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
                           part.copyWith(
                             referenceX: null,
                             referenceY: null,
-                            referenceAreaRatio: null,
-                            referenceParentId: null,
                           ),
                       ],
                     ),
@@ -1571,8 +1568,7 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
                             x: part.referenceX!,
                             y: part.referenceY!,
                           ),
-                          onAreaRatios: _onReferenceAreaRatios,
-                        ),
+                                    ),
                 ),
               ),
             );
@@ -1580,34 +1576,6 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
         ),
       ),
     );
-  }
-
-  /// Measured part shares and nesting from the reference preview,
-  /// stored as the weak size-ratio clue and the enclosing-part clue.
-  /// Saved only when something actually moved, so repainting the
-  /// preview does not rewrite the preset each time.
-  void _onReferenceAreaRatios(
-    Map<String, double> ratios,
-    Map<String, String?> parentIds,
-  ) {
-    var changed = false;
-    final parts = [
-      for (final part in _preset.parts)
-        if (ratios.containsKey(part.id) &&
-            (((part.referenceAreaRatio ?? -1) - ratios[part.id]!).abs() >
-                    0.005 ||
-                part.referenceParentId != parentIds[part.id]))
-          () {
-            changed = true;
-            return part.copyWith(
-              referenceAreaRatio: ratios[part.id],
-              referenceParentId: parentIds[part.id],
-            );
-          }()
-        else
-          part,
-    ];
-    if (changed) _save(_preset.copyWith(parts: parts));
   }
 
   Future<void> _pickReferenceImage() async {

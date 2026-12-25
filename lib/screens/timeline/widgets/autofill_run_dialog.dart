@@ -17,10 +17,6 @@ final RegExp _bracketed = RegExp(r'[（(][^（）()]*\d[^（）()]*[）)]');
 /// Which frames the timeline's auto-fill runs on.
 enum AutofillRunScope { currentFrame, currentScene, allScenes, frameRange }
 
-/// How the timeline's auto-fill decides the areas: the classic per-part
-/// line-art layers, or 「まとめて塗り分け」 from the combined line art.
-enum AutofillRunMethod { traditional, smart }
-
 /// What [AutofillRunDialog] was closed with: the frames, the way to fill,
 /// and for [AutofillRunScope.frameRange] the first and last frame of the
 /// current scene, numbered from 1 as the timeline shows them.
@@ -28,14 +24,12 @@ class AutofillRunChoice {
   const AutofillRunChoice({
     required this.scope,
     required this.mode,
-    this.method = AutofillRunMethod.traditional,
     this.firstFrame = 1,
     this.lastFrame = 1,
   });
 
   final AutofillRunScope scope;
   final AutofillMode mode;
-  final AutofillRunMethod method;
   final int firstFrame;
   final int lastFrame;
 }
@@ -49,7 +43,6 @@ class AutofillRunDialog extends StatefulWidget {
     super.key,
     required this.frameCount,
     this.rememberedRange,
-    this.initialMethod = AutofillRunMethod.traditional,
   });
 
   /// The frames the current scene has.
@@ -58,16 +51,12 @@ class AutofillRunDialog extends StatefulWidget {
   /// The range last chosen for this project (from 1), or null.
   final (int, int)? rememberedRange;
 
-  /// The method last used for this project.
-  final AutofillRunMethod initialMethod;
-
   @override
   State<AutofillRunDialog> createState() => _AutofillRunDialogState();
 }
 
 class _AutofillRunDialogState extends State<AutofillRunDialog> {
   AutofillMode _mode = AutofillMode.repaint;
-  late AutofillRunMethod _method = widget.initialMethod;
   AutofillRunScope _scope = AutofillRunScope.currentFrame;
   late int _first;
   late int _last;
@@ -149,7 +138,6 @@ class _AutofillRunDialogState extends State<AutofillRunDialog> {
       AutofillRunChoice(
         scope: _scope,
         mode: _mode,
-        method: _method,
         firstFrame: _first,
         lastFrame: _last,
       ),
@@ -177,51 +165,30 @@ class _AutofillRunDialogState extends State<AutofillRunDialog> {
               const SizedBox(height: 4),
               wordKeptText(context, l10n.timelineAutofillNote2, style: note),
               const SizedBox(height: 12),
-              RadioGroup<AutofillRunMethod>(
-                groupValue: _method,
-                onChanged: (v) => setState(() => _method = v!),
+              RadioGroup<AutofillMode>(
+                groupValue: _mode,
+                onChanged: (v) => setState(() => _mode = v!),
                 child: Column(
                   children: [
-                    AutofillChoiceTile<AutofillRunMethod>(
-                      value: AutofillRunMethod.smart,
-                      title: l10n.smartAutofillMethodTitle,
-                      notes: [l10n.smartAutofillMethodHint],
+                    AutofillChoiceTile<AutofillMode>(
+                      value: AutofillMode.repaint,
+                      title: l10n.layerPanelAutofillRepaintTitle,
+                      notes: [
+                        l10n.layerPanelAutofillRepaintHint,
+                        l10n.layerPanelAutofillRepaintNote,
+                      ],
                     ),
-                    AutofillChoiceTile<AutofillRunMethod>(
-                      value: AutofillRunMethod.traditional,
-                      title: l10n.smartAutofillMethodTraditionalTitle,
-                      notes: [l10n.smartAutofillMethodTraditionalHint],
+                    AutofillChoiceTile<AutofillMode>(
+                      value: AutofillMode.colorUpdate,
+                      title: l10n.layerPanelAutofillColorUpdateTitle,
+                      notes: [
+                        l10n.layerPanelAutofillColorUpdateHint,
+                        l10n.layerPanelAutofillColorUpdateNote,
+                      ],
                     ),
                   ],
                 ),
               ),
-              if (_method == AutofillRunMethod.traditional) ...[
-                const Divider(),
-                RadioGroup<AutofillMode>(
-                  groupValue: _mode,
-                  onChanged: (v) => setState(() => _mode = v!),
-                  child: Column(
-                    children: [
-                      AutofillChoiceTile<AutofillMode>(
-                        value: AutofillMode.repaint,
-                        title: l10n.layerPanelAutofillRepaintTitle,
-                        notes: [
-                          l10n.layerPanelAutofillRepaintHint,
-                          l10n.layerPanelAutofillRepaintNote,
-                        ],
-                      ),
-                      AutofillChoiceTile<AutofillMode>(
-                        value: AutofillMode.colorUpdate,
-                        title: l10n.layerPanelAutofillColorUpdateTitle,
-                        notes: [
-                          l10n.layerPanelAutofillColorUpdateHint,
-                          l10n.layerPanelAutofillColorUpdateNote,
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
               const Divider(),
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),

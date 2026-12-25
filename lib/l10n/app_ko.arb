@@ -2547,48 +2547,6 @@
       }
     }
   },
-  "smartAutofillMethodTraditionalTitle": "기존 자동 채색",
-  "smartAutofillMethodTraditionalHint": "파트별 선화 레이어에서 둘러싼 영역을 칠합니다",
-  "smartAutofillMethodTitle": "한 번에 나눠 칠하기",
-  "smartAutofillMethodHint": "평소대로 그린 선화 그대로 머리카락·피부·옷 등을 나눠 칠합니다. 파트마다 선화를 나눠 닫을 필요가 없습니다",
-  "smartAutofillDialogTitle": "한 번에 나눠 칠하기",
-  "smartAutofillDialogNote": "파트를 고르고 그 안쪽을 짧게 그어 주세요. 선화 전체를 경계로 삼아 나눠 칠하며, 머릿결이나 주름 선으로 나뉘어도 같은 파트로 칠합니다. 경계선이 그려지지 않은 곳만 “보이지 않는 경계”로 나눠 주세요(완성 그림에는 나오지 않습니다).",
-  "smartAutofillPresetLabel": "자동 채색 설정",
-  "smartAutofillBackground": "배경",
-  "smartAutofillDivider": "보이지 않는 경계",
-  "smartAutofillEraser": "지우기",
-  "smartAutofillUndoStroke": "한 획 되돌리기",
-  "smartAutofillClearStrokes": "모두 지우기",
-  "smartAutofillReferenceLayers": "경계로 쓸 레이어",
-  "smartAutofillReferenceNote": "자동 채우기용 선화 레이어는 숨겨진 것까지 모두 합쳐 경계로 삼습니다. 자동 채우기용 선화가 없을 때만 표시 중인 일반 레이어를 사용합니다.",
-  "smartAutofillReviewLegend": "빗금 친 곳은 확실하지 않으니 확인해 주세요",
-  "smartAutofillNeedSeed": "칠하고 싶은 파트 안쪽을 최소 한 곳 그어 주세요",
-  "smartAutofillRunButton": "이 표시대로 칠하기",
-  "smartAutofillProgressTitle": "한 번에 나눠 칠하는 중",
-  "smartAutofillCompleteSnackbar": "한 번에 나눠 칠하기가 완료됐습니다({count}프레임)",
-  "@smartAutofillCompleteSnackbar": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "smartAutofillReviewSnackbar": "확인이 필요한 프레임이 {count}개 있습니다. 표시를 더하고 그 프레임부터 다시 실행하면 고칠 수 있습니다",
-  "@smartAutofillReviewSnackbar": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "smartAutofillSkippedSnackbar": "표시한 프레임이 없는 장면의 {count}프레임은 칠하지 못했습니다",
-  "@smartAutofillSkippedSnackbar": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "timelineEffectTypeFade": "페이드",
   "timelineEffectTypeGaussianBlur": "가우시안 흐림",
   "timelineEffectTypeLensBlur": "렌즈 흐림",

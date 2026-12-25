@@ -2547,48 +2547,6 @@
       }
     }
   },
-  "smartAutofillMethodTraditionalTitle": "Remplissage automatique classique",
-  "smartAutofillMethodTraditionalHint": "Remplit les zones délimitées sur le calque de trait de chaque partie",
-  "smartAutofillMethodTitle": "Colorier toutes les parties à la fois",
-  "smartAutofillMethodHint": "Colorie cheveux, peau, vêtements et plus à partir du trait dessiné comme d’habitude, sans séparer ni fermer le contour de chaque partie",
-  "smartAutofillDialogTitle": "Colorier toutes les parties à la fois",
-  "smartAutofillDialogNote": "Choisissez une partie et tracez une courte marque à l’intérieur. Tout le trait forme les limites, et les zones séparées par des mèches ou des plis restent la même partie. N’utilisez « Limite invisible » que là où aucune limite n’est dessinée (elle n’apparaît jamais dans l’image finale).",
-  "smartAutofillPresetLabel": "Réglage de remplissage automatique",
-  "smartAutofillBackground": "Arrière-plan",
-  "smartAutofillDivider": "Limite invisible",
-  "smartAutofillEraser": "Effacer",
-  "smartAutofillUndoStroke": "Annuler le trait",
-  "smartAutofillClearStrokes": "Tout effacer",
-  "smartAutofillReferenceLayers": "Calques utilisés comme limites",
-  "smartAutofillReferenceNote": "Tous les calques de trait de remplissage automatique, y compris masqués, sont combinés pour former les limites. Les calques normaux visibles ne sont utilisés que sans trait de remplissage automatique.",
-  "smartAutofillReviewLegend": "Les zones hachurées sont incertaines : vérifiez-les",
-  "smartAutofillNeedSeed": "Tracez à l’intérieur d’au moins une partie à colorier",
-  "smartAutofillRunButton": "Colorier avec ces marques",
-  "smartAutofillProgressTitle": "Coloriage de toutes les parties",
-  "smartAutofillCompleteSnackbar": "Coloriage de toutes les parties terminé ({count} images)",
-  "@smartAutofillCompleteSnackbar": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "smartAutofillReviewSnackbar": "{count} images sont à vérifier. Ajoutez des marques et relancez depuis l’une d’elles pour les corriger",
-  "@smartAutofillReviewSnackbar": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "smartAutofillSkippedSnackbar": "{count} images de scènes sans image marquée n’ont pas pu être coloriées",
-  "@smartAutofillSkippedSnackbar": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "timelineEffectTypeFade": "Fondu",
   "timelineEffectTypeGaussianBlur": "Flou gaussien",
   "timelineEffectTypeLensBlur": "Flou d’objectif",

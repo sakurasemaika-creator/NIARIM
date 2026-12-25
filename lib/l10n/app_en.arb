@@ -2585,48 +2585,6 @@
       }
     }
   },
-  "smartAutofillMethodTraditionalTitle": "Classic autofill",
-  "smartAutofillMethodTraditionalHint": "Fills the areas outlined on each part’s line-art layer",
-  "smartAutofillMethodTitle": "Fill all parts at once",
-  "smartAutofillMethodHint": "Colors hair, skin, clothes and more from line art drawn as usual. No need to split and close each part’s outline",
-  "smartAutofillDialogTitle": "Fill all parts at once",
-  "smartAutofillDialogNote": "Pick a part and trace a short stroke inside it. All the line art together forms the boundaries, and areas split by bundle or fold lines still count as the same part. Use “Invisible boundary” only where no boundary line is drawn (it never appears in the finished picture).",
-  "smartAutofillPresetLabel": "Autofill setting",
-  "smartAutofillBackground": "Background",
-  "smartAutofillDivider": "Invisible boundary",
-  "smartAutofillEraser": "Erase",
-  "smartAutofillUndoStroke": "Undo stroke",
-  "smartAutofillClearStrokes": "Clear all",
-  "smartAutofillReferenceLayers": "Layers used as boundaries",
-  "smartAutofillReferenceNote": "All autofill line-art layers, including hidden ones, are combined into the boundaries. Visible normal layers are used only when there is no autofill line art.",
-  "smartAutofillReviewLegend": "Hatched areas are uncertain — please check them",
-  "smartAutofillNeedSeed": "Trace inside at least one part you want filled",
-  "smartAutofillRunButton": "Fill with these marks",
-  "smartAutofillProgressTitle": "Filling all parts",
-  "smartAutofillCompleteSnackbar": "Fill all parts finished ({count} frames)",
-  "@smartAutofillCompleteSnackbar": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "smartAutofillReviewSnackbar": "{count} frames need checking. Add marks and run again from one of those frames to fix them",
-  "@smartAutofillReviewSnackbar": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "smartAutofillSkippedSnackbar": "{count} frames in scenes without a marked frame could not be filled",
-  "@smartAutofillSkippedSnackbar": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "timelineEffectTypeFade": "Fade",
   "timelineEffectTypeGaussianBlur": "Gaussian blur",
   "timelineEffectTypeLensBlur": "Lens blur",

@@ -3577,48 +3577,6 @@
       }
     }
   },
-  "smartAutofillMethodTraditionalTitle": "従来の自動塗り",
-  "smartAutofillMethodTraditionalHint": "パーツごとの線画レイヤーで囲んだ範囲を塗ります",
-  "smartAutofillMethodTitle": "まとめて塗り分け",
-  "smartAutofillMethodHint": "普通に描いた線画のまま、髪・肌・服などをまとめて塗り分けます。パーツごとに線画を分けて閉じる必要はありません",
-  "smartAutofillDialogTitle": "まとめて塗り分け",
-  "smartAutofillDialogNote": "パーツを選んで、その内側を短くなぞってください。線画全体を境目にして塗り分けます。毛束やしわの線で分かれていても同じパーツとして塗ります。境目の線が描かれていない場所だけ「見えない境目」で区切ってください（完成画像には出ません）。",
-  "smartAutofillPresetLabel": "自動塗り設定",
-  "smartAutofillBackground": "背景",
-  "smartAutofillDivider": "見えない境目",
-  "smartAutofillEraser": "消す",
-  "smartAutofillUndoStroke": "1つ戻す",
-  "smartAutofillClearStrokes": "全部消す",
-  "smartAutofillReferenceLayers": "境目にするレイヤー",
-  "smartAutofillReferenceNote": "自動塗り用線画レイヤーは、非表示のものも含めて全部合わせて境目にします。自動塗り用線画がないときだけ、表示中の通常レイヤーを使います。",
-  "smartAutofillReviewLegend": "斜線の場所は自信が低いので確認してください",
-  "smartAutofillNeedSeed": "塗りたいパーツの内側を少なくとも1か所なぞってください",
-  "smartAutofillRunButton": "この内容で塗る",
-  "smartAutofillProgressTitle": "まとめて塗り分け中",
-  "smartAutofillCompleteSnackbar": "まとめて塗り分けが完了しました（{count}フレーム）",
-  "@smartAutofillCompleteSnackbar": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "smartAutofillReviewSnackbar": "要確認のフレームが{count}件あります。種を足してそのフレームから実行し直すと直せます",
-  "@smartAutofillReviewSnackbar": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "smartAutofillSkippedSnackbar": "基準フレームのないシーンの{count}フレームは塗れませんでした",
-  "@smartAutofillSkippedSnackbar": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "timelineEffectTypeFade": "フェード",
   "timelineEffectTypeGaussianBlur": "ガウスぼかし",
   "timelineEffectTypeLensBlur": "レンズぼかし",

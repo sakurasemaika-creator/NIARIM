@@ -2547,48 +2547,6 @@
       }
     }
   },
-  "smartAutofillMethodTraditionalTitle": "Relleno automático clásico",
-  "smartAutofillMethodTraditionalHint": "Rellena las zonas delimitadas en la capa de línea de cada parte",
-  "smartAutofillMethodTitle": "Colorear todas las partes a la vez",
-  "smartAutofillMethodHint": "Colorea pelo, piel, ropa y más desde el dibujo de líneas habitual, sin separar ni cerrar el contorno de cada parte",
-  "smartAutofillDialogTitle": "Colorear todas las partes a la vez",
-  "smartAutofillDialogNote": "Elige una parte y traza una marca corta dentro de ella. Todo el dibujo de líneas forma los límites, y las zonas separadas por mechones o pliegues siguen siendo la misma parte. Usa «Límite invisible» solo donde no haya línea de límite (nunca aparece en la imagen final).",
-  "smartAutofillPresetLabel": "Ajuste de relleno automático",
-  "smartAutofillBackground": "Fondo",
-  "smartAutofillDivider": "Límite invisible",
-  "smartAutofillEraser": "Borrar",
-  "smartAutofillUndoStroke": "Deshacer trazo",
-  "smartAutofillClearStrokes": "Borrar todo",
-  "smartAutofillReferenceLayers": "Capas usadas como límites",
-  "smartAutofillReferenceNote": "Todas las capas de línea de relleno automático, incluidas las ocultas, se combinan como límites. Las capas normales visibles solo se usan cuando no hay línea de relleno automático.",
-  "smartAutofillReviewLegend": "Las zonas rayadas son inciertas: revísalas",
-  "smartAutofillNeedSeed": "Traza dentro de al menos una parte que quieras colorear",
-  "smartAutofillRunButton": "Colorear con estas marcas",
-  "smartAutofillProgressTitle": "Coloreando todas las partes",
-  "smartAutofillCompleteSnackbar": "Colorear todas las partes terminó ({count} fotogramas)",
-  "@smartAutofillCompleteSnackbar": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "smartAutofillReviewSnackbar": "{count} fotogramas necesitan revisión. Añade marcas y vuelve a ejecutar desde uno de ellos para corregirlos",
-  "@smartAutofillReviewSnackbar": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "smartAutofillSkippedSnackbar": "No se pudieron colorear {count} fotogramas de escenas sin fotograma marcado",
-  "@smartAutofillSkippedSnackbar": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "timelineEffectTypeFade": "Desvanecimiento",
   "timelineEffectTypeGaussianBlur": "Desenfoque gaussiano",
   "timelineEffectTypeLensBlur": "Desenfoque de lente",
