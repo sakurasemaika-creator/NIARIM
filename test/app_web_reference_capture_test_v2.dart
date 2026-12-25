@@ -820,52 +820,48 @@ void main() {
     consumeKnownTimelineOverflow(tester);
   }
 
-  testWidgets(
-    'Web比較基準v2: Canvas / Layer / OnionSkin',
-    (tester) async {
-      await createProjectAndOpenCanvas(tester);
-      await capture(tester, '01_canvas_default');
+  testWidgets('Web比較基準v2: Canvas / Layer / OnionSkin', (tester) async {
+    await createProjectAndOpenCanvas(tester);
+    await capture(tester, '01_canvas_default');
 
-      await tapToolbarControl(tester, webrefL10n(tester).toolbarLayerTooltip);
-      expectClean(tester, 'レイヤーパネルを開く');
-      await capture(tester, '02_canvas_layer_panel');
-      await closeOverlay(tester);
+    await tapToolbarControl(tester, webrefL10n(tester).toolbarLayerTooltip);
+    expectClean(tester, 'レイヤーパネルを開く');
+    await capture(tester, '02_canvas_layer_panel');
+    await closeOverlay(tester);
 
-      final settingsEdit = find.byTooltip(
-        webrefL10n(tester).canvasSettingsMenuTooltip,
-        skipOffstage: false,
-      );
-      expect(settingsEdit, findsWidgets);
-      await tester.tap(settingsEdit.last, warnIfMissed: false);
-      await tester.pump(const Duration(milliseconds: 350));
-      final onion = find.ancestor(
-        of: find
-            .text(webrefL10n(tester).onionSkinTitle, skipOffstage: false)
-            .first,
-        matching: find.byType(ListTile),
-      );
-      expect(onion, findsOneWidget);
-      await tester.ensureVisible(onion);
-      await tester.pump(const Duration(milliseconds: 200));
-      await tester.tap(onion);
-      await tester.pump(const Duration(milliseconds: 350));
-      await tester.pump(const Duration(milliseconds: 350));
-      final onionSwitch = find.descendant(
-        of: find.byType(OnionSkinPanel),
-        matching: find.byType(Switch),
-      );
-      expect(onionSwitch, findsWidgets);
-      await tester.tap(onionSwitch.first);
-      await tester.pump(const Duration(milliseconds: 350));
-      // Close the settings so the faint previous and next frames show on the
-      // canvas around the current one.
-      await closeOverlay(tester);
-      await settleAsync(tester, rounds: 8);
-      expectClean(tester, 'オニオンスキンを開く');
-      await capture(tester, '03_canvas_onion_skin');
-    },
-    timeout: const Timeout(Duration(seconds: 180)),
-  );
+    final settingsEdit = find.byTooltip(
+      webrefL10n(tester).canvasSettingsMenuTooltip,
+      skipOffstage: false,
+    );
+    expect(settingsEdit, findsWidgets);
+    await tester.tap(settingsEdit.last, warnIfMissed: false);
+    await tester.pump(const Duration(milliseconds: 350));
+    final onion = find.ancestor(
+      of: find
+          .text(webrefL10n(tester).onionSkinTitle, skipOffstage: false)
+          .first,
+      matching: find.byType(ListTile),
+    );
+    expect(onion, findsOneWidget);
+    await tester.ensureVisible(onion);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(onion);
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump(const Duration(milliseconds: 350));
+    final onionSwitch = find.descendant(
+      of: find.byType(OnionSkinPanel),
+      matching: find.byType(Switch),
+    );
+    expect(onionSwitch, findsWidgets);
+    await tester.tap(onionSwitch.first);
+    await tester.pump(const Duration(milliseconds: 350));
+    // Close the settings so the faint previous and next frames show on the
+    // canvas around the current one.
+    await closeOverlay(tester);
+    await settleAsync(tester, rounds: 8);
+    expectClean(tester, 'オニオンスキンを開く');
+    await capture(tester, '03_canvas_onion_skin');
+  }, timeout: const Timeout(Duration(seconds: 180)));
 
   testWidgets('Web比較基準v2: Timeline / Audio編集', (tester) async {
     final ids = await createProjectAndOpenCanvas(tester);

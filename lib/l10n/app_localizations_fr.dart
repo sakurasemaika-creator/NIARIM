@@ -13893,14 +13893,14 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible d’ouvrir le formulaire de contact.';
 
   @override
-  String get settingsRateAppTitle => 'Évaluer l\'application';
+  String get settingsRateAppTitle => 'Évaluer l’application';
 
   @override
   String get settingsRateAppSubtitle =>
       'Donner une note ou un avis dans la boutique';
 
   @override
-  String get settingsRateAppLinkFailed => 'Impossible d\'ouvrir la boutique.';
+  String get settingsRateAppLinkFailed => 'Impossible d’ouvrir la boutique.';
 
   @override
   String get canvasToolbarToggleTooltip =>
