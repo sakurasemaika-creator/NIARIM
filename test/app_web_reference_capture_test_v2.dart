@@ -623,17 +623,43 @@ void main() {
       return false;
     }
     if (File(path).existsSync()) return true;
-    var hasNewerCover = false;
-    try {
-      hasNewerCover = File(path).parent.listSync().any(
-        (entry) =>
-            entry.path != path &&
-            RegExp(r'/thumbnail_\d+\.png$').hasMatch(entry.path),
-      );
-    } on FileSystemException {
-      hasNewerCover = false;
+    int coverTime(String coverPath) =>
+        int.tryParse(
+          RegExp(r'thumbnail_(\d+)\.png$').firstMatch(coverPath)?.group(1) ??
+              '',
+        ) ??
+        0;
+    bool hasNewerCoverIn(Directory dir) {
+      try {
+        return dir.listSync().any(
+          (entry) =>
+              entry.path != path &&
+              RegExp(r'/thumbnail_\d+\.png$').hasMatch(entry.path) &&
+              coverTime(entry.path) > coverTime(path),
+        );
+      } on FileSystemException {
+        return false;
+      }
     }
-    if (hasNewerCover) return true;
+
+    if (hasNewerCoverIn(File(path).parent)) return true;
+    // A cover regeneration left over from the previous capture can finish
+    // after this test has replaced the data directory: the project archive
+    // it saved is then read at boot still pointing at the previous
+    // directory's cover (already deleted with that directory), while the
+    // regenerated cover itself lands in this test's directory for the
+    // same project. Looking only beside the old path therefore never
+    // settles, even though a newer cover exists. A referenced cover with
+    // no newer cover in either place still fails below.
+    final projectId = RegExp(
+      r'/niarim/projects/([^/]+)/thumbnail_\d+\.png$',
+    ).firstMatch(path)?.group(1);
+    if (projectId != null &&
+        hasNewerCoverIn(
+          Directory('${tempDir.path}/niarim/projects/$projectId'),
+        )) {
+      return true;
+    }
     final scaffolds = find.byType(Scaffold);
     if (scaffolds.evaluate().isEmpty) return false;
     final ps = tester.element(scaffolds.first).read<ProjectService>();
@@ -647,20 +673,24 @@ void main() {
   /// Waits until every referenced project cover is readable or has been
   /// replaced, instead of checking once while a cover regeneration (for
   /// example the canvas-exit one from the previous capture) is still
-  /// swapping the file underneath the list.
+  /// swapping the file underneath the list. The first screen is waited
+  /// for as part of that state: without a Scaffold there is no
+  /// ProjectService to ask, so returning early would judge the boot
+  /// exception with no cover state at all.
   Future<void> waitForCoverState(WidgetTester tester) async {
-    for (var i = 0; i < 20; i++) {
+    for (var i = 0; i < 50; i++) {
       final scaffolds = find.byType(Scaffold);
-      if (scaffolds.evaluate().isEmpty) return;
-      final ps = tester.element(scaffolds.first).read<ProjectService>();
-      final unsettled = [...ps.projects, ...ps.trash, ...ps.shared]
-          .map((project) => project.thumbnailPath)
-          .whereType<String>()
-          .any(
-            (path) =>
-                !File(path).existsSync() && !isReplacedCover(tester, path),
-          );
-      if (!unsettled) return;
+      if (scaffolds.evaluate().isNotEmpty) {
+        final ps = tester.element(scaffolds.first).read<ProjectService>();
+        final unsettled = [...ps.projects, ...ps.trash, ...ps.shared]
+            .map((project) => project.thumbnailPath)
+            .whereType<String>()
+            .any(
+              (path) =>
+                  !File(path).existsSync() && !isReplacedCover(tester, path),
+            );
+        if (!unsettled) return;
+      }
       await settleAsync(tester, rounds: 2);
     }
   }
@@ -897,6 +927,77 @@ void main() {
     consumeKnownTimelineOverflow(tester);
   }
 
+  /// Opens the edit sheet of the clip found by [clip], confirming the
+  /// sheet by its delete key before returning.
+  ///
+  /// A 24-frame clip is far wider than the phone screen (24 cells of
+  /// 40dp), so tapping the clip finder taps its centre, which is
+  /// off-screen and hits nothing. Tap inside the part of the clip that
+  /// is actually on screen instead, clear of the 8dp resize handles at
+  /// both edges, and move the tap point (then let the timeline settle
+  /// and recompute the rectangle) until the sheet is confirmed open.
+  Future<void> openClipSheet(WidgetTester tester, Finder clip) async {
+    final sheetDelete = find.byKey(const ValueKey('timelineClipSheetDelete'));
+    bool sheetOpen() => sheetDelete.evaluate().isNotEmpty;
+    for (var round = 0; round < 3 && !sheetOpen(); round++) {
+      final screen = Size(
+        tester.view.physicalSize.width / tester.view.devicePixelRatio,
+        tester.view.physicalSize.height / tester.view.devicePixelRatio,
+      );
+      double visibleArea(Rect rect) {
+        final visible = rect.intersect(Offset.zero & screen);
+        return visible.isEmpty ? 0 : visible.width * visible.height;
+      }
+
+      final rects = <Rect>[];
+      for (var i = 0; i < clip.evaluate().length; i++) {
+        final renderObject = clip.at(i).evaluate().single.renderObject;
+        if (renderObject is! RenderBox ||
+            !renderObject.hasSize ||
+            renderObject.size.isEmpty) {
+          continue;
+        }
+        rects.add(tester.getRect(clip.at(i)));
+      }
+      rects.sort((a, b) => visibleArea(b).compareTo(visibleArea(a)));
+      final tried = <Offset>{};
+      for (final rect in rects) {
+        final visible = rect.intersect(Offset.zero & screen);
+        if (visible.width <= 18 || visible.height <= 8) continue;
+        final xs = <double>[
+          visible.left + 16,
+          visible.left + 32,
+          visible.center.dx,
+          visible.right - 16,
+        ];
+        for (final x in xs) {
+          if (sheetOpen()) break;
+          // The resize handles occupy the clip's first and last 8dp;
+          // a tap there starts a resize drag instead of opening the
+          // sheet.
+          if (x <= rect.left + 10 || x >= rect.right - 10) continue;
+          final point = Offset(x, visible.center.dy);
+          if (!tried.add(point)) continue;
+          await tester.tapAt(point);
+          await tester.pump(const Duration(milliseconds: 400));
+          consumeKnownTimelineOverflow(tester);
+          if (!sheetOpen()) {
+            await tester.pump(const Duration(milliseconds: 400));
+            consumeKnownTimelineOverflow(tester);
+          }
+        }
+        if (sheetOpen()) break;
+      }
+      if (!sheetOpen()) {
+        await settleAsync(tester, rounds: 4);
+        await tester.pump(const Duration(milliseconds: 250));
+        consumeKnownTimelineOverflow(tester);
+      }
+    }
+    // The capture must be the clip editor, not the timeline again.
+    expect(sheetDelete, findsOneWidget, reason: '音声クリップの編集シートが開いていない');
+  }
+
   testWidgets('Web比較基準v2: Canvas / Layer / OnionSkin', (tester) async {
     await createProjectAndOpenCanvas(tester);
     await capture(tester, '01_canvas_default');
@@ -990,17 +1091,7 @@ void main() {
       reason: '投入した音声クリップが永続データに残っていない',
     );
     expect(audio, findsWidgets, reason: '音声クリップがタイムラインに現れていない');
-    await tester.ensureVisible(audio.last);
-    await tester.pump(const Duration(milliseconds: 350));
-    await tester.tap(audio.last, warnIfMissed: false);
-    await tester.pump(const Duration(milliseconds: 350));
-    consumeKnownTimelineOverflow(tester);
-    // The capture must be the clip editor, not the timeline again.
-    expect(
-      find.byKey(const ValueKey('timelineClipSheetDelete')),
-      findsOneWidget,
-      reason: '音声クリップの編集シートが開いていない',
-    );
+    await openClipSheet(tester, audio);
     await capture(tester, '05_timeline_audio_editor');
   }, timeout: const Timeout(Duration(seconds: 180)));
 
