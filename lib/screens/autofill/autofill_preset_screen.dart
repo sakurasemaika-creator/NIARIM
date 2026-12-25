@@ -352,6 +352,12 @@ class _AutofillPresetScreenState extends State<AutofillPresetScreen> {
               )
             : FitOrHideTitle(l10n.autofillPresetScreenTitle),
         actions: [
+          // 共有カード（画像）と.niafillを複数選んで一気に読み込める。
+          IconButton(
+            icon: const Icon(Icons.file_upload_outlined),
+            tooltip: l10n.timelineEffectScatterImportCard,
+            onPressed: _importPresets,
+          ),
           const HelpButton(topic: '自動塗り'),
           IconButton(
             icon: Icon(_isSearching ? Icons.close : Icons.search),
@@ -525,7 +531,8 @@ class _AutofillPresetScreenState extends State<AutofillPresetScreen> {
             ),
             ListTile(
               leading: const Icon(Icons.file_upload_outlined),
-              title: Text(l10n.autofillFabImportOption),
+              title: Text(l10n.timelineEffectScatterImportCard),
+              subtitle: const Text('.niafill'),
               onTap: () {
                 Navigator.pop(ctx);
                 _importPresets();

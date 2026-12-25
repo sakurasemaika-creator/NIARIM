@@ -101,5 +101,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byTooltip('共有カードを書き出す'), findsOneWidget);
     await capture('ja-autofill-detail-share-button');
+
+    // 一覧へ戻り、読み込み導線（AppBarボタンと＋シート）を撮る。
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('共有カードを読み込む'), findsOneWidget);
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    expect(find.text('共有カードを読み込む'), findsOneWidget);
+    await capture('ja-autofill-import-sheet');
   });
 }
