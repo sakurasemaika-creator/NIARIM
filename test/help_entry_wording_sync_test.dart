@@ -38,6 +38,39 @@ const _effectFilterFragments = <String, List<String>>{
   'zh_Hant': ['開啟或關閉', '複製、編輯、重新命名或刪除'],
 };
 
+/// 2026-12-25 ヘルプ・tips実仕様照合で直した主張の見張り。
+/// テーマ28プリセット・自由組み合わせ、Premium価格とWindows購入未提供、
+/// 自動操作の特典要否、セピア単体項目なし、演出フィルターにグローなし。
+const _automationBenefitFragments = <String, String>{
+  'ja': '特典が有効であることが必要',
+  'en': 'active automation benefit',
+  'es': 'beneficio de automatización activo',
+  'fr': 'avantage d’automatisation actif',
+  'ko': '자동 조작 특전이 유효',
+  'zh': '有效的自动操作特典',
+  'zh_Hant': '有效的自動操作特典',
+};
+
+const _noSepiaFragments = <String, String>{
+  'ja': 'セピア単体の項目はありません',
+  'en': 'no standalone sepia item',
+  'es': 'No hay un elemento sepia independiente',
+  'fr': 'pas d’élément sépia autonome',
+  'ko': '세피아 단독 항목은 없습니다',
+  'zh': '没有单独的棕褐色',
+  'zh_Hant': '沒有單獨的棕褐色',
+};
+
+const _glowFragments = <String, String>{
+  'ja': 'グロー',
+  'en': 'glow',
+  'es': 'resplandor',
+  'fr': 'lueur',
+  'ko': '글로우',
+  'zh': '辉光',
+  'zh_Hant': '光暈',
+};
+
 Map<String, String> _values(String locale) {
   final data =
       json.decode(File('lib/l10n/app_$locale.arb').readAsStringSync())
@@ -71,6 +104,57 @@ void main() {
       for (final fragment in _effectFilterFragments[locale]!) {
         expect(text, contains(fragment), reason: '$locale: $fragment');
       }
+    }
+  });
+
+  test('ヘルプ・tipsの主張が実仕様と合っている', () {
+    for (final locale in _locales) {
+      final values = _values(locale);
+      expect(
+        values['helpThemeSettingsDesc'],
+        contains('28'),
+        reason: '$locale theme presets',
+      );
+      expect(
+        values['helpDrawingFilterDesc'],
+        contains('28'),
+        reason: '$locale drawing filters',
+      );
+      expect(
+        values['helpPremiumEntryDesc'],
+        contains('550'),
+        reason: '$locale premium price',
+      );
+      expect(
+        values['helpPremiumEntryDesc'],
+        contains('Windows'),
+        reason: '$locale premium windows',
+      );
+      expect(
+        values['helpCustomAutomationDesc'],
+        contains(_automationBenefitFragments[locale]),
+        reason: '$locale automation benefit',
+      );
+      expect(
+        values['tipsOfficialAutomationPresetsDesc'],
+        contains(_automationBenefitFragments[locale]),
+        reason: '$locale official automation benefit',
+      );
+      for (final key in const [
+        'tipsToneCurveSepiaDesc',
+        'tipsSepiaVignetteDesc',
+      ]) {
+        expect(
+          values[key],
+          contains(_noSepiaFragments[locale]),
+          reason: '$locale $key',
+        );
+      }
+      expect(
+        values['helpEffectFilterDesc'],
+        isNot(contains(_glowFragments[locale])),
+        reason: '$locale effect filter glow',
+      );
     }
   });
 }

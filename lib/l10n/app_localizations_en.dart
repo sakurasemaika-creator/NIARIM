@@ -1578,7 +1578,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpPenToolDesc =>
-      'The basic tool for drawing lines on the canvas. Long-press to change the brush type, size, and color (double-tap shows a quick summary). It supports pressure and tilt from stylus/tablet devices, and adjusting the pressure curve under Settings > Pen Input lets you finely customize how pressure translates into size and opacity changes. Switching pen sub-tools lets you apply screentones or place stamps from the same pen tool.';
+      'The basic tool for drawing lines on the canvas. Long-press (or swipe up) to switch between the brush, screentone, stamp, and lasso-fill sub-tools. Change the brush type in the brush panel, size and opacity with the sliders, and color with the color picker (double-tap shows a quick summary). It supports pressure and tilt from stylus/tablet devices, and adjusting the pressure curve under Settings > Pen Input lets you finely customize how pressure translates into size and opacity changes.';
 
   @override
   String get helpEraserToolTitle => 'Eraser Tool';
@@ -1627,7 +1627,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpShapeToolDesc =>
-      'Draws precise shapes such as lines, rectangles, and circles with a single gesture. Dragging from the start point to the end point previews the shape live, and it’s finalized when you lift your finger. Handy when you need straight lines or perfect circles that are hard to draw freehand.';
+      'Draws precise shapes such as lines, rectangles, and circles by dragging. Dragging from the start point to the end point previews the shape live, and it is finalized when you lift your finger. Handy when you need straight lines or perfect circles that are hard to draw freehand.';
 
   @override
   String get helpTextToolTitle => 'Text Tool';
@@ -1669,7 +1669,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpClippingDesc =>
-      'Restricts drawing to only the opaque pixels of the layer directly below. When you want to color without going outside the line art, enabling clipping on a coloring layer placed above a line art layer removes the risk of accidentally drawing outside the lines.';
+      'Restricts display to the opaque pixels of the nearest non-clipped drawing layer below it in the same folder. For example, put a shadow layer above a base-color layer and enable clipping, and the shadow stays inside the base color. If you clip a coloring layer placed above line art, the color lands only on the lines themselves, so put the base color underneath to prevent spill. Consecutive clipped layers all follow the layer below them.';
 
   @override
   String get helpCommonLayerTitle => 'Common Layer';
@@ -1683,21 +1683,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpAutoFillDesc =>
-      'Automatically fills the areas you outline with lines, based on a pre-made “autofill setting” (a combination of colors and screentones per part). It greatly reduces coloring work in hand-drawn animation, where the same character is drawn over and over.\nAdd one “Autofill lineart layer” for each part (skin, hair, shadow, and so on), and assign its part with “Assign part” in the layer’s three-dot menu. On that layer, you only outline each area you want filled with closed lines that have no gaps; you don’t color anything yourself. An area whose outline has a gap isn’t filled unless you turn on “Join open lines and fill” for the part. When you run autofill, the enclosed areas are filled with the part’s color. The fill goes on the “Autofill layer” created directly below the lineart layer.\nChoosing “Run autofill” from the timeline screen’s three-dot menu lets you pick the range of frames: “Current frame only”, “Current scene”, “All frames”, or “Frame range”. With “Frame range”, set the first and last frame of the current scene by typing the numbers. The numbers are the ones shown on the timeline, and the range you last chose is remembered for each project. Autofill then runs on every autofill lineart layer in that range, whether or not it has an update mark. After you change a part’s color in the autofill settings, running it again recolors all the fills and lineart in that range to the new settings. To run it on a single layer, choose “Run autofill” from that layer’s three-dot menu in the layer panel. When you redraw the lineart or change a part’s color, an update mark appears on the timeline and layer panel to let you know the autofill needs to be run again.\nEach part in an autofill setting has a setting for how to handle the lineart color — a specified color, matching the fill color, or color tracing. Every time autofill runs, the lineart is recolored to this setting’s color. Choosing color tracing shifts the lineart color’s HSL to match the fill color, so the line doesn’t stand out and blends in naturally.\nAs settings pile up, the list shown when assigning parts gets long and harder to browse. From project settings (or the part-assignment dialog in the layer panel), you can narrow it down to only the settings used in this project, keeping the list tidy and easy to pick from.\nRaising “Close the gap between lines and fill” fills further under the soft edge of the lines, narrowing the gap between line art and fill that shows with an outline or a line color matching the fill.\nWith “Join open lines and fill” on for a part, a gap where a stroke’s start and end don’t meet, or where a line stops just short of another line, is closed before filling: the line’s end is extended at its own angle and curve until it runs into a line or the other extended end. A broken circle closes as a circle, and two straight lines close at a sharp corner. Where the extended ends run into nothing, the gap is closed with a straight line. The joins are as thick as the lines you drew. Lines far apart are never joined. The joins only decide the area to fill; the lineart itself doesn’t change.\nYou can also split the work between the person who draws the lineart and the person who chooses the colors. The person drawing outlines the areas on each part’s Autofill lineart layer, then shares the project with “Include autofill settings” selected. The person choosing colors sets the part colors in the received project’s autofill settings, runs autofill, and shares the project back the same way. If this device already has the same setting with different content, you can choose “Overwrite and update” or “Add as a separate setting”. With “Overwrite and update”, part assignments stay as they are, and the next autofill uses the received colors. If the content is the same, it’s used as is without asking, so you never have to reassign parts, however many times the project goes back and forth. You can choose the same way when you import only autofill settings from a .niafill file.\nWith “Fill all parts at once”, you do not need a separate closed outline layer per part: line art drawn as usual is enough. Choose it when running autofill, trace a short mark inside each part such as hair, skin and clothes, and all the line art together forms the boundaries. Areas split by hair-bundle or fold lines still count as the same part, and small gaps in the lines are bridged when deciding. Where no boundary line is drawn at all, an “invisible boundary” can separate the parts (it never appears in the finished picture). Part assignments carry over to the following frames, uncertain frames are reported for checking, and adding marks on such a frame and running again spreads the correction to its neighbours.\nIn the autofill settings you can also load reference line art with a transparent background and tap where each part is to set its name and colour. The tapped area is painted in that part’s colour, with the part name beside the image on a leader line.';
+      'Automatically fills the areas you outline with lines, based on a pre-made “autofill setting” (a combination of colors and screentones per part). It greatly reduces coloring work in hand-drawn animation, where the same character is drawn over and over.\nAdd one “Autofill lineart layer” for each part (skin, hair, shadow, and so on), and assign its part with “Assign part” in the layer’s three-dot menu. On that layer, you only outline each area you want filled with closed lines that have no gaps; you don’t color anything yourself. An area whose outline has a gap isn’t filled unless you turn on “Join open lines and fill” for the part. When you run autofill, the enclosed areas are filled with the part’s color. The fill goes on the “Autofill layer” created directly below the lineart layer.\nChoosing “Run autofill” from the timeline screen’s three-dot menu lets you pick the range of frames: “Current frame only”, “Current scene”, “All frames”, or “Frame range”. With “Frame range”, set the first and last frame of the current scene by typing the numbers. The numbers are the ones shown on the timeline, and the range you last chose is remembered for each project. Autofill then runs on every autofill lineart layer in that range, whether or not it has an update mark. After you change a part’s color in the autofill settings, running it again recolors all the fills and lineart in that range to the new settings. To run it on a single layer, choose “Run autofill” from that layer’s three-dot menu in the layer panel. When you redraw the lineart or change a part’s color, an update mark appears on the timeline and layer panel to let you know the autofill needs to be run again.\nEach part in an autofill setting has a setting for how to handle the lineart color — a specified color, matching the fill color, or color tracing. Every time autofill runs, the lineart is recolored to this setting’s color. Choosing color tracing shifts the lineart color’s HSL to match the fill color, so the line doesn’t stand out and blends in naturally.\nAs settings pile up, the list shown when assigning parts gets long and harder to browse. From project settings (or the part-assignment dialog in the layer panel), you can narrow it down to only the settings used in this project, keeping the list tidy and easy to pick from.\nRaising “Close the gap between lines and fill” fills further under the soft edge of the lines, narrowing the gap between line art and fill that shows with an outline or a line color matching the fill.\nWith “Join open lines and fill” on for a part, a gap where a stroke’s start and end don’t meet, or where a line stops just short of another line, is closed before filling: the line’s end is extended at its own angle and curve until it runs into a line or the other extended end. A broken circle closes as a circle, and two straight lines close at a sharp corner. Where the extended ends run into nothing, the gap is closed with a straight line. The joins are as thick as the lines you drew. Lines far apart are never joined. The joins only decide the area to fill; the lineart itself doesn’t change.\nYou can also split the work between the person who draws the lineart and the person who chooses the colors. The person drawing outlines the areas on each part’s Autofill lineart layer, then shares the project with “Include autofill settings” selected. The person choosing colors sets the part colors in the received project’s autofill settings, runs autofill, and shares the project back the same way. If this device already has the same setting with different content, you can choose “Overwrite and update” or “Add as a separate setting”. With “Overwrite and update”, part assignments stay as they are, and the next autofill uses the received colors. If the content is the same, it’s used as is without asking, so you never have to reassign parts, however many times the project goes back and forth. You can choose the same way when you import only autofill settings from a .niafill file.\nWith “Fill all parts at once”, you do not need a separate closed outline layer per part: line art drawn as usual is enough. Choose it when running autofill, trace a short mark inside each part such as hair, skin and clothes, and all the line art together forms the boundaries. Areas split by hair-bundle or fold lines still count as the same part, and small gaps in the lines are bridged when deciding. Where no boundary line is drawn at all, an “invisible boundary” can separate the parts (it never appears in the finished picture). Part assignments carry over to the following frames, uncertain frames are reported for checking, and adding marks on such a frame and running again spreads the correction to its neighbours.\nIn the autofill settings you can also load reference line art with a transparent background and tap where each part is to set its name and colour. The tapped area is painted in that part’s colour, with the part name beside the image on a leader line.\nFor “Fill all parts at once”, the boundaries come from all autofill lineart layers combined, hidden ones included, on frames that have them, and from the visible normal layers on frames that do not. Mark places not to fill by tracing them as “Background”. Frames in a scene with no seeded anchor frame are skipped without filling, so place marks and run it once in that scene too.';
 
   @override
   String get helpOnionSkinTitle => 'Onion Skin';
 
   @override
   String get helpOnionSkinDesc =>
-      'Overlays the frames before and after the one you’re currently editing at partial transparency, so you can draw while checking how the motion connects. You can adjust how many frames are shown (before and after) and their color and opacity in the performance settings.';
+      'Overlays the frames before and after the one you are editing at partial transparency, so you can draw while checking how the motion connects. Set how many frames are shown (before and after) in Performance settings, and their color and opacity in the onion skin panel.';
 
   @override
   String get helpRulerTitle => 'Ruler';
 
   @override
   String get helpRulerDesc =>
-      'A guide for drawing precise lines that are hard to achieve freehand, including straight, circle, ellipse, and perspective rulers (using vanishing points for perspective drawing). The pen tip automatically snaps to the placed ruler, making even compositions with challenging depth easier to draw than without a ruler. Rulers can be moved, rotated, and resized using their handles. The fisheye perspective ruler is a curvilinear (five-point) perspective: horizontal and vertical lines bend into arcs within the lens circle and depth lines meet at the center. Each stroke follows the line that matches the direction you start drawing in; drag the handles to move the center, change the radius (the dot on the right of the circle) and tilt it (the dot at the top). Mirror, radial mirror and rotational symmetry rulers duplicate your strokes; the curve ruler guides them. The straight ruler draws parallel lines at its angle even away from the guide, and the ellipse ruler draws ellipses of different sizes around the same center.';
+      'A guide for drawing precise lines that are hard to achieve freehand, including straight, circle, ellipse, and perspective rulers (using vanishing points for perspective drawing). The pen tip automatically snaps to the placed ruler, making even compositions with challenging depth easier to draw than without a ruler. Rulers can be moved, rotated, and resized using their handles. The fisheye perspective ruler is a curvilinear (five-point) perspective: horizontal and vertical lines bend into arcs within the lens circle and depth lines meet at the center. Each stroke follows the line that matches the direction you start drawing in; drag the handles to move the center, change the radius (the dot on the right of the circle) and tilt it (the dot at the top). Mirror, radial mirror and rotational symmetry rulers duplicate your strokes; the curve ruler guides them. The straight ruler draws parallel lines at its angle even away from the guide, and the ellipse ruler draws ellipses of different sizes around the same center. The radial (concentration line) ruler draws lines converging on a center.';
 
   @override
   String get helpFadeTitle => 'Fade';
@@ -1725,7 +1725,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpColorMixingDesc =>
-      'While painting with a brush, blends the color already under the brush with the color you’re about to apply. In the brush settings’ mixing mode, choose Digital to paint without mixing, Oil-style mixing to mix like paint and drag the picked-up color along, or Watercolor-style mixing to lay washes of the chosen color. With watercolor-style mixing, the water amount changes how see-through the wash is, how readily it blends into the colors underneath and how far it bleeds.';
+      'While painting with a brush, blends the color already under the brush on the same layer with the color you are about to apply. It does not mix with colors on layers below. In the brush settings’ mixing mode, choose Digital to paint without mixing, Oil-style mixing to mix like paint and drag the picked-up color along, or Watercolor-style mixing to lay washes of the chosen color. With watercolor-style mixing, the water amount changes how see-through the wash is, how readily it blends into the colors underneath and how far it bleeds.';
 
   @override
   String get helpPressureCurveTitle => 'Pressure Curve';
@@ -1767,7 +1767,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpEffectFilterDesc =>
-      'A visual effect (blur, color correction, glow, pixel art, etc.) you can apply to a scene or frame. Use it when you want to adjust the overall look of the screen as a directorial touch, without changing the hand-drawn artwork itself. Of the draw filters, Tone Curve (a preset and its strength), Levels, Sharpen, Unsharp Mask, Vignette (color, range and density), Watercolor Edge and Monitor Screen are effect filters too, so the same effect can be applied to many frames at once. With Monitor Screen’s “Flicker”, a bright band rolls slowly down the screen and the brightness flickers slightly (the same frame always looks the same). Pixel art also lets you choose a color mode (no limit, specify colors, specify color count, or choose from a palette). When colors are limited, areas no single allowed color comes close to are made of two or three allowed colors laid out in a regular pattern (dithering) that looks closer to the original; edges stay crisp. With a color count, the colors are taken from what most of the picture is made of. Dithering can be switched off, to fill each dot with the nearest single color. Multiple effect filters can be stacked, and they’re applied in the order they appear on the timeline. Dragging to reorder the filter list also changes the order they’re actually applied on screen. An effect filter that applies film-grain-like noise, changing it frame by frame. Strength, amount (how dense the noise is), and grain size can all be adjusted with sliders. Returning to the same frame reproduces the same grain (no flicker while scrubbing), while playback makes the grain appear to move. An effect filter that renders rain falling across the screen. Intensity (drop count), speed, drop size, and wind angle can all be adjusted with sliders. Each drop keeps falling at a steady speed as the frame advances, giving natural-looking rain motion. Animated Noise comes in several kinds (film grain, TV static, color noise, old film and glitch). There are also fog that drifts and changes shape, snow, petals or confetti falling with depth, sparkles that float up and twinkle, and heat haze that makes the picture waver. Their movement is set by the frame number, so the same frame always looks the same. With Custom scatter you pick any picture and scatter it, setting density, speed, direction, randomness, twinkle, sway, size, spin, spawn area, lifetime, gravity, wind and colour change. Settings can be saved by name and passed on as share cards. Turn Move off to keep copies in place with only sway and twinkle. Saving under a name when you apply adds it to the effect filter list for next time. Each setting can be switched on or off, and its value is kept while off. Saved custom scatter entries can be duplicated, edited, renamed or deleted from their menu in the list. Color Adjust’s Saturation, Brightness, Contrast and Luminance each run from -100 to 100; Luminance adjusts how bright the picture is in black and white (its luminance), keeping black black and preserving the hue, and vivid colors move toward white as their luminance rises.';
+      'A visual effect (blur, color correction, fade in/out, pixel art, etc.) you can apply to a scene or frame. Use it when you want to adjust the overall look of the screen as a directorial touch, without changing the hand-drawn artwork itself. Of the draw filters, Tone Curve (a preset and its strength), Levels, Sharpen, Unsharp Mask, Vignette (color, range and density), Watercolor Edge and Monitor Screen are effect filters too, so the same effect can be applied to many frames at once. With Monitor Screen’s “Flicker”, a bright band rolls slowly down the screen and the brightness flickers slightly (the same frame always looks the same). Pixel art also lets you choose a color mode (no limit, specify colors, specify color count, or choose from a palette). When colors are limited, areas no single allowed color comes close to are made of two or three allowed colors laid out in a regular pattern (dithering) that looks closer to the original; edges stay crisp. With a color count, the colors are taken from what most of the picture is made of. Dithering can be switched off, to fill each dot with the nearest single color. Multiple effect filters can be stacked, and they’re applied in the order they appear on the timeline. Dragging to reorder the filter list also changes the order they’re actually applied on screen. An effect filter that applies film-grain-like noise, changing it frame by frame. Strength, amount (how dense the noise is), and grain size can all be adjusted with sliders. Returning to the same frame reproduces the same grain (no flicker while scrubbing), while playback makes the grain appear to move. An effect filter that renders rain falling across the screen. Intensity (drop count), speed, drop size, and wind angle can all be adjusted with sliders. Each drop keeps falling at a steady speed as the frame advances, giving natural-looking rain motion. Animated Noise comes in several kinds (film grain, TV static, color noise, old film and glitch). There are also fog that drifts and changes shape, snow, petals or confetti falling with depth, sparkles that float up and twinkle, and heat haze that makes the picture waver. Their movement is set by the frame number, so the same frame always looks the same. With Custom scatter you pick any picture and scatter it, setting density, speed, direction, randomness, twinkle, sway, size, spin, spawn area, lifetime, gravity, wind and colour change. Settings can be saved by name and passed on as share cards. Turn Move off to keep copies in place with only sway and twinkle. Saving under a name when you apply adds it to the effect filter list for next time. Each setting can be switched on or off, and its value is kept while off. Saved custom scatter entries can be duplicated, edited, renamed or deleted from their menu in the list. Color Adjust’s Saturation, Brightness, Contrast and Luminance each run from -100 to 100; Luminance adjusts how bright the picture is in black and white (its luminance), keeping black black and preserving the hue, and vivid colors move toward white as their luminance rises. Fade In, Fade Out, Color Adjust, Threshold, Texture, Ink Pooling, and VHS Noise can also be chosen as effect filters. There is no standalone sepia or monochrome item in the effect filter add list.';
 
   @override
   String get helpEndCardTitle => 'End Mark';
@@ -1823,7 +1823,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpFolderDesc =>
-      'A feature for grouping and organizing your projects (works). It supports multiple levels of nesting, so you can also use it to manage multiple episodes or a series of the same work together (for example, arranging projects for “Episode 1,” “Episode 2,” and so on inside a folder named after the work). If you want to divide a single video into separate scenes, use the “Scene” feature on the canvas screen instead of folders.';
+      'A feature for grouping and organizing your projects (works). It supports multiple levels of nesting, so you can manage multiple episodes or a series together (for example, arranging “Episode 1,” “Episode 2,” and so on inside a folder named after the work). To divide a single video into scenes, use the Scene feature on the scene tabs of the timeline screen instead of folders.';
 
   @override
   String get helpTrashTitle => 'Trash';
@@ -1889,7 +1889,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpPremiumEntryDesc =>
-      'The extended duration benefit lets you create and export up to two hours. After it expires, your project remains available. You can export its first 90 seconds with applied corrections. The end mark depends on the benefit active when export starts.';
+      'Premium is ¥550/month or ¥5,500/year (tax included) on Android (Google Play). Premium purchase is not currently offered in the Windows version. Premium bought on Android also works in the Windows version when signed in with the same Google account. While the extended duration benefit is active, you can create and export up to two hours. After it expires, your project remains and you can export its first 90 seconds with applied corrections. The end mark depends on the benefit active when export starts. In the free version, MP4, WebM, and AVI get a 5-second end mark, and GIFs get a small NIARIM icon and app name in the corner.';
 
   @override
   String get helpPremiumExpiryTitle => 'When benefits expire';
@@ -1925,7 +1925,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpGestureSettingsDesc =>
-      'Lets you assign actions — undo/redo, frame move, eyedropper, and more — to a two-finger tap, three-finger tap, two-finger swipe, or long press. Pen buttons (on supported styluses) can also be assigned separately. Handy when you want to trigger frequently used actions right away, without opening a menu.';
+      'Lets you assign actions — undo/redo, frame move, eyedropper, and more — to a two-finger tap, three-finger tap, two-finger swipe, or long press. Pen buttons (on supported styluses) can also be assigned separately. Handy when you want to trigger frequently used actions right away, without opening a menu. Actions can also be assigned to a tap with four or more fingers. When long press is set to the eyedropper, hold-to-pick also lets you pick the color under your finger by holding still while drawing.';
 
   @override
   String get helpBucketDetailSettingsTitle => 'Bucket fill detail settings';
@@ -1960,7 +1960,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpHomeScreenDesc =>
-      'The first screen shown when you launch the app, with Projects, Shared, Works, and Trash tabs. The search icon at the top right lets you filter projects by name. On the Projects tab, you can choose between creating a new project or a new folder.';
+      'The first screen shown when you launch the app, with Projects, Works, Shared, and Trash tabs. You can also search to filter projects by name. On the Projects tab, you can choose between creating a new project or a new folder.';
 
   @override
   String get helpNewProjectTitle => 'New project';
@@ -1974,14 +1974,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpThemeSettingsDesc =>
-      'Choose the app’s overall color scheme from the theme list. Customize six basic colors, or use Advanced color settings to set colors such as menu text and selection separately. Headings/labels and body text use separate fonts, so you can enjoy re-skinning the app while keeping it readable.';
+      'Choose the app’s overall color scheme from 28 built-in theme presets. The preset colors are not fixed: in Color customization you can freely change and combine the seven basic colors (accent, text, button text, panel background, menu background, update mark, and warning) with the color picker. Under Advanced color settings you can also set accent text, menu text, selection color, and selection text separately. You can save your colors as a theme or pass them on as a file. Headings/labels and body text use separate fonts, so you can enjoy re-skinning the app while keeping it readable.';
 
   @override
   String get helpWorkspaceSettingsTitle => 'Workspace settings';
 
   @override
   String get helpWorkspaceSettingsDesc =>
-      'Gathers settings such as left-handed mode (mirrors the docked panels), manually switching PC/DeX mode, and when the pan tool is shown. Adjust the layout to suit your device and dominant hand.';
+      'Gathers settings such as left-handed mode (mirrors the docked panels) and when the pan tool is shown. On Android, manually switching PC/DeX mode is here too. The Windows version always uses the PC layout, with no switch to mobile mode. Adjust the layout to suit your device and dominant hand.';
 
   @override
   String get helpPenSettingsTitle => 'Pen settings';
@@ -2143,21 +2143,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpExportScreenDesc =>
-      'Choose “Standard”, “High Quality”, or “Custom” under “Preset”. With “Custom”, you can adjust the FPS. Shows progress while exporting a video or image, and lets you cancel partway through. How long it takes depends on your device’s performance. Find your export by its project name in Works on the home screen. Choose Share to save it to a photo app or open it in another app.';
+      'Choose the format (MP4, WebM, GIF, AVI), the range to export, and size/quality. Under “Preset”, choose “Standard”, “High Quality”, or “Custom”; with “Custom” you can adjust the FPS. You can also export frames as a numbered PNG sequence. Progress is shown while exporting a video or image, and you can cancel partway through. How long it takes depends on your device’s performance. Find your export by its project name in Works on the home screen. Choose Share to save it to a photo app or open it in another app.';
 
   @override
   String get helpDrawingFilterTitle => 'Draw filters';
 
   @override
   String get helpDrawingFilterDesc =>
-      'Filters applied directly to the selected layer (as opposed to effect filters, which apply across the whole timeline or a scene, draw filters work per layer). The 28 included filters are Gaussian Blur, Lens Blur, Anime Style, Tone Curve, Levels, Outline, Sharpen, Unsharp Mask, Vignette, Retro Anime, CRT, Threshold, Fisheye Lens, Chromatic Aberration, Lens Distortion, Pixel Art, Texture, Background Blend, Ink Pooling, Auto Line Art, Prism, Invert colors, Mosaic, Noise, Sphere Shading, Watercolor Edge, Monitor Screen, and Value Alignment. Watercolor Edge only adds color gathered along the edges of what is painted on the working layer, deepening them like dried watercolor (inside the edges the paint stays as it was painted; with “Also at color borders”, borders between neighboring colors get an edge too). Monitor Screen makes the picture look as if seen on a screen. A small “Pixel size” gives the fine pixels of a PC monitor or TV, a large one the round dots of a giant LED screen at a live venue. The nearer the “Viewing distance”, the sharper the dots and the gaps between them; the farther, the more the dots blend together and the wider the light of bright areas spreads. Anime Style reduces the colors and draws a line of the “Border width” on the darker side of every border where neighboring colors differ by at least the “Color difference threshold” (line art doesn’t get thicker). Prism paints each shape on the layer with the six rainbow colors (red, green, cyan, blue, purple, red), blurs it and sets the layer to Linear Dodge. Draw small, slender leaf-like shapes in a dark color on their own layer first, and you get soft rainbow streaks of light over your picture (Blur amount is measured like an ordinary Gaussian blur). Sphere Shading lays a light color inside an elliptical light and a shadow color outside it, only where something is drawn (the light’s position and size can also be dragged on the canvas). Outline does not rewrite the original layer — it draws just the outlined result onto a new layer. Lens Distortion applies a localized warp, like looking through a strong eyeglass lens, only to the area painted on the canvas with the panel’s “Pen” and “Bucket” (corrected with “Eraser”; it starts from the selection or Selection layer if there is one). When the canvas has a selection, draw filters apply only inside it. Pixel Art also lets you choose a color mode (no limit, specify colors, specify color count, or choose from a palette). When colors are limited, areas no single allowed color comes close to are made of two or three allowed colors laid out in a regular pattern (dithering) that looks closer to the original; edges stay crisp. With a color count, the colors are taken from what most of the picture is made of. Dithering can be switched off, to fill each dot with the nearest single color. Its size can be set with the block size (100 steps, 1 to 100) or with sliders for the dots across and down (1 at the left end, the canvas size at the right); moving one moves the other, keeping the picture’s proportions, and the two ways of setting it stay in step. Either way the dots stay square, with no semi-transparent edge. Auto Line Art shows temporary vector control points over the preview on the canvas, where you can edit them directly before applying the filter, zooming, panning and rotating the canvas as you fine-tune. Drag a point to move only that point. Choose “Add control point” next to Apply and tap a line to add a point, or choose “Delete control point” and tap a point to delete it (with neither chosen, tapping a point asks before deleting it). The edited geometry is used directly for the applied result, and moving, adding or deleting points can be undone and redone one at a time with the filter editor’s Undo and Redo. On the Tone Curve, tap an empty spot to add a point, drag a point to move it and long-press it to delete it; the R, G and B curves apply after the RGB curve. Levels can also be set for R, G and B on their own, and Gamma changes the midtones. The Outline’s “Reach inside” widens the edge into the original shape, and the outline’s new layer is placed right below the original layer. Chromatic Aberration lets you share the shift between X (sideways), Y (up and down) and Z (outward from the center). The Fisheye’s center and radius can also be dragged on the canvas, with the + and the knob on the circle. Vignette softly darkens the four corners of the whole canvas (transparent, undrawn areas get the shadow too). “Range” sets how far in from the corners it reaches, and “Density” how dark the corners get. Lens Distortion works like real strong glasses: what is seen through the lens shrinks evenly towards the lens center (negative values, for nearsightedness) or grows (positive values, for farsightedness), and the outline steps out of line at the lens rim. Ink Pooling collects only inside corners where lines meet at the “Max angle” or less (at the default 90°, acute and right angles: a V, the narrow side of a crossing, a T-junction, a square corner), never in wider ones: at the meeting point it is the “Center width” beyond the line’s edge, and it thins in a straight slope to nothing, a smooth point, at the end of the “Range” (however large the “Center width”, it never bulges past the straight line between the two pools’ ends: at its widest the middle is flat); where a line ends sooner, the pool along that line thins to nothing where the line ends, so each line can have its own length, and the two pools still meet in the middle of the corner, as thick from either line (the longer line’s pool thins on from there to the end of the range). Auto line art traces the center of the rough lines and draws them thin. Lines running close together stay separate lines as long as any gap shows between them; only tiny specks of paper inside a stroke are filled. Where two lines run into each other, they come together gradually as in the rough, rather than turning into one line down the middle. Where lines cross or lie over each other, each line carries on as drawn in the rough (it does not bend into the crossing, and two overlapping lines do not melt into one). Lines crossing at a shallow slant carry straight on through the crossing, and lines that only touch (such as a hair outline drawn along the head) stay separate lines, each on its own side. Dots such as eyes stay filled dots. Branches shorter than the “Rough line width” are left out. “Taper the ends” can be switched on or off; when off, lines keep the same width right to their ends. Background Blend lays the background’s light and shadow over the picture in the “Hard Light” blend mode (the shadow color is not black or gray but the color of the background’s own shadows, darkened). The surroundings’ color goes over the whole picture in “Overlay” to set its overall color, light bouncing up from below and reflected from around goes on in “Screen”, and a strong colored light such as neon glows along the outline in “Addition (Glow)”. “Match the background’s tones” brings colors brighter or more vivid than the background back into its range, and gives the dark, middle and light tones the color cast of the background’s tones of the same brightness (black line art stays as it is). “Blur amount” is how much the background is blurred before its colors are taken. Color Adjust lets you set Saturation, Brightness, Contrast and Luminance, each from -100 to 100. Brightness adds to or subtracts from every color including black, while Luminance adjusts how bright the picture is in black and white (its luminance), so black stays black and the hue is kept while the picture gets brighter or darker (-100 makes it black, +100 doubles the luminance). Vivid colors move toward white as their luminance rises, so they keep getting brighter instead of stopping at their strongest channel. Value Alignment aligns the luminance of the whole picture to the target luminance you set, keeping hue and colour as far as possible; lowering the amount keeps more of the original luminance, and Saturation adjusts how strong the colours are. Texture’s Auto relief is off by default, so colors follow the drawing’s own light and dark and its shading stays as drawn; turn it on to add relief and shading automatically to match the shapes.';
+      'Filters applied directly to the selected layer (as opposed to effect filters, which apply across the whole timeline or a scene, draw filters work per layer). The 28 included filters are Gaussian Blur, Lens Blur, Anime Style, Tone Curve, Levels, Outline, Sharpen, Unsharp Mask, Vignette, Retro Anime, CRT, Threshold, Fisheye Lens, Chromatic Aberration, Lens Distortion, Pixel Art, Texture, Background Blend, Ink Pooling, Auto Line Art, Prism, Invert colors, Mosaic, Noise, Sphere Shading, Watercolor Edge, Monitor Screen, and Value Alignment. Watercolor Edge only adds color gathered along the edges of what is painted on the working layer, deepening them like dried watercolor (inside the edges the paint stays as it was painted; with “Also at color borders”, borders between neighboring colors get an edge too). Monitor Screen makes the picture look as if seen on a screen. A small “Pixel size” gives the fine pixels of a PC monitor or TV, a large one the round dots of a giant LED screen at a live venue. The nearer the “Viewing distance”, the sharper the dots and the gaps between them; the farther, the more the dots blend together and the wider the light of bright areas spreads. Anime Style reduces the colors and draws a line of the “Border width” on the darker side of every border where neighboring colors differ by at least the “Color difference threshold” (line art doesn’t get thicker). Prism paints each shape on the layer with the six rainbow colors (red, green, cyan, blue, purple, red), blurs it and sets the layer to Linear Dodge. Draw small, slender leaf-like shapes in a dark color on their own layer first, and you get soft rainbow streaks of light over your picture (Blur amount is measured like an ordinary Gaussian blur). Sphere Shading lays a light color inside an elliptical light and a shadow color outside it, only where something is drawn (the light’s position and size can also be dragged on the canvas). Outline does not rewrite the original layer — it draws just the outlined result onto a new layer. Lens Distortion applies a localized warp, like looking through a strong eyeglass lens, only to the area painted on the canvas with the panel’s “Pen” and “Bucket” (corrected with “Eraser”; it starts from the selection or Selection layer if there is one). When the canvas has a selection, draw filters apply only inside it. Pixel Art also lets you choose a color mode (no limit, specify colors, specify color count, or choose from a palette). When colors are limited, areas no single allowed color comes close to are made of two or three allowed colors laid out in a regular pattern (dithering) that looks closer to the original; edges stay crisp. With a color count, the colors are taken from what most of the picture is made of. Dithering can be switched off, to fill each dot with the nearest single color. Its size can be set with the block size (100 steps, 1 to 100) or with sliders for the dots across and down (1 at the left end, the canvas size at the right); moving one moves the other, keeping the picture’s proportions, and the two ways of setting it stay in step. Either way the dots stay square, with no semi-transparent edge. Auto Line Art shows temporary vector control points over the preview on the canvas, where you can edit them directly before applying the filter, zooming, panning and rotating the canvas as you fine-tune. Drag a point to move only that point. Choose “Add control point” next to Apply and tap a line to add a point, or choose “Delete control point” and tap a point to delete it (with neither chosen, tapping a point asks before deleting it). The edited geometry is used directly for the applied result, and moving, adding or deleting points can be undone and redone one at a time with the filter editor’s Undo and Redo. On the Tone Curve, tap an empty spot to add a point, drag a point to move it and long-press it to delete it; the R, G and B curves apply after the RGB curve. Levels can also be set for R, G and B on their own, and Gamma changes the midtones. The Outline’s “Reach inside” widens the edge into the original shape, and the outline’s new layer is placed right below the original layer. Chromatic Aberration lets you share the shift between X (sideways), Y (up and down) and Z (outward from the center). The Fisheye’s center and radius can also be dragged on the canvas, with the + and the knob on the circle. Vignette softly darkens the four corners of the whole canvas (transparent, undrawn areas get the shadow too). “Range” sets how far in from the corners it reaches, and “Density” how dark the corners get. Lens Distortion works like real strong glasses: what is seen through the lens shrinks evenly towards the lens center (negative values, for nearsightedness) or grows (positive values, for farsightedness), and the outline steps out of line at the lens rim. Ink Pooling collects only inside corners where lines meet at the “Max angle” or less (at the default 90°, acute and right angles: a V, the narrow side of a crossing, a T-junction, a square corner), never in wider ones: at the meeting point it is the “Center width” beyond the line’s edge, and it thins in a straight slope to nothing, a smooth point, at the end of the “Range” (however large the “Center width”, it never bulges past the straight line between the two pools’ ends: at its widest the middle is flat); where a line ends sooner, the pool along that line thins to nothing where the line ends, so each line can have its own length, and the two pools still meet in the middle of the corner, as thick from either line (the longer line’s pool thins on from there to the end of the range). Auto line art traces the center of the rough lines and draws them thin. Lines running close together stay separate lines as long as any gap shows between them; only tiny specks of paper inside a stroke are filled. Where two lines run into each other, they come together gradually as in the rough, rather than turning into one line down the middle. Where lines cross or lie over each other, each line carries on as drawn in the rough (it does not bend into the crossing, and two overlapping lines do not melt into one). Lines crossing at a shallow slant carry straight on through the crossing, and lines that only touch (such as a hair outline drawn along the head) stay separate lines, each on its own side. Dots such as eyes stay filled dots. Branches shorter than the “Rough line width” are left out. “Taper the ends” can be switched on or off; when off, lines keep the same width right to their ends. Background Blend lays the background’s light and shadow over the picture in the “Hard Light” blend mode (the shadow color is not black or gray but the color of the background’s own shadows, darkened). The surroundings’ color goes over the whole picture in “Overlay” to set its overall color, light bouncing up from below and reflected from around goes on in “Screen”, and a strong colored light such as neon glows along the outline in “Addition (Glow)”. “Match the background’s tones” brings colors brighter or more vivid than the background back into its range, and gives the dark, middle and light tones the color cast of the background’s tones of the same brightness (black line art stays as it is). “Blur amount” is how much the background is blurred before its colors are taken. Color Adjust lets you set Saturation, Brightness, Contrast and Luminance, each from -100 to 100. Brightness adds to or subtracts from every color including black, while Luminance adjusts how bright the picture is in black and white (its luminance), so black stays black and the hue is kept while the picture gets brighter or darker (-100 makes it black, +100 doubles the luminance). Vivid colors move toward white as their luminance rises, so they keep getting brighter instead of stopping at their strongest channel. Value Alignment aligns the luminance of the whole picture to the target luminance you set, keeping hue and colour as far as possible; lowering the amount keeps more of the original luminance, and Saturation adjusts how strong the colours are. Texture’s Auto relief is off by default, so colors follow the drawing’s own light and dark and its shading stays as drawn; turn it on to add relief and shading automatically to match the shapes. Color Adjust is not in this list of 28; use it from the canvas Color Adjust panel and as an effect filter. Noise includes film grain, color noise, and VHS noise kinds.';
 
   @override
   String get helpLayerKeyframeTitle => 'Layer keyframes (per-part animation)';
 
   @override
   String get helpLayerKeyframeDesc =>
-      'Set each layer’s position, scale, and rotation per frame, with the keyframes interpolated automatically. Where camera keyframes move the whole screen, this moves an individual layer only. Since each autofill part is generated as its own separate layer, this works directly for per-part animation — moving just an arm, opening and closing just a mouth, and so on. Each keyframe can also be given its own easing — Linear, Ease in, Ease out, Ease in and out, or Bounce — controlling how it transitions into the next keyframe, so motion doesn’t have to stay at a flat, constant speed. Set it up from the “Animation (keyframes)” button in timeline mode, choosing the layer there. The layer’s artwork itself doesn’t change — it’s a non-destructive transform of where it’s displayed. This only affects the timeline’s display (preview / export) and has no effect on actual drawing in canvas mode.';
+      'Set each layer’s position, scale, and rotation per frame, with the keyframes interpolated automatically. Where camera keyframes move the whole screen, this moves an individual layer only. Since each autofill part is generated as its own separate layer, this works directly for per-part animation — moving just an arm, opening and closing just a mouth, and so on. Each keyframe can also be given its own easing — Linear, Ease in, Ease out, Ease in and out, or Bounce — controlling how it transitions into the next keyframe, so motion doesn’t have to stay at a flat, constant speed. Set it up from the “Animation (keyframes)” button in timeline mode, choosing the layer there. The layer’s artwork itself doesn’t change — it’s a non-destructive transform of where it’s displayed. This only affects the timeline’s display (preview / export) and has no effect on actual drawing in canvas mode. Besides position, scale, and rotation, opacity, anchor, skew, and X/Y-axis rotation can also be keyframed. Easings also include Hold, which keeps the value and switches at the next key, and kinds that overshoot a little and come back.';
 
   @override
   String get helpLayerGroupTitle =>
@@ -2217,7 +2217,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tipsAutofillBaseCoatDesc =>
-      'Autofill is meant for coloring part by part, but you don’t have to divide everything carefully — using it as a single, one-color base-coat layer over the whole lineart is plenty useful on its own. It fills everything inside the lines in one pass, which prevents the missed spots (gaps where the background shows through) that often happen with manual bucket fill. Paint your colors by hand on top of that, and you get the benefit without the part-splitting work.';
+      'Autofill is meant for coloring part by part, but you do not have to divide everything carefully — using it as a single, one-color base-coat layer over the whole lineart is handy on its own. Areas not enclosed by the autofill lineart are not filled, though. Enclosed areas fill in one pass, saving repeated bucket taps. Paint your colors by hand on top of that, and you get the benefit without the part-splitting work.';
 
   @override
   String get tipsAutofillManualPartColorTitle =>
@@ -2272,15 +2272,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tipsVerticalRubyDesc =>
-      'Combining vertical writing with ruby (furigana) in the text tool gives you a Japanese-style title logo or a distinctive heading treatment. Half-width alphanumerics automatically rotate to sit sideways, so it stays readable even mixed with symbols or numbers.';
+      'Combining vertical writing with ruby (furigana) in the text tool gives you a Japanese-style title logo or a distinctive heading. Letters and symbols rotate 90° automatically, and two consecutive half-width digits are set horizontally within one character’s height (tate-chu-yoko).';
 
   @override
   String get tipsBrushTrySaveTreeTitle =>
-      'Try new brush settings via the save tree';
+      'Try new brush settings on a duplicated brush';
 
   @override
   String get tipsBrushTrySaveTreeDesc =>
-      'Before making a big change to brush thickness or stabilization, save to the save tree first for peace of mind. If you don’t like the result, you can jump straight back to the previous state, making it easier to try bold adjustments.';
+      'Brush settings are shared across the whole app, not stored per project. Going back in the save tree does not restore brush size, stabilization, or other brush settings. To try a big change, duplicate the brush in the brush list first and edit the copy; if you do not like it, delete the copy and keep using the original. Use the save tree to try changes to the drawing itself.';
 
   @override
   String get tipsEyedropperGestureTitle =>
@@ -2360,7 +2360,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tipsMagicWandLassoDesc =>
-      'Select a broad area at once with the select tool’s magic wand, then fine-tune just the overflow with lasso selection — even complex color separation goes fast this way.';
+      'Select a broad area at once with the select tool’s magic wand, then adjust overflow or missing parts by drawing on or erasing the Selection layer with the pen, eraser, or bucket. Using lasso selection as-is replaces the previous selection.';
 
   @override
   String get tipsCommonLayerFolderTitle =>
@@ -2368,7 +2368,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tipsCommonLayerFolderDesc =>
-      'For a logo or credit text used in every episode of a series, turn it into a common layer and keep it organized in a folder — makes it easy to handle when copying it into a new episode’s project.';
+      'For a logo or credit text used in every episode of a series, turn it into a common layer. A common layer shows across frames within the same project; it is not copied as-is into another episode’s project. To reuse it in a new episode, duplicate the project or pass it on with a share file. Set the common layer’s visible range to show it only on the frames you need. In the layer panel it is managed separately from normal layers as a common layer.';
 
   @override
   String get tipsSelectionLayerTitle =>
@@ -2392,7 +2392,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tipsColorMixingFadeDesc =>
-      'Adding fade to a brush that has color mixing enabled makes it blend with the color underneath while the stroke turns translucent towards its start and end — much closer to how real paint behaves.';
+      'Adding fade to a brush that has color mixing enabled makes it blend with the color underneath on the same layer while the stroke turns translucent towards its start and end — much closer to how real paint behaves.';
 
   @override
   String get tipsOutlineAnimeStyleTitle =>
@@ -2400,7 +2400,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tipsOutlineAnimeStyleDesc =>
-      'Draw the outline onto a new layer with the draw filter’s outline, then reduce the color count with the anime-style filter, for a crisp, cel-animation-like finish.';
+      'First reduce the color count with the anime-style filter, then draw the outline onto a new layer with the Outline draw filter, for a crisp, cel-animation-like finish. If you apply anime style after outlining, apply it to the artwork layer, not the outline layer.';
 
   @override
   String get tipsLevelsToneCurveTitle =>
@@ -2504,7 +2504,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tipsHomeWidgetDesc =>
-      'Pick a work from Settings → Home screen widgets, and a single frame from it appears as a static image on your phone’s home screen. The “Choose a work” screen shares the same sort, search, and favorites filter as the project list tab, and the frame picker gives you the same playback and seek controls as the timeline so you can find just the right frame. Add the New work and Plaza widgets alongside it for one-tap access to drawing and browsing posted works from your home screen.';
+      'Pick a work from Settings → Home screen widgets, and a single frame from it appears as a static image on your phone’s home screen. The “Choose a work” screen shares the same sort, search, and favorites filter as the project list tab, and the frame picker gives you the same playback and seek controls as the timeline so you can find just the right frame. Add the New work and Plaza widgets alongside it for one-tap access to drawing and browsing posted works from your home screen. Home screen widgets are an Android feature and are not available in the Windows version.';
 
   @override
   String get tipsAutofillTransparentFixTitle =>
@@ -2532,11 +2532,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tipsToneCurveSepiaTitle =>
-      'Tone curve + sepia for a retro-photo feel';
+      'Tone curve + color adjust for a retro-photo feel';
 
   @override
   String get tipsToneCurveSepiaDesc =>
-      'Adjust the light/dark contrast with the tone curve effect filter, then layer sepia on top, for a texture like a faded old photograph.';
+      'There is no standalone sepia item among the effect filters. Adjust the light/dark contrast with the tone curve effect filter, raise the R curve a little and lower the B curve a little to shift it brown, then lower Saturation in Color Adjust for a faded old-photograph texture.';
 
   @override
   String get tipsCameraLensBlurTitle =>
@@ -2556,11 +2556,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tipsSepiaVignetteTitle =>
-      'Sepia + vignette for an antique-photo video';
+      'Sepia-like tones + vignette for an antique-photo video';
 
   @override
   String get tipsSepiaVignetteDesc =>
-      'Combining the sepia effect filter with the vignette draw filter gives your video the darkened corners and faded look of an antique photograph.';
+      'There is no standalone sepia item among the effect filters. Raise the tone curve’s R a little, lower B a little, and lower Saturation in Color Adjust for sepia-like tones, then add Vignette for the darkened corners and faded look of an antique photograph.';
 
   @override
   String get tipsVideoTrimReuseTitle =>
@@ -2600,7 +2600,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tipsWebmCommonLayerDesc =>
-      'If you’re compositing a character exported as transparent WebM over a background in other video software, keeping the background on its own common layer avoids unwanted color bleeding into the transparent area, for a cleaner cutout.';
+      'If you are compositing a character exported as transparent WebM over a background in other video software, keeping the background on its own common layer is handy. A visible common layer is included in the export, though, so hide the background common layer, or set its visible range outside the export range, before exporting the transparent WebM.';
 
   @override
   String get tipsLeftHandedWorkspaceTitle =>
@@ -7637,7 +7637,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tipsPcDexLayoutDesc =>
-      'On a Chromebook, a tablet with a keyboard, Samsung DeX, or any wide-screen setup, the app automatically switches to a professional docked-panel layout. You can also force Always PC Mode or Always Mobile Mode from Workspace Settings, which is handy when connecting to an external display.';
+      'On a Chromebook, a tablet with a keyboard, Samsung DeX, or any wide-screen setup, the app automatically switches to a professional docked-panel layout. On Android you can also force Always PC Mode or Always Mobile Mode from Workspace Settings, which is handy when connecting to an external display. The Windows version always uses the PC layout.';
 
   @override
   String get workspaceTimelineSection => 'Timeline display';
@@ -8750,7 +8750,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpWidgetSettingsDesc =>
-      'Settings for the three widget types you can place on your phone’s home screen: Launch screen, Create an Animation, and Work Plaza. Widgets themselves are added by long-pressing the home screen, not from inside the app. For each widget, choose its look: “Match the app theme”, “Pick a color”, or “Choose a work”. “Pick a color” lets you set the background color and the text and icon color. “Choose a work” uses the same sort, display mode, search, and favorites filter as the project list tab, then lets you pick the exact frame to show in a preview with playback controls.';
+      'Settings for the three widget types you can place on your phone’s home screen: Launch screen, Create an Animation, and Work Plaza. Widgets themselves are added by long-pressing the home screen, not from inside the app. For each widget, choose its look: “Match the app theme”, “Pick a color”, or “Choose a work”. “Pick a color” lets you set the background color and the text and icon color. “Choose a work” uses the same sort, display mode, search, and favorites filter as the project list tab, then lets you pick the exact frame to show in a preview with playback controls. Home screen widgets are an Android feature and are not available in the Windows version.';
 
   @override
   String get colorPickerImportPaletteTooltip => 'Import palette';
@@ -9036,7 +9036,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpCustomAutomationDesc =>
-      'Record supported actions on the canvas or timeline as a named sequence that you can run again. Add a new item from Automations to start recording, then reorder or remove steps on the review screen before saving. You can rename, re-record, delete, filter to favorites, export, and import saved automations as JSON files. For a canvas-only automation recorded entirely within one frame, you can run it on the current frame, a specified frame range, or all frames. Frame-range choices are not shown for timeline automations or recordings that span multiple frames.';
+      'Record supported actions on the canvas or timeline as a named sequence that you can run again. Add a new item from Automations to start recording, then reorder or remove steps on the review screen before saving. You can rename, re-record, delete, filter to favorites, export, and import saved automations as JSON files. For a canvas-only automation recorded entirely within one frame, you can run it on the current frame, a specified frame range, or all frames. Frame-range choices are not shown for timeline automations or recordings that span multiple frames. Recording and running a saved automation require Premium or an active automation benefit. When the benefit expires, saved automations remain, but running them again requires an active benefit.';
 
   @override
   String get tipsOfficialAutomationPresetsTitle =>
@@ -9044,7 +9044,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tipsOfficialAutomationPresetsDesc =>
-      'The official presets are “Line Art (Digital)”, which runs everything from Auto Line Art to Ink Pooling; “Line Art Extraction (Analog)”, which runs Color Adjust → Threshold → Transparency from Brightness in that order; and “Line Art Color Trace”, which brings the fill colors beneath the line art into the lines, then uses blur, duplicate, merge and a color-trace adjustment to blend each line into a color deeper than the fill next to it. In the review screen, you can reorder or remove steps, and re-recording a preset lets you add actions. Export its settings before editing so you can safely return to the original state.';
+      'The official presets are “Line Art (Digital)”, which runs everything from Auto Line Art to Ink Pooling; “Line Art Extraction (Analog)”, which runs Color Adjust → Threshold → Transparency from Brightness in that order; and “Line Art Color Trace”, which brings the fill colors beneath the line art into the lines, then uses blur, duplicate, merge and a color-trace adjustment to blend each line into a color deeper than the fill next to it. In the review screen, you can reorder or remove steps, and re-recording a preset lets you add actions. Export its settings before editing so you can safely return to the original state. The official presets are automations too, so running or editing them requires Premium or an active automation benefit.';
 
   @override
   String get tipsTexturePrismVhsTitle =>
@@ -10839,7 +10839,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tutorialPage2Title => 'Create a project';
 
   @override
-  String get tutorialPage2Step1 => 'On Home, tap + in the bottom-right corner.';
+  String get tutorialPage2Step1 => 'On Home, tap the + button.';
 
   @override
   String get tutorialPage2Step2 =>
@@ -10854,7 +10854,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutorialPage3Step1 =>
-      'Pick a tool such as the pen, eraser or fill from the toolbar at the bottom.';
+      'Pick a tool such as the pen, eraser or fill from the toolbar.';
 
   @override
   String get tutorialPage3Step2 =>
@@ -10862,14 +10862,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutorialPage3Step3 =>
-      'Use the arrows at the top left to undo and redo.';
+      'Use the undo and redo buttons to step back and forward.';
 
   @override
   String get tutorialPage4Title => 'Add frames to animate';
 
   @override
   String get tutorialPage4Step1 =>
-      'The frame list at the bottom shows which frame you are drawing on.';
+      'The frame list shows which frame you are drawing on.';
 
   @override
   String get tutorialPage4Step2 =>
@@ -10877,14 +10877,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutorialPage4Step3 =>
-      'Turn on “Onion Skin” in the settings at the top right to see the previous frame faintly underneath.';
+      'Turn on “Onion Skin” to see the previous frame faintly underneath.';
 
   @override
   String get tutorialPage5Title => 'Play and export';
 
   @override
   String get tutorialPage5Step1 =>
-      'Open the timeline with the timeline button at the top right.';
+      'Open the timeline with the timeline button.';
 
   @override
   String get tutorialPage5Step2 => 'Tap Play to check the motion.';
@@ -10898,7 +10898,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutorialPage6Step1 =>
-      'Search for feature descriptions under “Help” in “How to use”, in the menu at the top right of Home.';
+      'Search for feature descriptions under “Help” in “How to use”, in the Home menu.';
 
   @override
   String get tutorialPage6Step2 =>
@@ -10906,7 +10906,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutorialPage6Step3 =>
-      'View this guide again from the menu at the top right of Home: “How to use”, then “View the guide”.';
+      'View this guide again any time from the Home menu: “How to use”, then “View the guide”.';
 
   @override
   String get helpTutorialSubtitle =>
