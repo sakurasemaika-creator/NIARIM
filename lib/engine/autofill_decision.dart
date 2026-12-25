@@ -936,7 +936,6 @@ abstract final class AutofillDecision {
     }
   }
 
-
   static void _forEachStrokePixel(
     int width,
     int height,
