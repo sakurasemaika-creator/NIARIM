@@ -54,6 +54,10 @@ void main() {
   testWidgets('a narrow part row gives the name room above its actions', (
     tester,
   ) async {
+    // 実フォント・実テーマで測る。既定のテスト用フォントは全ての字が
+    // 1文字分の幅になるため、参考線画の説明やボタンが実物より何行も
+    // 増え、パーツ一覧が画面の下へ押し出されてしまう。
+    await loadAppFonts(tester);
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(320, 740);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -78,11 +82,14 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: providers,
-        child: MaterialApp(
-          locale: const Locale('en'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const AutofillPresetScreen(),
+        child: Builder(
+          builder: (themeContext) => MaterialApp(
+            theme: themeContext.watch<ThemeService>().themeData,
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const AutofillPresetScreen(),
+          ),
         ),
       ),
     );
@@ -104,6 +111,12 @@ void main() {
     final name = find.text(preset.parts.single.name);
     final edit = find.byTooltip(l10n.commonEdit);
     final delete = find.byTooltip(l10n.commonDelete);
+    // 参考線画のパネルと説明・ボタンでパーツ一覧の表示範囲が狭くなり、
+    // 320×740では操作の行が一覧の下に切れる。実利用と同じく一覧を
+    // スクロールして操作を一覧の上端へ出してから見る（下端に寄せると
+    // 右下の追加ボタンに削除が隠れる）。
+    await Scrollable.ensureVisible(tester.element(edit), alignment: 0);
+    await tester.pumpAndSettle();
     expect(tester.getRect(edit).top, greaterThan(tester.getRect(name).bottom));
     expect(edit.hitTestable(), findsOneWidget);
     expect(delete.hitTestable(), findsOneWidget);
