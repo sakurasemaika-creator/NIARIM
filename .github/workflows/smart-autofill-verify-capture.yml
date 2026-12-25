@@ -1,0 +1,52 @@
+name: Smart Autofill Verify Capture
+
+# 「まとめて塗り分け」（smart autofill）が使えることの実画面キャプチャ3枚
+# （手動実行のみ。push時はこのキャプチャ用ファイルが変わったときだけ）。
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev_branch]
+    paths:
+      - 'test/visual/smart_autofill_verify_capture_test.dart'
+      - '.github/workflows/smart-autofill-verify-capture.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Get current NIARIM source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev_branch
+
+      - name: Install Flutter stable
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Generate localizations
+        run: flutter gen-l10n
+
+      - name: Capture smart autofill dialogs in use
+        run: flutter test test/visual/smart_autofill_verify_capture_test.dart --reporter expanded
+
+      - name: Confirm the captures exist
+        if: always()
+        run: test "$(ls build/smart-autofill-verify-capture/*.png | wc -l)" -eq 3
+
+      - name: Upload the captures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: niarim-smart-autofill-verify-capture
+          path: build/smart-autofill-verify-capture/
+          if-no-files-found: warn
+          retention-days: 14
