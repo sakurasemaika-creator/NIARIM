@@ -24,12 +24,16 @@ class AutofillRunChoice {
   const AutofillRunChoice({
     required this.scope,
     required this.mode,
+    this.joinBrokenLines = true,
     this.firstFrame = 1,
     this.lastFrame = 1,
   });
 
   final AutofillRunScope scope;
   final AutofillMode mode;
+
+  /// とぎれた線をつないで塗る: join broken lines before deciding.
+  final bool joinBrokenLines;
   final int firstFrame;
   final int lastFrame;
 }
@@ -57,6 +61,7 @@ class AutofillRunDialog extends StatefulWidget {
 
 class _AutofillRunDialogState extends State<AutofillRunDialog> {
   AutofillMode _mode = AutofillMode.repaint;
+  bool _joinBrokenLines = true;
   AutofillRunScope _scope = AutofillRunScope.currentFrame;
   late int _first;
   late int _last;
@@ -138,6 +143,7 @@ class _AutofillRunDialogState extends State<AutofillRunDialog> {
       AutofillRunChoice(
         scope: _scope,
         mode: _mode,
+        joinBrokenLines: _joinBrokenLines,
         firstFrame: _first,
         lastFrame: _last,
       ),
@@ -188,6 +194,23 @@ class _AutofillRunDialogState extends State<AutofillRunDialog> {
                     ),
                   ],
                 ),
+              ),
+              CheckboxListTile(
+                key: const ValueKey('autofillJoinBrokenLines'),
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: Text(
+                  l10n.fillJoinOpenStrokesTitle,
+                  style: const TextStyle(fontSize: 13),
+                ),
+                subtitle: Text(
+                  l10n.fillJoinOpenStrokesHint,
+                  style: const TextStyle(fontSize: 11),
+                ),
+                value: _joinBrokenLines,
+                onChanged: (v) =>
+                    setState(() => _joinBrokenLines = v ?? true),
               ),
               const Divider(),
               Padding(

@@ -115,6 +115,19 @@ void main() {
     await run(tester);
     expect(result()!.scope, AutofillRunScope.currentFrame);
     expect(result()!.mode, AutofillMode.repaint);
+    expect(result()!.joinBrokenLines, isTrue);
+  });
+
+  testWidgets('the broken-line checkbox can be turned off', (tester) async {
+    final result = await open(tester);
+    final checkbox = find.byKey(const ValueKey('autofillJoinBrokenLines'));
+    expect(checkbox, findsOneWidget);
+    expect(find.text(l10n.fillJoinOpenStrokesTitle), findsOneWidget);
+    await tester.ensureVisible(checkbox);
+    await tester.tap(checkbox);
+    await tester.pumpAndSettle();
+    await run(tester);
+    expect(result()!.joinBrokenLines, isFalse);
   });
 
   testWidgets('the range starts from the whole scene and returns the frames', (

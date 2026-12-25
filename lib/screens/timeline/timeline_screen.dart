@@ -13465,33 +13465,43 @@ class _TimelineScreenState extends State<TimelineScreen> {
       await ps.runWithGroupedUndo(
         description: l10n.timelineAutofillProgressTitle,
         operation: () async {
+          AutofillDecisionCarry? carry;
+          String? carrySceneId;
           for (var i = 0; i < targets.length && !cancelled && mounted; i++) {
             final (sceneId, frameIndex) = targets[i];
+            if (sceneId != carrySceneId) {
+              carry = null;
+              carrySceneId = sceneId;
+            }
             try {
               final layers = ps.layersOf(widget.projectId, sceneId, frameIndex);
               final lineartLayers = layers.where(
                 (l) => l.type == LayerType.autoFillLineart,
               );
               for (final lineartLayer in lineartLayers) {
-                if (cancelled || !mounted) break;
                 if (!hasUsablePart(lineartLayer)) {
                   partless.add(lineartLayer.id);
-                  continue;
                 }
-                final result = await runAutofillForLayer(
+              }
+              if (!cancelled && mounted) {
+                // One decision per frame over every line-art layer,
+                // carried from the previous frame as a soft prior.
+                final run = await runAutofillForFrame(
                   projectService: ps,
                   presetService: presetService,
                   toneService: toneService,
                   projectId: widget.projectId,
                   sceneId: sceneId,
                   frameIndex: frameIndex,
-                  lineartLayer: lineartLayer,
                   mode: mode,
+                  joinBrokenLines: choice.joinBrokenLines,
+                  carry: carry,
                   fillLayerName: (part) => l10n.layerPanelAutofillFillLayerName(
                     part.displayName(l10n),
                   ),
                 );
-                if (result == AutofillBatchResult.applied) applied++;
+                carry = run.carry;
+                applied += run.applied;
               }
               // 対応する線画レイヤーが存在しない孤立した自動塗りレイヤー（
               // 「線画レイヤーなし・塗りレイヤーあり」の行）は、選択中のモードに

@@ -7,7 +7,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../engine/autofill_reference_decision.dart';
+import '../../engine/autofill_decision.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/autofill_preset.dart';
 import '../../utils/bounded_image_decode.dart';
@@ -18,7 +18,13 @@ import '../../utils/bounded_image_decode.dart';
 /// each part is. A tapped part paints the area enclosed around the tap in
 /// its colour (all reference lines combined form the boundaries, so no
 /// single part outline has to close on its own), and a leader line runs
-/// from the tap point to the part name beside the image.
+/// from the tap point to the part name beside the image. Which part an
+/// unseeded area belongs to follows position first — adjacency to the
+/// seeded areas, the order the parts sit in (above/below, left/right),
+/// and nesting (which part encloses which, measured here); the
+/// measured size ratio only
+/// tips nearly-even cases, so a shadow that grows or shrinks between
+/// scenes stays on the side it sits.
 ///
 /// Tapping a non-transparent pixel (a line, or a picture with no
 /// transparency at all) shows a speech bubble asking for a transparent
@@ -30,7 +36,7 @@ import '../../utils/bounded_image_decode.dart';
 /// and after tapping the image the keyboard zooms (+ / −), moves
 /// (arrow keys), resets (0), and toggles the hand (H).
 ///
-/// The decision reuses [AutofillReferenceDecision] at its capped analysis size,
+/// The decision reuses [AutofillDecision] at its capped analysis size,
 /// so this preview stays light on low-end phones. Canvas-mode UI is not
 /// involved; this panel lives only in the preset settings.
 ///
@@ -46,6 +52,7 @@ class ReferenceImagePanel extends StatefulWidget {
     required this.partName,
     required this.onTapImage,
     required this.onTapPart,
+    this.onAreaRatios,
     this.maxHeight,
     this.expanded = false,
     this.showViewControls = true,
@@ -61,6 +68,17 @@ class ReferenceImagePanel extends StatefulWidget {
 
   /// Tap on a part name beside the image.
   final void Function(AutofillPart part) onTapPart;
+
+  /// Each placed part's measured share of the painted object, by part
+  /// id, and which part encloses which (an eye inside the face;
+  /// null when not nested), reported after a repaint so the preset
+  /// can store them as the size-ratio and nesting clues. The order
+  /// the parts sit in comes from the tap positions themselves.
+  final void Function(
+    Map<String, double> ratios,
+    Map<String, String?> parentIds,
+  )?
+  onAreaRatios;
 
   /// Tallest the panel may be (short landscape screens pass a smaller
   /// cap so the section and the part list below it both fit). The
@@ -172,10 +190,10 @@ class _ReferenceImagePanelState extends State<ReferenceImagePanel> {
   /// The reference image's alpha at preview resolution: the boundary
   /// map for painting, and the transparency test for taps.
   Future<(int, int, Uint8List)> _boundaryOf(ui.Image image) async {
-    final (width, height) = AutofillReferenceDecision.analysisSize(
+    final (width, height) = AutofillDecision.analysisSize(
       image.width,
       image.height,
-      longEdgeCap: AutofillReferenceDecision.previewMaxLongEdge,
+      longEdgeCap: AutofillDecision.previewMaxLongEdge,
     );
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
@@ -207,15 +225,15 @@ class _ReferenceImagePanelState extends State<ReferenceImagePanel> {
     final placed = _placed;
     if (placed.isEmpty) return null;
     final (width, height, boundary) = boundaryData;
-    final result = AutofillReferenceDecision.decide(
-      ReferenceDecisionInput(
+    final result = AutofillDecision.decide(
+      AutofillDecisionInput(
         width: width,
         height: height,
         boundary: boundary,
         labelCount: placed.length + 1,
         seeds: [
           for (var i = 0; i < placed.length; i++)
-            ReferenceDecisionSeed(
+            AutofillDecisionSeed(
               label: i + 1,
               points: Float32List.fromList([
                 placed[i].referenceX! * (width - 1),
@@ -226,6 +244,29 @@ class _ReferenceImagePanelState extends State<ReferenceImagePanel> {
         ],
       ),
     );
+    final objectArea = result.labelAreas
+        .skip(1)
+        .fold<int>(0, (sum, area) => sum + area);
+    if (objectArea > 0) {
+      final parents = AutofillDecision.measureParents(
+        result.labels,
+        width,
+        height,
+        placed.length + 1,
+      );
+      widget.onAreaRatios?.call(
+        {
+          for (var i = 0; i < placed.length; i++)
+            placed[i].id: result.labelAreas[i + 1] / objectArea,
+        },
+        {
+          for (var i = 0; i < placed.length; i++)
+            placed[i].id: parents[i + 1] > 0
+                ? placed[parents[i + 1] - 1].id
+                : null,
+        },
+      );
+    }
     final pixels = Uint8List(width * height * 4);
     for (var i = 0; i < result.labels.length; i++) {
       final label = result.labels[i];

@@ -4054,6 +4054,7 @@ class _LayerPanelState extends State<LayerPanel> {
   void _showConvertToCommonDialog(BuildContext context, model.Layer layer) {
     final l10n = AppLocalizations.of(context)!;
     int selected = 0;
+    bool joinBrokenLines = true;
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -4340,6 +4341,23 @@ class _LayerPanelState extends State<LayerPanel> {
                     l10n.layerPanelAutofillColorUpdateNote,
                   ],
                 ),
+                CheckboxListTile(
+                  key: const ValueKey('autofillJoinBrokenLines'),
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: Text(
+                    l10n.fillJoinOpenStrokesTitle,
+                    style: const TextStyle(fontSize: 13),
+                  ),
+                  subtitle: Text(
+                    l10n.fillJoinOpenStrokesHint,
+                    style: const TextStyle(fontSize: 11),
+                  ),
+                  value: joinBrokenLines,
+                  onChanged: (v) =>
+                      setS(() => joinBrokenLines = v ?? true),
+                ),
               ],
             ),
           ),
@@ -4351,11 +4369,16 @@ class _LayerPanelState extends State<LayerPanel> {
             FilledButton(
               onPressed: () {
                 Navigator.pop(ctx);
-                _executeAutofill(context, resolvedLineart, switch (selected) {
-                  1 => autofill.AutofillMode.repaint,
-                  2 => autofill.AutofillMode.colorUpdate,
-                  _ => autofill.AutofillMode.smartUpdate,
-                });
+                _executeAutofill(
+                  context,
+                  resolvedLineart,
+                  switch (selected) {
+                    1 => autofill.AutofillMode.repaint,
+                    2 => autofill.AutofillMode.colorUpdate,
+                    _ => autofill.AutofillMode.smartUpdate,
+                  },
+                  joinBrokenLines: joinBrokenLines,
+                );
               },
               child: Text(l10n.layerPanelExecuteButton),
             ),
@@ -4371,8 +4394,9 @@ class _LayerPanelState extends State<LayerPanel> {
   Future<void> _executeAutofill(
     BuildContext context,
     model.Layer lineartLayer,
-    autofill.AutofillMode mode,
-  ) async {
+    autofill.AutofillMode mode, {
+    bool joinBrokenLines = true,
+  }) async {
     final l10n = AppLocalizations.of(context)!;
     if (lineartLayer.partId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -4397,6 +4421,7 @@ class _LayerPanelState extends State<LayerPanel> {
       lineartLayer: lineartLayer,
       selection: widget.selectionMask,
       mode: mode,
+      joinBrokenLines: joinBrokenLines,
       fillLayerName: (part) =>
           l10n.layerPanelAutofillFillLayerName(part.displayName(l10n)),
     );

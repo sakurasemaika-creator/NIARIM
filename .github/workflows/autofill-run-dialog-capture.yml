@@ -6,6 +6,18 @@ on:
     branches: [dev_branch]
     paths:
       - 'test/visual/autofill_run_dialog_capture_test.dart'
+      - 'test/autofill_decision_test.dart'
+      - 'test/autofill_run_dialog_test.dart'
+      - 'test/autofill_batch_runner_integration_test.dart'
+      - 'test/autofill_reference_hybrid_test.dart'
+      - 'lib/engine/autofill_decision.dart'
+      - 'lib/engine/autofill_batch_runner.dart'
+      - 'lib/engine/autofill_engine.dart'
+      - 'lib/models/autofill_preset.dart'
+      - 'lib/screens/autofill/**'
+      - 'lib/screens/timeline/widgets/autofill_run_dialog.dart'
+      - 'lib/screens/timeline/timeline_screen.dart'
+      - 'lib/screens/canvas/widgets/layer_panel.dart'
       - '.github/workflows/autofill-run-dialog-capture.yml'
 
 permissions:
@@ -32,6 +44,33 @@ jobs:
 
       - name: Generate localizations
         run: flutter gen-l10n
+
+      - name: Analyze auto-fill sources
+        run: >-
+          flutter analyze
+          lib/engine/autofill_decision.dart
+          lib/engine/autofill_batch_runner.dart
+          lib/engine/autofill_engine.dart
+          lib/models/autofill_preset.dart
+          lib/screens/autofill/reference_image_panel.dart
+          lib/screens/autofill/autofill_preset_screen.dart
+          lib/screens/timeline/widgets/autofill_run_dialog.dart
+          lib/screens/timeline/timeline_screen.dart
+          lib/screens/canvas/widgets/layer_panel.dart
+          test/autofill_decision_test.dart
+          test/autofill_run_dialog_test.dart
+          test/autofill_batch_runner_integration_test.dart
+          test/autofill_reference_hybrid_test.dart
+          test/visual/autofill_run_dialog_capture_test.dart
+
+      - name: Auto-fill decision and dialog tests
+        run: >-
+          flutter test
+          test/autofill_decision_test.dart
+          test/autofill_run_dialog_test.dart
+          test/autofill_batch_runner_integration_test.dart
+          test/autofill_reference_hybrid_test.dart
+          --reporter expanded
 
       - name: Capture autofill run dialog
         run: flutter test test/visual/autofill_run_dialog_capture_test.dart --reporter expanded

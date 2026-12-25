@@ -6,7 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:niarim/engine/autofill_reference_decision.dart';
+import 'package:niarim/engine/autofill_decision.dart';
 import 'package:niarim/models/autofill_preset.dart';
 import 'package:niarim/screens/autofill/reference_image_panel.dart';
 
@@ -226,19 +226,19 @@ void main() {
         boundary[y * width + 10] = 255;
         boundary[y * width + 50] = 255;
       }
-      final result = AutofillReferenceDecision.decide(
-        ReferenceDecisionInput(
+      final result = AutofillDecision.decide(
+        AutofillDecisionInput(
           width: width,
           height: height,
           boundary: boundary,
           labelCount: 3,
           seeds: [
-            ReferenceDecisionSeed(
+            AutofillDecisionSeed(
               label: 1,
               points: Float32List.fromList([30, 20]),
               radius: 1.5,
             ),
-            ReferenceDecisionSeed(
+            AutofillDecisionSeed(
               label: 2,
               points: Float32List.fromList([30, 40]),
               radius: 1.5,
