@@ -14438,7 +14438,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get autofillReferenceImageHint =>
-      'Chargez le dessin de référence au fond transparent. Sans lui, les parties ne peuvent pas être réglées. Touchez une partie uniquement pour sa couleur de remplissage ; ajoutez le dessin avec le bouton +.';
+      'Chargez le dessin de référence au fond transparent. Sans lui, les parties ne peuvent pas être réglées. Touchez une partie uniquement pour sa couleur de remplissage ; ajoutez le dessin avec le bouton +.';
 
   @override
   String get autofillReferenceImageLoad => 'Charger un dessin de référence';

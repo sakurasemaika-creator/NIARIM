@@ -18,6 +18,7 @@ import 'package:niarim/router.dart';
 import 'package:niarim/screens/timeline/widgets/clip_speed_control.dart';
 import 'package:niarim/services/autofill_preset_service.dart';
 import 'package:niarim/services/theme_service.dart';
+import 'package:niarim/widgets/labeled_slider.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -73,12 +74,52 @@ void main() {
     final l10n = AppLocalizations.of(context)!;
     final service = context.read<AutofillPresetService>();
     final AutofillPreset preset = service.presets.first;
+    // 参考用の線画が必須になり、未設定だとパーツ一覧は薄表示で
+    // 操作できない。実ファイルを用意して設定済みの状態にしてから
+    // 開き、パーツの詳細へ進めることを状態で確かめる。
+    final referenceFile = File('${dir.path}/reference.png');
+    await tester.runAsync(() async {
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      canvas.drawRect(
+        const Rect.fromLTWH(25, 25, 50, 50),
+        Paint()
+          ..color = const Color(0xFF000000)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3,
+      );
+      final image = await recorder.endRecording().toImage(100, 100);
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      await referenceFile.writeAsBytes(png!.buffer.asUint8List());
+    });
+    await service.updatePreset(
+      preset.copyWith(referenceImagePath: referenceFile.path),
+    );
+    expect(service.presets.first.referenceImagePath, referenceFile.path);
     appRouter.push('/autofill-presets');
     await tester.pumpAndSettle();
     await tester.tap(find.text(preset.displayName(l10n)).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(ValueKey(preset.parts.first.id)));
+    final partTile = find.byKey(ValueKey(preset.parts.first.id));
+    expect(partTile, findsOneWidget);
+    for (final ignore in tester.widgetList<IgnorePointer>(
+      find.ancestor(of: partTile, matching: find.byType(IgnorePointer)),
+    )) {
+      expect(ignore.ignoring, isFalse, reason: '参考線画を設定済みならパーツ一覧は操作できる');
+    }
+    await tester.ensureVisible(partTile);
     await tester.pumpAndSettle();
+    await tester.tap(partTile);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(LabeledSlider),
+      ),
+      findsWidgets,
+    );
     final scroll = find
         .descendant(
           of: find.byType(AlertDialog),

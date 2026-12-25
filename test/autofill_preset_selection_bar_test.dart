@@ -6,6 +6,9 @@
 // 固定で並べていて、412pxの簡体字（実操作）でも削除のボタンがほとんど隠れた。
 // 所有者の判断3：文字は縮めない。入らない幅では文字のボタンをアイコンにし
 // （名前は吹き出し・読み上げ）、件数は短くして全文を吹き出しにする。
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,6 +29,28 @@ import 'helpers/load_app_fonts.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  // 参考線画が無いプリセットはパーツ一覧が操作できない（線画必須）ので、
+  // パーツ行の操作を見るテストには実物の線画ファイルを持たせる。
+  late File referenceFile;
+
+  setUpAll(() async {
+    referenceFile = File(
+      '${Directory.systemTemp.path}/niarim_narrow_part_row_test.png',
+    );
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    canvas.drawRect(
+      const Rect.fromLTWH(25, 25, 50, 50),
+      Paint()
+        ..color = const Color(0xFF000000)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3,
+    );
+    final image = await recorder.endRecording().toImage(100, 100);
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    await referenceFile.writeAsBytes(png!.buffer.asUint8List());
+  });
+
   testWidgets('a narrow part row gives the name room above its actions', (
     tester,
   ) async {
@@ -37,10 +62,11 @@ void main() {
       'first_launch': false,
       firstUseTooltipsSeenKey: kAllFirstUseTooltipKeys,
     });
-    const preset = AutofillPreset(
+    final preset = AutofillPreset(
       id: 'part-layout',
       name: 'Layout preset',
-      parts: [
+      referenceImagePath: referenceFile.path,
+      parts: const [
         AutofillPart(
           id: 'long-part',
           name: 'Long animation part name',
@@ -79,6 +105,7 @@ void main() {
     final edit = find.byTooltip(l10n.commonEdit);
     final delete = find.byTooltip(l10n.commonDelete);
     expect(tester.getRect(edit).top, greaterThan(tester.getRect(name).bottom));
+    expect(edit.hitTestable(), findsOneWidget);
     expect(delete.hitTestable(), findsOneWidget);
     await tester.tap(edit);
     await tester.pumpAndSettle();

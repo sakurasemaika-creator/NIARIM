@@ -4804,7 +4804,7 @@
   "communityPlazaMenuPremiumCheck": "Vérifier l’état du contrat",
   "communityPlazaMenuMuteSettingsSub": "Mots, tags et utilisateurs",
   "autofillReferenceImageTitle": "Dessin de référence",
-  "autofillReferenceImageHint": "Chargez le dessin de référence au fond transparent. Sans lui, les parties ne peuvent pas être réglées. Touchez une partie uniquement pour sa couleur de remplissage ; ajoutez le dessin avec le bouton +.",
+  "autofillReferenceImageHint": "Chargez le dessin de référence au fond transparent. Sans lui, les parties ne peuvent pas être réglées. Touchez une partie uniquement pour sa couleur de remplissage ; ajoutez le dessin avec le bouton +.",
   "autofillReferenceImageLoad": "Charger un dessin de référence",
   "autofillReferenceImageChange": "Changer le dessin de référence",
   "autofillReferenceImageRemove": "Retirer le dessin de référence",
