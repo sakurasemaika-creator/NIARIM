@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,6 +32,30 @@ void main() {
   useTemporaryProjectStorage();
 
   final l10n = lookupAppLocalizations(const Locale('en'));
+
+  // Parts cannot be set without reference line art (the part list is
+  // dimmed and ignores taps, and the add button is disabled), so the
+  // fixture preset carries a real reference image like a preset the
+  // user has set up.
+  late File referenceFile;
+
+  setUpAll(() async {
+    referenceFile = File(
+      '${Directory.systemTemp.path}/niarim_preset_editor_reference.png',
+    );
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    canvas.drawRect(
+      const Rect.fromLTWH(25, 25, 50, 50),
+      Paint()
+        ..color = const Color(0xFF000000)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3,
+    );
+    final image = await recorder.endRecording().toImage(100, 100);
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    await referenceFile.writeAsBytes(png!.buffer.asUint8List());
+  });
 
   Future<BuildContext> open(
     WidgetTester tester, {
@@ -65,7 +91,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     final context = tester.element(find.byType(AutofillPresetScreen));
-    await context.read<AutofillPresetService>().addPreset(preset);
+    await context.read<AutofillPresetService>().addPreset(
+      preset.copyWith(referenceImagePath: referenceFile.path),
+    );
     await tester.pumpAndSettle();
     return context;
   }
