@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/l10n/app_localizations.dart';
+import 'package:niarim/l10n/autofill_names.dart';
 import 'package:niarim/screens/autofill/autofill_preset_screen.dart';
 import 'package:niarim/screens/canvas/widgets/brush_panel.dart';
 import 'package:niarim/screens/canvas/widgets/color_picker_panel.dart';
@@ -132,6 +133,49 @@ void main() {
       await pumpRealAsync(tester, const Duration(milliseconds: 400));
     }
     return enabled;
+  }
+
+  /// 共有カードの作成ダイアログが出るか、失敗の知らせが出るまで待つ。
+  /// カードの作成（描画・PNGの書き出し・読み直し）は本物の非同期処理で、
+  /// 固定時間では混んだCIで間に合わないことがある。前の知らせは消して
+  /// から呼ぶこと（残っていると失敗と見分けてしまう）。
+  Future<bool> waitForCreatedShareCard(
+    WidgetTester tester,
+    AppLocalizations l10n,
+  ) async {
+    final created = find.text(l10n.shareCardCreatedTitle);
+    for (var i = 0; i < 150; i++) {
+      if (created.evaluate().isNotEmpty) return true;
+      if (find.byType(SnackBar).evaluate().isNotEmpty) return false;
+      await pumpRealAsync(tester, const Duration(milliseconds: 200));
+    }
+    return created.evaluate().isNotEmpty;
+  }
+
+  /// 作成ダイアログのプレビューに出ているカードのファイル。
+  File createdShareCardFile(WidgetTester tester) {
+    final preview = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(Image),
+    );
+    expect(preview, findsOneWidget, reason: '作成ダイアログにカードのプレビューがある');
+    return (tester.widget<Image>(preview).image as FileImage).file;
+  }
+
+  /// 作成ダイアログの「共有」から、そのカードを共有する。
+  Future<void> shareCreatedCard(
+    WidgetTester tester,
+    AppLocalizations l10n,
+  ) async {
+    // ダイアログの出る動きが終わってから押す。
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text(l10n.commonShare),
+      ),
+    );
+    await pumpRealAsync(tester, const Duration(milliseconds: 500));
   }
 
   /// 書き出しそのものが失敗したときの通知：その所の「書き出しに失敗」の文
@@ -308,17 +352,12 @@ void main() {
           l10n.shareCardExportMenu,
         );
         if (!enabled) return false;
-        final dialog = find.byType(AlertDialog);
-        if (dialog.evaluate().isEmpty) return true;
-        final preview = find.descendant(
-          of: dialog,
-          matching: find.byType(Image),
-        );
-        written = (tester.widget<Image>(preview).image as FileImage).file;
-        await tester.tap(
-          find.descendant(of: dialog, matching: find.text(l10n.commonShare)),
-        );
-        await pumpRealAsync(tester, const Duration(milliseconds: 500));
+        // 作成ダイアログが出たらその「共有」から共有する。出ずに失敗の
+        // 知らせが出たときも、書き出しは始まっているのでtrueを返す
+        // （知らせの中身は呼び出し側で確かめる）。
+        if (!await waitForCreatedShareCard(tester, l10n)) return true;
+        written = createdShareCardFile(tester);
+        await shareCreatedCard(tester, l10n);
         return true;
       }
 
@@ -328,7 +367,11 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(share.calls, 1);
       expect(written, isNotNull);
-      expect(written!.path, endsWith('.png'));
+      expect(
+        written!.uri.pathSegments.last,
+        matches(RegExp(r'^.+-[0-9a-f]{12}-\d+\.png$')),
+        reason: 'カード名は名前-digest12-stamp.png',
+      );
       expect(written!.existsSync(), isTrue, reason: '共有カードは生成済み');
       expect(share.lastPaths, [written!.path]);
       expect(snackBarTexts(tester), [l10n.communityErrorUnsupported]);
@@ -400,38 +443,68 @@ void main() {
         .read<AutofillPresetService>()
         .presets
         .first;
-    final exportFailed = failureLead(l10n.autofillPresetExportFailedSnackbar);
+    // カードを作れないときの文（作成ダイアログ経由の書き出し共通）。
+    final exportFailed = failureLead(l10n.shareCardSaveFailedSnackbar);
     expect(exportFailed, isNotEmpty);
-    final written = File('${share.directory.path}/${preset.name}.png');
+    File? written;
 
-    Future<bool> export() => chooseFromMenu(
-      tester,
-      find.descendant(
-        of: find
-            .ancestor(
-              of: find.text(preset.name),
-              matching: find.byType(ListTile),
-            )
-            .first,
-        matching: find.byType(PopupMenuButton<String>),
-      ),
-      l10n.shareCardExportMenu,
-    );
+    /// 行メニューから共有カードを作り、作成ダイアログの「共有」から
+    /// 共有する。作成ダイアログが出たかを返す（共有シートが開いている
+    /// 間と、カードを作れなかったときは出ない。行メニューの項目自体は
+    /// 常時選べ、重なりは作成側で止める）。
+    Future<bool> export({bool whileSharing = false}) async {
+      await chooseFromMenu(
+        tester,
+        find.descendant(
+          of: find
+              .ancestor(
+                of: find.text(preset.name),
+                matching: find.byType(ListTile),
+              )
+              .first,
+          matching: find.byType(PopupMenuButton<String>),
+        ),
+        l10n.shareCardExportMenu,
+      );
+      if (whileSharing) {
+        await pumpRealAsync(tester, const Duration(milliseconds: 500));
+        expect(
+          find.text(l10n.shareCardCreatedTitle),
+          findsNothing,
+          reason: '共有中は作成ダイアログを重ねない',
+        );
+        return false;
+      }
+      if (!await waitForCreatedShareCard(tester, l10n)) return false;
+      written = createdShareCardFile(tester);
+      await shareCreatedCard(tester, l10n);
+      return true;
+    }
 
     final recorded = AppErrorReporter.recentErrors.length;
     share.failure = MissingPluginException(mockText);
-    await export();
+    expect(await export(), isTrue);
     expect(tester.takeException(), isNull);
     expect(share.calls, 1);
-    expect(written.existsSync(), isTrue, reason: '書き出しはできている');
-    expect(share.lastPaths.single, endsWith('.png'));
+    expect(written, isNotNull);
+    expect(
+      written!.uri.pathSegments.last,
+      matches(
+        RegExp(
+          '^${RegExp.escape(preset.displayName(l10n))}-[0-9a-f]{12}-\\d+\\.png\$',
+        ),
+      ),
+      reason: 'カード名は名前-digest12-stamp.png',
+    );
+    expect(written!.existsSync(), isTrue, reason: '書き出しはできている');
+    expect(share.lastPaths, [written!.path]);
     expect(snackBarTexts(tester), [l10n.communityErrorUnsupported]);
     expectNoInternalText(tester, also: [mockText, exportFailed]);
     expect(AppErrorReporter.recentErrors.length, greaterThan(recorded));
     await clearSnackBars(tester);
 
     share.failure = PlatformException(code: 'Share failed', message: mockText);
-    await export();
+    expect(await export(), isTrue);
     expect(tester.takeException(), isNull);
     expect(snackBarTexts(tester), [l10n.communityErrorGeneric]);
     expectNoInternalText(tester, also: [mockText, exportFailed]);
@@ -440,23 +513,33 @@ void main() {
     share
       ..failure = null
       ..result = '';
-    await export();
+    expect(await export(), isTrue);
     expect(find.byType(SnackBar), findsNothing);
     expect(share.calls, 3);
 
     share.pending = Completer<String>();
     expect(await export(), isTrue);
-    expect(await export(), isFalse, reason: '共有が終わるまで選べない');
+    expect(
+      await export(whileSharing: true),
+      isFalse,
+      reason: '共有が終わるまで作成ダイアログを重ねない',
+    );
     expect(share.calls, 4, reason: '二度押しで共有を二重に呼ばない');
     share.pending!.complete('');
     share.pending = null;
     await pumpRealAsync(tester, const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull);
+    expect(
+      find.text(l10n.shareCardCreatedTitle),
+      findsNothing,
+      reason: '遅れて2枚目の作成ダイアログも出ない',
+    );
+    expect(find.byType(SnackBar), findsNothing);
 
-    // 書き出しそのものの失敗は、元の「書き出しに失敗」の文で知らせ、共有は
-    // 呼ばない。その後も書き出せる。
+    // カードを作れないときは作成ダイアログを出さず、その失敗の文で知らせ、
+    // 共有は呼ばない。その後も書き出せる。
     share.breakWrites();
-    expect(await export(), isTrue);
+    expect(await export(), isFalse, reason: 'カードを作れないときは作成ダイアログが出ない');
     expect(share.calls, 4);
     await expectExportFailure(tester, l10n, exportFailed);
     share.fixWrites();
@@ -472,7 +555,10 @@ void main() {
     expect(tester.widget<IconButton>(bulk).onPressed, isNotNull);
     share.pending = Completer<String>();
     await tester.tap(bulk);
-    await pumpRealAsync(tester, const Duration(milliseconds: 500));
+    // カードの作成が終わって共有が呼ばれるまで待つ。
+    for (var i = 0; i < 150 && share.calls < 6; i++) {
+      await pumpRealAsync(tester, const Duration(milliseconds: 200));
+    }
     expect(share.calls, 6);
     expect(
       tester.widget<IconButton>(bulk).onPressed,
@@ -508,14 +594,16 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 100));
-    final shareFailed = failureLead(l10n.workspaceShareFailedSnackbar);
+    // カードを作れないときの文（作成ダイアログ経由の書き出し共通）。
+    final shareFailed = failureLead(l10n.shareCardSaveFailedSnackbar);
     expect(shareFailed, isNotEmpty);
-    final written = File(
-      '${share.directory.path}/AUDIT workspace.niaworkspace',
-    );
+    File? written;
 
-    /// 共有するものを選ぶ一覧から選ぶ。選べる行だったかを返す。
-    Future<bool> shareAsFile() async {
+    /// 共有するものを選ぶ一覧の行のカードボタンから共有カードを作り、
+    /// 作成ダイアログの「共有」から共有する。作成ダイアログが出たかを
+    /// 返す（共有シートが開いている間と、カードを作れなかったときは
+    /// 出ない。ボタン自体は常時押せ、重なりは作成側で止める）。
+    Future<bool> shareAsCard({bool whileSharing = false}) async {
       final open = find.text(l10n.workspaceShareButton);
       await tester.scrollUntilVisible(
         open,
@@ -529,31 +617,49 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       final row = find.widgetWithText(ListTile, 'AUDIT workspace');
       expect(row, findsOneWidget, reason: '共有するものを選ぶ一覧');
-      final enabled = tester.widget<ListTile>(row).enabled;
-      await tester.tap(row, warnIfMissed: false);
+      final cardButton = find.descendant(
+        of: row,
+        matching: find.byTooltip(l10n.shareCardExportMenu),
+      );
+      expect(cardButton, findsOneWidget, reason: '共有カードを作るボタンがある');
+      await tester.ensureVisible(cardButton);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(cardButton);
       await pumpRealAsync(tester, const Duration(milliseconds: 500));
-      // 共有中は選べないので、一覧が残る。閉じておく。
-      if (row.evaluate().isNotEmpty) {
-        await tester.tapAt(const Offset(2, 2));
-        await pumpRealAsync(tester, const Duration(milliseconds: 400));
+      if (whileSharing) {
+        expect(
+          find.text(l10n.shareCardCreatedTitle),
+          findsNothing,
+          reason: '共有中は作成ダイアログを重ねない',
+        );
+        return false;
       }
-      return enabled;
+      if (!await waitForCreatedShareCard(tester, l10n)) return false;
+      written = createdShareCardFile(tester);
+      await shareCreatedCard(tester, l10n);
+      return true;
     }
 
     final recorded = AppErrorReporter.recentErrors.length;
     share.failure = MissingPluginException(mockText);
-    await shareAsFile();
+    expect(await shareAsCard(), isTrue);
     expect(tester.takeException(), isNull);
     expect(share.calls, 1);
-    expect(written.existsSync(), isTrue, reason: '書き出しはできている');
-    expect(share.lastPaths.single, endsWith('.png'));
+    expect(written, isNotNull);
+    expect(
+      written!.uri.pathSegments.last,
+      matches(RegExp(r'^AUDIT workspace-[0-9a-f]{12}-\d+\.png$')),
+      reason: 'カード名は名前-digest12-stamp.png',
+    );
+    expect(written!.existsSync(), isTrue, reason: '書き出しはできている');
+    expect(share.lastPaths, [written!.path]);
     expect(snackBarTexts(tester), [l10n.communityErrorUnsupported]);
     expectNoInternalText(tester, also: [mockText, shareFailed]);
     expect(AppErrorReporter.recentErrors.length, greaterThan(recorded));
     await clearSnackBars(tester);
 
     share.failure = PlatformException(code: 'Share failed', message: mockText);
-    await shareAsFile();
+    expect(await shareAsCard(), isTrue);
     expect(tester.takeException(), isNull);
     expect(snackBarTexts(tester), [l10n.communityErrorGeneric]);
     expectNoInternalText(tester, also: [mockText, shareFailed]);
@@ -562,14 +668,19 @@ void main() {
     share
       ..failure = null
       ..result = '';
-    await shareAsFile();
+    expect(await shareAsCard(), isTrue);
     expect(find.byType(SnackBar), findsNothing);
     expect(share.calls, 3);
 
-    // 共有シートが開いている間はその行を選べず、失敗の知らせも1つだけ。
+    // 共有シートが開いている間は作成ダイアログを重ねず、失敗の知らせも
+    // 1つだけ。
     share.pending = Completer<String>();
-    expect(await shareAsFile(), isTrue);
-    expect(await shareAsFile(), isFalse, reason: '共有が終わるまで選べない');
+    expect(await shareAsCard(), isTrue);
+    expect(
+      await shareAsCard(whileSharing: true),
+      isFalse,
+      reason: '共有が終わるまで作成ダイアログを重ねない',
+    );
     expect(share.calls, 4, reason: '二度押しで共有を二重に呼ばない');
     share.pending!.completeError(
       PlatformException(code: 'Share failed', message: mockText),
@@ -577,22 +688,27 @@ void main() {
     share.pending = null;
     await pumpRealAsync(tester, const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull);
+    expect(
+      find.text(l10n.shareCardCreatedTitle),
+      findsNothing,
+      reason: '遅れて2枚目の作成ダイアログも出ない',
+    );
     expect(snackBarTexts(tester), [l10n.communityErrorGeneric]);
     await expectNoQueuedSnackBar(tester);
     share
       ..failure = null
       ..result = '';
-    expect(await shareAsFile(), isTrue);
+    expect(await shareAsCard(), isTrue);
     expect(share.calls, 5);
 
-    // 書き出しそのものの失敗は、元の文で知らせ、共有は呼ばない。その後も
-    // 共有できる。
+    // カードを作れないときは作成ダイアログを出さず、その失敗の文で知らせ、
+    // 共有は呼ばない。その後も共有できる。
     share.breakWrites();
-    expect(await shareAsFile(), isTrue);
+    expect(await shareAsCard(), isFalse, reason: 'カードを作れないときは作成ダイアログが出ない');
     expect(share.calls, 5);
     await expectExportFailure(tester, l10n, shareFailed);
     share.fixWrites();
-    expect(await shareAsFile(), isTrue, reason: '失敗の後も選べる');
+    expect(await shareAsCard(), isTrue, reason: '失敗の後も選べる');
     expect(share.calls, 6);
     expect(find.byType(SnackBar), findsNothing);
   });

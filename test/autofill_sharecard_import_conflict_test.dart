@@ -99,9 +99,23 @@ void main() {
       picker.files = [for (final p in presets) await _card(p, l10n)];
       await tester.tap(find.byType(FloatingActionButton));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(l10n.autofillFabImportOption));
-      await pumpRealAsync(tester, const Duration(milliseconds: 400));
+      // ＋ボタンのシートの読み込み行は、共有カード統一後の
+      // 「共有カードを読み込む」（旧「読み込み」の行は無い）。
+      final importRow = find.text(l10n.timelineEffectScatterImportCard);
+      expect(importRow, findsOneWidget, reason: '共有カードを読み込む行がある');
+      await tester.tap(importRow);
       final ask = find.byKey(const Key('autofillShareConflictDialog'));
+      final success = find.text(
+        l10n.autofillPresetImportSuccessSnackbar(presets.length),
+      );
+      // 読み込みの結果（聞くダイアログか成功の知らせ）が出るまで待つ。
+      for (
+        var i = 0;
+        i < 50 && ask.evaluate().isEmpty && success.evaluate().isEmpty;
+        i++
+      ) {
+        await pumpRealAsync(tester, const Duration(milliseconds: 200));
+      }
       if (answer == null) {
         expect(ask, findsNothing);
       } else {
@@ -112,12 +126,11 @@ void main() {
           findsNothing,
         );
         await tester.tap(find.byKey(Key(answer)));
-        await pumpRealAsync(tester, const Duration(milliseconds: 400));
+        for (var i = 0; i < 50 && success.evaluate().isEmpty; i++) {
+          await pumpRealAsync(tester, const Duration(milliseconds: 200));
+        }
       }
-      expect(
-        find.text(l10n.autofillPresetImportSuccessSnackbar(presets.length)),
-        findsOneWidget,
-      );
+      expect(success, findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
     }
 

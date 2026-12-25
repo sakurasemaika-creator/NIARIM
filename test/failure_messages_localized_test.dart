@@ -175,15 +175,18 @@ void main() {
     final logged = AppErrorReporter.recentErrors.length;
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(l10n.autofillFabImportOption));
-    await pumpRealAsync(tester, const Duration(milliseconds: 400));
-
-    expect(
-      find.text(
-        l10n.autofillPresetImportFailedSnackbar(l10n.fileFailureReasonFormat),
-      ),
-      findsOneWidget,
+    // ＋ボタンのシートの読み込み行は、共有カード統一後の
+    // 「共有カードを読み込む」（旧「読み込み」の行は無い）。
+    final importRow = find.text(l10n.timelineEffectScatterImportCard);
+    expect(importRow, findsOneWidget, reason: '共有カードを読み込む行がある');
+    await tester.tap(importRow);
+    final failure = find.text(
+      l10n.autofillPresetImportFailedSnackbar(l10n.fileFailureReasonFormat),
     );
+    for (var i = 0; i < 50 && failure.evaluate().isEmpty; i++) {
+      await pumpRealAsync(tester, const Duration(milliseconds: 200));
+    }
+    expect(failure, findsOneWidget);
     expect(find.textContaining('FormatException'), findsNothing);
     expect(AppErrorReporter.recentErrors.length, greaterThan(logged));
     expect(AppErrorReporter.recentErrors.first, contains('FormatException'));
