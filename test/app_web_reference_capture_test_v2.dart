@@ -464,12 +464,28 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 50));
     }
-    // Image files (saved thumbnails) decode only with real time.
+    // Image files (saved thumbnails) decode only with real time. A project
+    // cover is replaced under a new file name and the old file is deleted
+    // (ProjectService.generateAndSaveThumbnail), so a widget still holding
+    // the old path can point at a file that is already gone; the product
+    // shows a placeholder for that (errorBuilder), and precaching the stale
+    // path must not fail the capture either. Only precache files that are
+    // still there, and ignore one replaced while it decodes.
     for (final element in find.byType(Image).evaluate().toList()) {
       final image = (element.widget as Image).image;
-      if (image is FileImage ||
-          (image is ResizeImage && image.imageProvider is FileImage)) {
+      File? file;
+      if (image is FileImage) {
+        file = image.file;
+      } else if (image is ResizeImage &&
+          image.imageProvider is FileImage) {
+        file = (image.imageProvider as FileImage).file;
+      }
+      if (file == null || !file.existsSync()) continue;
+      try {
         await tester.runAsync(() => precacheImage(image, element));
+      } on FileSystemException {
+        // Replaced and deleted while decoding; the next frame shows the
+        // new cover or the placeholder.
       }
     }
     await tester.pump(const Duration(milliseconds: 50));
@@ -596,8 +612,66 @@ void main() {
     }
   }
 
+  /// Whether [path] is a project cover that has already been replaced:
+  /// covers are written under a new thumbnail_<time>.png name and the old
+  /// file is deleted once the new path is saved, so a load of the old path
+  /// can report it missing even though the current cover is fine (the list
+  /// shows a placeholder meanwhile). That transient is not a capture
+  /// failure; a cover that is still the referenced one, with no newer
+  /// cover beside it, is.
+  bool isReplacedCover(WidgetTester tester, String? path) {
+    if (path == null || !RegExp(r'/thumbnail_\d+\.png$').hasMatch(path)) {
+      return false;
+    }
+    if (File(path).existsSync()) return true;
+    var hasNewerCover = false;
+    try {
+      hasNewerCover = File(path).parent.listSync().any(
+        (entry) =>
+            entry.path != path &&
+            RegExp(r'/thumbnail_\d+\.png$').hasMatch(entry.path),
+      );
+    } on FileSystemException {
+      hasNewerCover = false;
+    }
+    if (hasNewerCover) return true;
+    final scaffolds = find.byType(Scaffold);
+    if (scaffolds.evaluate().isEmpty) return false;
+    final ps = tester.element(scaffolds.first).read<ProjectService>();
+    return ![...ps.projects, ...ps.trash, ...ps.shared].any(
+      (project) => project.thumbnailPath == path,
+    );
+  }
+
+  /// Waits until every referenced project cover is readable or has been
+  /// replaced, instead of checking once while a cover regeneration (for
+  /// example the canvas-exit one from the previous capture) is still
+  /// swapping the file underneath the list.
+  Future<void> waitForCoverState(WidgetTester tester) async {
+    for (var i = 0; i < 20; i++) {
+      final scaffolds = find.byType(Scaffold);
+      if (scaffolds.evaluate().isEmpty) return;
+      final ps = tester.element(scaffolds.first).read<ProjectService>();
+      final unsettled = [...ps.projects, ...ps.trash, ...ps.shared]
+          .map((project) => project.thumbnailPath)
+          .whereType<String>()
+          .any(
+            (path) =>
+                !File(path).existsSync() && !isReplacedCover(tester, path),
+          );
+      if (!unsettled) return;
+      await settleAsync(tester, rounds: 2);
+    }
+  }
+
   void expectClean(WidgetTester tester, String operation) {
-    final exception = tester.takeException();
+    var exception = tester.takeException();
+    // A replaced cover's old file being reported missing is the transient
+    // above, not a failure of this operation; anything else still fails.
+    while (exception is PathNotFoundException &&
+        isReplacedCover(tester, exception.path)) {
+      exception = tester.takeException();
+    }
     expect(
       exception,
       isNull,
@@ -639,6 +713,7 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 500));
+    await waitForCoverState(tester);
     expectClean(tester, '起動');
     await tester.tap(find.byIcon(Icons.brush_outlined));
     await tester.pump(const Duration(milliseconds: 700));
@@ -746,6 +821,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     }
     await settleAsync(tester, rounds: 8);
+    await waitForCoverState(tester);
     expectClean(tester, '絵を描き込む');
   }
 
@@ -891,30 +967,54 @@ void main() {
     ).go('/canvas/${ids.projectId}');
     await tester.pump(const Duration(milliseconds: 700));
     await openTimeline(tester, projectId: ids.projectId);
-    // Clip restoration is asynchronous; wait for the label to materialize
-    // instead of checking once after a fixed delay.
-    var audio = find.text('比較用音声', skipOffstage: false);
+    // Clip restoration is asynchronous; wait for the clip to materialize
+    // instead of checking once after a fixed delay. An audio clip shows
+    // its waveform without a name on the track (only a text clip shows its
+    // text), so the clip is identified by its key, not by its label.
+    var audio = find.byKey(
+      const ValueKey('timelineClip-webref_audio'),
+      skipOffstage: false,
+    );
     for (var i = 0; i < 20 && audio.evaluate().isEmpty; i++) {
       await settleAsync(tester, rounds: 4);
       await tester.pump(const Duration(milliseconds: 250));
-      audio = find.text('比較用音声', skipOffstage: false);
+      audio = find.byKey(
+        const ValueKey('timelineClip-webref_audio'),
+        skipOffstage: false,
+      );
     }
     expect(
       ps.audioClipsOf(ids.projectId, ids.sceneId).map((c) => c.label),
       contains('比較用音声'),
       reason: '投入した音声クリップが永続データに残っていない',
     );
-    expect(audio, findsWidgets, reason: '音声クリップのラベルがタイムラインに現れていない');
+    expect(audio, findsWidgets, reason: '音声クリップがタイムラインに現れていない');
     await tester.ensureVisible(audio.last);
     await tester.pump(const Duration(milliseconds: 350));
     await tester.tap(audio.last, warnIfMissed: false);
     await tester.pump(const Duration(milliseconds: 350));
     consumeKnownTimelineOverflow(tester);
+    // The capture must be the clip editor, not the timeline again.
+    expect(
+      find.byKey(const ValueKey('timelineClipSheetDelete')),
+      findsOneWidget,
+      reason: '音声クリップの編集シートが開いていない',
+    );
     await capture(tester, '05_timeline_audio_editor');
   }, timeout: const Timeout(Duration(seconds: 180)));
 
   testWidgets('Web比較基準v2: SaveTree / Export', (tester) async {
     final ids = await createProjectAndOpenCanvas(tester);
+    // The seeded save tree is the state the capture must show: four saves
+    // branching from the first take.
+    final saves = tester
+        .element(find.byType(Scaffold).first)
+        .read<SaveTreeService>();
+    expect(
+      saves.getNodes(ids.projectId).map((node) => node.comment),
+      containsAll(<String>['ラフ', 'つぶれを強く', '影を足す', '別案：低く弾む']),
+      reason: 'セーブツリーの保存がそろっていない',
+    );
     await tapToolbarControl(tester, '保存（セーブツリー）');
     await tester.pump(const Duration(milliseconds: 550));
     expectClean(tester, 'Canvas→SaveTree');
