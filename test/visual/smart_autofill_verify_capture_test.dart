@@ -163,13 +163,10 @@ void main() {
     Future<void> capture(String name) async {
       expect(tester.takeException(), isNull, reason: name);
       final render =
-          boundary.currentContext!.findRenderObject()
-              as RenderRepaintBoundary;
+          boundary.currentContext!.findRenderObject() as RenderRepaintBoundary;
       final bytes = await tester.runAsync(() async {
         final image = await render.toImage(pixelRatio: 2.0);
-        final encoded = await image.toByteData(
-          format: ui.ImageByteFormat.png,
-        );
+        final encoded = await image.toByteData(format: ui.ImageByteFormat.png);
         image.dispose();
         return encoded!.buffer.asUint8List();
       });
@@ -178,19 +175,58 @@ void main() {
       );
     }
 
-    Future<void> pumpHome(Size size, Widget dialog) async {
+    // SmartAutofillDialogは境界の合成とプレビューのisolateが終わるまで
+    // CircularProgressIndicatorを出し続けるため、その間pumpAndSettleは
+    // 終わらない（指標が毎フレーム描画を予約し、本物の非同期の仕事は
+    // FakeAsyncの時計を進めても進まない）。代わりに、本物の非同期を
+    // 挟みながら有限回pumpし、状態が整うまで待つ。
+    Future<void> pumpUntil(bool Function() ready, String reason) async {
+      for (var i = 0; i < 100; i++) {
+        if (ready()) {
+          // ダイアログの出現の動きが終わってから撮る。
+          await tester.pump(const Duration(milliseconds: 400));
+          return;
+        }
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      fail('timed out waiting for $reason');
+    }
+
+    // まとめて塗り分けのプレビュー（塗り分け結果）がキャンバスに
+    // 描かれたかどうか。読み込み中の指標が消え、描画側に結果が
+    // 渡っていることで確かめる。
+    bool smartPreviewPainted() {
+      final canvas = find.byKey(const ValueKey('smartAutofillCanvas'));
+      if (canvas.evaluate().isEmpty) return false;
+      if (find.byType(CircularProgressIndicator).evaluate().isNotEmpty) {
+        return false;
+      }
+      final paint = find.descendant(
+        of: canvas,
+        matching: find.byType(CustomPaint),
+      );
+      if (paint.evaluate().isEmpty) return false;
+      final painter = tester.widget<CustomPaint>(paint).painter;
+      return painter != null && (painter as dynamic).result != null;
+    }
+
+    Future<void> pumpHome(
+      Size size,
+      Widget dialog, {
+      required bool Function() ready,
+      required String reason,
+    }) async {
       tester.view.physicalSize = size * 2;
       tester.view.devicePixelRatio = 2;
       await tester.pumpWidget(
         MultiProvider(
           providers: [
             ChangeNotifierProvider<ProjectService>.value(value: ps),
-            ChangeNotifierProvider<AutofillPresetService>.value(
-              value: presets,
-            ),
-            ChangeNotifierProvider<ThemeService>(
-              create: (_) => ThemeService(),
-            ),
+            ChangeNotifierProvider<AutofillPresetService>.value(value: presets),
+            ChangeNotifierProvider<ThemeService>(create: (_) => ThemeService()),
           ],
           child: Builder(
             builder: (themeContext) => MaterialApp(
@@ -218,7 +254,7 @@ void main() {
         ),
       );
       await tester.tap(find.text('open'));
-      await tester.pumpAndSettle();
+      await pumpUntil(ready, reason);
     }
 
     addTearDown(tester.view.resetPhysicalSize);
@@ -232,6 +268,8 @@ void main() {
         frameCount: 12,
         initialMethod: AutofillRunMethod.smart,
       ),
+      ready: () => find.text('自動塗り方法').evaluate().isNotEmpty,
+      reason: 'autofill run dialog',
     );
     expect(find.text('自動塗り方法'), findsOneWidget);
     expect(find.text('まとめて塗り分け'), findsOneWidget);
@@ -254,13 +292,9 @@ void main() {
         sceneId: sceneId,
         frameIndex: 0,
       ),
+      ready: smartPreviewPainted,
+      reason: 'smart autofill preview (phone)',
     );
-    for (var i = 0; i < 40; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 100)),
-      );
-      await tester.pump();
-    }
     expect(find.byKey(const ValueKey('smartAutofillCanvas')), findsOneWidget);
     expect(
       find.byKey(const ValueKey('smartAutofillPart-verify-hair')),
@@ -315,13 +349,7 @@ void main() {
       ),
     );
     await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
-    for (var i = 0; i < 40; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 100)),
-      );
-      await tester.pump();
-    }
+    await pumpUntil(smartPreviewPainted, 'smart autofill preview (pc)');
     expect(find.byKey(const ValueKey('smartAutofillCanvas')), findsOneWidget);
     await capture('ja-smart-autofill-dialog-pc');
     await tester.tap(find.byKey(const ValueKey('smartAutofillRun')));
