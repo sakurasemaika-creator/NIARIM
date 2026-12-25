@@ -1313,14 +1313,11 @@ void main() {
         return;
       }
       await tapF(c, item.last, rounds: 4);
-      final success = find.text(
-        c.l10n.autofillPresetImportSuccessSnackbar(1),
-      );
+      final success = find.text(c.l10n.autofillPresetImportSuccessSnackbar(1));
       final conflict = find.byKey(const Key('autofillShareConflictDialog'));
       final done = await waitUntil(
         c,
-        () =>
-            success.evaluate().isNotEmpty || conflict.evaluate().isNotEmpty,
+        () => success.evaluate().isNotEmpty || conflict.evaluate().isNotEmpty,
         rounds: 80,
       );
       c.picker.next = null;

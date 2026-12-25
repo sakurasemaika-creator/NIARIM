@@ -4355,8 +4355,7 @@ class _LayerPanelState extends State<LayerPanel> {
                     style: const TextStyle(fontSize: 11),
                   ),
                   value: joinBrokenLines,
-                  onChanged: (v) =>
-                      setS(() => joinBrokenLines = v ?? true),
+                  onChanged: (v) => setS(() => joinBrokenLines = v ?? true),
                 ),
               ],
             ),
@@ -4369,16 +4368,11 @@ class _LayerPanelState extends State<LayerPanel> {
             FilledButton(
               onPressed: () {
                 Navigator.pop(ctx);
-                _executeAutofill(
-                  context,
-                  resolvedLineart,
-                  switch (selected) {
-                    1 => autofill.AutofillMode.repaint,
-                    2 => autofill.AutofillMode.colorUpdate,
-                    _ => autofill.AutofillMode.smartUpdate,
-                  },
-                  joinBrokenLines: joinBrokenLines,
-                );
+                _executeAutofill(context, resolvedLineart, switch (selected) {
+                  1 => autofill.AutofillMode.repaint,
+                  2 => autofill.AutofillMode.colorUpdate,
+                  _ => autofill.AutofillMode.smartUpdate,
+                }, joinBrokenLines: joinBrokenLines);
               },
               child: Text(l10n.layerPanelExecuteButton),
             ),

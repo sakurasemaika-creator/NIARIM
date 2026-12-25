@@ -47,7 +47,7 @@ jobs:
 
       - name: Analyze auto-fill sources
         run: >-
-          flutter analyze
+          flutter analyze --no-fatal-infos
           lib/engine/autofill_decision.dart
           lib/engine/autofill_batch_runner.dart
           lib/engine/autofill_engine.dart

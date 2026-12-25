@@ -26,7 +26,6 @@ import 'tile_manager.dart';
 /// 「パーツ名（自動塗り）」。省略するとパーツ名のまま）。
 enum AutofillBatchResult { applied, skipped }
 
-
 /// The previous frame's auto-fill decision, carried into the next frame
 /// as a soft prior: the anchor decision travels frame by frame, while
 /// this frame's line art and hand designation (the part layers and the
@@ -396,8 +395,7 @@ Future<({int applied, AutofillDecisionCarry? carry})> runAutofillForFrame({
         previousLabels: previousLabels,
         previousShiftX: shiftX,
         previousShiftY: shiftY,
-        joinGaps:
-            joinBrokenLines || parts.any((part) => part.joinOpenStrokes),
+        joinGaps: joinBrokenLines || parts.any((part) => part.joinOpenStrokes),
         expectedAreaRatios: ratios,
         referenceCenters: centers,
         expectedParents: parents,

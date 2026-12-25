@@ -40,11 +40,12 @@ class _Canvas {
   }
 }
 
-AutofillDecisionSeed _seed(int label, double x, double y) => AutofillDecisionSeed(
-  label: label,
-  points: Float32List.fromList([x, y, x + 4, y]),
-  radius: 2,
-);
+AutofillDecisionSeed _seed(int label, double x, double y) =>
+    AutofillDecisionSeed(
+      label: label,
+      points: Float32List.fromList([x, y, x + 4, y]),
+      radius: 2,
+    );
 
 void main() {
   group('AutofillDecision.decide', () {
@@ -156,7 +157,6 @@ void main() {
       expect(result.labels[50 * 100 + 94], 0, reason: 'beyond the gap');
       expect(result.labelAreas[1], lessThan(6000));
     });
-
 
     test('no boundary at all still decides and flags review', () {
       final result = AutofillDecision.decide(
@@ -283,5 +283,4 @@ void main() {
       expect(result.settledStates, lessThanOrEqualTo(width * height * 2));
     });
   });
-
 }

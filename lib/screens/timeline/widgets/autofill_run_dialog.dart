@@ -209,8 +209,7 @@ class _AutofillRunDialogState extends State<AutofillRunDialog> {
                   style: const TextStyle(fontSize: 11),
                 ),
                 value: _joinBrokenLines,
-                onChanged: (v) =>
-                    setState(() => _joinBrokenLines = v ?? true),
+                onChanged: (v) => setState(() => _joinBrokenLines = v ?? true),
               ),
               const Divider(),
               Padding(
