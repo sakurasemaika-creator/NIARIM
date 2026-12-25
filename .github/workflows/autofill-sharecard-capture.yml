@@ -1,7 +1,7 @@
 name: Autofill Share Card Capture
 
 # 自動塗り設定の共有カード導線（一覧三点メニュー・詳細画面共有ボタン）の
-# 実画面キャプチャ2枚（手動実行のみ）。
+# 実画面キャプチャ3枚（手動実行のみ）。
 on:
   workflow_dispatch:
   push:
@@ -40,7 +40,7 @@ jobs:
 
       - name: Confirm the captures exist
         if: always()
-        run: test "$(ls build/autofill-sharecard-capture/*.png | wc -l)" -eq 2
+        run: test "$(ls build/autofill-sharecard-capture/*.png | wc -l)" -eq 3
 
       - name: Upload the captures
         if: always()
