@@ -4,6 +4,11 @@ name: Autofill Share Card Capture
 # 実画面キャプチャ2枚（手動実行のみ）。
 on:
   workflow_dispatch:
+  push:
+    branches: [dev_branch]
+    paths:
+      - 'test/visual/autofill_sharecard_capture_test.dart'
+      - '.github/workflows/autofill-sharecard-capture.yml'
 
 permissions:
   contents: read
