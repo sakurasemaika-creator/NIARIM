@@ -89,9 +89,8 @@ String? _partUsageWarning(BuildContext context, Iterable<AutofillPart> parts) {
   }
   return layerCount == 0
       ? null
-      : AppLocalizations.of(
-          context,
-        )!.autofillDeleteUsage(projectCount, layerCount);
+      : AppLocalizations.of(context)!
+            .autofillDeleteUsage(projectCount, layerCount);
 }
 
 class AutofillPresetScreen extends StatefulWidget {
@@ -762,9 +761,8 @@ class _AutofillPresetScreenState extends State<AutofillPresetScreen> {
       if (lastError != null) l10n.autofillPresetImportFailedSnackbar(lastError),
     ];
     if (lines.isEmpty) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(lines.join('\n'))));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(lines.join('\n'))));
   }
 
   void _showAddDialog() => _showPresetNameDialog();
@@ -1168,9 +1166,8 @@ class _PresetCard extends StatelessWidget {
       child: MenuSurface(
         child: Material(
           color: isSelected
-              ? Theme.of(
-                  context,
-                ).colorScheme.primaryContainer.withValues(alpha: 0.4)
+              ? Theme.of(context).colorScheme.primaryContainer
+                    .withValues(alpha: 0.4)
               : Colors.transparent,
           borderRadius: BorderRadius.vertical(
             top: isFirst ? corner : Radius.zero,
@@ -1229,8 +1226,10 @@ class _PresetCard extends StatelessWidget {
   }
 }
 
-typedef _PresetUpdateCallback =
-    Future<void> Function(AutofillPreset updated, {String? changedPartId});
+typedef _PresetUpdateCallback = Future<void> Function(
+  AutofillPreset updated, {
+  String? changedPartId,
+});
 
 class _PresetDetailScreen extends StatefulWidget {
   final AutofillPreset preset;
@@ -1362,6 +1361,22 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
               )
             : Text(_preset.displayName(l10n)),
         actions: [
+          // 編集中の設定そのものを共有カードで渡せる（一覧の行メニューと
+          // 同じカード。特殊ファイルではなく画像1枚で受け渡しできる）。
+          IconButton(
+            icon: const Icon(Icons.ios_share),
+            tooltip: l10n.shareCardExportMenu,
+            onPressed: () => SharedAssetCardService.exportSettings(
+              context,
+              kind: 'autofill',
+              name: _preset.displayName(l10n),
+              settings: {
+                ..._preset.toJson(),
+                'thumbnailPath': _preset.thumbnailPath == null ? null : 'image',
+              },
+              sourceImagePath: _preset.thumbnailPath,
+            ),
+          ),
           // 検索・並び替え・お気に入り登録に対応
           IconButton(
             icon: Icon(_isSearchingParts ? Icons.close : Icons.search),
@@ -1907,9 +1922,8 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
             if (!isConfigured)
               Text(
                 l10n.autofillPartToneUnselected,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyMedium?.copyWith(fontSize: 10),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(fontSize: 10),
               ),
           ],
         ),
@@ -2174,9 +2188,9 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
                             color: Color(current.outlineColor),
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.outlineVariant,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .outlineVariant,
                             ),
                           ),
                         ),
@@ -2277,9 +2291,9 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
                             color: Color(current.lineColor),
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.outlineVariant,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .outlineVariant,
                             ),
                           ),
                         ),
@@ -2566,9 +2580,9 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
                             child: Text(
                               l10n.toneEmpty,
                               style: TextStyle(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                                 fontSize: 12,
                               ),
                             ),
@@ -2596,9 +2610,9 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
                                       decoration: BoxDecoration(
                                         border: Border.all(
                                           color: isSelected
-                                              ? Theme.of(
-                                                  context,
-                                                ).colorScheme.primary
+                                              ? Theme.of(context)
+                                                    .colorScheme
+                                                    .primary
                                               : Colors.transparent,
                                           width: 2,
                                         ),
@@ -2729,9 +2743,9 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.outlineVariant,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .outlineVariant,
                                 ),
                               ),
                               child: Stack(
@@ -3048,9 +3062,9 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
                                     color: color,
                                     shape: BoxShape.circle,
                                     border: Border.all(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.outlineVariant,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .outlineVariant,
                                     ),
                                   ),
                                 ),
