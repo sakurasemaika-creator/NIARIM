@@ -10954,8 +10954,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get tutorialPage2Title => 'Créez un projet';
 
   @override
-  String get tutorialPage2Step1 =>
-      'Sur l’accueil, touchez le bouton +.';
+  String get tutorialPage2Step1 => 'Sur l’accueil, touchez le bouton +.';
 
   @override
   String get tutorialPage2Step2 =>

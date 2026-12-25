@@ -10361,8 +10361,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tutorialPage4Step2 => '+로 다음 프레임을 추가하고 조금씩 움직여 그립니다.';
 
   @override
-  String get tutorialPage4Step3 =>
-      '「어니언 스킨」을 켜면 이전 프레임을 옅게 겹쳐 볼 수 있습니다';
+  String get tutorialPage4Step3 => '「어니언 스킨」을 켜면 이전 프레임을 옅게 겹쳐 볼 수 있습니다';
 
   @override
   String get tutorialPage5Title => '재생하고 내보내기';
@@ -10380,8 +10379,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tutorialPage6Title => '막힐 때는';
 
   @override
-  String get tutorialPage6Step1 =>
-      '홈 메뉴의 「사용법」에 있는 「도움말」에서 기능 설명을 검색할 수 있습니다';
+  String get tutorialPage6Step1 => '홈 메뉴의 「사용법」에 있는 「도움말」에서 기능 설명을 검색할 수 있습니다';
 
   @override
   String get tutorialPage6Step2 => '처음 쓰는 기능에서는 짧은 설명이 나옵니다.';
