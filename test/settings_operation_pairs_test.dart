@@ -615,6 +615,87 @@ void main() {
     return index < presets.length ? presets[index].displayName(c.l10n) : '';
   }
 
+  /// Exports the first autofill setting as a share card and returns the
+  /// shared PNG's path (null, with a problem recorded, when it cannot).
+  ///
+  /// The row menu no longer shares straight away: it makes the card, shows
+  /// it in the created-card dialog, and only the dialog's share button
+  /// shares it (the old .niafill export shared from the menu itself).
+  Future<String?> exportAfShareCard(_SCtx c) async {
+    if (c.autofill.presets.isEmpty) {
+      c.problem('書き出し: no autofill setting to export');
+      return null;
+    }
+    final exportedId = c.autofill.presets.first.id;
+    final before = c.shared.length;
+    await afMenu(c, 0, c.l10n.shareCardExportMenu);
+    final created = inDialog(find.text(c.l10n.shareCardCreatedTitle));
+    // Making the card (drawing, writing and re-reading the PNG) is real
+    // asynchronous work and can take seconds on a busy CI machine.
+    final shown = await waitUntil(
+      c,
+      () => created.evaluate().isNotEmpty,
+      rounds: 300,
+    );
+    if (!shown) {
+      final snack = find
+          .descendant(
+            of: find.byType(SnackBar),
+            matching: find.bySubtype<Text>(),
+          )
+          .evaluate()
+          .map((e) => (e.widget as Text).data)
+          .join(' ');
+      c.problem(
+        '書き出し did not show the created share card (notice "$snack", '
+        'errors ${AppErrorReporter.recentErrors.take(2).map(_short).toList()})',
+      );
+      await closeOverlays(c);
+      return null;
+    }
+    if (inDialog(find.byType(Image)).evaluate().isEmpty) {
+      c.problem('書き出し: the created-card dialog shows no card');
+    }
+    final share = inDialog(find.text(c.l10n.commonShare));
+    if (share.evaluate().isEmpty) {
+      c.problem('書き出し: the created-card dialog has no share button');
+      await closeOverlays(c);
+      return null;
+    }
+    await tapF(c, share);
+    final done = await waitUntil(
+      c,
+      () => c.shared.length > before && !c.dialogOpen,
+      rounds: 60,
+    );
+    if (!done || c.shared.length == before) {
+      c.problem(
+        '書き出し shared nothing from the created-card dialog '
+        '(dialog open: ${c.dialogOpen})',
+      );
+      await closeOverlays(c);
+      return null;
+    }
+    final paths = c.shared.last;
+    final path = paths.firstOrNull;
+    final bytes = path != null && File(path).existsSync()
+        ? File(path).readAsBytesSync()
+        : const <int>[];
+    final isPng =
+        bytes.length > 8 &&
+        bytes[0] == 0x89 &&
+        bytes[1] == 0x50 &&
+        bytes[2] == 0x4E &&
+        bytes[3] == 0x47;
+    if (paths.length != 1 || path == null || !path.endsWith('.png') || !isPng) {
+      c.problem('書き出し shared $paths, not one PNG share card');
+      return null;
+    }
+    c.notes['shareCard'] = path;
+    c.notes['shareCard.presetId'] = exportedId;
+    return path;
+  }
+
   // ─── The operations ───────────────────────────────────────────────────
 
   final ops = <_Op>[
@@ -1196,49 +1277,89 @@ void main() {
     }),
     _Op('afExport', (c) async {
       if (!await goTo(c, _Screen.autofill)) return;
-      final before = c.shared.length;
-      await afMenu(c, 0, c.l10n.shareCardExportMenu);
-      await waitUntil(c, () => c.shared.length > before, rounds: 40);
-      if (c.shared.length == before) {
-        c.problem('書き出し shared nothing');
-        return;
-      }
-      final path = c.shared.last.firstOrNull;
-      if (path == null || !path.endsWith('.png')) {
-        c.problem('書き出し shared $path');
-        return;
-      }
-      c.notes['shareCard'] = path;
+      await exportAfShareCard(c);
     }),
     _Op('afImport', (c) async {
       if (!await goTo(c, _Screen.autofill)) return;
       var path = c.notes['shareCard'] as String?;
-      if (path == null) {
-        final before = c.shared.length;
-        await afMenu(c, 0, c.l10n.shareCardExportMenu);
-        await waitUntil(c, () => c.shared.length > before, rounds: 40);
-        path = c.shared.length > before ? c.shared.last.firstOrNull : null;
-      }
+      path ??= await exportAfShareCard(c);
       if (path == null) {
         c.problem('nothing to import');
         return;
       }
+      // The card holds a setting this device already has, unchanged, so
+      // reading it back reports one setting imported and reuses the one
+      // here: no conflict question, no second copy.
+      final beforeCount = c.autofill.presets.length;
       final before = c.liveDigest()['autofill'];
+      final exportedId = c.notes['shareCard.presetId'] as String?;
+      // An earlier notice would keep the import's own notice waiting.
+      ScaffoldMessenger.of(
+        c.tester.element(find.byType(AutofillPresetScreen).first),
+      ).clearSnackBars();
+      await settle(c, 2);
       c.picker.next = path;
       await tapF(c, find.byTooltip(c.l10n.commonAdd).last);
-      await tapF(c, find.text(c.l10n.autofillFabImportOption).last, rounds: 8);
+      final item = find.text(c.l10n.timelineEffectScatterImportCard);
+      final sheetShown = await waitUntil(
+        c,
+        () => item.hitTestable().evaluate().isNotEmpty,
+        rounds: 30,
+      );
+      if (!sheetShown) {
+        c.problem('読み込み: the add sheet has no share-card import row');
+        c.picker.next = null;
+        await closeOverlays(c);
+        return;
+      }
+      await tapF(c, item.last, rounds: 4);
+      final success = find.text(
+        c.l10n.autofillPresetImportSuccessSnackbar(1),
+      );
+      final conflict = find.byKey(const Key('autofillShareConflictDialog'));
+      final done = await waitUntil(
+        c,
+        () =>
+            success.evaluate().isNotEmpty || conflict.evaluate().isNotEmpty,
+        rounds: 80,
+      );
       c.picker.next = null;
-      // The same setting is used as it is; a changed one asks.
-      if (c.dialogOpen) {
-        c.log.add(
-          '(the import asked: ${find.byType(Dialog).evaluate().length})',
+      if (conflict.evaluate().isNotEmpty) {
+        c.problem('読み込み asked about a conflict for the identical card');
+        await tapF(c, find.byKey(const Key('autofillShareConflictCancel')));
+        return;
+      }
+      if (!done) {
+        final snack = find
+            .descendant(
+              of: find.byType(SnackBar),
+              matching: find.bySubtype<Text>(),
+            )
+            .evaluate()
+            .map((e) => (e.widget as Text).data)
+            .join(' ');
+        c.problem(
+          '読み込み did not report importing 1 setting (notice "$snack", '
+          'errors '
+          '${AppErrorReporter.recentErrors.take(2).map(_short).toList()})',
         );
         await closeOverlays(c);
+        return;
       }
       await settle(c, 3);
+      if (c.autofill.presets.length != beforeCount) {
+        c.problem(
+          '読み込み made ${c.autofill.presets.length - beforeCount} '
+          'settings from the identical card',
+        );
+      }
       final after = c.liveDigest()['autofill'];
-      if (c.notes['shareCard'] != null && before != after) {
-        c.log.add('(autofill $before → $after)');
+      if (before != after) {
+        c.problem('読み込み changed the settings: $before → $after');
+      }
+      if (exportedId != null &&
+          !c.autofill.presets.any((p) => p.id == exportedId)) {
+        c.problem('読み込み lost the exported setting $exportedId');
       }
     }),
   ];
