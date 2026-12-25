@@ -476,8 +476,7 @@ void main() {
       File? file;
       if (image is FileImage) {
         file = image.file;
-      } else if (image is ResizeImage &&
-          image.imageProvider is FileImage) {
+      } else if (image is ResizeImage && image.imageProvider is FileImage) {
         file = (image.imageProvider as FileImage).file;
       }
       if (file == null || !file.existsSync()) continue;
@@ -638,9 +637,11 @@ void main() {
     final scaffolds = find.byType(Scaffold);
     if (scaffolds.evaluate().isEmpty) return false;
     final ps = tester.element(scaffolds.first).read<ProjectService>();
-    return ![...ps.projects, ...ps.trash, ...ps.shared].any(
-      (project) => project.thumbnailPath == path,
-    );
+    return ![
+      ...ps.projects,
+      ...ps.trash,
+      ...ps.shared,
+    ].any((project) => project.thumbnailPath == path);
   }
 
   /// Waits until every referenced project cover is readable or has been
