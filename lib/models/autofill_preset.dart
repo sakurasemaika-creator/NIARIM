@@ -81,7 +81,7 @@ class AutofillPreset {
     'isFavorite': isFavorite,
   };
 
-  /// ほかの人へ渡すファイル（.niashare・.niafill）に入れる形。IDと名前と
+  /// ほかの人へ渡すファイル（共有カード・.niashare）に入れる形。IDと名前と
   /// すべてのパーツを入れ、この端末の画像の場所とお気に入りは入れない。
   Map<String, dynamic> toSharedJson() => copyWith(
     thumbnailPath: null,

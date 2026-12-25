@@ -10,6 +10,7 @@ import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/models/autofill_preset.dart';
 import 'package:niarim/screens/autofill/autofill_preset_screen.dart';
+import 'package:niarim/screens/canvas/widgets/filter_panel.dart';
 import 'package:niarim/services/autofill_preset_service.dart';
 import 'package:niarim/services/theme_service.dart';
 import 'package:provider/provider.dart';
@@ -91,7 +92,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('共有カードを書き出す'), findsOneWidget);
-    expect(find.text('書き出し (.niafill)'), findsOneWidget);
+    expect(find.textContaining('niafill'), findsNothing);
     await capture('ja-autofill-list-menu');
 
     // メニューを閉じて詳細画面を開く。
@@ -110,5 +111,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('共有カードを読み込む'), findsOneWidget);
     await capture('ja-autofill-import-sheet');
+
+    // フィルター側の共有カード導線（パネル実画面）。
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: providers,
+        child: Builder(
+          builder: (themeContext) => MaterialApp(
+            theme: themeContext.watch<ThemeService>().themeData,
+            locale: const Locale('ja'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            builder: (context, child) =>
+                RepaintBoundary(key: boundary, child: child),
+            home: Scaffold(
+              body: FilterPanel(
+                projectId: 'capture',
+                sceneId: 'capture',
+                layerId: null,
+                frameIndex: 0,
+                onClose: () {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await capture('ja-filter-sharecard-panel');
   });
 }

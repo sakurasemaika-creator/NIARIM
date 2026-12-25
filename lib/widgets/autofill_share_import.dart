@@ -14,7 +14,7 @@ import '../utils/duplicate_name.dart';
 import 'keep_together_text.dart' show wordsText;
 import 'typing_dialog_inset.dart';
 
-/// 受け取った自動塗り設定（.niashareに入れた設定・.niafill）をこの端末へ
+/// 受け取った自動塗り設定（共有カード・.niashareに入れた設定）をこの端末へ
 /// 入れる（[AutofillPresetService.placeShared]）。
 ///
 /// 同じIDの設定がこの端末にあって中身が違うものは、入れる前に1つずつ
@@ -24,7 +24,7 @@ import 'typing_dialog_inset.dart';
 /// パーツは比べない）、この端末に無い設定はIDのまま足す。上書きしても、
 /// 受け取った設定に無いこの端末だけのパーツは消さない。
 ///
-/// [workScenes]は一緒に受け取った作品のシーン（.niafillでは空。空でなければ
+/// [workScenes]は一緒に受け取った作品のシーン（共有カードでは空。空でなければ
 /// 「別の設定として追加」で受け取った作品が足した設定を使うことも伝える）。
 /// 上書きで中身が変わったパーツは、この端末の作品の自動塗りレイヤーに更新
 /// マークを付ける（作品を受け取る前に付けるので、受け取った作品の塗りには

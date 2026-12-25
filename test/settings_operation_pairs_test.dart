@@ -1197,25 +1197,25 @@ void main() {
     _Op('afExport', (c) async {
       if (!await goTo(c, _Screen.autofill)) return;
       final before = c.shared.length;
-      await afMenu(c, 0, c.l10n.autofillPresetExportMenuItem);
+      await afMenu(c, 0, c.l10n.shareCardExportMenu);
       await waitUntil(c, () => c.shared.length > before, rounds: 40);
       if (c.shared.length == before) {
         c.problem('書き出し shared nothing');
         return;
       }
       final path = c.shared.last.firstOrNull;
-      if (path == null || !path.endsWith('.niafill')) {
+      if (path == null || !path.endsWith('.png')) {
         c.problem('書き出し shared $path');
         return;
       }
-      c.notes['niafill'] = path;
+      c.notes['shareCard'] = path;
     }),
     _Op('afImport', (c) async {
       if (!await goTo(c, _Screen.autofill)) return;
-      var path = c.notes['niafill'] as String?;
+      var path = c.notes['shareCard'] as String?;
       if (path == null) {
         final before = c.shared.length;
-        await afMenu(c, 0, c.l10n.autofillPresetExportMenuItem);
+        await afMenu(c, 0, c.l10n.shareCardExportMenu);
         await waitUntil(c, () => c.shared.length > before, rounds: 40);
         path = c.shared.length > before ? c.shared.last.firstOrNull : null;
       }
@@ -1237,7 +1237,7 @@ void main() {
       }
       await settle(c, 3);
       final after = c.liveDigest()['autofill'];
-      if (c.notes['niafill'] != null && before != after) {
+      if (c.notes['shareCard'] != null && before != after) {
         c.log.add('(autofill $before → $after)');
       }
     }),

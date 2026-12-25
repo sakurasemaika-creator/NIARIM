@@ -136,7 +136,7 @@ void main() {
     expect(problems, isEmpty, reason: problems.join('\n'));
   });
 
-  testWidgets('a broken .niafill says why in the screen language and keeps '
+  testWidgets('a broken share card says why in the screen language and keeps '
       'the exception in the error log', (tester) async {
     final picker = _Picker();
     FilePicker.platform = picker;
@@ -170,7 +170,7 @@ void main() {
     )!;
     final broken = Uint8List.fromList(utf8.encode('not a preset {'));
     picker.files = [
-      PlatformFile(name: 'broken.niafill', size: broken.length, bytes: broken),
+      PlatformFile(name: 'broken.png', size: broken.length, bytes: broken),
     ];
     final logged = AppErrorReporter.recentErrors.length;
     await tester.tap(find.byType(FloatingActionButton));

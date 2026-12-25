@@ -402,7 +402,7 @@ void main() {
         .first;
     final exportFailed = failureLead(l10n.autofillPresetExportFailedSnackbar);
     expect(exportFailed, isNotEmpty);
-    final written = File('${share.directory.path}/${preset.name}.niafill');
+    final written = File('${share.directory.path}/${preset.name}.png');
 
     Future<bool> export() => chooseFromMenu(
       tester,
@@ -415,7 +415,7 @@ void main() {
             .first,
         matching: find.byType(PopupMenuButton<String>),
       ),
-      l10n.autofillPresetExportMenuItem,
+      l10n.shareCardExportMenu,
     );
 
     final recorded = AppErrorReporter.recentErrors.length;
@@ -424,7 +424,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(share.calls, 1);
     expect(written.existsSync(), isTrue, reason: '書き出しはできている');
-    expect(share.lastPaths, [written.path]);
+    expect(share.lastPaths.single, endsWith('.png'));
     expect(snackBarTexts(tester), [l10n.communityErrorUnsupported]);
     expectNoInternalText(tester, also: [mockText, exportFailed]);
     expect(AppErrorReporter.recentErrors.length, greaterThan(recorded));
@@ -468,7 +468,7 @@ void main() {
     // 終わったら選択を解く。
     await tester.longPress(find.text(preset.name));
     await tester.pump(const Duration(milliseconds: 300));
-    final bulk = find.widgetWithIcon(IconButton, Icons.ios_share);
+    final bulk = find.widgetWithIcon(IconButton, Icons.image_outlined);
     expect(tester.widget<IconButton>(bulk).onPressed, isNotNull);
     share.pending = Completer<String>();
     await tester.tap(bulk);
@@ -546,7 +546,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(share.calls, 1);
     expect(written.existsSync(), isTrue, reason: '書き出しはできている');
-    expect(share.lastPaths, [written.path]);
+    expect(share.lastPaths.single, endsWith('.png'));
     expect(snackBarTexts(tester), [l10n.communityErrorUnsupported]);
     expectNoInternalText(tester, also: [mockText, shareFailed]);
     expect(AppErrorReporter.recentErrors.length, greaterThan(recorded));

@@ -11,7 +11,6 @@ import 'dart:math' as math;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -22,7 +21,6 @@ import '../../models/autofill_preset.dart';
 import '../../models/layer.dart' show LayerBlendMode, LayerType;
 import '../../utils/blend_mode_label.dart';
 import '../../utils/duplicate_name.dart';
-import '../../utils/portable_file_name.dart';
 import '../../services/autofill_preset_service.dart';
 import '../../services/export_share_service.dart';
 import '../../services/project_service.dart';
@@ -206,16 +204,8 @@ class _AutofillPresetScreenState extends State<AutofillPresetScreen> {
           tooltip: l10n.commonPaste,
         ),
         IconButton(
-          icon: Icon(Icons.ios_share),
-          // 前の書き出しと共有が終わるまでは押せない。
-          onPressed: ExportShareService.isRunning(_niafillExportKey)
-              ? null
-              : () => _bulkExport(filtered),
-          tooltip: l10n.autofillPresetExportMenuItem,
-        ),
-        IconButton(
           icon: const Icon(Icons.image_outlined),
-          onPressed: ExportShareService.isRunning(_niafillExportKey)
+          onPressed: ExportShareService.isRunning(_shareCardExportKey)
               ? null
               : () => _bulkExportCards(filtered),
           tooltip: l10n.shareCardExportMenu,
@@ -352,7 +342,7 @@ class _AutofillPresetScreenState extends State<AutofillPresetScreen> {
               )
             : FitOrHideTitle(l10n.autofillPresetScreenTitle),
         actions: [
-          // 共有カード（画像）と.niafillを複数選んで一気に読み込める。
+          // 共有カード（画像）を複数選んで一気に読み込める。
           IconButton(
             icon: const Icon(Icons.file_upload_outlined),
             tooltip: l10n.timelineEffectScatterImportCard,
@@ -453,7 +443,6 @@ class _AutofillPresetScreenState extends State<AutofillPresetScreen> {
                                   onDelete: () => _confirmDelete(preset),
                                   onSetThumbnail: () =>
                                       _showThumbnailDialog(preset),
-                                  onExport: () => _exportPresets([preset]),
                                   onExportCard: () =>
                                       SharedAssetCardService.exportSettings(
                                         context,
@@ -532,7 +521,6 @@ class _AutofillPresetScreenState extends State<AutofillPresetScreen> {
             ListTile(
               leading: const Icon(Icons.file_upload_outlined),
               title: Text(l10n.timelineEffectScatterImportCard),
-              subtitle: const Text('.niafill'),
               onTap: () {
                 Navigator.pop(ctx);
                 _importPresets();
@@ -645,74 +633,6 @@ class _AutofillPresetScreenState extends State<AutofillPresetScreen> {
     });
   }
 
-  /// 選択中のプリセットをまとめて.niafillファイルへ書き出し、1回の共有で
-  /// まとめて渡す。
-  Future<void> _bulkExport(List<AutofillPreset> filtered) async {
-    final selected = filtered
-        .where((p) => _selectedIds.contains(p.id))
-        .toList();
-    // 前の書き出しと共有がまだ終わっていなければ、選択もそのまま残す。
-    if (!await _exportPresets(selected)) return;
-    if (!mounted) return;
-    setState(() {
-      _selectedIds.clear();
-      _isSelectionMode = false;
-    });
-  }
-
-  /// [presets]をそれぞれ独立した.niafillファイルへ書き出し、1回の共有操作で
-  /// まとめて渡す（プリセット単体の書き出しもこれを1件呼び出すだけで済む）。
-  /// 書き出しの失敗と、共有できない端末・共有の失敗は別の文で知らせる。
-  /// 書き出しと共有は一度に1つ（同じ名前の.niafillを同時に書かない）。前の
-  /// 書き出しと共有がまだ終わっていないときは何もせずfalseを返す。
-  Future<bool> _exportPresets(List<AutofillPreset> presets) async {
-    if (presets.isEmpty) return true;
-    final l10n = AppLocalizations.of(context)!;
-    final ran = await ExportShareService.runExclusive(
-      _niafillExportKey,
-      () async {
-        // 終わるまで、まとめて書き出すボタンを押せない見た目にする。
-        if (mounted) setState(() {});
-        final files = <XFile>[];
-        try {
-          final dir = await getTemporaryDirectory();
-          final names = <String>{};
-          for (final preset in presets) {
-            final safeName = portableFileStem(
-              preset.displayName(l10n),
-              fallback: 'autofill',
-            );
-            final fileName = uniqueNumberedName(safeName, names);
-            names.add(fileName);
-            final file = File('${dir.path}/$fileName.niafill');
-            // IDのまま書く（読み込んだ端末で、同じ設定の作品のレイヤーが
-            // 同じパーツを見つける）。この端末の画像の場所とお気に入りは
-            // 入れない。
-            await file.writeAsString(jsonEncode(preset.toSharedJson()));
-            files.add(XFile(file.path));
-          }
-        } catch (e) {
-          if (!mounted) return;
-          final l10n = AppLocalizations.of(context)!;
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                l10n.autofillPresetExportFailedSnackbar(
-                  fileFailureReason(l10n, e),
-                ),
-              ),
-            ),
-          );
-          return;
-        }
-        if (!mounted) return;
-        await shareFilesWithNotice(context, files, key: _niafillExportKey);
-      },
-    );
-    if (ran && mounted) setState(() {});
-    return ran;
-  }
-
   /// 選択中のプリセットをそれぞれ共有カード（画像1枚）にして、1回の
   /// 共有でまとめて渡す。行の三点メニューの共有カードと同じカード。
   Future<void> _bulkExportCards(List<AutofillPreset> filtered) async {
@@ -722,7 +642,7 @@ class _AutofillPresetScreenState extends State<AutofillPresetScreen> {
     if (selected.isEmpty) return;
     final l10n = AppLocalizations.of(context)!;
     final ran = await ExportShareService.runExclusive(
-      _niafillExportKey,
+      _shareCardExportKey,
       () async {
         if (mounted) setState(() {});
         final files = <XFile>[];
@@ -752,7 +672,7 @@ class _AutofillPresetScreenState extends State<AutofillPresetScreen> {
           return;
         }
         if (!mounted) return;
-        await shareFilesWithNotice(context, files, key: _niafillExportKey);
+        await shareFilesWithNotice(context, files, key: _shareCardExportKey);
       },
     );
     if (ran && mounted) {
@@ -763,7 +683,7 @@ class _AutofillPresetScreenState extends State<AutofillPresetScreen> {
     }
   }
 
-  /// .niafillファイル（と設定のカードの画像）を複数選択して一括で読み込む。
+  /// 共有カードの画像を複数選択して一括で読み込む。
   ///
   /// 設定はIDのまま入れる（[placeReceivedAutofillPresets]）：この端末に無い
   /// 設定はそのまま足し、同じ中身の設定は今の設定を使い、同じIDで中身の
@@ -775,7 +695,7 @@ class _AutofillPresetScreenState extends State<AutofillPresetScreen> {
     final l10n = AppLocalizations.of(context)!;
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
-      allowedExtensions: ['niafill', 'png'],
+      allowedExtensions: ['png'],
       allowMultiple: true,
       withData: true,
     );
@@ -788,9 +708,10 @@ class _AutofillPresetScreenState extends State<AutofillPresetScreen> {
     for (final picked in result.files) {
       try {
         final bytes = picked.bytes ?? await picked.xFile.readAsBytes();
-        final (content, thumbnail) = picked.extension?.toLowerCase() == 'png'
-            ? SharedAssetCardService.decodeSettingsCard(bytes, kind: 'autofill')
-            : (utf8.decode(bytes), null);
+        final (content, thumbnail) = SharedAssetCardService.decodeSettingsCard(
+          bytes,
+          kind: 'autofill',
+        );
 
         final json = jsonDecode(content) as Map<String, dynamic>;
         final preset = AutofillPreset.fromJson(json);
@@ -1069,9 +990,9 @@ class _AutofillPresetScreenState extends State<AutofillPresetScreen> {
   }
 }
 
-/// .niafillの書き出しと共有を止め合う名前（`ExportShareService.runExclusive`
+/// 共有カードの書き出しと共有を止め合う名前（`ExportShareService.runExclusive`
 /// へ渡す。まとめての書き出しと、行のメニューの書き出しで共通）。
-const _niafillExportKey = 'niafill';
+const _shareCardExportKey = 'autofillShareCard';
 
 /// 自動塗りの設定を載せる面（[GroupedSheet]と同じ：メニューの背景色・細い線・
 /// 角16）。
@@ -1100,7 +1021,6 @@ class _PresetCard extends StatelessWidget {
   final VoidCallback onDuplicate;
   final VoidCallback onDelete;
   final VoidCallback onSetThumbnail;
-  final VoidCallback onExport;
   final VoidCallback onExportCard;
   final VoidCallback onLongPress;
   final VoidCallback onTap;
@@ -1116,7 +1036,6 @@ class _PresetCard extends StatelessWidget {
     required this.onDuplicate,
     required this.onDelete,
     required this.onSetThumbnail,
-    required this.onExport,
     required this.onExportCard,
     required this.onLongPress,
     required this.onTap,
@@ -1190,7 +1109,6 @@ class _PresetCard extends StatelessWidget {
             if (v == 'edit') onEdit();
             if (v == 'duplicate') onDuplicate();
             if (v == 'thumbnail') onSetThumbnail();
-            if (v == 'export') onExport();
             if (v == 'exportCard') onExportCard();
             if (v == 'delete') onDelete();
           },
@@ -1203,12 +1121,6 @@ class _PresetCard extends StatelessWidget {
             PopupMenuItem(
               value: 'thumbnail',
               child: Text(l10n.autofillThumbnailMenuItem),
-            ),
-            PopupMenuItem(
-              value: 'export',
-              // 前の書き出しと共有が終わるまでは選べない。
-              enabled: !ExportShareService.isRunning(_niafillExportKey),
-              child: Text(l10n.autofillPresetExportMenuItem),
             ),
             PopupMenuItem(
               value: 'exportCard',
@@ -1483,9 +1395,15 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
               ),
             _referenceSection(l10n),
             Expanded(
-              child: Material(
-                type: MaterialType.transparency,
-                child: _partListBody(),
+              child: IgnorePointer(
+                ignoring: _preset.referenceImagePath == null,
+                child: Opacity(
+                  opacity: _preset.referenceImagePath == null ? 0.45 : 1,
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: _partListBody(),
+                  ),
+                ),
               ),
             ),
           ],
@@ -1493,7 +1411,10 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
       ),
       floatingActionButton: FloatingActionButton(
         tooltip: l10n.autofillPartAddDialogTitle,
-        onPressed: _showAddPartDialog,
+        // 参考用の線画がないとパーツを設定できない（精度のため）。
+        onPressed: _preset.referenceImagePath == null
+            ? null
+            : _showAddPartDialog,
         child: const Icon(Icons.add),
       ),
     );

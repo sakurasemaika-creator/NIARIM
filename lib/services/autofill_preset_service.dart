@@ -12,7 +12,7 @@ import '../utils/tolerant_preferences.dart';
 import '../utils/transfer_merge.dart';
 import 'app_directories.dart';
 
-/// 受け取った自動塗り設定（.niashare・.niafill）と同じIDの設定がこの端末に
+/// 受け取った自動塗り設定（共有カード・.niashare）と同じIDの設定がこの端末に
 /// あって、中身が違うときの選び方。
 enum AutofillConflictChoice {
   /// IDはそのままで、受け取った中身に置き換える（作品のレイヤーのパーツの
@@ -447,7 +447,7 @@ class AutofillPresetService extends ChangeNotifier {
     return conflicts;
   }
 
-  /// 受け取った設定（.niashareに入れた設定・.niafill）をこの端末の一覧へ
+  /// 受け取った設定（共有カード・.niashareに入れた設定）をこの端末の一覧へ
   /// 入れる。
   ///
   /// - 同じIDの設定がこの端末に無い：IDのまま足す（作品のレイヤーが、

@@ -1,6 +1,3 @@
-import 'dart:convert';
-import 'dart:typed_data';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +6,7 @@ import 'package:niarim/l10n/app_localizations.dart';
 import 'package:niarim/models/autofill_preset.dart';
 import 'package:niarim/screens/autofill/autofill_preset_screen.dart';
 import 'package:niarim/services/autofill_preset_service.dart';
+import 'package:niarim/services/shared_asset_card_service.dart';
 import 'package:niarim/services/theme_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -17,7 +15,7 @@ import 'helpers/fake_share_channel.dart';
 import 'helpers/first_use_tooltips.dart';
 import 'helpers/pump_real_async.dart';
 
-/// 読み込む.niafillを返すファイル選択。
+/// 読み込む共有カードを返すファイル選択。
 class _Picker extends FilePicker {
   List<PlatformFile> files = const [];
 
@@ -38,18 +36,22 @@ class _Picker extends FilePicker {
   }) async => FilePickerResult(files);
 }
 
-PlatformFile _niafill(AutofillPreset preset) {
-  final bytes = Uint8List.fromList(
-    utf8.encode(jsonEncode(preset.toSharedJson())),
+Future<PlatformFile> _card(AutofillPreset preset, AppLocalizations l10n) async {
+  final file = await SharedAssetCardService.makeSettingsCard(
+    kind: 'autofill',
+    name: preset.name,
+    settings: preset.toSharedJson(),
+    l10n: l10n,
   );
+  final bytes = await file.readAsBytes();
   return PlatformFile(
-    name: '${preset.name}.niafill',
+    name: '${preset.name}.png',
     size: bytes.length,
     bytes: bytes,
   );
 }
 
-/// .niafillで自動塗り設定だけを行き来させるときも、設定はIDのまま入り、同じ
+/// 共有カードで自動塗り設定だけを行き来させるときも、設定はIDのまま入り、同じ
 /// IDで中身の違う設定は「上書きして更新」か「別の設定として追加」かを選べる
 /// （以前はいつも新しいIDで足し、作品のレイヤーは前の設定を指したままだった）。
 void main() {
@@ -67,7 +69,7 @@ void main() {
   });
   tearDown(share.remove);
 
-  testWidgets('importing a .niafill keeps IDs and asks only when the content '
+  testWidgets('importing a share card keeps IDs and asks only when the content '
       'differs', (tester) async {
     tester.view.physicalSize = const Size(450, 1200);
     tester.view.devicePixelRatio = 1;
@@ -94,7 +96,7 @@ void main() {
     final service = screen.read<AutofillPresetService>();
 
     Future<void> import(List<AutofillPreset> presets, {String? answer}) async {
-      picker.files = [for (final p in presets) _niafill(p)];
+      picker.files = [for (final p in presets) await _card(p, l10n)];
       await tester.tap(find.byType(FloatingActionButton));
       await tester.pumpAndSettle();
       await tester.tap(find.text(l10n.autofillFabImportOption));
@@ -141,7 +143,7 @@ void main() {
     expect(service.presets.length, count);
     expect(service.findPart('team_skin')?.color, 0xFF3290CE);
 
-    // この端末でパーツを足した後に同じ.niafillを読み込み直しても、聞かず、
+    // この端末でパーツを足した後に同じ共有カードを読み込み直しても、聞かず、
     // この端末だけのパーツも消さない。
     final here = service.presets.singleWhere((p) => p.id == team.id);
     await tester.runAsync(

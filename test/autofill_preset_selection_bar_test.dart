@@ -164,7 +164,6 @@ void main() {
           for (final name in [
             l10n.commonDuplicate,
             l10n.commonPaste,
-            l10n.autofillPresetExportMenuItem,
             l10n.shareCardExportMenu,
             l10n.commonDelete,
           ]) {
