@@ -40,13 +40,13 @@ void main() {
         providers: providers,
         child: Builder(
           builder: (themeContext) => MaterialApp(
-          theme: themeContext.watch<ThemeService>().themeData,
-          locale: const Locale('ja'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          builder: (context, child) =>
-              RepaintBoundary(key: boundary, child: child),
-          home: const AutofillPresetScreen(),
+            theme: themeContext.watch<ThemeService>().themeData,
+            locale: const Locale('ja'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            builder: (context, child) =>
+                RepaintBoundary(key: boundary, child: child),
+            home: const AutofillPresetScreen(),
           ),
         ),
       ),
@@ -71,13 +71,10 @@ void main() {
     Future<void> capture(String name) async {
       expect(tester.takeException(), isNull, reason: name);
       final render =
-          boundary.currentContext!.findRenderObject()
-              as RenderRepaintBoundary;
+          boundary.currentContext!.findRenderObject() as RenderRepaintBoundary;
       final bytes = await tester.runAsync(() async {
         final image = await render.toImage(pixelRatio: 2.0);
-        final encoded = await image.toByteData(
-          format: ui.ImageByteFormat.png,
-        );
+        final encoded = await image.toByteData(format: ui.ImageByteFormat.png);
         image.dispose();
         return encoded!.buffer.asUint8List();
       });
