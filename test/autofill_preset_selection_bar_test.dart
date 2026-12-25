@@ -87,7 +87,7 @@ void main() {
   });
 
   testWidgets('7言語×320〜412px×文字1.0/2.0で、選択中の操作の行がはみ出さず、'
-      '6つの操作がどれも画面の中で押せる', (tester) async {
+      '7つの操作がどれも画面の中で押せる', (tester) async {
     await loadAppFonts(tester);
     final problems = <String>[];
     var shortened = 0;
@@ -165,6 +165,7 @@ void main() {
             l10n.commonDuplicate,
             l10n.commonPaste,
             l10n.autofillPresetExportMenuItem,
+            l10n.shareCardExportMenu,
             l10n.commonDelete,
           ]) {
             if (!inside(find.byTooltip(name))) {

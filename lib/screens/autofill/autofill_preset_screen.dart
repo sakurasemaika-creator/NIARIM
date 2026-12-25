@@ -214,6 +214,13 @@ class _AutofillPresetScreenState extends State<AutofillPresetScreen> {
           tooltip: l10n.autofillPresetExportMenuItem,
         ),
         IconButton(
+          icon: const Icon(Icons.image_outlined),
+          onPressed: ExportShareService.isRunning(_niafillExportKey)
+              ? null
+              : () => _bulkExportCards(filtered),
+          tooltip: l10n.shareCardExportMenu,
+        ),
+        IconButton(
           icon: const Icon(Icons.delete),
           onPressed: () => _bulkDelete(filtered),
           tooltip: l10n.commonDelete,
@@ -697,6 +704,56 @@ class _AutofillPresetScreenState extends State<AutofillPresetScreen> {
     );
     if (ran && mounted) setState(() {});
     return ran;
+  }
+
+  /// 選択中のプリセットをそれぞれ共有カード（画像1枚）にして、1回の
+  /// 共有でまとめて渡す。行の三点メニューの共有カードと同じカード。
+  Future<void> _bulkExportCards(List<AutofillPreset> filtered) async {
+    final selected = filtered
+        .where((p) => _selectedIds.contains(p.id))
+        .toList();
+    if (selected.isEmpty) return;
+    final l10n = AppLocalizations.of(context)!;
+    final ran = await ExportShareService.runExclusive(
+      _niafillExportKey,
+      () async {
+        if (mounted) setState(() {});
+        final files = <XFile>[];
+        try {
+          for (final preset in selected) {
+            final card = await SharedAssetCardService.makeSettingsCard(
+              kind: 'autofill',
+              name: preset.displayName(l10n),
+              settings: {
+                ...preset.toJson(),
+                'thumbnailPath': preset.thumbnailPath == null ? null : 'image',
+              },
+              sourceImagePath: preset.thumbnailPath,
+              l10n: l10n,
+            );
+            files.add(XFile(card.path));
+          }
+        } catch (e) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                l10n.shareCardSaveFailedSnackbar(fileFailureReason(l10n, e)),
+              ),
+            ),
+          );
+          return;
+        }
+        if (!mounted) return;
+        await shareFilesWithNotice(context, files, key: _niafillExportKey);
+      },
+    );
+    if (ran && mounted) {
+      setState(() {
+        _selectedIds.clear();
+        _isSelectionMode = false;
+      });
+    }
   }
 
   /// .niafillファイル（と設定のカードの画像）を複数選択して一括で読み込む。

@@ -229,18 +229,37 @@ class SharedAssetCardService {
     required Map<String, dynamic> settings,
     String? sourceImagePath,
   }) async {
-    await _showSettingsCard(context, (l10n) async {
-      // The folder is this device's own list; the card carries none.
-      final archive = _assetArchive(
-        {...settings, 'isFavorite': false}..remove('folderId'),
-      );
-      if (sourceImagePath != null) {
-        final bytes = await readCreativeImageForShare(sourceImagePath);
-        if (bytes == null) throw const FormatException('Missing source image');
-        archive.addFile(ArchiveFile('image.png', bytes.length, bytes));
-      }
-      return _createCard(kind, name, _toZip(archive), l10n);
-    });
+    await _showSettingsCard(
+      context,
+      (l10n) => makeSettingsCard(
+        kind: kind,
+        name: name,
+        settings: settings,
+        sourceImagePath: sourceImagePath,
+        l10n: l10n,
+      ),
+    );
+  }
+
+  /// One settings card as a file, for callers that share several cards
+  /// in a single share operation (no result dialog).
+  static Future<File> makeSettingsCard({
+    required String kind,
+    required String name,
+    required Map<String, dynamic> settings,
+    String? sourceImagePath,
+    required AppLocalizations l10n,
+  }) async {
+    // The folder is this device's own list; the card carries none.
+    final archive = _assetArchive(
+      {...settings, 'isFavorite': false}..remove('folderId'),
+    );
+    if (sourceImagePath != null) {
+      final bytes = await readCreativeImageForShare(sourceImagePath);
+      if (bytes == null) throw const FormatException('Missing source image');
+      archive.addFile(ArchiveFile('image.png', bytes.length, bytes));
+    }
+    return _createCard(kind, name, _toZip(archive), l10n);
   }
 
   static Future<void> exportWorkspace(
