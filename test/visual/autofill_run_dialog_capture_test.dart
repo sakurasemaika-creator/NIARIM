@@ -1,6 +1,6 @@
 // 自動塗り実行ダイアログの実画面キャプチャ（2026-12-25）。
 // 「従来の自動塗り／まとめて塗り分け」の2択が無くなり、
-// 塗り方・とぎれた線をつないで塗る・実行対象が選べることを撮る。
+// 塗り方と実行対象だけが選べることを撮って確かめる。
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -26,6 +26,7 @@ void main() {
       RepaintBoundary(
         key: capture,
         child: MaterialApp(
+          theme: ThemeData(fontFamily: 'HakkouMincho'),
           locale: const Locale('ja'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -50,11 +51,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('まとめて塗り分け'), findsNothing);
     expect(find.text('従来の自動塗り'), findsNothing);
-    expect(find.text('途切れた線をつないで塗る'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('autofillJoinBrokenLines')),
-      findsOneWidget,
-    );
 
     final boundary =
         capture.currentContext!.findRenderObject()! as RenderRepaintBoundary;
