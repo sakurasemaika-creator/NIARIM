@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Checkout current dev_branch
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: dev_branch
           persist-credentials: false
@@ -86,7 +86,7 @@ jobs:
             | tee /tmp/flutter-runtime-bridge/SDK_PARTS_SHA256.txt
 
       - name: Upload Flutter SDK part 000
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: niarim-flutter-sdk-part-000-${{ github.sha }}
           path: /tmp/flutter-runtime-bridge/flutter-sdk.part.000
@@ -95,7 +95,7 @@ jobs:
           compression-level: 0
 
       - name: Upload Flutter SDK part 001
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: niarim-flutter-sdk-part-001-${{ github.sha }}
           path: /tmp/flutter-runtime-bridge/flutter-sdk.part.001
@@ -104,7 +104,7 @@ jobs:
           compression-level: 0
 
       - name: Upload Flutter SDK part 002
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: niarim-flutter-sdk-part-002-${{ github.sha }}
           path: /tmp/flutter-runtime-bridge/flutter-sdk.part.002
@@ -113,7 +113,7 @@ jobs:
           compression-level: 0
 
       - name: Upload Flutter SDK part 003
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: niarim-flutter-sdk-part-003-${{ github.sha }}
           path: /tmp/flutter-runtime-bridge/flutter-sdk.part.003
@@ -122,7 +122,7 @@ jobs:
           compression-level: 0
 
       - name: Upload NIARIM source and pub cache
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: niarim-flutter-source-cache-${{ github.sha }}
           path: |

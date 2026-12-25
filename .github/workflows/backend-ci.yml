@@ -191,7 +191,7 @@ jobs:
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
       - name: AWS認証（OIDC）
-        uses: aws-actions/configure-aws-credentials@b47578312673ae6fa5b5096b330d9fbac3d116df # v4.2.1
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: arn:aws:iam::368601349794:role/NIARIM-GitHub-Deploy-dev
           aws-region: ap-northeast-1
