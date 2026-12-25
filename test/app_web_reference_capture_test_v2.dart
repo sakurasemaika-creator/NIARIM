@@ -892,8 +892,14 @@ void main() {
     ).go('/canvas/${ids.projectId}');
     await tester.pump(const Duration(milliseconds: 700));
     await openTimeline(tester, projectId: ids.projectId);
-    await tester.pump(const Duration(milliseconds: 700));
-    final audio = find.text('比較用音声', skipOffstage: false);
+    // Clip restoration is asynchronous; wait for the label to materialize
+    // instead of checking once after a fixed delay.
+    var audio = find.text('比較用音声', skipOffstage: false);
+    for (var i = 0; i < 20 && audio.evaluate().isEmpty; i++) {
+      await settleAsync(tester, rounds: 4);
+      await tester.pump(const Duration(milliseconds: 250));
+      audio = find.text('比較用音声', skipOffstage: false);
+    }
     if (audio.evaluate().isNotEmpty) {
       await tester.ensureVisible(audio.last);
       await tester.tap(audio.last, warnIfMissed: false);
