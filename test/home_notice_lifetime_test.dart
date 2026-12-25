@@ -16,6 +16,7 @@ import 'package:niarim/widgets/moved_to_trash_snack_bar.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/fake_path_provider.dart';
 import 'helpers/first_use_tooltips.dart';
 import 'helpers/home_clipboard_harness.dart';
 
@@ -62,6 +63,10 @@ void main() {
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(channel, (_) async => dir.path);
+    // HomeClipboardHarnessを使ったテストが入れた偽のpath_providerは
+    // そのテストのフォルダを指したまま残る。毎回このテストの一時
+    // フォルダへ向け直さないと、後のテストが前の作品・ゴミ箱を引き継ぐ。
+    installFakePathProvider(() => dir.path);
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(800, 900);
     addTearDown(() {
