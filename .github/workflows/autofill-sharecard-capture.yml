@@ -40,7 +40,7 @@ jobs:
 
       - name: Confirm the captures exist
         if: always()
-        run: test "$(ls build/autofill-sharecard-capture/*.png | wc -l)" -eq 3
+        run: test "$(ls build/autofill-sharecard-capture/*.png | wc -l)" -eq 4
 
       - name: Upload the captures
         if: always()
