@@ -95,6 +95,19 @@ void main() {
     final l10n = AppLocalizations.of(screen)!;
     final service = screen.read<AutofillPresetService>();
 
+    // 存在するだけでは押せない：開く動きの途中のシート行は画面の外に
+    // あり、中心を押しても当たらない（readiness #818 shard10では行の
+    // 中心がy=1284・画面高1200でタップが外れ、読み込み自体が始まらな
+    // かった）。固定時間待つのではなく、実際に当たる状態になるまで
+    // 小刻みにpumpしてから押す。
+    Future<void> tapWhenHittable(Finder finder, String reason) async {
+      for (var i = 0; i < 100 && finder.hitTestable().evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(finder.hitTestable(), findsOneWidget, reason: reason);
+      await tester.tap(finder.hitTestable());
+    }
+
     Future<void> import(List<AutofillPreset> presets, {String? answer}) async {
       // カード作りは画像の描き出し・ファイル書き込み・保存先の取得という
       // 実非同期の仕事。testWidgetsのFakeAsyncの中で直接awaitすると、
@@ -103,22 +116,25 @@ void main() {
       picker.files = [
         for (final p in presets) (await tester.runAsync(() => _card(p, l10n)))!,
       ];
-      await tester.tap(find.byType(FloatingActionButton));
-      // ＋ボタンのシートの読み込み行は、共有カード統一後の
-      // 「共有カードを読み込む」（旧「読み込み」の行は無い）。シートが
-      // 出て行が押せるようになるまで、状態を見て待つ。
-      final importRow = find.text(l10n.timelineEffectScatterImportCard);
-      for (var i = 0; i < 50 && importRow.evaluate().isEmpty; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      expect(importRow, findsOneWidget, reason: '共有カードを読み込む行がある');
-      // シートの開く動きが終わってから押す（動いている最中だと外れる）。
-      await tester.pump(const Duration(milliseconds: 500));
-      await tester.tap(importRow);
-      final ask = find.byKey(const Key('autofillShareConflictDialog'));
       final success = find.text(
         l10n.autofillPresetImportSuccessSnackbar(presets.length),
       );
+      // 前の読み込みの成功の知らせ（同じ文言）が残っていると、今回の
+      // 結果待ちがそれを見て即座に抜けてしまう（#818ではタップが外れた
+      // のに待ちが0回で終わり、ダイアログ無しで落ちた）。今回の結果と
+      // 区別できるよう、始める前に消えている状態まで待つ。
+      for (var i = 0; i < 100 && success.evaluate().isNotEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(success, findsNothing, reason: '前の成功の知らせが消えている');
+      await tapWhenHittable(find.byType(FloatingActionButton), '＋ボタンが押せる');
+      // ＋ボタンのシートの読み込み行は、共有カード統一後の
+      // 「共有カードを読み込む」（旧「読み込み」の行は無い）。
+      await tapWhenHittable(
+        find.text(l10n.timelineEffectScatterImportCard),
+        '共有カードを読み込む行が押せる',
+      );
+      final ask = find.byKey(const Key('autofillShareConflictDialog'));
       // 読み込みの結果（聞くダイアログか成功の知らせ）が出るまで待つ。
       for (
         var i = 0;
@@ -136,9 +152,8 @@ void main() {
           find.text(l10n.autofillShareConflictAddNewWorkHint),
           findsNothing,
         );
-        // ダイアログの開く動きが終わってから押す。
-        await tester.pump(const Duration(milliseconds: 500));
-        await tester.tap(find.byKey(Key(answer)));
+        // ダイアログの選択肢も、実際に当たる状態になってから押す。
+        await tapWhenHittable(find.byKey(Key(answer)), '競合ダイアログの選択肢が押せる');
         for (var i = 0; i < 50 && success.evaluate().isEmpty; i++) {
           await pumpRealAsync(tester, const Duration(milliseconds: 200));
         }
