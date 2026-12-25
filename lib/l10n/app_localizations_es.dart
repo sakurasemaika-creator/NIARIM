@@ -1612,7 +1612,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpPenToolDesc =>
-      'La herramienta básica para dibujar líneas en el lienzo. Mantén pulsado para cambiar el tipo, tamaño y color del pincel (un doble toque muestra un resumen rápido). Es compatible con la presión y la inclinación de tabletas/lápices ópticos, y ajustar la curva de presión en Ajustes > Entrada de lápiz permite personalizar con precisión cómo la presión afecta al tamaño y la opacidad. Al cambiar de subherramienta de pluma, puedes aplicar tramas o colocar sellos con la misma herramienta.';
+      'La herramienta básica para dibujar líneas en el lienzo. Mantén pulsado (o desliza hacia arriba) para cambiar entre las subherramientas de pincel, trama, sello y relleno con lazo. Cambia el tipo de pincel en el panel de pinceles, el tamaño y la opacidad con los controles deslizantes, y el color con el selector de color (un doble toque muestra un resumen rápido). Es compatible con la presión y la inclinación de tabletas/lápices, y ajustar la curva de presión en Ajustes > Entrada de lápiz permite personalizar cómo la presión afecta al tamaño y la opacidad.';
 
   @override
   String get helpEraserToolTitle => 'Herramienta goma de borrar';
@@ -1661,7 +1661,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpShapeToolDesc =>
-      'Dibuja formas precisas como líneas, rectángulos y círculos con un solo gesto. Arrastrar desde el punto inicial hasta el punto final muestra una vista previa en vivo, y se finaliza al levantar el dedo. Útil cuando necesitas líneas rectas o círculos perfectos difíciles de dibujar a mano alzada.';
+      'Dibuja figuras precisas como líneas, rectángulos y círculos arrastrando. Al arrastrar del punto inicial al final se previsualiza la figura y se confirma al levantar el dedo. Útil cuando necesitas líneas rectas o círculos perfectos difíciles de dibujar a mano alzada.';
 
   @override
   String get helpTextToolTitle => 'Herramienta de texto';
@@ -1703,7 +1703,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpClippingDesc =>
-      'Restringe el dibujo únicamente a los píxeles opacos de la capa situada justo debajo. Cuando quieras colorear sin salirte de las líneas, activar el recorte en una capa de coloreado colocada sobre una capa de líneas elimina el riesgo de dibujar accidentalmente fuera de las líneas.';
+      'Restringe la visualización a los píxeles opacos de la capa de dibujo sin recorte más cercana por debajo, dentro de la misma carpeta. Por ejemplo, coloca una capa de sombra sobre una capa de color base y activa el recorte: la sombra quedará dentro del color base. Si recortas una capa de coloreado situada sobre las líneas, el color caerá solo sobre las propias líneas, así que coloca el color base debajo para evitar desbordes. Las capas recortadas consecutivas siguen todas a la capa inferior.';
 
   @override
   String get helpCommonLayerTitle => 'Capa común';
@@ -1724,14 +1724,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpOnionSkinDesc =>
-      'Superpone en semitransparencia los fotogramas anterior y posterior al que estás editando, para que puedas dibujar mientras compruebas cómo se conecta el movimiento. Puedes ajustar cuántos fotogramas se muestran (antes y después) y su color y opacidad en los ajustes de rendimiento.';
+      'Superpone en semitransparencia los fotogramas anterior y posterior al que estás editando, para dibujar comprobando cómo se conecta el movimiento. Ajusta cuántos fotogramas se muestran (antes y después) en los ajustes de rendimiento, y su color y opacidad en el panel de papel cebolla.';
 
   @override
   String get helpRulerTitle => 'Regla';
 
   @override
   String get helpRulerDesc =>
-      'Una guía para dibujar líneas precisas difíciles de lograr a mano alzada, incluidas reglas rectas, circulares, elípticas y de perspectiva (que usan puntos de fuga para el dibujo en perspectiva). La punta del lápiz se ajusta automáticamente a la regla colocada, facilitando incluso composiciones con profundidad difícil de dibujar sin regla. Las reglas se pueden mover, rotar y redimensionar usando sus controladores. La regla de perspectiva de ojo de pez es una perspectiva curvilínea de cinco puntos: las líneas horizontales y verticales se curvan en arcos dentro del círculo de la lente y las líneas de profundidad se juntan en el centro. Cada trazo sigue la línea que coincide con la dirección en la que empiezas a dibujar; arrastra los controladores para mover el centro, cambiar el radio (el punto a la derecha del círculo) e inclinarla (el punto de arriba). Las reglas espejo, espejo radial y de simetría rotacional duplican tus trazos; la regla curva los guía. La regla recta dibuja líneas paralelas con su ángulo incluso lejos de la guía, y la regla elíptica dibuja elipses de distintos tamaños alrededor del mismo centro.';
+      'Una guía para dibujar líneas precisas difíciles de lograr a mano alzada, incluidas reglas rectas, circulares, elípticas y de perspectiva (que usan puntos de fuga para el dibujo en perspectiva). La punta del lápiz se ajusta automáticamente a la regla colocada, facilitando incluso composiciones con profundidad difícil de dibujar sin regla. Las reglas se pueden mover, rotar y redimensionar usando sus controladores. La regla de perspectiva de ojo de pez es una perspectiva curvilínea de cinco puntos: las líneas horizontales y verticales se curvan en arcos dentro del círculo de la lente y las líneas de profundidad se juntan en el centro. Cada trazo sigue la línea que coincide con la dirección en la que empiezas a dibujar; arrastra los controladores para mover el centro, cambiar el radio (el punto a la derecha del círculo) e inclinarla (el punto de arriba). Las reglas espejo, espejo radial y de simetría rotacional duplican tus trazos; la regla curva los guía. La regla recta dibuja líneas paralelas con su ángulo incluso lejos de la guía, y la regla elíptica dibuja elipses de distintos tamaños alrededor del mismo centro. La regla radial (de líneas de concentración) dibuja líneas que convergen en un centro.';
 
   @override
   String get helpFadeTitle => 'Desvanecido';
@@ -1759,7 +1759,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpColorMixingDesc =>
-      'Al pintar con un pincel, mezcla el color que ya hay justo debajo del pincel con el color que estás a punto de aplicar. En el modo de mezcla de los ajustes del pincel puedes elegir Digital para pintar sin mezclar, Mezcla estilo óleo para mezclar como la pintura y arrastrar el color recogido, o Mezcla estilo acuarela para superponer aguadas del color elegido. En la mezcla estilo acuarela, la cantidad de agua cambia cuánto se transparenta la aguada, cuánto se funde con los colores de debajo y cuánto se difunde.';
+      'Al pintar con un pincel, mezcla el color que ya hay bajo el pincel en la misma capa con el color que vas a aplicar. No se mezcla con los colores de las capas inferiores. En el modo de mezcla de los ajustes del pincel, elige Digital para pintar sin mezclar, mezcla tipo óleo para mezclar como pintura y arrastrar el color recogido, o mezcla tipo acuarela para aplicar aguadas del color elegido. Con la mezcla tipo acuarela, la cantidad de agua cambia la transparencia, cuánto se funde con los colores de debajo y cuánto se extiende.';
 
   @override
   String get helpPressureCurveTitle => 'Curva de presión';
@@ -1801,7 +1801,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpEffectFilterDesc =>
-      'Un efecto visual (desenfoque, corrección de color, resplandor, pixelado, etc.) que puedes aplicar a una escena o fotograma. Úsalo cuando quieras ajustar el aspecto general de la pantalla como un toque de dirección, sin cambiar el dibujo hecho a mano en sí. De los filtros de dibujo, Curva de tonos (un ajuste predefinido y su fuerza), Niveles, Enfoque, Máscara de enfoque, Viñeta (color, alcance y densidad), Borde de acuarela y Pantalla de monitor también son filtros de efecto, para aplicar el mismo efecto a muchos fotogramas a la vez. Con el «Parpadeo» de Pantalla de monitor, una franja brillante baja lentamente por la pantalla y el brillo vacila un poco (el mismo fotograma siempre se ve igual). El filtro de pixel art también permite elegir un modo de color (sin límite, especificar colores, especificar el número de colores o elegir desde una paleta). Cuando los colores están limitados, las zonas a las que ningún color permitido se acerca se forman con dos o tres colores permitidos en un patrón regular (tramado) que no se mueve de un fotograma a otro; los bordes se mantienen nítidos. El tramado se puede desactivar para rellenar cada punto con el color más cercano. Se pueden apilar varios filtros de efecto, y se aplican en el orden en que aparecen en la línea de tiempo. Arrastrar para reordenar la lista de filtros también cambia el orden en que se aplican realmente en pantalla. Un filtro de efecto que aplica un ruido tipo grano de película, cambiándolo fotograma a fotograma. La intensidad, la cantidad (densidad del ruido) y el tamaño del grano se pueden ajustar con controles deslizantes. Volver al mismo fotograma reproduce el mismo grano (sin parpadeo al desplazarte), mientras que al reproducir el grano parece moverse. Un filtro de efecto que muestra lluvia cayendo por la pantalla. La intensidad (número de gotas), la velocidad, el tamaño de gota y el ángulo del viento se pueden ajustar con controles deslizantes. Cada gota sigue cayendo a velocidad constante conforme avanza el fotograma, dando un movimiento de lluvia natural. El ruido animado tiene varios tipos (grano de película, estática de TV, ruido de color, película antigua y fallo digital). También hay niebla que avanza cambiando de forma, nieve, pétalos o confeti que caen con profundidad, destellos que suben y parpadean, y ondas de calor que hacen temblar la imagen. Su movimiento depende del número de fotograma, así que el mismo fotograma siempre se ve igual. Con Dispersión personalizada eliges una imagen y ajustas densidad, velocidad, dirección, aleatoriedad, parpadeo, balanceo, tamaño, giro, área, vida, gravedad, viento y color. Los ajustes se guardan con nombre y se comparten con tarjetas. Desactiva el movimiento para que se queden en su sitio, solo con balanceo y parpadeo. Al aplicar y guardar con nombre, se añade a la lista de filtros de efecto. Cada ajuste se puede activar o desactivar y conserva su valor al desactivarlo. Los elementos guardados se pueden duplicar, editar, renombrar o eliminar desde su menú en la lista. La Saturación, el Brillo, el Contraste y la Luminancia del Ajuste de color van de -100 a 100; la Luminancia ajusta la claridad de la imagen en blanco y negro (su luminancia), manteniendo el negro y conservando el tono, y los colores vivos se acercan al blanco al subir su luminancia.';
+      'Un efecto visual (desenfoque, corrección de color, fundido de entrada/salida, pixelado, etc.) que puedes aplicar a una escena o fotograma. Úsalo cuando quieras ajustar el aspecto general de la pantalla como un toque de dirección, sin cambiar el dibujo hecho a mano en sí. De los filtros de dibujo, Curva de tonos (un ajuste predefinido y su fuerza), Niveles, Enfoque, Máscara de enfoque, Viñeta (color, alcance y densidad), Borde de acuarela y Pantalla de monitor también son filtros de efecto, para aplicar el mismo efecto a muchos fotogramas a la vez. Con el «Parpadeo» de Pantalla de monitor, una franja brillante baja lentamente por la pantalla y el brillo vacila un poco (el mismo fotograma siempre se ve igual). El filtro de pixel art también permite elegir un modo de color (sin límite, especificar colores, especificar el número de colores o elegir desde una paleta). Cuando los colores están limitados, las zonas a las que ningún color permitido se acerca se forman con dos o tres colores permitidos en un patrón regular (tramado) que no se mueve de un fotograma a otro; los bordes se mantienen nítidos. El tramado se puede desactivar para rellenar cada punto con el color más cercano. Se pueden apilar varios filtros de efecto, y se aplican en el orden en que aparecen en la línea de tiempo. Arrastrar para reordenar la lista de filtros también cambia el orden en que se aplican realmente en pantalla. Un filtro de efecto que aplica un ruido tipo grano de película, cambiándolo fotograma a fotograma. La intensidad, la cantidad (densidad del ruido) y el tamaño del grano se pueden ajustar con controles deslizantes. Volver al mismo fotograma reproduce el mismo grano (sin parpadeo al desplazarte), mientras que al reproducir el grano parece moverse. Un filtro de efecto que muestra lluvia cayendo por la pantalla. La intensidad (número de gotas), la velocidad, el tamaño de gota y el ángulo del viento se pueden ajustar con controles deslizantes. Cada gota sigue cayendo a velocidad constante conforme avanza el fotograma, dando un movimiento de lluvia natural. El ruido animado tiene varios tipos (grano de película, estática de TV, ruido de color, película antigua y fallo digital). También hay niebla que avanza cambiando de forma, nieve, pétalos o confeti que caen con profundidad, destellos que suben y parpadean, y ondas de calor que hacen temblar la imagen. Su movimiento depende del número de fotograma, así que el mismo fotograma siempre se ve igual. Con Dispersión personalizada eliges una imagen y ajustas densidad, velocidad, dirección, aleatoriedad, parpadeo, balanceo, tamaño, giro, área, vida, gravedad, viento y color. Los ajustes se guardan con nombre y se comparten con tarjetas. Desactiva el movimiento para que se queden en su sitio, solo con balanceo y parpadeo. Al aplicar y guardar con nombre, se añade a la lista de filtros de efecto. Cada ajuste se puede activar o desactivar y conserva su valor al desactivarlo. Los elementos guardados se pueden duplicar, editar, renombrar o eliminar desde su menú en la lista. La Saturación, el Brillo, el Contraste y la Luminancia del Ajuste de color van de -100 a 100; la Luminancia ajusta la claridad de la imagen en blanco y negro (su luminancia), manteniendo el negro y conservando el tono, y los colores vivos se acercan al blanco al subir su luminancia. Fundido de entrada, fundido de salida, ajuste de color, umbral, textura, acumulación de tinta y ruido VHS también se pueden elegir como filtros de efecto. No hay un elemento independiente de sepia ni monocromo en la lista para añadir filtros de efecto.';
 
   @override
   String get helpEndCardTitle => 'Marca final';
@@ -1858,7 +1858,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpFolderDesc =>
-      'Una función para agrupar y organizar tus proyectos (obras). Admite varios niveles de anidación, por lo que también puedes usarla para gestionar juntos varios episodios o una serie de la misma obra (por ejemplo, organizando los proyectos «Episodio 1», «Episodio 2», etc. dentro de una carpeta con el nombre de la obra). Si quieres dividir un solo vídeo en escenas separadas, usa la función «Escena» de la pantalla del lienzo en lugar de carpetas.';
+      'Función para agrupar y organizar tus proyectos (obras). Admite varios niveles, así que puedes gestionar juntos varios episodios o una serie (por ejemplo, ordenar «Episodio 1», «Episodio 2», etc. dentro de una carpeta con el nombre de la obra). Para dividir un solo vídeo en escenas, usa la función Escena en las pestañas de escena de la pantalla de línea de tiempo, no las carpetas.';
 
   @override
   String get helpTrashTitle => 'Papelera';
@@ -1926,7 +1926,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpPremiumEntryDesc =>
-      'La ventaja de duración ampliada permite crear y exportar hasta dos horas. Al caducar, el proyecto se conserva y puedes exportar sus primeros 90 segundos con las correcciones aplicadas. La marca final depende de las ventajas activas al iniciar la exportación.';
+      'Premium cuesta 550 ¥/mes o 5.500 ¥/año (impuestos incluidos) en Android (Google Play). Actualmente no se ofrece la compra de Premium en la versión de Windows. El Premium comprado en Android también funciona en la versión de Windows con la misma cuenta de Google. Mientras el beneficio de duración extendida esté activo, puedes crear y exportar hasta dos horas. Al vencer, tu proyecto permanece y puedes exportar sus primeros 90 segundos con las correcciones aplicadas. La marca final depende del beneficio activo al iniciar la exportación. En la versión gratuita, MP4, WebM y AVI llevan una marca final de 5 segundos, y los GIF un pequeño icono de NIARIM y el nombre de la app en la esquina.';
 
   @override
   String get helpPremiumExpiryTitle => 'Cuando vencen las ventajas';
@@ -1962,7 +1962,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpGestureSettingsDesc =>
-      'Permite asignar acciones —deshacer/rehacer, cambiar de fotograma, cuentagotas y más— a un toque con dos dedos, un toque con tres dedos, un deslizamiento con dos dedos o una pulsación larga. Los botones del lápiz (en lápices compatibles) también se pueden asignar por separado. Útil cuando quieres acceder al instante a las acciones que más usas sin abrir ningún menú.';
+      'Permite asignar acciones —deshacer/rehacer, cambiar de fotograma, cuentagotas y más— a un toque con dos dedos, un toque con tres dedos, un deslizamiento con dos dedos o una pulsación larga. Los botones del lápiz (en lápices compatibles) también se pueden asignar por separado. Útil cuando quieres acceder al instante a las acciones que más usas sin abrir ningún menú. También puedes asignar acciones a un toque con cuatro o más dedos. Cuando la pulsación larga está en el cuentagotas, mantener pulsado sin mover el dedo al dibujar recoge el color de ese punto.';
 
   @override
   String get helpBucketDetailSettingsTitle =>
@@ -1998,7 +1998,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpHomeScreenDesc =>
-      'La primera pantalla que se muestra al abrir la app, con las pestañas Proyectos, Compartidos, Obras y Papelera. El icono de búsqueda arriba a la derecha permite filtrar proyectos por nombre. En la pestaña Proyectos, puedes elegir entre crear un nuevo proyecto o una nueva carpeta.';
+      'La primera pantalla al abrir la app, con las pestañas Proyectos, Obras, Compartidos y Papelera. También puedes buscar para filtrar proyectos por nombre. En la pestaña Proyectos puedes elegir entre crear un nuevo proyecto o una nueva carpeta.';
 
   @override
   String get helpNewProjectTitle => 'Nuevo proyecto';
@@ -2012,14 +2012,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpThemeSettingsDesc =>
-      'Elige la paleta general de la aplicación en la lista de temas. Personaliza seis colores básicos o usa los ajustes avanzados de color para definir por separado colores como el texto de los menús y la selección. Los títulos/etiquetas y el texto de cuerpo usan fuentes distintas, así que puedes cambiar el aspecto de la app manteniendo la legibilidad.';
+      'Elige la paleta general de la aplicación entre 28 temas predefinidos integrados. Los colores predefinidos no son fijos: en la personalización de color puedes cambiar y combinar libremente los siete colores básicos (acento, texto, texto de botones, fondo de paneles, fondo de menús, marca de actualización y aviso) con el selector de color. En los ajustes avanzados de color también puedes definir por separado el texto de acento, el texto de menús, el color de selección y el texto seleccionado. Puedes guardar tus colores como un tema o pasarlos como archivo. Los títulos/etiquetas y el texto de cuerpo usan fuentes distintas, así que puedes cambiar el aspecto manteniendo la legibilidad.';
 
   @override
   String get helpWorkspaceSettingsTitle => 'Ajustes del espacio de trabajo';
 
   @override
   String get helpWorkspaceSettingsDesc =>
-      'Reúne ajustes como el modo zurdo (invierte los paneles acoplados), el cambio manual entre modo PC/DeX y cuándo se muestra la herramienta de mano. Ajusta el diseño según tu dispositivo y tu mano dominante.';
+      'Reúne ajustes como el modo zurdo (invierte los paneles acoplados) y cuándo se muestra la herramienta de mano. En Android, el cambio manual entre modo PC/DeX también está aquí. La versión de Windows usa siempre el diseño PC, sin cambio a modo móvil. Ajusta el diseño según tu dispositivo y tu mano dominante.';
 
   @override
   String get helpPenSettingsTitle => 'Ajustes del lápiz';
@@ -2182,14 +2182,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpExportScreenDesc =>
-      'En «Preajuste», elige «Estándar», «Alta calidad» o «Personalizado». Con «Personalizado» puedes ajustar los fotogramas por segundo (FPS). Muestra el progreso al exportar un vídeo o una imagen, y permite cancelar a mitad de camino. El tiempo que tarda depende del rendimiento del dispositivo. Busca el archivo por el nombre del proyecto en Obras, en la pantalla de inicio. Elige Compartir para guardarlo en Fotos o abrirlo en otra aplicación.';
+      'Elige el formato (MP4, WebM, GIF, AVI), el rango a exportar y el tamaño/calidad. En «Preajuste» elige «Estándar», «Alta calidad» o «Personalizado»; con «Personalizado» puedes ajustar los FPS. También puedes exportar los fotogramas como secuencia PNG numerada. Se muestra el progreso al exportar un vídeo o imagen y puedes cancelar a mitad. El tiempo depende del rendimiento de tu dispositivo. Busca tu exportación por el nombre del proyecto en Obras, en la pantalla de inicio. Elige Compartir para guardarla en una app de fotos o abrirla en otra app.';
 
   @override
   String get helpDrawingFilterTitle => 'Filtros de dibujo';
 
   @override
   String get helpDrawingFilterDesc =>
-      'Filtros aplicados directamente a la capa seleccionada (a diferencia de los filtros de efecto, que se aplican a toda la línea de tiempo o a una escena, los filtros de dibujo actúan por capa). Los 28 filtros incluidos son Desenfoque gaussiano, Desenfoque de lente, Estilo anime, Curva de tonos, Niveles, Contorno, Enfoque, Máscara de enfoque, Viñeta, Anime retro, Tubo de rayos catódicos, Umbral, Ojo de pez, Aberración cromática, Distorsión de lente, Pixel art, Cambio de textura, Mimetismo de fondo, Acumulación de tinta, Entintado automático, Prisma, Invertir colores, Mosaico, Ruido, Sombreado esférico, Borde de acuarela, Pantalla de monitor y Alineación de valor. Borde de acuarela solo acumula color en los bordes de lo pintado en la capa de trabajo y los intensifica, como una acuarela seca (dentro de los bordes, lo pintado queda tal cual; con «También en los límites de color», los límites entre colores vecinos también reciben un borde). Pantalla de monitor da al dibujo el aspecto de una imagen vista a través de una pantalla. Con un «Tamaño de píxel» pequeño se ven los píxeles finos de un monitor de PC o un televisor, y con uno grande, los puntos redondos de una gran pantalla LED de un concierto. Cuanto más cerca es la «Distancia de visión», más nítidos se ven los puntos y los huecos entre ellos; cuanto más lejos, más se funden los puntos y más se extiende la luz de las zonas claras. Estilo anime reduce los colores y traza una línea del «Grosor del borde» por el lado más oscuro de cada borde donde los colores vecinos difieren al menos el «Umbral de diferencia de color» (las líneas del dibujo no se engrosan). Prisma pinta cada forma de la capa con los seis colores del arcoíris (rojo, verde, cian, azul, morado, rojo), la desenfoca y pone la capa en Sobreexposición lineal. Dibuja antes en su propia capa formas pequeñas y finas como hojas en un color oscuro y obtendrás suaves destellos de arcoíris sobre tu dibujo (la Cantidad de desenfoque se mide como un desenfoque gaussiano normal). Sombreado esférico aplica un color de luz dentro de una luz elíptica y un color de sombra fuera de ella, solo donde hay dibujo (la luz también se puede arrastrar en el lienzo). Contorno no reescribe la capa original: dibuja solo el resultado en una capa nueva. Distorsión de lente aplica una deformación localizada, como a través de una lente de gafas potente, únicamente al área pintada en el lienzo con el «Pincel» y el «Bote de pintura» del panel (se corrige con la «Goma de borrar»; parte de la selección o de la capa de selección si la hay). Cuando el lienzo tiene una selección, los filtros de dibujo se aplican solo dentro de ella. Pixel art también permite elegir un modo de color (sin límite, colores específicos, número de colores o paleta). Cuando los colores están limitados, las zonas a las que ningún color permitido se acerca se forman con dos o tres colores permitidos dispuestos en un patrón regular (tramado) que se parece más al original; los bordes se mantienen nítidos. Con un número de colores, estos se toman de lo que forma la mayor parte de la imagen. El tramado se puede desactivar para rellenar cada punto con el color más cercano. Su tamaño puede fijarse con el tamaño de bloque (100 pasos, de 1 a 100) o con controles deslizantes de puntos a lo ancho y a lo alto (1 en el extremo izquierdo, el tamaño del lienzo en el derecho); al mover uno, el otro cambia conservando las proporciones del dibujo, y ambas formas de ajuste van a la par. En ambos casos los puntos siguen siendo cuadrados y sin bordes semitransparentes. En Entintado automático, los puntos de control vectoriales temporales aparecen sobre la vista previa en el lienzo, donde puedes editarlos directamente antes de aplicar el filtro, ampliando, desplazando y girando el lienzo mientras ajustas. Arrastra un punto para mover solo ese punto. Elige «Añadir punto de control» junto a Aplicar y toca una línea para añadir un punto, o elige «Eliminar punto de control» y toca un punto para eliminarlo (sin ninguno elegido, tocar un punto pide confirmación antes de eliminarlo). La geometría editada se usa directamente en el resultado aplicado, y mover, añadir o eliminar puntos se puede deshacer y rehacer de uno en uno con Deshacer y Rehacer del editor de filtros. En la Curva de tonos, toca una zona vacía para añadir un punto, arrastra un punto para moverlo y mantenlo pulsado para eliminarlo; las curvas R, G y B se aplican después de la curva RGB. Los Niveles también se pueden ajustar por separado para R, G y B, y la Gamma cambia los tonos medios. El «Alcance hacia dentro» del contorno extiende el borde hacia el interior de la forma original, y la nueva capa del contorno se coloca justo debajo de la capa original. La aberración cromática permite repartir el desplazamiento entre X (horizontal), Y (vertical) y Z (hacia fuera desde el centro). El centro y el radio del ojo de pez también se pueden arrastrar en el lienzo, con la + y el tirador del círculo. Viñeta oscurece suavemente las cuatro esquinas de todo el lienzo (las zonas transparentes sin dibujar también reciben la sombra). «Alcance» fija hasta dónde llega desde las esquinas hacia el centro, e «Intensidad», lo oscuras que quedan las esquinas. Distorsión de lente funciona como unas gafas graduadas reales: lo que se ve a través de la lente se encoge por igual hacia su centro (valores negativos, para la miopía) o se agranda (valores positivos, para la hipermetropía), y el contorno se desplaza en escalón en el borde de la lente. Acumulación de tinta se acumula solo en el interior de los ángulos donde las líneas se juntan con el «Ángulo máximo» o menos (con los 90° iniciales, los agudos y rectos: una V, el lado estrecho de un cruce, una unión en T, una esquina cuadrada), nunca en ángulos más abiertos: en el punto de encuentro tiene el «Grosor central» desde el borde de la línea y se afina en línea recta hasta desaparecer en una punta suave al final del «Rango» (por mucho que se aumente el «Grosor central», nunca se abomba más allá de la recta que une los extremos de las dos acumulaciones: en su máximo, el centro queda plano); si una línea termina antes, la acumulación a lo largo de esa línea se afina hasta desaparecer donde termina, así que cada línea puede tener su propio largo, y aun así las dos acumulaciones se encuentran en el centro del ángulo con el mismo grosor desde cada línea (la de la línea más larga sigue afinándose desde allí hasta el final del rango). Entintado automático sigue el centro de las líneas del boceto y las dibuja finas. Las líneas próximas entre sí siguen siendo líneas separadas mientras quede algún hueco entre ellas; solo se rellenan las pequeñas motas de papel dentro de un trazo. Donde dos líneas se juntan, se van acercando poco a poco como en el boceto, en lugar de convertirse en una sola línea por el centro. Donde las líneas se cruzan o se superponen, cada una sigue tal como está en el boceto (no se dobla hacia el cruce y dos líneas superpuestas no se funden en una). Las líneas que se cruzan en un ángulo poco pronunciado siguen rectas a través del cruce, y las que solo se tocan (como el contorno del pelo dibujado junto a la cabeza) quedan como líneas separadas, cada una por su lado. Los puntos, como los ojos, se dibujan como puntos rellenos. Las ramas más cortas que el «Grosor del boceto» no se dibujan. «Afinar los extremos» se puede activar o desactivar; si se desactiva, las líneas mantienen el mismo grosor hasta sus extremos. Mimetismo de fondo superpone la luz y la sombra del fondo en el modo de fusión «Luz fuerte» (el color de la sombra no es negro ni gris, sino el color de las sombras del propio fondo, oscurecido). El color del entorno se superpone a todo el dibujo en «Superponer» para fijar su tono general, la luz que rebota desde abajo y la que se refleja alrededor se añaden en «Pantalla», y una luz de color intensa, como un neón, brilla en el contorno en «Suma (brillo)». «Ajustar a los tonos del fondo» lleva los colores más claros o más vivos que el fondo de vuelta a su rango y da a los tonos oscuros, medios y claros el matiz de los tonos del fondo con la misma luminosidad (el negro del dibujo de líneas no cambia). «Intensidad de desenfoque» es cuánto se desenfoca el fondo antes de tomar sus colores. El Ajuste de color permite ajustar Saturación, Brillo, Contraste y Luminancia, cada uno de -100 a 100. El Brillo suma o resta a todos los colores, incluido el negro, mientras que la Luminancia ajusta la claridad de la imagen en blanco y negro (su luminancia), de modo que el negro sigue siendo negro y se conserva el tono al aclarar u oscurecer (-100 lo vuelve negro y +100 duplica la luminancia). Los colores vivos se acercan al blanco al subir su luminancia, así que siguen aclarándose sin quedarse detenidos en su canal más fuerte. La alineación de valor iguala la luminancia de toda la imagen a la luminancia de referencia definida, conservando el tono y el color en la medida posible; al bajar la cantidad se conserva más la luminancia original, y la Saturación ajusta la fuerza de los colores. El Relieve automático de Cambio de textura está desactivado por defecto, así que los colores siguen la luz y la sombra del dibujo y su sombreado se conserva; actívalo para añadir relieve y sombreado automáticamente según las formas.';
+      'Filtros aplicados directamente a la capa seleccionada (a diferencia de los filtros de efecto, que se aplican a toda la línea de tiempo o a una escena, los filtros de dibujo actúan por capa). Los 28 filtros incluidos son Desenfoque gaussiano, Desenfoque de lente, Estilo anime, Curva de tonos, Niveles, Contorno, Enfoque, Máscara de enfoque, Viñeta, Anime retro, Tubo de rayos catódicos, Umbral, Ojo de pez, Aberración cromática, Distorsión de lente, Pixel art, Cambio de textura, Mimetismo de fondo, Acumulación de tinta, Entintado automático, Prisma, Invertir colores, Mosaico, Ruido, Sombreado esférico, Borde de acuarela, Pantalla de monitor y Alineación de valor. Borde de acuarela solo acumula color en los bordes de lo pintado en la capa de trabajo y los intensifica, como una acuarela seca (dentro de los bordes, lo pintado queda tal cual; con «También en los límites de color», los límites entre colores vecinos también reciben un borde). Pantalla de monitor da al dibujo el aspecto de una imagen vista a través de una pantalla. Con un «Tamaño de píxel» pequeño se ven los píxeles finos de un monitor de PC o un televisor, y con uno grande, los puntos redondos de una gran pantalla LED de un concierto. Cuanto más cerca es la «Distancia de visión», más nítidos se ven los puntos y los huecos entre ellos; cuanto más lejos, más se funden los puntos y más se extiende la luz de las zonas claras. Estilo anime reduce los colores y traza una línea del «Grosor del borde» por el lado más oscuro de cada borde donde los colores vecinos difieren al menos el «Umbral de diferencia de color» (las líneas del dibujo no se engrosan). Prisma pinta cada forma de la capa con los seis colores del arcoíris (rojo, verde, cian, azul, morado, rojo), la desenfoca y pone la capa en Sobreexposición lineal. Dibuja antes en su propia capa formas pequeñas y finas como hojas en un color oscuro y obtendrás suaves destellos de arcoíris sobre tu dibujo (la Cantidad de desenfoque se mide como un desenfoque gaussiano normal). Sombreado esférico aplica un color de luz dentro de una luz elíptica y un color de sombra fuera de ella, solo donde hay dibujo (la luz también se puede arrastrar en el lienzo). Contorno no reescribe la capa original: dibuja solo el resultado en una capa nueva. Distorsión de lente aplica una deformación localizada, como a través de una lente de gafas potente, únicamente al área pintada en el lienzo con el «Pincel» y el «Bote de pintura» del panel (se corrige con la «Goma de borrar»; parte de la selección o de la capa de selección si la hay). Cuando el lienzo tiene una selección, los filtros de dibujo se aplican solo dentro de ella. Pixel art también permite elegir un modo de color (sin límite, colores específicos, número de colores o paleta). Cuando los colores están limitados, las zonas a las que ningún color permitido se acerca se forman con dos o tres colores permitidos dispuestos en un patrón regular (tramado) que se parece más al original; los bordes se mantienen nítidos. Con un número de colores, estos se toman de lo que forma la mayor parte de la imagen. El tramado se puede desactivar para rellenar cada punto con el color más cercano. Su tamaño puede fijarse con el tamaño de bloque (100 pasos, de 1 a 100) o con controles deslizantes de puntos a lo ancho y a lo alto (1 en el extremo izquierdo, el tamaño del lienzo en el derecho); al mover uno, el otro cambia conservando las proporciones del dibujo, y ambas formas de ajuste van a la par. En ambos casos los puntos siguen siendo cuadrados y sin bordes semitransparentes. En Entintado automático, los puntos de control vectoriales temporales aparecen sobre la vista previa en el lienzo, donde puedes editarlos directamente antes de aplicar el filtro, ampliando, desplazando y girando el lienzo mientras ajustas. Arrastra un punto para mover solo ese punto. Elige «Añadir punto de control» junto a Aplicar y toca una línea para añadir un punto, o elige «Eliminar punto de control» y toca un punto para eliminarlo (sin ninguno elegido, tocar un punto pide confirmación antes de eliminarlo). La geometría editada se usa directamente en el resultado aplicado, y mover, añadir o eliminar puntos se puede deshacer y rehacer de uno en uno con Deshacer y Rehacer del editor de filtros. En la Curva de tonos, toca una zona vacía para añadir un punto, arrastra un punto para moverlo y mantenlo pulsado para eliminarlo; las curvas R, G y B se aplican después de la curva RGB. Los Niveles también se pueden ajustar por separado para R, G y B, y la Gamma cambia los tonos medios. El «Alcance hacia dentro» del contorno extiende el borde hacia el interior de la forma original, y la nueva capa del contorno se coloca justo debajo de la capa original. La aberración cromática permite repartir el desplazamiento entre X (horizontal), Y (vertical) y Z (hacia fuera desde el centro). El centro y el radio del ojo de pez también se pueden arrastrar en el lienzo, con la + y el tirador del círculo. Viñeta oscurece suavemente las cuatro esquinas de todo el lienzo (las zonas transparentes sin dibujar también reciben la sombra). «Alcance» fija hasta dónde llega desde las esquinas hacia el centro, e «Intensidad», lo oscuras que quedan las esquinas. Distorsión de lente funciona como unas gafas graduadas reales: lo que se ve a través de la lente se encoge por igual hacia su centro (valores negativos, para la miopía) o se agranda (valores positivos, para la hipermetropía), y el contorno se desplaza en escalón en el borde de la lente. Acumulación de tinta se acumula solo en el interior de los ángulos donde las líneas se juntan con el «Ángulo máximo» o menos (con los 90° iniciales, los agudos y rectos: una V, el lado estrecho de un cruce, una unión en T, una esquina cuadrada), nunca en ángulos más abiertos: en el punto de encuentro tiene el «Grosor central» desde el borde de la línea y se afina en línea recta hasta desaparecer en una punta suave al final del «Rango» (por mucho que se aumente el «Grosor central», nunca se abomba más allá de la recta que une los extremos de las dos acumulaciones: en su máximo, el centro queda plano); si una línea termina antes, la acumulación a lo largo de esa línea se afina hasta desaparecer donde termina, así que cada línea puede tener su propio largo, y aun así las dos acumulaciones se encuentran en el centro del ángulo con el mismo grosor desde cada línea (la de la línea más larga sigue afinándose desde allí hasta el final del rango). Entintado automático sigue el centro de las líneas del boceto y las dibuja finas. Las líneas próximas entre sí siguen siendo líneas separadas mientras quede algún hueco entre ellas; solo se rellenan las pequeñas motas de papel dentro de un trazo. Donde dos líneas se juntan, se van acercando poco a poco como en el boceto, en lugar de convertirse en una sola línea por el centro. Donde las líneas se cruzan o se superponen, cada una sigue tal como está en el boceto (no se dobla hacia el cruce y dos líneas superpuestas no se funden en una). Las líneas que se cruzan en un ángulo poco pronunciado siguen rectas a través del cruce, y las que solo se tocan (como el contorno del pelo dibujado junto a la cabeza) quedan como líneas separadas, cada una por su lado. Los puntos, como los ojos, se dibujan como puntos rellenos. Las ramas más cortas que el «Grosor del boceto» no se dibujan. «Afinar los extremos» se puede activar o desactivar; si se desactiva, las líneas mantienen el mismo grosor hasta sus extremos. Mimetismo de fondo superpone la luz y la sombra del fondo en el modo de fusión «Luz fuerte» (el color de la sombra no es negro ni gris, sino el color de las sombras del propio fondo, oscurecido). El color del entorno se superpone a todo el dibujo en «Superponer» para fijar su tono general, la luz que rebota desde abajo y la que se refleja alrededor se añaden en «Pantalla», y una luz de color intensa, como un neón, brilla en el contorno en «Suma (brillo)». «Ajustar a los tonos del fondo» lleva los colores más claros o más vivos que el fondo de vuelta a su rango y da a los tonos oscuros, medios y claros el matiz de los tonos del fondo con la misma luminosidad (el negro del dibujo de líneas no cambia). «Intensidad de desenfoque» es cuánto se desenfoca el fondo antes de tomar sus colores. El Ajuste de color permite ajustar Saturación, Brillo, Contraste y Luminancia, cada uno de -100 a 100. El Brillo suma o resta a todos los colores, incluido el negro, mientras que la Luminancia ajusta la claridad de la imagen en blanco y negro (su luminancia), de modo que el negro sigue siendo negro y se conserva el tono al aclarar u oscurecer (-100 lo vuelve negro y +100 duplica la luminancia). Los colores vivos se acercan al blanco al subir su luminancia, así que siguen aclarándose sin quedarse detenidos en su canal más fuerte. La alineación de valor iguala la luminancia de toda la imagen a la luminancia de referencia definida, conservando el tono y el color en la medida posible; al bajar la cantidad se conserva más la luminancia original, y la Saturación ajusta la fuerza de los colores. El Relieve automático de Cambio de textura está desactivado por defecto, así que los colores siguen la luz y la sombra del dibujo y su sombreado se conserva; actívalo para añadir relieve y sombreado automáticamente según las formas. El ajuste de color no está en esta lista de 28; úsalo desde el panel de ajuste de color del lienzo y como filtro de efecto. El ruido incluye los tipos grano de película, ruido de color y ruido VHS.';
 
   @override
   String get helpLayerKeyframeTitle =>
@@ -2197,7 +2197,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpLayerKeyframeDesc =>
-      'Define la posición, escala y rotación de cada capa por fotograma; los fotogramas clave se interpolan automáticamente. Mientras los fotogramas clave de cámara mueven toda la pantalla, esto mueve una sola capa. Como cada parte del relleno automático se genera como una capa independiente, esto funciona directamente para animar por partes: mover solo un brazo, abrir y cerrar solo una boca, etc. Cada fotograma clave también puede tener su propia interpolación (uniforme, entrada suave, salida suave, entrada y salida suaves, o rebote) que controla cómo se conecta con el siguiente fotograma clave, de modo que el movimiento no tiene por qué ser siempre a velocidad constante. Se configura desde el botón «Animación (fotogramas clave)» del modo línea de tiempo, eligiendo allí la capa. El dibujo de la capa en sí no cambia: es una transformación no destructiva de dónde se muestra. Esto solo afecta a la visualización de la línea de tiempo (vista previa / exportación) y no afecta al dibujo real en el modo lienzo.';
+      'Define la posición, escala y rotación de cada capa por fotograma; los fotogramas clave se interpolan automáticamente. Mientras los fotogramas clave de cámara mueven toda la pantalla, esto mueve una sola capa. Como cada parte del relleno automático se genera como una capa independiente, esto funciona directamente para animar por partes: mover solo un brazo, abrir y cerrar solo una boca, etc. Cada fotograma clave también puede tener su propia interpolación (uniforme, entrada suave, salida suave, entrada y salida suaves, o rebote) que controla cómo se conecta con el siguiente fotograma clave, de modo que el movimiento no tiene por qué ser siempre a velocidad constante. Se configura desde el botón «Animación (fotogramas clave)» del modo línea de tiempo, eligiendo allí la capa. El dibujo de la capa en sí no cambia: es una transformación no destructiva de dónde se muestra. Esto solo afecta a la visualización de la línea de tiempo (vista previa / exportación) y no afecta al dibujo real en el modo lienzo. Además de posición, escala y rotación, también puedes animar con fotogramas clave la opacidad, el ancla, la inclinación y la rotación en los ejes X/Y. Las interpolaciones también incluyen Mantener, que conserva el valor y cambia en la siguiente clave, y tipos que se pasan un poco y vuelven.';
 
   @override
   String get helpLayerGroupTitle =>
@@ -2258,7 +2258,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tipsAutofillBaseCoatDesc =>
-      'El relleno automático está pensado para colorear parte por parte, pero no hace falta dividirlo todo con cuidado: usarlo como una única capa de base de un solo color sobre toda la línea ya es muy útil por sí solo. Rellena todo el interior de las líneas de una vez, lo que evita los huecos sin pintar (donde se transparenta el color de abajo) que suelen pasar al rellenar a mano con el bote de pintura. Luego pinta los colores a mano encima, y obtienes el beneficio sin el trabajo de separar partes.';
+      'El relleno automático está pensado para colorear por partes, pero no hace falta dividirlo todo con cuidado: usarlo como una sola capa base de un color sobre todo el arte lineal ya es útil. Eso sí, las zonas no encerradas por el arte lineal de relleno automático no se rellenan. Las zonas encerradas se rellenan de una vez, ahorrando toques repetidos con el cubo. Pinta tus colores a mano encima y obtendrás el beneficio sin el trabajo de dividir por partes.';
 
   @override
   String get tipsAutofillManualPartColorTitle =>
@@ -2314,15 +2314,15 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tipsVerticalRubyDesc =>
-      'Combinar escritura vertical con furigana en la herramienta de texto da un logo de título de estilo japonés o un tratamiento de titular distintivo. Los alfanuméricos de medio ancho rotan automáticamente para quedar de lado, manteniéndose legibles incluso mezclados con símbolos o números.';
+      'Combinar la escritura vertical con ruby (furigana) en la herramienta de texto crea un logotipo de título de estilo japonés o un encabezado distintivo. Las letras y símbolos giran 90° automáticamente, y dos dígitos de medio ancho consecutivos se colocan en horizontal dentro de la altura de un carácter (tate-chu-yoko).';
 
   @override
   String get tipsBrushTrySaveTreeTitle =>
-      'Prueba nuevos ajustes de pincel con el árbol de guardado';
+      'Prueba ajustes nuevos en un pincel duplicado';
 
   @override
   String get tipsBrushTrySaveTreeDesc =>
-      'Antes de hacer un cambio grande en el grosor o la estabilización del pincel, guarda primero en el árbol de guardado para mayor tranquilidad. Si no te gusta el resultado, puedes volver directamente al estado anterior, facilitando probar ajustes atrevidos.';
+      'Los ajustes de pincel se comparten en toda la app, no se guardan por proyecto. Volver en el árbol de guardado no restaura el tamaño, la estabilización ni otros ajustes del pincel. Para probar un cambio grande, duplica primero el pincel en la lista y edita la copia; si no te gusta, borra la copia y sigue con el original. Usa el árbol de guardado para probar cambios en el dibujo en sí.';
 
   @override
   String get tipsEyedropperGestureTitle =>
@@ -2402,7 +2402,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tipsMagicWandLassoDesc =>
-      'Selecciona una zona amplia de golpe con la varita mágica de la herramienta de selección, y luego ajusta solo lo que sobra con la selección por lazo; así hasta la separación de colores más compleja va rápido.';
+      'Selecciona una zona amplia de una vez con la varita mágica de la herramienta de selección, y ajusta lo que sobre o falte dibujando o borrando en la capa de selección con el lápiz, la goma o el cubo. Usar la selección con lazo tal cual reemplaza la selección anterior.';
 
   @override
   String get tipsCommonLayerFolderTitle =>
@@ -2410,7 +2410,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tipsCommonLayerFolderDesc =>
-      'Para un logo o los créditos usados en todos los episodios de una serie, conviértelo en capa común y mantenlo organizado en una carpeta; así es fácil de manejar al copiarlo al proyecto de un episodio nuevo.';
+      'Para un logotipo o créditos usados en cada episodio de una serie, conviértelo en capa común. Una capa común se muestra en varios fotogramas dentro del mismo proyecto; no se copia tal cual al proyecto de otro episodio. Para reutilizarla en un nuevo episodio, duplica el proyecto o pásala con un archivo compartido. Ajusta el rango visible de la capa común para mostrarla solo en los fotogramas necesarios. En el panel de capas se gestiona aparte de las capas normales como capa común.';
 
   @override
   String get tipsSelectionLayerTitle =>
@@ -2434,7 +2434,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tipsColorMixingFadeDesc =>
-      'Añadir desvanecido a un pincel con mezcla de color activada hace que se mezcle con el color de debajo mientras el trazo se vuelve translúcido hacia su inicio y su final, mucho más parecido a cómo se comporta la pintura real.';
+      'Añadir desvanecimiento a un pincel con mezcla de color hace que se funda con el color de debajo en la misma capa mientras el trazo se vuelve translúcido hacia el inicio y el final, mucho más parecido a la pintura real.';
 
   @override
   String get tipsOutlineAnimeStyleTitle =>
@@ -2442,7 +2442,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tipsOutlineAnimeStyleDesc =>
-      'Dibuja el contorno en una capa nueva con el contorno del filtro de dibujo, y luego reduce el número de colores con el filtro de estilo anime, para un acabado nítido tipo animación cel.';
+      'Primero reduce el número de colores con el filtro estilo anime y luego dibuja el contorno en una capa nueva con el filtro de dibujo Contorno, para un acabado nítido tipo animación cel. Si aplicas el estilo anime después del contorno, aplícalo a la capa del dibujo, no a la del contorno.';
 
   @override
   String get tipsLevelsToneCurveTitle =>
@@ -2546,7 +2546,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tipsHomeWidgetDesc =>
-      'Elige una obra desde Ajustes → Widgets de la pantalla de inicio, y un fotograma de ella aparecerá como imagen estática en la pantalla de inicio del teléfono. La pantalla «Elegir una obra» usa el mismo orden, búsqueda y filtro de favoritos que la pestaña de proyectos, y el selector de fotogramas ofrece la misma reproducción y barra de progreso que la línea de tiempo para encontrar el fotograma perfecto. Añade también los widgets «Crear una animación» y «Plaza de Obras» para acceder con un toque a dibujar o ver las obras publicadas desde la pantalla de inicio.';
+      'Elige una obra desde Ajustes → Widgets de la pantalla de inicio, y un fotograma de ella aparecerá como imagen estática en la pantalla de inicio del teléfono. La pantalla «Elegir una obra» usa el mismo orden, búsqueda y filtro de favoritos que la pestaña de proyectos, y el selector de fotogramas ofrece la misma reproducción y barra de progreso que la línea de tiempo para encontrar el fotograma perfecto. Añade también los widgets «Crear una animación» y «Plaza de Obras» para acceder con un toque a dibujar o ver las obras publicadas desde la pantalla de inicio. Los widgets de la pantalla de inicio son una función de Android y no están en la versión de Windows.';
 
   @override
   String get tipsAutofillTransparentFixTitle =>
@@ -2574,11 +2574,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tipsToneCurveSepiaTitle =>
-      'Curva de tonos + sepia para un aire de foto retro';
+      'Curva de tonos + ajuste de color para un aire de foto retro';
 
   @override
   String get tipsToneCurveSepiaDesc =>
-      'Ajusta el contraste de luces y sombras con el filtro de efecto curva de tonos, y luego superpón sepia, para una textura como de fotografía antigua desvaída.';
+      'No hay un elemento sepia independiente entre los filtros de efecto. Ajusta el contraste claro/oscuro con el filtro de efecto de curva de tonos, sube un poco la curva R y baja un poco la B para llevarlo al marrón, y luego baja la saturación en el ajuste de color para una textura de foto antigua descolorida.';
 
   @override
   String get tipsCameraLensBlurTitle =>
@@ -2598,11 +2598,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tipsSepiaVignetteTitle =>
-      'Sepia + viñeteado para un vídeo estilo foto antigua';
+      'Tonos tipo sepia + viñeta para un vídeo de foto antigua';
 
   @override
   String get tipsSepiaVignetteDesc =>
-      'Combinar el filtro de efecto sepia con el filtro de dibujo de viñeteado da a tu vídeo las esquinas oscurecidas y el aspecto desvaído de una fotografía antigua.';
+      'No hay un elemento sepia independiente entre los filtros de efecto. Sube un poco la R de la curva de tonos, baja un poco la B y reduce la saturación en el ajuste de color para unos tonos tipo sepia, y añade la viñeta para las esquinas oscurecidas y el aire descolorido de una foto antigua.';
 
   @override
   String get tipsVideoTrimReuseTitle =>
@@ -2642,7 +2642,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tipsWebmCommonLayerDesc =>
-      'Si vas a componer un personaje exportado como WebM transparente sobre un fondo en otro software de vídeo, mantener el fondo en su propia capa común evita que colores no deseados se filtren en la zona transparente, para un recorte más limpio.';
+      'Si vas a componer un personaje exportado como WebM transparente sobre un fondo en otro software de vídeo, conviene tener el fondo en su propia capa común. Pero una capa común visible también entra en la exportación, así que oculta la capa común del fondo, o pon su rango visible fuera del rango de exportación, antes de exportar el WebM transparente.';
 
   @override
   String get tipsLeftHandedWorkspaceTitle =>
@@ -7681,7 +7681,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tipsPcDexLayoutDesc =>
-      'En un Chromebook, una tablet con teclado, Samsung DeX o cualquier entorno de pantalla ancha, la app cambia automáticamente a un diseño profesional con paneles acoplados. También puedes forzar Siempre modo PC o Siempre modo móvil desde los ajustes de espacio de trabajo, útil al conectar una pantalla externa.';
+      'En un Chromebook, una tableta con teclado, Samsung DeX o cualquier entorno de pantalla ancha, la app cambia automáticamente a un diseño profesional con paneles acoplados. En Android también puedes fijar Siempre modo PC o Siempre modo móvil desde los ajustes del espacio de trabajo, útil al conectar una pantalla externa. La versión de Windows usa siempre el diseño PC.';
 
   @override
   String get workspaceTimelineSection => 'Visualización de la línea de tiempo';
@@ -8816,7 +8816,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpWidgetSettingsDesc =>
-      'Ajustes de los tres tipos de widget que puedes colocar en la pantalla de inicio del teléfono: «Arranque», «Crear una animación» y «Plaza de Obras». Los widgets en sí se añaden manteniendo pulsada la pantalla de inicio, no desde dentro de la app. En cada widget puedes elegir el aspecto entre «Seguir el tema de la app», «Elegir un color» y «Elegir una obra». «Elegir un color» te deja indicar el color de fondo y el color de texto e iconos. «Elegir una obra» usa el mismo orden, modo de visualización, búsqueda y filtro de favoritos que la pestaña de proyectos, y luego te deja elegir el fotograma exacto en una vista previa con controles de reproducción.';
+      'Ajustes de los tres tipos de widget que puedes colocar en la pantalla de inicio del teléfono: «Arranque», «Crear una animación» y «Plaza de Obras». Los widgets en sí se añaden manteniendo pulsada la pantalla de inicio, no desde dentro de la app. En cada widget puedes elegir el aspecto entre «Seguir el tema de la app», «Elegir un color» y «Elegir una obra». «Elegir un color» te deja indicar el color de fondo y el color de texto e iconos. «Elegir una obra» usa el mismo orden, modo de visualización, búsqueda y filtro de favoritos que la pestaña de proyectos, y luego te deja elegir el fotograma exacto en una vista previa con controles de reproducción. Los widgets de la pantalla de inicio son una función de Android y no están en la versión de Windows.';
 
   @override
   String get colorPickerImportPaletteTooltip => 'Importar paleta';
@@ -9105,7 +9105,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get helpCustomAutomationDesc =>
-      'Graba las acciones compatibles del lienzo o la línea de tiempo como una secuencia con nombre que puedes volver a ejecutar. Añade un elemento en Automatizaciones para iniciar la grabación y, antes de guardarlo, reordena o elimina pasos en la pantalla de revisión. Puedes cambiar el nombre, volver a grabar, eliminar, filtrar por favoritos, exportar e importar automatizaciones guardadas como archivos JSON. Si una automatización solo usa el lienzo y se grabó íntegramente en un fotograma, puedes ejecutarla en el fotograma actual, en un intervalo especificado o en todos los fotogramas. Las opciones de intervalo no aparecen en automatizaciones de la línea de tiempo ni en grabaciones que abarcan varios fotogramas.';
+      'Graba las acciones compatibles del lienzo o la línea de tiempo como una secuencia con nombre que puedes volver a ejecutar. Añade un elemento en Automatizaciones para iniciar la grabación y, antes de guardarlo, reordena o elimina pasos en la pantalla de revisión. Puedes cambiar el nombre, volver a grabar, eliminar, filtrar por favoritos, exportar e importar automatizaciones guardadas como archivos JSON. Si una automatización solo usa el lienzo y se grabó íntegramente en un fotograma, puedes ejecutarla en el fotograma actual, en un intervalo especificado o en todos los fotogramas. Las opciones de intervalo no aparecen en automatizaciones de la línea de tiempo ni en grabaciones que abarcan varios fotogramas. Grabar y ejecutar una automatización guardada requiere Premium o un beneficio de automatización activo. Al vencer el beneficio, las automatizaciones guardadas permanecen, pero ejecutarlas de nuevo requiere un beneficio activo.';
 
   @override
   String get tipsOfficialAutomationPresetsTitle =>
@@ -9113,7 +9113,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tipsOfficialAutomationPresetsDesc =>
-      'Los ajustes oficiales son «Dibujo lineal (digital)» (entintado automático → acumulación de tinta), «Extracción de dibujo lineal (analógico)» (ajuste de color → umbral → transparencia por brillo) y «Trazado de color del dibujo lineal» (se ejecuta sobre el dibujo lineal: los colores pintados debajo, en una capa nueva con recorte al dibujo lineal → desenfocar, duplicar y combinar → ajuste de trazado de color, para que cada línea tome un tono más profundo del color contiguo). Al volver a grabar se añaden acciones compatibles. En la pantalla de revisión puedes reordenar o eliminar pasos. Expórtalo antes de editarlo si quieres conservar una forma sencilla de volver a la configuración original.';
+      'Los ajustes oficiales son «Dibujo lineal (digital)» (entintado automático → acumulación de tinta), «Extracción de dibujo lineal (analógico)» (ajuste de color → umbral → transparencia por brillo) y «Trazado de color del dibujo lineal» (se ejecuta sobre el dibujo lineal: los colores pintados debajo, en una capa nueva con recorte al dibujo lineal → desenfocar, duplicar y combinar → ajuste de trazado de color, para que cada línea tome un tono más profundo del color contiguo). Al volver a grabar se añaden acciones compatibles. En la pantalla de revisión puedes reordenar o eliminar pasos. Expórtalo antes de editarlo si quieres conservar una forma sencilla de volver a la configuración original. Los preajustes oficiales también son automatizaciones, así que ejecutarlos o editarlos requiere Premium o un beneficio de automatización activo.';
 
   @override
   String get tipsTexturePrismVhsTitle =>
@@ -10931,7 +10931,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutorialPage2Step1 =>
-      'En Inicio, toca + en la esquina inferior derecha.';
+      'En Inicio, toca el botón +.';
 
   @override
   String get tutorialPage2Step2 =>
@@ -10946,7 +10946,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutorialPage3Step1 =>
-      'Elige una herramienta, como la pluma, la goma o el relleno, en la barra inferior.';
+      'Elige una herramienta como el lápiz, la goma o el relleno en la barra de herramientas.';
 
   @override
   String get tutorialPage3Step2 =>
@@ -10954,14 +10954,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutorialPage3Step3 =>
-      'Usa las flechas de arriba a la izquierda para deshacer y rehacer.';
+      'Usa los botones de deshacer y rehacer para retroceder y avanzar.';
 
   @override
   String get tutorialPage4Title => 'Añade fotogramas para animar';
 
   @override
   String get tutorialPage4Step1 =>
-      'La lista de fotogramas de abajo muestra en qué fotograma estás dibujando.';
+      'La lista de fotogramas muestra en cuál estás dibujando.';
 
   @override
   String get tutorialPage4Step2 =>
@@ -10969,14 +10969,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutorialPage4Step3 =>
-      'Activa «Papel cebolla» en los ajustes de arriba a la derecha para ver el fotograma anterior en transparencia.';
+      'Activa «Papel cebolla» para ver el fotograma anterior tenuemente debajo.';
 
   @override
   String get tutorialPage5Title => 'Reproduce y exporta';
 
   @override
   String get tutorialPage5Step1 =>
-      'Abre la línea de tiempo con su botón de arriba a la derecha.';
+      'Abre la línea de tiempo con el botón de línea de tiempo.';
 
   @override
   String get tutorialPage5Step2 =>
@@ -10991,7 +10991,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutorialPage6Step1 =>
-      'Busca explicaciones de las funciones en «Ayuda», dentro de «Cómo se usa», en el menú de arriba a la derecha de Inicio.';
+      'Busca descripciones de funciones en «Ayuda», dentro de «Cómo usar», en el menú de Inicio.';
 
   @override
   String get tutorialPage6Step2 =>
@@ -10999,7 +10999,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutorialPage6Step3 =>
-      'Vuelve a ver esta guía desde el menú de arriba a la derecha de Inicio: «Cómo se usa» y «Ver la guía».';
+      'Vuelve a ver esta guía cuando quieras desde el menú de Inicio: «Cómo usar» y luego «Ver la guía».';
 
   @override
   String get helpTutorialSubtitle => 'Abrir la guía ilustrada de inicio';
