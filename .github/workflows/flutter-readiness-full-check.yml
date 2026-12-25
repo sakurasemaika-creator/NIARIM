@@ -7,6 +7,7 @@
 # own only when this workflow file changes, or when it is dispatched by hand.
 # A comment-only workflow update is also used to deliberately queue a fresh
 # full-suite audit after an earlier run was blocked by branch concurrency.
+# 2026-12-25 (10th): latest HEAD incl. autofill decision integration + dialog unify; one full suite only.
 # 2026-12-25 (9th): latest HEAD incl. audio clip wait in web reference capture test.
 # 2026-12-25 (8th): capture workflow Flutter pin + web reference drag premise fix.
 # 2026-12-25 (7th): plaza capture detail play-button premise fix.

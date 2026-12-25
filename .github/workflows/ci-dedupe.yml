@@ -7,6 +7,8 @@ name: CI dedupe (keep latest run per workflow)
 # 全テスト系（readiness / complete / final）は役割が近いが、completeの
 # push実行はanalyzeのみなので、ワークフロー単位で最新を残す
 # （analyze開始で全テストを止めないため）。
+# 2026-12-25追加指示「余計なciは止めて」: 最新HEAD以外で動いている
+# 実行も止める（古いHEADの結果は不要なため）。
 # contentsスコープのトークンでは外部からキャンセルできない（403）ため、
 # Actions内の GITHUB_TOKEN（actions: write）で実行する。
 
@@ -36,6 +38,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           SELF_RUN_ID: ${{ github.run_id }}
+          HEAD_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           # 同じpushで起動する兄弟ワークフローが登録されるのを待つ
@@ -47,11 +50,15 @@ jobs:
           echo "active runs:"
           jq -r '.[] | "\(.id) \(.name) #\(.run_number) \(.head_sha[0:7]) \(.status) \(.created_at)"' active.json
           # ワークフローごとに最新（created_at最大）だけ残し、それ以外を止める
-          jq -r --arg self "$SELF_RUN_ID" '
+          jq -r --arg self "$SELF_RUN_ID" --arg head "$HEAD_SHA" '
             map(select((.id|tostring) != $self))
-            | sort_by(.workflow_id)
-            | group_by(.workflow_id)
-            | map(sort_by(.created_at) | .[:-1][]?)
+            | (
+                map(select(.head_sha != $head))
+                + (sort_by(.workflow_id)
+                   | group_by(.workflow_id)
+                   | map(sort_by(.created_at) | .[:-1][]?))
+              )
+            | unique_by(.id)
             | .[] | "\(.id) \(.name) #\(.run_number)"' active.json > cancel.txt
           if [ ! -s cancel.txt ]; then
             echo "no duplicate runs to cancel"
