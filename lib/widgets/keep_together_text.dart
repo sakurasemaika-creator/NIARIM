@@ -82,40 +82,22 @@ class KeepTogetherText extends Text {
 
   static bool _isDigit(int unit) => unit >= 0x30 && unit <= 0x39;
 
-  /// [text]の[from]より後で最初に現れる、途中で切らない部分の位置と中身
-  /// （同じ位置なら長い方）。無ければ位置は-1。
-  (int, String) _nextKept(String text, int from) {
-    var at = -1;
-    var part = '';
-    void consider(int index, String candidate) {
-      if (at < 0 ||
-          index < at ||
-          (index == at && candidate.length > part.length)) {
-        at = index;
-        part = candidate;
-      }
-    }
-
-    for (final candidate in keep) {
-      if (candidate.isEmpty) continue;
-      final number = _isDigit(candidate.codeUnitAt(0));
-      var index = text.indexOf(candidate, from);
-      while (index > 0 && number && _isDigit(text.codeUnitAt(index - 1))) {
-        index = text.indexOf(candidate, index + 1);
-      }
-      if (index >= 0) consider(index, candidate);
-    }
-    final unit = _numberWithUnit.allMatches(text, from).firstOrNull;
-    if (unit != null) consider(unit.start, unit.group(0)!);
-    return (at, part);
-  }
-
   /// [text]の中の、途中で切らない部分の位置（始まりと終わり）。つないでも
   /// 何も変わらない部分（空白の無い1字）は除く。
   ///
   /// 部分は字（書記素）の境目まで広げる。数と単位の決まりや[keep]は字の
   /// 中の符号の位置で終わることがある（分けて書いた濁点「か＋゛」・異体字
   /// セレクター・字母に分けたハングル・半角カナの濁点）。
+  ///
+  /// 部分同士が重なっても、どちらも残す。大きな部分の中の小さな部分
+  /// （長音符・小さいかなをその前の字とつなぐ部分等）は、大きな部分が
+  /// 欄の1行に入らずつながないときもつないだままにする（「…レイヤー」の
+  /// 最後の語が入らない欄で、「レイヤ／ー」と長音符から行が始まった）。
+  /// 一部だけ重なる部分も同じで、かぎ括弧で囲んだ名前と、その後ろの
+  /// 助詞まで含む韓国語の語（「사용법 보기」에서 の「보기」에서」）は、
+  /// 合わせたかたまりが入らなければ大きい方（名前）だけをつながず、
+  /// 語はつないだままにする。重なる部分を捨てると、助詞が名前から
+  /// 離れて「」／에서」「에／서」と語の途中で折れた。
   List<(int, int)> _keptRanges(String text) {
     final boundaries = <int>[0];
     for (final char in text.characters) {
@@ -130,72 +112,29 @@ class KeepTogetherText extends Text {
           : null;
     }
 
-    final ranges = <(int, int)>[];
-    var start = 0;
-    while (start < text.length) {
-      final (at, part) = _nextKept(text, start);
-      if (at < 0) break;
+    final ranges = <(int, int)>{};
+    void add(int at, String part) {
       final range = widen(at, part);
       if (range != null) ranges.add(range);
-      start = range?.$2 ?? at + part.length;
     }
-    if (ranges.isEmpty) return ranges;
-    // 大きな部分の中に入った小さな部分（長音符・小さいかなをその前の字と
-    // つなぐ部分等）も残す。大きな部分が欄の1行に入らずつながないときも、
-    // 小さな部分はつないだままにする（「…レイヤー」の最後の語が入らない
-    // 欄で、「レイヤ／ー」と長音符から行が始まった）。
-    // 小さな部分の中のさらに小さな部分も残す（日本語の語の中の、折ってよい
-    // 所で分けたかたまり〔japaneseWordPieces〕の中の長音符・小さいかな等）。
-    final inner = <(int, int)>[];
-    final outers = List.of(ranges);
-    for (var o = 0; o < outers.length; o++) {
-      final (outerStart, outerEnd) = outers[o];
-      var from = outerStart;
-      while (from < outerEnd) {
-        (int, int)? next;
-        void consider(int index, String candidate) {
-          if (index < from || index + candidate.length > outerEnd) return;
-          final range = widen(index, candidate);
-          if (range == null ||
-              range.$2 > outerEnd ||
-              (range.$1 == outerStart && range.$2 == outerEnd)) {
-            return;
-          }
-          if (next == null ||
-              range.$1 < next!.$1 ||
-              (range.$1 == next!.$1 && range.$2 > next!.$2)) {
-            next = range;
-          }
-        }
 
-        for (final candidate in keep) {
-          if (candidate.isEmpty) continue;
-          final number = _isDigit(candidate.codeUnitAt(0));
-          var index = text.indexOf(candidate, from);
-          while (index >= 0 && index < outerEnd) {
-            // 数の途中からは始めない（[_nextKept]と同じ）。
-            if (!(index > 0 &&
-                number &&
-                _isDigit(text.codeUnitAt(index - 1)))) {
-              consider(index, candidate);
-            }
-            index = text.indexOf(candidate, index + 1);
-          }
+    for (final candidate in keep) {
+      if (candidate.isEmpty) continue;
+      final number = _isDigit(candidate.codeUnitAt(0));
+      var index = text.indexOf(candidate);
+      while (index >= 0) {
+        // 数で始まる部分は、別の数の途中からは始めない。
+        if (!(index > 0 && number && _isDigit(text.codeUnitAt(index - 1)))) {
+          add(index, candidate);
         }
-        for (final unit in _numberWithUnit.allMatches(text, from)) {
-          if (unit.start >= outerEnd) break;
-          consider(unit.start, unit.group(0)!);
-        }
-        if (next == null) break;
-        if (!inner.contains(next!) && !ranges.contains(next!)) {
-          inner.add(next!);
-          outers.add(next!);
-        }
-        from = next!.$2;
+        index = text.indexOf(candidate, index + 1);
       }
     }
+    for (final unit in _numberWithUnit.allMatches(text)) {
+      add(unit.start, unit.group(0)!);
+    }
     // 始まりの順、同じ始まりなら大きい方を先に。
-    return [...ranges, ...inner]..sort(
+    return ranges.toList()..sort(
       (a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : b.$2.compareTo(a.$2),
     );
   }
@@ -308,8 +247,9 @@ Widget countText(String text, {Key? key, TextStyle? style}) =>
 /// 1字だけの行に折れた）。
 ///
 /// [keep]は、ほかに途中で切らない部分（[KeepTogetherText.keep]と同じ。
-/// 「2時間」「1,500オパール」など、組み立てた文の中の数と単位）。韓国語の語は
-/// それと重ならない所だけをつなぐ。
+/// 「2時間」「1,500オパール」など、組み立てた文の中の数と単位）。韓国語の語が
+/// それと重なっても、語もつなぐ（かぎ括弧の名前の後ろの助詞が離れて
+/// 「」／에서」と折れないように）。
 ///
 /// [japaneseWords]が真なら、日本語の語（[japaneseWordParts]）も途中で切らない
 /// （[keepTogetherWords]と同じ。日本語で表示するときだけ真にすること）。
@@ -326,7 +266,7 @@ Widget messageText(
   final parts = [
     ...keep,
     for (final m in _spacedCount.allMatches(text)) m[0]!,
-    ...koreanWordParts(text, except: keep),
+    ...koreanWordParts(text),
     if (japaneseWords) ...japaneseKeepParts(text),
     if (keepLineStarts) ...lineStartKeepParts(text),
     // 前にひらがなの境目が無く、3字の語に広げられないとき（「プライバシー
@@ -380,7 +320,7 @@ Widget wordsText(
 );
 
 /// [KeepTogetherText]と同じく[text]を描き、[keep]に加えて韓国語の語
-/// （[keep]と重ならないもの）も途中で切らない（[messageText]と同じ決まり）。
+/// （[keep]と重なるものも）途中で切らない（[messageText]と同じ決まり）。
 /// 組み立てた文の中の数と単位（[keep]）を挙げる所で、韓国語の語も語の途中で
 /// 折らないために使う（オパールの画面の「혜택 컴플리트 / 팩」が語の途中で
 /// 折れた）。欄の1行に入らない語だけは字の間で折る。
@@ -400,7 +340,7 @@ KeepTogetherText keepTogetherWords(
   key: key,
   keep: [
     ...keep,
-    ...koreanWordParts(text, except: keep),
+    ...koreanWordParts(text),
     if (japaneseWords) ...japaneseKeepParts(text),
   ],
   style: style,
@@ -409,8 +349,9 @@ KeepTogetherText keepTogetherWords(
 
 /// [text]の中の、ハングルを含む語（空白で区切った単位。付いている記号・数・
 /// 助詞も含めて）。[KeepTogetherText]の`keep`に渡すと、欄の1行に入る語は
-/// 途中で行を変えない。[except]（複製の名前の印など、ほかに途中で切らない
-/// 部分）と重なる語は除く（重なる所は[except]の側でつなぐ）。
+/// 途中で行を変えない。[except]と重なる語は除く（キーの組のように、
+/// 中で折り返せる所を決めてある部分を含む語だけに使う。ほかに途中で
+/// 切らない部分と重なる語を除くと、その部分の外の助詞が離れて折れる）。
 List<String> koreanWordParts(
   String text, {
   Iterable<String> except = const [],
@@ -765,18 +706,20 @@ class _KeptParts {
             i,
       ];
       for (final i in crossing) {
-        // 大きな部分の中の小さな部分は、大きな部分をつながずに並べ直して
-        // から確かめる（大きな部分が字の途中で折れたせいで、小さな部分も
-        // 行をまたいで見えるため）。
+        // 重なる大きな部分がある小さな部分は、大きな部分をつながずに
+        // 並べ直してから確かめる（大きな部分が字の途中で折れたせいで、
+        // 小さな部分も行をまたいで見えるため）。一部だけ重なる部分
+        // （かぎ括弧の名前と、助詞まで含む韓国語の語）でも、大きい方
+        // だけを先につながず、小さい方は残す。
         final (start, end) = ranges[i];
-        final inside = crossing.any(
+        final coveredByLarger = crossing.any(
           (j) =>
               j != i &&
-              ranges[j].$1 <= start &&
-              end <= ranges[j].$2 &&
-              (ranges[j].$1, ranges[j].$2) != (start, end),
+              ranges[j].$1 < end &&
+              start < ranges[j].$2 &&
+              ranges[j].$2 - ranges[j].$1 > end - start,
         );
-        if (inside) continue;
+        if (coveredByLarger) continue;
         joined[i] = false;
         changed = true;
       }

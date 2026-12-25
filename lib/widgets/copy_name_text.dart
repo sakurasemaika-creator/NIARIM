@@ -12,7 +12,7 @@ import 'keep_together_text.dart';
 /// 普通の[Text]。
 Widget copyNameText(String text, {String? name, Key? key, TextStyle? style}) {
   final marks = copyMarkParts(name ?? text);
-  final keep = [...marks, ...koreanWordParts(text, except: marks)];
+  final keep = [...marks, ...koreanWordParts(text)];
   if (keep.isEmpty) return Text(text, key: key, style: style);
   return KeepTogetherText(text, key: key, keep: keep, style: style);
 }

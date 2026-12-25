@@ -4770,12 +4770,6 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get autofillFabImportOption => 'Importar';
-
-  @override
-  String get autofillPresetExportMenuItem => 'Exportar (.niafill)';
-
-  @override
   String autofillPresetImportSuccessSnackbar(int count) {
     return 'Se importaron $count ajuste(s)';
   }
@@ -10990,7 +10984,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutorialPage6Step1 =>
-      'Busca descripciones de funciones en «Ayuda», dentro de «Cómo usar», en el menú de Inicio.';
+      'Busca descripciones de funciones en «Ayuda», dentro de «Cómo se usa», en el menú de Inicio.';
 
   @override
   String get tutorialPage6Step2 =>
@@ -10998,7 +10992,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tutorialPage6Step3 =>
-      'Vuelve a ver esta guía cuando quieras desde el menú de Inicio: «Cómo usar» y luego «Ver la guía».';
+      'Vuelve a ver esta guía cuando quieras desde el menú de Inicio: «Cómo se usa» y luego «Ver la guía».';
 
   @override
   String get helpTutorialSubtitle => 'Abrir la guía ilustrada de inicio';

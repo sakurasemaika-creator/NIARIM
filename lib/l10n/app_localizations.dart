@@ -8163,18 +8163,6 @@ abstract class AppLocalizations {
   /// **'「{name}」を削除しますか？'**
   String autofillPresetDeleteConfirmTitle(String name);
 
-  /// No description provided for @autofillFabImportOption.
-  ///
-  /// In ja, this message translates to:
-  /// **'読み込み'**
-  String get autofillFabImportOption;
-
-  /// No description provided for @autofillPresetExportMenuItem.
-  ///
-  /// In ja, this message translates to:
-  /// **'書き出し (.niafill)'**
-  String get autofillPresetExportMenuItem;
-
   /// No description provided for @autofillPresetImportSuccessSnackbar.
   ///
   /// In ja, this message translates to:

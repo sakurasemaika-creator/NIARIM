@@ -4699,12 +4699,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get autofillFabImportOption => 'Import';
-
-  @override
-  String get autofillPresetExportMenuItem => 'Export (.niafill)';
-
-  @override
   String autofillPresetImportSuccessSnackbar(int count) {
     return 'Imported $count preset(s)';
   }

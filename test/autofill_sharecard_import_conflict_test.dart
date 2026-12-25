@@ -96,13 +96,24 @@ void main() {
     final service = screen.read<AutofillPresetService>();
 
     Future<void> import(List<AutofillPreset> presets, {String? answer}) async {
-      picker.files = [for (final p in presets) await _card(p, l10n)];
+      // カード作りは画像の描き出し・ファイル書き込み・保存先の取得という
+      // 実非同期の仕事。testWidgetsのFakeAsyncの中で直接awaitすると、
+      // 完了の知らせがpumpまで届かず待ち続けてしまう（readiness #817
+      // shard10で10分タイムアウト）ので、実時間の側で作る。
+      picker.files = [
+        for (final p in presets) (await tester.runAsync(() => _card(p, l10n)))!,
+      ];
       await tester.tap(find.byType(FloatingActionButton));
-      await tester.pumpAndSettle();
       // ＋ボタンのシートの読み込み行は、共有カード統一後の
-      // 「共有カードを読み込む」（旧「読み込み」の行は無い）。
+      // 「共有カードを読み込む」（旧「読み込み」の行は無い）。シートが
+      // 出て行が押せるようになるまで、状態を見て待つ。
       final importRow = find.text(l10n.timelineEffectScatterImportCard);
+      for (var i = 0; i < 50 && importRow.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       expect(importRow, findsOneWidget, reason: '共有カードを読み込む行がある');
+      // シートの開く動きが終わってから押す（動いている最中だと外れる）。
+      await tester.pump(const Duration(milliseconds: 500));
       await tester.tap(importRow);
       final ask = find.byKey(const Key('autofillShareConflictDialog'));
       final success = find.text(
@@ -125,6 +136,8 @@ void main() {
           find.text(l10n.autofillShareConflictAddNewWorkHint),
           findsNothing,
         );
+        // ダイアログの開く動きが終わってから押す。
+        await tester.pump(const Duration(milliseconds: 500));
         await tester.tap(find.byKey(Key(answer)));
         for (var i = 0; i < 50 && success.evaluate().isEmpty; i++) {
           await pumpRealAsync(tester, const Duration(milliseconds: 200));

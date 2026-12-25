@@ -1639,8 +1639,6 @@
   "autofillPresetNameLabel": "設定名稱",
   "autofillPresetRenameDialogTitle": "重新命名設定",
   "autofillPresetDeleteConfirmTitle": "要刪除「{name}」嗎？",
-  "autofillFabImportOption": "匯入",
-  "autofillPresetExportMenuItem": "匯出 (.niafill)",
   "autofillPresetImportSuccessSnackbar": "已匯入{count}個自動上色設定",
   "autofillPresetImportFailedSnackbar": "匯入失敗：{error}",
   "autofillShareConflictTitle": "自動上色設定的內容不同",

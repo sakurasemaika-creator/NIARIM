@@ -4492,12 +4492,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get autofillFabImportOption => '読み込み';
-
-  @override
-  String get autofillPresetExportMenuItem => '書き出し (.niafill)';
-
-  @override
   String autofillPresetImportSuccessSnackbar(int count) {
     return '$count件のプリセットを読み込みました';
   }

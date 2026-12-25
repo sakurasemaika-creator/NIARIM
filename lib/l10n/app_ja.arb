@@ -2246,8 +2246,6 @@
       }
     }
   },
-  "autofillFabImportOption": "読み込み",
-  "autofillPresetExportMenuItem": "書き出し (.niafill)",
   "autofillPresetImportSuccessSnackbar": "{count}件のプリセットを読み込みました",
   "@autofillPresetImportSuccessSnackbar": {
     "placeholders": {

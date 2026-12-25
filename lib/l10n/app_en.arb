@@ -1677,8 +1677,6 @@
   "autofillPresetNameLabel": "Setting name",
   "autofillPresetRenameDialogTitle": "Rename setting",
   "autofillPresetDeleteConfirmTitle": "Delete “{name}”?",
-  "autofillFabImportOption": "Import",
-  "autofillPresetExportMenuItem": "Export (.niafill)",
   "autofillPresetImportSuccessSnackbar": "Imported {count} preset(s)",
   "autofillPresetImportFailedSnackbar": "Import failed: {error}",
   "autofillShareConflictTitle": "Autofill setting differs",
