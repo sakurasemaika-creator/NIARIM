@@ -53,7 +53,7 @@ void main() {
     await context.read<AutofillPresetService>().addPreset(
       const AutofillPreset(
         id: 'capture-preset',
-        name: '主人公',
+        name: '主人公キャプチャ用',
         parts: [
           AutofillPart(id: 'p1', name: '髪', color: 0xff875036),
           AutofillPart(id: 'p2', name: '肌', color: 0xffffd9c0),
@@ -84,7 +84,7 @@ void main() {
     }
 
     // 一覧の行の三点メニューを開く。
-    final row = find.widgetWithText(ListTile, '主人公');
+    final row = find.widgetWithText(ListTile, '主人公キャプチャ用');
     expect(row, findsOneWidget);
     await tester.tap(
       find.descendant(of: row, matching: find.byType(PopupMenuButton<String>)),
