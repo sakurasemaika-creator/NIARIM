@@ -936,18 +936,6 @@ abstract final class AutofillDecision {
     }
   }
 
-  static void _stampStroke(
-    Uint8List target,
-    int width,
-    int height,
-    Float32List points,
-    double radius,
-    int value,
-  ) {
-    _forEachStrokePixel(width, height, points, radius, (pixel) {
-      if (value > target[pixel]) target[pixel] = value;
-    });
-  }
 
   static void _forEachStrokePixel(
     int width,

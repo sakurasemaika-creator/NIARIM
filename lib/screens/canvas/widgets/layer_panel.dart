@@ -4054,7 +4054,6 @@ class _LayerPanelState extends State<LayerPanel> {
   void _showConvertToCommonDialog(BuildContext context, model.Layer layer) {
     final l10n = AppLocalizations.of(context)!;
     int selected = 0;
-    bool joinBrokenLines = true;
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -4283,6 +4282,7 @@ class _LayerPanelState extends State<LayerPanel> {
     }
     final resolvedLineart = lineartLayer;
     int selected = 0;
+    bool joinBrokenLines = true;
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
