@@ -105,45 +105,48 @@ void main() {
     expect(find.text(preset.name), findsOneWidget);
   });
 
-  test('legacy duplicate part IDs are separated while the first lookup is preserved', () async {
-    final copy = preset.copyWith(
-      id: 'legacy-copy',
-      parts: [part.copyWith(color: 0xff112233)],
-    );
-    SharedPreferences.setMockInitialValues({
-      'autofill_presets': [
-        jsonEncode(preset.toJson()),
-        jsonEncode(copy.toJson()),
-      ],
-    });
-    final first = AutofillPresetService();
-    await first.init();
-    final repaired = first.presets
-        .firstWhere((p) => p.id == copy.id)
-        .parts
-        .single;
-    expect(repaired.id, isNot(part.id));
-    expect(repaired.color, 0xff112233);
-    expect(first.findPart(part.id)?.color, part.color);
-    final restarted = AutofillPresetService();
-    await restarted.init();
-    expect(restarted.findPart(repaired.id)?.color, 0xff112233);
-    expect(restarted.findPart(part.id)?.color, part.color);
-    const newPart = AutofillPart(
-      id: 'unique-imported-part',
-      name: 'Shirt',
-      color: 0xff778899,
-    );
-    await restarted.addPreset(
-      preset.copyWith(id: 'imported', parts: [part, newPart]),
-    );
-    final imported = restarted.presets.last;
-    expect(imported.parts.first.id, isNot(part.id));
-    expect(imported.parts.last.id, newPart.id);
-    expect(restarted.findPart(part.id)?.color, part.color);
-    first.dispose();
-    restarted.dispose();
-  });
+  test(
+    'legacy duplicate part IDs are separated while the first lookup is preserved',
+    () async {
+      final copy = preset.copyWith(
+        id: 'legacy-copy',
+        parts: [part.copyWith(color: 0xff112233)],
+      );
+      SharedPreferences.setMockInitialValues({
+        'autofill_presets': [
+          jsonEncode(preset.toJson()),
+          jsonEncode(copy.toJson()),
+        ],
+      });
+      final first = AutofillPresetService();
+      await first.init();
+      final repaired = first.presets
+          .firstWhere((p) => p.id == copy.id)
+          .parts
+          .single;
+      expect(repaired.id, isNot(part.id));
+      expect(repaired.color, 0xff112233);
+      expect(first.findPart(part.id)?.color, part.color);
+      final restarted = AutofillPresetService();
+      await restarted.init();
+      expect(restarted.findPart(repaired.id)?.color, 0xff112233);
+      expect(restarted.findPart(part.id)?.color, part.color);
+      const newPart = AutofillPart(
+        id: 'unique-imported-part',
+        name: 'Shirt',
+        color: 0xff778899,
+      );
+      await restarted.addPreset(
+        preset.copyWith(id: 'imported', parts: [part, newPart]),
+      );
+      final imported = restarted.presets.last;
+      expect(imported.parts.first.id, isNot(part.id));
+      expect(imported.parts.last.id, newPart.id);
+      expect(restarted.findPart(part.id)?.color, part.color);
+      first.dispose();
+      restarted.dispose();
+    },
+  );
 
   testWidgets(
     'duplicate and paste assign distinct parts and show which works use them',
