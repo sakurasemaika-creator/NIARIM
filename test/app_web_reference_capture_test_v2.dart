@@ -869,9 +869,8 @@ void main() {
     await capture(tester, '04_timeline_default');
 
     // CIではOSのファイル選択UIを開けないため、永続AudioClipだけを実サービスへ投入する。
-    // TimelineScreen側のローカル表示への復元は非同期かつ内部実装なので、ここでは
-    // 特定ラベルの出現をCI全体の必須条件にはしない。復元できた場合だけ実UIから
-    // クリップ編集シートを撮影し、できない場合も他の基準画面・厳密状態テストを続行する。
+    // 投入したクリップはタイムラインに必ず現れること（現れない場合は撮影を
+    // スキップせず、ここで失敗させる。05が生成されないままRefreshが落ちるため）。
     final ps = tester
         .element(find.byType(Scaffold).first)
         .read<ProjectService>();
@@ -900,18 +899,22 @@ void main() {
       await tester.pump(const Duration(milliseconds: 250));
       audio = find.text('比較用音声', skipOffstage: false);
     }
-    if (audio.evaluate().isNotEmpty) {
-      await tester.ensureVisible(audio.last);
-      await tester.tap(audio.last, warnIfMissed: false);
-      await tester.pump(const Duration(milliseconds: 350));
-      consumeKnownTimelineOverflow(tester);
-      await capture(tester, '05_timeline_audio_editor');
-    } else {
-      // ignore: avoid_print
-      print(
-        'web-reference audio editor skipped: clip label not materialized in widget tree',
-      );
-    }
+    expect(
+      ps.audioClipsOf(ids.projectId, ids.sceneId).map((c) => c.label),
+      contains('比較用音声'),
+      reason: '投入した音声クリップが永続データに残っていない',
+    );
+    expect(
+      audio,
+      findsWidgets,
+      reason: '音声クリップのラベルがタイムラインに現れていない',
+    );
+    await tester.ensureVisible(audio.last);
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.tap(audio.last, warnIfMissed: false);
+    await tester.pump(const Duration(milliseconds: 350));
+    consumeKnownTimelineOverflow(tester);
+    await capture(tester, '05_timeline_audio_editor');
   }, timeout: const Timeout(Duration(seconds: 180)));
 
   testWidgets('Web比較基準v2: SaveTree / Export', (tester) async {

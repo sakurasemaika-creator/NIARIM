@@ -12732,6 +12732,12 @@ class _TimelineScreenState extends State<TimelineScreen> {
   List<Frame>? _clipsReadFrames;
   List<Object> _clipsReadFrameIds = const [];
 
+  // The persisted audio clips the rows were read with. A clip added to the
+  // scene while this screen is open (or while it was kept alive) replaces
+  // this list; without watching it, the cache above kept the old rows and
+  // the new clip never appeared.
+  List<AudioClip>? _clipsReadAudioClips;
+
   bool _framesMovedSinceClipsRead(String sceneId) {
     final frames = context
         .read<ProjectService>()
@@ -12750,15 +12756,18 @@ class _TimelineScreenState extends State<TimelineScreen> {
   }
 
   void _ensureClipsLoaded(String sceneId) {
+    final scene = context.read<ProjectService>().sceneOf(
+      widget.projectId,
+      sceneId,
+    );
     if (_clipsLoadedForSceneId == sceneId &&
+        identical(scene?.audioClips, _clipsReadAudioClips) &&
         !_framesMovedSinceClipsRead(sceneId)) {
       return;
     }
     _clipsLoadedForSceneId = sceneId;
-    final frames = context
-        .read<ProjectService>()
-        .sceneOf(widget.projectId, sceneId)
-        ?.frames;
+    _clipsReadAudioClips = scene?.audioClips;
+    final frames = scene?.frames;
     _clipsReadFrames = frames;
     _clipsReadFrameIds = [
       for (final f in frames ?? const <Frame>[]) f.identity,
@@ -12878,7 +12887,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
         _selectedSceneId != sceneId ||
         !identical(projectService.sceneOf(widget.projectId, sceneId), scene)) {
       if (mounted && _clipsLoadedForSceneId == sceneId) {
-        setState(() => _clipsLoadedForSceneId = null);
+        setState(() {
+          _clipsLoadedForSceneId = null;
+          _clipsReadAudioClips = null;
+        });
       }
       return;
     }
