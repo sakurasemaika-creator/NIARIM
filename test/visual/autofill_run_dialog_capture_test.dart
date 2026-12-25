@@ -96,7 +96,9 @@ void main() {
                           contentPadding: EdgeInsets.zero,
                           value: true,
                           onChanged: (_) {},
-                          title: Text(l10n.layerCommonDuplicateThisFrameOnly(1)),
+                          title: Text(
+                            l10n.layerCommonDuplicateThisFrameOnly(1),
+                          ),
                           subtitle: messageText(
                             l10n.layerCommonDuplicateThisFrameOnlyDesc,
                           ),
