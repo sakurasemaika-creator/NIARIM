@@ -54,6 +54,7 @@ AutofillDecisionResult _decideInIsolate(AutofillDecisionInput input) =>
 Uint8List _renderPartInIsolate(
   ({
     Uint8List labels,
+    Uint8List boundary,
     int analysisWidth,
     int analysisHeight,
     int width,
@@ -67,27 +68,22 @@ Uint8List _renderPartInIsolate(
   })
   args,
 ) {
-  // Upscale the decided label to the canvas, reaching one analysis pixel
-  // under the neighbouring labels so no gap opens under the line art.
+  // Upscale the decided label to the canvas. The decision also labels
+  // the line pixels themselves (the seed strokes reach onto them), so
+  // the mask stops where the combined line art is solid enough for
+  // this part ([AutofillPart.lineAlphaLimit], as the flood fill did):
+  // dilating the label instead would paint one analysis pixel outside
+  // the outline, over the background beside the line.
   final mask = Uint8List(args.width * args.height);
   for (var y = 0; y < args.height; y++) {
     final ay = (y * args.analysisHeight) ~/ args.height;
     for (var x = 0; x < args.width; x++) {
       final ax = (x * args.analysisWidth) ~/ args.width;
-      var inside = false;
-      for (var dy = -1; dy <= 1 && !inside; dy++) {
-        final ny = ay + dy;
-        if (ny < 0 || ny >= args.analysisHeight) continue;
-        for (var dx = -1; dx <= 1; dx++) {
-          final nx = ax + dx;
-          if (nx < 0 || nx >= args.analysisWidth) continue;
-          if (args.labels[ny * args.analysisWidth + nx] == args.label) {
-            inside = true;
-            break;
-          }
-        }
+      final analysis = ay * args.analysisWidth + ax;
+      if (args.labels[analysis] == args.label &&
+          args.boundary[analysis] <= args.part.lineAlphaLimit) {
+        mask[y * args.width + x] = 255;
       }
-      if (inside) mask[y * args.width + x] = 255;
     }
   }
   final painted = AutofillEngine().paintMask(
@@ -295,6 +291,7 @@ Future<({int applied, AutofillDecisionCarry? carry})> runAutofillForFrame({
 
   AutofillDecisionCarry? nextCarry = carry;
   Uint8List? labels;
+  Uint8List? decisionBoundary;
   var analysisWidth = canvasWidth;
   var analysisHeight = canvasHeight;
   if (mode != AutofillMode.colorUpdate) {
@@ -402,6 +399,7 @@ Future<({int applied, AutofillDecisionCarry? carry})> runAutofillForFrame({
       ),
     );
     labels = result.labels;
+    decisionBoundary = boundary;
     nextCarry = AutofillDecisionCarry(
       labels: result.labels,
       boundary: boundary,
@@ -425,6 +423,7 @@ Future<({int applied, AutofillDecisionCarry? carry})> runAutofillForFrame({
       part: part,
       mode: mode,
       labels: labels,
+      boundary: decisionBoundary,
       analysisWidth: analysisWidth,
       analysisHeight: analysisHeight,
       label: labelOf[part.id]!,
@@ -449,6 +448,7 @@ Future<AutofillBatchResult> _applyPartFill({
   required AutofillPart part,
   required AutofillMode mode,
   required Uint8List? labels,
+  required Uint8List? boundary,
   required int analysisWidth,
   required int analysisHeight,
   required int label,
@@ -516,9 +516,12 @@ Future<AutofillBatchResult> _applyPartFill({
       toneHeight: toneSize,
     ));
   } else {
-    if (labels == null) return AutofillBatchResult.skipped;
+    if (labels == null || boundary == null) {
+      return AutofillBatchResult.skipped;
+    }
     result = await compute(_renderPartInIsolate, (
       labels: labels,
+      boundary: boundary,
       analysisWidth: analysisWidth,
       analysisHeight: analysisHeight,
       width: w,
