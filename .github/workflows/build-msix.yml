@@ -8,10 +8,15 @@ name: Build MSIX (Microsoft Store)
 # Identity values live in pubspec.yaml msix_config (Partner Center
 # product "NIARIM", reserved 2026-12-20); store: true means no
 # certificate is attached and Microsoft signs the package.
-# Manual dispatch only: store packages are built deliberately, not on
-# every push.
+# Manual dispatch, or a push editing this workflow: store packages
+# are built deliberately, not on every push. 1.0.3.0 submission build
+# 2026-12-27.
 on:
   workflow_dispatch:
+  push:
+    branches: [dev_branch]
+    paths:
+      - ".github/workflows/build-msix.yml"
 
 permissions:
   contents: read
