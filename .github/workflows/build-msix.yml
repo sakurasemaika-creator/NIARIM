@@ -114,7 +114,7 @@ jobs:
           Write-Host $manifest
           foreach ($expected in 'Name="MIRANIMA.NIARIM"',
                                 'Publisher="CN=8CBBC482-6ED8-4222-9FCC-75BDAA995425"',
-                                'Version="1.0.1.0"',
+                                'Version="1.0.3.0"',
                                 'PublisherDisplayName>MIRANIMA<',
                                 'DisplayName>NIARIM<') {
             if ($manifest -notlike "*$expected*") {
