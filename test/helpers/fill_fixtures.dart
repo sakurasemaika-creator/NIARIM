@@ -10,7 +10,9 @@ import 'package:niarim/models/autofill_preset.dart';
 
 /// Line art and fills for checking that the fills stay the same, byte for
 /// byte, while joining open lines is off. Only the settings the fills had
-/// before that option are used here.
+/// before that option are used here. The gradient fixture's colours mix
+/// like paint (as the autofill gradient now does), so its hashes pin that
+/// mixing rather than straight RGB interpolation.
 
 const fixtureWidth = 160;
 const fixtureHeight = 120;
