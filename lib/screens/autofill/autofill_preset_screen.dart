@@ -16,6 +16,7 @@ import 'package:provider/provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/autofill_names.dart';
 import '../../l10n/creative_preset_labels.dart';
+import '../../engine/perceptual_color_mixer.dart';
 import '../../models/autofill_gradient.dart';
 import '../../models/autofill_preset.dart';
 import '../../models/layer.dart' show LayerBlendMode, LayerType;
@@ -1841,6 +1842,13 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
               .firstOrNull
         : null;
     final isConfigured = !part.useTone || tone != null;
+    final gradientExpanded = part.gradient == null
+        ? null
+        : _expandForFeather(
+            part.gradient!.colors,
+            part.gradient!.stops,
+            part.gradient!.feather,
+          );
     Widget thumb;
     if (tone != null) {
       thumb = TonePreviewThumb(tone: tone, color: Color(part.color), size: 32);
@@ -1853,8 +1861,8 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
           gradient: part.gradient == null
               ? null
               : LinearGradient(
-                  colors: part.gradient!.colors.map(Color.new).toList(),
-                  stops: part.gradient!.stops,
+                  colors: gradientExpanded!.colors,
+                  stops: gradientExpanded.stops,
                 ),
           shape: BoxShape.circle,
           border: Border.all(
@@ -3302,6 +3310,11 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
   /// ぼかしの強さ（0.0〜1.0）を反映した表示用の色・stops列を生成する
   /// （autofill_engine.dartの_sampleGradientと同じアルゴリズムを、
   /// Flutter Gradientが扱える離散stops列へ展開したもの）。
+  ///
+  /// FlutterのGradient自体はRGB直線補間なので、区間を細かく刻み、
+  /// 各点の色をエンジンと同じ絵の具風混色（[mixPerceptualColor]）で
+  /// 求めて渡す。青から黄色へのプレビューも灰色に濁らず緑を通り、
+  /// 実際の塗り結果と一致する。
   ({List<Color> colors, List<double> stops}) _expandForFeather(
     List<int> colorsInt,
     List<double> stopsIn,
@@ -3310,29 +3323,69 @@ class _PresetDetailScreenState extends State<_PresetDetailScreen> {
     if (colorsInt.length < 2) {
       return (colors: colorsInt.map(Color.new).toList(), stops: stopsIn);
     }
-    // 100%（最大）は隣の色の端まで完全に混ざり切る、元のstopsそのままの
-    // 単純な線形補間にする。帯計算を経由しないため誤差なく確実に端まで
-    // 混ざる。
-    if (feather.clamp(0.0, 1.0) >= 0.999) {
-      return (colors: colorsInt.map(Color.new).toList(), stops: stopsIn);
-    }
+    final clampedFeather = feather.clamp(0.0, 1.0);
     final outColors = <Color>[];
     final outStops = <double>[];
     void addPoint(double stop, Color color) {
       if (outStops.isNotEmpty && stop <= outStops.last) {
-        stop = outStops.last + 0.0001;
+        // 同じ位置の重複点（区間の境目など）は後勝ちで置き換える。
+        // ただし帯の開始点のように「直前まで前の色」を表す点は、
+        // 呼び出し側がわずかに手前の位置で渡す。
+        outStops[outStops.length - 1] = stop.clamp(0.0, 1.0);
+        outColors[outColors.length - 1] = color;
+        return;
       }
       outStops.add(stop.clamp(0.0, 1.0));
       outColors.add(color);
     }
 
+    Color mixed(int a, int b, double t) {
+      if (t <= 0) return Color(a);
+      if (t >= 1) return Color(b);
+      final aa = (a >> 24) & 0xFF;
+      final ba = (b >> 24) & 0xFF;
+      final alpha = (aa + (ba - aa) * t).round().clamp(0, 255);
+      final rgb = mixPerceptualColor(
+        Color(a | 0xFF000000),
+        Color(b | 0xFF000000),
+        1 - t,
+      );
+      return Color((alpha << 24) | (rgb.toARGB32() & 0xFFFFFF));
+    }
+
+    // 1区間あたりの刻み数。絵の具風の色の道筋を滑らかに追える細かさで、
+    // 色数が最大（10色）でもstopsは100点程度に収まる。
+    const steps = 12;
     addPoint(stopsIn.first, Color(colorsInt.first));
     for (int i = 0; i < colorsInt.length - 1; i++) {
       final s0 = stopsIn[i], s1 = stopsIn[i + 1];
-      final mid = (s0 + s1) / 2;
-      final halfBand = (s1 - s0) / 2 * feather.clamp(0.0, 1.0);
-      addPoint(mid - halfBand, Color(colorsInt[i]));
-      addPoint(mid + halfBand, Color(colorsInt[i + 1]));
+      final double bandStart;
+      final double bandEnd;
+      if (clampedFeather >= 0.999) {
+        // 100%（最大）は区間全体を使って隣の色の端まで混ざり切る。
+        bandStart = s0;
+        bandEnd = s1;
+      } else {
+        final mid = (s0 + s1) / 2;
+        final halfBand = (s1 - s0) / 2 * clampedFeather;
+        if (halfBand <= 1e-6) {
+          // 中間色を持たない完全な帯（ハードエッジ）。
+          addPoint(mid - 0.0001, Color(colorsInt[i]));
+          addPoint(mid, Color(colorsInt[i + 1]));
+          continue;
+        }
+        bandStart = mid - halfBand;
+        bandEnd = mid + halfBand;
+        addPoint(bandStart, Color(colorsInt[i]));
+      }
+      for (int step = 1; step < steps; step++) {
+        final localT = step / steps;
+        addPoint(
+          bandStart + (bandEnd - bandStart) * localT,
+          mixed(colorsInt[i], colorsInt[i + 1], localT),
+        );
+      }
+      addPoint(bandEnd, Color(colorsInt[i + 1]));
     }
     addPoint(stopsIn.last, Color(colorsInt.last));
     return (colors: outColors, stops: outStops);

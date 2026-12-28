@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:niarim/app_bootstrap.dart';
 import 'package:niarim/config/signal_colors.dart';
 import 'package:niarim/l10n/app_localizations.dart';
+import 'package:niarim/engine/perceptual_color_mixer.dart';
 import 'package:niarim/models/autofill_preset.dart';
 import 'package:niarim/models/layer.dart';
 import 'package:niarim/screens/autofill/autofill_preset_screen.dart';
@@ -434,8 +435,17 @@ void main() {
     final linear = gradient() as LinearGradient;
     expect(linear.begin, const Alignment(-1, 0));
     expect(linear.end, const Alignment(1, 0));
-    expect(linear.stops, [0, 1]);
-    expect(linear.colors, [Color(part.color), Colors.white]);
+    // The preview is expanded into sampled stops coloured by the same
+    // paint-like mixing as the fill itself, so it cannot drift from the
+    // painted result; the ends are still the chosen colours exactly.
+    expect(linear.stops!.first, 0);
+    expect(linear.stops!.last, 1);
+    expect(linear.colors.first, Color(part.color));
+    expect(linear.colors.last, Colors.white);
+    expect(linear.colors.length, greaterThan(2));
+    expect(linear.stops!.length, linear.colors.length);
+    final middle = linear.colors[linear.colors.length ~/ 2];
+    expect(middle, mixPerceptualColor(Color(part.color), Colors.white, 0.5));
     final radial = find.text(l10n.autofillGradientTypeRadialCenterOut);
     await tester.ensureVisible(radial);
     await tester.pumpAndSettle();

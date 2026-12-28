@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import '../models/autofill_gradient.dart';
 import '../models/autofill_preset.dart';
 import 'open_stroke_join.dart';
+import 'perceptual_color_mixer.dart';
 import 'premultiplied.dart';
 
 enum AutofillMode { smartUpdate, repaint, colorUpdate }
@@ -148,6 +149,11 @@ Uint8List runAutofillColorUpdateInIsolate(
 }
 
 class AutofillEngine {
+  /// Gradient colour pairs already prepared for paint-like mixing. A fill
+  /// samples the same pair at every pixel, so each pair's mixing path is
+  /// built once and reused (see [_lerpColor]).
+  final Map<int, AnalogPaintMixer> _gradientMixers = {};
+
   /// 塗りなおし：形状を破棄して領域再判定→塗りなおす
   /// [toneTexture]が指定され[part].useTone==trueの場合は、単色/グラデーションの
   /// 代わりにトーンパターンで塗る（バケツトーンエンジンと
@@ -876,21 +882,26 @@ class AutofillEngine {
     return colors.last;
   }
 
-  /// RGBだけでなくアルファ（色ごとの不透明度）も補間する。
+  /// グラデーションの2色を、油彩風・水彩風混色と同じ絵の具風の
+  /// 混ざり方（[AnalogPaintMixer]）で混ぜる。青から黄色へは灰色に
+  /// 濁らず緑を通る。アルファ（色ごとの不透明度）は従来どおり
+  /// 直線補間し、両端（t=0／1）は指定色そのままになる。
   int _lerpColor(int a, int b, double t) {
-    final aa = (a >> 24) & 0xFF,
-        ar = (a >> 16) & 0xFF,
-        ag = (a >> 8) & 0xFF,
-        ab = a & 0xFF;
-    final ba = (b >> 24) & 0xFF,
-        br = (b >> 16) & 0xFF,
-        bg = (b >> 8) & 0xFF,
-        bb = b & 0xFF;
+    final aa = (a >> 24) & 0xFF;
+    final ba = (b >> 24) & 0xFF;
     final alpha = (aa + (ba - aa) * t).round().clamp(0, 255);
-    final r = (ar + (br - ar) * t).round().clamp(0, 255);
-    final g = (ag + (bg - ag) * t).round().clamp(0, 255);
-    final bl = (ab + (bb - ab) * t).round().clamp(0, 255);
-    return (alpha << 24) | (r << 16) | (g << 8) | bl;
+    final aRgb = a & 0xFFFFFF;
+    final bRgb = b & 0xFFFFFF;
+    if (t <= 0 || aRgb == bRgb) return (alpha << 24) | aRgb;
+    if (t >= 1) return (alpha << 24) | bRgb;
+    final key = (aRgb << 24) | bRgb;
+    var mixer = _gradientMixers[key];
+    if (mixer == null) {
+      if (_gradientMixers.length >= 64) _gradientMixers.clear();
+      mixer = _gradientMixers[key] = AnalogPaintMixer(selected: bRgb);
+    }
+    // belowWeight は「元の色 a の割合」なので、a→b の進行度 t の逆。
+    return (alpha << 24) | mixer.mix(aRgb, 1 - t);
   }
 
   // ─── 色トレス・線画馴染ませ（線画色設定） ─────────────────────
