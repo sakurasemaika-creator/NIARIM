@@ -19,7 +19,9 @@ import '../helpers/fill_fixtures.dart';
 /// before, byte for byte.
 
 /// The hashes of the fixture fills before joining open lines was added
-/// (dev_branch 57ab9d81).
+/// (dev_branch 57ab9d81). The gradient entries were re-pinned when the
+/// autofill gradient began mixing like paint instead of by straight RGB
+/// interpolation; every other entry is still the legacy hash.
 const _legacyHashes = {
   'autofill.gap0.colorUpdate': 'ba79f8ed',
   'autofill.gap0.repaint': '2b6593f5',
@@ -27,9 +29,9 @@ const _legacyHashes = {
   'autofill.gap100.colorUpdate': 'ba79f8ed',
   'autofill.gap100.repaint': '38e77765',
   'autofill.gap100.smartUpdate': 'bb01abe5',
-  'autofill.gradient.colorUpdate': 'a72344e5',
-  'autofill.gradient.repaint': 'acefed15',
-  'autofill.gradient.smartUpdate': '9a4c5295',
+  'autofill.gradient.colorUpdate': '1bc61e82',
+  'autofill.gradient.repaint': '9fb1142a',
+  'autofill.gradient.smartUpdate': 'd90bfd3d',
   'autofill.outline.colorUpdate': '2a797b8d',
   'autofill.outline.repaint': '370f411d',
   'autofill.outline.smartUpdate': '519e0d55',
