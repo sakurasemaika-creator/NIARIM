@@ -1,4 +1,5 @@
 name: Bucket Fill Actual Flutter Captures
+# 1.0.4提出前再実行（2026-12-28）: 絵の具風混色ハッシュ更新後の確認。
 
 on:
   push:

@@ -9,8 +9,8 @@ name: Build MSIX (Microsoft Store)
 # product "NIARIM", reserved 2026-12-20); store: true means no
 # certificate is attached and Microsoft signs the package.
 # Manual dispatch, or a push editing this workflow: store packages
-# are built deliberately, not on every push. 1.0.3.0 submission build
-# 2026-12-27.
+# are built deliberately, not on every push. 1.0.4.0 submission build
+# 2026-12-28 (paint-like autofill gradient mixing + wide tile).
 on:
   workflow_dispatch:
   push:
@@ -93,6 +93,59 @@ jobs:
           Write-Host "MSIX: $($msix.FullName) ($([math]::Round($msix.Length/1MB,2)) MB)"
           New-Item -ItemType Directory -Force -Path msix-output | Out-Null
           Copy-Item -Path $msix.FullName -Destination msix-output -Force
+
+      - name: Replace wide tile with prepared artwork
+        # msix 3.x generates every tile from logo_path and has no wide-tile
+        # option, so swap Images/Wide310x150Logo.scale-*.png for the
+        # prepared 1240x600 artwork and repack with makeappx (which
+        # regenerates AppxBlockMap.xml). store:true packages are unsigned;
+        # Microsoft signs after submission.
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $msix = Get-ChildItem -Path msix-output -Filter *.msix | Select-Object -First 1
+          if (-not $msix) { throw 'No .msix in msix-output' }
+          $work = Join-Path $env:RUNNER_TEMP 'msix-wide-tile'
+          if (Test-Path $work) { Remove-Item $work -Recurse -Force }
+          New-Item -ItemType Directory -Force -Path $work | Out-Null
+          [System.IO.Compression.ZipFile]::ExtractToDirectory($msix.FullName, $work)
+          $srcPath = (Resolve-Path 'assets/icon/wide-tile-1240x600.png').Path
+          $src = [System.Drawing.Image]::FromFile($srcPath)
+          try {
+            if ($src.Width -ne 1240 -or $src.Height -ne 600) {
+              throw "Wide tile source must be 1240x600, got $($src.Width)x$($src.Height)"
+            }
+            $sizes = @{100=@(310,150);125=@(388,188);150=@(465,225);200=@(620,300);400=@(1240,600)}
+            foreach ($scale in 100,125,150,200,400) {
+              $w = $sizes[$scale][0]; $h = $sizes[$scale][1]
+              $bmp = New-Object System.Drawing.Bitmap($w, $h)
+              $g = [System.Drawing.Graphics]::FromImage($bmp)
+              $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+              $g.DrawImage($src, 0, 0, $w, $h)
+              $g.Dispose()
+              $dest = Join-Path $work "Images\Wide310x150Logo.scale-$scale.png"
+              $bmp.Save($dest, [System.Drawing.Imaging.ImageFormat]::Png)
+              $bmp.Dispose()
+              Write-Host "Wide tile scale-$scale ${w}x${h} -> $dest"
+            }
+          } finally { $src.Dispose() }
+          foreach ($f in 'AppxBlockMap.xml','AppxSignature.p7x','[Content_Types].xml') {
+            $fp = Join-Path $work $f
+            if (Test-Path -LiteralPath $fp) { Remove-Item -LiteralPath $fp -Force }
+          }
+          $makeappx = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin' -Recurse -Filter makeappx.exe |
+            Where-Object { $_.FullName -match '\\x64\\' } |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $makeappx) { throw 'makeappx.exe not found in Windows Kits' }
+          Write-Host "makeappx: $($makeappx.FullName)"
+          $out = Join-Path $env:RUNNER_TEMP 'niarim-wide-tile.msix'
+          & $makeappx.FullName pack /d $work /p $out /o
+          if ($LASTEXITCODE -ne 0) { throw "makeappx pack failed (exit code $LASTEXITCODE)" }
+          Copy-Item -Path $out -Destination $msix.FullName -Force
+          Write-Host "Repacked MSIX with wide tile: $($msix.FullName)"
+
       - name: Verify MSIX identity in AppxManifest
         shell: pwsh
         run: |
@@ -114,7 +167,7 @@ jobs:
           Write-Host $manifest
           foreach ($expected in 'Name="MIRANIMA.NIARIM"',
                                 'Publisher="CN=8CBBC482-6ED8-4222-9FCC-75BDAA995425"',
-                                'Version="1.0.3.0"',
+                                'Version="1.0.4.0"',
                                 'PublisherDisplayName>MIRANIMA<',
                                 'DisplayName>NIARIM<') {
             if ($manifest -notlike "*$expected*") {
@@ -122,6 +175,15 @@ jobs:
             }
             Write-Host "OK $expected"
           }
+          $zip2 = [System.IO.Compression.ZipFile]::OpenRead($msix.FullName)
+          try {
+            foreach ($scale in 100,125,150,200,400) {
+              $entryName = "Images/Wide310x150Logo.scale-$scale.png"
+              $e = $zip2.Entries | Where-Object { $_.FullName -eq $entryName } | Select-Object -First 1
+              if (-not $e -or $e.Length -le 0) { throw "Wide tile missing in MSIX: $entryName" }
+              Write-Host "OK wide tile $entryName ($($e.Length) bytes)"
+            }
+          } finally { $zip2.Dispose() }
           $manifest | Out-File -FilePath msix-output\AppxManifest.xml -Encoding utf8
       - name: Upload MSIX package
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
